@@ -22,6 +22,9 @@ if (
 // Public pages must render for a guest.
 const publicPages = [
   "/",
+  "/pocetna",
+  "/ekosistem",
+  "/zajednica",
   "/pretraga",
   "/mapa",
   "/reels",

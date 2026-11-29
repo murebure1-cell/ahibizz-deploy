@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { accountReturnPath } from "../../lib/account-return";
 import { authReturnLinks } from "../../lib/auth-return";
+import { homePath } from "../../lib/front-page";
 import { msg } from "../../lib/i18n/translate";
 import { AhiLogo } from "../brand/AhiLogo";
 import { Icon, type IconName } from "../Icon";
@@ -311,7 +312,7 @@ export function AuthForm({
     </>
   );
   const logo = (
-    <Link href="/" className={styles.logo} aria-label={t("Početna")}>
+    <Link href={homePath} className={styles.logo} aria-label={t("Početna")}>
       <AhiLogo decorative />
     </Link>
   );

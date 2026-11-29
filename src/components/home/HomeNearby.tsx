@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { homePath, homePlacePath } from "../../lib/front-page";
 import { fetchNearbyPages, nearbyDirectoryPath } from "../../lib/home-nearby";
 import type { PublicBusinessView } from "../../lib/public-business";
 import { pullRefreshEvent } from "../../lib/pull-to-refresh";
@@ -166,7 +167,7 @@ export function HomeNearbyProvider({
       },
       chooseGps() {
         setUseGps(true);
-        if (place) router.replace("/", { scroll: false });
+        if (place) router.replace(homePlacePath(), { scroll: false });
         location.requestLocation();
       },
       chooseCity() {
@@ -224,7 +225,7 @@ export function HomeNearbyControl() {
       <details className={styles.city}>
         <summary>{!useGps && place ? place : t("Odaberi grad")}</summary>
         <Form
-          action="/"
+          action={homePath}
           className={styles.form}
           onSubmit={(event) => {
             const city = new FormData(event.currentTarget).get("mjesto");
@@ -316,7 +317,7 @@ function NearbyWithoutLocation({ denied }: { denied: boolean }) {
       </p>
       <nav className={styles.cities} aria-label={t("Brzi izbor grada")}>
         {quickCities.map((city) => (
-          <Link key={city} href={`/?${new URLSearchParams({ mjesto: city })}`} scroll={false}>
+          <Link key={city} href={homePlacePath(city)} scroll={false}>
             {city}
           </Link>
         ))}

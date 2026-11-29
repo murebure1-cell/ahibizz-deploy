@@ -4,6 +4,7 @@ import { booking } from "./messages/booking";
 import { business } from "./messages/business";
 import { content } from "./messages/content";
 import { directory } from "./messages/directory";
+import { landing } from "./messages/landing";
 import type { Messages } from "./messages/types";
 
 export type CatalogEntry = Record<TargetLocale, string>;
@@ -980,6 +981,7 @@ export const catalogAreas: Record<string, Messages> = {
   account,
   business,
   content,
+  landing,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

@@ -8,10 +8,43 @@ import { msg } from "./i18n/translate";
 export const packageIds = ["basic", "startup", "business"] as const;
 export type PackageId = (typeof packageIds)[number];
 
-const catalogue: Record<PackageId, { name: string; businessLimit: number }> = {
-  basic: { name: "Basic", businessLimit: 1 },
-  startup: { name: "Startup", businessLimit: 3 },
-  business: { name: "Business", businessLimit: 10 },
+/** How many Reels a package allows, counted per account across all its businesses. */
+export type PackageReels = { count: number; per: "week" | "day" };
+type PackageFacts = {
+  name: string;
+  businessLimit: number;
+  /** In convertible marks (KM) a month. */
+  monthlyPrice: number;
+  /** Months at the start that cost nothing. */
+  freeMonths: number;
+  reels: PackageReels;
+};
+
+// The one place the package facts are kept. Showing a price activates nothing: charging is not
+// switched on, and an administrator sets an account's package (docs/BILLING.md). The Reels
+// numbers are the owner's terms; the code does not enforce them by package yet.
+const catalogue: Record<PackageId, PackageFacts> = {
+  basic: {
+    name: "Basic",
+    businessLimit: 1,
+    monthlyPrice: 19.9,
+    freeMonths: 12,
+    reels: { count: 1, per: "week" },
+  },
+  startup: {
+    name: "Startup",
+    businessLimit: 3,
+    monthlyPrice: 39.9,
+    freeMonths: 0,
+    reels: { count: 3, per: "week" },
+  },
+  business: {
+    name: "Business",
+    businessLimit: 10,
+    monthlyPrice: 79.9,
+    freeMonths: 0,
+    reels: { count: 1, per: "day" },
+  },
 };
 
 export function isPackageId(value: unknown): value is PackageId {
@@ -22,6 +55,17 @@ export function packageName(id: PackageId): string {
 }
 export function packageBusinessLimit(id: PackageId): number {
   return catalogue[id].businessLimit;
+}
+
+/** The monthly price in convertible marks; format it for the reader where it is shown. */
+export function packageMonthlyPrice(id: PackageId): number {
+  return catalogue[id].monthlyPrice;
+}
+export function packageFreeMonths(id: PackageId): number {
+  return catalogue[id].freeMonths;
+}
+export function packageReels(id: PackageId): PackageReels {
+  return catalogue[id].reels;
 }
 
 /** Said wherever an account with a full package reaches for one more business. */

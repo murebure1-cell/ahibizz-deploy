@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AhiLogo } from "../../../../components/brand/AhiLogo";
 import styles from "../../../../components/directory/public-search.module.css";
 import { ReelViewer } from "../../../../components/reels/ReelViewer";
+import { homePath } from "../../../../lib/front-page";
 import { reelClosePath } from "../../../../lib/reel-navigation";
 import { getTranslator, titled } from "../../../../server/i18n";
 import { readEndedReel, readPublicReel, readReelFeed } from "../../../../server/reels/service";
@@ -33,7 +34,7 @@ export default async function ReelPage({
     return (
       <main id="glavni-sadrzaj" className={styles.page}>
         <Link
-          href="/"
+          href={homePath}
           className="brand"
           aria-label={t("AhiBizz — početna")}
           style={{ display: "inline-block", marginBottom: 24 }}

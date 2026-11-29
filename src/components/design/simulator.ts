@@ -26,7 +26,7 @@ export type FrameState = {
 export const frameChannel = "ahibizz-design-frame-v1";
 export function screenForPath(url: URL): SimulatorScreen | null {
   const path = url.pathname;
-  if (path === "/") return "home";
+  if (path === "/" || path === "/pocetna") return "home";
   if (path === "/pretraga") return "search";
   if (path.startsWith("/djelatnosti/")) return "business";
   if (path === "/prijava" || path === "/registracija") return "auth";

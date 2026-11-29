@@ -30,8 +30,15 @@ na `ahibizz.com`.
 
 **`ahibizz.com` — javno i nalog [važi]**
 
-- Početna `/`, pretraga `/pretraga`, djelatnost `/djelatnosti/[id]`, ljudi `/ljudi`, karta `/mapa`,
-  Reels `/reels`, blog `/blog`, pomoć `/pomoc`.
+- Početna `/pocetna`, pretraga `/pretraga`, djelatnost `/djelatnosti/[id]`, ljudi `/ljudi`, karta
+  `/mapa`, Reels `/reels`, blog `/blog`, pomoć `/pomoc`.
+- Adresa `/` (odluka vlasnika od 29. 11. 2026.): posjetilac bez prijave tu vidi web početnu
+  (predstavljanje AhiBizza, sa svojim zaglavljem i podnožjem); prijavljeni, instalirana aplikacija
+  (`/?source=pwa`) i Play izdanje tu vide početnu aplikacije. Odlučuje server na istoj adresi, bez
+  preusmjeravanja. Početna aplikacije je za sve i na `/pocetna`; tamo vode „Uđi u AhiBizz” i
+  „Početna” u meniju i donjoj traci.
+- Stranice uz web početnu, s istim zaglavljem i podnožjem: AHI ekosistem `/ekosistem` i AHI
+  zajednica `/zajednica`. U Play izdanju nisu dostupne.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
   `/nalog/obavijesti`, `/nalog/reels`.
@@ -143,6 +150,10 @@ Današnji meni se uklanja i postavlja iznova po ovome:
 - **Nalog (jedan ekran umjesto menija):** profil, moje djelatnosti, termini, sačuvano, postavke,
   pomoć, odjava. Jezik i tema su u postavkama.
 - **Gost:** Početna · Pretraga · Ljudi · Prijava.
+- **Web početna (`/`, `/ekosistem`, `/zajednica`) ima svoj meni**, urađeno 29. 11. 2026. po
+  crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web početne) · AHI
+  ekosistem · AHI zajednica, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
+  Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
 - **Računar:** iste stavke u zaglavlju, bez donje trake.
 - **Administracija i CMS:** svaka adresa ima svoj bočni meni sa svojim stavkama iz dijela 2 i
   linkom nazad na javnu stranicu.
