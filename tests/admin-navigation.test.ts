@@ -34,6 +34,7 @@ test("known administrative panes round-trip through browser and server query par
   assert.equal(adminReturnPath("/administracija/lokacije"), "/administracija/lokacije");
   assert.equal(adminReturnPath("/administracija/emailovi"), "/administracija/emailovi");
   assert.equal(adminReturnPath("/administracija/investitori"), "/administracija/investitori");
+  assert.equal(adminReturnPath("/administracija/pretprijave"), "/administracija/pretprijave");
 });
 
 test("content pages have their own closed paths and the old ones are no destinations", () => {

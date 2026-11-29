@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
+import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
 import { createAppHandoff } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
 import { type AuthIngressConfiguration, authIpAddressHeaders } from "./ingress";
@@ -105,7 +106,9 @@ export function createAuthService(options: {
   const shared = Boolean(options.sharedBucketCeilings) && ipAddressHeaders.length === 0;
   const sendEmail = guardedAuthEmailSender(baseURL, options.sendEmail);
   const google = options.google ?? null;
-  return betterAuth({
+  // Set once the service stands: the hook below asks the service itself for a recovery link.
+  let requestFirstPassword: ((email: string) => Promise<unknown>) | undefined;
+  const auth = betterAuth({
     appName: "AhiBizz",
     baseURL,
     basePath: "/api/auth",
@@ -135,6 +138,31 @@ export function createAuthService(options: {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) =>
         sendEmail({ kind: "password-reset", to: user.email, url }),
+      // An account made by the import of pre-registrations has no password and an unconfirmed
+      // address. The recovery link is how its person gets in: it sets the first password, and
+      // having received it at the address confirms the address. The password is already set
+      // when this runs, so a failure here must not turn the answer into an error; the person
+      // can still confirm by the ordinary link.
+      onPasswordReset: async ({ user }) => {
+        try {
+          await confirmPreregisteredEmail(options.pool, user.id);
+        } catch {
+          console.error("Pre-registered address could not be confirmed after a password reset.");
+        }
+      },
+      // Registering with an address that already has an account answers as if it had worked and
+      // sends nothing. For a person the import of pre-registrations brought in that would be a
+      // dead end: she has an account and no password. She gets the ordinary recovery e-mail
+      // instead, whose link sets her first password. Every other existing address keeps the
+      // silence. The same limits as on registration apply, since this is reached only through it.
+      onExistingUserSignUp: async ({ user }) => {
+        try {
+          if (await awaitsFirstPassword(options.pool, user.id))
+            await requestFirstPassword?.(user.email);
+        } catch {
+          console.error("Recovery e-mail for a pre-registered account could not be requested.");
+        }
+      },
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -271,6 +299,9 @@ export function createAuthService(options: {
       },
     },
   });
+  requestFirstPassword = (email) =>
+    auth.api.requestPasswordReset({ body: { email, redirectTo: "/nova-lozinka" } });
+  return auth;
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;

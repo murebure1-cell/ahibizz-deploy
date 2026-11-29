@@ -291,6 +291,62 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   - **[pitanje]** Tekst na `/privatnost` još ne spominje prijavu investitora; prijedlog dopune
     je u `docs/handover/PRIVATNOST.md` i čeka vlasnika. Koliko dugo se čuva prijava koja nije
     prihvaćena nije odlučeno; sada ostaje dok je administracija ne obriše.
+- **Pretprijave [izgrađeno 29. 11. 2026., ekran nije crtan; ništa nije pokrenuto]:** vlasnik je
+  tražio da 35 osoba iz ranije pretprijave dobije nalog po imenu i prezimenu, svoju djelatnost i
+  email da su u pretprijavama i da će biti obaviještene kad aplikacija krene. Radi se na
+  `/administracija/pretprijave`, a pokreće ga sam vlasnik s pripremljenom datotekom.
+  - Datoteka: jedan JSON, do 12 MB, 1 do 50 zapisa (`ahibizz-preregistration-import`, verzija 1;
+    oblik je opisan u `src/lib/preregistration-import.ts`). Zapis nosi ID ranije prijave, ime i
+    email vlasnika, javne podatke djelatnosti, kategoriju i podkategoriju po nazivu, logo ili
+    ništa, i „notify”. Osoba s dvije djelatnosti stoji u dva zapisa s istim vlasnikom.
+  - Provjera („šta bi uvoz napravio”): čim se datoteka izabere, server je provjeri cijelu,
+    svako polje pravilima aplikacije, i ništa ne upisuje. Pogrešna datoteka se odbija cijela, s
+    listom „Zapis N: …” i imenom polja. Ispravna pokazuje brojeve (novi nalozi, novi nacrti,
+    nove kategorije, već uvezeno, ko dobija obavijest, kome je zadržana) i red za svaki zapis.
+    Kategorija ili podkategorija koje nema dodaje se, isto kao kod starijeg uvoza djelatnosti,
+    i odmah je vidljiva u javnoj listi kategorija, prazna dok se u njoj nešto ne objavi; zato
+    vlasnik potvrđuje nazive novih kategorija prije uvoza (provjera ih navodi po zapisu).
+  - Uvoz: uz potvrdu na stranici. Svaki zapis u vlastitoj transakciji. Nalog: ime iz datoteke,
+    obična uloga, bez lozinke, email nepotvrđen, čeka odobrenje; ako nalog s tom adresom već
+    postoji i adresa mu je potvrđena, ne mijenja se, samo dobija djelatnost. Nalog s tom adresom
+    koji adresu nije potvrdio može biti tuđi (registracija je otvorena svakome), pa takav zapis
+    zaustavlja cijelu datoteku („Nalog s ovom adresom već postoji, a adresa nije potvrđena”) dok
+    osoba ne potvrdi adresu ili se zapis ne izostavi. Djelatnost: nacrt, nije objavljena i niko je
+    ne vidi osim vlasnika i administracije; logo prolazi istu obradu kao postavljena slika. Ne
+    upisuje se paket, datum, verifikacija, Halal oznaka ni „Vodi sestra”. Ista datoteka drugi
+    put ne pravi ništa („Već uvezeno”). Ako jedan zapis ne uspije, uvoz stane; raniji ostaju, a
+    ista datoteka se pokrene ponovo.
+  - Obavijest: zaseban korak „Pošalji obavijest pretprijavljenima”. Pokazuje koliko osoba čeka,
+    traži potvrdu na stranici i šalje jedan po jedan, redovnim putem slanja. Dobija je samo
+    osoba čiji zapis ima „notify”: true i koja je još nije dobila; poslano se bilježi po nalogu,
+    pa drugi pritisak ne šalje ništa dvaput. Javlja koliko je poslano i kome nije; neuspjelo se
+    može ponoviti poslije dvije minute. Slanje je „najmanje jednom”: ako je poštanski server
+    poruku primio, a odgovor se izgubio, ona se vodi kao neuspjela i ponovljeno slanje može istoj
+    osobi donijeti drugu kopiju (obje nose isti Message-ID). „notify”: false zadržava email dok kasnija datoteka ne
+    kaže drugačije. Dok je aplikacija otvorena ovaj email se ne šalje, jer kaže da nije.
+  - Email: predmet „Tvoja pretprijava je zabilježena — AhiBizz”. Naslov kaže da je
+    pretprijava zabilježena, a tekst da su pripremljeni nalog i djelatnost (po nazivu), da aplikacija još nije
+    otvorena i da se javljamo emailom kad se otvori, da ne treba ništa raditi, i kako tražiti
+    brisanje. Nema dugmeta ni linka u aplikaciju, datuma, paketa, cijena, verifikacije ni
+    ulaganja. Vidi se među primjerima na `/administracija/emailovi`.
+  - Ulazak: osoba kasnije na „Zaboravljena lozinka” upiše svoju adresu, linkom iz emaila postavi
+    lozinku i time potvrdi adresu. Nalog zatim, kao i svaki, čeka da ga administracija odobri.
+    Ko se umjesto toga ponovo registruje istom adresom, dobija taj isti email za postavljanje
+    lozinke (samo nalog koji je napravio uvoz i još nema lozinku); prijava Google nalogom mu
+    radi tek nakon toga.
+    Otvaranje aplikacije i obavijest o otvaranju ostaju zasebni koraci; ovo ih ne pokreće.
+    **Obavijest o otvaranju nije izgrađena, a email je obećava**: prije otvaranja je treba
+    poslati ručno ili izgraditi kao drugu vrstu poruke, i u njoj reći da se ulazi kroz
+    „Zaboravljena lozinka”.
+  - Besplatna prva godina: kod danas ne broji ništa, i uvoz ne pokreće nikakav rok.
+    **[pitanje]** Od kog dana pretprijavljenima teče besplatna godina (otvaranje, odobrenje
+    naloga, objava djelatnosti) odlučuje vlasnik prije nego što se brojanje ugradi.
+  - Paket: uvezeni nacrti se ne broje u ograničenje paketa pri uvozu. **[pitanje]** Osoba s
+    više pretprijavljenih djelatnosti nego što Basic dozvoljava: provjera je označi („Više
+    djelatnosti nego što paket dozvoljava”); da li dobija veći paket ili objavljuje jednu
+    odlučuje vlasnik. Aplikacija danas ne broji ograničenje pri slanju na pregled.
+  - Brisanje na zahtjev: na istom ekranu, po email adresi, za osobu čiji nalog još nikad nije odobren, bilo da ga je napravio uvoz ili je postojao
+    (`docs/handover/PRIVATNOST.md`).
 - **Prijava, registracija i lozinka [urađeno 25. 11. 2026.]:** po crtežima. Prijava i registracija
   počinju fotografijom s logom, dva ekrana lozinke znakom i putem nazad; na telefonu nemaju
   zaglavlje ni dno stranice. Nova lozinka se upisuje dvaput. „Nalog čeka odobrenje” pokazuje tri

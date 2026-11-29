@@ -1,0 +1,120 @@
+/*
+ * The administration's screen for pre-registrations. The bar, the groups and the rows are the
+ * list screens' own (ui/rows.module.css); this holds the file field, the notices and the two
+ * confirmations.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 20px 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.panel h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.panel label {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.panel p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.panel input[type="file"],
+.panel input[type="email"] {
+  width: 100%;
+  min-height: 48px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+  outline-offset: 2px;
+}
+.panel .tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  outline-offset: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notice {
+  margin: 14px 20px 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notice[data-bad] {
+  border: 1px solid var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 20px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+.problems li {
+  overflow-wrap: anywhere;
+}
+.problems code {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.bad {
+  color: var(--ui-danger);
+}
+.remove summary {
+  min-height: 28px;
+  color: var(--ui-danger);
+  font-size: 15px;
+  line-height: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.remove .tick input {
+  accent-color: var(--ui-danger);
+}
+.danger {
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}

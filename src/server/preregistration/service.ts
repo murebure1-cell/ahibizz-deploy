@@ -1,0 +1,639 @@
+import { randomUUID } from "node:crypto";
+import type { Pool, PoolClient } from "pg";
+import { importName } from "../../lib/business-import";
+import { openingState } from "../../lib/opening";
+import { isPackageId, packageBusinessLimit } from "../../lib/packages";
+import {
+  categoryStep,
+  type PreregistrationFile,
+  type PreregistrationPlan,
+  type PreregistrationProblem,
+  type PreregistrationRecord,
+  type PreregistrationSnapshot,
+  planPreregistrationImport,
+  preregistrationEmail,
+  readPreregistrationFile,
+} from "../../lib/preregistration-import";
+import { eraseAccountRows } from "../account-erasure";
+import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
+import { type AttemptRule, countAttempt } from "../auth/attempt-limit";
+import { readAuthConfiguration } from "../auth/config";
+import { createSmtpSender, type PreregistrationEmailSender } from "../auth/mail";
+import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
+import { normalizeBusinessImage } from "../business-media/normalize";
+import { columnMap } from "../directory/read-service";
+import { removeBusinessRow } from "../directory/service";
+import type { DirectoryCategory } from "../directory/types";
+import { businessKeys } from "../directory/validation";
+import { retried } from "./retry";
+
+/**
+ * Pre-registrations (the owner's decision of 2026-11-29; migration 0068). The administration
+ * brings in a prepared file: every person in it gets an account and the business she entered,
+ * before the app opens. Three separate steps, each asked for by the administrator and none run
+ * by itself: the import, the one e-mail to the people it brought in, and erasing one of them on
+ * request.
+ *
+ * What an imported account is: name and address from the file, an ordinary member, no password
+ * and no way to sign in, the address not confirmed, approval pending. The person gets in later
+ * through the ordinary password recovery ("Zaboravljena lozinka"): the link sent to the address
+ * sets a password and, for an account made here, confirms the address (see `onPasswordReset` in
+ * auth/service.ts). The administration still approves the account by hand, as for everyone.
+ *
+ * What an imported business is: a draft (`status = 'draft'`), the state of a business that is
+ * saved and not sent. A draft is shown to nobody but its owner and the administration; it is
+ * published only after the owner sends it and the administration approves it.
+ *
+ * Two rules of the directory do not fit an import and are stepped over here, and only here:
+ * - a business normally belongs to an approved account with a confirmed address (the check on
+ *   creating one and on handing one over). The import writes the draft for a pending account,
+ *   because that account cannot act on it, or on anything, until it is confirmed and approved.
+ * - an account normally keeps as many businesses as its package allows, counted when one is
+ *   created. The import does not count: a person who registered two businesses gets two drafts
+ *   on Basic, which allows one. The dry run marks such a line. The existing rule then refuses
+ *   her any further business, and which of the drafts is published, or whether she gets a larger
+ *   package, stays the administration's decision when it reviews them.
+ *
+ * An address that already has an account: the account is left as it is and only gets the draft.
+ * That is done only when the address is known to be the person's, which means the account's
+ * address is confirmed (or the account is one an earlier import made). Registration is open to
+ * anyone, so an account with her address and no confirmation may be a stranger's, with the
+ * stranger's password: such a record refuses the file (`ACCOUNT_UNCONFIRMED`) until the person
+ * confirms the address or the record is left out.
+ *
+ * The e-mail is sent at least once, not exactly once: when the mail server took the message and
+ * the answer was lost, or the note that it was sent could not be written after several tries,
+ * the person stays waiting and a later press sends it again under the same Message-ID.
+ *
+ * The import sets no package, no date of any kind, no verification or Halal badge and no "Vodi
+ * sestra" mark, and writes nothing of a person to a log.
+ */
+
+/** The bounds on the administrator's own presses, so a stuck page cannot hammer the server. */
+export const preregistrationAttemptRules: { file: AttemptRule; notice: AttemptRule } = {
+  file: { windowSeconds: 10 * 60, max: 40 },
+  notice: { windowSeconds: 10 * 60, max: 40 },
+};
+/** How many e-mails one press sends at most; the page asks again while more wait. */
+export const preregistrationNoticeBatch = 10;
+/** A failed e-mail is not tried again sooner than this. */
+export const preregistrationNoticeRestMinutes = 2;
+
+export type PreregistrationCheck =
+  | { status: "invalid"; problems: PreregistrationProblem[] }
+  | { status: "ready" | "blocked"; plan: PreregistrationPlan };
+
+export type RunLine = {
+  number: number;
+  title: string;
+  owner: string;
+  /**
+   * "created": the account and its business. "attached": a business for an account that was
+   * there. "already": nothing was created, it was brought in before. "erased": brought in before
+   * and erased on request, nothing created. "failed": this record was not written. "skipped":
+   * not reached, because an earlier record failed.
+   */
+  result: "created" | "attached" | "already" | "erased" | "failed" | "skipped";
+};
+export type PreregistrationRun =
+  | { status: "invalid"; problems: PreregistrationProblem[] }
+  | { status: "blocked"; plan: PreregistrationPlan }
+  | { status: "done" | "stopped"; lines: RunLine[] };
+
+export type NoticeStatus = {
+  /** People the e-mail would go to now. */
+  waiting: number;
+  sent: number;
+  /** People whose e-mail is held back by the file. */
+  held: number;
+};
+export type NoticeSending = NoticeStatus & {
+  /** How many went out in this press. */
+  delivered: number;
+  /** Who it could not be sent to in this press; shown to the administrator, never logged. */
+  failed: { name: string; email: string }[];
+  /** How many of the waiting can be tried right now; the rest failed a moment ago. */
+  ready: number;
+};
+
+type Logo = { bytes: Buffer; width: number; height: number };
+type Current = Awaited<ReturnType<ReturnType<typeof createAccountAccess>["session"]>>;
+
+class Refused extends Error {}
+
+function fail(status: number, code: string): never {
+  throw new AccountAccessError(status, code);
+}
+
+export function createPreregistrations(
+  auth: AuthService,
+  pool: Pool,
+  options: {
+    /** The site's own address, for the footer of the e-mail. */
+    baseURL: string;
+    send: PreregistrationEmailSender;
+    /** Whether the app is closed; the e-mail says it is, so it is sent only while that is true. */
+    closed?: () => boolean;
+    normalizeLogo?: (bytes: Uint8Array) => Promise<Logo>;
+    now?: () => number;
+  },
+) {
+  const access = createAccountAccess(auth);
+  const closed =
+    options.closed ?? (() => openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed);
+  const normalizeLogo =
+    options.normalizeLogo ?? ((bytes: Uint8Array) => normalizeBusinessImage(bytes, "logo"));
+
+  /**
+   * The administrator behind a request: a live session of an approved account with the
+   * administrator's role, bound to the account the page was drawn for. Asked first, before
+   * anything of the request is read.
+   */
+  async function operator(headers: Headers) {
+    const current = await access.session(headers);
+    if (!current.expectedAccountId || current.expectedAccountId !== current.userId)
+      fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    const actor = await accountTransaction(pool, (client) =>
+      access.authority(client, current, true, "read"),
+    );
+    return { current, id: actor.id };
+  }
+
+  async function bounded(key: string, rule: AttemptRule) {
+    const decision = await countAttempt(pool, key, rule, options.now);
+    if (!decision.allowed) fail(429, "TOO_MANY_REQUESTS");
+  }
+
+  async function categories(client: Pick<PoolClient, "query">) {
+    return (
+      await client.query<DirectoryCategory>(
+        'SELECT id, name, slug, parent_id AS "parentId" FROM directory_category',
+      )
+    ).rows;
+  }
+
+  async function snapshot(current: Current, file: PreregistrationFile) {
+    const emails = [...new Set(file.records.map((record) => record.owner.email))];
+    const sources = file.records.map((record) => record.sourceId);
+    return accountTransaction(pool, async (client): Promise<PreregistrationSnapshot> => {
+      await access.authority(client, current, true, "read");
+      const users = (
+        await client.query<{
+          id: string;
+          email: string;
+          role: string;
+          approval: string;
+          confirmed: boolean;
+          founder: boolean;
+          package: string;
+        }>(
+          `SELECT u.id, lower(u.email) AS email, u.role, u.approval, u.founder,
+                  (u."emailVerified" OR EXISTS (
+                     SELECT 1 FROM preregistration_account a
+                      WHERE a.user_id=u.id AND a.account_created)) AS confirmed,
+                  COALESCE((SELECT p.package FROM account_package p WHERE p.user_id=u.id),'basic') AS package
+             FROM auth_user u WHERE lower(u.email)=ANY($1::text[]) AND u.erased_at IS NULL`,
+          [emails],
+        )
+      ).rows;
+      const kept = (
+        await client.query<{ owner: string; title: string; archived: boolean }>(
+          `SELECT owner_user_id AS owner, title, status='archived' AS archived
+             FROM directory_business WHERE owner_user_id=ANY($1::text[]) AND deleted_at IS NULL`,
+          [users.map((user) => user.id)],
+        )
+      ).rows;
+      const records = (
+        await client.query<{
+          sourceId: string;
+          email: string | null;
+          notify: boolean;
+          sent: boolean;
+        }>(
+          `SELECT r.source_id AS "sourceId",
+                  CASE WHEN u.erased_at IS NULL THEN lower(u.email) END AS email,
+                  a.notify, a.notice_sent_at IS NOT NULL AS sent
+             FROM preregistration_record r
+             JOIN preregistration_account a ON a.user_id=r.user_id
+             JOIN auth_user u ON u.id=r.user_id
+            WHERE r.source_id=ANY($1::uuid[])
+               OR (u.erased_at IS NULL AND lower(u.email)=ANY($2::text[]))`,
+          [sources, emails],
+        )
+      ).rows;
+      return {
+        accounts: users.map((user) => ({
+          email: user.email,
+          role: user.role,
+          approval: user.approval,
+          confirmed: user.confirmed,
+          businessLimit:
+            user.role !== "member" || user.founder || !isPackageId(user.package)
+              ? null
+              : packageBusinessLimit(user.package),
+          businesses: kept
+            .filter((item) => item.owner === user.id)
+            .map(({ title, archived }) => ({ title, archived })),
+        })),
+        records,
+        categories: await categories(client),
+      };
+    });
+  }
+
+  /** Reads and checks the file and the logos, then plans against the database. Writes nothing. */
+  async function prepare(
+    headers: Headers,
+    bytes: Uint8Array,
+  ): Promise<
+    | { problems: PreregistrationProblem[] }
+    | {
+        who: Awaited<ReturnType<typeof operator>>;
+        file: PreregistrationFile;
+        plan: PreregistrationPlan;
+        logos: Map<string, Logo>;
+      }
+  > {
+    const who = await operator(headers);
+    await bounded(`preregistration:file:${who.id}`, preregistrationAttemptRules.file);
+    const read = await readPreregistrationFile(bytes);
+    if (!read.ok) return { problems: read.problems };
+    // Every logo goes through the same normalisation as an uploaded one, before anything is
+    // written: one that cannot be read refuses the file, like any other wrong field.
+    const logos = new Map<string, Logo>();
+    const unreadable = new Set<string>();
+    for (const record of read.file.records) {
+      if (!record.logo) continue;
+      try {
+        logos.set(record.sourceId, await normalizeLogo(record.logo.bytes));
+      } catch {
+        unreadable.add(record.sourceId);
+      }
+    }
+    const plan = planPreregistrationImport(
+      read.file,
+      await snapshot(who.current, read.file),
+      unreadable,
+    );
+    return { who, file: read.file, plan, logos };
+  }
+
+  /** One record in its own transaction. Decides again from the rows it has locked. */
+  async function importRecord(
+    client: PoolClient,
+    operatorId: string,
+    record: PreregistrationRecord,
+    logo: Logo | undefined,
+  ): Promise<RunLine["result"]> {
+    // One import at a time, here and on any other instance: accounts, categories and records
+    // are decided on what the previous record left.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+      "preregistration-import",
+    ]);
+    const earlier = (
+      await client.query<{ user_id: string; email: string; erased: boolean }>(
+        `SELECT r.user_id, lower(u.email) AS email, u.erased_at IS NOT NULL AS erased
+           FROM preregistration_record r JOIN auth_user u ON u.id=r.user_id
+          WHERE r.source_id=$1`,
+        [record.sourceId],
+      )
+    ).rows[0];
+    if (earlier) {
+      if (earlier.erased) return "erased";
+      if (earlier.email !== record.owner.email) throw new Refused();
+      // A later file may release an e-mail that was held back, or hold one that still waits.
+      await client.query(
+        `UPDATE preregistration_account SET notify=$2
+          WHERE user_id=$1 AND notice_sent_at IS NULL AND notify<>$2`,
+        [earlier.user_id, record.notify],
+      );
+      return "already";
+    }
+
+    const existing = (
+      await client.query<{ id: string; role: string; approval: string; confirmed: boolean }>(
+        `SELECT u.id, u.role, u.approval,
+                (u."emailVerified" OR EXISTS (
+                   SELECT 1 FROM preregistration_account a
+                    WHERE a.user_id=u.id AND a.account_created)) AS confirmed
+           FROM auth_user u
+          WHERE lower(u.email)=$1 AND u.erased_at IS NULL FOR UPDATE OF u`,
+        [record.owner.email],
+      )
+    ).rows[0];
+    // An unconfirmed account that somebody registered is not known to be hers: see the header.
+    if (
+      existing &&
+      (existing.role !== "member" || existing.approval === "suspended" || !existing.confirmed)
+    )
+      throw new Refused();
+    const userId = existing?.id ?? randomUUID();
+    if (!existing)
+      await client.query(
+        `INSERT INTO auth_user (id, name, email, "emailVerified", role, approval)
+         VALUES ($1, $2, $3, false, 'member', 'pending')`,
+        [userId, record.owner.name, record.owner.email],
+      );
+    await client.query(
+      `INSERT INTO preregistration_account AS a
+         (user_id, imported_by, account_created, notify, notice_id)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (user_id) DO UPDATE SET notify=EXCLUDED.notify
+         WHERE a.notice_sent_at IS NULL AND a.notify<>EXCLUDED.notify`,
+      [userId, operatorId, !existing, record.notify, randomUUID()],
+    );
+
+    const own = existing
+      ? (
+          await client.query<{ id: string; title: string }>(
+            `SELECT id, title FROM directory_business
+              WHERE owner_user_id=$1 AND deleted_at IS NULL ORDER BY created_at, id`,
+            [userId],
+          )
+        ).rows
+      : [];
+    const same = own.find((item) => importName(item.title) === importName(record.business.title));
+    let businessId = same?.id;
+    if (!businessId) {
+      const list = await categories(client);
+      const category = async (name: string, parent: DirectoryCategory | null) => {
+        const step = categoryStep(list, name, parent);
+        if (step.kind === "conflict") throw new Refused();
+        if (step.kind === "found") return step.category;
+        const created: DirectoryCategory = {
+          id: randomUUID(),
+          name: step.name,
+          slug: step.slug,
+          parentId: step.parentId,
+        };
+        // As the administration's own "new category" writes it: no special kind.
+        await client.query(
+          `INSERT INTO directory_category (id,name,slug,parent_id,vehicle_rental,accommodation)
+           VALUES ($1,$2,$3,$4,false,false)`,
+          [created.id, created.name, created.slug, created.parentId],
+        );
+        list.push(created);
+        return created;
+      };
+      const root = await category(record.category.name, null);
+      const sub = record.category.subcategory
+        ? await category(record.category.subcategory, root)
+        : null;
+      businessId = randomUUID();
+      const fields = { ...record.business, categoryId: root.id, subcategoryId: sub?.id ?? null };
+      const values = [businessId, userId, ...businessKeys.map((key) => fields[key])];
+      const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
+      // Every other column keeps its default: a draft at version 1, not verified, not featured,
+      // no "Vodi sestra", and the access kind every business gets, which counts no time.
+      await client.query(
+        `INSERT INTO directory_business (${names.join(",")})
+         VALUES (${values.map((_, index) => `$${index + 1}`).join(",")})`,
+        values,
+      );
+      if (logo)
+        await client.query(
+          `INSERT INTO directory_business_image (business_id,kind,slot,bytes,mime,width,height,version)
+           VALUES ($1,'logo',0,$2,'image/webp',$3,$4,1)`,
+          [businessId, logo.bytes, logo.width, logo.height],
+        );
+    }
+    await client.query(
+      `INSERT INTO preregistration_record (source_id, user_id, business_id, business_created)
+       VALUES ($1, $2, $3, $4)`,
+      [record.sourceId, userId, businessId, !same],
+    );
+    return existing ? (same ? "already" : "attached") : "created";
+  }
+
+  async function noticeStatus(client: Pick<PoolClient, "query">): Promise<NoticeStatus> {
+    const row = (
+      await client.query<NoticeStatus>(
+        `SELECT count(*) FILTER (WHERE a.notify AND a.notice_sent_at IS NULL)::int AS waiting,
+                count(*) FILTER (WHERE a.notice_sent_at IS NOT NULL)::int AS sent,
+                count(*) FILTER (WHERE NOT a.notify AND a.notice_sent_at IS NULL)::int AS held
+           FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
+          WHERE u.erased_at IS NULL AND u.approval<>'suspended'`,
+      )
+    ).rows[0];
+    return row ?? { waiting: 0, sent: 0, held: 0 };
+  }
+
+  return {
+    /** Who asks, or a refusal: the first thing every route does. */
+    async operator(headers: Headers): Promise<{ id: string }> {
+      return { id: (await operator(headers)).id };
+    },
+
+    /** The dry run: what the file would create, or why it is refused. Nothing is written. */
+    async check(headers: Headers, bytes: Uint8Array): Promise<PreregistrationCheck> {
+      const prepared = await prepare(headers, bytes);
+      if (!("plan" in prepared)) return { status: "invalid", problems: prepared.problems };
+      return { status: prepared.plan.blocked ? "blocked" : "ready", plan: prepared.plan };
+    },
+
+    /**
+     * The import. The whole file is checked and planned first, exactly as the dry run does, and
+     * a file with any problem writes nothing. Then every record is written in its own
+     * transaction, in the order of the file. A record already brought in creates nothing, so
+     * the same file can be run again after a stop. A record that cannot be written stops the
+     * run: what stands before it is kept, what follows it is not touched.
+     */
+    async run(headers: Headers, bytes: Uint8Array): Promise<PreregistrationRun> {
+      const prepared = await prepare(headers, bytes);
+      if (!("plan" in prepared)) return { status: "invalid", problems: prepared.problems };
+      if (prepared.plan.blocked) return { status: "blocked", plan: prepared.plan };
+      const lines: RunLine[] = [];
+      let stopped = false;
+      for (const [index, record] of prepared.file.records.entries()) {
+        const line = { number: index + 1, title: record.business.title, owner: record.owner.name };
+        if (stopped) {
+          lines.push({ ...line, result: "skipped" });
+          continue;
+        }
+        try {
+          const result = await accountTransaction(pool, async (client) => {
+            const actor = await access.authority(client, prepared.who.current, true);
+            return importRecord(client, actor.id, record, prepared.logos.get(record.sourceId));
+          });
+          lines.push({ ...line, result });
+        } catch (error) {
+          // The administrator is no longer one: that is said as it is, not as a failed record.
+          if (error instanceof AccountAccessError && [401, 403].includes(error.status)) throw error;
+          stopped = true;
+          lines.push({ ...line, result: "failed" });
+        }
+      }
+      return { status: stopped ? "stopped" : "done", lines };
+    },
+
+    /** How many people wait for the e-mail, got it, or are held back. */
+    async notices(headers: Headers): Promise<NoticeStatus> {
+      const who = await operator(headers);
+      return accountTransaction(pool, async (client) => {
+        await access.authority(client, who.current, true, "read");
+        return noticeStatus(client);
+      });
+    },
+
+    /**
+     * "Pošalji obavijest pretprijavljenima": one e-mail to each imported person whose record
+     * allows it and who has not got it. `expected` is the number the administrator saw and
+     * confirmed; when it no longer holds, nothing is sent and the page shows the new number.
+     * One press sends at most `preregistrationNoticeBatch`, one after another on the ordinary
+     * sending path. A sent e-mail is recorded on the account at once and not sent again; one
+     * that failed stays waiting and can be tried again after a short rest. A failure whose
+     * outcome is not known (the mail server took the message and its answer was lost) counts as
+     * failed, so that person can get the message twice; both copies carry one Message-ID.
+     */
+    async sendNotices(headers: Headers, expected: unknown): Promise<NoticeSending> {
+      if (!Number.isSafeInteger(expected) || (expected as number) < 1) fail(400, "INVALID_REQUEST");
+      const who = await operator(headers);
+      if (!closed()) fail(409, "APP_OPEN");
+      await bounded(`preregistration:notice:${who.id}`, preregistrationAttemptRules.notice);
+      const before = await accountTransaction(pool, async (client) => {
+        await access.authority(client, who.current, true, "read");
+        return noticeStatus(client);
+      });
+      if (before.waiting !== expected) fail(409, "RECIPIENTS_CHANGED");
+      const waitingNow = `a.notify AND a.notice_sent_at IS NULL AND u.erased_at IS NULL
+        AND u.approval<>'suspended'
+        AND (a.notice_attempt_at IS NULL
+             OR a.notice_attempt_at < now() - make_interval(mins => $1))`;
+      let delivered = 0;
+      const failed: NoticeSending["failed"] = [];
+      for (let count = 0; count < preregistrationNoticeBatch; count++) {
+        // The claim keeps a second press, or a second instance, off the same person.
+        const claimed = (
+          await pool.query<{ user_id: string; notice_id: string }>(
+            `WITH candidate AS (
+               SELECT a.user_id FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
+                WHERE ${waitingNow}
+                ORDER BY a.imported_at, a.user_id LIMIT 1 FOR UPDATE OF a SKIP LOCKED
+             )
+             UPDATE preregistration_account a SET notice_attempt_at=now()
+               FROM candidate WHERE candidate.user_id=a.user_id
+             RETURNING a.user_id, a.notice_id`,
+            [preregistrationNoticeRestMinutes],
+          )
+        ).rows[0];
+        if (!claimed) break;
+        const person = (
+          await pool.query<{ email: string; name: string; titles: string[] }>(
+            `SELECT u.email, u.name,
+                    COALESCE((SELECT array_agg(b.title ORDER BY b.created_at, b.id)
+                                FROM directory_business b
+                               WHERE b.deleted_at IS NULL AND b.id IN (
+                                 SELECT r.business_id FROM preregistration_record r
+                                  WHERE r.user_id=u.id)), '{}') AS titles
+               FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL`,
+            [claimed.user_id],
+          )
+        ).rows[0];
+        if (!person) continue;
+        try {
+          if (/[\r\n]/.test(person.email)) throw new Refused();
+          await options.send({
+            kind: "preregistration",
+            to: person.email,
+            url: new URL("/", options.baseURL).href,
+            businesses: person.titles,
+            noticeId: claimed.notice_id,
+          });
+        } catch {
+          await pool.query(
+            "UPDATE preregistration_account SET notice_failures=notice_failures+1 WHERE user_id=$1",
+            [claimed.user_id],
+          );
+          failed.push({ name: person.name, email: person.email });
+          continue;
+        }
+        // The message is out: the note that it is must not be lost to a passing fault of the
+        // database, or the person would get it a second time.
+        await retried(() =>
+          pool.query(
+            `UPDATE preregistration_account SET notice_sent_at=now()
+              WHERE user_id=$1 AND notice_sent_at IS NULL`,
+            [claimed.user_id],
+          ),
+        );
+        delivered++;
+      }
+      const after = await noticeStatus(pool);
+      const ready = (
+        await pool.query<{ n: number }>(
+          `SELECT count(*)::int AS n
+             FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
+            WHERE ${waitingNow}`,
+          [preregistrationNoticeRestMinutes],
+        )
+      ).rows[0];
+      return { ...after, delivered, failed, ready: ready?.n ?? 0 };
+    },
+
+    /**
+     * Erases one pre-registered person on her written request: her drafts are removed as any
+     * business is, and the account is erased as any account is. Only for a member's account
+     * that waits for approval and was never approved, whether the import made it or found it:
+     * such a person cannot sign in to ask in the app, and has never been able to, so the account
+     * holds nothing but what registration and the import put there. An account that is, or ever
+     * was, approved asks through itself, as every member does. `confirmed` is the
+     * administrator's tick on the page.
+     */
+    async erase(headers: Headers, email: unknown, confirmed: unknown): Promise<void> {
+      const address = preregistrationEmail(
+        typeof email === "string" ? email.trim().toLowerCase() : email,
+      );
+      if (!address || confirmed !== true) fail(400, "INVALID_REQUEST");
+      const who = await operator(headers);
+      await accountTransaction(pool, async (client) => {
+        const actor = await access.authority(client, who.current, true);
+        const target = (
+          await client.query<{
+            id: string;
+            email: string;
+            role: string;
+            approval: string;
+            approvedBefore: boolean;
+          }>(
+            `SELECT u.id, u.email, u.role, u.approval,
+                    EXISTS (SELECT 1 FROM auth_account_audit h
+                             WHERE h.target_user_id=u.id
+                               AND 'approved' IN (h.previous_approval, h.next_approval)
+                    ) AS "approvedBefore"
+               FROM auth_user u JOIN preregistration_account a ON a.user_id=u.id
+              WHERE lower(u.email)=$1 AND u.erased_at IS NULL FOR UPDATE OF u`,
+            [address],
+          )
+        ).rows[0];
+        if (!target) fail(404, "PREREGISTRATION_NOT_FOUND");
+        if (target.role !== "member" || target.approval !== "pending" || target.approvedBefore)
+          fail(409, "ACCOUNT_IN_USE");
+        const kept = (
+          await client.query<{ id: string }>(
+            `SELECT id FROM directory_business
+              WHERE owner_user_id=$1 AND deleted_at IS NULL ORDER BY id FOR UPDATE`,
+            [target.id],
+          )
+        ).rows;
+        for (const business of kept) await removeBusinessRow(client, business.id, actor.id);
+        await eraseAccountRows(client, target, randomUUID(), actor.id);
+      });
+    },
+  };
+}
+
+export type Preregistrations = ReturnType<typeof createPreregistrations>;
+
+let service: Preregistrations | undefined;
+export function getPreregistrations(): Preregistrations | null {
+  if (service) return service;
+  const auth = getAuthService(),
+    pool = getAuthDatabasePool(),
+    configuration = readAuthConfiguration();
+  if (!auth || !pool || !configuration) return null;
+  service = createPreregistrations(auth, pool, {
+    baseURL: configuration.baseURL,
+    send: createSmtpSender(configuration.smtp),
+  });
+  return service;
+}

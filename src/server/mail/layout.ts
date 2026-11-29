@@ -6,7 +6,13 @@ type EmailCopy = {
   subject: string;
   title: string;
   intro: string;
-  actionLabel: string;
+  /** More paragraphs under the intro, each its own block. */
+  paragraphs?: readonly string[];
+  /**
+   * The button's text. A message without one has no button and no link in its body; `url` then
+   * only names the site for the footer.
+   */
+  actionLabel?: string;
   url: string;
   note?: string;
   details?: ReadonlyArray<{ label: string; value: string }>;
@@ -25,6 +31,7 @@ export function renderAhiEmail({
   subject,
   title,
   intro,
+  paragraphs = [],
   actionLabel,
   url,
   note,
@@ -41,10 +48,17 @@ export function renderAhiEmail({
         `<tr><td class="secondary" style="padding:8px 8px 8px 0;vertical-align:top;width:38%;font-size:14px;line-height:21px;color:#5b6470;overflow-wrap:anywhere">${escapeHtml(label)}</td><td class="copy" style="padding:8px 0;vertical-align:top;font-size:14px;line-height:21px;color:#0e1218;font-weight:bold;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`,
     )
     .join("");
+  const paragraphRows = paragraphs
+    .map(
+      (paragraph) =>
+        `<p class="copy" style="margin:14px 0 0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(paragraph)}</p>\n`,
+    )
+    .join("");
   const text = [
     intro,
+    ...paragraphs,
     ...details.map(({ label, value }) => `${label}: ${value}`),
-    url,
+    actionLabel ? url : undefined,
     note,
     `AhiBizz podrška · ${supportEmail}\n${target.origin}`,
   ]
@@ -69,11 +83,15 @@ export function renderAhiEmail({
 <tr><td class="body-cell" style="padding:30px 32px 32px">
 <h1 class="headline" style="margin:0 0 16px;color:#0e1218;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-.6px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
 <p class="copy" style="margin:0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(intro)}</p>
-${detailRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;margin-top:14px">${detailRows}</table>` : ""}
-<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding-top:22px"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
+${paragraphRows}${detailRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;margin-top:14px">${detailRows}</table>` : ""}
+${
+  actionLabel
+    ? `<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding-top:22px"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
 <td class="cta" align="center" bgcolor="#0e7a6d" style="background-color:#0e7a6d;border-radius:10px;mso-padding-alt:14px 22px">
 <a class="cta" href="${escapeHtml(target.href)}" style="display:inline-block;padding:14px 22px;color:#ffffff;background-color:#0e7a6d;border-radius:10px;font:bold 16px/20px Arial,Helvetica,sans-serif;text-decoration:none;mso-padding-alt:0">${escapeHtml(actionLabel)}</a>
-</td></tr></table></td></tr></table>
+</td></tr></table></td></tr></table>`
+    : ""
+}
 ${note ? `<p class="secondary" style="margin:22px 0 0;color:#5b6470;font:14px/21px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(note)}</p>` : ""}
 </td></tr>
 <tr><td class="footer footer-cell edge" bgcolor="#edf0f3" style="padding:19px 32px;background-color:#edf0f3;border-top:1px solid #e1e5e9;border-radius:0 0 15px 15px">
