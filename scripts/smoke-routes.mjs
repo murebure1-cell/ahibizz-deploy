@@ -118,8 +118,12 @@ async function asData(path, headers = {}) {
   });
   return { status: response.status, body: await response.text() };
 }
-/** The mark of a page's own content: every page draws its main part under this name. */
-const pageContent = "glavni-sadrzaj";
+/**
+ * Text that only the page itself draws, per page. The name of the main part ("glavni-sadrzaj") is
+ * no mark of it: the link that skips to the content and the loading frame carry it too, and they
+ * are sent before the page has decided anything.
+ */
+const pageContent = { "/pretraga": "Pretraga djelatnosti", "/blog": "Najnoviji članci" };
 const veiled = (path) => (path === "/" ? "/uskoro" : `/uskoro?od=${encodeURIComponent(path)}`);
 
 for (const path of publicPages) {
@@ -158,7 +162,7 @@ if (mode === "open") {
     failures.push("/: the way into the app is missing on an open server");
   // The control for the closed check below: asked for as data, an open page sends its content.
   const data = await asData("/pretraga", nobody);
-  if (!data.body.includes(pageContent))
+  if (!data.body.includes(pageContent["/pretraga"]))
     failures.push(
       `/pretraga as data: expected the page's content on an open server, got ${data.status} without it`,
     );
@@ -197,7 +201,7 @@ if (mode === "open") {
   // Nor does asking for a page as data get its content past the gate.
   for (const path of ["/pretraga", "/blog"]) {
     const data = await asData(path, nobody);
-    if (data.body.includes(pageContent))
+    if (data.body.includes(pageContent[path]))
       failures.push(`${path} as data (with a cookie): the closed page's content was sent`);
   }
   // The open pages stand in the landing pages' frame: nothing around or in them leads into the
