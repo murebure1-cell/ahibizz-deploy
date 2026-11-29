@@ -372,7 +372,10 @@ export async function testInvestorApplications(t, { auth, pool, owner, member, b
       await applications.find(owner.headers, `nobody-${randomUUID()}@investment-fixture.invalid`),
       [],
     );
-    for (const bad of ["", "admin-", "%@investment-fixture.invalid", null])
+    // A percent sign is a lawful character of an address and the match is exact, so it finds
+    // nothing rather than being refused.
+    assert.deepEqual(await applications.find(owner.headers, "%@investment-fixture.invalid"), []);
+    for (const bad of ["", "admin-", null])
       await refused(() => applications.find(owner.headers, bad), 400, "INVALID_REQUEST");
     await applications.remove(owner.headers, found[0].id);
 
