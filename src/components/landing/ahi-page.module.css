@@ -1,0 +1,37 @@
+/*
+ * The pages "AHI ekosistem" and "AHI zajednica": only what they have of their own. The heading,
+ * the cards and the closing call are the landing pages' shared pieces.
+ */
+.heading {
+  max-inline-size: 900px;
+}
+.lead {
+  max-inline-size: 680px;
+}
+
+/* The card of the part that works today is outlined in the accent. */
+.part[data-state="live"] {
+  border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+.state {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: 999px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 800;
+}
+.live {
+  border-color: transparent;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.partLink {
+  align-self: flex-start;
+  margin-block-start: auto;
+}

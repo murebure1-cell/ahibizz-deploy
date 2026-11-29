@@ -5,13 +5,15 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import { accountSectionPath } from "../lib/account-return";
 import { accountShortcuts } from "../lib/account-shortcuts";
+import { homePath } from "../lib/front-page";
 import { headerCurrentDestination, type NavigationDestination } from "../lib/header-navigation";
 import { msg } from "../lib/i18n/translate";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
 
-const home = { href: "/", label: msg("Početna"), icon: "home" } as const;
+// "/" shows a guest the landing page, so the dock leads to the directory home's own address.
+const home = { href: homePath, label: msg("Početna"), icon: "home" } as const;
 const directory = { href: "/pretraga", label: msg("Pretraga"), icon: "search" } as const;
 const messages = {
   href: accountSectionPath("messages"),
@@ -31,13 +33,14 @@ export function MobileDock() {
   const search = useSearchParams();
   const query = new URLSearchParams(search?.toString());
   const current = headerCurrentDestination(pathname, query);
+  const atHome = pathname === "/" || pathname === homePath;
   const accountPane = pathname === "/nalog";
   const notificationsOpen = pathname === accountShortcuts.notifications;
   // The map covers the page; only its streets, the map side of search, keep the dock.
   const streetMap = pathname === "/mapa" && (query.has("grad") || query.has("djelatnost"));
   if (
     current === publish.href ||
-    (pathname !== "/" &&
+    (!atHome &&
       !accountPane &&
       !notificationsOpen &&
       !streetMap &&
@@ -54,7 +57,7 @@ export function MobileDock() {
           pathname === accountShortcuts.savedSearches ||
           pathname === accountShortcuts.blocked
         ? account.href
-        : pathname === "/"
+        : atHome
           ? home.href
           : current === directory.href || streetMap
             ? directory.href

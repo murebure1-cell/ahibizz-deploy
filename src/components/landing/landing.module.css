@@ -1,0 +1,482 @@
+/*
+ * The landing pages ("/", "/ekosistem", "/zajednica"), as drawn on "Web početna": their own
+ * header and footer and the pieces the three pages share. Colours, radii and curves are the
+ * app's tokens, so both themes follow on their own. Sizes are the drawing's at 1280 and at 390,
+ * with one fluid layout between them. Layout uses logical properties, so Arabic mirrors.
+ */
+.page {
+  --landing-line: color-mix(in srgb, var(--ui-text) 10%, transparent);
+  --landing-line-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
+  /* The two large panels and the phone in the picture are rounder than any single card. */
+  --landing-radius-panel: calc(var(--ui-radius-xl) + 8px);
+  --landing-radius-device: calc(var(--ui-radius-xl) + 20px);
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--ui-page);
+  color: var(--ui-text);
+  font-family: var(--font-sans);
+}
+.page main {
+  flex: 1;
+}
+.wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 6.25vw, 80px);
+}
+
+/* Header */
+.header {
+  position: relative;
+  z-index: 5;
+  border-block-end: 1px solid var(--landing-line);
+}
+/*
+ * The gaps are a little under the drawing's 36 and 22 and close further towards the fold, so the
+ * longest menu (German, Turkish) still stands beside the two buttons.
+ */
+.headerRow {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, calc(28px + (100vw - 1280px) * 0.25), 28px);
+  height: 76px;
+}
+.brand,
+.footerBrand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+}
+.brand svg {
+  width: auto;
+  height: 30px;
+}
+.menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: clamp(12px, calc(18px + (100vw - 1280px) * 0.125), 18px);
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.menu a:not(.menuEnter) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ui-text-secondary);
+  white-space: nowrap;
+  transition: color var(--motion-fast) var(--ease-out);
+}
+.menu a:not(.menuEnter)[aria-current="page"] {
+  color: var(--ui-accent-text);
+}
+.menu .menuEnter,
+.menuToggle {
+  display: none;
+}
+.headerActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.headerActions :global(.button) {
+  min-height: 44px;
+  padding-block: 8px;
+  padding-inline: 18px;
+  font-size: 14px;
+}
+.headerEnter {
+  font-weight: 800;
+}
+.ghost {
+  border-color: var(--landing-line-strong);
+  background: transparent;
+  color: var(--ui-text);
+}
+.menuToggle {
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--ui-text);
+}
+.menuToggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Sections */
+.band {
+  position: relative;
+  padding-block: 72px;
+  border-block-start: 1px solid var(--landing-line);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+.intro {
+  display: flex;
+  max-width: 720px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: start;
+}
+.introCentre {
+  align-self: center;
+  align-items: center;
+  text-align: center;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-accent-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.title {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  /* A long word (German) breaks rather than widen a phone's page. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* Arabic letters join: spacing them apart or together breaks the words. */
+:global([lang="ar"]) :is(.eyebrow, .title) {
+  letter-spacing: 0;
+}
+.lead {
+  color: var(--ui-text-secondary);
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.6;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 800;
+}
+.soon {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+/* The small live dot: the ring around it widens and fades. At rest the ring is not there. */
+.ping {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.ping span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  opacity: 0;
+}
+
+/* Cards */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  transition: translate var(--motion-base) var(--ease-out);
+}
+/* A card that stands on a panel takes the page colour, so it reads against the panel. */
+.cardPlain {
+  background: var(--ui-page);
+}
+.card h3 {
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.card p {
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.cardIcon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* The large buttons */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cta {
+  position: relative;
+  min-height: 56px;
+  padding-inline: 26px;
+  border-radius: var(--ui-radius-lg);
+  font-size: 16px;
+}
+.cta:global(.button-primary) {
+  font-weight: 800;
+}
+
+/* The logo pattern: larger than its panel on every side, so the drift never shows an edge. */
+.pattern {
+  position: absolute;
+  inset: -120px;
+  z-index: -1;
+  pointer-events: none;
+}
+.pattern svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.patternInk {
+  fill: var(--ui-text);
+  opacity: 0.07;
+}
+.patternAccent {
+  fill: var(--ui-accent);
+  opacity: 0.26;
+}
+.watermark {
+  fill: var(--ui-accent);
+  opacity: 0.14;
+}
+
+/* Footer */
+.footer {
+  border-block-start: 1px solid var(--landing-line);
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.footerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding-block: 20px;
+}
+.footerBrand {
+  color: var(--ui-text);
+}
+.footerBrand svg {
+  width: auto;
+  height: 24px;
+}
+.footerNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-inline-start: auto;
+}
+.footerNav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  transition: color var(--motion-fast) var(--ease-out);
+}
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.language select {
+  min-height: 44px;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    translate: 0 -3px;
+  }
+  .menu a:not(.menuEnter):hover,
+  .footerNav a:hover {
+    color: var(--ui-text);
+  }
+  .ghost:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ping span {
+    animation: landing-ping 2.2s var(--ease-out) infinite;
+  }
+  .pattern {
+    animation: landing-drift 26s linear infinite;
+  }
+  .menu[data-open] {
+    animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;
+  }
+}
+@keyframes landing-ping {
+  from {
+    opacity: 0.55;
+    scale: 1;
+  }
+  70%,
+  to {
+    opacity: 0;
+    scale: 2.8;
+  }
+}
+/* By one tile along the tilted grid; the pattern component gives the two lengths. */
+@keyframes landing-drift {
+  to {
+    translate: var(--landing-drift-x) var(--landing-drift-y);
+  }
+}
+@keyframes landing-menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/*
+ * The menu folds into a button once its six links no longer fit beside the two ways in. The
+ * width is reckoned for the longest of the five languages, not measured in a browser.
+ */
+@media (max-width: 1240px) {
+  .headerRow {
+    gap: 8px;
+  }
+  .headerActions {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .menuToggle {
+    display: grid;
+    order: 2;
+  }
+  .menu {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: 8px 16px;
+    padding-inline: clamp(20px, 6.25vw, 80px);
+    border-block-end: 1px solid var(--landing-line);
+    background: var(--ui-page);
+    box-shadow: 0 24px 40px -24px var(--ui-shadow);
+    font-size: 16px;
+  }
+  .menu[data-open] {
+    display: flex;
+  }
+  .menu a:not(.menuEnter) {
+    min-height: 48px;
+    border-block-end: 1px solid var(--landing-line);
+  }
+}
+@media (max-width: 960px) {
+  .band {
+    padding-block: 36px;
+  }
+  .stack {
+    gap: 24px;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .headerRow {
+    height: 64px;
+  }
+  .brand svg {
+    height: 24px;
+  }
+  /* On a phone the header keeps "Prijava" and the menu button; the way in moves to the menu. */
+  .headerEnter {
+    display: none;
+  }
+  .menu .menuEnter {
+    display: inline-flex;
+    margin-block-start: 16px;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .footerRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-block: 24px 36px;
+  }
+  .footerNav {
+    gap: 0 18px;
+    margin-inline-start: 0;
+  }
+}

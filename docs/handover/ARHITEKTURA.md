@@ -4,7 +4,7 @@ Stanje je opisano iz koda grane `codex/handover-cleanup`. Ovo je mapa za održav
 
 ## Slojevi i tok zahtjeva
 
-1. `src/app` sadrži Next.js App Router stranice, server actions i HTTP rute. Grupe `(public)` i `(viewer)` nisu dio URL-a. Javna grupa obuhvata i zaštićene stranice: naziv grupe nije pravilo pristupa.
+1. `src/app` sadrži Next.js App Router stranice, server actions i HTTP rute. Grupe `(public)` i `(viewer)` nisu dio URL-a. Javna grupa obuhvata i zaštićene stranice: naziv grupe nije pravilo pristupa. Grupa `(front)` drži `/`, `/ekosistem` i `/zajednica` izvan okvira aplikacije: `src/app/(front)/page.tsx` na serveru, bez preusmjeravanja, bira po `src/lib/front-page.ts` između web početne (vlastito zaglavlje i podnožje iz `src/components/landing`) i početne imenika, a druge dvije stranice nose isto zaglavlje i podnožje i zatvorene su u Play izdanju. Okvir aplikacije je `src/components/design/PublicFrame.tsx`; dijele ga layout grupe `(public)` i početna imenika na `/`. Zato se pri prvom prelasku s `/` na stranicu iz `(public)` okvir (zaglavlje, dok, omiljene) učita iznova; `/pocetna` je unutar `(public)` i tamo se to ne dešava. To nije provjereno u pregledniku s prijavljenim nalogom.
 2. `src/components` sadrži korisničke tokove po oblastima. Klijentske komponente koriste transport i provjeru odgovora iz `src/lib`, a server stranice čitaju servise direktno.
 3. `src/lib` sadrži tipove, formatiranje, parsiranje odgovora, izračune i klijentske modele za ponavljanje zahtjeva. Ovdje nema autoritativnog odobravanja radnje.
 4. `src/server/*-http.ts` i `src/app/api/**/route.ts` provjeravaju metod, putanju, ulaz, veličinu tijela i porijeklo mutacije. Servisi u `src/server` provjeravaju svježu sesiju, pravo pristupa i poslovna pravila unutar transakcije.

@@ -1,0 +1,594 @@
+/*
+ * The landing page's own parts: the heading with the picture of the app, the three steps, the
+ * panel for sisters, the packages, the questions and the closing call. The shared pieces are in
+ * landing.module.css.
+ */
+
+/* Heading */
+.hero {
+  overflow: hidden;
+  isolation: isolate;
+  padding-block: 80px 64px;
+  border-block-start: 0;
+}
+/* The pattern shows on the far side only; the text stands on the plain page colour. */
+.heroFade,
+.sistersFade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.heroFade {
+  background: linear-gradient(to right, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+}
+:global([dir="rtl"]) .heroFade {
+  background: linear-gradient(to left, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+}
+.heroRow {
+  display: flex;
+  align-items: center;
+  gap: 64px;
+}
+.heroText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+.heading {
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  /* A long word (German) breaks rather than widen a phone's page. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* Arabic letters join: spacing them together breaks the words. */
+:global([lang="ar"]) :is(.heading, .mockTitle) {
+  letter-spacing: 0;
+}
+.heroLead {
+  color: var(--ui-text-secondary);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.6;
+}
+.heroNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.heroNote svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+/* The soft ring around the main button. At rest it is not there. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ui-accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The picture of the app */
+.mock {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 460px;
+  max-width: 100%;
+}
+.mockGlow {
+  position: absolute;
+  inset: 40px 0;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  filter: blur(60px);
+}
+.device {
+  position: relative;
+  flex: none;
+  width: 300px;
+  padding: 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--landing-radius-device);
+  background: var(--ui-surface);
+  box-shadow: 0 40px 80px -40px var(--ui-shadow);
+}
+.screen {
+  display: flex;
+  min-height: 590px;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  padding: 22px 16px;
+  border-radius: calc(var(--landing-radius-device) - 10px);
+  background: var(--ui-page);
+}
+.mockBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mockLogo {
+  width: auto;
+  height: 20px;
+}
+.mockAvatar {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--landing-line);
+  border-radius: 50%;
+}
+.mockTitle {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.mockSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding-inline: 12px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.mockSearch svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.mockChips {
+  display: flex;
+  gap: 6px;
+}
+.mockChips span {
+  padding: 6px 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.mockChips span:first-child {
+  border-color: transparent;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+.mockGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mockCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.mockCard img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+}
+.mockCard > span {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+}
+.mockCard b {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+}
+.mockCard small {
+  color: var(--ui-muted);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+/* Three steps */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 16px;
+  font-weight: 800;
+}
+.steps h3 {
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.steps p {
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* For sisters */
+.sisters {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 48px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--landing-radius-panel);
+  background: var(--ui-surface);
+}
+.sistersFade {
+  background: linear-gradient(
+    to right,
+    var(--ui-surface) 0%,
+    var(--ui-surface) 46%,
+    transparent 100%
+  );
+}
+:global([dir="rtl"]) .sistersFade {
+  background: linear-gradient(
+    to left,
+    var(--ui-surface) 0%,
+    var(--ui-surface) 46%,
+    transparent 100%
+  );
+}
+.sistersAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.sistersAction p {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Packages */
+.packages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+.package {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--landing-radius-panel);
+  background: var(--ui-surface);
+  transition: translate var(--motion-base) var(--ease-out);
+}
+.package[data-chosen] {
+  border: 2px solid var(--ui-accent);
+}
+.packageBadge {
+  position: absolute;
+  inset-block-start: -13px;
+  inset-inline-start: 28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+}
+.package h3 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+/* Gold is for the word Business alone. It stands on the dark ink in both themes, so it reads
+   on the light theme's white card as well as it does on the dark one. */
+.gold {
+  display: inline-block;
+  margin-inline-start: -10px;
+  padding-inline: 10px;
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-ink);
+  color: var(--ui-gold);
+}
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.price b {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.price span {
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+.free {
+  min-height: 22px;
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.includes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.includes li {
+  display: flex;
+  gap: 10px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+.includes svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 2px;
+  color: var(--ui-accent-text);
+}
+.choose {
+  min-height: 50px;
+}
+.packagesNote {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Questions */
+.questions {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 64px;
+}
+.question {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--landing-line);
+}
+.question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding-block: 10px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.question summary::-webkit-details-marker {
+  display: none;
+}
+/* The app's chevron points along the line; here it points down, and up when open. */
+.question summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+  rotate: 90deg;
+  transition: rotate var(--motion-base) var(--ease-out);
+}
+.question[open] summary svg {
+  rotate: -90deg;
+}
+/* Up and down are the same in Arabic; the app's mirroring of this icon would turn it over. */
+:global([dir="rtl"]) .question summary svg {
+  scale: 1;
+}
+.question p {
+  padding-block-end: 10px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Closing call */
+.closingBand {
+  padding-block-end: 72px;
+}
+.closing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 48px;
+  border-radius: var(--landing-radius-panel);
+  background: var(--ui-accent-soft);
+}
+.closing > div:first-of-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.closingMark {
+  position: absolute;
+  inset-block-start: -50px;
+  inset-inline-end: 300px;
+  z-index: -1;
+  max-width: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .package:hover {
+    translate: 0 -3px;
+  }
+}
+
+/* The heading and its lead rise in on load, the picture of the app after them; then the picture
+   floats and the main button's ring breathes. The page is complete without any of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .heading {
+    animation: landing-rise 600ms var(--ease-out) backwards;
+  }
+  .heroLead {
+    animation: landing-rise 600ms var(--ease-out) 80ms backwards;
+  }
+  .mock {
+    animation:
+      landing-rise 700ms var(--ease-out) 150ms backwards,
+      landing-float 7s ease-in-out 850ms infinite alternate;
+  }
+  .ring {
+    animation: landing-ring 3.6s var(--ease-out) 1.2s infinite;
+  }
+}
+/* For people who ask for less motion the entrance is a plain fade and nothing else moves. The
+   app stops every animation for them with !important, so this one exception needs it too. */
+@media (prefers-reduced-motion: reduce) {
+  .heading,
+  .heroLead,
+  .mock {
+    /* biome-ignore lint/complexity/noImportantStyles: The one entrance kept under reduced motion must outrank the global stop in globals.css. */
+    animation: landing-fade 300ms ease-out backwards !important;
+  }
+}
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes landing-float {
+  to {
+    translate: 0 -10px;
+  }
+}
+@keyframes landing-ring {
+  0% {
+    opacity: 0.6;
+    scale: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    scale: 1.07 1.32;
+  }
+}
+
+@media (max-width: 960px) {
+  /* Stacked as on the phone drawing: the text, then the picture of the app. */
+  .hero {
+    padding-block: 36px 32px;
+  }
+  .heroRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+  }
+  .heroText {
+    gap: 18px;
+  }
+  /*
+   * As on the phone drawing, the pattern fades out behind the text only: by a fixed length,
+   * not a share of the whole heading, which here holds the picture of the app as well.
+   */
+  .heroFade,
+  :global([dir="rtl"]) .heroFade {
+    background: linear-gradient(to bottom, transparent 0, var(--ui-page) 270px);
+  }
+  .mock {
+    align-self: center;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .sisters {
+    gap: 20px;
+    padding: 24px 20px;
+  }
+  .sistersFade,
+  :global([dir="rtl"]) .sistersFade {
+    background: linear-gradient(to bottom, transparent 0%, var(--ui-surface) 24%);
+  }
+  .packages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .package {
+    padding: 22px;
+  }
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .closingBand {
+    padding-block-end: 36px;
+  }
+  .closing {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 28px 20px;
+  }
+  .closingMark {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .sistersAction {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

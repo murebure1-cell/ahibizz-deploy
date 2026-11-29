@@ -73,6 +73,9 @@ test("signing in, joining and the texts they link to stay reachable before the o
     assert.equal(openBeforeOpening(path), true, path);
   for (const path of [
     "/",
+    "/pocetna",
+    "/ekosistem",
+    "/zajednica",
     "/pretraga",
     "/mapa",
     "/djelatnosti/89228c8a-5f41-4683-8607-8aed19eec875",

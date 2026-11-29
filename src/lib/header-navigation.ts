@@ -1,5 +1,6 @@
 import type { IconName } from "../components/Icon";
 import { accountSectionPath } from "./account-return";
+import { homePath } from "./front-page";
 import type { HeaderAccess } from "./header-access";
 import { msg } from "./i18n/translate";
 
@@ -10,7 +11,8 @@ export function headerDestinations(
   options: { installed: boolean; playEdition: boolean; supportAvailable: boolean },
 ) {
   const primary: NavigationDestination[] = [
-    { href: "/", label: msg("Početna"), icon: "home" },
+    // The directory home's own address: "/" shows a guest the landing page instead.
+    { href: homePath, label: msg("Početna"), icon: "home" },
     { href: "/pretraga", label: msg("Pretraga"), icon: "search" },
     { href: "/ljudi", label: msg("Ljudi"), icon: "people" },
   ];
@@ -34,6 +36,8 @@ export function headerDestinations(
 }
 
 export function headerCurrentDestination(pathname: string, query: URLSearchParams): string {
+  // The directory home is drawn at "/" too (see lib/front-page.ts).
+  if (pathname === "/") return homePath;
   if (
     pathname === "/nalog" &&
     query.getAll("odjeljak").length === 1 &&

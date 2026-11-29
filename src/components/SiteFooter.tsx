@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IS_PLAY_EDITION } from "../lib/distribution";
+import { homePath } from "../lib/front-page";
 import { getSupportConfig } from "../lib/support";
 import { getTranslator } from "../server/i18n";
 import { AhiLogo } from "./brand/AhiLogo";
@@ -10,7 +11,7 @@ export async function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container footer-main">
-        <Link className="brand footer-brand" href="/" aria-label={t("AhiBizz — početna")}>
+        <Link className="brand footer-brand" href={homePath} aria-label={t("AhiBizz — početna")}>
           <AhiLogo decorative />
         </Link>
         <nav aria-label={t("Navigacija podnožja")}>

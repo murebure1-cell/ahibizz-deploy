@@ -1,21 +1,4 @@
 import { type ReactNode, Suspense } from "react";
-import { LogoIntro } from "../../components/brand/LogoIntro";
-import { DirectoryResultCard } from "../../components/directory/DirectoryResultCard";
-import { HomeCategories } from "../../components/home/HomeCategories";
-import { HomeFeaturedRail } from "../../components/home/HomeFeaturedRail";
-import {
-  HomeNearbyControl,
-  HomeNearbyProvider,
-  HomeNearbyResults,
-} from "../../components/home/HomeNearby";
-import {
-  HomeBusinessRail,
-  HomeListingsSection,
-  HomeNearbySection,
-  HomeSurface,
-} from "../../components/home/HomeSurface";
-import { HomeMapBanner } from "../../components/map/HomeMapBanner";
-import { RecentReels } from "../../components/reels/ReelShelf";
 import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import {
@@ -26,6 +9,19 @@ import {
 import { publicBusinessView } from "../../server/directory/public-view";
 import { getTranslator } from "../../server/i18n";
 import { readPublishedDesign } from "../../server/visual-design-store";
+import { LogoIntro } from "../brand/LogoIntro";
+import { DirectoryResultCard } from "../directory/DirectoryResultCard";
+import { HomeMapBanner } from "../map/HomeMapBanner";
+import { RecentReels } from "../reels/ReelShelf";
+import { HomeCategories } from "./HomeCategories";
+import { HomeFeaturedRail } from "./HomeFeaturedRail";
+import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
+import {
+  HomeBusinessRail,
+  HomeListingsSection,
+  HomeNearbySection,
+  HomeSurface,
+} from "./HomeSurface";
 
 type Categories = Promise<DirectoryCategory[] | null>;
 type Listings = Promise<PublicDirectoryBusiness[] | null>;
@@ -156,19 +152,16 @@ async function HomeLocalDirectory({
   );
 }
 
-export const dynamic = "force-dynamic";
 const homeExampleId = "d0914355-b85e-40cd-b570-95eea243dc26";
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ mjesto?: string | string[] }>;
-}) {
-  const [params, design, t] = await Promise.all([
-    searchParams,
-    readPublishedDesign(),
-    getTranslator(),
-  ]);
-  const place = homePlace(params.mjesto);
+
+/**
+ * The directory home: search, categories, featured and newest businesses and what is nearby.
+ * It is drawn at "/" for a signed-in visitor, an installed app and the Play edition, and at
+ * "/pocetna" for everyone (see lib/front-page.ts). `mjesto` is the page's own search parameter.
+ */
+export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) {
+  const [design, t] = await Promise.all([readPublishedDesign(), getTranslator()]);
+  const place = homePlace(mjesto);
   const service = getPublicDirectoryService();
   const classification =
     service?.categories().then(

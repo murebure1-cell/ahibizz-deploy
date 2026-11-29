@@ -8,7 +8,7 @@ test("guest menu contains public destinations and members can reach their inbox"
   const guest = headerDestinations("guest", browser);
   assert.deepEqual(
     guest.primary.map((item) => item.href),
-    ["/", "/pretraga", "/ljudi"],
+    ["/pocetna", "/pretraga", "/ljudi"],
   );
   assert.deepEqual(
     guest.business.map((item) => item.href),
@@ -18,7 +18,7 @@ test("guest menu contains public destinations and members can reach their inbox"
     const { primary, business } = headerDestinations(access, browser);
     assert.deepEqual(
       primary.map((item) => item.href),
-      ["/", "/pretraga", "/ljudi", "/nalog", "/nalog?odjeljak=poruke"],
+      ["/pocetna", "/pretraga", "/ljudi", "/nalog", "/nalog?odjeljak=poruke"],
     );
     assert.deepEqual(
       business.map((item) => item.href),
@@ -70,6 +70,9 @@ test("header selection follows profiles, account subsections and back navigation
     ["/djelatnosti/test", "", "/pretraga"],
     ["/administracija/uvoz-prijava", "", "/administracija"],
     ["/privatnost", "", "/privatnost"],
+    // The directory home is one destination at both of its addresses.
+    ["/", "", "/pocetna"],
+    ["/pocetna", "", "/pocetna"],
   ] as const)
     assert.equal(headerCurrentDestination(path, new URLSearchParams(search)), selected);
 });

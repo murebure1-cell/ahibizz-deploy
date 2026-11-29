@@ -1,3 +1,5 @@
+import { homePath } from "./front-page";
+
 export function reelPath(id: string) {
   return `/reels/${id}`;
 }
@@ -16,7 +18,7 @@ export function reelCardPath(
 }
 
 export function reelClosePath(businessId: string | null, source: unknown, page: unknown) {
-  if (source === "pocetna") return "/";
+  if (source === "pocetna") return homePath;
   if (source === "profil" && businessId) return `/djelatnosti/${businessId}`;
   const params = new URLSearchParams();
   if (typeof page === "string" && /^[1-9]\d{0,2}$/.test(page) && page !== "1")

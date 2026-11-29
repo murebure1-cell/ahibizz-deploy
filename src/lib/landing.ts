@@ -1,0 +1,275 @@
+import type { IconName } from "../components/Icon";
+import { homePath } from "./front-page";
+import { bosnianForm, msg } from "./i18n/translate";
+import type { PackageReels } from "./packages";
+
+/**
+ * What the landing page says, as drawn on the board "Web početna" and approved on 2026-11-29.
+ * The texts are Bosnian and are translated where they are shown. Prices and limits are not
+ * here: they come from lib/packages.ts.
+ */
+export const landingPaths = {
+  front: "/",
+  enter: homePath,
+  signIn: "/prijava",
+  register: "/registracija",
+  ecosystem: "/ekosistem",
+  community: "/zajednica",
+} as const;
+
+/** The parts of the landing page the menu jumps to. */
+export const landingSections = {
+  about: "sta-je-ahibizz",
+  owners: "za-vlasnike",
+  packages: "paketi",
+  questions: "pitanja",
+} as const;
+
+export type LandingMenuItem = { href: string; label: string };
+
+/**
+ * The landing pages' own menu. On the landing page itself the first four jump within the page;
+ * from the other two pages they lead back to it. A signed-in visitor on those two pages does not
+ * get the four: the front address shows them the directory home, which has no such parts.
+ */
+export function landingMenu(onLanding: boolean, signedIn = false): LandingMenuItem[] {
+  const anchor = (id: string) => `${onLanding ? "" : landingPaths.front}#${id}`;
+  const pages = [
+    { href: landingPaths.ecosystem, label: msg("AHI ekosistem") },
+    { href: landingPaths.community, label: msg("AHI zajednica") },
+  ];
+  if (signedIn && !onLanding) return pages;
+  return [
+    { href: anchor(landingSections.about), label: msg("Šta je AhiBizz") },
+    { href: anchor(landingSections.owners), label: msg("Za vlasnike") },
+    { href: anchor(landingSections.packages), label: msg("Paketi") },
+    { href: anchor(landingSections.questions), label: msg("Pitanja") },
+    ...pages,
+  ];
+}
+
+type Card = { icon: IconName; title: string; text: string };
+
+export const landingFeatures: readonly Card[] = [
+  {
+    icon: "search",
+    title: msg("Pretraga i mapa"),
+    text: msg(
+      "Traži po kategoriji, gradu ili imenu i vidi šta je otvoreno sada, na listi ili na mapi.",
+    ),
+  },
+  {
+    icon: "shop",
+    title: msg("Profil djelatnosti"),
+    text: msg(
+      "Radno vrijeme, fotografije, jelovnik i porijeklo mesa, uputstva do vrata i vlasnik iza posla.",
+    ),
+  },
+  {
+    icon: "calendar",
+    title: msg("Termini i rezervacije"),
+    text: msg(
+      "Zakaži uslugu, rezerviši noćenje ili vozilo. Vlasnik potvrđuje, plaćaš kod djelatnosti.",
+    ),
+  },
+  {
+    icon: "message",
+    title: msg("Poruke"),
+    text: msg("Piši djelatnosti direktno i dogovori sve bez dijeljenja broja telefona."),
+  },
+  {
+    icon: "play",
+    title: msg("Reels"),
+    text: msg("Kratki video iz djelatnosti: nova ponuda, prostor ili posao koji radiš."),
+  },
+  {
+    icon: "shield",
+    title: msg("Ručna provjera"),
+    text: msg("Nalozi se odobravaju ručno. Oznaka provjere i Halal oznaka ne kupuju se paketom."),
+  },
+];
+
+export const landingSteps: readonly { title: string; text: string }[] = [
+  {
+    title: msg("Napravi nalog"),
+    text: msg("Emailom ili Google nalogom. Administracija ga pregleda i odobrava ručno."),
+  },
+  {
+    title: msg("Objavi djelatnost"),
+    text: msg("Naziv, lokacija, fotografije i radno vrijeme. Prije objave je kratki pregled."),
+  },
+  {
+    title: msg("Primaj upite"),
+    text: msg("Poruke, termini i rezervacije stižu na jedno mjesto, s obavijesti na telefon."),
+  },
+];
+
+/** Drawn for sisters. None of the three exists yet, so each card says "Uskoro". */
+export const landingSisters: readonly Card[] = [
+  {
+    icon: "search",
+    title: msg("Djelatnosti koje vode sestre"),
+    text: msg("Posebna oznaka na profilu i filter u pretrazi, da ih nađeš u jednom koraku."),
+  },
+  {
+    icon: "calendar",
+    title: msg("Termini kod žena, za žene"),
+    text: msg("Saloni, studiji i usluge sa ženskim osobljem jasno su označeni prije nego zakažeš."),
+  },
+  {
+    icon: "shield",
+    title: msg("Ti biraš ko ti piše"),
+    text: msg("Poruke primaš samo od onih kojima dozvoliš. Blokiranje je jedan dodir."),
+  },
+];
+
+/** Charging is not switched on; this stands wherever the drawing spoke of paying. */
+export const chargingNotice = msg(
+  "Naplata još nije uključena. Paket ti do tada uključuje administracija.",
+);
+
+export const landingQuestions: readonly { question: string; answer: string }[] = [
+  {
+    question: msg("Ko odobrava naloge?"),
+    answer: msg(
+      "Svaki nalog i svaku djelatnost pregleda čovjek iz administracije prije objave. Tako se zna ko stoji iza svakog profila.",
+    ),
+  },
+  { question: msg("Gdje plaćam paket?"), answer: chargingNotice },
+  {
+    question: msg("Da li paket daje oznaku provjere ili Halal oznaku?"),
+    answer: msg("Ne. Te oznake dobija se samo nakon posebne provjere, bez obzira na paket."),
+  },
+  {
+    question: msg("Kad stiže aplikacija za telefon?"),
+    answer: msg(
+      "Radimo na aplikaciji za Android i iPhone. Do tada AhiBizz radi u pregledniku na telefonu i računaru.",
+    ),
+  },
+];
+
+/** "1 djelatnost" for one, "Do 3 djelatnosti" for more; the number is filled in as {count}. */
+export function businessLimitText(limit: number): string {
+  return limit === 1 ? msg("{count} djelatnost") : msg("Do {count} djelatnosti");
+}
+
+/** The Bosnian sentence for a package's Reels; the number is filled in as {count}. */
+export function reelsText(reels: PackageReels): string {
+  return reels.per === "day"
+    ? bosnianForm(
+        reels.count,
+        msg("{count} reel dnevno"),
+        msg("{count} reelsa dnevno"),
+        msg("{count} reelova dnevno"),
+      )
+    : bosnianForm(
+        reels.count,
+        msg("{count} reel sedmično"),
+        msg("{count} reelsa sedmično"),
+        msg("{count} reelova sedmično"),
+      );
+}
+
+/** One card on the pages "AHI ekosistem" and "AHI zajednica". */
+export type AhiPart = {
+  title: string;
+  text: string;
+  /** "live" works today, "soon" does not exist yet; a card without a state says neither. */
+  state?: "live" | "soon";
+  link?: { href: string; label: string };
+};
+
+/** What one of the two pages beside the landing page says, as drawn on "Web AHI". */
+export type AhiPageContent = {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  /** The way to the other of the two pages. */
+  other: { href: string; label: string };
+  partsEyebrow: string;
+  partsTitle: string;
+  partsLead?: string;
+  parts: readonly AhiPart[];
+  closingTitle: string;
+  closingText: string;
+  signInLabel: string;
+};
+
+/**
+ * "AHI ekosistem" at /ekosistem. Only AhiBizz works today; the rest says "Uskoro". "Ahi
+ * investment" carries one sentence and no promise, by the owner's decision of 2026-11-29.
+ */
+export const ecosystemPage: AhiPageContent = {
+  eyebrow: msg("Naša mreža, naša snaga"),
+  title: msg("AHI ekosistem"),
+  lead: msg("Više dijelova, jedan nalog. AhiBizz radi danas, ostalo dodajemo redom."),
+  other: { href: landingPaths.community, label: msg("Saznaj više o AHI zajednici") },
+  partsEyebrow: msg("Dijelovi"),
+  partsTitle: msg("Šta sve čini AHI"),
+  partsLead: msg("Svaki dio rješava jednu stvar. Svi se otvaraju istim nalogom."),
+  parts: [
+    {
+      // The product's own name is not translated.
+      title: "AhiBizz",
+      text: msg(
+        "Imenik provjerenih djelatnosti, s porukama, terminima, rezervacijama i reelsima. Ovdje nastaje nalog.",
+      ),
+      state: "live",
+      link: { href: landingPaths.front, label: msg("Pogledaj AhiBizz") },
+    },
+    {
+      title: msg("Ahi zajednica"),
+      text: msg("Prostor za članove AhiBizza. Tu ćemo pokretati zajedničke projekte."),
+      state: "soon",
+    },
+    {
+      title: msg("Ahi Credits"),
+      text: msg(
+        "Bodovi za održan termin zakazan u aplikaciji. Nisu novac: ne mogu se kupiti, isplatiti ni prenijeti.",
+      ),
+      state: "soon",
+    },
+    {
+      title: msg("Ahi bot"),
+      text: msg(
+        "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.",
+      ),
+      state: "soon",
+    },
+    {
+      title: msg("Ahi investment"),
+      text: msg("Detalje objavljujemo kad budu spremni."),
+      state: "soon",
+    },
+  ],
+  closingTitle: msg("Sve počinje nalogom na AhiBizzu."),
+  closingText: msg("Isti nalog vrijedi u pregledniku i u aplikaciji na telefonu."),
+  signInLabel: msg("Prijavi se"),
+};
+
+/** "AHI zajednica" at /zajednica. Nothing of it exists yet; the page says so at the top. */
+export const communityPage: AhiPageContent = {
+  eyebrow: msg("Uskoro"),
+  title: msg("AHI zajednica"),
+  lead: msg("Mjesto gdje članovi AhiBizza pokreću stvari zajedno. Otvaramo je kad bude spremna."),
+  other: { href: landingPaths.ecosystem, label: msg("Saznaj više o AHI ekosistemu") },
+  partsEyebrow: msg("Šta će biti ovdje"),
+  partsTitle: msg("Projekti, članovi i objave na jednom mjestu."),
+  parts: [
+    {
+      title: msg("Projekti"),
+      text: msg("Ono što pokrećemo zajedno, s jasnim opisom i stanjem svakog projekta."),
+    },
+    {
+      title: msg("Članovi"),
+      text: msg("Ljudi i vlasnici djelatnosti koji su već na AhiBizzu."),
+    },
+    {
+      title: msg("Objave"),
+      text: msg("Šta je novo u mreži i šta dolazi sljedeće."),
+    },
+  ],
+  closingTitle: msg("Javimo ti kad krene."),
+  closingText: msg("Za zajednicu treba nalog na AhiBizzu. Ko ga ima, dobije obavijest prvi."),
+  signInLabel: msg("Imam nalog"),
+};
