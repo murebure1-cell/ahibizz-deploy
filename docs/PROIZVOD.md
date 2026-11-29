@@ -328,7 +328,9 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   je na početku samo na webu, ne u native aplikaciji; kupljen paket se automatski vidi u
   aplikaciji. Stvarno naplaćivanje se ne uključuje bez posebne odluke vlasnika i izbora načina
   plaćanja **[novo]**.
-- **Stranica „u izradi” [urađeno 26. 11. 2026., uključeno do otvaranja]:** po crtežu „U izradi”.
+- **Stranica „u izradi” [urađeno 26. 11. 2026., isključeno 29. 11. 2026.]:** odlukom vlasnika od
+  29. 11. 2026. aplikacija je otvorena svima odmah: `openingAt` je prazan i gost vidi javne
+  stranice. Ostatak opisuje stranicu kakva je bila i kakva se može ponovo uključiti. Po crtežu „U izradi”.
   Odluka vlasnika od 26. 11. 2026.: prikazuje se posjetiocima bez prijave, a otvaranje je u petak
   4. 12. 2026. nakon džume; upisano je 13:00 po sarajevskom vremenu. Dok dan otvaranja ne prođe, posjetilac koji nije prijavljen umjesto javnih
   stranica (početna, pretraga, mapa, djelatnosti, reels, blog i ostalo) vidi „Uskoro otvaramo”:
