@@ -38,7 +38,7 @@ export function renderAhiEmail({
   const detailRows = details
     .map(
       ({ label, value }) =>
-        `<tr><td class="secondary" style="padding:8px 8px 8px 0;vertical-align:top;width:38%;font-size:14px;line-height:21px;color:#485b6b;overflow-wrap:anywhere">${escapeHtml(label)}</td><td class="copy" style="padding:8px 0;vertical-align:top;font-size:14px;line-height:21px;color:#182d40;font-weight:bold;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`,
+        `<tr><td class="secondary" style="padding:8px 8px 8px 0;vertical-align:top;width:38%;font-size:14px;line-height:21px;color:#5b6470;overflow-wrap:anywhere">${escapeHtml(label)}</td><td class="copy" style="padding:8px 0;vertical-align:top;font-size:14px;line-height:21px;color:#0e1218;font-weight:bold;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`,
     )
     .join("");
   const text = [
@@ -57,29 +57,29 @@ export function renderAhiEmail({
 <style>
   :root {color-scheme:light dark;supported-color-schemes:light dark}
   @media screen and (max-width:480px) {.outer{padding:16px 8px!important}.body-cell,.brand-cell,.footer-cell{padding-left:20px!important;padding-right:20px!important}.headline{font-size:26px!important;line-height:32px!important}}
-  @media (prefers-color-scheme:dark) {.canvas{background-color:#101d29!important}.paper{background-color:#192d3d!important}.footer{background-color:#152735!important}.edge{border-color:#405361!important}.headline,.copy,.contact{color:#f4f7fa!important}.secondary{color:#c6d2dc!important}.cta{background-color:#edbd64!important;color:#15283b!important}}
+  @media (prefers-color-scheme:dark) {.canvas{background-color:#0b0d10!important}.paper{background-color:#14181d!important}.footer{background-color:#1b2027!important}.edge{border-color:#262b32!important}.headline,.copy{color:#f3f5f7!important}.contact{color:#8eebc3!important}.secondary{color:#a7afba!important}.cta{background-color:#7be3b7!important;color:#08130e!important}}
 </style></head>
-<body class="canvas" style="margin:0;padding:0;background-color:#f0f3f5;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" class="canvas" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#f0f3f5" style="background-color:#f0f3f5"><tr><td class="outer" align="center" style="padding:32px 12px">
+<body class="canvas" style="margin:0;padding:0;background-color:#f2f4f6;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" class="canvas" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#f2f4f6" style="background-color:#f2f4f6"><tr><td class="outer" align="center" style="padding:32px 12px">
 <!--[if mso]><table role="presentation" width="552" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
-<table role="presentation" class="paper edge" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:552px;border:1px solid #d1dbe2;border-radius:16px;background-color:#ffffff;table-layout:fixed">
-<tr><td class="brand-cell" bgcolor="#14283c" style="padding:22px 32px;background-color:#14283c;border-radius:15px 15px 0 0;border-bottom:3px solid #d8a94e">
-<img src="cid:${emailLogoCid}" width="147" height="40" alt="AhiBizz" style="display:block;width:147px;height:40px;border:0;color:#ffffff;font:bold 25px Arial,sans-serif">
+<table role="presentation" class="paper edge" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:552px;border:1px solid #e1e5e9;border-radius:16px;background-color:#ffffff;table-layout:fixed">
+<tr><td class="brand-cell" bgcolor="#0b0d10" style="padding:22px 32px;background-color:#0b0d10;border-radius:15px 15px 0 0;border-bottom:1px solid #262b32">
+<img src="cid:${emailLogoCid}" width="147" height="40" alt="AhiBizz" style="display:block;width:147px;height:40px;border:0;color:#f3f5f7;font:bold 25px Arial,sans-serif">
 </td></tr>
 <tr><td class="body-cell" style="padding:30px 32px 32px">
-<h1 class="headline" style="margin:0 0 16px;color:#14283c;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-.6px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
-<p class="copy" style="margin:0;color:#263d50;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(intro)}</p>
+<h1 class="headline" style="margin:0 0 16px;color:#0e1218;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-.6px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
+<p class="copy" style="margin:0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(intro)}</p>
 ${detailRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;margin-top:14px">${detailRows}</table>` : ""}
 <table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr><td style="padding-top:22px"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
-<td class="cta" align="center" bgcolor="#edbd64" style="background-color:#edbd64;border-radius:10px;mso-padding-alt:14px 22px">
-<a class="cta" href="${escapeHtml(target.href)}" style="display:inline-block;padding:14px 22px;color:#15283b;background-color:#edbd64;border-radius:10px;font:bold 16px/20px Arial,Helvetica,sans-serif;text-decoration:none;mso-padding-alt:0">${escapeHtml(actionLabel)}</a>
+<td class="cta" align="center" bgcolor="#0e7a6d" style="background-color:#0e7a6d;border-radius:10px;mso-padding-alt:14px 22px">
+<a class="cta" href="${escapeHtml(target.href)}" style="display:inline-block;padding:14px 22px;color:#ffffff;background-color:#0e7a6d;border-radius:10px;font:bold 16px/20px Arial,Helvetica,sans-serif;text-decoration:none;mso-padding-alt:0">${escapeHtml(actionLabel)}</a>
 </td></tr></table></td></tr></table>
-${note ? `<p class="secondary" style="margin:22px 0 0;color:#526574;font:14px/21px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(note)}</p>` : ""}
+${note ? `<p class="secondary" style="margin:22px 0 0;color:#5b6470;font:14px/21px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(note)}</p>` : ""}
 </td></tr>
-<tr><td class="footer footer-cell edge" bgcolor="#f5f7f8" style="padding:19px 32px;background-color:#f5f7f8;border-top:1px solid #d1dbe2;border-radius:0 0 15px 15px">
-<p class="copy" style="margin:0 0 4px;color:#263d50;font:bold 14px/21px Arial,Helvetica,sans-serif">AhiBizz podrška</p>
-<a class="contact" style="font:14px/23px Arial,Helvetica,sans-serif;color:#244f70;text-decoration:underline;display:inline-block;margin-right:14px" href="mailto:${supportEmail}">${supportEmail}</a>
-<a class="contact" href="${home}/" style="font:14px/23px Arial,Helvetica,sans-serif;color:#244f70;text-decoration:underline;display:inline-block;white-space:nowrap">AhiBizz na webu</a>
+<tr><td class="footer footer-cell edge" bgcolor="#edf0f3" style="padding:19px 32px;background-color:#edf0f3;border-top:1px solid #e1e5e9;border-radius:0 0 15px 15px">
+<p class="copy" style="margin:0 0 4px;color:#2a313b;font:bold 14px/21px Arial,Helvetica,sans-serif">AhiBizz podrška</p>
+<a class="contact" style="font:14px/23px Arial,Helvetica,sans-serif;color:#0b6459;text-decoration:underline;display:inline-block;margin-right:14px" href="mailto:${supportEmail}">${supportEmail}</a>
+<a class="contact" href="${home}/" style="font:14px/23px Arial,Helvetica,sans-serif;color:#0b6459;text-decoration:underline;display:inline-block;white-space:nowrap">AhiBizz na webu</a>
 </td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
