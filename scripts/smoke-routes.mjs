@@ -164,7 +164,12 @@ if (mode === "open") {
   const data = await asData("/pretraga", nobody);
   if (!data.body.includes(pageContent["/pretraga"]))
     failures.push(
-      `/pretraga as data: expected the page's content on an open server, got ${data.status} without it`,
+      `/pretraga as data: expected the page's content on an open server, got ${data.status} without it (${data.body.length} characters; texts sent: ${[
+        ...data.body.matchAll(/"children":"([^"]{4,60})"/g),
+      ]
+        .map((m) => m[1])
+        .slice(0, 30)
+        .join(" | ")})`,
     );
 } else {
   // Accounts and administration are pages of the app: a guest is sent to the page, not to
