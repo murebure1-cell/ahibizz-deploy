@@ -392,24 +392,16 @@ export async function testMessagePolicy(
         // From an empty window, so a window that ran out meanwhile cannot shift the count.
         await pool.query("DELETE FROM auth_attempt_limit WHERE key=$1", [told]);
         const start = await counted();
+        // This asker already has a conversation with her, which stays open for reading, so only
+        // the request itself is an answer about her choice here.
         assert.deepEqual(await ask(owner), { status: "requested" });
-        await deny(
-          () => messaging.open(owner.headers, toHer, randomUUID()),
-          409,
-          "MESSAGE_REQUEST_REQUIRED",
-        );
-        assert.equal(await counted(), start + 2);
+        assert.equal(await counted(), start + 1);
         await pool.query(
           `INSERT INTO auth_attempt_limit(key,count,window_started_at) VALUES($1,60,clock_timestamp())
            ON CONFLICT (key) DO UPDATE SET count=60,window_started_at=clock_timestamp()`,
           [told],
         );
         await deny(() => ask(owner), 429, "MESSAGING_RATE_LIMIT");
-        await deny(
-          () => messaging.open(owner.headers, toHer, randomUUID()),
-          429,
-          "MESSAGING_RATE_LIMIT",
-        );
         await pool.query("DELETE FROM auth_attempt_limit WHERE key=$1", [told]);
         await answer(owner, "allow");
 
