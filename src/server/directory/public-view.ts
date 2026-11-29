@@ -27,6 +27,7 @@ export function publicBusinessView(
     featured: business.featured === true,
     localFeatured: business.localFeatured === true,
     ...(paidPackage(business.ownerPackage) ? { package: paidPackage(business.ownerPackage) } : {}),
+    ...(business.sisterLed === true ? { sisterLed: true } : {}),
     details: business.details ?? null,
     reviews: business.reviews ?? { count: 0, sum: 0 },
     ...publicBusinessImages(business.id, business.media),

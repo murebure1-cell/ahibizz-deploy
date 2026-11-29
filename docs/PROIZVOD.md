@@ -93,6 +93,22 @@ uređaju; blokirani korisnici, pravila privatnosti, pristup podacima i brisanje 
 Još nema **[novo]**: obavijesti emailom po vrsti; vidljivost profila iz postavki (danas je u
 uređivanju profila); povezani Google nalog; aktivne prijave po uređajima s odjavom pojedine.
 
+**Pogodnosti za sestre [novo; nacrt odobren 29. 11. 2026., migracija 0066].** Nalog je isti za
+sve. U grupi „Privatnost” stoji prekidač „Pogodnosti za sestre”, isključen dok ga osoba sama ne
+uključi. Prekidač samo prikazuje opcije; ništa ne dodjeljuje i ne provjerava, a svako pravilo
+server provodi bez obzira na njega. Uz njega idu tri stvari:
+
+- **Pretraga:** filter „Vodi sestra” u pretrazi (oznaka na kartici je javna, vidi dio 5).
+- **Termini:** „Samo žensko osoblje” pri traženju termina kod djelatnosti koja ima označene žene.
+- **Ko ti može pisati** (`/nalog/ko-moze-pisati`): „Svi”, „Samo osobe koje dopustim” ili „Niko”.
+  Vrijedi samo za lične poruke; poruke njenoj djelatnosti stižu odvojeno. Ko nije dopušten može
+  poslati zahtjev bez teksta. Zahtjev ne šalje obavijest i ne pravi poruku; vidi se samo kao broj
+  uz red u postavkama. „Dopusti” stavlja osobu na listu, „Odbij” briše zahtjev (osoba može pitati
+  ponovo kasnije), „Ukloni” briše dozvolu. Prijatelji nisu dopušteni sami od sebe, ali ih može
+  dodati jednim dodirom. Kome ona prva napiše, dodaje se među dopuštene. Pod „Niko” se zahtjev
+  ne prima. Lista dopuštenih je cijela istina o tome ko joj smije pisati; blokada i dalje vrijedi
+  iznad svega.
+
 ## 5. Dodavanje djelatnosti
 
 Jedan tok u koracima umjesto dugog obrasca **[novo; dijelovi postoje]**:
@@ -118,6 +134,20 @@ Ako je dobavljač (mesnica ili mesna industrija) registrovan na AhiBizzu, bira s
 dobavljač potvrđuje saradnju; tek tada piše „Potvrđena saradnja” s vezom na njegov profil. Ako
 nije registrovan, upisuje se naziv i prikazuje se kao navod vlasnika. Ovo je podatak o dobavljaču,
 a ne Halal certifikat, i tako mora i izgledati **[odlučeno]**.
+
+**Oznaka „Vodi sestra” [novo; nacrt odobren 29. 11. 2026.]:** vlasnica je uključuje sama u
+uređivanju djelatnosti i vidi se odmah, na kartici i na stranici djelatnosti. To je njena izjava:
+nije oznaka provjere, ne dolazi s paketom ni sa „Sponzorisano”, ne prolazi pregled izmjena i ne
+mijenja verifikaciju. Administracija je može ukloniti ako nije tačna. Kad djelatnost promijeni
+vlasnika, oznaka se gasi i novi vlasnik je mora ponovo uključiti.
+
+**Osoblje [novo; nacrt odobren 29. 11. 2026.]:** uz usluge s terminima vlasnik upisuje ko radi
+usluge (ime, zanimanje, oznaka „Žena”), najviše 20 osoba. Ime i oznaku vide svi posjetioci, pa se
+osoba upisuje samo uz njen pristanak; dovoljno je ime. Svi rade sve usluge i dijele jedan kalendar
+djelatnosti: dva termina u isto vrijeme nisu moguća. Oznaku „Žena” postavlja vlasnik i aplikacija
+je ne provjerava. Kad neko traži „Samo žensko osoblje”, bira jednu označenu ženu; termin čuva
+njeno ime i oznaku kakvi su bili u trenutku zahtjeva, a vlasnik pri odobravanju vidi „Traženo
+žensko osoblje”.
 
 ## 6. Sponzorisano (bivše „isticanje”)
 
@@ -420,3 +450,10 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
 5. Primjeri animacija koje vlasnik želi poslati kao uzor.
 6. Da li vlastitu naslovnu sliku profila dobijaju svi paketi.
 7. Reels: kojim danom počinje sedmica i ostaje li prikaz od 24 sata.
+8. Pogodnosti za sestre: djelatnost na listi dopuštenih („Studio Lana · Djelatnost” na nacrtu)
+   nije izgrađena, jer djelatnost ne može pisati prva. Ostaje li tako?
+9. Pogodnosti za sestre: filter „Vodi sestra” vide samo nalozi s uključenim prekidačem, a oznaku
+   na kartici vide svi. Oznaku može uključiti svaki vlasnik, bez provjere; zloupotrebu uklanja
+   samo administracija.
+10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
+    turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.

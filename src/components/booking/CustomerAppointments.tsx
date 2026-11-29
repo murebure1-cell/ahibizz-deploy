@@ -331,6 +331,13 @@ function AppointmentsWorkspace({
                         appointmentDay(new Date().toISOString(), entry.timezone),
                         locale,
                       )} · ${bookingMoney(entry.priceMinor)}`}
+                      {entry.staffName && (
+                        <>
+                          {" · "}
+                          <span dir="auto">{t("Radi: {name}", { name: entry.staffName })}</span>
+                        </>
+                      )}
+                      {entry.womenOnly && ` · ${t("Samo žensko osoblje")}`}
                     </>
                   }
                   state={t(bookingStatusLabels[entry.status])}

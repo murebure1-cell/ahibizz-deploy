@@ -18,6 +18,8 @@ export function DirectorySearchForm({
   categories,
   featuredOnly = false,
   openNow = false,
+  sisterLed = false,
+  sisterChip = false,
   checkedAt,
 }: {
   query: string;
@@ -27,6 +29,10 @@ export function DirectorySearchForm({
   categories: CategoryOption[];
   featuredOnly?: boolean | "category" | "all";
   openNow?: boolean;
+  /** The "Vodi sestra" filter is on. */
+  sisterLed?: boolean;
+  /** The chip is offered to accounts with "Pogodnosti za sestre" on, or while the filter is on. */
+  sisterChip?: boolean;
   checkedAt?: string;
 }) {
   const t = useT();
@@ -35,7 +41,9 @@ export function DirectorySearchForm({
   const [subcategory, setSubcategory] = useState(subcategoryId);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const cityField = useRef<HTMLInputElement>(null);
-  const appliedFilters = [city, categoryId, subcategoryId, openNow].filter(Boolean).length;
+  const appliedFilters = [city, categoryId, subcategoryId, openNow, sisterLed].filter(
+    Boolean,
+  ).length;
   const router = useRouter();
   const refreshedMinute = useRef(0);
   useEffect(() => {
@@ -67,19 +75,29 @@ export function DirectorySearchForm({
   const children = categories.filter((item) => item.parentId === category);
   const featured =
     featuredOnly === "all" ? "sve" : featuredOnly === "category" ? "kategorija" : "1";
-  // The chip switches the filter on its own, keeping every other filter as it is.
-  const openNowHref = `/pretraga${directorySearchSuffix({
+  // A chip switches its filter on its own, keeping every other filter as it is.
+  const kept = {
     q: query,
     mjesto: city,
     categoryId,
     subcategoryId,
     ...(featuredOnly ? { istaknute: featured } : {}),
+  };
+  const openNowHref = `/pretraga${directorySearchSuffix({
+    ...kept,
+    ...(sisterLed ? { sestre: "1" } : {}),
     ...(openNow ? {} : { otvoreno: "1" }),
+  })}`;
+  const sisterHref = `/pretraga${directorySearchSuffix({
+    ...kept,
+    ...(openNow ? { otvoreno: "1" } : {}),
+    ...(sisterLed ? {} : { sestre: "1" }),
   })}`;
   return (
     <Form action="/pretraga" className={styles.form} data-design="search-form">
       {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
       {openNow && <input type="hidden" name="otvoreno" value="1" />}
+      {sisterLed && <input type="hidden" name="sestre" value="1" />}
       <div className={styles.bar}>
         <div className={styles.field}>
           <button type="submit" aria-label={t("Pretraži")}>
@@ -123,6 +141,18 @@ export function DirectorySearchForm({
           <Icon name="pin" />
           <span dir="auto">{city || t("Grad")}</span>
         </button>
+        {(sisterChip || sisterLed) && (
+          <Link
+            className={styles.chip}
+            href={sisterHref}
+            prefetch={false}
+            aria-current={sisterLed ? "true" : undefined}
+            data-on={sisterLed || undefined}
+          >
+            <Icon name="sister" />
+            {t("Vodi sestra")}
+          </Link>
+        )}
         <Link
           className={styles.chip}
           href={openNowHref}

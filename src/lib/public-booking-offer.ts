@@ -14,8 +14,10 @@ function copy(value: PublicBookingConfiguration | null) {
   const result = {
     ...value,
     services: value.services.map((service) => Object.freeze({ ...service })),
+    ...(value.staff ? { staff: value.staff.map((person) => Object.freeze({ ...person })) } : {}),
   };
   Object.freeze(result.services);
+  if (result.staff) Object.freeze(result.staff);
   return Object.freeze(result);
 }
 
@@ -65,11 +67,18 @@ export function createPublicBookingOffer(initial: PublicBookingConfiguration | n
     },
     canDispatch(quote: BookingQuote) {
       const value = latest.configuration;
+      const person =
+        quote.staffId === undefined
+          ? undefined
+          : value?.staff?.find((item) => item.id === quote.staffId);
       return Boolean(
         latest.available &&
           value?.enabled &&
           value.version === quote.configurationVersion &&
-          value.services.some((service) => service.id === quote.serviceId),
+          value.services.some((service) => service.id === quote.serviceId) &&
+          (quote.staffId === undefined || person) &&
+          // "Samo žensko osoblje" is never sent without a chosen woman.
+          (quote.womenOnly !== true || person?.woman === true),
       );
     },
   };

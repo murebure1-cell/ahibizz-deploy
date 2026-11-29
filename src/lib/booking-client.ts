@@ -79,6 +79,9 @@ export function bookingError(error: unknown) {
     return msg("Za svoj posao dodaj ručni termin u kalendaru.");
   if (code === "BOOKING_DISABLED") return msg("Booking trenutno nije dostupan.");
   if (code === "BOOKING_SERVICE_NOT_FOUND") return msg("Usluga više nije dostupna. Izaberi drugu.");
+  if (code === "BOOKING_STAFF_UNAVAILABLE")
+    return msg("Ova osoba više nije dostupna. Odaberi ponovo.");
+  if (code === "BOOKING_STAFF_REQUIRED") return msg("Odaberi ko radi uslugu.");
   if (code === "BOOKING_CONFIGURATION_CHANGED")
     return msg("Usluge ili raspored su izmijenjeni. Provjeri novi odabir.");
   if (code === "INVALID_BOOKING_INPUT" || code === "UNEXPECTED_FIELD")

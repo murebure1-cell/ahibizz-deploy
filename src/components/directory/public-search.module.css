@@ -236,6 +236,17 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+/* Under the results of the "Vodi sestra" filter: what the mark is and what it is not. */
+.markNote {
+  max-width: 640px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
 .viewSwitch {
   display: flex;
   flex: none;

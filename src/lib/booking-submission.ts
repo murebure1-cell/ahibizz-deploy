@@ -5,6 +5,9 @@ export type BookingQuote = Readonly<{
   serviceId: string;
   startsAt: string;
   configurationVersion: number;
+  /** Left out when no person was chosen, so an old request keeps its exact body. */
+  staffId?: string;
+  womenOnly?: true;
 }>;
 
 type Intent = {
@@ -49,6 +52,8 @@ export function createBookingSubmission(businessId: string) {
         entry.kind !== "customer" ||
         entry.serviceId !== value.quote.serviceId ||
         entry.startsAt !== value.quote.startsAt ||
+        (value.quote.staffId !== undefined && entry.staffId !== value.quote.staffId) ||
+        (value.quote.womenOnly === true && entry.womenOnly !== true) ||
         !Number.isInteger(entry.version) ||
         entry.version < 1 ||
         !["requested", "confirmed", "cancelled", "completed", "declined"].includes(entry.status)
@@ -82,6 +87,8 @@ export function createBookingSubmission(businessId: string) {
         serviceId: quote.serviceId,
         startsAt: quote.startsAt,
         configurationVersion: quote.configurationVersion,
+        ...(quote.staffId === undefined ? {} : { staffId: quote.staffId }),
+        ...(quote.womenOnly === true ? { womenOnly: true as const } : {}),
       });
       intent = {
         quote: snapshot,

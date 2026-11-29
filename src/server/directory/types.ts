@@ -44,6 +44,8 @@ export type DirectoryBusiness = BusinessFields & {
   localFeatured?: boolean;
   /** The owner's paid package, shown as a mark on the card; null for Basic. */
   ownerPackage?: "startup" | "business" | null;
+  /** "Vodi sestra": the owner's own statement. Never a verification and never part of a package. */
+  sisterLed?: boolean;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;

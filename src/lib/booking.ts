@@ -10,22 +10,34 @@ export type BookingServiceOption = {
   active: boolean;
 };
 export type BookingServiceInput = Omit<BookingServiceOption, "id"> & { id?: string };
+/**
+ * A person who performs services. Everyone performs every service and all share the one calendar
+ * of the business. "woman" is the owner's statement, not a verification.
+ */
+export type BookingStaff = { id: string; name: string; title: string | null; woman: boolean };
+export type BookingStaffInput = Omit<BookingStaff, "id"> & { id?: string };
+export const bookingStaffLimit = 20;
 export type BookingSettings = {
   enabled: boolean;
   timezone: string;
   version: number;
   windows: BookingWindow[];
   services: BookingServiceOption[];
+  /** The people in the owner's order; a removed person is not listed. */
+  staff?: BookingStaff[];
 };
-export type BookingSettingsInput = Omit<BookingSettings, "version" | "services"> & {
+export type BookingSettingsInput = Omit<BookingSettings, "version" | "services" | "staff"> & {
   expectedVersion: number;
   services: BookingServiceInput[];
+  /** Left out, the saved people stay as they are. */
+  staff?: BookingStaffInput[];
 };
 export type PublicBookingConfiguration = {
   enabled: boolean;
   timezone: string;
   version: number;
   services: Omit<BookingServiceOption, "active">[];
+  staff?: BookingStaff[];
 };
 export type BookingSlot = { startsAt: string; endsAt: string };
 export type BookingStatus = "requested" | "confirmed" | "cancelled" | "completed" | "declined";
@@ -48,6 +60,15 @@ export type BookingEntry = BookingSlot & {
   clientName: string | null;
   clientEmail: string | null;
   clientPhone: string | null;
+  /**
+   * Who was chosen, as named and marked when the request was sent. A later change of the staff
+   * list does not rewrite it.
+   */
+  staffId?: string | null;
+  staffName?: string | null;
+  staffWoman?: boolean | null;
+  /** The customer asked for female staff only. */
+  womenOnly?: boolean;
 };
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   requested: msg("Čeka odobrenje"),

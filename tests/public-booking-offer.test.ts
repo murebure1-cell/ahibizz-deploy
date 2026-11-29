@@ -81,3 +81,27 @@ test("an initially unavailable widget can adopt its first confirmed configuratio
   assert.equal(state.canDispatch(quote), true);
   assert.equal(state.canDispatch({ ...quote, serviceId: "removed" }), false);
 });
+
+test("a chosen person must be on the current staff list, and women only needs a woman", () => {
+  const staff = [
+    { id: "lana", name: "Lana Hodžić", title: "Frizerka", woman: true },
+    { id: "damir", name: "Damir Mujić", title: null, woman: false },
+  ];
+  const input = { ...offer(1), staff },
+    state = createPublicBookingOffer(input);
+  const first = staff[0];
+  assert.ok(first);
+  first.name = "Izmijenjeno";
+  assert.equal(state.applied.configuration?.staff?.[0]?.name, "Lana Hodžić");
+  assert.equal(state.canDispatch(quote), true);
+  assert.equal(state.canDispatch({ ...quote, staffId: "lana" }), true);
+  assert.equal(state.canDispatch({ ...quote, staffId: "lana", womenOnly: true }), true);
+  assert.equal(state.canDispatch({ ...quote, staffId: "damir" }), true);
+  assert.equal(state.canDispatch({ ...quote, staffId: "damir", womenOnly: true }), false);
+  assert.equal(state.canDispatch({ ...quote, womenOnly: true }), false);
+  assert.equal(state.canDispatch({ ...quote, staffId: "nepoznat" }), false);
+  // An offer without a staff list (an older response) still takes a plain request only.
+  const plain = createPublicBookingOffer(offer(1));
+  assert.equal(plain.canDispatch(quote), true);
+  assert.equal(plain.canDispatch({ ...quote, staffId: "lana" }), false);
+});

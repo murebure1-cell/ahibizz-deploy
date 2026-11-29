@@ -6,8 +6,14 @@ import {
   readChatConversation,
   readChatReceipt,
   readChatThreadPage,
+  readMessageRequestStatus,
 } from "../src/lib/messaging";
-import { MessagingRequestError, messagingWrite } from "../src/lib/messaging-client";
+import {
+  MessagingRequestError,
+  messageContactName,
+  messageContactRefusal,
+  messagingWrite,
+} from "../src/lib/messaging-client";
 
 const peer = { id: "preview-designer", name: "Ogledna dizajnerica" };
 const other = { id: "preview-developer", name: "Ogledni programer" };
@@ -17,7 +23,9 @@ function fixture() {
   let published = true;
   let ownerId = peer.id;
   let clock = new Date("2026-11-14T12:00:00.000Z");
+  let policy: "allowed" | "nobody" | null = null;
   const api = createMessagingPreviewApi({
+    contact: (id) => (id === peer.id ? policy : null),
     self: () => actor,
     person: (id) => (id === peer.id ? (visible ? peer : null) : id === other.id ? other : null),
     business: (id) =>
@@ -30,6 +38,9 @@ function fixture() {
   });
   return {
     api,
+    policy: (value: typeof policy) => {
+      policy = value;
+    },
     actor: (value: typeof actor) => {
       actor = value;
     },
@@ -488,4 +499,129 @@ test("preview mutation subscriptions and rate limits count new sends, not replay
   api.simulatePeerReply(opened.threadId, "Odgovor");
   assert.equal(updates, previous);
   api.dispose();
+});
+
+const ask = async (api: ReturnType<typeof createMessagingPreviewApi>, personId = peer.id) =>
+  readMessageRequestStatus(await api.request("requests", messagingWrite({ personId })));
+
+test("a person who chooses who may write takes a request without text, and no conversation before she allows", async () => {
+  const f = fixture(),
+    { api } = f;
+  f.policy("allowed");
+  await denies(() => open(api), 409, "MESSAGE_REQUEST_REQUIRED");
+  assert.deepEqual(readChatThreadPage(await api.request("threads")).items, []);
+  // Her choice covers her only: another person and a business are written to as before.
+  assert.ok((await open(api, "person", other.id)).threadId);
+  assert.ok((await open(api, "business", "preview-business")).threadId);
+  for (const body of [
+    { personId: peer.id, body: "Tekst uz zahtjev" },
+    { personId: "../x" },
+    { targetId: peer.id },
+    {},
+  ])
+    await denies(() => api.request("requests", messagingWrite(body)), 400);
+  await denies(() => ask(api, "preview-self"), 400, "SELF_MESSAGE_NOT_ALLOWED");
+  await denies(() => ask(api, "preview-missing"), 404, "PERSON_NOT_FOUND");
+  await denies(() => api.request("requests"), 404);
+  await denies(
+    () => api.request("requests?personId=x", messagingWrite({ personId: peer.id })),
+    400,
+  );
+  assert.equal(await ask(api, other.id), "allowed");
+  const version = api.snapshotVersion();
+  assert.equal(await ask(api), "requested");
+  assert.equal(api.snapshotVersion(), version + 1);
+  // Asking again is the same request, and still opens nothing.
+  assert.equal(await ask(api), "requested");
+  assert.equal(api.snapshotVersion(), version + 1);
+  // Coming back, the refusal names her and says the request waits; declined, it is offered again.
+  const refusal = (requested: boolean) => (error: unknown) =>
+    messageContactRefusal(error) === (requested ? "requested" : "request") &&
+    messageContactName(error) === peer.name;
+  await assert.rejects(() => open(api), refusal(true));
+  api.answerRequest(peer.id, "decline");
+  await assert.rejects(() => open(api), refusal(false));
+  assert.throws(() => api.answerRequest(peer.id, "allow"), MessagingRequestError);
+  assert.equal(await ask(api), "requested");
+  api.answerRequest(peer.id, "allow");
+  assert.equal(await ask(api), "allowed");
+  const opened = await open(api);
+  const sent = await api.request(
+    `threads/${opened.threadId}/messages`,
+    messagingWrite({ body: "Hvala na dopuštenju" }, crypto.randomUUID()),
+  );
+  assert.equal(readChatReceipt(sent.receipt).sequence, 1);
+  const thread = readChatConversation(await api.request(`threads/${opened.threadId}`)).thread;
+  assert.equal(thread.canSend, true);
+  assert.equal("contact" in thread, false);
+});
+
+test("an earlier conversation stays readable and shows the request state in place of writing", async () => {
+  const f = fixture(),
+    { api } = f;
+  const id = api.seedPersonHistory(peer.id, "Poruka od ranije");
+  assert.equal(api.seedPersonHistory(peer.id, "Drugi put"), id);
+  const read = async () => readChatConversation(await api.request(`threads/${id}`));
+  assert.equal((await read()).thread.canSend, true);
+  f.policy("allowed");
+  let view = await read();
+  assert.deepEqual(
+    [view.thread.canSend, view.thread.contact, view.thread.blocked, view.items.length],
+    [false, "request", false, 1],
+  );
+  const send = () =>
+    api.request(
+      `threads/${id}/messages`,
+      messagingWrite({ body: "Bez dopuštenja" }, crypto.randomUUID()),
+    );
+  await denies(send, 409, "MESSAGE_REQUEST_REQUIRED");
+  // Opening it again returns the same conversation; it is not a way around her choice.
+  assert.equal((await open(api)).threadId, id);
+  assert.equal(await ask(api), "requested");
+  assert.equal((await read()).thread.contact, "requested");
+  assert.equal(readChatThreadPage(await api.request("threads")).items[0]?.contact, "requested");
+  await denies(send, 409, "MESSAGE_REQUEST_REQUIRED");
+  f.policy("nobody");
+  assert.equal((await read()).thread.contact, "closed");
+  await denies(send, 409, "MESSAGE_NOT_ACCEPTED");
+  await denies(() => ask(api), 409, "MESSAGE_NOT_ACCEPTED");
+  assert.throws(() => api.simulatePeerReply(id, "Ona ne piše"), MessagingRequestError);
+  // A block is told before her choice, as on the server.
+  await api.request(`threads/${id}/block`, messagingWrite({ blocked: true }, crypto.randomUUID()));
+  view = await read();
+  assert.deepEqual([view.thread.blocked, "contact" in view.thread], [true, false]);
+  await denies(send, 409, "MESSAGING_BLOCKED");
+  await api.request(`threads/${id}/block`, messagingWrite({ blocked: false }, crypto.randomUUID()));
+  f.policy(null);
+  view = await read();
+  assert.deepEqual([view.thread.canSend, "contact" in view.thread], [true, false]);
+  assert.equal(readChatReceipt((await send()).receipt).sequence, 2);
+});
+
+test("requests to write are bounded to twenty new ones an hour", async () => {
+  let actor = { id: "preview-self", name: "Moje ime" };
+  let clock = new Date("2026-11-14T12:00:00.000Z");
+  const api = createMessagingPreviewApi({
+    self: () => actor,
+    person: (id) => (/^p\d+$/.test(id) ? { id, name: `Osoba ${id}` } : null),
+    business: () => null,
+    contact: () => "allowed",
+    now: () => clock,
+  });
+  for (let index = 0; index < 20; index++) assert.equal(await ask(api, `p${index}`), "requested");
+  await denies(() => ask(api, "p20"), 429, "MESSAGING_RATE_LIMIT");
+  assert.equal(await ask(api, "p3"), "requested");
+  clock = new Date(clock.getTime() + 3600001);
+  assert.equal(await ask(api, "p20"), "requested");
+  actor = { id: "preview-second", name: "Drugo ime" };
+  // Another account starts with nothing asked and nothing allowed.
+  await denies(
+    () =>
+      api.request(
+        "threads",
+        messagingWrite({ kind: "person", targetId: "p3" }, crypto.randomUUID()),
+      ),
+    409,
+    "MESSAGE_REQUEST_REQUIRED",
+  );
 });

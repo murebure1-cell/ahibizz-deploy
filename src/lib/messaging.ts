@@ -1,6 +1,13 @@
 export type MessageKind = "person" | "business";
 export type MessageInbox = "personal" | "business";
 export type MessageTarget = { kind: MessageKind; targetId: string };
+/**
+ * Why a personal conversation is closed to me by the other person's own choice: I may ask
+ * ("request"), I have asked ("requested"), or she accepts no new messages ("closed").
+ */
+export type MessageContact = "request" | "requested" | "closed";
+export const messageContacts = ["request", "requested", "closed"] as const;
+export type MessageRequestStatus = "requested" | "allowed";
 export type ChatMessage = {
   id: string;
   sequence: number;
@@ -21,6 +28,8 @@ export type ChatThread = {
   readSequence: number;
   unreadCount: number;
   lastMessage: { body: string; createdAt: string } | null;
+  /** Present only on a personal conversation that the other person's choice keeps closed. */
+  contact?: MessageContact;
 };
 export type ChatThreadPage = { items: ChatThread[]; page: number; hasMore: boolean };
 export type ChatConversation = { thread: ChatThread; items: ChatMessage[]; hasMore: boolean };
@@ -134,7 +143,12 @@ export function readChatThread(value: unknown): ChatThread {
     row.readSequence > row.latestSequence ||
     row.unreadCount > row.latestSequence - row.readSequence ||
     (row.blockedByMe && !row.blocked) ||
-    (row.blocked && row.canSend)
+    (row.blocked && row.canSend) ||
+    (row.contact !== undefined &&
+      (!(messageContacts as readonly unknown[]).includes(row.contact) ||
+        selected.kind !== "person" ||
+        row.canSend ||
+        row.blocked))
   )
     throw new Error("invalid_chat_thread");
   let lastMessage: ChatThread["lastMessage"] = null;
@@ -156,6 +170,7 @@ export function readChatThread(value: unknown): ChatThread {
     readSequence: row.readSequence,
     unreadCount: row.unreadCount,
     lastMessage,
+    ...(row.contact === undefined ? {} : { contact: row.contact as MessageContact }),
   };
 }
 export function readChatThreadPage(value: unknown): ChatThreadPage {
@@ -215,6 +230,12 @@ export function conversationReadThrough(
   if (!integer(through) || through !== conversation.thread.latestSequence)
     throw new Error("invalid_chat_conversation");
   return through;
+}
+/** The answer to a request to write: it is waiting, or writing is already allowed. */
+export function readMessageRequestStatus(value: unknown): MessageRequestStatus {
+  const status = object(value).status;
+  if (status !== "requested" && status !== "allowed") throw new Error("invalid_message_request");
+  return status;
 }
 export function readChatReceipt(value: unknown): ChatReceipt {
   const row = object(value);

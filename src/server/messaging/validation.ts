@@ -1,9 +1,12 @@
 import { normalizeMessageBody, normalizeMessageSearch } from "../../lib/messaging";
 
+/** What a refusal by the person's own choice also tells: who she is, and that a request waits. */
+export type MessagingRefusalDetail = { name?: string; requested?: true };
 export class MessagingAccessError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly detail?: MessagingRefusalDetail,
   ) {
     super("Messaging action could not be completed.");
   }

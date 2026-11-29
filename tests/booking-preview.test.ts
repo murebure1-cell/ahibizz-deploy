@@ -587,3 +587,181 @@ test("preview appointments put the nearest active booking first and keep every o
   assert.equal((await api.customerRequest("mine?view=upcoming")).entries.length, 0);
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test("preview staff: women only needs a listed woman, a staff change renews the quote and the appointment keeps its own copy", async () => {
+  const f = fixture(),
+    { api, service } = f,
+    slots = await f.slots();
+  const first = slots[0];
+  assert.ok(first);
+  const second = slots.find((slot) => slot.startsAt >= first.endsAt);
+  assert.ok(second);
+  const third = slots.find((slot) => slot.startsAt >= second.endsAt);
+  assert.ok(third);
+  const staff = api.getConfig().staff ?? [];
+  const woman = staff.find((person) => person.woman),
+    man = staff.find((person) => !person.woman);
+  assert.ok(woman && man);
+  const ask = (slot: BookingSlot, extra: Record<string, unknown>, key = randomUUID()) =>
+    api.customerRequest(
+      "businesses/forma/requests",
+      bookingWrite(
+        "POST",
+        {
+          serviceId: service.id,
+          startsAt: slot.startsAt,
+          configurationVersion: api.getConfig().version,
+          ...extra,
+        },
+        key,
+      ),
+    );
+  await assert.rejects(ask(first, { womenOnly: true }), error("BOOKING_STAFF_REQUIRED", 409));
+  await assert.rejects(
+    ask(first, { womenOnly: true, staffId: man.id }),
+    error("BOOKING_STAFF_REQUIRED", 409),
+  );
+  await assert.rejects(
+    ask(first, { staffId: randomUUID() }),
+    error("BOOKING_STAFF_UNAVAILABLE", 409),
+  );
+  await assert.rejects(ask(first, { womenOnly: "da" }), error("INVALID_BOOKING_INPUT", 400));
+  // Nothing was held by the refused requests.
+  assert.equal((await f.slots())[0]?.startsAt, first.startsAt);
+
+  const key = randomUUID();
+  const entry = (await ask(first, { womenOnly: true, staffId: woman.id }, key))
+    .entry as BookingEntry;
+  assert.deepEqual(
+    [entry.staffId, entry.staffName, entry.staffWoman, entry.womenOnly],
+    [woman.id, woman.name, true, true],
+  );
+  // The same key without the wish is another request.
+  await assert.rejects(ask(first, { staffId: woman.id }, key), error("IDEMPOTENCY_CONFLICT", 409));
+  const free = (await ask(second, { staffId: man.id })).entry as BookingEntry;
+  assert.deepEqual([free.staffName, free.staffWoman, free.womenOnly], [man.name, false, false]);
+  const plain = await f.create(third);
+  assert.deepEqual([plain.staffId, plain.staffName, plain.womenOnly], [null, null, false]);
+
+  // A save without the staff key (the native app) leaves the people as they are.
+  const settings = (await api.ownerRequest("mine/businesses/forma/settings"))
+    .settings as BookingSettings;
+  const { version, staff: saved, ...fields } = settings;
+  assert.equal(saved?.length, 3);
+  const untouched = (
+    await api.ownerRequest(
+      "mine/businesses/forma/settings",
+      bookingWrite("PATCH", { ...fields, expectedVersion: version }),
+    )
+  ).settings as BookingSettings;
+  assert.deepEqual(untouched.staff, saved);
+
+  // The owner unmarks and renames her and removes him: the version moves, the open form is stale.
+  const quote = api.getConfig().version;
+  const changed = (
+    await api.ownerRequest(
+      "mine/businesses/forma/settings",
+      bookingWrite("PATCH", {
+        ...fields,
+        expectedVersion: untouched.version,
+        staff: [
+          { id: woman.id, name: "Druga osoba", title: null, woman: false },
+          { name: "Hana Mešić", title: "Maserka", woman: true },
+        ],
+      }),
+    )
+  ).settings as BookingSettings;
+  assert.equal(changed.version, quote + 1);
+  assert.deepEqual(
+    changed.staff?.map((person) => [person.name, person.title, person.woman]),
+    [
+      ["Druga osoba", null, false],
+      ["Hana Mešić", "Maserka", true],
+    ],
+  );
+  const next = (await f.slots())[0];
+  assert.ok(next);
+  await assert.rejects(
+    api.customerRequest(
+      "businesses/forma/requests",
+      bookingWrite(
+        "POST",
+        {
+          serviceId: service.id,
+          startsAt: next.startsAt,
+          configurationVersion: quote,
+          staffId: woman.id,
+          womenOnly: true,
+        },
+        randomUUID(),
+      ),
+    ),
+    error("BOOKING_CONFIGURATION_CHANGED", 409),
+  );
+  // With the new list she is no longer marked, and he is gone.
+  await assert.rejects(
+    ask(next, { womenOnly: true, staffId: woman.id }),
+    error("BOOKING_STAFF_REQUIRED", 409),
+  );
+  await assert.rejects(ask(next, { staffId: man.id }), error("BOOKING_STAFF_UNAVAILABLE", 409));
+  // A removed person cannot be brought back by the old id.
+  await assert.rejects(
+    api.ownerRequest(
+      "mine/businesses/forma/settings",
+      bookingWrite("PATCH", {
+        ...fields,
+        expectedVersion: changed.version,
+        staff: [{ id: man.id, name: man.name, title: null, woman: true }],
+      }),
+    ),
+    error("INVALID_BOOKING_INPUT", 400),
+  );
+  // Both appointments still read as they were asked for, for the owner and for the customer.
+  const day = (await api.ownerRequest(calendar)).entries as BookingEntry[];
+  assert.deepEqual(
+    day.map((item) => [item.staffName, item.staffWoman, item.womenOnly]),
+    [
+      [woman.name, true, true],
+      [man.name, false, false],
+      [null, null, false],
+    ],
+  );
+  const mine = (await api.customerRequest("mine")).entries as BookingEntry[];
+  assert.equal(mine.find((item) => item.id === entry.id)?.staffName, woman.name);
+  const approved = (
+    await api.ownerRequest(
+      `entries/${entry.id}/action`,
+      bookingWrite("POST", { expectedVersion: entry.version, action: "approve" }),
+    )
+  ).entry as BookingEntry;
+  assert.deepEqual(
+    [approved.status, approved.staffName, approved.womenOnly],
+    ["confirmed", woman.name, true],
+  );
+});
+
+test("preview staff are public only while booking is offered, and at most 20 are kept", async () => {
+  const { api } = fixture();
+  assert.equal(api.getConfig().staff?.length, 3);
+  const settings = (await api.ownerRequest("mine/businesses/forma/settings"))
+    .settings as BookingSettings;
+  const { version, ...fields } = settings;
+  const person = { name: "Lana", title: null, woman: true };
+  await assert.rejects(
+    api.ownerRequest(
+      "mine/businesses/forma/settings",
+      bookingWrite("PATCH", {
+        ...fields,
+        expectedVersion: version,
+        staff: Array.from({ length: 21 }, () => person),
+      }),
+    ),
+    error("INVALID_BOOKING_INPUT", 400),
+  );
+  await api.ownerRequest(
+    "mine/businesses/forma/settings",
+    bookingWrite("PATCH", { ...fields, enabled: false, expectedVersion: version }),
+  );
+  assert.deepEqual(api.getConfig().staff, []);
+  assert.equal(api.getSettings().staff?.length, 3);
+});

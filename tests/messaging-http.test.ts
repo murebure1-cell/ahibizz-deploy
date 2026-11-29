@@ -35,7 +35,7 @@ const conversation: ChatConversation = {
   hasMore: false,
 };
 const receipt: ChatReceipt = { threadId: id, messageId: null, sequence: null };
-type Method = "list" | "open" | "read" | "send" | "markRead" | "block";
+type Method = "list" | "open" | "read" | "send" | "markRead" | "block" | "request";
 function fixture(
   options: {
     failure?: { method: Method; error: Error };
@@ -45,7 +45,7 @@ function fixture(
 ) {
   const calls: { method: Method; args: unknown[] }[] = [];
   const service = Object.fromEntries(
-    (["list", "open", "read", "send", "markRead", "block"] as const).map((method) => [
+    (["list", "open", "read", "send", "markRead", "block", "request"] as const).map((method) => [
       method,
       async (...args: unknown[]) => {
         calls.push({ method, args });
@@ -70,6 +70,7 @@ function fixture(
               }
             : conversation;
         if (method === "markRead") return { readSequence: 1, privateToken: "Never serialized" };
+        if (method === "request") return { status: "requested", ownerPolicy: "Never serialized" };
         return {
           ...receipt,
           ...(method === "send" ? { messageId, sequence: 1 } : {}),
@@ -397,4 +398,90 @@ test("an unconfigured endpoint stays unavailable without requiring a database or
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { code: "MESSAGING_UNAVAILABLE" });
   assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("a request to write carries a person and nothing else, needs no command key and returns only its state", async () => {
+  const f = fixture();
+  const response = await f.send("POST", "/api/messaging/requests", {
+    key: null,
+    body: '{"personId":"fixture-person"}',
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "requested" });
+  assert.deepEqual(
+    f.calls.map((call) => [call.method, ...call.args.slice(1)]),
+    [["request", { personId: "fixture-person" }]],
+  );
+  const before = f.calls.length;
+  for (const body of [
+    '{"personId":"fixture-person","body":"Tekst uz zahtjev"}',
+    '{"personId":"fixture-person","message":"x"}',
+    '{"personId":"../x"}',
+    '{"personId":7}',
+    '{"targetId":"fixture-person"}',
+    "[]",
+    "{}",
+  ])
+    assert.equal((await f.send("POST", "/api/messaging/requests", { body })).status, 400, body);
+  assert.equal((await f.send("GET", "/api/messaging/requests", { type: null })).status, 404);
+  assert.equal(
+    (await f.send("POST", "/api/messaging/requests?personId=fixture-person", { body: "{}" }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await f.send("POST", "/api/messaging/requests/fixture-person", { body: "{}" })).status,
+    404,
+  );
+  assert.equal(
+    (
+      await f.send("POST", "/api/messaging/requests", {
+        origin: "https://untrusted.invalid",
+        body: '{"personId":"fixture-person"}',
+      })
+    ).status,
+    403,
+  );
+  assert.equal(f.calls.length, before);
+  assert.equal(
+    (
+      await fixture({ malformed: "request" }).send("POST", "/api/messaging/requests", {
+        body: '{"personId":"fixture-person"}',
+      })
+    ).status,
+    503,
+  );
+});
+
+test("her choice of who may write reaches the sender as its own code on open, send and request", async () => {
+  for (const [method, verb, path, body] of [
+    ["open", "POST", "/api/messaging/threads", '{"kind":"person","targetId":"fixture-person"}'],
+    ["send", "POST", `/api/messaging/threads/${id}/messages`, '{"body":"Pozdrav"}'],
+    ["request", "POST", "/api/messaging/requests", '{"personId":"fixture-person"}'],
+  ] as const)
+    for (const code of ["MESSAGE_REQUEST_REQUIRED", "MESSAGE_NOT_ACCEPTED"]) {
+      const f = fixture({ failure: { method, error: new MessagingAccessError(409, code) } }),
+        response = await f.send(verb, path, { body });
+      assert.equal(response.status, 409);
+      assert.deepEqual(await response.json(), { code });
+    }
+  // A refusal to open may name her and say that a request waits; nothing else is added.
+  const f = fixture({
+      failure: {
+        method: "open",
+        error: new MessagingAccessError(409, "MESSAGE_REQUEST_REQUIRED", {
+          name: "Amra Begić",
+          requested: true,
+        }),
+      },
+    }),
+    response = await f.send("POST", "/api/messaging/threads", {
+      body: '{"kind":"person","targetId":"fixture-person"}',
+    });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    code: "MESSAGE_REQUEST_REQUIRED",
+    name: "Amra Begić",
+    requested: true,
+  });
 });

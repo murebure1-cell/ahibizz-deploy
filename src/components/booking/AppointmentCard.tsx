@@ -107,7 +107,7 @@ export function CancelAppointment({
 }
 
 /** "LH" for "Lejla Hodžić": the first letters of the first two words. */
-function initials(name: string) {
+export function initials(name: string) {
   return name
     .trim()
     .split(/\s+/)

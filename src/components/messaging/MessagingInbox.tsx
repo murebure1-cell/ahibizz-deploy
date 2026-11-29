@@ -11,6 +11,7 @@ import {
   type ChatThread,
   type ChatThreadPage,
   conversationReadThrough,
+  type MessageContact,
   type MessageInbox,
   type MessageTarget,
   messageIdentifier,
@@ -20,10 +21,13 @@ import {
   readChatConversation,
   readChatReceipt,
   readChatThreadPage,
+  readMessageRequestStatus,
 } from "../../lib/messaging";
 import {
   type MessagingRequest,
   MessagingRequestError,
+  messageContactName,
+  messageContactRefusal,
   messagingError,
   messagingRequest,
   messagingWrite,
@@ -140,6 +144,51 @@ function ThreadAvatar({ thread }: { thread?: ChatThread }) {
     </span>
   );
 }
+/**
+ * What a person sees who may not write: the way to ask, that she has asked, or that no new
+ * messages are taken. The request carries no text. Without a name the general sentence is used.
+ */
+function ContactNotice({
+  state,
+  name,
+  busy,
+  onAsk,
+}: {
+  state: MessageContact;
+  name?: string;
+  busy: boolean;
+  onAsk: () => void;
+}) {
+  const { t } = useI18n();
+  if (state === "closed")
+    return <p className={styles.contactClosed}>{t("Ova osoba ne prima nove poruke.")}</p>;
+  if (state === "requested")
+    return (
+      <p className={styles.contactSent} role="status">
+        <span className={styles.contactMark} aria-hidden="true">
+          <Icon name="check" />
+        </span>
+        {t("Zahtjev je poslan.")}
+      </p>
+    );
+  return (
+    <div className={styles.contactAsk}>
+      <p className={styles.contactLead}>
+        {name
+          ? t("{name} prima poruke samo od osoba koje dopusti.", { name })
+          : t("Ova osoba prima poruke samo od osoba koje dopusti.")}
+      </p>
+      <button type="button" className={styles.contactButton} disabled={busy} onClick={onAsk}>
+        {t("Pošalji zahtjev")}
+      </button>
+      <small className={styles.contactNote}>
+        {name
+          ? t("Zahtjev ne nosi tekst. Pisati možeš kad ga {name} prihvati.", { name })
+          : t("Zahtjev ne nosi tekst. Pisati možeš kad ga osoba prihvati.")}
+      </small>
+    </div>
+  );
+}
 function mergeMessages(previous: ChatMessage[], incoming: ChatMessage[]) {
   const messages = new Map(previous.map((message) => [message.sequence, message]));
   for (const message of incoming) {
@@ -193,6 +242,14 @@ export function MessagingInbox({
   const [draft, setDraft] = useState("");
   const newFrom = useRef<{ id: string; after: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  // A person I have no conversation with and may not write to: shown in place of a conversation.
+  const [gate, setGate] = useState<{
+    personId: string;
+    state: MessageContact;
+    /** As the refusal gave it; without it the general sentences are shown. */
+    name?: string;
+  } | null>(null);
+  const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState<Intent | null>(null);
   const [error, setError] = useState("");
   const [requiresLogin, setRequiresLogin] = useState(false);
@@ -271,6 +328,8 @@ export function MessagingInbox({
     writing.current = false;
     if (resetTarget) handledTarget.current = "";
     setSelected(null);
+    setGate(null);
+    setAsking(false);
     setSearch("");
     setFilters(baseFilters);
     setPage(1);
@@ -575,6 +634,7 @@ export function MessagingInbox({
       writing.current = true;
       setBusy(true);
       setError("");
+      setGate(null);
       pendingRef.current = intent;
       setPending(intent);
       try {
@@ -662,6 +722,19 @@ export function MessagingInbox({
             fail(storageFailure);
             return;
           }
+        }
+        // Her own choice of who may write is not an error: show the way to ask instead.
+        const refusal = messagingCommandNeedsRecovery(command, failure)
+          ? null
+          : messageContactRefusal(failure);
+        if (refusal && intent.action === "open" && intent.target?.kind === "person") {
+          const name = messageContactName(failure);
+          setGate({ personId: intent.target.targetId, state: refusal, ...(name ? { name } : {}) });
+          return;
+        }
+        if (refusal && intent.action === "send" && intent.threadId) {
+          void loadConversation(intent.threadId, undefined, false);
+          return;
         }
         fail(failure);
       } finally {
@@ -921,8 +994,53 @@ export function MessagingInbox({
     focusAfterSelection.current = null;
   }, [selected]);
 
+  /** Sends a request to write; with a conversation its state is read again, without one it is kept here. */
+  async function ask(personId: string, threadId: string | null) {
+    if (asking || busy || pending || !usable) return;
+    const generation = scope.current;
+    setAsking(true);
+    setError("");
+    try {
+      const status = readMessageRequestStatus(
+        await scopedRequest("requests", messagingWrite({ personId })),
+      );
+      if (!alive.current || scope.current !== generation) return;
+      if (threadId) await loadConversation(threadId, undefined, false);
+      else if (status === "requested")
+        setGate((shown) => ({
+          ...(shown?.personId === personId ? shown : {}),
+          personId,
+          state: "requested",
+        }));
+      else {
+        // She changed her choice meanwhile: open the conversation after all.
+        setGate(null);
+        void commit({
+          action: "open",
+          path: "threads",
+          body: { kind: "person", targetId: personId },
+          target: { kind: "person", targetId: personId },
+          key: crypto.randomUUID(),
+          threadId: null,
+        });
+      }
+    } catch (failure) {
+      if (!alive.current || scope.current !== generation) return;
+      if (messageContactRefusal(failure) !== "closed") fail(failure);
+      else if (threadId) void loadConversation(threadId, undefined, false);
+      else
+        setGate((shown) => ({
+          ...(shown?.personId === personId ? shown : {}),
+          personId,
+          state: "closed",
+        }));
+    } finally {
+      if (alive.current && scope.current === generation) setAsking(false);
+    }
+  }
   function choose(thread: ChatThread, trigger: HTMLButtonElement) {
     if (busy || pending || selection.current === thread.id) return;
+    setGate(null);
     focusAfterSelection.current = "chat";
     restoreRowFocus.current = trigger;
     selection.current = thread.id;
@@ -1109,9 +1227,9 @@ export function MessagingInbox({
       className={styles.workspace}
       aria-label={t("Poruke")}
       data-design="messages-panel"
-      data-message-chat={active && selected ? "open" : undefined}
+      data-message-chat={active && (selected || gate) ? "open" : undefined}
     >
-      <div className={`${styles.layout} ${selected ? styles.hasSelection : ""}`}>
+      <div className={`${styles.layout} ${selected || gate ? styles.hasSelection : ""}`}>
         <aside className={styles.sidebar} aria-label={t("Razgovori")}>
           <header className={styles.inboxHeader}>
             <div className={styles.inboxTitle}>
@@ -1205,7 +1323,7 @@ export function MessagingInbox({
               </button>
             </fieldset>
           </header>
-          {!selected && feedback}
+          {!selected && !gate && feedback}
           {showSafetyTip && !filters.query && !filters.unreadOnly && (
             <div className={styles.infoBanner}>
               <Icon name="shield" />
@@ -1408,7 +1526,7 @@ export function MessagingInbox({
                     </div>
                   );
                 })}
-                {conversation && conversation.items.length === 0 && (
+                {conversation && conversation.items.length === 0 && !thread?.contact && (
                   <div className={styles.emptyConversation}>
                     <Icon name="message" />
                     <strong>{t("Razgovor počinje ovdje")}</strong>
@@ -1416,7 +1534,17 @@ export function MessagingInbox({
                   </div>
                 )}
               </div>
-              {thread && !thread.canSend && (
+              {thread?.contact && (
+                <div className={styles.contactBar}>
+                  <ContactNotice
+                    state={thread.contact}
+                    name={thread.title.split(/\s+/u)[0]}
+                    busy={asking || interactionLocked}
+                    onAsk={() => void ask(thread.targetId, thread.id)}
+                  />
+                </div>
+              )}
+              {thread && !thread.canSend && !thread.contact && (
                 <p className={styles.composerInfo}>
                   <Icon name="info" />
                   {thread.blocked
@@ -1503,6 +1631,45 @@ export function MessagingInbox({
                   </button>
                 </form>
               )}
+            </>
+          ) : gate ? (
+            <>
+              <header className={styles.conversationHeader}>
+                <button
+                  type="button"
+                  className={styles.back}
+                  aria-label={t("Nazad na razgovore")}
+                  disabled={asking}
+                  onClick={() => {
+                    setGate(null);
+                    setError("");
+                  }}
+                >
+                  <Icon name="arrow" />
+                </button>
+                <div className={styles.conversationIdentity}>
+                  <div className={styles.conversationTitle}>
+                    <h2>{gate.name ?? t("Lični razgovor")}</h2>
+                  </div>
+                </div>
+              </header>
+              {feedback}
+              <div className={styles.contactScreen}>
+                {gate.name && (
+                  <div className={styles.contactPerson}>
+                    <span className={styles.contactAvatar} aria-hidden="true">
+                      {initials(gate.name)}
+                    </span>
+                    <strong>{gate.name}</strong>
+                  </div>
+                )}
+                <ContactNotice
+                  state={gate.state}
+                  name={gate.name?.split(/s+/u)[0]}
+                  busy={asking || interactionLocked}
+                  onAsk={() => void ask(gate.personId, null)}
+                />
+              </div>
             </>
           ) : (
             <div className={styles.welcome}>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { blockedPeoplePath } from "../../lib/account-blocks";
+import { accountChoicesRequest } from "../../lib/account-choices";
 import {
   AccountSettingsError,
   accountSettingsActorRequest,
@@ -14,13 +15,20 @@ import {
 import { languagePath, menuPath } from "../../lib/app-menu";
 import type { Appearance } from "../../lib/appearance";
 import { localeNames } from "../../lib/i18n/locales";
-import { msg } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
+import {
+  type MessagePolicy,
+  messagePolicyPath,
+  messagePolicyRequest,
+  messagePolicyRowShown,
+} from "../../lib/message-policy";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
 const choices = [
@@ -28,6 +36,11 @@ const choices = [
   { value: "light", label: msg("Svijetla") },
   { value: "dark", label: msg("Tamna") },
 ] as const;
+const policyNames: Record<MessagePolicy, string> = {
+  everyone: msg("Svi"),
+  allowed: msg("Samo osobe koje dopustim"),
+  nobody: msg("Niko"),
+};
 
 type Props = {
   initial: SafeAccountProfile;
@@ -213,6 +226,41 @@ function SettingsWorkspace({
   }
 
   const own = active && !accessLost && request === accountSettingsRequest;
+  // The options for sisters and who may write; read only for the signed-in account's own screen.
+  const [benefits, setBenefits] = useState<boolean | null>(null),
+    [benefitsBusy, setBenefitsBusy] = useState(false),
+    [benefitsError, setBenefitsError] = useState(false),
+    [writers, setWriters] = useState<{ policy: MessagePolicy; requests: number } | null>(null),
+    // A read that failed is said so: "Isključeno" or a hidden row would state what is not known.
+    [unread, setUnread] = useState({ benefits: false, writers: false });
+  useEffect(() => {
+    if (!own) return;
+    const abort = new AbortController();
+    accountChoicesRequest(initial.id, undefined, abort.signal)
+      .then((value) => setBenefits(value.sistersBenefits))
+      .catch(() => {
+        if (!abort.signal.aborted) setUnread((now) => ({ ...now, benefits: true }));
+      });
+    messagePolicyRequest(initial.id, undefined, abort.signal)
+      .then((value) => setWriters({ policy: value.policy, requests: value.requestCount }))
+      .catch(() => {
+        if (!abort.signal.aborted) setUnread((now) => ({ ...now, writers: true }));
+      });
+    return () => abort.abort();
+  }, [own, initial.id]);
+  async function changeBenefits(sistersBenefits: boolean) {
+    if (benefitsBusy) return;
+    setBenefitsBusy(true);
+    setBenefitsError(false);
+    try {
+      setBenefits((await accountChoicesRequest(initial.id, { sistersBenefits })).sistersBenefits);
+    } catch {
+      setBenefitsError(true);
+    } finally {
+      setBenefitsBusy(false);
+    }
+  }
+  const openRequests = writers && writers.policy !== "everyone" ? writers.requests : 0;
   const manual = t("Ručna provjera. Ne dolazi s paketom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
@@ -348,10 +396,65 @@ function SettingsWorkspace({
       {own && (
         <RowGroup title={t("Privatnost")}>
           <Row icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
+          <SwitchRow
+            icon="sister"
+            title={t("Pogodnosti za sestre")}
+            sub={
+              benefits === null
+                ? unread.benefits
+                  ? t("Podaci trenutno nisu dostupni.")
+                  : undefined
+                : benefits
+                  ? t("Uključeno. Nalog je isti za sve.")
+                  : t("Isključeno. Nalog je isti za sve.")
+            }
+            checked={benefits ?? false}
+            disabled={benefits === null || benefitsBusy}
+            onChange={(next) => void changeBenefits(next)}
+          />
+          {/* Shown with the options on, and always while a limit is in force, so it is never hidden. */}
+          {messagePolicyRowShown(
+            benefits ?? false,
+            writers?.policy ?? null,
+            !writers && unread.writers,
+          ) && (
+            <Row
+              icon="message"
+              title={t("Ko ti može pisati")}
+              sub={
+                writers
+                  ? t(policyNames[writers.policy])
+                  : unread.writers
+                    ? t("Podaci trenutno nisu dostupni.")
+                    : undefined
+              }
+              value={
+                openRequests > 0
+                  ? t(
+                      bosnianForm(
+                        openRequests,
+                        msg("{count} zahtjev"),
+                        msg("{count} zahtjeva"),
+                        msg("{count} zahtjeva"),
+                      ),
+                      { count: openRequests },
+                    )
+                  : undefined
+              }
+              href={messagePolicyPath}
+            />
+          )}
           <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
           <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
           <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
         </RowGroup>
+      )}
+      {own && benefitsError && (
+        <div className={styles.feedback}>
+          <p role="alert" className={styles.error}>
+            {t("Postavka nije sačuvana. Pokušaj ponovo.")}
+          </p>
+        </div>
       )}
       {onLogout && (
         <div className={styles.logoutWrap}>

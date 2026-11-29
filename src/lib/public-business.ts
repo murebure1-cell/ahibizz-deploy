@@ -31,6 +31,8 @@ export type PublicBusinessView = {
   featured?: boolean;
   /** The owner's paid package: a mark on the card, never a verification. */
   package?: "startup" | "business";
+  /** "Vodi sestra": the owner's own statement, shown as its own pill. */
+  sisterLed?: boolean;
   image?: { src: string; alt: string };
   gallery?: { src: string; alt: string }[];
   logo?: { src: string; alt: string };
