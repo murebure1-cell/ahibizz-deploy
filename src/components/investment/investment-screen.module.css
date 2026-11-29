@@ -1,0 +1,68 @@
+/*
+ * The app's "AHI Investment" screen, as drawn on the phone board. The bar and the width are the
+ * list screens' own (ui/rows.module.css); colours and radii are the app's tokens.
+ */
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 24px 0;
+}
+.pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.intro p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px 0;
+}
+.action :global(.button) {
+  min-height: 54px;
+  border-radius: var(--ui-radius-lg);
+  font-size: 16px;
+  font-weight: 800;
+}
+.action p {
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.models {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 20px 0;
+}
+.models h2 {
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.later {
+  margin: 12px 20px 0;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-hover);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}

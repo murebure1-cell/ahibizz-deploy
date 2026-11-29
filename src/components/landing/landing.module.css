@@ -1,5 +1,5 @@
 /*
- * The landing pages ("/", "/ekosistem", "/zajednica"), as drawn on "Web početna": their own
+ * The landing pages ("/", "/ekosistem", "/zajednica", "/investment"), as drawn on "Web početna": their own
  * header and footer and the pieces the three pages share. Colours, radii and curves are the
  * app's tokens, so both themes follow on their own. Sizes are the drawing's at 1280 and at 390,
  * with one fluid layout between them. Layout uses logical properties, so Arabic mirrors.
@@ -70,6 +70,18 @@
   color: var(--ui-text-secondary);
   white-space: nowrap;
   transition: color var(--motion-fast) var(--ease-out);
+}
+/*
+ * With the seventh link (AHI Investment) the English and the German menu no longer fit beside
+ * the two buttons at the drawing's size, so they stand a little smaller and closer. The widths
+ * were measured with the page's own typeface on 2026-11-29; the other three languages fit as
+ * drawn.
+ */
+@media (min-width: 1241px) {
+  :global(:is([lang="en"], [lang="de"])) .menu {
+    gap: 12px;
+    font-size: 14px;
+  }
 }
 .menu a:not(.menuEnter)[aria-current="page"] {
   color: var(--ui-accent-text);
@@ -397,8 +409,8 @@
 }
 
 /*
- * The menu folds into a button once its six links no longer fit beside the two ways in. The
- * width is reckoned for the longest of the five languages, not measured in a browser.
+ * The menu folds into a button once its seven links no longer fit beside the two ways in. The
+ * width is reckoned for the longest of the five languages (see the note at the menu above).
  */
 @media (max-width: 1240px) {
   .headerRow {

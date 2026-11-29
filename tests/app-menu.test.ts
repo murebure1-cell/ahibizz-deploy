@@ -46,7 +46,23 @@ test("only the owner sees the way into administration", () => {
 test("what is announced but not built leads nowhere", () => {
   const rows = appMenuGroups("member", browser).flatMap((group) => group.rows);
   const soon = rows.filter((row) => row.href === undefined).map((row) => row.label);
-  assert.deepEqual(soon, ["Bedževi", "Ahi zajednica", "Ahi investment"]);
+  assert.deepEqual(soon, ["Bedževi", "Ahi zajednica"]);
+});
+
+test("Ahi investment opens its screen on the web and leads nowhere in the Play edition", () => {
+  const row = (playEdition: boolean) =>
+    appMenuGroups("guest", { ...browser, playEdition })
+      .flatMap((group) => group.rows)
+      .find((item) => item.label === "Ahi investment");
+  assert.equal(row(false)?.href, "/ahi-investment");
+  assert.equal(row(true)?.href, undefined);
+  // Nothing in the Play edition's menu leads to the web page or to the screen before it.
+  for (const access of ["guest", "member", "owner"] as const)
+    assert.ok(
+      !hrefs(appMenuGroups(access, { ...browser, playEdition: true })).some((href) =>
+        /investment/.test(href ?? ""),
+      ),
+    );
 });
 
 test("donating and installing follow the edition and the device", () => {

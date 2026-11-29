@@ -5,6 +5,7 @@ import { visitorSignedIn } from "../../server/front-visitor";
 import { getTranslator } from "../../server/i18n";
 import { closedToVisitor } from "../../server/opening-gate";
 import { Icon } from "../Icon";
+import { ModelList } from "../investment/ModelList";
 import styles from "./ahi-page.module.css";
 import { LandingFooter } from "./LandingFooter";
 import { LandingHeader } from "./LandingHeader";
@@ -14,8 +15,9 @@ import page from "./landing-page.module.css";
 /**
  * One of the two pages beside the landing page, "AHI ekosistem" and "AHI zajednica", as drawn on
  * "Web AHI": the heading, the cards (the one that works today says "Radi" with a live dot, the
- * ones that do not exist yet say "Uskoro") and a closing call, between the landing pages' own
- * header and footer. The header marks the current page by its address. A signed-in visitor is
+ * ones that do not exist yet say "Uskoro", and the one with a part that is open names it), on
+ * "AHI zajednica" the seven models, and a closing call, between the landing pages' own header
+ * and footer. The header marks the current page by its address. A signed-in visitor is
  * not asked to make an account or sign in: the buttons lead into the app instead. While the app
  * is closed for the visitor no button leads into it, and the card that says "Radi" says
  * "Uskoro" like the rest.
@@ -77,6 +79,9 @@ export async function AhiPage({ content }: { content: AhiPageContent }) {
                       </span>
                     )}
                     {state === "soon" && <span className={styles.state}>{t("Uskoro")}</span>}
+                    {state === "open" && part.stateLabel && (
+                      <span className={`${styles.state} ${styles.live}`}>{t(part.stateLabel)}</span>
+                    )}
                     <h3>{t(part.title)}</h3>
                     <p>{t(part.text)}</p>
                     {part.link && (
@@ -91,6 +96,23 @@ export async function AhiPage({ content }: { content: AhiPageContent }) {
             </div>
           </div>
         </section>
+
+        {content.models && (
+          <section className={shared.band}>
+            <div className={`${shared.wrap} ${styles.models}`}>
+              <div className={shared.intro}>
+                <p className={shared.eyebrow}>{t(content.models.eyebrow)}</p>
+                <h2 className={shared.title}>{t(content.models.title)}</h2>
+                <p className={shared.lead}>{t(content.models.text)}</p>
+                <Link className={`text-link ${styles.partLink}`} href={content.models.link.href}>
+                  {t(content.models.link.label)}
+                  <Icon name="arrow" />
+                </Link>
+              </div>
+              <ModelList t={t} wide />
+            </div>
+          </section>
+        )}
 
         <section className={page.closingBand}>
           <div className={shared.wrap}>

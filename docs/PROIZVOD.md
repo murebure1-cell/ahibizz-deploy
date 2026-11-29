@@ -238,9 +238,59 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   pojavi (blijeđenje), a ništa drugo se ne miče.
 - **AHI ekosistem i AHI zajednica [urađeno 29. 11. 2026.]:** po crtežu „Web AHI”, na `/ekosistem`
   i `/zajednica`, sa zaglavljem i podnožjem web početne. Ekosistem ima pet kartica: AhiBizz nosi
-  „Radi”, a Ahi zajednica, Ahi Credits, Ahi bot i Ahi investment „Uskoro”. Uz Ahi investment stoji
-  samo „Detalje objavljujemo kad budu spremni.” Zajednica najavljuje projekte, članove i objave;
-  ništa od toga još ne postoji **[novo]**. U Play izdanju obje adrese su zatvorene.
+  „Radi”, Ahi zajednica, Ahi Credits i Ahi bot „Uskoro”, a AHI Investment oznaku „Prijave
+  investitora”, rečenicu „Investitori i poduzetnici iz AhiBizza, kroz sedam modela finansiranja.”
+  i link na `/investment`. Zajednica najavljuje projekte, članove i objave; ništa od toga još
+  ne postoji **[novo]**. Od 29. 11. 2026. zajednica ima i dio „Isti modeli, kroz zajednicu.” sa
+  sedam modela i rečenicom: „AHI zajednica planira podržavati poduzetnike kroz iste modele kao
+  AHI Investment. Način finansiranja objavljujemo kad bude pravno uređen.” Izvor novca se ne
+  imenuje; članarine i paketi se ne spominju. U Play izdanju obje adrese su zatvorene.
+- **AHI Investment, prva faza [urađeno 29. 11. 2026., po crtežu; lista u administraciji nije
+  crtana]:** javna stranica `/investment` uz web početnu, otvorena i dok je aplikacija
+  zatvorena, zatvorena u Play izdanju.
+  - Sadržaj: uvod, tri koraka (prijaviš se; pregledamo prijavu; dobijaš biznis planove, a taj
+    treći korak „otvaramo naknadno”), sedam modela i prijava. Modeli: Mudaraba (Finansiranje
+    poduzetnika bez kapitala), Mušaraka (Zajedničko pokretanje biznisa), Mušaraka mutenakisa
+    (Privremeno investicijsko partnerstvo), Murabaha (Finansiranje nabavke opreme i robe),
+    Idžara (Iznajmljivanje opreme i vozila), Kard hasen (Beskamatna pomoć poduzetnicima) i
+    Istisna (Finansiranje proizvodnje i izgradnje).
+  - Prijava investitora: ime i prezime, email, telefon, grad, okvirni iznos (do 10.000 KM;
+    10.000 – 50.000 KM; više od 50.000 KM; još ne znam), modeli koji ga zanimaju (barem jedan) i
+    saglasnost da ga administracija kontaktira, s linkom na pravila privatnosti. Šalje je svako,
+    s nalogom ili bez. Nakon slanja piše „Prijava je poslana.” i da se javljamo emailom. Uz
+    obrazac stoji: „Prijava nije ugovor ni obaveza ulaganja. Kroz AhiBizz se ne uplaćuje novac.”
+    Odstupanja od crteža, čekaju vlasnika: iznad naslova obrasca piše „Prijava investitora”
+    umjesto „Prijava” (sama riječ „Prijava” je u katalogu tekst za prijavu na nalog i prevodi
+    se kao „Sign in”); potvrda nakon slanja stoji na mjestu obrasca, a na crtežu je u lijevoj
+    koloni.
+  - Čega nema: uplate, ugovora, biznis planova, slanja dokumenata i emaila iz aplikacije (odgovor
+    piše administracija iz svog programa za poštu). Nigdje se ne govori o dobiti, prinosu ni
+    garancijama, i paket ili članstvo ne daju pravo na ulaganje, dobit ni finansiranje.
+  - Zaštita: server provjerava svako polje i dužinu (znakove broji kao tabela, a email adresa
+    je samo ASCII); obrazac prima samo zahtjev s vlastite adrese sajta; najviše 5 slanja na sat
+    s jedne email adrese (brojači u `auth_attempt_limit`, ključ je otisak adrese, ne adresa);
+    ponovljeno slanje s iste adrese unutar 10 minuta ne pravi drugi red i odgovara kao uspjeh;
+    lični podaci se ne pišu u logove. Zajednička granica za sve je dnevna: najviše 200
+    **sačuvanih** prijava u 24 sata (ponovljeno i odbijeno slanje se ne broji), pa poplava s
+    izmišljenih adresa ostavi najviše toliko redova dnevno; dok traje, obrazac piše „Danas smo
+    primili previše prijava. Pokušaj sutra.” Kad ingress čuvar bude smio javljati IP klijenta
+    (`AHIBIZZ_INGRESS_TRUST_CLIENT_IP`, sada isključeno), važi i 10 slanja na sat po klijentu.
+    **[pitanje]** Dnevnu granicu (200) i šta je važnije, manje smeća ili da obrazac nikad ne
+    stane, odlučuje vlasnik; bez pouzdanog IP-a jedno isključuje drugo.
+  - Administracija (`/administracija/investitori`): broj novih prijava, pretraga po tačnoj
+    email adresi iz prijave (u svim stanjima; adresa se šalje u tijelu zahtjeva, ne u adresi
+    stranice), lista po stanju (nova, kontaktirana, prihvaćena, odbijena) u kojoj red pokazuje
+    ime, email, grad i iznos, jedna prijava sa svim podacima, izmjena stanja i
+    bilješka koju vidi samo administracija, te trajno brisanje uz potvrdu na samoj stranici.
+    Do liste vodi red „Prijave investitora” na početnoj administracije, s brojem novih; nove
+    prijave ulaze i u zbir „čeka odluku”.
+  - U aplikaciji: red „Ahi investment” u Meniju vodi na ekran `/ahi-investment` (oznaka da su
+    prijave otvorene, kratak opis, dugme „Prijavi se kao investitor” koje vodi na
+    `/investment#prijava`, sedam modela i napomena da slanje biznis planova otvaramo naknadno).
+    Ekran je stranica aplikacije, pa je zatvoren dok je aplikacija zatvorena.
+  - **[pitanje]** Tekst na `/privatnost` još ne spominje prijavu investitora; prijedlog dopune
+    je u `docs/handover/PRIVATNOST.md` i čeka vlasnika. Koliko dugo se čuva prijava koja nije
+    prihvaćena nije odlučeno; sada ostaje dok je administracija ne obriše.
 - **Prijava, registracija i lozinka [urađeno 25. 11. 2026.]:** po crtežima. Prijava i registracija
   počinju fotografijom s logom, dva ekrana lozinke znakom i putem nazad; na telefonu nemaju
   zaglavlje ni dno stranice. Nova lozinka se upisuje dvaput. „Nalog čeka odobrenje” pokazuje tri
@@ -254,8 +304,9 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   na telefonu zamjenjuje padajući meni: kartica naloga ili prijava, pa grupe Nalog, AhiBizz,
   Pomoć i pravila i Brisanje, i Odjava na dnu. **Jezik** (`/jezik`) je lista s jednim izborom.
   **Postavke** su grupe redova; tema se bira u tri dijela i sprema odmah. Na širokom ekranu
-  ostaju bočna traka naloga i padajući meni. Bedževi, Ahi zajednica i Ahi investment u Meniju
-  pišu „Uskoro” i ne vode nikuda. S crteža još nema: pregledi profila i djelatnosti (dolaze s
+  ostaju bočna traka naloga i padajući meni. Bedževi i Ahi zajednica u Meniju pišu „Uskoro” i ne
+  vode nikuda; Ahi investment od 29. 11. 2026. vodi na svoj ekran (u Play izdanju i dalje piše
+  „Uskoro”). S crteža još nema: pregledi profila i djelatnosti (dolaze s
   analitikom), red Sponzorisano, Google nalog, obavijesti emailom, vidljivost profila, aktivne
   prijave i red Paket u Postavkama, jer za njih podatak ili funkcija još ne postoji **[novo]**.
 - **Objava djelatnosti u koracima [urađeno 25. 11. 2026.]:** po crtežima, u pet koraka: čime se
@@ -379,7 +430,8 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
 - **Stranica „u izradi” [urađeno 26. 11. 2026., isključeno pa ponovo uključeno 29. 11. 2026.]:**
   po crtežu „U izradi”. Vlasnik je 29. 11. 2026. ujutro aplikaciju otvorio svima, a isti dan
   odlučio da je zatvori do otvaranja, bez upisanog dana. Dok je zatvorena:
-  - Gost vidi predstavljanje: web početnu `/`, `/ekosistem` i `/zajednica`, prijavu,
+  - Gost vidi predstavljanje: web početnu `/`, `/ekosistem`, `/zajednica` i `/investment`
+    (s prijavom investitora), prijavu,
     registraciju, zaboravljenu i novu lozinku, privatnost, pravila zajednice, uputstvo za
     brisanje naloga, izbor jezika i pomoć s kontakt formom. Sa svake druge stranice (početna
     imenika, pretraga, karta, Reels, blog, djelatnosti, ljudi, „O nama”, nalog, administracija)

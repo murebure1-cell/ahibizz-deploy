@@ -52,6 +52,8 @@ export const contentPaths = {
 export const businessImportPath = "/administracija/uvoz-prijava";
 export const businessLocationBatchPath = "/administracija/lokacije";
 export const adminMailPath = "/administracija/emailovi";
+/** The list of investors' applications; one application stands under it by its id. */
+export const investorApplicationsPath = "/administracija/investitori";
 export function adminReturnPath(value: unknown): string | null {
   if (
     value === "/administracija" ||
@@ -63,7 +65,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === "/administracija/reels" ||
     value === businessImportPath ||
     value === businessLocationBatchPath ||
-    value === adminMailPath
+    value === adminMailPath ||
+    value === investorApplicationsPath
   )
     return value;
   if (typeof value !== "string") return null;

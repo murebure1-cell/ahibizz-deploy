@@ -7,11 +7,11 @@ import { siteOrigin } from "../server/site-origin";
 
 export const dynamic = "force-dynamic";
 
-// The two pages beside the landing page are closed in the Play edition (next.config.ts).
+// The pages beside the landing page are closed in the Play edition (next.config.ts).
 const pages = [
   "/",
   "/pocetna",
-  ...(IS_PLAY_EDITION ? [] : ["/ekosistem", "/zajednica"]),
+  ...(IS_PLAY_EDITION ? [] : ["/ekosistem", "/zajednica", "/investment"]),
   "/pretraga",
   "/mapa",
   "/reels",

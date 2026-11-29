@@ -1,0 +1,305 @@
+"use client";
+
+import Link from "next/link";
+import {
+  type FormEvent,
+  type InputHTMLAttributes,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import {
+  type InvestmentAmountId,
+  type InvestmentModelId,
+  type InvestorField,
+  investmentAmounts,
+  investmentModels,
+  investmentPage,
+  investmentPaths,
+  investorFieldErrors,
+  investorFields,
+  investorLimits,
+  readInvestorApplication,
+} from "../../lib/investment";
+import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
+import { rich } from "../i18n/Rich";
+import styles from "./investment.module.css";
+
+type Problems = Partial<Record<InvestorField, true>>;
+type State = "idle" | "sending" | "sent";
+
+/**
+ * The investor's application, as drawn: four answers, the rough amount (one), the models (any,
+ * at least one) and the consent to be contacted. It is checked here before it is sent and again
+ * on the server. A refused answer is said under its field and read out, and the first one takes
+ * the focus. Once it is sent the form gives way to "Prijava je poslana.", which takes the focus
+ * so a screen reader says it. Nothing is paid or signed here.
+ */
+export function InvestorForm() {
+  const t = useT();
+  const id = useId();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [town, setTown] = useState("");
+  const [amount, setAmount] = useState<InvestmentAmountId | "">("");
+  const [models, setModels] = useState<InvestmentModelId[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [problems, setProblems] = useState<Problems>({});
+  const [failure, setFailure] = useState("");
+  const [state, setState] = useState<State>("idle");
+  const form = useRef<HTMLFormElement>(null);
+  const done = useRef<HTMLDivElement>(null);
+  const focusFirst = useRef(false);
+
+  useEffect(() => {
+    if (state === "sent") done.current?.focus();
+  }, [state]);
+  // After a refusal the first refused field takes the focus, once its message is on the page.
+  useEffect(() => {
+    if (!focusFirst.current) return;
+    focusFirst.current = false;
+    form.current
+      ?.querySelector<HTMLElement>("[aria-invalid='true'], [data-invalid] input")
+      ?.focus();
+  });
+
+  const refuse = (fields: readonly InvestorField[]) => {
+    setProblems(Object.fromEntries(fields.map((field) => [field, true])));
+    focusFirst.current = fields.length > 0;
+  };
+  const clear = (field: InvestorField) =>
+    setProblems((current) => {
+      if (!current[field]) return current;
+      const { [field]: _gone, ...rest } = current;
+      return rest;
+    });
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    if (state !== "idle") return;
+    setFailure("");
+    const payload = { name, email, phone, town, amount, models, consent };
+    const read = readInvestorApplication(payload);
+    if (!read.ok) return refuse(read.fields);
+    setProblems({});
+    setState("sending");
+    try {
+      const response = await fetch(investmentPaths.api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...read.value, consent: true }),
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const body: unknown = await response.json().catch(() => null);
+      const answer = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+      if (response.ok && answer.sent === true) return setState("sent");
+      setState("idle");
+      if (response.status === 422 && Array.isArray(answer.fields)) {
+        const fields = investorFields.filter((field) =>
+          (answer.fields as unknown[]).includes(field),
+        ) as InvestorField[];
+        if (fields.length) return refuse(fields);
+      }
+      setFailure(
+        response.status !== 429
+          ? t("Zahtjev nije uspio. Pokušaj ponovo.")
+          : answer.code === "APPLICATIONS_FULL"
+            ? t(investmentPage.full)
+            : t("Pokušaj ponovo za nekoliko minuta."),
+      );
+    } catch {
+      setState("idle");
+      setFailure(t("Zahtjev nije uspio. Pokušaj ponovo."));
+    }
+  }
+
+  if (state === "sent")
+    return (
+      <div className={styles.sent} role="status" tabIndex={-1} ref={done}>
+        <span className={styles.sentMark} aria-hidden="true">
+          <Icon name="check" />
+        </span>
+        <span className={styles.sentBody}>
+          <strong>{t(investmentPage.sent)}</strong>
+          <span className={styles.sentText}>{t(investmentPage.sentText)}</span>
+        </span>
+      </div>
+    );
+
+  const error = (field: InvestorField) =>
+    problems[field] ? (
+      <span className={styles.error} id={`${id}-${field}-greska`} role="alert">
+        {t(investorFieldErrors[field])}
+      </span>
+    ) : null;
+  const described = (field: InvestorField) =>
+    problems[field] ? `${id}-${field}-greska` : undefined;
+  const sending = state === "sending";
+  // The message stands beside the label, not inside it, so it is not read as part of the name.
+  const text = (
+    field: "name" | "email" | "phone" | "town",
+    label: string,
+    value: string,
+    set: (value: string) => void,
+    props: InputHTMLAttributes<HTMLInputElement>,
+  ) => (
+    <div className={styles.field}>
+      <label htmlFor={`${id}-${field}`}>{label}</label>
+      <input
+        {...props}
+        id={`${id}-${field}`}
+        name={field}
+        required
+        maxLength={investorLimits[field]}
+        value={value}
+        aria-invalid={problems[field] ? true : undefined}
+        aria-describedby={described(field)}
+        onChange={(event) => {
+          set(event.target.value);
+          clear(field);
+        }}
+      />
+      {error(field)}
+    </div>
+  );
+
+  return (
+    <form
+      ref={form}
+      className={styles.form}
+      onSubmit={send}
+      noValidate
+      aria-labelledby="prijava-naslov"
+    >
+      <div className={styles.fields}>
+        {text("name", t("Ime i prezime"), name, setName, { type: "text", autoComplete: "name" })}
+        {text("email", t("Email"), email, setEmail, {
+          type: "email",
+          inputMode: "email",
+          autoComplete: "email",
+          autoCapitalize: "none",
+          spellCheck: false,
+          dir: "ltr",
+        })}
+        {text("phone", t("Telefon"), phone, setPhone, {
+          type: "tel",
+          inputMode: "tel",
+          autoComplete: "tel",
+          dir: "ltr",
+          placeholder: "+387 61 000 000",
+        })}
+        {text("town", t("Grad"), town, setTown, {
+          type: "text",
+          autoComplete: "address-level2",
+        })}
+      </div>
+
+      <fieldset
+        className={styles.group}
+        data-invalid={problems.amount ? "" : undefined}
+        aria-describedby={described("amount")}
+      >
+        <legend>{t("Okvirni iznos")}</legend>
+        <div className={styles.choices}>
+          {investmentAmounts.map((item) => (
+            <label className={styles.choice} key={item.id}>
+              <input
+                type="radio"
+                name="amount"
+                value={item.id}
+                required
+                checked={amount === item.id}
+                onChange={() => {
+                  setAmount(item.id);
+                  clear("amount");
+                }}
+              />
+              <span>{t(item.label)}</span>
+            </label>
+          ))}
+        </div>
+        {error("amount")}
+      </fieldset>
+
+      <fieldset
+        className={styles.group}
+        data-invalid={problems.models ? "" : undefined}
+        aria-describedby={described("models")}
+      >
+        <legend>{t("Modeli koji te zanimaju")}</legend>
+        <div className={styles.choices}>
+          {investmentModels.map((model) => (
+            <label className={styles.choice} key={model.id}>
+              <input
+                type="checkbox"
+                name="models"
+                value={model.id}
+                checked={models.includes(model.id)}
+                onChange={(event) => {
+                  setModels((current) =>
+                    event.target.checked
+                      ? [...current, model.id]
+                      : current.filter((chosen) => chosen !== model.id),
+                  );
+                  clear("models");
+                }}
+              />
+              <span>{t(model.name)}</span>
+            </label>
+          ))}
+        </div>
+        {error("models")}
+      </fieldset>
+
+      <div className={styles.consent} data-invalid={problems.consent ? "" : undefined}>
+        <label>
+          <input
+            type="checkbox"
+            name="consent"
+            required
+            checked={consent}
+            aria-invalid={problems.consent ? true : undefined}
+            aria-describedby={described("consent")}
+            onChange={(event) => {
+              setConsent(event.target.checked);
+              clear("consent");
+            }}
+          />
+          <span>
+            {rich(
+              t(
+                "Slažem se da me administracija AhiBizza kontaktira povodom ove prijave i prihvatam {privacy}.",
+              ),
+              {
+                privacy: (
+                  <Link href="/privatnost" target="_blank" rel="noopener">
+                    {t("pravila privatnosti")}
+                  </Link>
+                ),
+              },
+            )}
+          </span>
+        </label>
+        {error("consent")}
+      </div>
+
+      {failure && (
+        <p className={styles.failure} role="alert">
+          {failure}
+        </p>
+      )}
+      <button
+        className={`button button-primary ${styles.submit}`}
+        type="submit"
+        disabled={sending}
+        aria-busy={sending || undefined}
+      >
+        {sending ? t("Šaljemo…") : t("Pošalji prijavu")}
+      </button>
+    </form>
+  );
+}

@@ -9,8 +9,8 @@
   max-inline-size: 680px;
 }
 
-/* The card of the part that works today is outlined in the accent. */
-.part[data-state="live"] {
+/* The card of the part that works today, or has a part that is open, is outlined in the accent. */
+.part:is([data-state="live"], [data-state="open"]) {
   border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
 }
 .state {
@@ -34,4 +34,18 @@
 .partLink {
   align-self: flex-start;
   margin-block-start: auto;
+}
+
+/* The seven models beside their heading; one under the other once the two no longer fit. */
+.models {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 56px;
+}
+@media (max-width: 960px) {
+  .models {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
 }
