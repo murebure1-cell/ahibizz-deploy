@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { adminMailPath, adminSectionPath, contentPaths } from "../../lib/admin-navigation";
+import {
+  adminMailPath,
+  adminSectionPath,
+  contentPaths,
+  investorApplicationsPath,
+} from "../../lib/admin-navigation";
 import { type AdminTodayRow, readAdminToday } from "../../lib/admin-today";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { AccountSwitch } from "../account/AccountSwitch";
@@ -65,6 +70,8 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
   }, [accountId]);
   const count = (id: AdminTodayRow["id"]) => rows?.find((row) => row.id === id)?.count;
   const waiting = rows?.reduce((sum, row) => sum + row.count, 0);
+  // Not one of the four drawn tiles: new applications of investors stand on their row below.
+  const newInvestors = count("investors");
   const tiles: Tile[] = [
     {
       id: "accounts",
@@ -182,6 +189,12 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
           <Row icon="book" title={t("Blog i sadržaj")} href={contentPaths.home} />
           <Row icon="mail" title={t("Mailovi")} href={adminMailPath} />
           <Row icon="message" title={t("Zahtjevi i prijave")} href="/administracija/zahtjevi" />
+          <Row
+            icon="chart"
+            title={t("Prijave investitora")}
+            href={investorApplicationsPath}
+            value={newInvestors ? t("Nove: {count}", { count: newInvestors }) : undefined}
+          />
           <Row icon="swap" title={t("Odvojena administracija")} href="/administracija/odvojena" />
           <Row
             icon="layers"

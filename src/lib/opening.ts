@@ -114,6 +114,7 @@ export const openingPath = "/uskoro";
 const openPaths = [
   "/ekosistem",
   "/zajednica",
+  "/investment",
   "/prijava",
   "/registracija",
   "/zaboravljena-lozinka",

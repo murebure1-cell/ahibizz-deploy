@@ -1,0 +1,65 @@
+/* The seven models as rows of one card. Colours, radii and lines are the app's tokens. */
+.list {
+  --model-line: color-mix(in srgb, var(--ui-text) 10%, transparent);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--model-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.list > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.list > div + div {
+  border-block-start: 1px solid var(--model-line);
+}
+.list dt {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.list dd {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* On the web the card is roomier, and from a tablet up the line stands beside the name. */
+.list[data-wide] {
+  padding: 8px 28px;
+  border-radius: var(--ui-radius-xl);
+}
+.list[data-wide] > div {
+  padding: 14px 0;
+}
+.list[data-wide] dt {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.list[data-wide] dd {
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+@media (min-width: 641px) {
+  .list[data-wide] > div {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .list[data-wide] dt {
+    flex: none;
+    width: 220px;
+  }
+}
+@media (max-width: 640px) {
+  .list[data-wide] {
+    padding: 4px 18px;
+  }
+}

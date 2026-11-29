@@ -12,6 +12,13 @@ export const adminQueues = [
     icon: "shop",
   },
   { id: "reports", title: "Zahtjevi i prijave", href: "/administracija/zahtjevi", icon: "shield" },
+  // New applications of investors (AHI Investment, first phase).
+  {
+    id: "investors",
+    title: "Prijave investitora",
+    href: "/administracija/investitori",
+    icon: "chart",
+  },
 ] as const;
 
 export type AdminQueueId = (typeof adminQueues)[number]["id"];

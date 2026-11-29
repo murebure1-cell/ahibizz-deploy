@@ -8,6 +8,7 @@ import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
+import { testInvestorApplications } from "./investment-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testSisterLed } from "./sister-led-cases.mjs";
 
@@ -153,6 +154,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0064_attempt_limits.sql",
           "0065_review_replies.sql",
           "0066_sisters_benefits.sql",
+          "0067_investor_applications.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1887,6 +1889,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         baseURL,
         DirectoryAccessError,
       });
+      // Before the administration is separated: `owner` still holds the administrator's role.
+      await testInvestorApplications(t, { auth, pool, owner, member, baseURL });
       await testAdministration(t, {
         auth,
         pool,

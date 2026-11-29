@@ -118,6 +118,7 @@ const openPages = [
   "/",
   "/ekosistem",
   "/zajednica",
+  "/investment",
   "/prijava",
   "/registracija",
   "/zaboravljena-lozinka",
@@ -151,6 +152,10 @@ const appPages = [
   "/prijava-lazna",
   "/nalozi",
   "/ekosistemi",
+  // The app's own "AHI Investment" screen is a page of the app; only the public page is open.
+  "/ahi-investment",
+  "/investments",
+  "/administracija/investitori",
 ];
 
 test("the presentation, signing in and joining stay reachable while the app is closed", () => {
@@ -284,7 +289,9 @@ test("every page of the app stands behind the gate, and no open page does", () =
       .filter((page) => page.group === "(otvoreno)")
       .map((page) => page.path)
       .sort(),
-    openPages.filter((path) => !["/", "/ekosistem", "/zajednica", "/uskoro"].includes(path)).sort(),
+    openPages
+      .filter((path) => !["/", "/ekosistem", "/zajednica", "/investment", "/uskoro"].includes(path))
+      .sort(),
   );
 });
 
@@ -323,6 +330,7 @@ test("sign-in on the page keeps the way back, and the administration gets its ow
     "/administracija",
     "/administracija?odjeljak=nalozi",
     "/administracija/zahtjevi",
+    "/administracija/investitori",
     "/sadrzaj",
     "/sadrzaj/clanci",
   ])
@@ -433,6 +441,7 @@ test("while the app is closed a visitor without a session is sent to the page", 
       proxy(request("/?source=web")),
       proxy(request("/ekosistem")),
       proxy(request("/zajednica")),
+      proxy(request("/investment")),
       proxy(request("/prijava")),
       proxy(request("/prijava?administracija=1")),
       proxy(request("/registracija")),

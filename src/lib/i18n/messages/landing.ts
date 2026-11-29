@@ -441,12 +441,6 @@ export const landing: Messages = {
     "مساعد يجيب عن الأسئلة حول التطبيق ويساعدك على إيجاد ما تبحث عنه أسرع.",
     "Uygulamayla ilgili soruları yanıtlayan ve aradığını daha hızlı bulmana yardım eden bir asistan.",
   ],
-  "Detalje objavljujemo kad budu spremni.": [
-    "We will publish the details when they are ready.",
-    "Einzelheiten veröffentlichen wir, sobald sie fertig sind.",
-    "ننشر التفاصيل حين تصبح جاهزة.",
-    "Ayrıntıları hazır olduklarında yayınlayacağız.",
-  ],
   "Sve počinje nalogom na AhiBizzu.": [
     "It all starts with an AhiBizz account.",
     "Alles beginnt mit einem Konto bei AhiBizz.",
