@@ -243,7 +243,7 @@ jobs:
           echo "Production entrypoint did not become ready within 60 seconds."
           exit 1
       - name: Smoke test key pages render on the production image
-        timeout-minutes: 5
+        timeout-minutes: 7
         env:
           DATABASE_URL: postgresql://ahibizz_ci:ci_fixture_only@127.0.0.1:5432/ahibizz_ci?sslmode=disable
         run: |
@@ -264,9 +264,11 @@ jobs:
             exit "$code"
           }
           trap cleanup EXIT
-          # The pages are opened twice: as an open app, and with an opening day ahead, when a
-          # guest must be sent to "Uskoro otvaramo" from the public pages. Both runs set the day
-          # themselves, so the day kept in the code never decides what is tested here.
+          # The pages are opened three times: as an open app, with an opening day ahead, and
+          # closed with no day. In the last two everyone but the administration must be sent to
+          # "Uskoro otvaramo" from the pages of the app, while the landing page, signing in and
+          # joining stay open. Every run sets the state itself, so what the code keeps
+          # (src/lib/opening.ts) never decides what is tested here.
           smoke() {
             container_id=$(docker run --detach --name "$name" --network host \
               --env PORT=3099 --env DATABASE_URL \
@@ -291,8 +293,9 @@ jobs:
           }
           smoke off open
           smoke 2099-01-01T00:00:00Z before-opening
+          smoke closed closed
       - name: Smoke test guarded ingress with client-IP trust disabled
-        timeout-minutes: 6
+        timeout-minutes: 8
         env:
           DATABASE_URL: postgresql://ahibizz_ci:ci_fixture_only@127.0.0.1:5432/ahibizz_ci?sslmode=disable
         run: |
@@ -332,8 +335,8 @@ jobs:
           trap cleanup EXIT
           # The live app stands behind this guard, which hands the app a different address of
           # itself than a bare server sees. The key pages are therefore opened here as well, as
-          # an open app and with an opening day ahead: on 2026-11-26 a page that passed on the
-          # bare server answered every guest with an error behind the guard.
+          # an open app, with an opening day ahead and closed with no day: on 2026-11-26 a page
+          # that passed on the bare server answered every guest with an error behind the guard.
           guarded() {
             container_id=$(docker run --detach --name "$name" --network host \
               --env-file "$RUNNER_TEMP/ingress-smoke.env" --env "AHIBIZZ_OPENING_AT=$1" ahibizz:ci)
@@ -377,4 +380,7 @@ jobs:
           guarded 2099-01-01T00:00:00Z
           node scripts/smoke-routes.mjs http://127.0.0.1:3099 before-opening behind-guard
           released
-          echo "Guarded production entrypoint: loopback health, canonical auth boundary, denied peer and the key pages before and after the opening passed; client-IP trust stayed disabled."
+          guarded closed
+          node scripts/smoke-routes.mjs http://127.0.0.1:3099 closed behind-guard
+          released
+          echo "Guarded production entrypoint: loopback health, canonical auth boundary, denied peer and the key pages of the open app, before a set day and closed with no day passed; client-IP trust stayed disabled."

@@ -8,9 +8,11 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lokacije djelatnosti" };
 export default async function BusinessLocationBatchPage() {
+  await requireOpen();
   const login = "/prijava?nastavi=%2Fadministracija%2Flokacije";
   let profile: SafeAccountProfile | undefined;
   try {

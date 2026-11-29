@@ -1,6 +1,7 @@
 import { DirectoryHome } from "../../../components/home/DirectoryHome";
 import { msg } from "../../../lib/i18n/translate";
 import { titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Početna", {
@@ -15,5 +16,6 @@ export default async function DirectoryHomePage({
 }: {
   searchParams: Promise<{ mjesto?: string | string[] }>;
 }) {
+  await requireOpen();
   return <DirectoryHome mjesto={(await searchParams).mjesto} />;
 }

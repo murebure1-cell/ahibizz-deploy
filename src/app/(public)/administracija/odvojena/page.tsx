@@ -7,6 +7,7 @@ import {
   readAdministration,
 } from "../../../../server/auth/administration";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -18,6 +19,7 @@ const path = "/administracija/odvojena";
 
 /** Creating the separate administration account and handing the administration over to it. */
 export default async function SeparateAdministrationPage() {
+  await requireOpen();
   const auth = getAuthService(),
     pool = getAuthDatabasePool();
   let state: AdministrationState | null = null;

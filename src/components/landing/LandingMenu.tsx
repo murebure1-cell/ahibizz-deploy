@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { landingMenu, landingPaths } from "../../lib/landing";
+import { type LandingMenuItem, landingMenu } from "../../lib/landing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./landing.module.css";
@@ -11,9 +11,18 @@ import styles from "./landing.module.css";
 /**
  * The landing pages' menu. On a wide screen the links stand in the header; on a narrow one the
  * button opens them as a panel under it and says so (aria-expanded). A link, Escape or a press
- * outside closes the panel.
+ * outside closes the panel. `entry` is the pages' main button (lib/landing.ts), decided on the
+ * server.
  */
-export function LandingMenu({ onLanding, signedIn }: { onLanding: boolean; signedIn: boolean }) {
+export function LandingMenu({
+  onLanding,
+  signedIn,
+  entry,
+}: {
+  onLanding: boolean;
+  signedIn: boolean;
+  entry: LandingMenuItem;
+}) {
   const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -73,10 +82,10 @@ export function LandingMenu({ onLanding, signedIn }: { onLanding: boolean; signe
         ))}
         <Link
           className={`button button-primary ${styles.menuEnter}`}
-          href={landingPaths.enter}
+          href={entry.href}
           onClick={close}
         >
-          {t("Uđi u AhiBizz")}
+          {t(entry.label)}
         </Link>
       </nav>
     </>

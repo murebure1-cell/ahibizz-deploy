@@ -13,6 +13,7 @@ import { bosnianDateTime } from "../../../../lib/display-date";
 import { markActivityRead, readActivity } from "../../../../server/account-activity";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import styles from "./activity.module.css";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ async function acknowledge(accountId: string, id?: string, version?: number) {
 
 type Query = { stranica?: string | string[]; stavka?: string | string[]; pokusaj?: string };
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Query> }) {
+  await requireOpen();
   const t = await getTranslator();
   const params = await searchParams;
   const selected = businessUuid(params.stavka) ? params.stavka.toLowerCase() : undefined;

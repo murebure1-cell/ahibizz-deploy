@@ -8,6 +8,7 @@ import { msg } from "../../../lib/i18n/translate";
 import { AccountAccessError } from "../../../server/auth/accounts";
 import { articleFilters, getContentHub } from "../../../server/content-hub";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("AhiBizz blog", {
@@ -20,6 +21,7 @@ export default async function BlogPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOpen();
   const t = await getTranslator();
   const filters = articleFilters(await searchParams);
   const service = getContentHub();

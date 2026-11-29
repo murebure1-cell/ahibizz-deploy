@@ -12,6 +12,7 @@ import {
 import { authOrigin } from "../../../../server/auth/config";
 import { mailExamples } from "../../../../server/mail/examples";
 import { emailPreviewDocument } from "../../../../server/mail/preview";
+import { requireOpen } from "../../../../server/opening-gate";
 import styles from "./email.module.css";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function AdminMailPage({
 }: {
   searchParams: Promise<{ primjer?: string | string[] }>;
 }) {
+  await requireOpen();
   const login = `/prijava?nastavi=${encodeURIComponent(adminMailPath)}`;
   let profile: SafeAccountProfile | undefined;
   try {

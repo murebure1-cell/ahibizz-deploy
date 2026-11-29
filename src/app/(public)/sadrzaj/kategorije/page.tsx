@@ -9,12 +9,14 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kategorije", robots: { index: false, follow: false } };
 
 /** The page authorizes the view; every category request checks the current owner again. */
 export default async function ContentCategories() {
+  await requireOpen();
   const loginPath = `/prijava?nastavi=${encodeURIComponent(contentPaths.categories)}`;
   let profile: SafeAccountProfile | undefined;
   try {

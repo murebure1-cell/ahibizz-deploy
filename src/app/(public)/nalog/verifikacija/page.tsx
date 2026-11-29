@@ -6,6 +6,7 @@ import { Icon } from "../../../../components/Icon";
 import { Row, RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Verifikacija profila", {
@@ -14,6 +15,7 @@ export const generateMetadata = titled("Verifikacija profila", {
 
 /** What profile verification checks and how to ask for it. Administration decides by hand. */
 export default async function VerificationPage() {
+  await requireOpen();
   const t = await getTranslator();
   const auth = getAuthService(),
     pool = getAuthDatabasePool();

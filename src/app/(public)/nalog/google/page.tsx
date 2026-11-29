@@ -11,6 +11,7 @@ import {
 } from "../../../../server/auth/my-logins";
 import { getAuthService } from "../../../../server/auth/service";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Google nalog", { robots: { index: false, follow: false } });
@@ -41,6 +42,7 @@ export default async function GoogleSignInPage({
 }: {
   searchParams: Promise<{ ishod?: string }>;
 }) {
+  await requireOpen();
   const t = await getTranslator();
   const outcome = (await searchParams).ishod;
   const auth = getAuthService();

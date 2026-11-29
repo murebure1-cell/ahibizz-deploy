@@ -8,6 +8,7 @@ import { helpTopic, reportHelpPath } from "../../../lib/help-center";
 import { msg } from "../../../lib/i18n/translate";
 import { getAccountService } from "../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../server/i18n";
+import { closedToVisitor } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("AhiBizz pomoć", {
@@ -26,6 +27,8 @@ export default async function HelpPage({
     .catch(() => undefined);
   const query = await searchParams;
   const topic = helpTopic(query.tema);
+  // While the app is closed for the visitor nothing here leads into it.
+  const closed = await closedToVisitor();
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <nav className={styles.tabs} aria-label={t("Dijelovi pomoći")}>
@@ -40,13 +43,16 @@ export default async function HelpPage({
         actor={account?.id}
         requestId={account ? randomUUID() : undefined}
         initialTopic={topic}
+        closed={closed}
       />
       <nav className={styles.rows} aria-label={t("Dodatni izvori pomoći")}>
-        <Link href="/blog">
-          <Icon name="book" aria-hidden="true" />
-          <span>{t("Vodiči na blogu")}</span>
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
+        {!closed && (
+          <Link href="/blog">
+            <Icon name="book" aria-hidden="true" />
+            <span>{t("Vodiči na blogu")}</span>
+            <Icon name="chevron" aria-hidden="true" />
+          </Link>
+        )}
         <Link href="/pravila-zajednice">
           <Icon name="doc" aria-hidden="true" />
           <span>{t("Pravila zajednice")}</span>

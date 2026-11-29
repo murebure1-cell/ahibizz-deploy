@@ -5,6 +5,7 @@ import { rowStyles } from "../../../../components/ui/Rows";
 import { type AnalyticsPeriod, analyticsPeriods } from "../../../../lib/account-analytics";
 import { getAuthService } from "../../../../server/auth/service";
 import { titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Analitika", { robots: { index: false, follow: false } });
@@ -16,6 +17,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{ djelatnost?: string | string[]; dana?: string | string[] }>;
 }) {
+  await requireOpen();
   const auth = getAuthService();
   const session = auth ? await auth.api.getSession({ headers: await headers() }) : null;
   if (!session?.user?.id) redirect(`/prijava?nastavi=${encodeURIComponent("/nalog/analitika")}`);

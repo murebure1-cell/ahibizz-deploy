@@ -7,6 +7,7 @@ import { signedInReturnPath } from "../../../lib/session-navigation";
 import { getAccountService } from "../../../server/auth/accounts";
 import { authenticationAvailable, googleSignInAvailable } from "../../../server/auth-availability";
 import { titled } from "../../../server/i18n";
+import { currentOpening } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Prijava");
 export default async function LoginPage({
@@ -47,6 +48,7 @@ export default async function LoginPage({
       googleError={fromGoogle ? (params.error ?? "UNKNOWN") : undefined}
       returnTo={accountReturnPath(params.nastavi)}
       addAccount={addAccount}
+      closed={currentOpening().closed}
     />
   );
 }

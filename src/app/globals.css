@@ -306,7 +306,7 @@ a {
       main > [data-design="auth-form"],
       main:is([data-design="app-menu-screen"], [data-design="language-screen"])
     )
-    :is(.site-header, .site-footer) {
+    :is(.site-header, .site-footer, [data-frame-edge]) {
     display: none;
   }
 }

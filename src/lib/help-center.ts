@@ -1,6 +1,7 @@
 import { accountSectionPath } from "./account-return";
 import { contentSearchKey, searchInput } from "./content-hub";
 import { msg } from "./i18n/translate";
+import { openBeforeOpening } from "./opening";
 
 export const reportHelpPath = "/pomoc?tema=sigurnost";
 
@@ -153,6 +154,18 @@ export function helpTopicContent(id: HelpTopicId, playEdition = false): HelpAnsw
     default:
       return topic;
   }
+}
+
+/**
+ * The links under an answer. While the app is closed for the visitor only those to pages that
+ * stay open are kept (lib/opening.ts), so help never leads into a closed page.
+ */
+export function helpLinks<Link extends { href: string }>(
+  links: readonly Link[],
+  closed: boolean,
+): readonly Link[] {
+  if (!closed) return links;
+  return links.filter((link) => openBeforeOpening(link.href.split(/[?#]/)[0] ?? ""));
 }
 
 export function helpTopic(value: unknown): HelpTopicId | null {

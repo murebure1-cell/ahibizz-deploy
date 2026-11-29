@@ -8,6 +8,7 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../server/auth/accounts";
+import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Administracija" };
 export default async function AdminPage({
@@ -15,6 +16,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOpen();
   const query = await searchParams;
   const initialSection = adminSection(query.odjeljak);
   const loginPath = `/prijava?nastavi=${encodeURIComponent(adminSectionPath(initialSection))}`;

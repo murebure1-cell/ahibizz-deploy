@@ -3,9 +3,12 @@ import Link from "next/link";
 import {
   businessLimitText,
   chargingNotice,
+  closedInvitation,
+  closedNotice,
+  landingEntry,
   landingFeatures,
   landingPaths,
-  landingQuestions,
+  landingQuestionsFor,
   landingSections,
   landingSisters,
   landingSteps,
@@ -21,6 +24,7 @@ import {
   packageReels,
 } from "../../lib/packages";
 import { getLocale, getTranslator } from "../../server/i18n";
+import { currentOpening } from "../../server/opening-gate";
 import { AhiLogo } from "../brand/AhiLogo";
 import { Icon } from "../Icon";
 import { heroMockCards, heroMockChips } from "./hero-mock-fixture";
@@ -44,16 +48,23 @@ function Ping() {
  * phone drawing): the heading with a picture of the app, what AhiBizz is, three steps for
  * owners, the part for sisters, the packages, the questions and a closing call. Everything is
  * on the page at rest; motion is decoration only.
+ *
+ * While the app is closed (lib/opening.ts) no link here leads into it: the main button is
+ * "Registruj se", the second "Prijava", and the page says that we open soon and tell a
+ * registered person by e-mail. Only a guest ever sees this page, so the state of the opening
+ * alone decides.
  */
 export async function LandingPage() {
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  const closed = currentOpening().closed;
+  const entry = landingEntry(closed);
   const price = (amount: number) =>
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     });
   return (
     <div className={shared.page}>
-      <LandingHeader onLanding />
+      <LandingHeader onLanding closed={closed} />
       <main id="glavni-sadrzaj">
         <section className={`${shared.band} ${styles.hero}`}>
           <LogoPattern />
@@ -73,23 +84,25 @@ export async function LandingPage() {
                 )}
               </p>
               <div className={shared.actions}>
-                <Link className={`button button-primary ${shared.cta}`} href={landingPaths.enter}>
+                <Link className={`button button-primary ${shared.cta}`} href={entry.href}>
                   <span className={styles.ring} aria-hidden="true" />
                   <Icon name="chevron" />
-                  {t("Uđi u AhiBizz")}
+                  {t(entry.label)}
                 </Link>
                 <Link
                   className={`button ${shared.cta} ${shared.ghost}`}
-                  href={landingPaths.register}
+                  href={closed ? landingPaths.signIn : landingPaths.register}
                 >
-                  {t("Objavi djelatnost")}
+                  {closed ? t("Prijava") : t("Objavi djelatnost")}
                 </Link>
               </div>
               <p className={styles.heroNote}>
-                <Icon name="phone" />
-                {t(
-                  "Aplikacija za Android i iPhone stiže uskoro. Do tada AhiBizz radi u pregledniku.",
-                )}
+                <Icon name={closed ? "mail" : "phone"} />
+                {closed
+                  ? t(closedNotice)
+                  : t(
+                      "Aplikacija za Android i iPhone stiže uskoro. Do tada AhiBizz radi u pregledniku.",
+                    )}
               </p>
             </div>
             {/* A picture of the app, not the app: made-up businesses, nothing to press. */}
@@ -291,7 +304,7 @@ export async function LandingPage() {
               </Link>
             </div>
             <div>
-              {landingQuestions.map((item, index) => (
+              {landingQuestionsFor(closed).map((item, index) => (
                 <details className={styles.question} key={item.question} open={index === 0}>
                   <summary>
                     {t(item.question)}
@@ -309,27 +322,31 @@ export async function LandingPage() {
             <div className={styles.closing}>
               <LogoWatermark className={styles.closingMark} />
               <div>
-                <h2 className={shared.title}>{t("Spreman? Uđi u AhiBizz.")}</h2>
+                <h2 className={shared.title}>
+                  {closed ? t("Uskoro otvaramo") : t("Spreman? Uđi u AhiBizz.")}
+                </h2>
                 <p className={shared.lead}>
-                  {t("Pretraga je otvorena svima. Za objavu djelatnosti treba nalog.")}
+                  {closed
+                    ? t(closedInvitation)
+                    : t("Pretraga je otvorena svima. Za objavu djelatnosti treba nalog.")}
                 </p>
               </div>
               <div className={shared.actions}>
-                <Link className={`button button-primary ${shared.cta}`} href={landingPaths.enter}>
-                  {t("Uđi u AhiBizz")}
+                <Link className={`button button-primary ${shared.cta}`} href={entry.href}>
+                  {t(entry.label)}
                 </Link>
                 <Link
                   className={`button ${shared.cta} ${shared.ghost}`}
-                  href={landingPaths.register}
+                  href={closed ? landingPaths.signIn : landingPaths.register}
                 >
-                  {t("Napravi nalog")}
+                  {closed ? t("Prijava") : t("Napravi nalog")}
                 </Link>
               </div>
             </div>
           </div>
         </section>
       </main>
-      <LandingFooter />
+      <LandingFooter closed={closed} />
     </div>
   );
 }
