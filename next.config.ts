@@ -8,7 +8,8 @@ export function createNextConfig(distribution: string): NextConfig {
   return {
     env: { NEXT_PUBLIC_AHIBIZZ_DISTRIBUTION: distribution },
     async rewrites() {
-      const webOnlyRoutes = ["/naplata", "/podrzi", "/api/checkout"];
+      // Purchase routes, and the two pages beside the web landing page (owner, 2026-11-29).
+      const webOnlyRoutes = ["/naplata", "/podrzi", "/api/checkout", "/ekosistem", "/zajednica"];
       return {
         beforeFiles:
           distribution === "google-play"

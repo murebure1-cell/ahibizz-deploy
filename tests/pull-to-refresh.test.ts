@@ -20,6 +20,7 @@ const rollRadius = 10.86;
 
 test("pull to refresh is on for home, search, notifications and messages, and nowhere else", () => {
   assert.equal(pullRefreshSource("/", query()), "server");
+  assert.equal(pullRefreshSource("/pocetna", query()), "server");
   assert.equal(pullRefreshSource("/pretraga", query("upit=pekara")), "server");
   assert.equal(pullRefreshSource(accountNotificationsPath, query()), "server");
   // The inbox reloads itself, so the account page is not read again from the server.

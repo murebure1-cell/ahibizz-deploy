@@ -35,7 +35,10 @@ Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora 
 | Oznaka na profilu | „Basic”, neutralna | „Startup” | „Business”, zlatna slova |
 
 Brojevi djelatnosti i cijene su **[odlučeno]**. Granica broja djelatnosti se provodi
-**[postoji]**; cijene se još nigdje ne naplaćuju ni prikazuju. Administratorski nalog nema paket
+**[postoji]**; cijene se još nigdje ne naplaćuju. Prikazane su na jednom mjestu, na web početnoj
+(`/`, dio „Paketi”) **[postoji]**, uz rečenicu da naplata još nije uključena i da paket do tada
+uključuje administracija; svako dugme paketa vodi na registraciju. Brojevi stoje jednom u kodu
+(`src/lib/packages.ts`). Administratorski nalog nema paket
 ni granicu. Paket se ne može spustiti ispod broja djelatnosti koje nalog već vodi; arhivirane
 djelatnosti se ne broje.
 
@@ -193,6 +196,21 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   radnje u dnu. Nivo cijena je na crtežu, ali podatak još ne postoji **[novo]**.
 - **Početna, pretraga i stranica djelatnosti [urađeno 25. 11. 2026.]:** po crtežima; raspored na
   širokom ekranu nije crtan i izveden je iz telefonskog.
+- **Web početna [urađeno 29. 11. 2026.]:** po crtežima „Web početna” (računar i telefon). Vidi je
+  posjetilac bez prijave na `/`; prijavljeni, instalirana aplikacija i Play izdanje tu vide
+  početnu aplikacije, koja je za sve i na `/pocetna`. Ima svoje zaglavlje i podnožje i redom:
+  naslov sa slikom aplikacije (izmišljene djelatnosti), „Šta je AhiBizz” u šest kartica, „Za
+  vlasnike” u tri koraka, „Za sestre”, „Paketi” s cijenama, „Pitanja” i završni poziv. Tri
+  kartice „Za sestre” nose oznaku „Uskoro”, jer te mogućnosti još ne postoje **[novo]**. Umjesto
+  nacrtanih rečenica o plaćanju stoji: „Naplata još nije uključena. Paket ti do tada uključuje
+  administracija.” Stranice plaćanja nema. Kretanje je ukras: naslov ulazi pri učitavanju, znak
+  logotipa u pozadini polako klizi, slika aplikacije lebdi; uz „manje kretanja” naslov se samo
+  pojavi (blijeđenje), a ništa drugo se ne miče.
+- **AHI ekosistem i AHI zajednica [urađeno 29. 11. 2026.]:** po crtežu „Web AHI”, na `/ekosistem`
+  i `/zajednica`, sa zaglavljem i podnožjem web početne. Ekosistem ima pet kartica: AhiBizz nosi
+  „Radi”, a Ahi zajednica, Ahi Credits, Ahi bot i Ahi investment „Uskoro”. Uz Ahi investment stoji
+  samo „Detalje objavljujemo kad budu spremni.” Zajednica najavljuje projekte, članove i objave;
+  ništa od toga još ne postoji **[novo]**. U Play izdanju obje adrese su zatvorene.
 - **Prijava, registracija i lozinka [urađeno 25. 11. 2026.]:** po crtežima. Prijava i registracija
   počinju fotografijom s logom, dva ekrana lozinke znakom i putem nazad; na telefonu nemaju
   zaglavlje ni dno stranice. Nova lozinka se upisuje dvaput. „Nalog čeka odobrenje” pokazuje tri

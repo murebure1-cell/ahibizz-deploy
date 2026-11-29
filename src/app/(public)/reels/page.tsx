@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ReelCards } from "../../../components/reels/ReelShelf";
 import styles from "../../../components/reels/reels.module.css";
 import { businessUuid } from "../../../lib/business-today";
+import { homePath } from "../../../lib/front-page";
 import { getTranslator, titled } from "../../../server/i18n";
 import { listPublicReels } from "../../../server/reels/service";
 import { currentReelViewer } from "../../../server/reels/viewer";
@@ -31,7 +32,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <header>
-        <Link href={businessId ? `/djelatnosti/${businessId}` : "/"} className={styles.back}>
+        <Link href={businessId ? `/djelatnosti/${businessId}` : homePath} className={styles.back}>
           {businessId ? t("Na djelatnost") : t("Početna")}
         </Link>
         <h1>{businessTitle ? `Reels · ${businessTitle}` : t("Reels djelatnosti")}</h1>

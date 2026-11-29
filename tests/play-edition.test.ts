@@ -4,7 +4,7 @@ import { createNextConfig } from "../next.config";
 import { GET, HEAD, POST } from "../src/app/store-unavailable/route";
 import { reelResubmissionNotice } from "../src/lib/reels";
 
-test("Play build closes every purchase route while the web build keeps its routes", async () => {
+test("Play build closes every web-only route while the web build keeps its routes", async () => {
   const play = createNextConfig("google-play");
   assert.equal(play.env?.NEXT_PUBLIC_AHIBIZZ_DISTRIBUTION, "google-play");
   const routes = await play.rewrites?.();
@@ -12,7 +12,9 @@ test("Play build closes every purchase route while the web build keeps its route
   assert.ok(routes.beforeFiles);
   assert.deepEqual(
     routes.beforeFiles.map((route) => route.source).sort(),
-    ["/naplata", "/podrzi", "/api/checkout"].map((path) => `${path}/:path*`).sort(),
+    ["/naplata", "/podrzi", "/api/checkout", "/ekosistem", "/zajednica"]
+      .map((path) => `${path}/:path*`)
+      .sort(),
   );
   assert.ok(routes.beforeFiles.every((route) => route.destination === "/store-unavailable"));
   assert.deepEqual(await createNextConfig("web").rewrites?.(), {

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { menuPath } from "../lib/app-menu";
 import { IS_PLAY_EDITION } from "../lib/distribution";
+import { homePath } from "../lib/front-page";
 import {
   type HeaderAccess,
   type HeaderAccessRequest,
@@ -165,7 +166,12 @@ export function SiteHeader({
   return (
     <header ref={header} className="site-header" data-design="app-header">
       <div className="container header-inner">
-        <Link className="brand" href="/" aria-label={t("AhiBizz — početna")} onClick={closeMenu}>
+        <Link
+          className="brand"
+          href={homePath}
+          aria-label={t("AhiBizz — početna")}
+          onClick={closeMenu}
+        >
           {/* The link carries the name; the drawing itself stays silent. */}
           <AhiLogo decorative />
         </Link>

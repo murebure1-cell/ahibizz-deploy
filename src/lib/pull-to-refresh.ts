@@ -1,4 +1,5 @@
 import { accountNotificationsPath } from "./account-return";
+import { homePath } from "./front-page";
 
 /**
  * Pull to refresh: on a few screens a finger that drags the page down from its very top opens a
@@ -21,7 +22,12 @@ export function pullRefreshSource(
   pathname: string,
   query: URLSearchParams,
 ): PullRefreshSource | null {
-  if (pathname === "/" || pathname === "/pretraga" || pathname === accountNotificationsPath)
+  if (
+    pathname === "/" ||
+    pathname === homePath ||
+    pathname === "/pretraga" ||
+    pathname === accountNotificationsPath
+  )
     return "server";
   // The inbox keeps private state in the browser and reloads itself; the page is not re-read.
   if (pathname === "/nalog" && query.get("odjeljak") === "poruke") return "listeners";

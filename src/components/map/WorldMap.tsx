@@ -12,6 +12,7 @@ import {
   mapTotals,
   nearestCity,
 } from "../../lib/business-map";
+import { homePath } from "../../lib/front-page";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { countryLabel } from "../../lib/people";
 import { AhiLogo } from "../brand/AhiLogo";
@@ -141,7 +142,7 @@ export function WorldMap({
             <AhiLogo className={styles.logo} />
             <span>{t("Naša mreža, naša snaga")}</span>
           </div>
-          <Link href="/" className={styles.round} aria-label={t("Zatvori mapu")}>
+          <Link href={homePath} className={styles.round} aria-label={t("Zatvori mapu")}>
             <Icon name="close" />
           </Link>
         </header>

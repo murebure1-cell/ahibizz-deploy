@@ -1,11 +1,15 @@
 import type { MetadataRoute } from "next";
+import { IS_PLAY_EDITION } from "../lib/distribution";
 import { getDatabase } from "../server/db";
 import { siteOrigin } from "../server/site-origin";
 
 export const dynamic = "force-dynamic";
 
+// The two pages beside the landing page are closed in the Play edition (next.config.ts).
 const pages = [
   "/",
+  "/pocetna",
+  ...(IS_PLAY_EDITION ? [] : ["/ekosistem", "/zajednica"]),
   "/pretraga",
   "/mapa",
   "/reels",

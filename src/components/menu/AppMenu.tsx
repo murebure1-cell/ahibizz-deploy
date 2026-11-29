@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { type AppMenuAccess, appMenuGroups } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
+import { homePath } from "../../lib/front-page";
 import { localeNames } from "../../lib/i18n/locales";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
@@ -65,7 +66,11 @@ export function AppMenu({
   }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
-      <ScreenBar title={t("Meni")} backHref={account ? "/nalog" : "/"} backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Meni")}
+        backHref={account ? "/nalog" : homePath}
+        backLabel={t("Nazad")}
+      />
       {account ? (
         <Link href="/nalog" className={styles.who} prefetch={false}>
           <span
