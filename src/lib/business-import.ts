@@ -59,7 +59,7 @@ function exact(value: unknown, keys: readonly string[]) {
   if (keys.some((key) => !Object.hasOwn(result, key))) importFail("INVALID_FILE");
   return result;
 }
-function imageMagic(bytes: Uint8Array, type: string): boolean {
+export function imageMagic(bytes: Uint8Array, type: string): boolean {
   if (type === "image/png")
     return bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => bytes[i] === n);
   if (type === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;

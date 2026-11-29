@@ -7,6 +7,7 @@ import {
   adminSectionPath,
   contentPaths,
   investorApplicationsPath,
+  preregistrationsPath,
 } from "../../lib/admin-navigation";
 import { type AdminTodayRow, readAdminToday } from "../../lib/admin-today";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
@@ -195,6 +196,7 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
             href={investorApplicationsPath}
             value={newInvestors ? t("Nove: {count}", { count: newInvestors }) : undefined}
           />
+          <Row icon="people" title={t("Pretprijave")} href={preregistrationsPath} />
           <Row icon="swap" title={t("Odvojena administracija")} href="/administracija/odvojena" />
           <Row
             icon="layers"

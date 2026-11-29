@@ -54,6 +54,11 @@ export const businessLocationBatchPath = "/administracija/lokacije";
 export const adminMailPath = "/administracija/emailovi";
 /** The list of investors' applications; one application stands under it by its id. */
 export const investorApplicationsPath = "/administracija/investitori";
+/**
+ * Pre-registrations: the import that gives each person an account and a draft of her business,
+ * and the e-mail to them. Apart from the older import of businesses beside it.
+ */
+export const preregistrationsPath = "/administracija/pretprijave";
 export function adminReturnPath(value: unknown): string | null {
   if (
     value === "/administracija" ||
@@ -66,7 +71,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === businessImportPath ||
     value === businessLocationBatchPath ||
     value === adminMailPath ||
-    value === investorApplicationsPath
+    value === investorApplicationsPath ||
+    value === preregistrationsPath
   )
     return value;
   if (typeof value !== "string") return null;

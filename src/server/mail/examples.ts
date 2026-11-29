@@ -235,6 +235,22 @@ export const mailExamples: readonly MailExample[] = [
     "Promjena lozinke",
     "/api/auth/reset-password/primjer-nevazeci?callbackURL=%2Fnova-lozinka",
   ),
+  {
+    // Sent by the administration's own step after an import of pre-registrations; the business
+    // is made up. It has no button: the app is closed and nothing is asked of the person.
+    id: "preregistration",
+    label: "Pretprijava je zabilježena",
+    group: "Pretprijave",
+    active: true,
+    render: (origin) =>
+      emailContent({
+        kind: "preregistration",
+        to: demoRecipient,
+        url: new URL("/", origin).href,
+        businesses: ["Studio Primjer"],
+        noticeId: demoId,
+      }),
+  },
   ...bookings.flatMap(bookingExamples),
   preview(
     "business-submitted",

@@ -39,7 +39,27 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows;
-    return { ...profile, allowedToWrite: allowed, requestsToWrite: asked };
+    // What the import of pre-registrations noted about this account (migration 0068): that it
+    // came from one, when, which businesses came with it and whether the e-mail about it went
+    // out. Nothing else of the earlier form was kept. Null for every other account.
+    const imported = (
+      await client.query(
+        `SELECT a.imported_at AS "importedAt",a.account_created AS "accountMadeByImport",
+          a.notify AS "noticeAllowed",a.notice_sent_at AS "noticeSentAt",
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('sourceId',r.source_id,
+                      'importedAt',r.imported_at,'business',b.title) ORDER BY r.imported_at,r.source_id)
+                    FROM preregistration_record r JOIN directory_business b ON b.id=r.business_id
+                    WHERE r.user_id=a.user_id),'[]'::jsonb) AS records
+         FROM preregistration_account a WHERE a.user_id=$1`,
+        [user],
+      )
+    ).rows[0];
+    return {
+      ...profile,
+      allowedToWrite: allowed,
+      requestsToWrite: asked,
+      preregistration: imported ?? null,
+    };
   },
   async businesses(client, user) {
     return (
