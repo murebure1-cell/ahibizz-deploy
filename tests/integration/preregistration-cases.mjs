@@ -701,6 +701,9 @@ export async function testPreregistrations(
       // password yet, gets the recovery link; nothing of the account changes.
       const again = async (email) => {
         mail.length = 0;
+        // Each try stands alone: the bounds on registering from one place are not what is tested.
+        await pool.query("DELETE FROM auth_rate_limit");
+        await pool.query("DELETE FROM auth_attempt_limit WHERE key NOT LIKE 'preregistration:%'");
         const users = await count("auth_user");
         const answer = await request("POST", "/api/auth/sign-up/email", {
           name: "Neko Ko Se Registruje",
