@@ -17,6 +17,21 @@ export type ApprovalEmail = Readonly<{
   decisionId: string;
 }>;
 export type ApprovalEmailSender = (message: ApprovalEmail) => Promise<void>;
+/**
+ * The one message to a person whose pre-registration the administration brought in. It carries
+ * no link into the app, which is closed: `url` is the site's own address, for the footer.
+ */
+export type PreregistrationEmail = Readonly<{
+  kind: "preregistration";
+  to: string;
+  url: string;
+  /** The names of the businesses prepared for the person. */
+  businesses: readonly string[];
+  /** The identity of this message, the same on every attempt to send it. */
+  noticeId: string;
+}>;
+export type PreregistrationEmailSender = (message: PreregistrationEmail) => Promise<void>;
+type Outgoing = AuthEmail | ApprovalEmail | PreregistrationEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -24,7 +39,12 @@ export class AuthEmailDeliveryError extends Error {
   }
 }
 
-const mailKinds = new Set(["verification", "password-reset", "account-approved"]);
+const mailKinds = new Set([
+  "verification",
+  "password-reset",
+  "account-approved",
+  "preregistration",
+]);
 const smtpCodes = new Set([
   "EAUTH",
   "EENVELOPE",
@@ -64,7 +84,7 @@ const smtpCommands = new Set([
 const failureWindows = new Map<string, { since: number; count: number }>();
 
 function deliveryFailure(
-  kind: AuthEmail["kind"] | ApprovalEmail["kind"],
+  kind: Outgoing["kind"],
   stage: "link" | "recipient" | "smtp",
   error?: unknown,
 ) {
@@ -128,7 +148,7 @@ export function guardedAuthEmailSender(baseURL: string, sender: AuthEmailSender)
 /** The SMTP transport is not constructed until an email is actually requested. */
 export function createSmtpSender(config: SmtpConfiguration) {
   let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
-  return async (message: AuthEmail | ApprovalEmail): Promise<void> => {
+  return async (message: Outgoing): Promise<void> => {
     const { to } = message;
     try {
       if (!transport)
@@ -161,7 +181,11 @@ export function createSmtpSender(config: SmtpConfiguration) {
         to: { name: "", address: to },
         ...(message.kind === "account-approved"
           ? { messageId: `<approval-${message.decisionId}@${config.from.split("@")[1]}>` }
-          : {}),
+          : message.kind === "preregistration"
+            ? {
+                messageId: `<preregistration-${message.noticeId}@${config.from.split("@")[1]}>`,
+              }
+            : {}),
         ...content,
       });
     } catch (error) {
@@ -170,8 +194,32 @@ export function createSmtpSender(config: SmtpConfiguration) {
   };
 }
 
-export function emailContent(message: AuthEmail | ApprovalEmail) {
+/** The businesses of a pre-registration as they stand in the sentence: one, or all by name. */
+function preparedBusinesses(titles: readonly string[]): string {
+  const named = titles.map((title) => `„${title}“`);
+  if (named.length === 0) return "Pripremili smo ti nalog na ovu email adresu.";
+  if (named.length === 1)
+    return `Pripremili smo ti nalog na ovu email adresu i djelatnost ${named[0]}.`;
+  return `Pripremili smo ti nalog na ovu email adresu i djelatnosti ${named.slice(0, -1).join(", ")} i ${named.at(-1)}.`;
+}
+
+export function emailContent(message: Outgoing) {
   switch (message.kind) {
+    case "preregistration":
+      // No button and no link into the app: it is closed, and nothing is asked of the person.
+      return renderAhiEmail({
+        subject: "Tvoja pretprijava je zabilježena — AhiBizz",
+        title: "Pretprijava je zabilježena",
+        // The subject and the heading already say it is recorded; the first line says what was
+        // prepared.
+        intro: preparedBusinesses(message.businesses),
+        paragraphs: [
+          "Aplikacija još nije otvorena. Javit ćemo ti se emailom kada se otvori.",
+          "Do tada ne trebaš ništa raditi.",
+        ],
+        url: message.url,
+        note: `Ako želiš da obrišemo tvoje podatke, piši na ${supportEmail}.`,
+      });
     case "account-approved":
       return renderAhiEmail({
         subject: "Nalog je odobren — AhiBizz",

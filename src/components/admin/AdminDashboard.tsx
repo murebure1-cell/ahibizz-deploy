@@ -10,6 +10,7 @@ import {
   businessImportPath,
   businessLocationBatchPath,
   contentPaths,
+  preregistrationsPath,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
@@ -178,6 +179,7 @@ export function AdminDashboard({
           {section === "businesses" && (
             <div className={styles.headingActions}>
               <Link href={businessImportPath}>Uvezi prijave</Link>
+              <Link href={preregistrationsPath}>Pretprijave</Link>
               <Link href={businessLocationBatchPath}>Lokacije</Link>
             </div>
           )}

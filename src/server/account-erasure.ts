@@ -1,9 +1,40 @@
 import { randomUUID } from "node:crypto";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 
 const requestIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/**
+ * The erasure itself, for a caller that has locked the account's row, checked who asks and made
+ * sure no business of the account is left unremoved: the identity is replaced, the account's
+ * own content goes, and a receipt stays. The pre-registration screen erases an account that
+ * never signed in through the same statements (src/server/preregistration/service.ts).
+ *
+ * The marks of a pre-registration (migration 0068) are kept: they hold no name and no address,
+ * and they are what stops a repeated import from bringing the erased person back.
+ */
+export async function eraseAccountRows(
+  client: PoolClient,
+  target: { id: string; email: string },
+  requestId: string,
+  operatorId: string,
+) {
+  await client.query(
+    `UPDATE auth_user SET name='Obrisan nalog',email=$2,"emailVerified"=false,
+         image=NULL,profile_verified=false,approval='suspended',
+         erased_at=clock_timestamp(),"updatedAt"=clock_timestamp() WHERE id=$1`,
+    [target.id, `erased-${randomUUID()}@ahibizz.invalid`],
+  );
+  await client.query("SELECT erase_account_content($1,$2)", [target.id, target.email]);
+  // The package and the notes about it belong to the erased account.
+  await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
+  await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
+  await client.query(
+    "INSERT INTO account_erasure_receipt(request_id,account_id,processed_by) VALUES($1,$2,$3)",
+    [requestId, target.id, operatorId],
+  );
+}
 
 export function createAccountErasure(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -68,20 +99,7 @@ export function createAccountErasure(auth: AuthService, pool: Pool) {
       if (pending?.booking) throw new AccountAccessError(409, "ERASURE_BOOKING_PENDING");
       if (pending?.listing) throw new AccountAccessError(409, "ERASURE_BUSINESS_PENDING");
 
-      await client.query(
-        `UPDATE auth_user SET name='Obrisan nalog',email=$2,"emailVerified"=false,
-             image=NULL,profile_verified=false,approval='suspended',
-             erased_at=clock_timestamp(),"updatedAt"=clock_timestamp() WHERE id=$1`,
-        [target.id, `erased-${randomUUID()}@ahibizz.invalid`],
-      );
-      await client.query("SELECT erase_account_content($1,$2)", [target.id, target.email]);
-      // The package and the notes about it belong to the erased account.
-      await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
-      await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
-      await client.query(
-        "INSERT INTO account_erasure_receipt(request_id,account_id,processed_by) VALUES($1,$2,$3)",
-        [requestId, target.id, operator.id],
-      );
+      await eraseAccountRows(client, target, requestId, operator.id);
     });
   };
 }

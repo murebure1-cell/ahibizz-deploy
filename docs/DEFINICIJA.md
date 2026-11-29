@@ -52,7 +52,9 @@ na `ahibizz.com`.
   `closedUntilOpening = false` u `src/lib/opening.ts` (nova verzija) ili postavka servera
   `AHIBIZZ_OPENING_AT=off` (bez nove verzije); upisan dan otvara sam u taj čas. Otvaranje nikome
   ne šalje poruku: javljanje registrovanima emailom je poseban, namjeran korak koji još nije
-  napravljen.
+  napravljen. Pretprijavljenima je taj email već obećan (njihova obavijest kaže „Javit ćemo ti se
+  emailom kada se otvori”), pa otvaranje nije gotovo dok im se ne pošalje; primaoci stoje u
+  `preregistration_account`, a poruka mora reći da se ulazi kroz „Zaboravljena lozinka”.
 - Adresa `/` (odluka vlasnika od 29. 11. 2026.): posjetilac bez prijave tu vidi web početnu
   (predstavljanje AhiBizza, sa svojim zaglavljem i podnožjem); prijavljeni, instalirana aplikacija
   (`/?source=pwa`) i Play izdanje tu vide početnu aplikacije. Odlučuje server na istoj adresi, bez
@@ -82,6 +84,13 @@ na `ahibizz.com`.
 - Danas (šta čeka odluku), odobrenja naloga, pregled djelatnosti prije objave, nalozi,
   djelatnosti, recenzije, zahtjevi i prijave, moderacija Reelsa, verifikacija profila,
   poslani emailovi, uvoz prijava, lokacije.
+- **Pretprijave `/administracija/pretprijave` (odluka vlasnika od 29. 11. 2026.):** uvoz
+  pripremljene datoteke kojim svaka ranije pretprijavljena osoba dobija nalog i svoju djelatnost
+  kao nacrt, zatim odvojeno slanje jednog emaila tim osobama, te brisanje jedne pretprijave na
+  zahtjev. Tri koraka, svaki na vlastiti pritisak i uz potvrdu na stranici; ništa se ne
+  pokreće samo. Do ekrana vodi red „Pretprijave” na početnoj administracije i link uz „Uvezi
+  prijave” među djelatnostima. Stariji „uvoz prijava” (`/administracija/uvoz-prijava`) ostaje:
+  on pravi samo djelatnosti pod administratorom i objavljuje ih.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 
@@ -195,6 +204,22 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   (ime, email, telefon, grad, okvirni iznos, modeli, vrijeme saglasnosti, stanje, bilješka
   administracije, ko je i kad zadnji mijenjao). Prijava nije vezana za nalog, pa je brisanje
   naloga ne dira; administracija je briše na zahtjev, trajno. U tabeli nema novca ni dokumenata.
+- Migracija 0068 (pretprijave): `preregistration_account` (jedan red po nalogu koji je uvoz
+  dotakao: ko i kad, je li nalog napravio uvoz, smije li obavijest, kad je poslana) i
+  `preregistration_record` (jedan red po zapisu datoteke: ID ranije prijave, nalog, djelatnost).
+  Ime, adresa i djelatnost stoje gdje i svima drugima. Uvezen nalog: obična uloga, bez lozinke,
+  email nepotvrđen, `approval='pending'`. Uvezena djelatnost: `status='draft'`, stanje sačuvane
+  a neposlane djelatnosti; javno je nema. Ponovljen uvoz iste datoteke ne pravi ništa: zapis se
+  prepoznaje po ID-ju ranije prijave, nalog po email adresi, djelatnost po nazivu kod tog naloga.
+  Dva pravila imenika uvoz preskače, i samo on: nacrt dobija i nalog koji još nije odobren, i
+  nacrti se ne broje u ograničenje paketa (osoba s dvije pretprijavljene djelatnosti dobija dva
+  nacrta na Basicu; novu djelatnost ne može dodati, a koji nacrt se objavljuje ili da li dobija
+  veći paket odlučuje administracija pri pregledu). Uvoz ne pokreće besplatnu godinu ni bilo
+  koji rok. Osoba ulazi kroz „Zaboravljena lozinka”: postavljanje lozinke linkom potvrđuje
+  adresu samo nalogu koji je napravio uvoz; odobrenje ostaje ručno. Ako se takva osoba umjesto
+  toga ponovo registruje svojom adresom, dobija isti email za postavljanje lozinke. Nalog koji je
+  s tom adresom već postojao dobija nacrt samo ako mu je adresa potvrđena; nepotvrđen nalog može
+  biti tuđi, pa takav zapis zaustavlja datoteku.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]

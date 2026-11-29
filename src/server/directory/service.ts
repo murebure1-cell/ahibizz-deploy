@@ -200,6 +200,28 @@ async function save(
 }
 type EditorialRevision = NonNullable<DirectoryBusiness["editorialRevision"]>;
 
+/**
+ * Removes a business for good, for a caller that holds its row lock, has checked who asks and
+ * knows no booking waits on it: the row stays as a mark with nothing of the listing in it, and
+ * the owner's content of the business goes.
+ */
+export async function removeBusinessRow(client: PoolClient, id: string, actorId: string) {
+  await clearBusinessImageProposals(client, id);
+  await client.query(
+    // The listing's own text, contact and location go with the removal itself, and so does
+    // "Vodi sestra": the row is not yet removed here, so its guard does not stand in the way.
+    `UPDATE directory_business SET deleted_at=now(), deleted_by=$2, status='archived',
+      archived_at=COALESCE(archived_at,now()), editorial_revision=NULL, version=version+1, updated_at=now(),
+      title='Uklonjena djelatnost', description=NULL, contact_email=NULL, contact_phone=NULL,
+      website_url=NULL, address_line=NULL, city=NULL, country_code=NULL, latitude=NULL,
+      longitude=NULL, is_verified=false, is_featured=false, sister_led=false
+     WHERE id=$1`,
+    [id, actorId],
+  );
+  // The owner's own content of this business goes now, without deleting the account.
+  await client.query("SELECT erase_business_content($1)", [id]);
+}
+
 async function stageRevision(
   client: PoolClient,
   before: DirectoryBusiness,
@@ -590,20 +612,7 @@ export function createDirectoryService({
         const obligations = rows[0];
         if (!obligations) fail(503, "DIRECTORY_UNAVAILABLE");
         if (obligations.bookings) fail(409, "BUSINESS_HAS_BOOKINGS");
-        await clearBusinessImageProposals(client, key);
-        await client.query(
-          // The listing's own text, contact and location go with the removal itself, and so does
-          // "Vodi sestra": the row is not yet removed here, so its guard does not stand in the way.
-          `UPDATE directory_business SET deleted_at=now(), deleted_by=$2, status='archived',
-            archived_at=COALESCE(archived_at,now()), editorial_revision=NULL, version=version+1, updated_at=now(),
-            title='Uklonjena djelatnost', description=NULL, contact_email=NULL, contact_phone=NULL,
-            website_url=NULL, address_line=NULL, city=NULL, country_code=NULL, latitude=NULL,
-            longitude=NULL, is_verified=false, is_featured=false, sister_led=false
-           WHERE id=$1`,
-          [key, currentActor.id],
-        );
-        // The owner's own content of this business goes now, without deleting the account.
-        await client.query("SELECT erase_business_content($1)", [key]);
+        await removeBusinessRow(client, key, currentActor.id);
         return { deleted: true as const };
       });
     },
