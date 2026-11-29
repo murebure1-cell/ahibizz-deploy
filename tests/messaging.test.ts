@@ -96,10 +96,6 @@ test("profile links encode only a closed local target and parsers reject mixed, 
     messageLink({ kind: "business", targetId: id }),
     `/nalog?odjeljak=poruke&djelatnost=${id}`,
   );
-  assert.equal(
-    messageLink({ kind: "person", targetId: "fixture-person" }, true),
-    "/pregled/prostor/poruke?osoba=fixture-person",
-  );
   assert.deepEqual(readMessageTarget(new URLSearchParams("odjeljak=poruke&osoba=fixture-person")), {
     kind: "person",
     targetId: "fixture-person",

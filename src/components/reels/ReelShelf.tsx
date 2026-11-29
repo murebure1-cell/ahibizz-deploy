@@ -108,6 +108,3 @@ async function Shelf({ businessId }: { businessId: string | null }) {
 export function RecentReels() {
   return <Shelf businessId={null} />;
 }
-export function BusinessReels({ businessId }: { businessId: string }) {
-  return <Shelf businessId={businessId} />;
-}

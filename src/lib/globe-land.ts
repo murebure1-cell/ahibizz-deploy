@@ -47,9 +47,3 @@ export function isLand(rings: Float32Array[], latitude: number, longitude: numbe
   }
   return false;
 }
-
-export function unitVector(latitude: number, longitude: number): [number, number, number] {
-  const phi = (latitude * Math.PI) / 180;
-  const lambda = (longitude * Math.PI) / 180;
-  return [Math.cos(phi) * Math.sin(lambda), Math.sin(phi), Math.cos(phi) * Math.cos(lambda)];
-}

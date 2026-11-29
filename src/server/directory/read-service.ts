@@ -34,24 +34,6 @@ type ListOptions = { maximumPageSize?: number; newestFirst?: boolean };
 const publicBusinessWhere =
   "b.deleted_at IS NULL AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true";
 
-export async function publicDirectoryCounts() {
-  const database = getDatabase();
-  try {
-    if (!database.configured()) return null;
-    const { rows } = await database.query(`
-      SELECT count(*)::integer AS businesses, count(DISTINCT b.category_id)::integer AS categories
-      FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
-      WHERE ${publicBusinessWhere}
-    `);
-    const counts = rows[0];
-    return counts
-      ? { businesses: Number(counts.businesses), categories: Number(counts.categories) }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 export const columnMap: Record<keyof BusinessFields, string> = {
   title: "title",
   categoryId: "category_id",

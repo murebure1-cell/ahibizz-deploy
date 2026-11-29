@@ -1,9 +1,9 @@
 .editor {
-  --panel: var(--ui-surface, #fff);
-  --surface: var(--ui-surface-soft, #f2f5f6);
-  --line: var(--ui-border, #d5dce2);
-  --ink: var(--ui-text, #14293c);
-  --muted: var(--ui-text-secondary, #475b69);
+  --panel: var(--ui-surface);
+  --surface: var(--ui-surface-soft);
+  --line: var(--ui-border);
+  --ink: var(--ui-text);
+  --muted: var(--ui-text-secondary);
   max-width: 1600px;
   width: calc(100% - clamp(24px, 5vw, 88px));
   margin-inline: auto;

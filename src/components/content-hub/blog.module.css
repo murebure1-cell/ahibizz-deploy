@@ -70,10 +70,6 @@
   display: flex;
   gap: 8px;
 }
-.searchWrap {
-  display: flex;
-  flex-direction: column;
-}
 .search input {
   flex: 1;
   min-width: 0;

@@ -258,7 +258,7 @@ test("HTTP auth and server errors are preserved rather than replaced with cached
 test("only allowlisted public assets are updated online and reused after a network failure", async () => {
   for (const [url, type] of [
     ["/_next/static/chunks/app.js", "application/javascript"],
-    ["/brand/ahi-logo-color.svg", "image/svg+xml"],
+    ["/brand/ahi-logo-white.svg", "image/svg+xml"],
     ["/app-icons/icon-192.png", "image/png"],
   ]) {
     assert.ok(url && type);
