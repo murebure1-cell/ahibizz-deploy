@@ -373,8 +373,7 @@
   font-size: 0.95rem;
   overflow-wrap: anywhere;
 }
-.contract p,
-.empty {
+.contract p {
   margin: 5px 0 0;
   color: var(--ui-muted);
   font-size: 0.875rem;
@@ -394,9 +393,6 @@
   margin: 2px 0 0;
   color: var(--ui-text);
   font-size: 0.875rem;
-}
-.empty {
-  margin-top: 10px;
 }
 .failure {
   font-size: 0.875rem;

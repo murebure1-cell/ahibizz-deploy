@@ -92,10 +92,10 @@ function target(value: unknown): MessageTarget {
     throw new Error("invalid_message_target");
   return { kind: row.kind, targetId: row.targetId };
 }
-export function messageLink(value: MessageTarget, preview = false): string {
+export function messageLink(value: MessageTarget): string {
   const selected = target(value),
     key = selected.kind === "person" ? "osoba" : "djelatnost";
-  return `${preview ? "/pregled/prostor/poruke?" : "/nalog?odjeljak=poruke&"}${key}=${encodeURIComponent(selected.targetId)}`;
+  return `/nalog?odjeljak=poruke&${key}=${encodeURIComponent(selected.targetId)}`;
 }
 /** Closed deep-link target; arbitrary return URLs, duplicates and mixed targets are rejected. */
 export function readMessageTarget(params: URLSearchParams): MessageTarget | null {

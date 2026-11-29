@@ -1,68 +1,27 @@
-.page,
-.narrow {
+.page {
   width: min(100% - 2rem, 71rem);
   margin-inline: auto;
   padding-block: clamp(1.8rem, 5vw, 4.5rem);
 }
-.narrow {
-  width: min(100% - 2rem, 50rem);
-}
-.page h1,
-.narrow h1 {
+.page h1 {
   font-size: clamp(2.1rem, 5.8vw, 4.1rem);
   letter-spacing: -0.055em;
   line-height: 1.07;
 }
-.page h2,
-.narrow h2 {
+.page h2 {
   font-size: clamp(1.25rem, 2.8vw, 1.85rem);
   letter-spacing: -0.025em;
 }
-.page h3,
-.narrow h3 {
+.page h3 {
   font-size: 1.13rem;
   line-height: 1.35;
 }
-.page :is(p, dd),
-.narrow :is(p, dd) {
+.page :is(p, dd) {
   overflow-wrap: anywhere;
 }
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.9fr);
-  gap: clamp(1.5rem, 5vw, 4rem);
-  align-items: center;
-  min-height: 18rem;
-  padding: clamp(1.5rem, 5.5vw, 3.8rem);
-  border-radius: 2rem;
-  color: var(--ui-on-ink);
-  background: linear-gradient(120deg, var(--ui-ink) 24%, var(--ui-ink-raised) 100%);
-}
-.hero .heroLead {
-  max-width: 40ch;
-  margin-top: 1rem;
-  color: var(--ui-on-ink-muted);
-}
-.search {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin-top: 1.2rem;
-  max-width: 33rem;
-}
-.search input {
-  flex: 1 1 11rem;
-  min-width: 0;
-}
-.searchLabel,
 .editor label {
   font-weight: 650;
 }
-.searchLabel {
-  width: 100%;
-}
-.search input,
 .editor :is(input:not([type="checkbox"]), select, textarea) {
   padding: 0.75rem 0.9rem;
   border-radius: var(--ui-radius-md);
@@ -71,7 +30,6 @@
   background: var(--ui-input);
   font: inherit;
 }
-.search button,
 .accent,
 .secondary,
 .bookmark {
@@ -85,7 +43,6 @@
   font-weight: 680;
   border: 1px solid transparent;
 }
-.search button,
 .accent {
   color: var(--ui-on-accent);
   background: var(--ui-accent);
@@ -105,48 +62,22 @@
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
 }
-.search :disabled,
 .editor :disabled,
 .bookmark:disabled {
   opacity: 0.65;
 }
-.search :where(button) svg,
 .secondary svg,
 .bookmark svg {
   flex: none;
   width: 1.05rem;
   height: 1.05rem;
 }
-.heroImage {
-  min-height: 14rem;
-  align-self: stretch;
-  border-radius: 1.35rem;
-  background: center 44% / cover no-repeat url("/images/business-community.webp");
-  border: 1px solid var(--ui-ink-line);
-}
-.categories,
 .pageFooter {
   display: flex;
   gap: 0.55rem;
   flex-wrap: wrap;
   align-items: center;
   margin-block: 1.45rem;
-}
-.categories a,
-.quick button {
-  padding: 0.5rem 0.8rem;
-  border-radius: var(--ui-radius-sm);
-  border: 1px solid var(--ui-border);
-  color: var(--ui-text);
-  background: var(--ui-surface);
-  font-weight: 630;
-  line-height: 1.35;
-}
-.categories a[aria-current],
-.quick button[aria-pressed="true"] {
-  background: var(--ui-accent-soft);
-  border-color: var(--ui-accent-border);
-  color: var(--ui-accent-text);
 }
 .saved {
   margin-inline-start: auto;
@@ -159,9 +90,6 @@
   height: 1em;
 }
 .featured,
-.card,
-.ticket,
-.chat,
 .editor,
 .editItem {
   min-width: 0;
@@ -174,86 +102,23 @@
   padding: clamp(1.2rem, 4vw, 2.5rem);
   background: linear-gradient(125deg, var(--ui-surface-raised), var(--ui-surface-soft));
 }
-.boxLabel {
-  font-weight: 680;
-  font-size: 0.9375rem;
-  color: var(--ui-accent-text);
-  margin-block-end: 0.5rem;
-}
-.featured h2,
-.card p {
+.featured h2 {
   margin-block-end: 0.75rem;
 }
-.featuredExcerpt,
-.card p,
-.articleLead,
 .caption {
   color: var(--ui-text-secondary);
 }
-.featured a:hover,
-.card a:hover,
-.inlineLink:hover {
+.featured a:hover {
   text-decoration: underline;
   text-underline-offset: 0.23em;
-}
-.section {
-  margin-block: 1.5rem;
-}
-.section h2 {
-  margin-bottom: 1rem;
-}
-.cards,
-.helpGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
-  gap: 1rem;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  padding: 1.2rem;
-}
-.card p {
-  flex: 1;
-  margin-top: 0.6rem;
-}
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.8rem;
-  align-items: center;
-  font-size: 0.9375rem;
-  color: var(--ui-muted);
 }
 .backLink {
   display: inline-block;
   margin-bottom: 1.1rem;
 }
-.backLink,
-.inlineLink {
+.backLink {
   color: var(--ui-accent-text);
   font-weight: 650;
-}
-.articleHeader h1,
-.pageTitle {
-  margin-block: 0.45rem 0.8rem;
-}
-.articleLead {
-  font-size: 1.2rem;
-  max-width: 65ch;
-}
-.articleBody {
-  margin-block: 2rem;
-  padding-block: 1.8rem;
-  border-block: 1px solid var(--ui-border);
-  font-size: clamp(1rem, 1vw + 0.7rem, 1.115rem);
-  line-height: 1.78;
-}
-.articleBody p {
-  white-space: pre-line;
-}
-.articleBody p + p {
-  margin-top: 1.3rem;
 }
 .toolRow {
   display: flex;
@@ -261,85 +126,9 @@
   align-items: center;
   gap: 0.75rem;
 }
-.helpGrid {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: start;
-  margin-block: 1.5rem 2rem;
-}
-.chat,
-.ticket,
 .editor,
 .editItem {
   padding: clamp(1rem, 3vw, 1.45rem);
-}
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  margin: 1rem 0;
-}
-.quick legend {
-  padding: 0;
-  margin-bottom: 0.55rem;
-  font-weight: 650;
-}
-.quick button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.quick svg {
-  width: 1.05rem;
-  height: 1.05rem;
-  flex: none;
-}
-.reply {
-  padding: 0.95rem 1rem;
-  margin-top: 1rem;
-  border-radius: var(--ui-radius-md);
-  border-inline-start: 0.18rem solid var(--ui-accent);
-  background: var(--ui-surface-soft);
-}
-.reply ul {
-  margin-block: 0;
-  padding-inline-start: 1.15rem;
-}
-.reply p + p,
-.reply p + ul {
-  margin-top: 0.65rem;
-}
-.submitted {
-  width: fit-content;
-  max-width: 95%;
-  margin-block-start: 1rem;
-  margin-inline-start: auto;
-  padding: 0.55rem 0.8rem;
-  border-radius: 0.8rem 0.8rem 0.2rem 0.8rem;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.reply strong {
-  color: var(--ui-text);
-}
-.ticket .caption,
-.ticket > .contact {
-  margin-top: 0.6rem;
-}
-.ticket .contact a {
-  display: inline-block;
-}
-.ticket select {
-  width: 100%;
-  padding: 0.65rem 0.7rem;
-  margin-top: 0.35rem;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 0.62rem;
-  color: var(--ui-text);
-  background: var(--ui-input);
-  font: inherit;
 }
 .adminGrid {
   display: grid;
@@ -389,13 +178,8 @@
   color: var(--ui-danger);
 }
 @media (max-width: 720px) {
-  .hero,
-  .helpGrid,
   .adminGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .heroImage {
-    display: none;
   }
   .saved {
     margin-inline-start: 0;
