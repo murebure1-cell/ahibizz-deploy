@@ -50,6 +50,19 @@ export const landing: Messages = {
     "تطبيق أندرويد وآيفون قادم قريبًا. وحتى ذلك الحين يعمل AhiBizz في المتصفح.",
     "Android ve iPhone uygulaması yakında geliyor. O zamana kadar AhiBizz tarayıcıda çalışır.",
   ],
+  // While the app is closed until the opening
+  "Otvaramo uskoro. Registruj se i javljamo ti emailom kad otvorimo.": [
+    "We open soon. Sign up and we will e-mail you when we open.",
+    "Wir öffnen bald. Registriere dich und wir schreiben dir per E-Mail, wenn wir öffnen.",
+    "نفتتح قريبًا. أنشئ حسابًا وسنراسلك بالبريد الإلكتروني عند الافتتاح.",
+    "Yakında açılıyoruz. Kayıt ol, açıldığımızda sana e-postayla haber verelim.",
+  ],
+  "Registruj se i javljamo ti emailom kad otvorimo.": [
+    "Sign up and we will e-mail you when we open.",
+    "Registriere dich und wir schreiben dir per E-Mail, wenn wir öffnen.",
+    "أنشئ حسابًا وسنراسلك بالبريد الإلكتروني عند الافتتاح.",
+    "Kayıt ol, açıldığımızda sana e-postayla haber verelim.",
+  ],
 
   // The picture of the app beside the heading
   "Šta tražiš danas?": [
@@ -345,6 +358,12 @@ export const landing: Messages = {
       "نعمل على تطبيق أندرويد وآيفون. وحتى ذلك الحين يعمل AhiBizz في المتصفح على الهاتف والحاسوب.",
       "Android ve iPhone uygulaması üzerinde çalışıyoruz. O zamana kadar AhiBizz telefonda ve bilgisayarda tarayıcıda çalışır.",
     ],
+  "Radimo na aplikaciji za Android i iPhone. Stiže nakon što otvorimo web.": [
+    "We are working on the app for Android and iPhone. It comes after we open the website.",
+    "Wir arbeiten an der App für Android und iPhone. Sie kommt, nachdem wir die Website geöffnet haben.",
+    "نعمل على تطبيق أندرويد وآيفون. سيصل بعد افتتاح الموقع.",
+    "Android ve iPhone uygulaması üzerinde çalışıyoruz. Web sitesini açtıktan sonra gelecek.",
+  ],
 
   // Closing call
   "Spreman? Uđi u AhiBizz.": [
@@ -366,6 +385,12 @@ export const landing: Messages = {
     "Mehrere Teile, ein Konto. AhiBizz läuft heute, den Rest ergänzen wir nach und nach.",
     "أجزاء عدة وحساب واحد. AhiBizz يعمل اليوم، والبقية نضيفها تباعًا.",
     "Birçok parça, tek hesap. AhiBizz bugün çalışıyor, kalanını sırayla ekliyoruz.",
+  ],
+  "Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom.": [
+    "Several parts, one account. AhiBizz opens soon; we are adding the rest one by one.",
+    "Mehrere Teile, ein Konto. AhiBizz öffnen wir bald, den Rest ergänzen wir nach und nach.",
+    "أجزاء عدة وحساب واحد. نفتتح AhiBizz قريبًا، والبقية نضيفها تباعًا.",
+    "Birçok parça, tek hesap. AhiBizz'i yakında açıyoruz, kalanını sırayla ekliyoruz.",
   ],
   "Saznaj više o AHI zajednici": [
     "Learn more about the AHI community",

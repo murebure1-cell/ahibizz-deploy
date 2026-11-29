@@ -7,6 +7,7 @@ import { contentPaths } from "../../../../lib/admin-navigation";
 import { articleCategories, articleSlug } from "../../../../lib/content-hub";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getContentHub } from "../../../../server/content-hub";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Uređivanje bloga" };
@@ -17,6 +18,7 @@ export default async function ContentArticles({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOpen();
   const query = await searchParams;
   const slug = articleSlug(query.uredi) ? query.uredi : null;
   const page =

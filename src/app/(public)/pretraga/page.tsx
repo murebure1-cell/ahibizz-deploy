@@ -20,6 +20,7 @@ import {
 } from "../../../server/directory";
 import { publicBusinessView } from "../../../server/directory/public-view";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 import { sisterBenefitsOn } from "../../../server/sister-benefits";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<DirectorySearchParams>;
 }) {
+  await requireOpen();
   const params = await searchParams;
   const t = await getTranslator();
   const query = text(params.q, 120),

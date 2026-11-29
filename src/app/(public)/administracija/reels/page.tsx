@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ReelManager } from "../../../../components/reels/ReelManager";
 import styles from "../../../../components/reels/reels.module.css";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 import { manageReels } from "../../../../server/reels/service";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function ReelModerationPage({
 }: {
   searchParams: Promise<{ stranica?: string | string[] }>;
 }) {
+  await requireOpen();
   const { stranica } = await searchParams;
   const page =
     typeof stranica === "string" && /^[1-9]\d{0,2}$/.test(stranica) ? Number(stranica) : 1;

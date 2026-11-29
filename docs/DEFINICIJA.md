@@ -32,11 +32,34 @@ na `ahibizz.com`.
 
 - Početna `/pocetna`, pretraga `/pretraga`, djelatnost `/djelatnosti/[id]`, ljudi `/ljudi`, karta
   `/mapa`, Reels `/reels`, blog `/blog`, pomoć `/pomoc`.
+- **Zatvoreno do otvaranja (odluka vlasnika od 29. 11. 2026., nakon što je aplikacija tog jutra
+  bila otvorena):** dok se ne otvori, gost vidi samo predstavljanje: web početnu `/`, `/ekosistem`
+  i `/zajednica`, prijavu, registraciju, zaboravljenu i novu lozinku, privatnost, pravila
+  zajednice, uputstvo za brisanje naloga, izbor jezika, pomoć s kontakt formom i `/uskoro`. Sve
+  ostalo (početna imenika, pretraga, karta, Reels, blog, djelatnosti, ljudi, „O nama”, nalog,
+  administracija) vodi na `/uskoro`. Na web početnoj glavno dugme je „Registruj se”, uz
+  „Prijava”; nijedan link s nje ne vodi u zatvorenu stranicu. Otvorene stranice (prijava,
+  registracija, pravni tekstovi, pomoć…) tada stoje u zaglavlju i podnožju web početne, bez
+  menija, donje trake i linkova aplikacije. Ko se registruje i prijavi, ne
+  ulazi u aplikaciju: sa svake stranice aplikacije ide na `/uskoro`, gdje piše „Nalog je
+  napravljen. Javljamo ti emailom kad otvorimo.”, uz odjavu, izbor jezika i brisanje naloga. U
+  aplikaciju ulazi samo administracija: odobren nalog s potvrđenim emailom koji ima ulogu
+  administratora (`role='owner'`, to je i nalog „AhiBizz administracija”) ili oznaku osnivača
+  (`founder`, lični nalog vlasnika nakon predaje administracije). Administracija se prijavljuje
+  na `/prijava?administracija=1`; tamo vodi i „Prijava” na `/uskoro` kad je posjetilac krenuo na
+  `/administracija` ili `/sadrzaj`. Instalirana aplikacija (`/?source=pwa`) i Play izdanje prate
+  isto pravilo. Dan otvaranja nije upisan, pa nema odbrojavanja. Otvara se jednom izmjenom:
+  `closedUntilOpening = false` u `src/lib/opening.ts` (nova verzija) ili postavka servera
+  `AHIBIZZ_OPENING_AT=off` (bez nove verzije); upisan dan otvara sam u taj čas. Otvaranje nikome
+  ne šalje poruku: javljanje registrovanima emailom je poseban, namjeran korak koji još nije
+  napravljen.
 - Adresa `/` (odluka vlasnika od 29. 11. 2026.): posjetilac bez prijave tu vidi web početnu
   (predstavljanje AhiBizza, sa svojim zaglavljem i podnožjem); prijavljeni, instalirana aplikacija
   (`/?source=pwa`) i Play izdanje tu vide početnu aplikacije. Odlučuje server na istoj adresi, bez
   preusmjeravanja. Početna aplikacije je za sve i na `/pocetna`; tamo vode „Uđi u AhiBizz” i
-  „Početna” u meniju i donjoj traci.
+  „Početna” u meniju i donjoj traci. Dok je aplikacija zatvorena, početnu aplikacije na `/` vidi
+  samo administracija; ostali koji bi je dobili idu na `/uskoro`, a gost u pregledniku i dalje
+  vidi web početnu.
 - Stranice uz web početnu, s istim zaglavljem i podnožjem: AHI ekosistem `/ekosistem` i AHI
   zajednica `/zajednica`. U Play izdanju nisu dostupne.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
@@ -93,9 +116,9 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 
 | Uloga | Kako nastaje | Šta smije |
 |---|---|---|
-| Gost | bez prijave | gleda javno |
+| Gost | bez prijave | gleda javno; dok je aplikacija zatvorena do otvaranja, samo predstavljanje, prijavu i registraciju |
 | Član na čekanju | registracija i potvrđen email | ništa dok ga vlasnik ne odobri |
-| Član | vlasnik platforme ga odobri | profil, djelatnosti, poruke, termini, recenzije |
+| Član | vlasnik platforme ga odobri | profil, djelatnosti, poruke, termini, recenzije; dok je aplikacija zatvorena do otvaranja, vidi samo „Uskoro otvaramo” |
 | Vlasnik platforme | postavlja se pri pokretanju | sve iz administracije i CMS-a |
 
 - Svaki nalog, i onaj preko Googlea, čeka ručno odobrenje.
@@ -136,7 +159,8 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - **Greška:** kratka poruka na jeziku korisnika i šta može uraditi. Server nikad ne vraća detalje
   baze ni interne poruke.
 - **Bez prava:** gost ide na prijavu i poslije nje nazad gdje je krenuo; član bez prava ide na
-  svoj nalog.
+  svoj nalog. Dok je aplikacija zatvorena do otvaranja, i gost i član sa stranica aplikacije idu
+  na `/uskoro`.
 - **Upis:** svaka izmjena nosi verziju koju je korisnik vidio. Ako je neko drugi u međuvremenu
   mijenjao, upis se odbija i traži osvježenje, umjesto da pregazi tuđu izmjenu.
 
@@ -170,6 +194,7 @@ Današnji meni se uklanja i postavlja iznova po ovome:
 - **Web početna (`/`, `/ekosistem`, `/zajednica`) ima svoj meni**, urađeno 29. 11. 2026. po
   crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web početne) · AHI
   ekosistem · AHI zajednica, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
+  Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
   Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
 - **Računar:** iste stavke u zaglavlju, bez donje trake.
 - **Administracija i CMS:** svaka adresa ima svoj bočni meni sa svojim stavkama iz dijela 2 i

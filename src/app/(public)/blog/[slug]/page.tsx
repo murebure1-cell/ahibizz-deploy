@@ -14,6 +14,7 @@ import { Icon } from "../../../../components/Icon";
 import { articleCategories, blogPath } from "../../../../lib/content-hub";
 import { articleFilters, getContentHub } from "../../../../server/content-hub";
 import { getTranslator } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 const readArticle = cache(async (slug: string) => {
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 /** An article as drawn: a tinted band with back, save and share, then the text, then more. */
 export default async function ReadArticle({ params }: { params: Promise<{ slug: string }> }) {
+  await requireOpen();
   const t = await getTranslator();
   const { slug } = await params;
   const article = await readArticle(slug);

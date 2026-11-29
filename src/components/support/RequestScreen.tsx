@@ -9,6 +9,7 @@ import {
 } from "../../lib/support-requests";
 import { getAccountService } from "../../server/auth/accounts";
 import { getTranslator } from "../../server/i18n";
+import { closedToVisitor } from "../../server/opening-gate";
 import { RequestForm } from "./RequestForm";
 import styles from "./resources.module.css";
 
@@ -16,6 +17,8 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
   const t = await getTranslator();
   const deletion = target.subject === "deletion";
   const reel = target.subject === "reel";
+  // While the app is closed for the visitor the account's pages are named, not linked.
+  const closed = await closedToVisitor();
   const account = await getAccountService()
     ?.read(await headers())
     .catch(() => undefined);
@@ -55,13 +58,23 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
             <p>{t("Za ovo ne treba brisati nalog:")}</p>
             <ul>
               <li>
-                <Link href="/nalog?odjeljak=djelatnosti">{t("Moje djelatnosti")}</Link>:{" "}
+                {closed ? (
+                  <strong>{t("Moje djelatnosti")}</strong>
+                ) : (
+                  <Link href="/nalog?odjeljak=djelatnosti">{t("Moje djelatnosti")}</Link>
+                )}
+                :{" "}
                 {t(
                   "izbriši pojedinu djelatnost s njenim fotografijama, opisom, kontaktom, lokacijom i Reelsima.",
                 )}
               </li>
               <li>
-                <Link href="/nalog/reels">{t("Moji reels")}</Link>:{" "}
+                {closed ? (
+                  <strong>{t("Moji reels")}</strong>
+                ) : (
+                  <Link href="/nalog/reels">{t("Moji reels")}</Link>
+                )}
+                :{" "}
                 {t(
                   "obriši Reel prije isteka. Svaki Reel se ionako sam briše 24 sata nakon objave.",
                 )}

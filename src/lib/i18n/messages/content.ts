@@ -1341,11 +1341,17 @@ export const content: Messages = {
     "نفتتح {when}",
     "{when} açılıyoruz",
   ],
-  "Imaš nalog? Prijavi se": [
-    "Have an account? Sign in",
-    "Hast du ein Konto? Melde dich an",
-    "لديك حساب؟ سجّل الدخول",
-    "Hesabın var mı? Giriş yap",
+  "Nalog je napravljen. Javljamo ti emailom kad otvorimo.": [
+    "Your account is made. We will e-mail you when we open.",
+    "Dein Konto ist erstellt. Wir schreiben dir per E-Mail, wenn wir öffnen.",
+    "تم إنشاء حسابك. سنراسلك بالبريد الإلكتروني عند الافتتاح.",
+    "Hesabın oluşturuldu. Açıldığımızda sana e-postayla haber vereceğiz.",
+  ],
+  "Otvaramo uskoro. Javljamo ti emailom kad otvorimo.": [
+    "We open soon. We will e-mail you when we open.",
+    "Wir öffnen bald. Wir schreiben dir per E-Mail, wenn wir öffnen.",
+    "نفتتح قريبًا. سنراسلك بالبريد الإلكتروني عند الافتتاح.",
+    "Yakında açılıyoruz. Açıldığımızda sana e-postayla haber vereceğiz.",
   ],
   "{count|dan|dan}": [
     "{count|day|days}",

@@ -9,9 +9,11 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Uvoz djelatnosti" };
 export default async function BusinessImportPage() {
+  await requireOpen();
   const login = `/prijava?nastavi=${encodeURIComponent(businessImportPath)}`;
   let profile: SafeAccountProfile | undefined;
   try {

@@ -4,6 +4,7 @@ import styles from "../../../components/reels/reels.module.css";
 import { businessUuid } from "../../../lib/business-today";
 import { homePath } from "../../../lib/front-page";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 import { listPublicReels } from "../../../server/reels/service";
 import { currentReelViewer } from "../../../server/reels/viewer";
 
@@ -13,6 +14,7 @@ type Query = { djelatnost?: string | string[]; stranica?: string | string[] };
 const pageSize = 24;
 
 export default async function ReelsPage({ searchParams }: { searchParams: Promise<Query> }) {
+  await requireOpen();
   const t = await getTranslator();
   const query = await searchParams;
   const businessId = businessUuid(query.djelatnost) ? query.djelatnost.toLowerCase() : null;

@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { VisualDesigner } from "../../../../components/design/VisualDesigner";
 import { contentPaths } from "../../../../lib/admin-navigation";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 import { getVisualDesignStore } from "../../../../server/visual-design-store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Uređivač izgleda" };
 export default async function DesignPage() {
+  await requireOpen();
   const service = getVisualDesignStore();
   try {
     if (service) {

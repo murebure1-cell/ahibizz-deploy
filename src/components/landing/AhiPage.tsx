@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { msg } from "../../lib/i18n/translate";
-import { type AhiPageContent, landingPaths } from "../../lib/landing";
+import { type AhiPageContent, landingEntry, landingPaths } from "../../lib/landing";
 import { visitorSignedIn } from "../../server/front-visitor";
 import { getTranslator } from "../../server/i18n";
+import { closedToVisitor } from "../../server/opening-gate";
 import { Icon } from "../Icon";
 import styles from "./ahi-page.module.css";
 import { LandingFooter } from "./LandingFooter";
@@ -15,22 +16,30 @@ import page from "./landing-page.module.css";
  * "Web AHI": the heading, the cards (the one that works today says "Radi" with a live dot, the
  * ones that do not exist yet say "Uskoro") and a closing call, between the landing pages' own
  * header and footer. The header marks the current page by its address. A signed-in visitor is
- * not asked to make an account or sign in: the buttons lead into the app instead.
+ * not asked to make an account or sign in: the buttons lead into the app instead. While the app
+ * is closed for the visitor no button leads into it, and the card that says "Radi" says
+ * "Uskoro" like the rest.
  */
 export async function AhiPage({ content }: { content: AhiPageContent }) {
-  const [t, signedIn] = await Promise.all([getTranslator(), visitorSignedIn()]);
-  const way = signedIn
-    ? { href: landingPaths.enter, label: msg("Uđi u AhiBizz") }
-    : { href: landingPaths.register, label: msg("Napravi nalog") };
+  const [t, signedIn, closed] = await Promise.all([
+    getTranslator(),
+    visitorSignedIn(),
+    closedToVisitor(),
+  ]);
+  const way =
+    signedIn || closed
+      ? landingEntry(closed, signedIn)
+      : { href: landingPaths.register, label: msg("Napravi nalog") };
+  const lead = (closed && content.closedLead) || content.lead;
   return (
     <div className={shared.page}>
-      <LandingHeader signedIn={signedIn} />
+      <LandingHeader signedIn={signedIn} closed={closed} />
       <main id="glavni-sadrzaj">
         <section className={`${shared.band} ${page.hero}`}>
           <div className={`${shared.wrap} ${page.heroText}`}>
             <p className={shared.eyebrow}>{t(content.eyebrow)}</p>
             <h1 className={`${page.heading} ${styles.heading}`}>{t(content.title)}</h1>
-            <p className={`${page.heroLead} ${styles.lead}`}>{t(content.lead)}</p>
+            <p className={`${page.heroLead} ${styles.lead}`}>{t(lead)}</p>
             <div className={shared.actions}>
               <Link className={`button button-primary ${shared.cta}`} href={way.href}>
                 {t(way.label)}
@@ -50,31 +59,35 @@ export async function AhiPage({ content }: { content: AhiPageContent }) {
               {content.partsLead && <p className={shared.lead}>{t(content.partsLead)}</p>}
             </div>
             <div className={shared.cards}>
-              {content.parts.map((part) => (
-                <div
-                  className={`${shared.card} ${styles.part}`}
-                  data-state={part.state}
-                  key={part.title}
-                >
-                  {part.state === "live" && (
-                    <span className={`${styles.state} ${styles.live}`}>
-                      <span className={shared.ping} aria-hidden="true">
-                        <span />
+              {content.parts.map((part) => {
+                // Nothing works for the visitor while the app is closed.
+                const state = closed && part.state === "live" ? "soon" : part.state;
+                return (
+                  <div
+                    className={`${shared.card} ${styles.part}`}
+                    data-state={state}
+                    key={part.title}
+                  >
+                    {state === "live" && (
+                      <span className={`${styles.state} ${styles.live}`}>
+                        <span className={shared.ping} aria-hidden="true">
+                          <span />
+                        </span>
+                        {t("Radi")}
                       </span>
-                      {t("Radi")}
-                    </span>
-                  )}
-                  {part.state === "soon" && <span className={styles.state}>{t("Uskoro")}</span>}
-                  <h3>{t(part.title)}</h3>
-                  <p>{t(part.text)}</p>
-                  {part.link && (
-                    <Link className={`text-link ${styles.partLink}`} href={part.link.href}>
-                      {t(part.link.label)}
-                      <Icon name="arrow" />
-                    </Link>
-                  )}
-                </div>
-              ))}
+                    )}
+                    {state === "soon" && <span className={styles.state}>{t("Uskoro")}</span>}
+                    <h3>{t(part.title)}</h3>
+                    <p>{t(part.text)}</p>
+                    {part.link && (
+                      <Link className={`text-link ${styles.partLink}`} href={part.link.href}>
+                        {t(part.link.label)}
+                        <Icon name="arrow" />
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -103,7 +116,7 @@ export async function AhiPage({ content }: { content: AhiPageContent }) {
           </div>
         </section>
       </main>
-      <LandingFooter />
+      <LandingFooter closed={closed} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { IconName } from "../components/Icon";
 import { homePath } from "./front-page";
 import { bosnianForm, msg } from "./i18n/translate";
+import { openingPath } from "./opening";
 import type { PackageReels } from "./packages";
 
 /**
@@ -16,6 +17,26 @@ export const landingPaths = {
   ecosystem: "/ekosistem",
   community: "/zajednica",
 } as const;
+
+/**
+ * The main button of the landing pages. With the app open it leads into the app. While the app
+ * is closed for the visitor nothing on these pages leads into it: a guest is asked to register,
+ * and a signed-in person, who can open the two pages beside the landing page, is shown where
+ * she stands.
+ */
+export function landingEntry(closed: boolean, signedIn = false): LandingMenuItem {
+  if (!closed) return { href: landingPaths.enter, label: msg("Uđi u AhiBizz") };
+  return signedIn
+    ? { href: openingPath, label: msg("Uskoro otvaramo") }
+    : { href: landingPaths.register, label: msg("Registruj se") };
+}
+
+/** Said on the landing page while the app is closed, in place of the ways into it. */
+export const closedNotice = msg(
+  "Otvaramo uskoro. Registruj se i javljamo ti emailom kad otvorimo.",
+);
+/** The same promise where "Uskoro otvaramo" already stands above it. */
+export const closedInvitation = msg("Registruj se i javljamo ti emailom kad otvorimo.");
 
 /** The parts of the landing page the menu jumps to. */
 export const landingSections = {
@@ -128,6 +149,26 @@ export const chargingNotice = msg(
   "Naplata još nije uključena. Paket ti do tada uključuje administracija.",
 );
 
+/**
+ * The questions. While the app is closed the last answer must not say that AhiBizz works in the
+ * browser; it says the phone app comes after the opening (the owner's words of 2026-11-29).
+ */
+export function landingQuestionsFor(
+  closed: boolean,
+): readonly { question: string; answer: string }[] {
+  if (!closed) return landingQuestions;
+  return landingQuestions.map((item) =>
+    item.question === phoneAppQuestion
+      ? {
+          ...item,
+          answer: msg("Radimo na aplikaciji za Android i iPhone. Stiže nakon što otvorimo web."),
+        }
+      : item,
+  );
+}
+
+const phoneAppQuestion = msg("Kad stiže aplikacija za telefon?");
+
 export const landingQuestions: readonly { question: string; answer: string }[] = [
   {
     question: msg("Ko odobrava naloge?"),
@@ -141,7 +182,7 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
     answer: msg("Ne. Te oznake dobija se samo nakon posebne provjere, bez obzira na paket."),
   },
   {
-    question: msg("Kad stiže aplikacija za telefon?"),
+    question: phoneAppQuestion,
     answer: msg(
       "Radimo na aplikaciji za Android i iPhone. Do tada AhiBizz radi u pregledniku na telefonu i računaru.",
     ),
@@ -184,6 +225,8 @@ export type AhiPageContent = {
   eyebrow: string;
   title: string;
   lead: string;
+  /** The lead while the app is closed, when the usual one would say it works. */
+  closedLead?: string;
   /** The way to the other of the two pages. */
   other: { href: string; label: string };
   partsEyebrow: string;
@@ -198,11 +241,13 @@ export type AhiPageContent = {
 /**
  * "AHI ekosistem" at /ekosistem. Only AhiBizz works today; the rest says "Uskoro". "Ahi
  * investment" carries one sentence and no promise, by the owner's decision of 2026-11-29.
+ * While the app is closed the page draws AhiBizz as "Uskoro" too and uses `closedLead`.
  */
 export const ecosystemPage: AhiPageContent = {
   eyebrow: msg("Naša mreža, naša snaga"),
   title: msg("AHI ekosistem"),
   lead: msg("Više dijelova, jedan nalog. AhiBizz radi danas, ostalo dodajemo redom."),
+  closedLead: msg("Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom."),
   other: { href: landingPaths.community, label: msg("Saznaj više o AHI zajednici") },
   partsEyebrow: msg("Dijelovi"),
   partsTitle: msg("Šta sve čini AHI"),

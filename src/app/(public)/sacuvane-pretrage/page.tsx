@@ -5,10 +5,12 @@ import { SavedSearchList } from "../../../components/favorites/SavedSearches";
 import styles from "../../../components/favorites/saved-searches.module.css";
 import { AccountAccessError } from "../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 import { readSavedSearches } from "../../../server/saved-search";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Sačuvane pretrage");
 export default async function SavedSearchPage() {
+  await requireOpen();
   const t = await getTranslator();
   let result: Awaited<ReturnType<typeof readSavedSearches>> | undefined;
   try {

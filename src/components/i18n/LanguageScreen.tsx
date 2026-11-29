@@ -19,8 +19,11 @@ const languages: { id: Locale; note: string }[] = [
   { id: "de", note: msg("Njemački") },
 ];
 
-/** The language screen: one choice from a list, applied at once and kept on this device. */
-export function LanguageScreen() {
+/**
+ * The language screen: one choice from a list, applied at once and kept on this device. The way
+ * back is the app's menu, or the address given while the app is closed for the visitor.
+ */
+export function LanguageScreen({ backHref = menuPath }: { backHref?: string }) {
   const t = useT();
   const [value, setValue] = useState<LanguageChoice | null>(null);
   useEffect(() => setValue(chosenLocale()), []);
@@ -55,7 +58,7 @@ export function LanguageScreen() {
   }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="language-screen">
-      <ScreenBar title={t("Jezik")} backHref={menuPath} backLabel={t("Nazad")} />
+      <ScreenBar title={t("Jezik")} backHref={backHref} backLabel={t("Nazad")} />
       <p className={rowStyles.lead}>
         {t(
           "Bira jezik aplikacije. Nazivi i opisi djelatnosti ostaju onako kako ih je vlasnik upisao.",

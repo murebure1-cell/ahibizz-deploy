@@ -7,6 +7,7 @@ import { IS_PLAY_EDITION } from "../../lib/distribution";
 import {
   type HelpTicketTopic,
   type HelpTopicId,
+  helpLinks,
   helpTopic,
   helpTopicContent,
   helpTopicIds,
@@ -27,10 +28,13 @@ export function HelpDesk({
   actor,
   requestId,
   initialTopic,
+  closed = false,
 }: {
   actor?: string;
   requestId?: string;
   initialTopic: HelpTopicId | null;
+  /** The app is closed for the visitor: the answers keep only the links she can open. */
+  closed?: boolean;
 }) {
   const t = useT();
   const [question, setQuestion] = useState("");
@@ -84,7 +88,7 @@ export function HelpDesk({
               <strong>{t(answer.label)}</strong>
               <p>{t(answer.answer)}</p>
               <ul className={styles.links}>
-                {answer.links.map((link) => (
+                {helpLinks(answer.links, closed).map((link) => (
                   <li key={link.href}>
                     <Link href={link.href}>{t(link.label)}</Link>
                   </li>
@@ -147,7 +151,7 @@ export function HelpDesk({
                 <div>
                   <p>{t(content.answer)}</p>
                   <ul className={styles.links}>
-                    {content.links.map((link) => (
+                    {helpLinks(content.links, closed).map((link) => (
                       <li key={link.href}>
                         <Link href={link.href}>{t(link.label)}</Link>
                       </li>

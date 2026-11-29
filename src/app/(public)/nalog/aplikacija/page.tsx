@@ -10,6 +10,7 @@ import {
 import { administrationAccount } from "../../../../server/auth/app-handoff";
 import { getAuthDatabasePool } from "../../../../server/auth/service";
 import { titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 // No referrer policy of its own: with "no-referrer" a browser sends "Origin: null" with the
@@ -28,6 +29,7 @@ export default async function AppSignInPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOpen();
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams))
     for (const item of [value].flat()) if (typeof item === "string") params.append(key, item);

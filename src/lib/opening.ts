@@ -1,19 +1,20 @@
 import { businessLocalTime } from "./business-details";
+import { homePath } from "./front-page";
 import { intlLocale, type Locale } from "./i18n/locales";
 import { bosnianForm, msg } from "./i18n/translate";
 
 /**
  * The moment the app opens to everyone, as a full instant with its offset, for example
- * "2026-12-02T12:00:00+01:00". Until then a visitor who is not signed in is sent from the public
- * pages to the page "Uskoro otvaramo"; people with an account sign in and use the app as usual.
- * `null` means there is no such page: the app is open.
+ * "2026-12-02T12:00:00+01:00". Until then nobody but the administration enters the app (see
+ * `closedUntilOpening` below for who reaches what); the page "Uskoro otvaramo" counts down to
+ * it. `null` means no day is set.
  *
  * The server setting AHIBIZZ_OPENING_AT, when it holds such an instant, takes the place of this
- * value without a new build; "off" there switches the page off.
+ * value without a new build; "off" there opens the app.
  *
- * The owner's decision of 2026-11-29: the app is open to everyone from that day, so nothing is
- * kept here. Before it, by his decision of 2026-11-26, this held Friday 4 December 2026 at 13:00
- * in Sarajevo ("2026-12-04T13:00:00+01:00").
+ * No day is kept here since the owner's decision of 2026-11-29. Before it, by his decision of
+ * 2026-11-26, this held Friday 4 December 2026 at 13:00 in Sarajevo
+ * ("2026-12-04T13:00:00+01:00").
  */
 export const openingAt: string | null = null;
 
@@ -41,32 +42,140 @@ export function beforeOpening(moment: number | null, now: number): moment is num
   return moment !== null && now < moment;
 }
 
+/**
+ * With no day set, the app stays closed until the owner opens it (his decision of 2026-11-29,
+ * taken after the app had been open that morning): guests see the web presentation and can make
+ * an account, and nobody but the administration enters the app. Opening is one change: `false`
+ * here, or AHIBIZZ_OPENING_AT=off on the server, which needs no new build. A day set above or
+ * in the server setting opens the app by itself at that moment. AHIBIZZ_OPENING_AT=closed
+ * closes it without a day whatever stands here; the checks of the closed app run with it.
+ *
+ * Opening sends nobody a message. Telling the people who registered is a separate, deliberate
+ * step.
+ */
+export const closedUntilOpening: boolean = true;
+
+/** Whether the app is closed at `now`, and until when if a day is set. */
+export type Opening = { closed: false } | { closed: true; opensAt: number | null };
+
+/**
+ * The state of the opening. In the server setting "off" opens the app and "closed" closes it
+ * without a day. A day, from the setting or the one kept here, closes it until that moment.
+ * With no day it is closed only while `withoutDay` says so.
+ */
+export function openingState(
+  setting: string | null | undefined,
+  now: number,
+  kept: string | null = openingAt,
+  withoutDay: boolean = closedUntilOpening,
+): Opening {
+  const word = setting?.trim().toLowerCase();
+  if (word === "off") return { closed: false };
+  if (word === "closed") return { closed: true, opensAt: null };
+  const moment = openingMoment(setting, kept);
+  if (moment !== null) return now < moment ? { closed: true, opensAt: moment } : { closed: false };
+  return withoutDay ? { closed: true, opensAt: null } : { closed: false };
+}
+
+/**
+ * Who enters the app while it is closed: the administration only. That is an approved account
+ * with a confirmed e-mail that either holds the administrator's role (`role='owner'`, which the
+ * "AhiBizz administracija" account does) or carries the founder mark (`founder`, the owner's
+ * personal account after he handed administration over). The values come from the database row,
+ * never from the browser.
+ */
+export function entersBeforeOpening(
+  account: {
+    role?: unknown;
+    founder?: unknown;
+    approval?: unknown;
+    emailVerified?: unknown;
+  } | null,
+): boolean {
+  return (
+    account !== null &&
+    account.approval === "approved" &&
+    account.emailVerified === true &&
+    (account.role === "owner" || account.founder === true)
+  );
+}
+
 /** The address of the page. It carries where the visitor was going as "od". */
 export const openingPath = "/uskoro";
 
 /**
- * What a visitor without an account still reaches before the opening: signing in and joining,
- * the pages that send a guest to sign in on their own, the texts a registration links to, the
- * instructions for deleting an account (they must stay public), and the choice of language.
+ * What everyone still reaches while the app is closed: the pages beside the landing page,
+ * signing in and joining, recovering a password, the texts a registration links to, the
+ * instructions for deleting an account (they must stay public), the choice of language and
+ * help with its contact form. The landing page itself ("/") is open too, see below. Everything
+ * else is the app: the directory, accounts and administration included, which only the
+ * administration enters (it signs in at /prijava?administracija=1).
  */
 const openPaths = [
+  "/ekosistem",
+  "/zajednica",
   "/prijava",
   "/registracija",
   "/zaboravljena-lozinka",
   "/nova-lozinka",
-  "/nalog",
-  "/administracija",
-  "/sadrzaj",
   "/privatnost",
   "/pravila-zajednice",
   "/brisanje-naloga",
   "/jezik",
+  "/pomoc",
   "/store-unavailable",
   openingPath,
 ];
 
-export function openBeforeOpening(pathname: string): boolean {
+/**
+ * Whether a page stays reachable while the app is closed. "/" is the landing page for a browser,
+ * and so open; for the installed app (its start address is "/?source=pwa") and in the Play
+ * edition the same address is the directory home, and so closed.
+ */
+export function openBeforeOpening(
+  pathname: string,
+  front: { installedApp: boolean; playEdition: boolean } = {
+    installedApp: false,
+    playEdition: false,
+  },
+): boolean {
+  if (pathname === "/") return !front.installedApp && !front.playEdition;
   return openPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/**
+ * Who is asking, for the opening's purposes only: nobody signed in, a signed-in person, or the
+ * administration (`entersBeforeOpening`).
+ */
+export type OpeningVisitor = "guest" | "member" | "administration";
+
+/**
+ * What kind of page an address is while the app is closed: the landing page, a page that stays
+ * open, "Uskoro otvaramo" itself, or a page of the app. The interfaces under /api are none of
+ * these: the opening never touches them.
+ */
+export type OpeningPlace = "landing" | "open" | "opening" | "app";
+
+export function openingPlace(
+  pathname: string,
+  front?: { installedApp: boolean; playEdition: boolean },
+): OpeningPlace | null {
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+  if (pathname === openingPath) return "opening";
+  if (!openBeforeOpening(pathname, front)) return "app";
+  return pathname === "/" ? "landing" : "open";
+}
+
+/**
+ * The whole rule of the closed app in one place: where a visitor is sent from a kind of page,
+ * or null when the page is shown. The administration is never held at "Uskoro otvaramo" and
+ * everyone else never gets past it, so no two answers lead to each other. A signed-in person
+ * has no landing page (the front address is her directory home), so she is sent on from it.
+ */
+export function sentWhileClosed(place: OpeningPlace, visitor: OpeningVisitor): string | null {
+  if (visitor === "administration") return place === "opening" ? homePath : null;
+  if (place === "app") return openingPath;
+  return place === "landing" && visitor === "member" ? openingPath : null;
 }
 
 /**
@@ -79,6 +188,23 @@ export function returnPath(value: unknown): string | null {
   if (!/^\/(?![/\\])[\x21-\x5b\x5d-\x7e]*$/.test(value)) return null;
   const path = value.split(/[?#]/)[0] ?? "";
   return path === "/" || path === openingPath || path.startsWith(`${openingPath}/`) ? null : value;
+}
+
+/** The administration's own sign-in form, where the name "administrator" is typed. */
+export const administrationSignInPath = "/prijava?administracija=1";
+
+/**
+ * Where "Prijava" on the page leads, given where the visitor was going (`returnPath`). Someone
+ * on the way to the administration or to editing content gets the administration's own form,
+ * which nothing else links to while the app is closed; everyone else the ordinary one, with the
+ * way back. The form grants nothing: the server still asks for the administrator's account.
+ */
+export function openingSignIn(from: string | null): string {
+  if (!from) return "/prijava";
+  const path = from.split(/[?#]/)[0] ?? "";
+  if (["/administracija", "/sadrzaj"].some((own) => path === own || path.startsWith(`${own}/`)))
+    return administrationSignInPath;
+  return `/prijava?${new URLSearchParams({ nastavi: from })}`;
 }
 
 /** What is left until the opening, in whole days, hours, minutes and seconds. */

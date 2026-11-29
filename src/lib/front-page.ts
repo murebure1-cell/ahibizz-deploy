@@ -3,8 +3,12 @@
  * landing page there, and everyone else the directory home: a signed-in visitor, the installed
  * app (its manifest starts at "/?source=pwa") and the Play edition. The directory home is also
  * at "/pocetna" for everyone, which is where the app's own "Početna" leads.
+ *
+ * While the app is closed for the visitor (lib/opening.ts; it never is for the administration)
+ * nobody gets the directory home: a guest in a browser still sees the landing page, and everyone
+ * who would have got the home is sent to "Uskoro otvaramo" instead ("opening").
  */
-export type FrontPage = "landing" | "home";
+export type FrontPage = "landing" | "home" | "opening";
 
 /** The directory home's own address. */
 export const homePath = "/pocetna";
@@ -26,6 +30,9 @@ export function frontPage(visitor: {
   playEdition: boolean;
   installedApp: boolean;
   signedIn: boolean;
+  /** The app is closed for this visitor. */
+  closed?: boolean;
 }): FrontPage {
-  return visitor.playEdition || visitor.installedApp || visitor.signedIn ? "home" : "landing";
+  if (!(visitor.playEdition || visitor.installedApp || visitor.signedIn)) return "landing";
+  return visitor.closed ? "opening" : "home";
 }

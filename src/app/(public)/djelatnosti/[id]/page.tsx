@@ -19,6 +19,7 @@ import { getBookingService } from "../../../../server/booking";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
 import { publicBusinessView } from "../../../../server/directory/public-view";
 import { getTranslator } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 import { getRentalService } from "../../../../server/rentals/service";
@@ -92,6 +93,7 @@ export default async function PublicBusinessPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<DirectorySearchParams>;
 }) {
+  await requireOpen();
   const [{ id }, search, t] = await Promise.all([params, searchParams, getTranslator()]);
   if (!businessIdPattern.test(id)) notFound();
   try {

@@ -5,11 +5,13 @@ import { getSupportConfig } from "../../../lib/support";
 import { getAccountService } from "../../../server/auth/accounts";
 import { getAuthDatabasePool } from "../../../server/auth/service";
 import { titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Meni");
 
 export default async function MenuPage() {
+  await requireOpen();
   let account: MenuAccount | null = null;
   let packageId: PackageId | null = null;
   try {
