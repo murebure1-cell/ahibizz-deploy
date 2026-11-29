@@ -143,6 +143,46 @@ test("role-bound erasure deletes private data and preserves closed financial rec
               now()+interval '1 day',now()+interval '1 day 30 minutes','Privatni korisnik',$6,'321-543')`,
       [booking, otherListing, peer.id, subject.id, service, subject.email],
     );
+    // Sisters' benefits (0066): a staff list on both businesses, the chosen woman kept on the
+    // appointment, and the owner's own "Vodi sestra" statement on the business that is removed.
+    const staff = randomUUID(),
+      ownStaff = randomUUID();
+    await pool.query(
+      `INSERT INTO booking_staff(id,business_id,name,title,woman) VALUES
+         ($1,$2,'Lana QA','Frizerka',true),($3,$4,'Emina QA',NULL,true)`,
+      [staff, otherListing, ownStaff, listing],
+    );
+    await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [listing]);
+    await t.test(
+      "the appointment keeps who was chosen, and only a woman for women only",
+      async () => {
+        const set = (values) =>
+          pool.query(`UPDATE booking_entry SET ${values} WHERE id=$1`, [booking]);
+        // The wish needs a chosen person who was marked as a woman at that moment.
+        await assert.rejects(set("women_only=true"), { code: "23514" });
+        await assert.rejects(
+          set(`staff_id='${staff}',staff_name='Lana QA',staff_woman=false,women_only=true`),
+          { code: "23514" },
+        );
+        // The copy is whole or absent.
+        await assert.rejects(set(`staff_id='${staff}'`), { code: "23514" });
+        await assert.rejects(set("staff_name='Lana QA',staff_woman=true"), { code: "23514" });
+        await set(`staff_id='${staff}',staff_name='Lana QA',staff_woman=true,women_only=true`);
+        // A later change of the staff list does not rewrite the appointment.
+        await pool.query("UPDATE booking_staff SET name='Druga osoba QA',woman=false WHERE id=$1", [
+          staff,
+        ]);
+        assert.deepEqual(
+          (
+            await pool.query(
+              "SELECT staff_name,staff_woman,women_only FROM booking_entry WHERE id=$1",
+              [booking],
+            )
+          ).rows,
+          [{ staff_name: "Lana QA", staff_woman: true, women_only: true }],
+        );
+      },
+    );
     await t.test("do not erase before handling future commitments", async () => {
       await assert.rejects(
         erase(operator.headers, request, subject.email),
@@ -192,6 +232,78 @@ test("role-bound erasure deletes private data and preserves closed financial rec
     );
     await messages.send(subject.headers, threadId, { body: "Sadržaj za brisanje" }, randomUUID());
     await messages.send(peer.headers, threadId, { body: "Poruka druge osobe" }, randomUUID());
+    // Who may write to whom: the subject as the one who allows and as the one who asks, and one
+    // pair that has nothing to do with the subject.
+    await pool.query(
+      `INSERT INTO auth_account_preferences(user_id,sisters_benefits) VALUES($1,true)
+       ON CONFLICT (user_id) DO UPDATE SET sisters_benefits=true`,
+      [subject.id],
+    );
+    await pool.query(
+      `INSERT INTO message_permission(owner_id,sender_id,status) VALUES
+         ($1,$2,'allowed'),($2,$1,'requested'),($2,$3,'allowed')
+       ON CONFLICT (owner_id,sender_id) DO UPDATE SET status=excluded.status`,
+      [subject.id, peer.id, operator.id],
+    );
+    await t.test(
+      "message permissions hold two states and answer by the recipient's choice",
+      async () => {
+        await assert.rejects(
+          pool.query(
+            "INSERT INTO message_permission(owner_id,sender_id,status) VALUES($1,$2,'declined')",
+            [operator.id, peer.id],
+          ),
+          { code: "23514" },
+        );
+        await assert.rejects(
+          pool.query(
+            "INSERT INTO message_permission(owner_id,sender_id,status) VALUES($1,$1,'allowed')",
+            [operator.id],
+          ),
+          { code: "23514" },
+        );
+        await assert.rejects(
+          pool.query(
+            `INSERT INTO auth_account_preferences(user_id,message_policy) VALUES($1,'friends')
+           ON CONFLICT (user_id) DO UPDATE SET message_policy=excluded.message_policy`,
+            [operator.id],
+          ),
+          { code: "23514" },
+        );
+        const allowed = async (sender, recipient) =>
+          (await pool.query("SELECT message_contact_allowed($1,$2) AS ok", [sender, recipient]))
+            .rows[0].ok;
+        const policy = (user, value) =>
+          pool.query(
+            `INSERT INTO auth_account_preferences(user_id,message_policy) VALUES($1,$2)
+           ON CONFLICT (user_id) DO UPDATE SET message_policy=excluded.message_policy`,
+            [user, value],
+          );
+        // No saved choice and "everyone" let anybody write, with or without a row.
+        assert.equal(await allowed(subject.id, operator.id), true);
+        await policy(peer.id, "everyone");
+        assert.equal(await allowed(subject.id, peer.id), true);
+        // Under both restrictions only an allowed row counts; a request is not a permission.
+        for (const value of ["allowed", "nobody"]) {
+          await policy(peer.id, value);
+          assert.equal(await allowed(operator.id, peer.id), true);
+          assert.equal(await allowed(subject.id, peer.id), false);
+        }
+        // "Ukloni" deletes the row and that is the whole truth.
+        await pool.query("DELETE FROM message_permission WHERE owner_id=$1 AND sender_id=$2", [
+          peer.id,
+          operator.id,
+        ]);
+        assert.equal(await allowed(operator.id, peer.id), false);
+        await pool.query(
+          "INSERT INTO message_permission(owner_id,sender_id,status) VALUES($1,$2,'allowed')",
+          [peer.id, operator.id],
+        );
+        await policy(peer.id, "everyone");
+        // The switch alone restricts nothing.
+        assert.equal(await allowed(peer.id, subject.id), true);
+      },
+    );
     await t.test(
       "remove personal data, close the request and preserve unrelated data atomically",
       async () => {
@@ -264,6 +376,43 @@ test("role-bound erasure deletes private data and preserves closed financial rec
             ])
           ).rows,
           [{ title: "Uklonjena djelatnost", contact_email: null }],
+        );
+        // No permission or request is left on either side; other people's pairs stay.
+        assert.deepEqual(
+          (
+            await pool.query(
+              "SELECT owner_id,sender_id,status FROM message_permission ORDER BY owner_id,sender_id",
+            )
+          ).rows,
+          [{ owner_id: peer.id, sender_id: operator.id, status: "allowed" }],
+        );
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT count(*)::int AS n FROM auth_account_preferences WHERE user_id=$1",
+              [subject.id],
+            )
+          ).rows[0].n,
+          0,
+        );
+        // The wish that tells her gender is taken off her appointment; who performed it stays
+        // with the business. Staff of her removed business go, staff of another business stay.
+        assert.deepEqual(
+          (
+            await pool.query(
+              "SELECT staff_id,staff_name,staff_woman,women_only FROM booking_entry WHERE id=$1",
+              [booking],
+            )
+          ).rows,
+          [{ staff_id: staff, staff_name: "Lana QA", staff_woman: true, women_only: false }],
+        );
+        assert.deepEqual((await pool.query("SELECT id FROM booking_staff")).rows, [{ id: staff }]);
+        // This listing was removed by a bare UPDATE, which leaves the mark; the service clears it
+        // on removal. Erasure passes the guard of the removed row without touching the mark.
+        assert.equal(
+          (await pool.query("SELECT sister_led FROM directory_business WHERE id=$1", [listing]))
+            .rows[0].sister_led,
+          true,
         );
         assert.equal((await accounts.read(peer.headers)).email, peer.email);
         await assert.rejects(

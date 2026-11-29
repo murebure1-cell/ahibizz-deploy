@@ -23,6 +23,7 @@ const emails = [
 const bookingTables = [
   "booking_settings",
   "booking_service",
+  "booking_staff",
   "booking_entry",
   "booking_create_commands",
   "booking_completion_credit",
@@ -164,6 +165,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0063_business_analytics.sql",
           "0064_attempt_limits.sql",
           "0065_review_replies.sql",
+          "0066_sisters_benefits.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1605,6 +1607,292 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             assert.equal((await request("GET", "/mine", { actor: other })).status, 200);
           }
           assert.equal((await request("GET", publicPath)).status, 200);
+        },
+      );
+
+      await t.test(
+        "staff are saved with the settings and a women-only request keeps its own copy of the person",
+        async () => {
+          const beforeClock = clock;
+          // A day no earlier case reaches, inside the 90 days the calendar offers.
+          clock = new Date("2030-03-24T12:00:00.000Z");
+          const readSettings = async () =>
+            (await request("GET", `${ownerPath}/settings`, { actor: professional })).data.settings;
+          const save = (current, patch, actor = professional) =>
+            request("PATCH", `${ownerPath}/settings`, {
+              actor,
+              body: settingsInput(current, {
+                enabled: true,
+                windows,
+                services: current.services.map((row) => ({ ...row, active: true })),
+                ...patch,
+              }),
+            });
+          const staffRows = async () =>
+            (
+              await pool.query(
+                "SELECT id,name,title,woman,position FROM booking_staff WHERE business_id=$1 ORDER BY position,name",
+                [business.id],
+              )
+            ).rows;
+          try {
+            let current = await readSettings();
+            assert.deepEqual(current.staff, []);
+            assert.deepEqual(await staffRows(), []);
+            const lana = { name: "Lana Hodžić", title: "Frizerka", woman: true },
+              damir = { name: "Damir Mujić", title: "", woman: false };
+            // Only the owner saves people; the list is closed and at most 20 long.
+            assert.ok(
+              [403, 404].includes((await save(current, { staff: [lana] }, customer)).status),
+            );
+            for (const staff of [
+              Array.from({ length: 21 }, () => lana),
+              [{ ...lana, name: "" }],
+              [{ ...lana, woman: "da" }],
+              [{ ...lana, active: false }],
+              [{ ...lana, id: randomUUID() }],
+            ])
+              assert.equal((await save(current, { staff })).status, 400);
+            assert.deepEqual(await staffRows(), []);
+            assert.deepEqual(await readSettings(), current);
+
+            const first = await save(current, { staff: [lana, damir] });
+            assert.equal(first.status, 200);
+            assert.equal(first.data.settings.version, current.version + 1);
+            const staleVersion = current.version;
+            current = first.data.settings;
+            const [woman, man] = current.staff;
+            assert.deepEqual(
+              current.staff.map(({ id: _id, ...row }) => row),
+              [lana, { ...damir, title: null }],
+            );
+            assert.deepEqual(await staffRows(), [
+              { ...woman, position: 0 },
+              { ...man, position: 1 },
+            ]);
+            // Visitors read the active people in the owner's order and nothing else about them.
+            const offered = (await request("GET", publicPath)).data.booking;
+            assert.equal(offered.enabled, true);
+            assert.deepEqual(offered.staff, [woman, man]);
+            assert.deepEqual(Object.keys(offered.staff[0]).sort(), [
+              "id",
+              "name",
+              "title",
+              "woman",
+            ]);
+
+            const service = current.services[0].id;
+            const day = (
+              await request("GET", `${publicPath}/slots?serviceId=${service}&date=2030-03-25`)
+            ).data.slots;
+            const slotA = day[0],
+              slotB = day.find((slot) => slot.startsAt >= slotA.endsAt),
+              slotC = day.find((slot) => slot.startsAt >= slotB.endsAt);
+            assert.ok(slotA && slotB && slotC);
+            // The wish never travels in the address.
+            assert.equal(
+              (
+                await request(
+                  "GET",
+                  `${publicPath}/slots?serviceId=${service}&date=2030-03-25&womenOnly=1`,
+                )
+              ).status,
+              400,
+            );
+            const ask = (slot, extra = {}, key = randomUUID(), version = current.version) =>
+              request("POST", `${publicPath}/requests`, {
+                actor: other,
+                key,
+                body: { ...quote(service, slot.startsAt, version), ...extra },
+              });
+            const entriesBefore = await count("booking_entry");
+            // The staff save moved the version: a form opened before it is stale.
+            const stale = await ask(slotA, {}, randomUUID(), staleVersion);
+            assert.deepEqual(
+              [stale.status, stale.data.code],
+              [409, "BOOKING_CONFIGURATION_CHANGED"],
+            );
+            for (const [extra, status, code] of [
+              [{ womenOnly: true }, 409, "BOOKING_STAFF_REQUIRED"],
+              [{ womenOnly: true, staffId: man.id }, 409, "BOOKING_STAFF_REQUIRED"],
+              [{ womenOnly: true, staffId: randomUUID() }, 409, "BOOKING_STAFF_UNAVAILABLE"],
+              [{ staffId: randomUUID() }, 409, "BOOKING_STAFF_UNAVAILABLE"],
+              [{ staffId: "lana" }, 400, "INVALID_BOOKING_INPUT"],
+              [{ womenOnly: "1" }, 400, "INVALID_BOOKING_INPUT"],
+              [{ staffName: "Lana Hodžić" }, 400, "INVALID_BOOKING_INPUT"],
+            ]) {
+              const refused = await ask(slotA, extra);
+              assert.deepEqual([refused.status, refused.data.code], [status, code]);
+            }
+            assert.equal(await count("booking_entry"), entriesBefore);
+
+            const key = randomUUID();
+            const asked = await ask(slotA, { womenOnly: true, staffId: woman.id }, key);
+            assert.equal(asked.status, 201);
+            const entry = asked.data.entry;
+            assert.deepEqual(
+              [entry.staffId, entry.staffName, entry.staffWoman, entry.womenOnly, entry.status],
+              [woman.id, "Lana Hodžić", true, true, "requested"],
+            );
+            const replayed = await ask(slotA, { womenOnly: true, staffId: woman.id }, key);
+            assert.deepEqual([replayed.status, replayed.data.entry.id], [201, entry.id]);
+            // The same key without the wish is another request.
+            const altered = await ask(slotA, { staffId: woman.id }, key);
+            assert.deepEqual([altered.status, altered.data.code], [409, "IDEMPOTENCY_CONFLICT"]);
+            const chosen = await ask(slotB, { staffId: man.id });
+            assert.equal(chosen.status, 201);
+            assert.deepEqual(
+              [
+                chosen.data.entry.staffName,
+                chosen.data.entry.staffWoman,
+                chosen.data.entry.womenOnly,
+              ],
+              ["Damir Mujić", false, false],
+            );
+            // A request without the new keys is stored with the fingerprint it always had.
+            const plainKey = randomUUID();
+            const plain = await ask(slotC, {}, plainKey);
+            assert.equal(plain.status, 201);
+            assert.deepEqual(
+              [plain.data.entry.staffId, plain.data.entry.staffName, plain.data.entry.staffWoman],
+              [null, null, null],
+            );
+            assert.equal(plain.data.entry.womenOnly, false);
+            assert.equal(
+              (
+                await pool.query(
+                  "SELECT fingerprint FROM booking_create_commands WHERE actor_user_id=$1 AND request_id=$2",
+                  [other.user.id, plainKey],
+                )
+              ).rows[0].fingerprint,
+              createHash("sha256")
+                .update(
+                  JSON.stringify([
+                    "customer",
+                    business.id,
+                    {
+                      serviceId: service,
+                      startsAt: slotC.startsAt,
+                      configurationVersion: current.version,
+                    },
+                  ]),
+                )
+                .digest("hex"),
+            );
+            // The owner's own entries never name a person.
+            assert.equal(
+              (
+                await request("POST", `${ownerPath}/entries`, {
+                  actor: professional,
+                  key: randomUUID(),
+                  body: {
+                    kind: "manual",
+                    serviceId: service,
+                    configurationVersion: current.version,
+                    startsAt: "2030-03-26T08:00:00.000Z",
+                    staffId: woman.id,
+                  },
+                })
+              ).status,
+              400,
+            );
+
+            // A save without the staff key (the native app) leaves the people as they are.
+            const { staff: _staff, ...withoutStaff } = settingsInput(current, { staff: undefined });
+            const kept = await request("PATCH", `${ownerPath}/settings`, {
+              actor: professional,
+              body: withoutStaff,
+            });
+            assert.equal(kept.status, 200);
+            assert.deepEqual(kept.data.settings.staff, [woman, man]);
+            current = kept.data.settings;
+
+            // She is renamed and unmarked, he is removed: the appointments keep what was asked.
+            const changed = await save(current, {
+              staff: [{ id: woman.id, name: "Druga osoba", title: null, woman: false }],
+            });
+            assert.equal(changed.status, 200);
+            current = changed.data.settings;
+            assert.deepEqual(current.staff, [
+              { id: woman.id, name: "Druga osoba", title: null, woman: false },
+            ]);
+            // The person taken off the list is deleted, not kept out of sight.
+            assert.deepEqual(
+              (await staffRows()).map((row) => [row.name, row.woman]),
+              [["Druga osoba", false]],
+            );
+            assert.deepEqual((await request("GET", publicPath)).data.booking.staff, current.staff);
+            // A removed person cannot be brought back or asked for by the old id.
+            assert.equal(
+              (await save(current, { staff: [{ ...damir, id: man.id, woman: true }] })).status,
+              400,
+            );
+            const gone = await ask(slotA, { staffId: man.id });
+            assert.deepEqual([gone.status, gone.data.code], [409, "BOOKING_STAFF_UNAVAILABLE"]);
+            const unmarked = await ask(slotA, { womenOnly: true, staffId: woman.id });
+            assert.deepEqual(
+              [unmarked.status, unmarked.data.code],
+              [409, "BOOKING_STAFF_REQUIRED"],
+            );
+
+            const calendar = (
+              await request(
+                "GET",
+                `${ownerPath}/calendar?from=2030-03-25T00:00:00.000Z&to=2030-03-26T00:00:00.000Z`,
+                { actor: professional },
+              )
+            ).data.entries;
+            assert.deepEqual(
+              calendar.map((row) => [row.staffName, row.staffWoman, row.womenOnly]),
+              [
+                ["Lana Hodžić", true, true],
+                ["Damir Mujić", false, false],
+                [null, null, false],
+              ],
+            );
+            // Newest first, so these are on the first page whatever came before.
+            const mine = (await request("GET", "/mine", { actor: other })).data.entries;
+            assert.deepEqual(
+              mine
+                .filter((row) => row.id === entry.id)
+                .map((row) => [row.staffName, row.staffWoman, row.womenOnly]),
+              [["Lana Hodžić", true, true]],
+            );
+            const approved = await action(professional, entry, "approve");
+            assert.equal(approved.status, 200);
+            assert.deepEqual(
+              [
+                approved.data.entry.status,
+                approved.data.entry.staffName,
+                approved.data.entry.womenOnly,
+              ],
+              ["confirmed", "Lana Hodžić", true],
+            );
+            assert.deepEqual(
+              (
+                await pool.query(
+                  "SELECT staff_id,staff_name,staff_woman,women_only FROM booking_entry WHERE id=$1",
+                  [entry.id],
+                )
+              ).rows,
+              [
+                {
+                  staff_id: woman.id,
+                  staff_name: "Lana Hodžić",
+                  staff_woman: true,
+                  women_only: true,
+                },
+              ],
+            );
+
+            for (const row of [approved.data.entry, chosen.data.entry, plain.data.entry])
+              assert.equal((await action(professional, row, "cancel")).status, 200);
+            assert.equal((await save(current, { staff: [] })).status, 200);
+            assert.deepEqual((await readSettings()).staff, []);
+            assert.deepEqual(await staffRows(), []);
+          } finally {
+            clock = beforeClock;
+          }
         },
       );
 

@@ -380,6 +380,97 @@
   color: var(--ui-muted);
   font-size: 0.8125rem;
 }
+/*
+ * The people who perform services, as drawn on "Osoblje": initials, the name and the role, the
+ * "Žena" switch and the way to remove the person. The two notes under the list say what visitors
+ * see and that everyone shares the one calendar.
+ */
+.staff {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 2fr) minmax(110px, 1.4fr) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+  border-radius: var(--ui-radius-md);
+}
+.staffInitials {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-text) 9%, transparent);
+  color: var(--ui-text);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.staffState {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-height: 44px;
+}
+.staffWoman {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.staffState .textButton {
+  font-size: 0.8125rem;
+}
+.staffNote {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.entryStaff {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.womenOnly {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.womenOnly svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.9;
+}
+@media (max-width: 760px) {
+  .staff {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 12px;
+    gap: 12px;
+  }
+  .staff > .field:nth-of-type(2),
+  .staffState {
+    grid-column: 1 / -1;
+  }
+  .staffState {
+    justify-content: space-between;
+  }
+}
 .formActions {
   display: flex;
   align-items: center;

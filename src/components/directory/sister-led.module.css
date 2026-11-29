@@ -1,0 +1,187 @@
+/* "Vodi sestra": the owner's own statement. Its pill is deliberately not the verification badge
+   and not the package mark; it only ever uses the soft accent. */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.pill svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.9;
+}
+
+/* The pill and the summary of a business page share one line, as drawn. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+/* The owner's switch in "Uredi djelatnost". */
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+  margin-bottom: 20px;
+}
+.heading {
+  margin: 8px 4px 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0;
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.previewTitle {
+  color: var(--ui-text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.previewLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 22px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.row > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-accent-text);
+  stroke-width: 1.9;
+}
+.rowButton {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.rowButton > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
+}
+.rowButton:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.rowButton:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rowButton:not(:disabled):hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.label small {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.remove {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.remove:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.remove:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .remove:not(:disabled):hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.note {
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.status,
+.error {
+  margin: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.status {
+  color: var(--ui-success);
+}
+.error {
+  color: var(--ui-danger);
+}

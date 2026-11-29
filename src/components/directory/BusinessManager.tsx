@@ -73,6 +73,7 @@ import hub from "./business-hub.module.css";
 import { DirectoryResultCard } from "./DirectoryResultCard";
 import styles from "./directory.module.css";
 import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
+import { SisterLedSetting } from "./SisterLedSetting";
 
 const statuses = {
   draft: msg("Nacrt"),
@@ -136,6 +137,10 @@ function write(method: string, body: unknown, requestId?: string): RequestInit {
     },
     body: JSON.stringify(body),
   };
+}
+function staffCount(settings: BookingSettings) {
+  const staff = Array.isArray(settings.staff) ? settings.staff : [];
+  return { people: staff.length, women: staff.filter((person) => person?.woman === true).length };
 }
 function readBookingSettings(value: unknown): BookingSettings {
   if (!value || typeof value !== "object") throw new Error("invalid_booking_settings");
@@ -274,7 +279,12 @@ export function BusinessManager({
     if (active && returning) returnInput.current?.focus();
   }, [active, returning]);
   const [loginRequired, setLoginRequired] = useState(false);
-  const [bookingOption, setBookingOption] = useState<{ id: string; enabled: boolean } | null>(null);
+  const [bookingOption, setBookingOption] = useState<{
+    id: string;
+    enabled: boolean;
+    /** How many people are on the staff list, and how many of them are marked as women. */
+    staff: { people: number; women: number };
+  } | null>(null);
   const [bookingNote, setBookingNote] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
   const reads = useRef(0);
@@ -451,7 +461,11 @@ export function BusinessManager({
         if (!current(access) || controller.signal.aborted || revision !== bookingReads.current)
           return;
         const settings = readBookingSettings(data.settings);
-        setBookingOption({ id: editingId, enabled: settings.enabled });
+        setBookingOption({
+          id: editingId,
+          enabled: settings.enabled,
+          staff: staffCount(settings),
+        });
       })
       .catch((failure) => {
         if (!current(access)) return;
@@ -708,7 +722,11 @@ export function BusinessManager({
       }
       bookingReads.current++;
       setBookingLoading(false);
-      setBookingOption({ id: business.id, enabled: confirmed.enabled });
+      setBookingOption({
+        id: business.id,
+        enabled: confirmed.enabled,
+        staff: staffCount(confirmed),
+      });
       setBookingNote("");
       if (wasNew && enabled) setBookingBusiness(business);
     } catch (failure) {
@@ -1154,6 +1172,7 @@ export function BusinessManager({
       latitude: draft.latitude,
       longitude: draft.longitude,
       verified: false,
+      ...(draft.sisterLed === true ? { sisterLed: true } : {}),
       ...publicBusinessImages(draft.id, draft.media, (id, asset) =>
         mediaImageUrl(id, asset, "mine"),
       ),
@@ -1446,6 +1465,34 @@ export function BusinessManager({
                 />
               )}
             </div>
+          )}
+          {editing && editing.status !== "archived" && expectedAccountId && (
+            <SisterLedSetting
+              key={editing.id}
+              business={editing}
+              summary={[
+                t(categories.find((item) => item.id === editing.categoryId)?.name ?? ""),
+                editing.city?.trim(),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              own={editing.ownerId === expectedAccountId}
+              disabled={!active || locked}
+              staff={
+                bookingOption?.id === editing.id && bookingOption.enabled
+                  ? bookingOption.staff
+                  : undefined
+              }
+              staffDisabled={locked || editorDirty}
+              onStaff={() => setBookingBusiness(editing)}
+              request={request}
+              onAccessDenied={denied}
+              onChanged={(row) => {
+                // The version stays, so the form below keeps what is typed in it.
+                cacheBusiness(row);
+                setEditing((open) => (open?.id === row.id ? row : open));
+              }}
+            />
           )}
           <BusinessEditor
             key={editing ? `${editing.id}:${editing.version}` : "new"}

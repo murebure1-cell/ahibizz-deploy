@@ -8,6 +8,8 @@ export type PreviewBusiness = {
   imageAlt: string;
   monogram: string;
   line: string;
+  /** The made-up owner stated "Vodi sestra". */
+  sisterLed?: boolean;
 };
 
 export const previewBusinesses: PreviewBusiness[] = [
@@ -20,6 +22,7 @@ export const previewBusinesses: PreviewBusiness[] = [
     imageAlt: "Svijetao prostor za odmor s prirodnim materijalima",
     monogram: "f.",
     line: "Masaže · Njega · Opuštanje",
+    sisterLed: true,
   },
   {
     id: "dom",

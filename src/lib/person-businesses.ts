@@ -77,6 +77,7 @@ export function readPersonBusinessesPage(value: unknown, page: number): PersonBu
       contactEmail: null,
       contactPhone: null,
       websiteUrl: null,
+      ...(item.sisterLed === true ? { sisterLed: true } : {}),
       ...(item.logo ? { logo: item.logo } : {}),
       ...(item.image ? { image: item.image } : {}),
     })),

@@ -3,6 +3,7 @@ import test from "node:test";
 import { readAccountChoices } from "../src/lib/account-choices";
 import { readChoiceChange } from "../src/server/account-choices";
 import { readExportParts } from "../src/server/account-export";
+import { sisterBenefitsOn } from "../src/server/sister-benefits";
 
 test("a choice change takes only known keys with true or false", () => {
   assert.deepEqual(readChoiceChange({ showCity: false }), { showCity: false });
@@ -10,7 +11,19 @@ test("a choice change takes only known keys with true or false", () => {
     pushMessages: true,
     pushReels: false,
   });
-  for (const bad of [null, [], {}, { showCity: "no" }, { email: true }, { showCity: 1 }])
+  assert.deepEqual(readChoiceChange({ sistersBenefits: true }), { sistersBenefits: true });
+  for (const bad of [
+    null,
+    [],
+    {},
+    { showCity: "no" },
+    { email: true },
+    { showCity: 1 },
+    { sistersBenefits: "da" },
+    { sistersBenefits: 1 },
+    { sistersBenefits: null },
+    { messagePolicy: "nobody" },
+  ])
     assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
 });
 
@@ -21,9 +34,49 @@ test("choices from the server must all be true or false", () => {
     pushMessages: true,
     pushBookings: true,
     pushReels: false,
+    sistersBenefits: true,
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
+  assert.deepEqual(readAccountChoices({ ...all, sistersBenefits: false }), {
+    ...all,
+    sistersBenefits: false,
+  });
   assert.throws(() => readAccountChoices({ ...all, pushReels: null }));
+  assert.throws(() => readAccountChoices({ ...all, sistersBenefits: "true" }));
+  const { sistersBenefits: _, ...before } = all;
+  assert.throws(() => readAccountChoices(before));
+});
+
+test("the options for sisters read as off for a guest, a refusal and a failure", async () => {
+  const choices = {
+    showCity: true,
+    showFriendCount: true,
+    pushMessages: true,
+    pushBookings: true,
+    pushReels: true,
+  };
+  const signedIn = new Headers({ cookie: "fixture=1" });
+  let reads = 0;
+  const on = async () => {
+    reads += 1;
+    return { ...choices, sistersBenefits: true };
+  };
+  assert.equal(await sisterBenefitsOn(signedIn, on), true);
+  assert.equal(
+    await sisterBenefitsOn(signedIn, async () => ({ ...choices, sistersBenefits: false })),
+    false,
+  );
+  // A visitor without a cookie is not looked up at all.
+  assert.equal(await sisterBenefitsOn(new Headers(), on), false);
+  assert.equal(reads, 1);
+  assert.equal(
+    await sisterBenefitsOn(signedIn, async () => {
+      throw new Error("AUTHENTICATION_REQUIRED");
+    }),
+    false,
+  );
+  // No database or sign-in service configured.
+  assert.equal(await sisterBenefitsOn(signedIn, null), false);
 });
 
 test("the export takes each known part once", () => {

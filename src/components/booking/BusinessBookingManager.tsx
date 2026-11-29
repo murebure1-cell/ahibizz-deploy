@@ -8,9 +8,11 @@ import {
   type BookingServiceInput,
   type BookingSettings,
   type BookingSettingsInput,
+  type BookingStaffInput,
   bookingDate,
   bookingMoney,
   bookingMonth,
+  bookingStaffLimit,
   bookingStatusLabels,
   bookingWeekdays,
 } from "../../lib/booking";
@@ -23,9 +25,11 @@ import {
   bookingWrite,
 } from "../../lib/booking-client";
 import { addDays, dateKey, isTimeZone, localInstant } from "../../lib/booking-time";
-import { msg } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { Switch } from "../ui/Switch";
+import { initials } from "./AppointmentCard";
 import styles from "./booking.module.css";
 import { listenForBookingResume } from "./booking-resume";
 
@@ -48,11 +52,13 @@ type ServiceDraft = {
   price: string;
   active: boolean;
 };
+type StaffDraft = { key: string; id?: string; name: string; title: string; woman: boolean };
 type Draft = {
   enabled: boolean;
   timezone: string;
   windows: WindowDraft[];
   services: ServiceDraft[];
+  staff: StaffDraft[];
 };
 type CreateBody = {
   kind: "manual" | "block";
@@ -139,6 +145,24 @@ function readSettings(value: unknown): BookingSettings {
   }
   if (new Set(value.services.map((item) => item.id)).size !== value.services.length)
     throw new Error("duplicate_service");
+  if (value.staff !== undefined) {
+    if (!Array.isArray(value.staff) || value.staff.length > bookingStaffLimit)
+      throw new Error("invalid_staff");
+    for (const person of value.staff) {
+      if (
+        !record(person) ||
+        typeof person.id !== "string" ||
+        !person.id ||
+        typeof person.name !== "string" ||
+        !person.name.trim() ||
+        (person.title !== null && typeof person.title !== "string") ||
+        typeof person.woman !== "boolean"
+      )
+        throw new Error("invalid_staff");
+    }
+    if (new Set(value.staff.map((item) => item.id)).size !== value.staff.length)
+      throw new Error("duplicate_staff");
+  }
   return value as BookingSettings;
 }
 function readEntry(value: unknown, businessId: string): BookingEntry {
@@ -172,6 +196,12 @@ function readEntry(value: unknown, businessId: string): BookingEntry {
   ]) {
     if (value[key] !== null && typeof value[key] !== "string") throw new Error("invalid_entry");
   }
+  for (const key of ["staffId", "staffName"]) {
+    if (value[key] !== undefined && value[key] !== null && typeof value[key] !== "string")
+      throw new Error("invalid_entry");
+  }
+  if (value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
+    throw new Error("invalid_entry");
   if (value.durationMinutes !== null && !integer(value.durationMinutes, 15, 240))
     throw new Error("invalid_entry");
   return value as BookingEntry;
@@ -193,6 +223,13 @@ function toDraft(settings: BookingSettings): Draft {
       duration: String(service.durationMinutes),
       price: `${Math.floor(service.priceMinor / 100)},${String(service.priceMinor % 100).padStart(2, "0")}`,
       active: service.active,
+    })),
+    staff: (settings.staff ?? []).map((person) => ({
+      key: person.id,
+      id: person.id,
+      name: person.name,
+      title: person.title ?? "",
+      woman: person.woman,
     })),
   };
 }
@@ -242,12 +279,23 @@ function settingsBody(draft: Draft, version: number): BookingSettingsInput {
       active: service.active,
     };
   });
+  if (draft.staff.length > bookingStaffLimit) throw new Error(msg("Najviše 20 osoba."));
+  const staff: BookingStaffInput[] = draft.staff.map((person) => {
+    if (!person.name.trim()) throw new Error(msg("Upiši ime osobe."));
+    return {
+      ...(person.id ? { id: person.id } : {}),
+      name: person.name.trim(),
+      title: person.title.trim() || null,
+      woman: person.woman,
+    };
+  });
   return {
     expectedVersion: version,
     enabled: draft.enabled,
     timezone: draft.timezone,
     windows,
     services,
+    staff,
   };
 }
 function sameSettings(settings: BookingSettings, body: BookingSettingsInput) {
@@ -276,6 +324,24 @@ function sameSettings(settings: BookingSettings, body: BookingSettingsInput) {
     );
     if (index < 0) return false;
     available.splice(index, 1);
+  }
+  // The people come back in the order they were sent.
+  if (body.staff) {
+    const saved = settings.staff;
+    if (
+      saved?.length !== body.staff.length ||
+      body.staff.some((input, position) => {
+        const row = saved[position];
+        return (
+          !row ||
+          (input.id && row.id !== input.id) ||
+          row.name !== input.name ||
+          row.title !== input.title ||
+          row.woman !== input.woman
+        );
+      })
+    )
+      return false;
   }
   return true;
 }
@@ -826,6 +892,7 @@ function BookingWorkspace({
     ? Array.from({ length: 42 }, (_, index) => addDays(gridStart, index))
     : [];
   const allZones = draft && !zones.includes(draft.timezone) ? [draft.timezone, ...zones] : zones;
+  const staffWomen = draft?.staff.filter((person) => person.woman).length ?? 0;
 
   return (
     <section className={styles.workspace} aria-labelledby="business-booking-title">
@@ -1051,6 +1118,128 @@ function BookingWorkspace({
                 </div>
               ))}
             </div>
+            <div className={styles.subheading}>
+              <h3>{t("Osoblje")}</h3>
+              <button
+                className={styles.textButton}
+                type="button"
+                disabled={
+                  busy !== null || settingsBlocked || draft.staff.length >= bookingStaffLimit
+                }
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    staff: [
+                      ...draft.staff,
+                      { key: `new-staff-${++sequence.current}`, name: "", title: "", woman: false },
+                    ],
+                  })
+                }
+              >
+                + {t("Dodaj osobu")}
+              </button>
+            </div>
+            <p className={styles.help}>
+              {t("Ko radi usluge i koje su žene.")}
+              {draft.staff.length > 0 &&
+                ` ${t(
+                  bosnianForm(
+                    draft.staff.length,
+                    msg("{count} osoba"),
+                    msg("{count} osobe"),
+                    msg("{count} osoba"),
+                  ),
+                  { count: draft.staff.length },
+                )} · ${t(
+                  bosnianForm(
+                    staffWomen,
+                    msg("{count} žena"),
+                    msg("{count} žene"),
+                    msg("{count} žena"),
+                  ),
+                  { count: staffWomen },
+                )}`}
+            </p>
+            {draft.staff.length === 0 && (
+              <p className={styles.help}>{t("Nema upisanog osoblja.")}</p>
+            )}
+            {draft.staff.length >= bookingStaffLimit && (
+              <p className={styles.help}>{t("Najviše 20 osoba.")}</p>
+            )}
+            <div className={styles.services}>
+              {draft.staff.map((person) => {
+                const change = (next: Partial<StaffDraft>) =>
+                  setDraft({
+                    ...draft,
+                    staff: draft.staff.map((item) =>
+                      item.key === person.key ? { ...item, ...next } : item,
+                    ),
+                  });
+                return (
+                  <div className={styles.staff} key={person.key}>
+                    <span className={styles.staffInitials} aria-hidden="true">
+                      {initials(person.name) || "?"}
+                    </span>
+                    <label className={styles.field}>
+                      {t("Ime i prezime")}
+                      <input
+                        required
+                        maxLength={80}
+                        autoComplete="off"
+                        value={person.name}
+                        onChange={(event) => change({ name: event.target.value })}
+                      />
+                    </label>
+                    <label className={styles.field}>
+                      {t("Zanimanje")}
+                      <input
+                        maxLength={60}
+                        autoComplete="off"
+                        value={person.title}
+                        onChange={(event) => change({ title: event.target.value })}
+                      />
+                    </label>
+                    <div className={styles.staffState}>
+                      <span className={styles.staffWoman}>
+                        {t("Žena")}
+                        <Switch
+                          checked={person.woman}
+                          label={`${t("Žena")}: ${person.name.trim() || t("Ime i prezime")}`}
+                          disabled={busy !== null || settingsBlocked}
+                          onChange={(woman) => change({ woman })}
+                        />
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.textButton}
+                        aria-label={t("Ukloni {name}", {
+                          name: person.name.trim() || t("Ime i prezime"),
+                        })}
+                        disabled={busy !== null || settingsBlocked}
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            staff: draft.staff.filter((item) => item.key !== person.key),
+                          })
+                        }
+                      >
+                        {t("Ukloni")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className={styles.staffNote}>
+              {t(
+                "Ime i oznaku „Žena“ vide svi posjetioci. Upiši osobu samo uz njen pristanak; dovoljno je ime.",
+              )}
+            </p>
+            <p className={styles.staffNote}>
+              {t(
+                "Svi dijele jedan kalendar: dva termina u isto vrijeme nisu moguća. Kad neko traži samo žensko osoblje, to vidiš pri odobravanju termina.",
+              )}
+            </p>
             <div className={styles.subheading}>
               <h3>{t("Sedmični raspored")}</h3>
             </div>
@@ -1490,6 +1679,17 @@ function BookingWorkspace({
                         {[entry.clientName, entry.clientPhone, entry.clientEmail]
                           .filter(Boolean)
                           .join(" · ")}
+                      </p>
+                    )}
+                    {entry.staffName && (
+                      <p className={styles.entryStaff}>
+                        <span dir="auto">{t("Radi: {name}", { name: entry.staffName })}</span>
+                        {entry.womenOnly && (
+                          <span className={styles.womenOnly}>
+                            <Icon name="sister" />
+                            {t("Traženo žensko osoblje")}
+                          </span>
+                        )}
                       </p>
                     )}
                     <div className={styles.entryActions}>

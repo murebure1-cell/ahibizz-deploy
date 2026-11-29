@@ -265,6 +265,19 @@ test("directory projection exposes only public fields and resolves the supplied 
       reviews: { count: 0, sum: 0 },
     }),
   );
+  // "Vodi sestra" comes from its own column only, never from verification, promotion or package.
+  for (const [patch, expected] of [
+    [{ sisterLed: true }, true],
+    [{ sisterLed: false }, false],
+    [{ verified: true, featured: true, ownerPackage: "business" as const }, false],
+    [{ sisterLed: "true" as unknown as boolean }, false],
+  ] as const) {
+    const view = publicBusinessView({ ...row, ...patch }, categories);
+    assert.equal(view.sisterLed === true, expected, JSON.stringify(patch));
+    assert.equal(Object.hasOwn(view, "sisterLed"), expected);
+  }
+  assert.equal(publicBusinessView({ ...row, sisterLed: true }, categories).verified, false);
+  assert.equal(publicBusinessView({ ...row, sisterLed: true }, categories).package, undefined);
   // Missing taxonomy and contacts stay unknown; verification comes from the actual row only.
   assert.deepEqual(
     publicBusinessView({ ...row, verified: true, localFeatured: true }, []),

@@ -20,6 +20,7 @@ import {
 } from "../../../server/directory";
 import { publicBusinessView } from "../../../server/directory/public-view";
 import { getTranslator, titled } from "../../../server/i18n";
+import { sisterBenefitsOn } from "../../../server/sister-benefits";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Istraži djelatnosti");
@@ -45,7 +46,14 @@ export default async function SearchPage({
         ? "category"
         : params.istaknute === "1";
   const openNow = params.otvoreno === "1";
-  const blockViewer = await getSearchBlockViewer(await headers());
+  const sisterLed = params.sestre === "1";
+  const requestHeaders = await headers();
+  // The mark on a card is public; the chip is offered to accounts that switched the options on,
+  // and stays visible while the filter itself is in the address.
+  const [blockViewer, sisterChip] = await Promise.all([
+    getSearchBlockViewer(requestHeaders),
+    sisterLed ? true : sisterBenefitsOn(requestHeaders),
+  ]);
   let checkedAt: string | undefined, total: number | undefined;
   let items: PublicDirectoryBusiness[] = [],
     categories: DirectoryCategory[] = [],
@@ -54,6 +62,7 @@ export default async function SearchPage({
   let invalidFilters =
     Object.values(params).some(Array.isArray) ||
     (params.otvoreno !== undefined && !openNow) ||
+    (params.sestre !== undefined && !sisterLed) ||
     Boolean(rawPage && (!/^\d{1,3}$/.test(rawPage) || page < 1 || page > 500));
   try {
     const service = getPublicDirectoryService();
@@ -64,6 +73,7 @@ export default async function SearchPage({
             q: query,
             city,
             openNow,
+            ...(sisterLed ? { sisterLed } : {}),
             ...(categoryId ? { categoryId } : {}),
             ...(subcategoryId ? { subcategoryId } : {}),
             page,
@@ -98,6 +108,7 @@ export default async function SearchPage({
     { key: "categoryId", label: categoryName(categoryId) },
     { key: "subcategoryId", label: categoryName(subcategoryId) },
     { key: "otvoreno", label: openNow ? t("Otvoreno sada") : "" },
+    { key: "sestre", label: sisterLed ? t("Vodi sestra") : "" },
     {
       key: "istaknute",
       label:
@@ -108,15 +119,19 @@ export default async function SearchPage({
             : "",
     },
   ] as const;
-  const filtered = Boolean(query || city || categoryId || subcategoryId || featuredOnly || openNow);
+  const filtered = Boolean(
+    query || city || categoryId || subcategoryId || featuredOnly || openNow || sisterLed,
+  );
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <h1 className={styles.srOnly}>{t("Pretraga djelatnosti")}</h1>
       <DirectorySearchForm
         featuredOnly={featuredOnly}
         openNow={openNow}
+        sisterLed={sisterLed}
+        sisterChip={sisterChip}
         checkedAt={checkedAt}
-        key={JSON.stringify([query, city, categoryId, subcategoryId, openNow])}
+        key={JSON.stringify([query, city, categoryId, subcategoryId, openNow, sisterLed])}
         query={query}
         city={city}
         categoryId={categoryId}
@@ -132,12 +147,19 @@ export default async function SearchPage({
                   ? t("Rezultati pretrage")
                   : t("Sve djelatnosti")
                 : t(
-                    bosnianForm(
-                      total,
-                      msg("{count} djelatnost"),
-                      msg("{count} djelatnosti"),
-                      msg("{count} djelatnosti"),
-                    ),
+                    sisterLed
+                      ? bosnianForm(
+                          total,
+                          msg("{count} djelatnost koju vodi sestra"),
+                          msg("{count} djelatnosti koje vode sestre"),
+                          msg("{count} djelatnosti koje vode sestre"),
+                        )
+                      : bosnianForm(
+                          total,
+                          msg("{count} djelatnost"),
+                          msg("{count} djelatnosti"),
+                          msg("{count} djelatnosti"),
+                        ),
                     { count: total },
                   )}
             </h2>
@@ -222,6 +244,13 @@ export default async function SearchPage({
                   : undefined
               }
             />
+          )}
+          {sisterLed && available && !invalidFilters && (
+            <p className={styles.markNote}>
+              {t(
+                "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s paketom.",
+              )}
+            </p>
           )}
           {available && (page > 1 || hasMore) && (
             <nav className={styles.pagination} aria-label={t("Stranice rezultata")}>

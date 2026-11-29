@@ -683,6 +683,110 @@
 .composerInfo svg {
   color: var(--ui-accent-text);
 }
+/*
+ * In place of the field when the other person chooses who may write to her: the way to ask
+ * (no text is sent), the mark that it was asked, or the plain line that nothing new is taken.
+ */
+.contactBar {
+  flex: none;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.contactScreen {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-height: 0;
+  padding: 24px 20px;
+}
+.contactPerson {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.contactPerson strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 26px;
+}
+.contactAvatar {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: 26px;
+  font-weight: 800;
+}
+.contactAsk {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+}
+.contactLead {
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+.contactButton {
+  min-height: 54px;
+  border: 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 16px;
+  font-weight: 800;
+  transition: scale 160ms var(--ease-out);
+}
+.contactButton:active:not(:disabled) {
+  scale: 0.98;
+}
+.contactNote {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.contactSent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent-soft);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.contactMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.contactMark svg {
+  width: 16px;
+  height: 16px;
+}
+.contactClosed {
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
 .simulate {
   align-self: center;
   min-height: 42px;
@@ -828,7 +932,7 @@
     padding-block-start: max(14px, env(safe-area-inset-top));
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
-  :global(main[data-account-pane="messages"]) :is(.composer, .composerInfo) {
+  :global(main[data-account-pane="messages"]) :is(.composer, .composerInfo, .contactBar) {
     padding-block-end: max(14px, env(safe-area-inset-bottom));
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }

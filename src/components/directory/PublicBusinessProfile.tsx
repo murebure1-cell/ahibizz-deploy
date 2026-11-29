@@ -28,6 +28,8 @@ import { BusinessRating } from "./BusinessRating";
 import { PublicProfileMap } from "./PublicProfileMap";
 import styles from "./public-profile.module.css";
 import { ShareButton } from "./ShareButton";
+import { SisterLedPill } from "./SisterLedPill";
+import sisterStyles from "./sister-led.module.css";
 
 export function PublicBusinessProfile({
   business,
@@ -179,12 +181,25 @@ export function PublicBusinessProfile({
               <bdi>{business.title}</bdi>
               {business.verified && <VerificationBadge kind="business" />}
             </Title>
-            {(taxonomy || hasLocation) && (
-              <p className={styles.summary}>
-                {taxonomy}
-                {taxonomy && hasLocation && " · "}
-                {hasLocation && <bdi>{shortLocation}</bdi>}
-              </p>
+            {business.sisterLed ? (
+              <div className={sisterStyles.line}>
+                <SisterLedPill />
+                {(taxonomy || hasLocation) && (
+                  <p className={styles.summary}>
+                    {taxonomy}
+                    {taxonomy && hasLocation && " · "}
+                    {hasLocation && <bdi>{shortLocation}</bdi>}
+                  </p>
+                )}
+              </div>
+            ) : (
+              (taxonomy || hasLocation) && (
+                <p className={styles.summary}>
+                  {taxonomy}
+                  {taxonomy && hasLocation && " · "}
+                  {hasLocation && <bdi>{shortLocation}</bdi>}
+                </p>
+              )
             )}
           </div>
         </div>

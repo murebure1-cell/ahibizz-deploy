@@ -102,6 +102,17 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - Djelatnost ide: nacrt → na pregledu → objavljena. Izmjena objavljene djelatnosti opet ide na
   pregled; dok čeka, vidi se stara verzija.
 - Paket ili plaćanje nikad ne daje značku provjerenog identiteta ni Halal značku.
+- Oznaku „Vodi sestra” (`directory_business.sister_led`) uključuje samo vlasnik djelatnosti, a
+  administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
+  pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
+  0066) i kad se djelatnost ukloni.
+- „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije.
+  Ko smije pisati kome u ličnim porukama odlučuje server: `message_policy` primaoca i red
+  „allowed” u `message_permission` (funkcija `message_contact_allowed`). Blokada vrijedi iznad
+  toga. Poruke djelatnosti nisu obuhvaćene.
+- „Samo žensko osoblje” je obećanje vlasnika, ne provjera: baza ne prima takav termin bez
+  odabrane osobe koja je u tom trenutku označena kao žena (`booking_entry.women_only`,
+  `staff_id`, `staff_name`, `staff_woman`).
 
 ## 5. Kako se spaja
 
@@ -135,6 +146,12 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - Finansijski zapisi, potvrde o brisanju naloga i historija odluka ne mogu se mijenjati ni brisati
   iz aplikacije.
 - Brisanje naloga na zahtjev anonimizira nalog i čuva potvrdu.
+- Migracija 0066 (pogodnosti za sestre): `booking_staff` (osoblje djelatnosti; jedan kalendar po
+  djelatnosti ostaje), kopija odabrane osobe na terminu, `message_permission` (jedan red je ili
+  zahtjev bez teksta ili dozvola; odbijanje i uklanjanje brišu red). Osoba skinuta s liste osoblja
+  briše se odmah (nema neaktivnih redova); ime ostaje samo kao kopija na već traženim terminima.
+  Brisanje djelatnosti briše njeno osoblje; brisanje naloga briše dozvole i zahtjeve na obje strane, osoblje uklonjenih
+  djelatnosti i želju „samo žensko osoblje” s termina te osobe.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]

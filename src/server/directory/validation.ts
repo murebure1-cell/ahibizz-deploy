@@ -136,6 +136,12 @@ export function versionInput(input: unknown): number {
   const value = object(input, ["expectedVersion"]);
   return expectedVersion(value.expectedVersion);
 }
+/** The owner's "Vodi sestra" statement: both keys, nothing else. */
+export function sisterLedInput(input: unknown): { expectedVersion: number; sisterLed: boolean } {
+  const value = object(input, ["expectedVersion", "sisterLed"]);
+  if (typeof value.sisterLed !== "boolean") fail(400, "INVALID_DIRECTORY_INPUT");
+  return { expectedVersion: expectedVersion(value.expectedVersion), sisterLed: value.sisterLed };
+}
 export function pageInput(input: unknown = {}, publicOnly = false) {
   const value = object(input, [
     "page",
@@ -144,7 +150,7 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
     "subcategoryId",
     "status",
     "q",
-    ...(publicOnly ? ["city", "latitude", "longitude", "radiusKm", "openNow"] : []),
+    ...(publicOnly ? ["city", "latitude", "longitude", "radiusKm", "openNow", "sisterLed"] : []),
   ]);
   const page = value.page ?? 1,
     pageSize = value.pageSize ?? 20;
@@ -169,6 +175,8 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
       ? null
       : text(value.city, 100);
   if (value.openNow !== undefined && typeof value.openNow !== "boolean")
+    fail(400, "INVALID_DIRECTORY_INPUT");
+  if (value.sisterLed !== undefined && typeof value.sisterLed !== "boolean")
     fail(400, "INVALID_DIRECTORY_INPUT");
   let nearby: { latitude: number; longitude: number; radiusKm: number } | null = null;
   if (["latitude", "longitude", "radiusKm"].some((key) => Object.hasOwn(value, key))) {
@@ -198,6 +206,7 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
     q,
     city,
     openNow: value.openNow === true,
+    sisterLed: value.sisterLed === true,
     nearby,
   };
 }

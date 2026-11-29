@@ -877,4 +877,51 @@ export const booking: Messages = {
   ],
   Zauzetost: ["Occupancy", "Belegung", "الإشغال", "Doluluk"],
   "Arhiviraj {name}": ["Archive {name}", "{name} archivieren", "أرشفة {name}", "{name} arşivle"],
+  // Who performs the service and "Samo žensko osoblje"
+  "Ko radi uslugu": [
+    "Who performs the service",
+    "Wer die Leistung ausführt",
+    "من يقدّم الخدمة",
+    "Hizmeti kim yapıyor",
+  ],
+  Žena: ["Woman", "Frau", "امرأة", "Kadın"],
+  Svejedno: ["No preference", "Egal", "لا فرق", "Fark etmez"],
+  "Samo žensko osoblje": [
+    "Female staff only",
+    "Nur weibliches Personal",
+    "طاقم نسائي فقط",
+    "Yalnızca kadın personel",
+  ],
+  "Nudimo ti termine samo kod žena.": [
+    "We offer you appointments with women only.",
+    "Wir bieten dir nur Termine bei Frauen an.",
+    "نعرض عليكِ مواعيد لدى النساء فقط.",
+    "Sana yalnızca kadınlardan randevu sunuyoruz.",
+  ],
+  "Radi: {name}": ["With: {name}", "Bei: {name}", "تقدّمها: {name}", "Yapan: {name}"],
+  "Odaberi ko radi uslugu.": [
+    "Choose who performs the service.",
+    "Wähle, wer die Leistung ausführt.",
+    "اختر من يقدّم الخدمة.",
+    "Hizmeti kimin yapacağını seç.",
+  ],
+  "Ova osoba više nije dostupna. Odaberi ponovo.": [
+    "This person is no longer available. Choose again.",
+    "Diese Person ist nicht mehr verfügbar. Wähle erneut.",
+    "هذا الشخص لم يعد متاحًا. اختر من جديد.",
+    "Bu kişi artık uygun değil. Yeniden seç.",
+  ],
+  "Žensko osoblje trenutno nije dostupno.": [
+    "Female staff is not available right now.",
+    "Weibliches Personal ist derzeit nicht verfügbar.",
+    "الطاقم النسائي غير متاح حاليًا.",
+    "Kadın personel şu anda uygun değil.",
+  ],
+  "Zatraži termin": ["Request an appointment", "Termin anfragen", "اطلب موعدًا", "Randevu iste"],
+  "Zatraži termin u {time}": [
+    "Request the appointment at {time}",
+    "Termin um {time} anfragen",
+    "اطلب الموعد في {time}",
+    "{time} için randevu iste",
+  ],
 };

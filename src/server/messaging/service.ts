@@ -6,6 +6,7 @@ import type {
   ChatReceipt,
   ChatThread,
   ChatThreadPage,
+  MessageRequestStatus,
 } from "../../lib/messaging";
 import { contactBlocked, writePeopleBlock } from "../account-blocks";
 import {
@@ -16,13 +17,16 @@ import {
   getAccountService,
   getAuthService,
 } from "../auth";
+import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
 import {
   blockInput,
   fail,
   listInput,
   MessagingAccessError,
+  object,
   openInput,
+  personId,
   readInput,
   readMarkInput,
   sendInput,
@@ -156,14 +160,23 @@ const unreadMessages =
 function searchText(expression: string) {
   return `lower(translate(normalize(${expression}, NFC),'ČĆŠŽĐ','čćšžđ'))`;
 }
+// Everything that decides sending except the peer's own choice of who may write to her.
+const reachable = `(peer.approval='approved' AND peer."emailVerified"=true AND peer.role IN ('member','owner')
+   AND (t.kind='person' OR b.status='published')
+   AND NOT (t.kind='business' AND (own.blocked OR theirs.blocked))
+   AND NOT COALESCE(own_block.blocked,false) AND NOT COALESCE(peer_block.blocked,false))`;
+// "Ko ti može pisati" covers personal conversations only; a business is written to as before.
+const admitted = "(t.kind<>'person' OR message_contact_allowed($1,peer.id))";
 const columns = `t.id,t.kind,
  CASE WHEN t.kind='business' AND t.right_user_id=$1 THEN 'business' ELSE 'personal' END AS inbox,
  ${threadTitle} AS title,
  CASE WHEN t.kind='business' THEN t.business_id::text ELSE peer.id END AS "targetId",
- (peer.approval='approved' AND peer."emailVerified"=true AND peer.role IN ('member','owner')
-   AND (t.kind='person' OR b.status='published')
-   AND NOT (t.kind='business' AND (own.blocked OR theirs.blocked))
-   AND NOT COALESCE(own_block.blocked,false) AND NOT COALESCE(peer_block.blocked,false)) AS "canSend",
+ (${reachable} AND ${admitted}) AS "canSend",
+ (CASE WHEN ${reachable} AND NOT ${admitted} THEN
+   CASE WHEN (SELECT choice.message_policy FROM auth_account_preferences choice WHERE choice.user_id=peer.id)='nobody' THEN 'closed'
+        WHEN EXISTS (SELECT 1 FROM message_permission asked WHERE asked.owner_id=peer.id AND asked.sender_id=$1 AND asked.status='requested') THEN 'requested'
+        ELSE 'request' END
+  END) AS contact,
  (CASE WHEN t.kind='person' THEN COALESCE(own_block.blocked,false) ELSE own.blocked END) AS "blockedByMe",
  ((t.kind='business' AND (own.blocked OR theirs.blocked)) OR COALESCE(own_block.blocked,false) OR COALESCE(peer_block.blocked,false)) AS blocked,
  t.latest_sequence AS "latestSequence",own.read_sequence AS "readSequence",
@@ -218,7 +231,30 @@ function project(row: ChatThread): ChatThread {
     lastMessage: row.lastMessage
       ? { body: bounded(row.lastMessage.body, 200), createdAt: row.lastMessage.createdAt }
       : null,
+    // Absent unless the peer's choice closes the conversation, so older clients read the row as before.
+    ...(row.contact ? { contact: row.contact } : {}),
   };
+}
+/** The peer's choice refuses with its own code, so the sender is shown the way in, not a dead end. */
+function refuseContact(contact: ChatThread["contact"]) {
+  if (contact)
+    fail(409, contact === "closed" ? "MESSAGE_NOT_ACCEPTED" : "MESSAGE_REQUEST_REQUIRED");
+}
+/** Null when `sender` may write to `recipient`; otherwise the recipient's own choice. */
+async function contactPolicy(
+  client: PoolClient,
+  sender: string,
+  recipient: string,
+): Promise<"allowed" | "nobody" | null> {
+  const row = (
+    await client.query<{ allowed: boolean; policy: "everyone" | "allowed" | "nobody" | null }>(
+      "SELECT message_contact_allowed($1,$2) AS allowed,(SELECT message_policy FROM auth_account_preferences WHERE user_id=$2) AS policy",
+      [sender, recipient],
+    )
+  ).rows[0];
+  if (!row) fail(503, "MESSAGING_UNAVAILABLE");
+  if (row.allowed) return null;
+  return row.policy === "nobody" ? "nobody" : "allowed";
 }
 async function threadView(client: PoolClient, actorId: string, id: string): Promise<ChatThread> {
   const row = (
@@ -317,6 +353,113 @@ export function createMessagingService({
       };
     });
   }
+  /**
+   * Bounds how often one account is told another person's choice of who may write, so the
+   * choices of many people cannot be read off in a row. Counted on the pool, outside the
+   * transaction: a refusal rolls its transaction back and would take the count with it.
+   */
+  async function contactAnswer(actor: string) {
+    const attempt = await safe(() =>
+      countAttempt(pool, `message-contact:${actor}`, { windowSeconds: 60, max: 60 }),
+    );
+    if (!attempt.allowed) fail(429, "MESSAGING_RATE_LIMIT");
+  }
+  function opened(
+    signed: SignedSession,
+    value: ReturnType<typeof openInput>,
+    requestId: string,
+    intent: string,
+  ): Promise<ChatReceipt> {
+    return transaction(pool, async (client) => {
+      const hint =
+        value.kind === "business"
+          ? (
+              await client.query<BusinessRow>(
+                "SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1",
+                [value.targetId],
+              )
+            ).rows[0]
+          : null;
+      if (value.kind === "business" && !hint) fail(404, "BUSINESS_NOT_FOUND");
+      const targetId = hint?.owner_user_id ?? value.targetId;
+      const { actor, users } = await authority(client, signed, [targetId]);
+      if (actor.id === targetId) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
+      const target = users.find((user) => user.id === targetId);
+      if (!target) fail(404, value.kind === "person" ? "PERSON_NOT_FOUND" : "BUSINESS_NOT_FOUND");
+      const business = hint
+        ? ((
+            await client.query<BusinessRow>(
+              "SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1 FOR UPDATE",
+              [hint.id],
+            )
+          ).rows[0] ?? null)
+        : null;
+      if (hint && (!business || business.owner_user_id !== targetId))
+        fail(404, "BUSINESS_NOT_FOUND");
+      const prior = await receipt(client, actor.id, requestId, intent);
+      if (prior) {
+        await threadView(client, actor.id, prior.threadId);
+        return prior;
+      }
+      const ids = [actor.id, targetId].sort(),
+        left = value.kind === "person" ? ids[0] : actor.id,
+        right = value.kind === "person" ? ids[1] : targetId;
+      const existing = (
+        await client.query<{ id: string }>(
+          `SELECT id FROM message_thread WHERE kind=$1 AND left_user_id=$2 AND right_user_id=$3 AND business_id IS NOT DISTINCT FROM $4::uuid FOR UPDATE`,
+          [value.kind, left, right, business?.id ?? null],
+        )
+      ).rows[0];
+      let id = existing?.id;
+      if (!id) {
+        if (await contactBlocked(client, actor.id, targetId)) fail(409, "MESSAGING_BLOCKED");
+        if (!available(target))
+          fail(404, value.kind === "person" ? "PERSON_NOT_FOUND" : "BUSINESS_NOT_FOUND");
+        if (value.kind === "person") {
+          const visibleTarget = await client.query(
+            "SELECT user_id FROM personal_profile WHERE user_id=$1 AND is_public=true FOR SHARE",
+            [targetId],
+          );
+          if (!visibleTarget.rowCount) fail(404, "PERSON_NOT_FOUND");
+          // Her choice of who may write comes last, so it is told only to someone who could
+          // otherwise have written. No conversation is created.
+          const policy = await contactPolicy(client, actor.id, targetId);
+          if (policy) {
+            // Her profile is public, so her name may head the screen that offers the request;
+            // a request already waiting is told, so it is not offered a second time.
+            const waiting =
+              policy === "allowed" &&
+              (
+                await client.query(
+                  "SELECT 1 FROM message_permission WHERE owner_id=$1 AND sender_id=$2 AND status='requested'",
+                  [targetId, actor.id],
+                )
+              ).rowCount;
+            throw new MessagingAccessError(
+              409,
+              policy === "nobody" ? "MESSAGE_NOT_ACCEPTED" : "MESSAGE_REQUEST_REQUIRED",
+              { name: title(target.name), ...(waiting ? { requested: true as const } : {}) },
+            );
+          }
+        } else if (business?.status !== "published") fail(404, "BUSINESS_NOT_FOUND");
+        await rate(client, actor.id, "open");
+        id = randomUUID();
+        await client.query(
+          "INSERT INTO message_thread(id,kind,left_user_id,right_user_id,business_id,created_by_user_id) VALUES($1,$2,$3,$4,$5,$6)",
+          [id, value.kind, left, right, business?.id ?? null, actor.id],
+        );
+        await client.query(
+          "INSERT INTO message_thread_member(thread_id,user_id) VALUES($1,$2),($1,$3)",
+          [id, left, right],
+        );
+      }
+      return record(client, actor.id, requestId, "open", intent, {
+        threadId: id,
+        messageId: null,
+        sequence: null,
+      });
+    });
+  }
   return {
     async list(headers: Headers, input: unknown): Promise<ChatThreadPage> {
       const value = listInput(input),
@@ -349,75 +492,17 @@ export function createMessagingService({
         requestId = uuid(key),
         intent = fingerprint({ operation: "open", ...value }),
         signed = await session(headers);
-      return transaction(pool, async (client) => {
-        const hint =
-          value.kind === "business"
-            ? (
-                await client.query<BusinessRow>(
-                  "SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1",
-                  [value.targetId],
-                )
-              ).rows[0]
-            : null;
-        if (value.kind === "business" && !hint) fail(404, "BUSINESS_NOT_FOUND");
-        const targetId = hint?.owner_user_id ?? value.targetId;
-        const { actor, users } = await authority(client, signed, [targetId]);
-        if (actor.id === targetId) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
-        const target = users.find((user) => user.id === targetId);
-        if (!target) fail(404, value.kind === "person" ? "PERSON_NOT_FOUND" : "BUSINESS_NOT_FOUND");
-        const business = hint
-          ? ((
-              await client.query<BusinessRow>(
-                "SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1 FOR UPDATE",
-                [hint.id],
-              )
-            ).rows[0] ?? null)
-          : null;
-        if (hint && (!business || business.owner_user_id !== targetId))
-          fail(404, "BUSINESS_NOT_FOUND");
-        const prior = await receipt(client, actor.id, requestId, intent);
-        if (prior) {
-          await threadView(client, actor.id, prior.threadId);
-          return prior;
-        }
-        const ids = [actor.id, targetId].sort(),
-          left = value.kind === "person" ? ids[0] : actor.id,
-          right = value.kind === "person" ? ids[1] : targetId;
-        const existing = (
-          await client.query<{ id: string }>(
-            `SELECT id FROM message_thread WHERE kind=$1 AND left_user_id=$2 AND right_user_id=$3 AND business_id IS NOT DISTINCT FROM $4::uuid FOR UPDATE`,
-            [value.kind, left, right, business?.id ?? null],
-          )
-        ).rows[0];
-        let id = existing?.id;
-        if (!id) {
-          if (await contactBlocked(client, actor.id, targetId)) fail(409, "MESSAGING_BLOCKED");
-          if (!available(target))
-            fail(404, value.kind === "person" ? "PERSON_NOT_FOUND" : "BUSINESS_NOT_FOUND");
-          if (value.kind === "person") {
-            const visibleTarget = await client.query(
-              "SELECT user_id FROM personal_profile WHERE user_id=$1 AND is_public=true FOR SHARE",
-              [targetId],
-            );
-            if (!visibleTarget.rowCount) fail(404, "PERSON_NOT_FOUND");
-          } else if (business?.status !== "published") fail(404, "BUSINESS_NOT_FOUND");
-          await rate(client, actor.id, "open");
-          id = randomUUID();
-          await client.query(
-            "INSERT INTO message_thread(id,kind,left_user_id,right_user_id,business_id,created_by_user_id) VALUES($1,$2,$3,$4,$5,$6)",
-            [id, value.kind, left, right, business?.id ?? null, actor.id],
-          );
-          await client.query(
-            "INSERT INTO message_thread_member(thread_id,user_id) VALUES($1,$2),($1,$3)",
-            [id, left, right],
-          );
-        }
-        return record(client, actor.id, requestId, "open", intent, {
-          threadId: id,
-          messageId: null,
-          sequence: null,
-        });
-      });
+      try {
+        return await opened(signed, value, requestId, intent);
+      } catch (error) {
+        // The refusal tells her choice; counted after the rollback, so the count is kept.
+        if (
+          error instanceof MessagingAccessError &&
+          (error.code === "MESSAGE_NOT_ACCEPTED" || error.code === "MESSAGE_REQUEST_REQUIRED")
+        )
+          await contactAnswer(signed.userId);
+        throw error;
+      }
     },
     async read(headers: Headers, inputId: string, input: unknown): Promise<ChatConversation> {
       const id = uuid(inputId),
@@ -468,6 +553,7 @@ export function createMessagingService({
         if (prior) return prior;
         const view = await threadView(client, actor.id, id);
         if (view.blocked) fail(409, "MESSAGING_BLOCKED");
+        refuseContact(view.contact);
         if (!view.canSend) fail(409, "CONVERSATION_UNAVAILABLE");
         if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
         await rate(client, actor.id, "send");
@@ -483,11 +569,70 @@ export function createMessagingService({
           "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body) VALUES($1,$2,$3,$4,$5)",
           [messageId, id, actor.id, next.latest_sequence, value.body],
         );
+        // Whoever she writes to while she limits who may write is put among the allowed, so the
+        // answer can reach her and "Ukloni" on that list stays the whole truth.
+        if (thread.kind === "person")
+          await client.query(
+            `INSERT INTO message_permission(owner_id,sender_id,status)
+             SELECT $1::text,$2::text,'allowed' WHERE EXISTS (SELECT 1 FROM auth_account_preferences
+               WHERE user_id=$1 AND message_policy IN ('allowed','nobody'))
+             ON CONFLICT (owner_id,sender_id) DO UPDATE SET status='allowed',updated_at=clock_timestamp()
+             WHERE message_permission.status<>'allowed'`,
+            [
+              actor.id,
+              thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id,
+            ],
+          );
         return record(client, actor.id, requestId, "send", intent, {
           threadId: id,
           messageId,
           sequence: next.latest_sequence,
         });
+      });
+    },
+    /**
+     * Asks a person who limits her messages for leave to write. It is a row and nothing else:
+     * no text, no message, no push and no activity entry.
+     */
+    async request(headers: Headers, input: unknown): Promise<{ status: MessageRequestStatus }> {
+      const targetId = personId(object(input, ["personId"]).personId),
+        signed = await session(headers);
+      // Every answer here tells her choice, and the route keeps no command row: count them all.
+      await contactAnswer(signed.userId);
+      return transaction(pool, async (client) => {
+        const { actor, users } = await authority(client, signed, [targetId]);
+        if (actor.id === targetId) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
+        const target = users.find((user) => user.id === targetId);
+        if (!target) fail(404, "PERSON_NOT_FOUND");
+        if (await contactBlocked(client, actor.id, targetId)) fail(409, "MESSAGING_BLOCKED");
+        if (!available(target)) fail(404, "PERSON_NOT_FOUND");
+        // The same people as for a conversation: a public profile, or one we already share.
+        const known = await client.query(
+          `SELECT 1 FROM personal_profile WHERE user_id=$2 AND is_public=true
+           UNION ALL SELECT 1 FROM message_thread WHERE kind='person'
+             AND ((left_user_id=$1 AND right_user_id=$2) OR (left_user_id=$2 AND right_user_id=$1)) LIMIT 1`,
+          [actor.id, targetId],
+        );
+        if (!known.rowCount) fail(404, "PERSON_NOT_FOUND");
+        const policy = await contactPolicy(client, actor.id, targetId);
+        if (!policy) return { status: "allowed" };
+        if (policy === "nobody") fail(409, "MESSAGE_NOT_ACCEPTED");
+        const asked = await client.query(
+          "SELECT 1 FROM message_permission WHERE owner_id=$1 AND sender_id=$2",
+          [targetId, actor.id],
+        );
+        if (asked.rowCount) return { status: "requested" };
+        // Counted apart from the rows: a declined request is deleted and must not free a place.
+        const attempt = await countAttempt(client, `message-request:${actor.id}`, {
+          windowSeconds: 3600,
+          max: 20,
+        });
+        if (!attempt.allowed) fail(429, "MESSAGING_RATE_LIMIT");
+        await client.query(
+          "INSERT INTO message_permission(owner_id,sender_id,status) VALUES($1,$2,'requested') ON CONFLICT (owner_id,sender_id) DO NOTHING",
+          [targetId, actor.id],
+        );
+        return { status: "requested" };
       });
     },
     async markRead(

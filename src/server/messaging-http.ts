@@ -4,6 +4,7 @@ import {
   readChatConversation,
   readChatReceipt,
   readChatThreadPage,
+  readMessageRequestStatus,
 } from "../lib/messaging";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
@@ -17,7 +18,7 @@ const noCache = {
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
-    `^/api/messaging/threads(?:/(${uuidPattern})(?:/(messages|read|block))?)?$`,
+    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block))?)?)$`,
     "i",
   );
 function reply(body: unknown, status = 200) {
@@ -98,8 +99,10 @@ export function createMessagingHttpHandler({
       if (!match) return reply({ code: "NOT_FOUND" }, 404);
       if (url.hash) invalid();
       const id = match[1]?.toLowerCase(),
-        action = match[2]?.toLowerCase();
+        action = match[2]?.toLowerCase(),
+        asking = url.pathname.toLowerCase() === "/api/messaging/requests";
       if (request.method === "GET") {
+        if (asking) return reply({ code: "NOT_FOUND" }, 404);
         if (action) return reply({ code: "NOT_FOUND" }, 404);
         if (!id) {
           query(url, ["inbox", "page", "q", "unread"]);
@@ -147,8 +150,17 @@ export function createMessagingHttpHandler({
       )
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
       const key = request.headers.get("idempotency-key") ?? "";
-      if (action !== "read" && !uuid.test(key)) invalid();
+      // A request to write is the same row however often it is sent, so it needs no key.
+      if (action !== "read" && !asking && !uuid.test(key)) invalid();
       const value = await body(request);
+      if (asking) {
+        const input = object(value, ["personId"]);
+        if (typeof input.personId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(input.personId))
+          invalid();
+        return reply({
+          status: readMessageRequestStatus(await service.request(request.headers, input)),
+        });
+      }
       if (!id) {
         const input = object(value, ["kind", "targetId"]);
         if (
@@ -192,8 +204,9 @@ export function createMessagingHttpHandler({
         throw new Error("invalid_read_pointer");
       return reply({ readSequence: result.readSequence });
     } catch (error) {
-      if (error instanceof MessagingAccessError || error instanceof AccountAccessError)
-        return reply({ code: error.code }, error.status);
+      if (error instanceof MessagingAccessError)
+        return reply({ code: error.code, ...error.detail }, error.status);
+      if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
       return reply({ code: "MESSAGING_UNAVAILABLE" }, 503);
     }
   };

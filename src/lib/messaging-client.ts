@@ -1,22 +1,25 @@
 import { msg } from "./i18n/translate";
-import { normalizeMessageSearch } from "./messaging";
+import { type MessageContact, normalizeMessageSearch } from "./messaging";
 
 export class MessagingRequestError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** With a refusal by the person's own choice: her name, and whether a request already waits. */
+    readonly detail: { name?: string; requested?: true } = {},
   ) {
     super("Messaging request could not be completed.");
   }
 }
 const id = "[A-Za-z0-9_-]{1,128}";
-const route = new RegExp(`^threads(?:/(${id})(?:/(messages|read|block))?)?$`);
+const route = new RegExp(`^(?:requests|threads(?:/(${id})(?:/(messages|read|block))?)?)$`);
 function validPath(path: string): boolean {
   if (typeof path !== "string" || path.length > 1500 || path.includes("#")) return false;
   const [pathname, query, ...extra] = path.split("?");
   if (extra.length || !pathname) return false;
   const match = route.exec(pathname);
   if (!match) return false;
+  if (pathname === "requests") return query === undefined;
   const seen = new Set<string>();
   for (const [key, value] of new URLSearchParams(query ?? "")) {
     if (seen.has(key)) return false;
@@ -82,13 +85,15 @@ export async function messagingRequest(
     redirect: "error",
   });
   const data = await responseJson(response);
-  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data))
+  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+    const told = (data ?? {}) as { code?: unknown; name?: unknown; requested?: unknown };
+    const name = typeof told.name === "string" ? told.name.trim().slice(0, 256) : "";
     throw new MessagingRequestError(
       response.status,
-      typeof (data as { code?: unknown })?.code === "string"
-        ? (data as { code: string }).code
-        : "MESSAGING_UNAVAILABLE",
+      typeof told.code === "string" ? told.code : "MESSAGING_UNAVAILABLE",
+      { ...(name ? { name } : {}), ...(told.requested === true ? { requested: true } : {}) },
     );
+  }
   return data as Record<string, unknown>;
 }
 export type MessagingRequest = typeof messagingRequest;
@@ -107,6 +112,17 @@ export function messagingWrite(body: unknown, key?: string): RequestInit {
     body: JSON.stringify(body),
   };
 }
+/** What the other person's own choice answers to an attempt to write to her. */
+export function messageContactRefusal(error: unknown): MessageContact | null {
+  if (!(error instanceof MessagingRequestError) || error.status !== 409) return null;
+  if (error.code === "MESSAGE_REQUEST_REQUIRED")
+    return error.detail.requested ? "requested" : "request";
+  return error.code === "MESSAGE_NOT_ACCEPTED" ? "closed" : null;
+}
+/** The person's name as the refusal gave it, for the screen that offers the request. */
+export function messageContactName(error: unknown): string | undefined {
+  return messageContactRefusal(error) ? (error as MessagingRequestError).detail.name : undefined;
+}
 export function messagingError(error: unknown): string {
   const code = error instanceof MessagingRequestError ? error.code : "";
   if (code === "AUTHENTICATION_REQUIRED") return msg("Prijavi se ponovo.");
@@ -117,6 +133,9 @@ export function messagingError(error: unknown): string {
   if (code === "SELF_MESSAGE_NOT_ALLOWED") return msg("Izaberi drugi profil za razgovor.");
   if (code === "MESSAGING_BLOCKED") return msg("Poruke su blokirane u ovom razgovoru.");
   if (code === "CONVERSATION_UNAVAILABLE") return msg("Nove poruke trenutno nisu dostupne.");
+  if (code === "MESSAGE_REQUEST_REQUIRED")
+    return msg("Ova osoba prima poruke samo od osoba koje dopusti.");
+  if (code === "MESSAGE_NOT_ACCEPTED") return msg("Ova osoba ne prima nove poruke.");
   if (code === "MESSAGING_RATE_LIMIT") return msg("Previše zahtjeva. Pokušaj uskoro.");
   if (
     [

@@ -22,6 +22,8 @@ import { createPublicBookingOffer } from "../../lib/public-booking-offer";
 import { useOtherClock } from "../../lib/viewer-clock";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { Switch } from "../ui/Switch";
+import { initials } from "./AppointmentCard";
 import styles from "./booking-panel.module.css";
 import { DayStrip } from "./DayStrip";
 
@@ -31,7 +33,14 @@ type Props = {
   preview?: boolean;
   request?: typeof bookingRequest;
   expectedAccountId?: string;
+  /**
+   * The visitor switched "Pogodnosti za sestre" on. It only shows the "Samo žensko osoblje"
+   * switch; the server checks the request whatever this says. A preview shows it by default.
+   */
+  sisterBenefits?: boolean;
 };
+
+const staffCodes = ["BOOKING_STAFF_UNAVAILABLE", "BOOKING_STAFF_REQUIRED"];
 
 export function PublicBooking(props: Props) {
   return (
@@ -48,6 +57,7 @@ function BookingWorkspace({
   preview = false,
   request = bookingRequest,
   expectedAccountId,
+  sisterBenefits,
 }: Props) {
   const { t, locale } = useI18n();
   const [offers] = useState(() => createPublicBookingOffer(initialConfiguration));
@@ -59,6 +69,9 @@ function BookingWorkspace({
     [date, setDate] = useState(() => dateKey(new Date(), configuration?.timezone ?? "UTC")),
     [slots, setSlots] = useState<BookingSlot[]>([]),
     [selection, setSelection] = useState(""),
+    // "" is "Svejedno": nobody in particular.
+    [staffId, setStaff] = useState(""),
+    [womenOnly, setWomenOnly] = useState(false),
     [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false),
@@ -83,6 +96,16 @@ function BookingWorkspace({
   const elsewhere = useOtherClock(configuration?.timezone);
   const today = dateKey(new Date(), configuration?.timezone ?? "UTC");
   const canBook = offer.available && configuration?.enabled && Boolean(service);
+  // Everyone shares the one calendar, so the choice changes who is asked for, not the free times.
+  const staff = configuration?.staff ?? [];
+  const women = staff.filter((item) => item.woman);
+  const benefits = sisterBenefits ?? preview;
+  const offered = benefits && women.length > 0;
+  const only = womenOnly && offered;
+  const people = only ? women : staff;
+  // A person removed since the choice simply stops being chosen.
+  const person = people.find((item) => item.id === staffId);
+  const needsPerson = only && !person;
   useEffect(() => {
     live.current = true;
     return () => {
@@ -238,11 +261,13 @@ function BookingWorkspace({
     // A parent refresh can arrive before its effect. Never dispatch from that older render.
     receiveProps();
     const quote: BookingQuote | null =
-      selected && service && configuration
+      selected && service && configuration && !needsPerson
         ? {
             serviceId,
             startsAt: selected.startsAt,
             configurationVersion: configuration.version,
+            ...(person ? { staffId: person.id } : {}),
+            ...(only && person?.woman ? { womenOnly: true as const } : {}),
           }
         : null;
     if (
@@ -311,10 +336,14 @@ function BookingWorkspace({
       submissionRequest.current = null;
       if (
         failure instanceof BookingRequestError &&
-        ["BOOKING_CONFIGURATION_CHANGED", "BOOKING_SERVICE_NOT_FOUND", "BOOKING_DISABLED"].includes(
-          failure.code,
-        )
+        [
+          "BOOKING_CONFIGURATION_CHANGED",
+          "BOOKING_SERVICE_NOT_FOUND",
+          "BOOKING_DISABLED",
+          ...staffCodes,
+        ].includes(failure.code)
       ) {
+        if (staffCodes.includes(failure.code)) setStaff("");
         needsConfiguration.current = true;
         setSelection("");
         setSlots([]);
@@ -365,6 +394,12 @@ function BookingWorkspace({
             {done.durationMinutes} min · {bookingMoney(done.priceMinor)} ·{" "}
             {t(bookingStatusLabels[done.status])}
           </p>
+          {done.staffName && (
+            <p dir="auto">
+              {t("Radi: {name}", { name: done.staffName })}
+              {done.womenOnly && ` · ${t("Samo žensko osoblje")}`}
+            </p>
+          )}
           <div className={styles.actions}>
             <Link className={styles.send} href={mine}>
               {t("Moji termini")}
@@ -425,6 +460,105 @@ function BookingWorkspace({
               ))}
             </div>
           </div>
+          {offered ? (
+            <div className={styles.women}>
+              <Icon name="sister" />
+              <span className={styles.womenText}>
+                <strong>{t("Samo žensko osoblje")}</strong>
+                <span>{t("Nudimo ti termine samo kod žena.")}</span>
+              </span>
+              <Switch
+                checked={womenOnly}
+                label={t("Samo žensko osoblje")}
+                disabled={busy || uncertain}
+                onChange={(next) => {
+                  setWomenOnly(next);
+                  // One woman needs no question; more than one is the visitor's choice.
+                  if (next && !women.some((item) => item.id === staffId))
+                    setStaff(women.length === 1 ? (women[0]?.id ?? "") : "");
+                  setLogin(false);
+                  setError("");
+                }}
+              />
+            </div>
+          ) : (
+            benefits &&
+            womenOnly && (
+              <p role="status" className={styles.note}>
+                {t("Žensko osoblje trenutno nije dostupno.")}
+              </p>
+            )
+          )}
+          {staff.length > 0 && (
+            <div className={styles.group}>
+              <div className={styles.groupHead}>
+                <h3 id={`${prefix}-staff`}>{t("Ko radi uslugu")}</h3>
+              </div>
+              <div className={styles.choices} role="radiogroup" aria-labelledby={`${prefix}-staff`}>
+                {!only && (
+                  // biome-ignore lint/a11y/useSemanticElements: one of the rows of the card below, which hold more than a radio input's label can.
+                  <button
+                    type="button"
+                    role="radio"
+                    className={styles.choice}
+                    aria-checked={!person}
+                    disabled={busy || uncertain}
+                    onClick={() => {
+                      setStaff("");
+                      setLogin(false);
+                    }}
+                  >
+                    <span className={styles.choiceText}>
+                      <span className={styles.choiceName}>{t("Svejedno")}</span>
+                    </span>
+                    <span className={styles.choiceMark} aria-hidden="true">
+                      <Icon name="check" />
+                    </span>
+                  </button>
+                )}
+                {people.map((item) => (
+                  // biome-ignore lint/a11y/useSemanticElements: a row with initials, a name, a role and a mark is more than a radio input's label can hold.
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    className={styles.choice}
+                    aria-checked={item.id === person?.id}
+                    disabled={busy || uncertain}
+                    onClick={() => {
+                      setStaff(item.id);
+                      setLogin(false);
+                      setError("");
+                    }}
+                  >
+                    <span className={styles.person} aria-hidden="true">
+                      {initials(item.name) || "?"}
+                    </span>
+                    <span className={styles.choiceText}>
+                      <span className={styles.choiceName} dir="auto">
+                        {item.name}
+                      </span>
+                      {(item.title || item.woman) && (
+                        <span className={styles.personLine}>
+                          {item.title && <span dir="auto">{item.title}</span>}
+                          {item.woman && (
+                            <span className={styles.woman}>
+                              <Icon name="sister" />
+                              {t("Žena")}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.choiceMark} aria-hidden="true">
+                      <Icon name="check" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {needsPerson && <p className={styles.note}>{t("Odaberi ko radi uslugu.")}</p>}
+            </div>
+          )}
           <DayStrip
             date={date}
             onChange={(next) => {
@@ -516,6 +650,12 @@ function BookingWorkspace({
               <dt dir="auto">{service.name}</dt>
               <dd>{service.durationMinutes} min</dd>
             </div>
+            {person && (
+              <div>
+                <dt>{t("Ko radi uslugu")}</dt>
+                <dd dir="auto">{person.name}</dd>
+              </div>
+            )}
             {selected && (
               <div>
                 <dt>{bookingShortDate(dateKey(new Date(selected.startsAt), zone), locale)}</dt>
@@ -538,7 +678,7 @@ function BookingWorkspace({
             <button
               type="button"
               className={styles.send}
-              disabled={busy || uncertain || loading || !selected}
+              disabled={busy || uncertain || loading || !selected || needsPerson}
               onClick={() => void submit()}
             >
               {busy
@@ -547,7 +687,9 @@ function BookingWorkspace({
                   : t("Slanje…")
                 : preview
                   ? t("Pošalji zahtjev u pregledu")
-                  : t("Pošalji zahtjev")}
+                  : selected
+                    ? t("Zatraži termin u {time}", { time: clock(selected.startsAt) })
+                    : t("Zatraži termin")}
             </button>
             {!preview && (
               <p className={styles.note}>

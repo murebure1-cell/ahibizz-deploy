@@ -22,6 +22,7 @@ type CardRow = {
   latitude: number | null;
   longitude: number | null;
   verified: boolean;
+  sisterLed?: boolean;
   media?: BusinessMediaSummary;
 };
 function publicCard(row: CardRow): PublicBusinessView {
@@ -40,6 +41,7 @@ function publicCard(row: CardRow): PublicBusinessView {
     contactEmail: null,
     contactPhone: null,
     websiteUrl: null,
+    ...(row.sisterLed === true ? { sisterLed: true } : {}),
     ...publicBusinessImages(row.id as string, row.media),
   };
 }
@@ -62,7 +64,8 @@ export function createPublicPersonBusinessesService(database: ReadDatabase) {
             SELECT b.id, b.title, c.name AS "categoryName", s.name AS "subcategoryName",
               b.description, b.address_line AS "addressLine", b.city,
               b.country_code AS "countryCode", b.latitude, b.longitude,
-              b.is_verified AS verified, ${businessMediaProjection} AS media
+              b.is_verified AS verified, b.sister_led AS "sisterLed",
+              ${businessMediaProjection} AS media
             FROM directory_business b
             JOIN directory_category c ON c.id = b.category_id
             LEFT JOIN directory_category s ON s.id = b.subcategory_id AND s.parent_id = c.id
