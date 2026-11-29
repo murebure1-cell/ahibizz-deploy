@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { countdownParts, dayWord, hourWord, openingWhen } from "../../lib/opening";
+import { closedInvitation } from "../../lib/landing";
+import { countdownParts, dayWord, hourWord, openingSignIn, openingWhen } from "../../lib/opening";
 import { AhiLogo } from "../brand/AhiLogo";
 import { logoSymbol, logoSymbolBody } from "../brand/logo-paths";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./under-construction.module.css";
 
@@ -58,23 +60,8 @@ function two(value: number) {
   return String(value).padStart(2, "0");
 }
 
-/**
- * "Uskoro otvaramo": what a visitor without an account sees until the app opens. The logo, the
- * symbol being prepared, a line of text, the time left in four tiles and the day of opening,
- * with the way in for people who have an account.
- */
-export function UnderConstruction({
-  opensAt,
-  now,
-  from,
-}: {
-  /** The moment of opening, in milliseconds. */
-  opensAt: number;
-  /** The server's clock when it drew the page; the count follows it, not the device's. */
-  now: number;
-  /** Where the visitor was going, to return there after signing in. */
-  from: string | null;
-}) {
+/** The time left in four tiles and the day of opening, when a day is set. */
+function Countdown({ opensAt, now }: { opensAt: number; now: number }) {
   const { t, locale } = useI18n();
   const [left, setLeft] = useState(() => Math.max(0, Math.ceil((opensAt - now) / 1000)));
   useEffect(() => {
@@ -101,17 +88,8 @@ export function UnderConstruction({
     { key: "minutes", value: parts.minutes, label: t("min") },
     { key: "seconds", value: parts.seconds, label: t("sek") },
   ];
-  const signIn = from ? `/prijava?${new URLSearchParams({ nastavi: from })}` : "/prijava";
-
   return (
-    <div className={styles.screen}>
-      <AhiLogo className={styles.logo} />
-      <div className={styles.stage}>
-        <PreparingMark label={t("AhiBizz se priprema")} />
-      </div>
-      <span className={styles.pill}>{t("U izradi")}</span>
-      <h1>{t("Uskoro otvaramo")}</h1>
-      <p className={styles.lead}>{t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")}</p>
+    <>
       <div className={styles.countdown} role="timer" aria-label={t("Vrijeme do otvaranja")}>
         {tiles.map((tile) => (
           <span className={styles.tile} key={tile.key}>
@@ -126,11 +104,108 @@ export function UnderConstruction({
         ))}
       </div>
       <p className={styles.when}>{t("Otvaramo {when}", { when: openingWhen(opensAt, locale) })}</p>
+    </>
+  );
+}
+
+/** Signing out from the page: the session ends and the visitor is a guest on the landing page. */
+function SignOut() {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function signOut() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch("/api/auth/sign-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error("sign-out");
+      window.location.assign("/");
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className={`button ${styles.second}`} disabled={busy} onClick={signOut}>
+        {t("Odjavi se")}
+      </button>
+      {failed && (
+        <p role="alert" className={styles.error}>
+          {t("Odjava nije uspjela. Pokušaj ponovo.")}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * "Uskoro otvaramo": what everyone but the administration sees in place of the app until it
+ * opens. The logo, the symbol being prepared and a line of text; with a day set, the time left
+ * in four tiles and the day; with none, no clock at all. A guest is asked to register or sign
+ * in. A signed-in person is told that her account is made and that we write to her when we
+ * open, and can sign out, choose the language and find how to delete the account.
+ */
+export function UnderConstruction({
+  opensAt,
+  now,
+  from,
+  signedIn = false,
+}: {
+  /** The moment of opening, in milliseconds; null when no day is set. */
+  opensAt: number | null;
+  /** The server's clock when it drew the page; the count follows it, not the device's. */
+  now: number;
+  /** Where the visitor was going, to return there after signing in. */
+  from: string | null;
+  /** The visitor has an account and is signed in. */
+  signedIn?: boolean;
+}) {
+  const { t } = useI18n();
+  const signIn = openingSignIn(from);
+
+  return (
+    <div className={styles.screen}>
+      <AhiLogo className={styles.logo} />
+      <div className={styles.stage}>
+        <PreparingMark label={t("AhiBizz se priprema")} />
+      </div>
+      <span className={styles.pill}>{t("U izradi")}</span>
+      <h1>{t("Uskoro otvaramo")}</h1>
+      <p className={styles.lead}>
+        {signedIn
+          ? t("Nalog je napravljen. Javljamo ti emailom kad otvorimo.")
+          : t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")}
+      </p>
+      {opensAt !== null && <Countdown opensAt={opensAt} now={now} />}
+      {!signedIn && <p className={styles.invitation}>{t(closedInvitation)}</p>}
+      <div className={styles.actions}>
+        {signedIn ? (
+          <SignOut />
+        ) : (
+          <>
+            <Link className="button button-primary" href="/registracija" prefetch={false}>
+              {t("Registruj se")}
+            </Link>
+            <Link className={`button ${styles.second}`} href={signIn} prefetch={false}>
+              {t("Prijava")}
+            </Link>
+          </>
+        )}
+      </div>
       <span className={styles.space} />
       <p className={styles.tagline}>{t("Naša mreža, naša snaga")}.</p>
-      <Link className={styles.signIn} href={signIn} prefetch={false}>
-        {t("Imaš nalog? Prijavi se")}
-      </Link>
+      <LanguagePicker className={styles.language} />
+      {signedIn && (
+        <Link className={styles.quiet} href="/brisanje-naloga" prefetch={false}>
+          {t("Brisanje naloga")}
+        </Link>
+      )}
     </div>
   );
 }

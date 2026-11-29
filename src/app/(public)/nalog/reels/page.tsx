@@ -8,6 +8,7 @@ import { businessUuid } from "../../../../lib/business-today";
 import { packageName } from "../../../../lib/packages";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import { manageReels } from "../../../../server/reels/service";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const generateMetadata = titled("Moji reels");
 type Query = { djelatnost?: string | string[]; stranica?: string | string[] };
 
 export default async function ManageReelsPage({ searchParams }: { searchParams: Promise<Query> }) {
+  await requireOpen();
   const t = await getTranslator();
   const query = await searchParams;
   const selected = businessUuid(query.djelatnost) ? query.djelatnost.toLowerCase() : undefined;

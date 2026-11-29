@@ -6,6 +6,7 @@ import { ReelViewer } from "../../../../components/reels/ReelViewer";
 import { homePath } from "../../../../lib/front-page";
 import { reelClosePath } from "../../../../lib/reel-navigation";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import { readEndedReel, readPublicReel, readReelFeed } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 
@@ -24,6 +25,7 @@ export default async function ReelPage({
     stranica?: string | string[];
   }>;
 }) {
+  await requireOpen();
   const [{ id }, filter, viewer] = await Promise.all([params, searchParams, currentReelViewer()]);
   const reel = await readPublicReel(id.toLowerCase(), viewer);
   if (!reel) {

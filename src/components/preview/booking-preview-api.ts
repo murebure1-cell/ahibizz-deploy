@@ -3,8 +3,10 @@ import {
   type BookingListView,
   type BookingServiceOption,
   type BookingSettings,
+  type BookingStaff,
   type BookingStatus,
   bookingIsUpcoming,
+  bookingStaffLimit,
   type PublicBookingConfiguration,
 } from "../../lib/booking";
 import { BookingRequestError, type bookingRequest } from "../../lib/booking-client";
@@ -76,6 +78,7 @@ const emptySettings = (): BookingSettings => ({
   version: 0,
   windows: [],
   services: [],
+  staff: [],
 });
 function publicConfig(settings: BookingSettings): PublicBookingConfiguration {
   const enabled =
@@ -91,6 +94,7 @@ function publicConfig(settings: BookingSettings): PublicBookingConfiguration {
           .filter((service) => service.active)
           .map(({ active: _active, ...service }) => service)
       : [],
+    staff: enabled ? (settings.staff ?? []) : [],
   };
 }
 
@@ -98,7 +102,7 @@ function publicConfig(settings: BookingSettings): PublicBookingConfiguration {
 export function createBookingPreviewApi({ now = () => new Date() }: { now?: () => Date } = {}) {
   const businesses = new Map<
     string,
-    { title: string; settings: BookingSettings; serviceIds: Set<string> }
+    { title: string; settings: BookingSettings; serviceIds: Set<string>; staffIds: Set<string> }
   >();
   const entries = new Map<string, BookingEntry>();
   const receipts = new Map<string, { payload: string; entryId: string }>();
@@ -129,6 +133,7 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
       title: name,
       settings: { ...emptySettings(), enabled },
       serviceIds: new Set(),
+      staffIds: new Set(),
     });
     changed();
   }
@@ -167,8 +172,30 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
           active: true,
         },
       ],
+      // Made-up people, so "Ko radi uslugu" and "Samo žensko osoblje" can be seen in the preview.
+      staff: [
+        {
+          id: "00100000-0000-4000-8000-000000000201",
+          name: "Lana Hodžić",
+          title: "Fizioterapeutkinja",
+          woman: true,
+        },
+        {
+          id: "00100000-0000-4000-8000-000000000202",
+          name: "Emina Kovač",
+          title: "Maserka",
+          woman: true,
+        },
+        {
+          id: "00100000-0000-4000-8000-000000000203",
+          name: "Damir Mujić",
+          title: "Maser",
+          woman: false,
+        },
+      ],
     };
     forma.serviceIds = new Set(forma.settings.services.map((service) => service.id));
+    forma.staffIds = new Set(forma.settings.staff?.map((person) => person.id));
   }
   function business(id: string) {
     const result = businesses.get(id);
@@ -228,7 +255,14 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
   function save(id: string, input: unknown) {
     const row = business(id),
       before = row.settings;
-    const value = record(input, ["expectedVersion", "enabled", "timezone", "windows", "services"]);
+    const value = record(input, [
+      "expectedVersion",
+      "enabled",
+      "timezone",
+      "windows",
+      "services",
+      "staff",
+    ]);
     if (integer(value.expectedVersion, 0) !== before.version) reject(409, "VERSION_CONFLICT");
     if (
       typeof value.enabled !== "boolean" ||
@@ -286,11 +320,36 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
         active: item.active,
       };
     });
+    // Left out, the people stay; a person who is no longer listed cannot be sent again.
+    let staff = before.staff ?? [];
+    if (value.staff !== undefined) {
+      if (!Array.isArray(value.staff) || value.staff.length > bookingStaffLimit) reject(400);
+      const people = new Set<string>();
+      staff = value.staff.map((input): BookingStaff => {
+        const item = record(input, ["id", "name", "title", "woman"]),
+          id = item.id === undefined ? crypto.randomUUID() : uuid(item.id);
+        if (
+          (item.id !== undefined && !row.staffIds.has(id)) ||
+          people.has(id) ||
+          typeof item.woman !== "boolean"
+        )
+          reject(400);
+        people.add(id);
+        return {
+          id,
+          name: text(item.name, 80),
+          title: optionalText(item.title, 60),
+          woman: item.woman,
+        };
+      });
+      row.staffIds = people;
+    }
     row.settings = {
       enabled: value.enabled,
       timezone: value.timezone,
       windows,
       services,
+      staff,
       version: before.version + 1,
     };
     for (const service of services) row.serviceIds.add(service.id);
@@ -312,7 +371,7 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
             "clientPhone",
             "configurationVersion",
           ]
-        : ["serviceId", "startsAt", "configurationVersion"],
+        : ["serviceId", "startsAt", "configurationVersion", "staffId", "womenOnly"],
     );
     const startsAt = instant(value.startsAt);
     const kind = manual ? value.kind : "customer";
@@ -332,6 +391,10 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
       manual && value.configurationVersion === undefined
         ? null
         : integer(value.configurationVersion, manual ? 0 : 1);
+    const staffId = manual || value.staffId === undefined ? null : uuid(value.staffId);
+    if (!manual && value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
+      reject(400);
+    const womenOnly = !manual && value.womenOnly === true;
     const payload = JSON.stringify([
       id,
       manual,
@@ -342,6 +405,9 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
       clientName,
       clientPhone,
       quoteVersion,
+      // Left out when absent, as the real fingerprint does.
+      ...(staffId ? [staffId] : []),
+      ...(womenOnly ? ["womenOnly"] : []),
     ]);
     const receiptKey = `${actor}:${uuid(key)}`,
       old = receipts.get(receiptKey);
@@ -355,6 +421,9 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
     if (quoteVersion !== config.version) reject(409, "BOOKING_CONFIGURATION_CHANGED");
     if (!manual && !publicConfig(config).enabled) reject(409, "BOOKING_DISABLED");
     const service = kind === "block" ? null : activeService(config, serviceId);
+    const person = staffId ? (config.staff?.find((item) => item.id === staffId) ?? null) : null;
+    if (staffId && !person) reject(409, "BOOKING_STAFF_UNAVAILABLE");
+    if (womenOnly && !person?.woman) reject(409, "BOOKING_STAFF_REQUIRED");
     let endsAt = service
       ? new Date(Date.parse(startsAt) + service.durationMinutes * MINUTE).toISOString()
       : endsInput;
@@ -394,6 +463,11 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
       clientPhone,
       startsAt,
       endsAt,
+      // The name and the mark as they are now; a later change of the list does not rewrite them.
+      staffId: person?.id ?? null,
+      staffName: person?.name ?? null,
+      staffWoman: person ? person.woman : null,
+      womenOnly,
     };
     entries.set(entry.id, entry);
     receipts.set(receiptKey, { payload, entryId: entry.id });

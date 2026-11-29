@@ -138,8 +138,24 @@ export async function testDirectoryRemoval(
         "INSERT INTO business_review(id,business_id,author_user_id,rating,body,version) VALUES($1,$2,$3,5,'Dobro QA',1)",
         [review, id, other.user.id],
       );
+      // Staff names are the business's own content, and the owner's "Vodi sestra" goes with it.
+      await pool.query(
+        `INSERT INTO booking_staff(id,business_id,name,title,woman,position)
+         VALUES($1,$3,'Lana QA','Frizerka',true,0),($2,$3,'Damir QA',NULL,false,1)`,
+        [randomUUID(), randomUUID(), id],
+      );
+      await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [id]);
       assert.equal((await remove(id)).status, 200);
       const count = async (sql) => (await pool.query(sql, [id])).rows[0].n;
+      assert.equal(
+        await count("SELECT count(*)::int AS n FROM booking_staff WHERE business_id=$1"),
+        0,
+      );
+      assert.equal(
+        (await pool.query("SELECT sister_led FROM directory_business WHERE id=$1", [id])).rows[0]
+          .sister_led,
+        false,
+      );
       assert.equal(
         await count("SELECT count(*)::int AS n FROM directory_business_image WHERE business_id=$1"),
         0,
@@ -186,6 +202,57 @@ export async function testDirectoryRemoval(
       await assert.rejects(pool.query("SELECT erase_business_content($1)", [live]), {
         code: "23514",
       });
+    },
+  );
+
+  await t.test(
+    'a new owner has to state "Vodi sestra" again, other changes leave the mark alone',
+    async () => {
+      const id = await fixture();
+      const mark = async () =>
+        (await pool.query("SELECT sister_led FROM directory_business WHERE id=$1", [id])).rows[0]
+          .sister_led;
+      assert.equal(await mark(), false);
+      await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [id]);
+      // Neither an edit, a verification nor a rewrite of the same owner touches it.
+      await pool.query(
+        "UPDATE directory_business SET title='Uklanjanje QA 2',description='Opis QA',version=version+1 WHERE id=$1",
+        [id],
+      );
+      await pool.query("UPDATE directory_business SET is_verified=true WHERE id=$1", [id]);
+      await pool.query("UPDATE directory_business SET owner_user_id=owner_user_id WHERE id=$1", [
+        id,
+      ]);
+      assert.equal(await mark(), true);
+      // The mark never sets a verification, and a verification never sets the mark.
+      const plain = await fixture();
+      await pool.query("UPDATE directory_business SET is_verified=true WHERE id=$1", [plain]);
+      assert.deepEqual(
+        (
+          await pool.query(
+            "SELECT id=$1 AS marked,sister_led,is_verified FROM directory_business WHERE id IN ($1,$2) ORDER BY 1",
+            [id, plain],
+          )
+        ).rows,
+        [
+          { marked: false, sister_led: false, is_verified: true },
+          { marked: true, sister_led: true, is_verified: true },
+        ],
+      );
+      await pool.query(
+        "UPDATE directory_business SET owner_user_id=$2,version=version+1,updated_at=clock_timestamp() WHERE id=$1",
+        [id, other.user.id],
+      );
+      assert.equal(await mark(), false);
+      // Even an update that hands the business over and sets the mark at once ends without it.
+      await pool.query(
+        "UPDATE directory_business SET owner_user_id=$2,sister_led=true WHERE id=$1",
+        [id, member.user.id],
+      );
+      assert.equal(await mark(), false);
+      // Leave nothing published behind for the cases that follow.
+      assert.equal((await remove(id, member, 3)).status, 200);
+      assert.equal((await remove(plain)).status, 200);
     },
   );
 

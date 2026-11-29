@@ -16,6 +16,7 @@ import {
   type SafeAccountProfile,
 } from "../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Moj nalog");
 
@@ -24,6 +25,7 @@ export default async function AccountPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOpen();
   const t = await getTranslator();
   const query = await searchParams;
   let messageTarget: MessageTarget | undefined,

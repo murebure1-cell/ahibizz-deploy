@@ -19,6 +19,7 @@ import { BusinessAmenities, BusinessOpenStatus } from "./BusinessDetails";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
 import styles from "./directory-card.module.css";
+import { SisterLedPill } from "./SisterLedPill";
 
 export function DirectoryResultCard({
   business,
@@ -109,6 +110,7 @@ export function DirectoryResultCard({
               <strong>{business.package === "business" ? "Business" : "Startup"}</strong>
             </span>
           )}
+          {business.sisterLed && <SisterLedPill className={styles.sisterMark} />}
           {hasLocation && (
             <p className={styles.location}>
               <Icon name="pin" />

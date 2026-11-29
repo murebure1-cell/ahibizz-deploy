@@ -35,6 +35,7 @@ import {
   completeFields,
   expectedVersion,
   object,
+  sisterLedInput,
   text,
   uuid,
   versionInput,
@@ -505,6 +506,33 @@ export function createDirectoryService({
         return business(client, key);
       });
     },
+    /**
+     * "Vodi sestra" is the owner's own statement: live at once, outside review, verification,
+     * packages and promotions. Only the owner of the business may switch it on; the
+     * administration may only take it off. The caller must hold the current version, but the
+     * statement does not make a new one: a version step would drop the administration's note on a
+     * returned draft and the decision shown on a reviewed edit, which only an edit should do.
+     */
+    async setSisterLed(headers: Headers, id: string, input: unknown) {
+      const value = sisterLedInput(input),
+        identity = await actor(headers),
+        key = uuid(id);
+      return transaction(pool, async (client) => {
+        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        current(before, value.expectedVersion);
+        // Taking the mark off is never refused: archiving must not keep a disputed mark for later.
+        if (value.sisterLed) editable(before);
+        if (value.sisterLed && before.ownerId !== currentActor.id)
+          fail(403, "SISTER_MARK_OWNER_ONLY");
+        if ((before.sisterLed === true) === value.sisterLed) return before;
+        const result = await client.query(
+          "UPDATE directory_business SET sister_led=$2, updated_at=now() WHERE id=$1 AND version=$3",
+          [key, value.sisterLed, before.version],
+        );
+        if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
+        return business(client, key);
+      });
+    },
     async publish(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),
         identity = await actor(headers),
@@ -564,12 +592,13 @@ export function createDirectoryService({
         if (obligations.bookings) fail(409, "BUSINESS_HAS_BOOKINGS");
         await clearBusinessImageProposals(client, key);
         await client.query(
-          // The listing's own text, contact and location go with the removal itself.
+          // The listing's own text, contact and location go with the removal itself, and so does
+          // "Vodi sestra": the row is not yet removed here, so its guard does not stand in the way.
           `UPDATE directory_business SET deleted_at=now(), deleted_by=$2, status='archived',
             archived_at=COALESCE(archived_at,now()), editorial_revision=NULL, version=version+1, updated_at=now(),
             title='Uklonjena djelatnost', description=NULL, contact_email=NULL, contact_phone=NULL,
             website_url=NULL, address_line=NULL, city=NULL, country_code=NULL, latitude=NULL,
-            longitude=NULL, is_verified=false, is_featured=false
+            longitude=NULL, is_verified=false, is_featured=false, sister_led=false
            WHERE id=$1`,
           [key, currentActor.id],
         );

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import { BookingAccessError, type BookingService } from "../src/server/booking";
+import { requestInput, settingsInput } from "../src/server/booking/validation";
 import { createBookingHttpHandler } from "../src/server/booking-http";
 
 const baseURL = "https://booking-http-fixture.invalid";
@@ -198,6 +199,9 @@ test("duplicate, unknown and malformed query parameters fail before service disp
   for (const path of [
     `/businesses/${id}?actorId=other`,
     `/businesses/${id}/slots?serviceId=${key}&serviceId=${key}&date=2030-01-07`,
+    // The wish for female staff never travels in an address, where logs would keep it.
+    `/businesses/${id}/slots?serviceId=${key}&date=2030-01-07&womenOnly=1`,
+    `/businesses/${id}/slots?serviceId=${key}&date=2030-01-07&staffId=${key}`,
     "/mine?page=1&page=2",
     "/mine?page=1.5",
     "/mine?page=abc",
@@ -274,4 +278,76 @@ test("typed authority/conflict failures retain safe codes while unknown internal
     assert.equal(JSON.stringify(response).includes("secret"), false);
     assert.equal(f.calls.length, 1);
   }
+});
+
+const refused = (failure: unknown) =>
+  failure instanceof BookingAccessError &&
+  failure.status === 400 &&
+  failure.code === "INVALID_BOOKING_INPUT";
+
+test("a request without a chosen person keeps its old shape; the staff keys are closed and typed", () => {
+  const plain = { serviceId: key, startsAt: "2030-01-07T08:00:00.000Z", configurationVersion: 3 };
+  // The fingerprint is a hash of this object, so no new key may appear in it.
+  assert.deepEqual(requestInput(plain), plain);
+  assert.deepEqual(requestInput({ ...plain, womenOnly: false }), plain);
+  assert.deepEqual(requestInput({ ...plain, staffId: id.toUpperCase(), womenOnly: true }), {
+    ...plain,
+    staffId: id,
+    womenOnly: true,
+  });
+  for (const extra of [
+    { staffId: "lana" },
+    { staffId: null },
+    { womenOnly: "1" },
+    { womenOnly: 1 },
+    { staffName: "Lana" },
+    { staffWoman: true },
+  ])
+    assert.throws(() => requestInput({ ...plain, ...extra }), refused);
+});
+
+test("settings accept at most 20 people, and leaving them out leaves them unchanged", () => {
+  const base = {
+    expectedVersion: 1,
+    enabled: true,
+    timezone: "Europe/Sarajevo",
+    windows: [],
+    services: [],
+  };
+  // The native app sends no staff: the saved people must stay as they are.
+  assert.equal("staff" in settingsInput(base), false);
+  assert.deepEqual(
+    settingsInput({
+      ...base,
+      staff: [
+        { id, name: "  Lana Hodžić ", title: "Frizerka", woman: true },
+        { name: "Damir Mujić", title: "", woman: false },
+      ],
+    }).staff,
+    [
+      { id, name: "Lana Hodžić", title: "Frizerka", woman: true },
+      { name: "Damir Mujić", title: null, woman: false },
+    ],
+  );
+  assert.deepEqual(settingsInput({ ...base, staff: [] }).staff, []);
+  const person = { name: "Lana", title: null, woman: true };
+  for (const staff of [
+    "Lana",
+    Array.from({ length: 21 }, () => person),
+    [{ ...person, name: "" }],
+    [{ ...person, name: "x".repeat(81) }],
+    [{ ...person, title: "x".repeat(61) }],
+    [{ ...person, woman: "da" }],
+    [{ name: "Lana", title: null }],
+    [{ ...person, active: false }],
+    [
+      { ...person, id },
+      { ...person, id },
+    ],
+  ])
+    assert.throws(() => settingsInput({ ...base, staff }), refused);
+  assert.equal(
+    settingsInput({ ...base, staff: Array.from({ length: 20 }, () => person) }).staff?.length,
+    20,
+  );
 });

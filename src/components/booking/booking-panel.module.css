@@ -159,6 +159,79 @@
   stroke-width: 2.6;
 }
 
+/*
+ * Who performs the service, as drawn: initials, the name, the role with the "Žena" mark beside
+ * it, and above the list the switch that offers women only. The mark and the switch card take the
+ * accent's soft colours; they are never the verification badge or the package mark.
+ */
+.women {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent-soft);
+}
+.women > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-accent-text);
+  stroke-width: 1.9;
+}
+.womenText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 18px;
+}
+.womenText strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.person {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-text) 9%, transparent);
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+.personLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 3px;
+}
+.woman {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.woman svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.9;
+}
+
 /* A week of days. */
 .days {
   display: flex;

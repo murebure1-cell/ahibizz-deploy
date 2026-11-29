@@ -5,6 +5,7 @@ import type {
   BookingServiceOption,
   BookingSettings,
   BookingSlot,
+  BookingStaff,
   BookingStatus,
   BookingWindow,
   PublicBookingConfiguration,
@@ -45,7 +46,7 @@ type EntryRow = Omit<BookingEntry, "startsAt" | "endsAt"> & {
 const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active';
 const entryColumns =
-  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone"';
+  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly"';
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
@@ -184,11 +185,25 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
     )
   ).rows[0];
   if (!row)
-    return { enabled: false, timezone: "Europe/Sarajevo", version: 0, windows: [], services: [] };
+    return {
+      enabled: false,
+      timezone: "Europe/Sarajevo",
+      version: 0,
+      windows: [],
+      services: [],
+      staff: [],
+    };
   const services = (
     await query.query<BookingServiceOption>(
       `SELECT ${serviceColumns} FROM booking_service WHERE business_id = $1 AND id = ANY($2::uuid[]) ORDER BY array_position($2::uuid[], id)`,
       [businessId, row.service_ids],
+    )
+  ).rows;
+  // A person taken off the list is deleted; appointments keep their own copy of the name.
+  const staff = (
+    await query.query<BookingStaff>(
+      "SELECT id, name, title, woman FROM booking_staff WHERE business_id = $1 ORDER BY position, created_at, id",
+      [businessId],
     )
   ).rows;
   return {
@@ -197,6 +212,7 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
     version: row.version,
     windows: row.windows,
     services,
+    staff,
   };
 }
 function publicSettings(value: BookingSettings): PublicBookingConfiguration {
@@ -209,6 +225,7 @@ function publicSettings(value: BookingSettings): PublicBookingConfiguration {
     timezone: value.timezone,
     version: value.version,
     services: enabled ? services : [],
+    staff: enabled ? (value.staff ?? []) : [],
   };
 }
 function activeService(value: BookingSettings, id: string): BookingServiceOption {
@@ -349,6 +366,9 @@ type NewEntry = {
   clientName: string | null;
   clientEmail: string | null;
   clientPhone: string | null;
+  /** The chosen person as named and marked now; the entry keeps this copy. */
+  staff?: BookingStaff | null;
+  womenOnly?: boolean;
 };
 async function insert(
   client: PoolClient,
@@ -378,9 +398,13 @@ async function insert(
     value.clientEmail,
     value.clientPhone,
     clock.toISOString(),
+    value.staff?.id ?? null,
+    value.staff?.name ?? null,
+    value.staff ? value.staff.woman : null,
+    value.womenOnly === true,
   ];
   await client.query(
-    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19)",
+    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23)",
     values,
   );
   await event(
@@ -526,6 +550,43 @@ export function createBookingService({
           "UPDATE booking_service SET active=false,updated_at=$3 WHERE business_id=$1 AND NOT (id=ANY($2::uuid[]))",
           [id, ids, instant.toISOString()],
         );
+        if (value.staff) {
+          const people: string[] = [];
+          for (const [position, person] of value.staff.entries()) {
+            const staffId = person.id ?? randomUUID();
+            // A known id must be a person of this business who was not removed.
+            if (
+              person.id &&
+              !(
+                await client.query(
+                  "SELECT id FROM booking_staff WHERE id = $1 AND business_id = $2",
+                  [person.id, id],
+                )
+              ).rows.length
+            )
+              fail(400, "INVALID_BOOKING_INPUT");
+            const written = await client.query(
+              "INSERT INTO booking_staff (id,business_id,name,title,woman,position,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,title=EXCLUDED.title,woman=EXCLUDED.woman,position=EXCLUDED.position,updated_at=EXCLUDED.updated_at WHERE booking_staff.business_id=EXCLUDED.business_id",
+              [
+                staffId,
+                id,
+                person.name,
+                person.title,
+                person.woman,
+                position,
+                instant.toISOString(),
+              ],
+            );
+            if (written.rowCount !== 1) fail(409, "VERSION_CONFLICT");
+            people.push(staffId);
+          }
+          // Whoever is no longer on the list is deleted: nothing reads an unlisted person, and
+          // her name is a third person's data.
+          await client.query(
+            "DELETE FROM booking_staff WHERE business_id=$1 AND NOT (id=ANY($2::uuid[]))",
+            [id, people],
+          );
+        }
         const saved = await client.query(
           "INSERT INTO booking_settings (business_id,enabled,timezone,windows,service_ids,version,updated_at) VALUES ($1,$2,$3,$4,$5,1,$6) ON CONFLICT (business_id) DO UPDATE SET enabled=EXCLUDED.enabled,timezone=EXCLUDED.timezone,windows=EXCLUDED.windows,service_ids=EXCLUDED.service_ids,version=booking_settings.version+1,updated_at=EXCLUDED.updated_at WHERE booking_settings.version=$7",
           [
@@ -609,6 +670,13 @@ export function createBookingService({
         if (!publicSettings(config).enabled) fail(409, "BOOKING_DISABLED");
         const service = activeService(config, value.serviceId),
           instant = clock();
+        // The business row is locked, so the staff list cannot change under this request.
+        const staff =
+          value.staffId === undefined
+            ? null
+            : (config.staff?.find((person) => person.id === value.staffId) ?? null);
+        if (value.staffId !== undefined && !staff) fail(409, "BOOKING_STAFF_UNAVAILABLE");
+        if (value.womenOnly && !staff?.woman) fail(409, "BOOKING_STAFF_REQUIRED");
         const date = dateKey(new Date(value.startsAt), config.timezone);
         const slots = await generatedSlots(client, id, config, service, date, instant);
         const selected = slots.find((slot) => slot.startsAt === value.startsAt);
@@ -627,6 +695,8 @@ export function createBookingService({
             clientName: ctx.actor.name,
             clientEmail: ctx.actor.email,
             clientPhone: null,
+            staff,
+            womenOnly: value.womenOnly === true,
           },
           instant,
         );

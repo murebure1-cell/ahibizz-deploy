@@ -1,6 +1,6 @@
 export type DirectorySearchParams = Partial<
   Record<
-    "q" | "mjesto" | "categoryId" | "subcategoryId" | "istaknute" | "otvoreno" | "page",
+    "q" | "mjesto" | "categoryId" | "subcategoryId" | "istaknute" | "otvoreno" | "sestre" | "page",
     string | string[]
   >
 >;
@@ -21,6 +21,7 @@ export function directorySearchSuffix(params: DirectorySearchParams): string {
   if (params.istaknute === "sve" || params.istaknute === "kategorija" || params.istaknute === "1")
     values.set("istaknute", params.istaknute);
   if (params.otvoreno === "1") values.set("otvoreno", "1");
+  if (params.sestre === "1") values.set("sestre", "1");
   if (typeof params.page === "string" && /^\d{1,3}$/.test(params.page)) {
     const page = Number(params.page);
     if (page > 1 && page <= 500) values.set("page", String(page));

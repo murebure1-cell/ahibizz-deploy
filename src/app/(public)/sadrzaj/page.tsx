@@ -8,6 +8,7 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../server/auth/accounts";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sadržaj", robots: { index: false, follow: false } };
@@ -32,6 +33,7 @@ const places = [
 
 /** The owner's entry to everything a visitor reads. Each page behind it checks the owner again. */
 export default async function ContentHome() {
+  await requireOpen();
   const loginPath = `/prijava?nastavi=${encodeURIComponent(contentPaths.home)}`;
   let profile: SafeAccountProfile | undefined;
   try {

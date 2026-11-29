@@ -1,17 +1,28 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { frontPage } from "../src/lib/front-page";
 import {
+  administrationSignInPath,
   beforeOpening,
+  closedUntilOpening,
   countdownParts,
   dayWord,
+  entersBeforeOpening,
   hourWord,
+  type OpeningVisitor,
   openBeforeOpening,
   openingAt,
   openingMoment,
+  openingPlace,
+  openingSignIn,
+  openingState,
   openingWhen,
   readOpening,
   returnPath,
+  sentWhileClosed,
 } from "../src/lib/opening";
 import { proxy } from "../src/proxy";
 
@@ -52,42 +63,229 @@ test("the server setting takes the place of the kept day, and can switch the pag
 test("the day kept in the code is either absent or a readable instant", () => {
   // A typing mistake there would silently leave the app open or closed.
   assert.ok(openingAt === null || readOpening(openingAt) !== null);
+  assert.equal(typeof closedUntilOpening, "boolean");
 });
 
-test("signing in, joining and the texts they link to stay reachable before the opening", () => {
-  for (const path of [
-    "/prijava",
-    "/registracija",
-    "/zaboravljena-lozinka",
-    "/nova-lozinka",
-    "/nalog",
-    "/nalog/obavijesti",
-    "/administracija",
-    "/sadrzaj/clanci",
-    "/privatnost",
-    "/pravila-zajednice",
-    "/brisanje-naloga",
-    "/jezik",
-    "/uskoro",
+test("without a day the app is closed until the owner opens it, and a day opens it by itself", () => {
+  const now = moment - 1000;
+  // No day: closed only while the code says so, with nothing to count down to.
+  assert.deepEqual(openingState(undefined, now, null, true), { closed: true, opensAt: null });
+  assert.deepEqual(openingState("", now, null, true), { closed: true, opensAt: null });
+  assert.deepEqual(openingState("uskoro", now, null, true), { closed: true, opensAt: null });
+  assert.deepEqual(openingState(undefined, now, null, false), { closed: false });
+  // "off" on the server opens the app without a new build, whatever the code keeps.
+  assert.deepEqual(openingState("off", now, null, true), { closed: false });
+  assert.deepEqual(openingState(" OFF ", now, day, true), { closed: false });
+  // "closed" on the server closes it without a day, whatever the code keeps.
+  assert.deepEqual(openingState("closed", now, null, false), { closed: true, opensAt: null });
+  assert.deepEqual(openingState(" Closed ", moment + 1, day, false), {
+    closed: true,
+    opensAt: null,
+  });
+  // A day, kept or set on the server, closes until that moment and then opens by itself.
+  assert.deepEqual(openingState(undefined, now, day, false), { closed: true, opensAt: moment });
+  assert.deepEqual(openingState(day, now, null, true), { closed: true, opensAt: moment });
+  assert.deepEqual(openingState(day, moment, null, true), { closed: false });
+  assert.deepEqual(openingState(undefined, moment + 1, day, true), { closed: false });
+  // What the code keeps today decides when nothing is passed.
+  assert.deepEqual(
+    openingState(undefined, now),
+    openingState(undefined, now, openingAt, closedUntilOpening),
+  );
+});
+
+test("only the administration enters the app while it is closed", () => {
+  const approved = { approval: "approved", emailVerified: true };
+  assert.equal(entersBeforeOpening({ ...approved, role: "owner", founder: false }), true);
+  // The owner's personal account after he handed administration over.
+  assert.equal(entersBeforeOpening({ ...approved, role: "member", founder: true }), true);
+  for (const other of [
+    null,
+    {},
+    { ...approved, role: "member", founder: false },
+    { ...approved, role: "member" },
+    { approval: "pending", emailVerified: true, role: "owner", founder: true },
+    { approval: "suspended", emailVerified: true, role: "owner", founder: false },
+    { approval: "approved", emailVerified: false, role: "owner", founder: true },
+    // Only the values a database row holds count, never something that merely looks true.
+    { ...approved, role: "Owner", founder: "true" },
+    { approval: "approved", emailVerified: "true", role: "owner" },
   ])
-    assert.equal(openBeforeOpening(path), true, path);
-  for (const path of [
-    "/",
-    "/pocetna",
-    "/ekosistem",
-    "/zajednica",
-    "/pretraga",
-    "/mapa",
-    "/djelatnosti/89228c8a-5f41-4683-8607-8aed19eec875",
-    "/reels",
-    "/blog",
-    "/ljudi",
-    "/pomoc",
-    "/o-nama",
-    "/prijava-lazna",
-    "/nalozi",
-  ])
-    assert.equal(openBeforeOpening(path), false, path);
+    assert.equal(entersBeforeOpening(other), false, JSON.stringify(other));
+});
+
+const openPages = [
+  "/",
+  "/ekosistem",
+  "/zajednica",
+  "/prijava",
+  "/registracija",
+  "/zaboravljena-lozinka",
+  "/nova-lozinka",
+  "/privatnost",
+  "/pravila-zajednice",
+  "/brisanje-naloga",
+  "/jezik",
+  "/pomoc",
+  "/uskoro",
+];
+const appPages = [
+  "/pocetna",
+  "/pretraga",
+  "/mapa",
+  "/djelatnosti/89228c8a-5f41-4683-8607-8aed19eec875",
+  "/reels",
+  "/reels/89228c8a-5f41-4683-8607-8aed19eec875",
+  "/story/89228c8a-5f41-4683-8607-8aed19eec875",
+  "/blog",
+  "/ljudi",
+  "/meni",
+  "/o-nama",
+  "/podrzi",
+  "/instaliraj",
+  "/nalog",
+  "/nalog/obavijesti",
+  "/nalog/aplikacija",
+  "/administracija",
+  "/sadrzaj/clanci",
+  "/prijava-lazna",
+  "/nalozi",
+  "/ekosistemi",
+];
+
+test("the presentation, signing in and joining stay reachable while the app is closed", () => {
+  for (const path of openPages) assert.equal(openBeforeOpening(path), true, path);
+  for (const path of appPages) assert.equal(openBeforeOpening(path), false, path);
+  // The front address is the landing page for a browser only: for the installed app and in the
+  // Play edition it is the directory home.
+  assert.equal(openBeforeOpening("/", { installedApp: true, playEdition: false }), false);
+  assert.equal(openBeforeOpening("/", { installedApp: false, playEdition: true }), false);
+  assert.equal(openBeforeOpening("/prijava", { installedApp: true, playEdition: true }), true);
+});
+
+test("the closed app sends nobody in a circle", () => {
+  const visitors: OpeningVisitor[] = ["guest", "member", "administration"];
+  const browser = { installedApp: false, playEdition: false };
+  /** The pages a visitor passes on the way from an address, ending on the one that is shown. */
+  const walk = (visitor: OpeningVisitor, start: string, front = browser) => {
+    const passed = [start];
+    for (;;) {
+      const place = openingPlace(passed.at(-1) ?? "", front);
+      // An interface under /api is not a page: the opening leaves it alone.
+      const on = place ? sentWhileClosed(place, visitor) : null;
+      if (on === null) return passed;
+      assert.ok(!passed.includes(on), `${visitor} from ${start}: ${[...passed, on].join(" -> ")}`);
+      passed.push(on);
+    }
+  };
+  const ends = (visitor: OpeningVisitor, start: string, front = browser) =>
+    walk(visitor, start, front).at(-1);
+
+  // A guest: the presentation and the auth pages are shown, the app leads to the page.
+  for (const path of openPages) assert.deepEqual(walk("guest", path), [path], path);
+  for (const path of appPages) assert.deepEqual(walk("guest", path), [path, "/uskoro"], path);
+  // A signed-in person: the same, except that the front address is not a landing page for her.
+  for (const path of openPages.filter((path) => path !== "/"))
+    assert.deepEqual(walk("member", path), [path], path);
+  assert.deepEqual(walk("member", "/"), ["/", "/uskoro"]);
+  for (const path of appPages) assert.deepEqual(walk("member", path), [path, "/uskoro"], path);
+  // The administration: everything as with the app open, and never held at the page.
+  for (const path of [...openPages, ...appPages].filter((path) => path !== "/uskoro"))
+    assert.deepEqual(walk("administration", path), [path], path);
+  assert.deepEqual(walk("administration", "/uskoro"), ["/uskoro", "/pocetna"]);
+  // The interfaces are never touched, whoever asks.
+  for (const visitor of visitors)
+    for (const path of ["/api/auth/sign-out", "/api/auth/callback/google", "/api/account", "/api"])
+      assert.deepEqual(walk(visitor, path), [path], `${visitor} ${path}`);
+  // The installed app and the Play edition follow the same rule: their front address is the app.
+  for (const front of [
+    { installedApp: true, playEdition: false },
+    { installedApp: false, playEdition: true },
+  ]) {
+    assert.equal(ends("guest", "/", front), "/uskoro");
+    assert.equal(ends("member", "/", front), "/uskoro");
+    assert.equal(ends("administration", "/", front), "/");
+    assert.equal(ends("guest", "/prijava", front), "/prijava");
+  }
+  // The front page decides by lib/front-page.ts; it must agree with the rule above.
+  for (const visitor of visitors)
+    for (const installedApp of [false, true])
+      for (const playEdition of [false, true]) {
+        const front = { installedApp, playEdition };
+        const page = frontPage({
+          ...front,
+          signedIn: visitor !== "guest",
+          closed: visitor !== "administration",
+        });
+        const place = openingPlace("/", front);
+        assert.ok(place);
+        assert.equal(
+          page === "opening",
+          sentWhileClosed(place, visitor) === "/uskoro",
+          `${visitor} ${JSON.stringify(front)}`,
+        );
+      }
+});
+
+test("every page of the app stands behind the gate, and no open page does", () => {
+  const app = join(import.meta.dirname, "..", "src", "app");
+  const gated = ["(public)", "(viewer)"];
+  // The gate itself: the layout of each group asks before it draws anything.
+  for (const group of gated)
+    assert.match(
+      readFileSync(join(app, group, "layout.tsx"), "utf8"),
+      /await requireOpen\(\);/,
+      group,
+    );
+  const pages: { group: string; path: string; file: string }[] = [];
+  const read = (directory: string, segments: string[]) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (entry.isDirectory()) read(join(directory, entry.name), [...segments, entry.name]);
+      else if (entry.name === "page.tsx") {
+        const route = segments.filter((segment) => !/^\(.*\)$/.test(segment));
+        pages.push({
+          group: segments[0] ?? "",
+          path: `/${route.join("/")}`,
+          file: join(directory, entry.name),
+        });
+      }
+    }
+  };
+  read(app, []);
+  assert.ok(pages.length > 40);
+  for (const page of pages) {
+    const open = openBeforeOpening(page.path);
+    assert.equal(
+      gated.includes(page.group),
+      !open,
+      `${page.path} in ${page.group}: an open page must stand outside the gated groups, and a page of the app inside one`,
+    );
+  }
+  // The layout alone is not enough: the framework draws a layout and its page side by side, so
+  // each page of the app asks the gate itself, first thing in the function it exports. The
+  // local preview pages (razvoj-pregled) are absent from the repository and from production.
+  for (const page of pages) {
+    if (!gated.includes(page.group) || page.path.startsWith("/razvoj-pregled")) continue;
+    const source = readFileSync(page.file, "utf8").split(/\r?\n/);
+    const start = source.findIndex((line) => line.startsWith("export default async function "));
+    // The line that opens the function's body is the one that closes its parameters.
+    const body = source.findIndex((line, index) => index >= start && line.endsWith(") {"));
+    assert.equal(
+      start >= 0 && body >= 0 && source[body + 1]?.trim(),
+      "await requireOpen();",
+      `${page.path}: the page must call requireOpen() before anything else`,
+    );
+  }
+  // A group holds either open pages or pages of the app, so a move inside one never skips the
+  // gate; a nested layout of its own could not weaken that.
+  assert.equal(existsSync(join(app, "(otvoreno)", "layout.tsx")), true);
+  assert.deepEqual(
+    pages
+      .filter((page) => page.group === "(otvoreno)")
+      .map((page) => page.path)
+      .sort(),
+    openPages.filter((path) => !["/", "/ekosistem", "/zajednica", "/uskoro"].includes(path)).sort(),
+  );
 });
 
 test("the way on from the page is a path on this site and never the page itself", () => {
@@ -114,6 +312,26 @@ test("the way on from the page is a path on this site and never the page itself"
     `/${"a".repeat(600)}`,
   ])
     assert.equal(returnPath(bad), null, String(bad));
+});
+
+test("sign-in on the page keeps the way back, and the administration gets its own form", () => {
+  assert.equal(openingSignIn(null), "/prijava");
+  assert.equal(openingSignIn("/pretraga?q=burek"), "/prijava?nastavi=%2Fpretraga%3Fq%3Dburek");
+  assert.equal(openingSignIn("/nalog"), "/prijava?nastavi=%2Fnalog");
+  // Nothing else links to the administration's form while the app is closed.
+  for (const own of [
+    "/administracija",
+    "/administracija?odjeljak=nalozi",
+    "/administracija/zahtjevi",
+    "/sadrzaj",
+    "/sadrzaj/clanci",
+  ])
+    assert.equal(openingSignIn(own), administrationSignInPath, own);
+  assert.equal(administrationSignInPath, "/prijava?administracija=1");
+  // The form itself stays open, and an address that only looks alike gets the ordinary one.
+  assert.equal(openBeforeOpening("/prijava"), true);
+  assert.equal(openingSignIn("/administracija-lazna"), "/prijava?nastavi=%2Fadministracija-lazna");
+  assert.equal(openingSignIn("/sadrzaji"), "/prijava?nastavi=%2Fsadrzaji");
 });
 
 test("the time left is split into days, hours, minutes and seconds", () => {
@@ -167,7 +385,7 @@ test("the day of opening is told on Sarajevo's clock, in Bosnian by hand", () =>
   assert.equal(openingWhen(Number.NaN), "—");
 });
 
-test("before the opening a visitor without a session is sent to the page", () => {
+test("while the app is closed a visitor without a session is sent to the page", () => {
   const setting = process.env.AHIBIZZ_OPENING_AT;
   const request = (path: string, cookie?: string) =>
     new NextRequest(`http://127.0.0.1:3000${path}`, cookie ? { headers: { cookie } } : undefined);
@@ -197,17 +415,28 @@ test("before the opening a visitor without a session is sent to the page", () =>
     assert.equal(veiled?.toString(), "od=%2Fpretraga%3Fq%3Dburek");
     assert.equal(sent(proxy(request("/djelatnosti/abc")))?.get("od"), "/djelatnosti/abc");
     assert.equal(sent(proxy(request("/pretraga?q=ćevapi")))?.get("od"), "/pretraga?q=%C4%87evapi");
-    // The front page, and an address too long to carry, need no way on.
-    assert.equal(sent(proxy(request("/")))?.toString(), "");
+    // The installed app's front address is the directory home, and needs no mention; neither
+    // does an address too long to carry.
+    assert.equal(sent(proxy(request("/?source=pwa")))?.toString(), "");
+    assert.equal(sent(proxy(request("/?source=web&source=pwa")))?.toString(), "");
     assert.equal(sent(proxy(request(`/${"a".repeat(600)}`)))?.toString(), "");
-    // A session, in either of the cookie's names, the open pages and the page itself pass
-    // untouched.
+    // Accounts and administration are pages of the app now: a guest signs in from the page.
+    assert.equal(sent(proxy(request("/nalog")))?.get("od"), "/nalog");
+    assert.equal(sent(proxy(request("/administracija")))?.get("od"), "/administracija");
+    // The landing page and the pages beside it, the open pages and the page itself pass
+    // untouched. So does a session cookie, in either of its names: whose it is, and whether
+    // it enters, is decided by the server at the page (server/opening-gate.ts).
     for (const passing of [
       proxy(request("/pretraga", "better-auth.session_token=abc")),
       proxy(request("/pretraga", "__Secure-better-auth.session_token=abc")),
+      proxy(request("/")),
+      proxy(request("/?source=web")),
+      proxy(request("/ekosistem")),
+      proxy(request("/zajednica")),
       proxy(request("/prijava")),
+      proxy(request("/prijava?administracija=1")),
       proxy(request("/registracija")),
-      proxy(request("/nalog")),
+      proxy(request("/pomoc")),
       proxy(request("/privatnost")),
       proxy(request("/uskoro")),
       proxy(request("/uskoro?od=%2Fpretraga")),
@@ -223,10 +452,17 @@ test("before the opening a visitor without a session is sent to the page", () =>
     assert.equal(sent(proxy(request("/pretraga"))), null);
     process.env.AHIBIZZ_OPENING_AT = "off";
     assert.equal(sent(proxy(request("/pretraga"))), null);
-    // Without the setting, the day kept in the code decides.
+    // Without the setting, what the code keeps decides: a day, or closed until the opening.
     delete process.env.AHIBIZZ_OPENING_AT;
-    const kept = readOpening(openingAt);
-    assert.equal(sent(proxy(request("/pretraga"))) !== null, kept !== null && Date.now() < kept);
+    const kept = openingState(undefined, Date.now());
+    assert.equal(sent(proxy(request("/pretraga"))) !== null, kept.closed);
+    assert.equal(sent(proxy(request("/"))), null);
+    process.env.AHIBIZZ_OPENING_AT = "closed";
+    assert.equal(sent(proxy(request("/pretraga")))?.get("od"), "/pretraga");
+    assert.equal(sent(proxy(request("/"))), null);
+    // An empty setting is no decision either.
+    process.env.AHIBIZZ_OPENING_AT = "";
+    assert.equal(sent(proxy(request("/pretraga"))) !== null, kept.closed);
   } finally {
     if (setting === undefined) delete process.env.AHIBIZZ_OPENING_AT;
     else process.env.AHIBIZZ_OPENING_AT = setting;

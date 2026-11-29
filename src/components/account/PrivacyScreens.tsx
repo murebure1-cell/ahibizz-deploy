@@ -1,13 +1,24 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { blockedPeoplePath } from "../../lib/account-blocks";
 import { type AccountChoices, accountChoicesRequest } from "../../lib/account-choices";
 import { exportParts } from "../../lib/account-export";
 import { type ProfileVisibility, readProfileVisibility } from "../../lib/connections";
 import { connectionAccountRequest, connectionRequest } from "../../lib/connections-client";
+import { localDate, recentDay } from "../../lib/display-date";
+import { msg } from "../../lib/i18n/translate";
+import {
+  type MessagePolicy,
+  type MessagePolicyChange,
+  type MessagePolicyView,
+  messagePolicyError,
+  messagePolicyNotice,
+  messagePolicyRequest,
+} from "../../lib/message-policy";
 import { Icon, type IconName } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
+import { useI18n, useT } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
-import { RowGroup, rowStyles } from "../ui/Rows";
+import { Row, RowGroup, rowStyles } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import styles from "./privacy.module.css";
 
@@ -43,7 +54,7 @@ function useChoices(accountId: string) {
   return { choices, busy, error, change };
 }
 
-function SwitchRow({
+export function SwitchRow({
   icon,
   title,
   sub,
@@ -162,6 +173,259 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
         </p>
       )}
       <p className={styles.note}>{t("Djelatnosti su uvijek javne dok su objavljene.")}</p>
+    </>
+  );
+}
+
+const policyOptions: { value: MessagePolicy; title: string; sub: string }[] = [
+  {
+    value: "everyone",
+    title: msg("Svi"),
+    sub: msg("Svako ko je prijavljen može ti poslati poruku."),
+  },
+  {
+    value: "allowed",
+    title: msg("Samo osobe koje dopustim"),
+    sub: msg("Ostali ti mogu poslati zahtjev, bez teksta poruke."),
+  },
+  { value: "nobody", title: msg("Niko"), sub: msg("Pišeš samo ti prva.") },
+];
+function personInitials(name: string) {
+  return name
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toLocaleUpperCase("bs");
+}
+/** One person in a list: initials, the name with a quiet line, and what can be done at the end. */
+function PersonRow({ name, sub, children }: { name: string; sub: string; children: ReactNode }) {
+  return (
+    <li className={`${rowStyles.row} ${styles.person}`} data-two="">
+      <span className={styles.initials} aria-hidden="true">
+        {personInitials(name)}
+      </span>
+      <span className={rowStyles.text}>
+        <span className={rowStyles.title} dir="auto">
+          {name}
+        </span>
+        <span className={rowStyles.sub}>{sub}</span>
+      </span>
+      {children}
+    </li>
+  );
+}
+
+/**
+ * "Ko ti može pisati" as drawn: the switch for the options for sisters, the choice of who may
+ * write, the requests, the allowed people, friends to add, and the way to the blocked people.
+ * The choice is kept by the server with the switch on or off; the switch only shows it.
+ */
+export function MessagePolicyScreen({
+  accountId,
+  request = messagePolicyRequest,
+}: {
+  accountId: string;
+  /** Only an isolated fixture injects this. */
+  request?: typeof messagePolicyRequest;
+}) {
+  const { t, locale } = useI18n();
+  const { choices, busy, error: choiceError, change } = useChoices(accountId);
+  const [view, setView] = useState<MessagePolicyView | null>(null),
+    [saving, setSaving] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState("");
+  const writing = useRef(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    request(accountId, undefined, controller.signal)
+      .then(setView)
+      .catch((failure) => {
+        if (!controller.signal.aborted) setError(messagePolicyError(failure));
+      });
+    return () => controller.abort();
+  }, [accountId, request]);
+  async function save(next: MessagePolicyChange, done = "") {
+    if (writing.current) return;
+    writing.current = true;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      setView(await request(accountId, next));
+      setNotice(done);
+    } catch (failure) {
+      setError(messagePolicyError(failure));
+      // Another device may have answered meanwhile: show what is saved, not what was pressed.
+      await request(accountId)
+        .then(setView)
+        .catch(() => {});
+    } finally {
+      writing.current = false;
+      setSaving(false);
+    }
+  }
+  const act = (personId: string, action: "allow" | "decline" | "remove" | "add") =>
+    void save({ personId, action }, messagePolicyNotice(action));
+  const benefits = choices?.sistersBenefits ?? false;
+  const limited = view !== null && view.policy !== "everyone";
+  const today = new Date();
+  return (
+    <>
+      <div className={styles.benefit}>
+        <Icon name="sister" />
+        <span className={rowStyles.text}>
+          <span className={styles.benefitTitle}>{t("Pogodnosti za sestre")}</span>
+          <span className={styles.benefitSub}>
+            {benefits
+              ? t("Uključeno. Nalog je isti za sve.")
+              : t("Isključeno. Nalog je isti za sve.")}
+          </span>
+        </span>
+        <Switch
+          checked={benefits}
+          disabled={!choices || busy}
+          label={t("Pogodnosti za sestre")}
+          onChange={(sistersBenefits) => void change({ sistersBenefits })}
+        />
+      </div>
+      {(benefits || limited) && (
+        <RowGroup>
+          <fieldset className={styles.choice} disabled={!view || saving}>
+            <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
+            {policyOptions.map((option) => (
+              <label key={option.value} className={rowStyles.row} data-two="">
+                <input
+                  type="radio"
+                  name="ko-moze-pisati"
+                  checked={view?.policy === option.value}
+                  onChange={() => {
+                    if (view && view.policy !== option.value) void save({ policy: option.value });
+                  }}
+                />
+                <span className={`${styles.radio} ${styles.radioEnd}`} aria-hidden="true" />
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t(option.title)}</span>
+                  <span className={rowStyles.sub}>{t(option.sub)}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </RowGroup>
+      )}
+      {(error || choiceError) && (
+        <p role="alert" className={styles.error}>
+          {error ? t(error) : t("Promjena nije potvrđena. Pokušaj kasnije.")}
+        </p>
+      )}
+      <p role="status" className={notice ? styles.note : styles.srOnly}>
+        {notice && t(notice)}
+      </p>
+      {view && limited && view.requests.length > 0 && (
+        <>
+          <section className={rowStyles.group}>
+            <h2>{t("Zahtjevi · {count}", { count: view.requestCount })}</h2>
+            <ul className={`${rowStyles.card} ${styles.people}`}>
+              {view.requests.map((person) => (
+                <PersonRow
+                  key={person.id}
+                  name={person.name}
+                  sub={recentDay(person.since, today, locale, { heading: true })}
+                >
+                  <button
+                    type="button"
+                    className={styles.outline}
+                    disabled={saving}
+                    aria-label={t("Odbij {name}", { name: person.name })}
+                    onClick={() => act(person.id, "decline")}
+                  >
+                    {t("Odbij")}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.fill}
+                    disabled={saving}
+                    aria-label={t("Dopusti {name}", { name: person.name })}
+                    onClick={() => act(person.id, "allow")}
+                  >
+                    {t("Dopusti")}
+                  </button>
+                </PersonRow>
+              ))}
+            </ul>
+          </section>
+          <p className={styles.note}>
+            {t("Zahtjev ne šalje obavijest. Odbijena osoba može pitati ponovo kasnije.")}
+          </p>
+        </>
+      )}
+      {view && limited && (
+        <>
+          <section className={rowStyles.group}>
+            <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
+            {view.allowed.length > 0 ? (
+              <ul className={`${rowStyles.card} ${styles.people}`}>
+                {view.allowed.map((person) => (
+                  <PersonRow
+                    key={person.id}
+                    name={person.name}
+                    sub={t("Dopuštena {date}", { date: localDate(person.since, locale) })}
+                  >
+                    <button
+                      type="button"
+                      className={styles.textAction}
+                      disabled={saving}
+                      aria-label={t("Ukloni {name}", { name: person.name })}
+                      onClick={() => act(person.id, "remove")}
+                    >
+                      {t("Ukloni")}
+                    </button>
+                  </PersonRow>
+                ))}
+              </ul>
+            ) : (
+              <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nema dopuštenih osoba.")}</p>
+            )}
+          </section>
+          <p className={styles.note}>
+            {t("Vrijedi za lične poruke. Poruke tvojoj djelatnosti stižu odvojeno.")}
+          </p>
+        </>
+      )}
+      {view && limited && view.friends.length > 0 && (
+        <section className={rowStyles.group}>
+          <h2>{t("Dodaj iz prijatelja")}</h2>
+          <ul className={`${rowStyles.card} ${styles.people}`}>
+            {view.friends.map((person) => (
+              <PersonRow key={person.id} name={person.name} sub={t("Prijateljica")}>
+                <button
+                  type="button"
+                  className={styles.outline}
+                  disabled={saving}
+                  aria-label={t("Dodaj {name}", { name: person.name })}
+                  onClick={() => act(person.id, "add")}
+                >
+                  {t("Dodaj")}
+                </button>
+              </PersonRow>
+            ))}
+          </ul>
+        </section>
+      )}
+      {limited && (
+        <p className={styles.soft}>
+          {t("Kome prva napišeš, dodaje se među dopuštene. Uklanjaš je jednim dodirom.")}
+        </p>
+      )}
+      <RowGroup>
+        <Row
+          icon="block"
+          title={t("Blokirani korisnici")}
+          sub={t("Blokiraš jednim dodirom iz razgovora.")}
+          value={view ? String(view.blockedCount) : undefined}
+          href={blockedPeoplePath}
+        />
+      </RowGroup>
     </>
   );
 }

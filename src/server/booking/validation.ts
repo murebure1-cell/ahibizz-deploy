@@ -1,8 +1,10 @@
-import type {
-  BookingAction,
-  BookingListView,
-  BookingSettingsInput,
-  BookingWindow,
+import {
+  type BookingAction,
+  type BookingListView,
+  type BookingSettingsInput,
+  type BookingStaffInput,
+  type BookingWindow,
+  bookingStaffLimit,
 } from "../../lib/booking";
 import { isTimeZone } from "../../lib/booking-time";
 
@@ -77,7 +79,14 @@ export function instant(input: unknown): string {
   return date.toISOString();
 }
 export function settingsInput(input: unknown): BookingSettingsInput {
-  const value = object(input, ["expectedVersion", "enabled", "timezone", "windows", "services"]);
+  const value = object(input, [
+    "expectedVersion",
+    "enabled",
+    "timezone",
+    "windows",
+    "services",
+    "staff",
+  ]);
   const expectedVersion = version(value.expectedVersion, true),
     timezone = text(value.timezone, 64) as string;
   if (
@@ -125,7 +134,34 @@ export function settingsInput(input: unknown): BookingSettingsInput {
       fail(400, "INVALID_BOOKING_INPUT");
     return { ...(id ? { id } : {}), name, durationMinutes, priceMinor, active: row.active };
   });
-  return { expectedVersion, enabled: value.enabled, timezone, windows, services };
+  // An older client (the native app) sends no staff; the saved people then stay as they are.
+  let staff: BookingStaffInput[] | undefined;
+  if (value.staff !== undefined) {
+    if (!Array.isArray(value.staff) || value.staff.length > bookingStaffLimit)
+      fail(400, "INVALID_BOOKING_INPUT");
+    const people = new Set<string>();
+    staff = value.staff.map((item) => {
+      const row = object(item, ["id", "name", "title", "woman"]);
+      const id = row.id === undefined ? undefined : uuid(row.id);
+      if (id && people.has(id)) fail(400, "INVALID_BOOKING_INPUT");
+      if (id) people.add(id);
+      if (typeof row.woman !== "boolean") fail(400, "INVALID_BOOKING_INPUT");
+      return {
+        ...(id ? { id } : {}),
+        name: text(row.name, 80) as string,
+        title: text(row.title, 60, true),
+        woman: row.woman,
+      };
+    });
+  }
+  return {
+    expectedVersion,
+    enabled: value.enabled,
+    timezone,
+    windows,
+    services,
+    ...(staff ? { staff } : {}),
+  };
 }
 export function slotInput(input: unknown) {
   const value = object(input, ["serviceId", "date"]);
@@ -139,11 +175,22 @@ export function slotInput(input: unknown) {
   return { serviceId: uuid(value.serviceId), date: value.date };
 }
 export function requestInput(input: unknown) {
-  const value = object(input, ["serviceId", "startsAt", "configurationVersion"]);
+  const value = object(input, [
+    "serviceId",
+    "startsAt",
+    "configurationVersion",
+    "staffId",
+    "womenOnly",
+  ]);
+  if (value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
+    fail(400, "INVALID_BOOKING_INPUT");
   return {
     serviceId: uuid(value.serviceId),
     startsAt: instant(value.startsAt),
     configurationVersion: version(value.configurationVersion),
+    // Left out when absent, so a request without them keeps its idempotency fingerprint.
+    ...(value.staffId === undefined ? {} : { staffId: uuid(value.staffId) }),
+    ...(value.womenOnly === true ? { womenOnly: true as const } : {}),
   };
 }
 export function manualInput(input: unknown) {

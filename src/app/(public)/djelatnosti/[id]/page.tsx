@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Fragment, type ReactNode, Suspense } from "react";
@@ -18,9 +19,11 @@ import { getBookingService } from "../../../../server/booking";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
 import { publicBusinessView } from "../../../../server/directory/public-view";
 import { getTranslator } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 import { getRentalService } from "../../../../server/rentals/service";
+import { sisterBenefitsOn } from "../../../../server/sister-benefits";
 import { getStayService } from "../../../../server/stays/service";
 
 export const dynamic = "force-dynamic";
@@ -90,6 +93,7 @@ export default async function PublicBusinessPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<DirectorySearchParams>;
 }) {
+  await requireOpen();
   const [{ id }, search, t] = await Promise.all([params, searchParams, getTranslator()]);
   if (!businessIdPattern.test(id)) notFound();
   try {
@@ -150,9 +154,18 @@ export default async function PublicBusinessPage({
         {
           id: "business-appointments",
           label: t("Termini"),
-          content: booking.then((configuration) =>
+          content: booking.then(async (configuration) =>
             !hostsGuests || (configuration?.enabled && configuration.services.length > 0) ? (
-              <PublicBooking businessId={id} configuration={configuration ?? null} />
+              <PublicBooking
+                businessId={id}
+                configuration={configuration ?? null}
+                // The choice only matters where a woman is on the staff list.
+                sisterBenefits={
+                  configuration?.staff?.some((person) => person.woman)
+                    ? await sisterBenefitsOn(await headers())
+                    : false
+                }
+              />
             ) : null,
           ),
         },

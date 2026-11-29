@@ -6,6 +6,7 @@ import { Directions } from "../../../../../components/map/Directions";
 import { initialLocationPoint } from "../../../../../lib/business-location";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../../server/directory";
 import { getTranslator } from "../../../../../server/i18n";
+import { requireOpen } from "../../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function generateMetadata({
 
 /** The way to a published business that has a place on the map, shown inside the app. */
 export default async function DirectionsPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireOpen();
   const [{ id }, t] = await Promise.all([params, getTranslator()]);
   if (!businessIdPattern.test(id)) notFound();
   try {

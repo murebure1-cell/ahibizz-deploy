@@ -189,3 +189,51 @@ test("a request timeout remains uncertain instead of treating a proxy response a
   assert.equal(flow.uncertain, true);
   await assert.rejects(flow.submit(b, request), BookingSubmissionPendingError);
 });
+
+test("a request without a chosen person sends the old body; a chosen woman travels with the wish", async () => {
+  const { api, a, b, calls, request } = await fixture();
+  const plain = await createBookingSubmission("forma").submit(a, request);
+  assert.equal(
+    calls[0]?.body,
+    JSON.stringify({
+      serviceId: a.serviceId,
+      startsAt: a.startsAt,
+      configurationVersion: a.configurationVersion,
+    }),
+  );
+  assert.equal(plain.staffId, null);
+  assert.equal(plain.womenOnly, false);
+  const woman = api.getConfig("forma").staff?.find((person) => person.woman);
+  assert.ok(woman);
+  const entry = await createBookingSubmission("forma").submit(
+    { ...b, staffId: woman.id, womenOnly: true },
+    request,
+  );
+  assert.deepEqual(JSON.parse(String(calls[1]?.body)), {
+    serviceId: b.serviceId,
+    startsAt: b.startsAt,
+    configurationVersion: b.configurationVersion,
+    staffId: woman.id,
+    womenOnly: true,
+  });
+  assert.equal(entry.staffName, woman.name);
+  assert.equal(entry.staffWoman, true);
+  assert.equal(entry.womenOnly, true);
+});
+
+test("an acknowledgement for another person or without the wish is not taken as confirmation", async () => {
+  const { api, a, request } = await fixture();
+  const woman = api.getConfig("forma").staff?.find((person) => person.woman);
+  assert.ok(woman);
+  const flow = createBookingSubmission("forma");
+  const altered: typeof bookingRequest = async (path, init) => {
+    const data = await request(path, init);
+    return { ...data, entry: { ...(data.entry as BookingEntry), womenOnly: false } };
+  };
+  await assert.rejects(
+    flow.submit({ ...a, staffId: woman.id, womenOnly: true }, altered),
+    /unconfirmed_booking_request/,
+  );
+  assert.equal(flow.uncertain, true);
+  assert.equal((await flow.retry(request)).womenOnly, true);
+});

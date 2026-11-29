@@ -1,6 +1,14 @@
 import { directorySearchSuffix } from "./directory-navigation";
 export type SavedSearch = { filters: string; label: string };
-const filterKeys = new Set(["q", "mjesto", "categoryId", "subcategoryId", "istaknute", "otvoreno"]);
+const filterKeys = new Set([
+  "q",
+  "mjesto",
+  "categoryId",
+  "subcategoryId",
+  "istaknute",
+  "otvoreno",
+  "sestre",
+]);
 export function canonicalSavedSearch(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 3200 || !value.startsWith("?")) return null;
   const pairs = new URLSearchParams(value.slice(1));

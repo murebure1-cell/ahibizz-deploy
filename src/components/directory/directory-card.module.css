@@ -322,3 +322,8 @@
 .packageMark[data-package="business"] strong {
   color: var(--ui-gold);
 }
+/* "Vodi sestra" stands after the package mark and is never styled like it or like the badge. */
+.sisterMark {
+  align-self: flex-start;
+  margin-block: 4px 2px;
+}

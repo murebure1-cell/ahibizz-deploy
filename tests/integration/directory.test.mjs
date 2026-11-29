@@ -9,6 +9,7 @@ import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
+import { testSisterLed } from "./sister-led-cases.mjs";
 
 const baseURL = "https://directory-ci.ahibizz.invalid";
 const password = "Directory-only-fixture-password-713!";
@@ -151,6 +152,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0063_business_analytics.sql",
           "0064_attempt_limits.sql",
           "0065_review_replies.sql",
+          "0066_sisters_benefits.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1859,6 +1861,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await testDirectoryRemoval(t, {
+        pool,
+        directoryRequest,
+        owner,
+        member,
+        other,
+        categoryId: root.id,
+      });
+      await testSisterLed(t, {
         pool,
         directoryRequest,
         owner,

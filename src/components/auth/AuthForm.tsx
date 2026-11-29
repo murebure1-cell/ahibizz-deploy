@@ -120,6 +120,7 @@ export function AuthForm({
   google = false,
   googleError,
   addAccount = false,
+  closed = false,
 }: {
   mode: AuthMode;
   available: boolean;
@@ -133,6 +134,8 @@ export function AuthForm({
   googleError?: string;
   /** The device already has a signed-in account; this sign-in adds another beside it. */
   addAccount?: boolean;
+  /** The app is closed until the opening: nothing here leads into it. */
+  closed?: boolean;
 }) {
   const t = useT();
   const googlePending = googleError?.toUpperCase() === "ACCOUNT_PENDING_APPROVAL";
@@ -312,7 +315,7 @@ export function AuthForm({
     </>
   );
   const logo = (
-    <Link href={homePath} className={styles.logo} aria-label={t("Početna")}>
+    <Link href={closed ? "/" : homePath} className={styles.logo} aria-label={t("Početna")}>
       <AhiLogo decorative />
     </Link>
   );
@@ -401,10 +404,16 @@ export function AuthForm({
             </ol>
             <div className={styles.after}>
               {!waiting.confirmed && verificationFeedback}
-              <Link href="/pretraga" className={styles.outline}>
-                <Icon name="search" />
-                {t("Razgledaj djelatnosti")}
-              </Link>
+              {closed ? (
+                <p className={styles.hint}>
+                  {t("Otvaramo uskoro. Javljamo ti emailom kad otvorimo.")}
+                </p>
+              ) : (
+                <Link href="/pretraga" className={styles.outline}>
+                  <Icon name="search" />
+                  {t("Razgledaj djelatnosti")}
+                </Link>
+              )}
               <Link href="/pomoc" className={styles.quiet}>
                 {t("Piši podršci")}
               </Link>

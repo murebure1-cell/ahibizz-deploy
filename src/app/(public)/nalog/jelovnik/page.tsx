@@ -6,6 +6,7 @@ import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { readOwnMenu } from "../../../../server/business-menu";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Jelovnik i meso");
@@ -16,6 +17,7 @@ export default async function MenuPage({
 }: {
   searchParams: Promise<{ djelatnost?: string }>;
 }) {
+  await requireOpen();
   const t = await getTranslator();
   const id = (await searchParams).djelatnost ?? "";
   const auth = getAuthService(),

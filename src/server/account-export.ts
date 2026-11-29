@@ -8,26 +8,50 @@ const limit = 20000;
 
 const readers: Record<ExportPart, (client: Query, user: string) => Promise<unknown>> = {
   async profile(client, user) {
-    return (
+    const profile = (
       await client.query(
         `SELECT u.name,u.email,u."createdAt" AS "accountCreatedAt",
           p.city,p.country_code AS "countryCode",p.bio,p.skills,p.work_status AS "workStatus",
           p.birth_date::text AS "birthDate",p.is_public AS "publicProfile",
           ap.locale,ap.appearance,ap.show_city AS "showCity",ap.show_friend_count AS "showFriendCount",
-          ap.push_messages AS "pushMessages",ap.push_bookings AS "pushBookings",ap.push_reels AS "pushReels"
+          ap.push_messages AS "pushMessages",ap.push_bookings AS "pushBookings",ap.push_reels AS "pushReels",
+          ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy"
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,
         [user],
       )
     ).rows[0];
+    // The people this account let write to it; requests others sent it and it has not answered
+    // are not its own data, the requests it sent itself are.
+    const allowed = (
+      await client.query(
+        `SELECT u.name,p.updated_at AS "since"
+         FROM message_permission p JOIN auth_user u ON u.id=p.sender_id
+         WHERE p.owner_id=$1 AND p.status='allowed' ORDER BY p.updated_at,p.sender_id LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    const asked = (
+      await client.query(
+        `SELECT u.name,p.requested_at AS "since"
+         FROM message_permission p JOIN auth_user u ON u.id=p.owner_id
+         WHERE p.sender_id=$1 AND p.status='requested' ORDER BY p.requested_at,p.owner_id LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    return { ...profile, allowedToWrite: allowed, requestsToWrite: asked };
   },
   async businesses(client, user) {
     return (
       await client.query(
-        `SELECT id,title,description,contact_email AS "contactEmail",contact_phone AS "contactPhone",
-          website_url AS "website",address_line AS "address",city,country_code AS "countryCode",status,
-          created_at AS "createdAt",published_at AS "publishedAt"
-         FROM directory_business WHERE owner_user_id=$1 ORDER BY created_at LIMIT ${limit}`,
+        // Her own statement "Vodi sestra" and the people she entered as staff are hers to take along.
+        `SELECT b.id,b.title,b.description,b.contact_email AS "contactEmail",b.contact_phone AS "contactPhone",
+          b.website_url AS "website",b.address_line AS "address",b.city,b.country_code AS "countryCode",b.status,
+          b.created_at AS "createdAt",b.published_at AS "publishedAt",b.sister_led AS "sisterLed",
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
+                      ORDER BY s.position,s.created_at,s.id)
+                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff
+         FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )
     ).rows;
@@ -46,7 +70,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     const [services, rentals, stays] = await Promise.all([
       client.query(
         `SELECT business_title AS "business",service_name AS "service",starts_at AS "startsAt",ends_at AS "endsAt",
-          status,price_minor AS "priceMinor",currency,created_at AS "createdAt"
+          status,price_minor AS "priceMinor",currency,staff_name AS "staff",women_only AS "womenOnly",
+          created_at AS "createdAt"
          FROM booking_entry WHERE customer_user_id=$1 ORDER BY starts_at LIMIT ${limit}`,
         [user],
       ),

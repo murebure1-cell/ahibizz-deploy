@@ -57,6 +57,9 @@ test("one bounded public-person query uses actual owner FK and public eligibilit
     /moderation_audit|contact_email|contact_phone|u\.name|u\.email|AS "ownerId"/,
   );
   assert.equal(page.items[0]?.title, business.title);
+  // The owner's "Vodi sestra" statement is read as its own column and is off unless stated.
+  assert.match(sql, /b\.is_verified AS verified, b\.sister_led AS "sisterLed"/);
+  assert.equal(Object.hasOwn(page.items[0] ?? {}, "sisterLed"), false);
   assert.equal(page.items[0]?.contactEmail, null);
   for (const token of ["private-owner", "private@example.invalid", "moderationReturn", "ownerId"])
     assert.equal(JSON.stringify(page).includes(token), false);
@@ -138,6 +141,17 @@ test("client rejects malformed card responses and requests only the same-origin 
   const card = { ...business, contactEmail: null, contactPhone: null, websiteUrl: null };
   const page = { items: [card], page: 1, hasMore: false };
   assert.equal(readPersonBusinessesPage(page, 1).items.length, 1);
+  assert.equal(Object.hasOwn(readPersonBusinessesPage(page, 1).items[0] ?? {}, "sisterLed"), false);
+  for (const [sisterLed, shown] of [
+    [true, true],
+    [false, false],
+    ["true", false],
+  ] as const)
+    assert.equal(
+      readPersonBusinessesPage({ ...page, items: [{ ...card, sisterLed }] }, 1).items[0]
+        ?.sisterLed === true,
+      shown,
+    );
   for (const value of [
     { ...page, page: 2 },
     { ...page, items: [card, card] },

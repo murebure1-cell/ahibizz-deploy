@@ -584,4 +584,25 @@ export const directory: Messages = {
     "لم يتم إدخال الموقع.",
     "Konum girilmedi.",
   ],
+  // The "Vodi sestra" mark and filter
+  "Vodi sestra": ["Sister-led", "Von Schwester geführt", "تديره أخت", "Kız kardeş işletiyor"],
+  "{count} djelatnost koju vodi sestra": [
+    "{count} sister-led {count|business|businesses}",
+    "{count} von Schwestern {count|geführter Betrieb|geführte Betriebe}",
+    "{count} {count|نشاط تجاري تديره أخت|أنشطة تجارية تديرها أخوات}",
+    "Kız kardeşlerin yürüttüğü {count} işletme",
+  ],
+  "{count} djelatnosti koje vode sestre": [
+    "{count} sister-led {count|business|businesses}",
+    "{count} von Schwestern {count|geführter Betrieb|geführte Betriebe}",
+    "{count} {count|نشاط تجاري تديره أخت|أنشطة تجارية تديرها أخوات}",
+    "Kız kardeşlerin yürüttüğü {count} işletme",
+  ],
+  "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s paketom.":
+    [
+      "The owner sets this mark in the business settings. It is not a verification mark and does not come with a package.",
+      "Die Inhaberin setzt dieses Zeichen in den Einstellungen des Betriebs. Es ist kein Prüfzeichen und gehört zu keinem Paket.",
+      "تضع المالكة هذه العلامة من إعدادات النشاط التجاري. ليست علامة توثيق ولا تأتي مع أي باقة.",
+      "Bu işareti işletme sahibi işletme ayarlarından koyar. Doğrulama işareti değildir ve paketle gelmez.",
+    ],
 };

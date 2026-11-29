@@ -7,15 +7,20 @@ import { translate } from "../src/lib/i18n/translate";
 import {
   businessLimitText,
   chargingNotice,
+  closedInvitation,
+  closedNotice,
   communityPage,
   ecosystemPage,
+  landingEntry,
   landingMenu,
   landingPaths,
   landingQuestions,
+  landingQuestionsFor,
   landingSections,
   reelsText,
 } from "../src/lib/landing";
 import { localNumber } from "../src/lib/number-format";
+import { openBeforeOpening } from "../src/lib/opening";
 import {
   packageBusinessLimit,
   packageFreeMonths,
@@ -34,6 +39,67 @@ test("only a guest in a browser gets the landing page at the front address", () 
   assert.equal(frontPage({ ...guest, installedApp: true }), "home");
   assert.equal(frontPage({ ...guest, playEdition: true }), "home");
   assert.equal(frontPage({ playEdition: true, installedApp: true, signedIn: true }), "home");
+});
+
+test("while the app is closed nobody gets the directory home at the front address", () => {
+  const closed = { ...guest, closed: true };
+  // A guest in a browser still sees the landing page.
+  assert.equal(frontPage(closed), "landing");
+  // Everyone who would have got the directory home is sent to "Uskoro otvaramo".
+  assert.equal(frontPage({ ...closed, signedIn: true }), "opening");
+  assert.equal(frontPage({ ...closed, installedApp: true }), "opening");
+  assert.equal(frontPage({ ...closed, playEdition: true }), "opening");
+  assert.equal(
+    frontPage({ playEdition: true, installedApp: true, signedIn: true, closed: true }),
+    "opening",
+  );
+  // The administration is not closed out: for it the page asks with `closed: false`.
+  assert.equal(frontPage({ ...guest, signedIn: true, closed: false }), "home");
+  assert.equal(frontPage({ ...guest, installedApp: true, signedIn: true, closed: false }), "home");
+});
+
+test("while the app is closed the landing pages lead to registration, never into the app", () => {
+  assert.deepEqual(landingEntry(false), { href: "/pocetna", label: "Uđi u AhiBizz" });
+  assert.deepEqual(landingEntry(false, true), { href: "/pocetna", label: "Uđi u AhiBizz" });
+  assert.deepEqual(landingEntry(true), { href: "/registracija", label: "Registruj se" });
+  // A signed-in person on the pages beside the landing page is shown where she stands.
+  assert.deepEqual(landingEntry(true, true), { href: "/uskoro", label: "Uskoro otvaramo" });
+  for (const signedIn of [false, true])
+    assert.equal(openBeforeOpening(landingEntry(true, signedIn).href), true);
+  // Every fixed address of the landing pages stays open, the way into the app apart.
+  for (const [name, path] of Object.entries(landingPaths))
+    assert.equal(openBeforeOpening(path), name !== "enter", name);
+  assert.equal(closedNotice, "Otvaramo uskoro. Registruj se i javljamo ti emailom kad otvorimo.");
+  assert.equal(closedInvitation, "Registruj se i javljamo ti emailom kad otvorimo.");
+  // No landing component names a page of the app except where it is drawn only when open.
+  const source = (file: string) =>
+    readFileSync(new URL(`../src/components/landing/${file}`, import.meta.url), "utf8");
+  for (const file of ["LandingPage.tsx", "LandingHeader.tsx", "LandingMenu.tsx", "AhiPage.tsx"]) {
+    assert.doesNotMatch(source(file), /landingPaths\.enter/, file);
+    for (const [, href] of source(file).matchAll(/href="(\/[^"#]*)/g))
+      assert.equal(openBeforeOpening(href ?? ""), true, `${file}: ${href}`);
+  }
+  const footer = source("LandingFooter.tsx");
+  for (const [line, href] of footer.matchAll(/^.*href="(\/[^"#]*).*$/gm))
+    assert.ok(openBeforeOpening(href ?? "") || line.includes("!closed &&"), line);
+});
+
+test("while the app is closed the landing page does not say it works in the browser", () => {
+  assert.equal(landingQuestionsFor(false), landingQuestions);
+  const closed = landingQuestionsFor(true);
+  assert.deepEqual(
+    closed.map((item) => item.question),
+    landingQuestions.map((item) => item.question),
+  );
+  assert.doesNotMatch(JSON.stringify(closed), /radi u pregledniku|radi danas/);
+  assert.equal(
+    closed.at(-1)?.answer,
+    "Radimo na aplikaciji za Android i iPhone. Stiže nakon što otvorimo web.",
+  );
+  assert.equal(
+    ecosystemPage.closedLead,
+    "Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom.",
+  );
 });
 
 test("the installed app is known by its start address and by nothing else", () => {

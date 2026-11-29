@@ -1,10 +1,14 @@
-/** What others see on the public person profile, and which kinds of push the person wants. */
+/**
+ * What others see on the public person profile, which kinds of push the person wants, and whether
+ * the options for sisters are shown. The last one only shows options; it grants and checks nothing.
+ */
 export type AccountChoices = {
   showCity: boolean;
   showFriendCount: boolean;
   pushMessages: boolean;
   pushBookings: boolean;
   pushReels: boolean;
+  sistersBenefits: boolean;
 };
 export const accountChoiceKeys = [
   "showCity",
@@ -12,6 +16,7 @@ export const accountChoiceKeys = [
   "pushMessages",
   "pushBookings",
   "pushReels",
+  "sistersBenefits",
 ] as const satisfies readonly (keyof AccountChoices)[];
 
 export function readAccountChoices(value: unknown): AccountChoices {
@@ -24,6 +29,7 @@ export function readAccountChoices(value: unknown): AccountChoices {
     pushMessages: row.pushMessages as boolean,
     pushBookings: row.pushBookings as boolean,
     pushReels: row.pushReels as boolean,
+    sistersBenefits: row.sistersBenefits as boolean,
   };
 }
 

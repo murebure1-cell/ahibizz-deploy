@@ -10,10 +10,13 @@ import {
   readChatReceipt,
   readChatThread,
   readChatThreadPage,
+  readMessageRequestStatus,
   readMessageTarget,
 } from "../src/lib/messaging";
 import {
   MessagingRequestError,
+  messageContactName,
+  messageContactRefusal,
   messagingError,
   messagingRequest,
   messagingWrite,
@@ -383,5 +386,104 @@ test("client caps actual response bytes and malformed/empty/error replies cannot
   assert.equal(
     messagingError(new Error("secret database fixture detail")),
     "Zahtjev nije potvrđen. Pokušaj ponovo.",
+  );
+});
+
+test("a conversation closed by the other person's choice says how, and only where that can be true", () => {
+  for (const contact of ["request", "requested", "closed"] as const) {
+    const closed = thread({ canSend: false, contact });
+    assert.deepEqual(readChatThread({ ...closed, policy: "nobody" }), closed);
+  }
+  // Without the field the row reads exactly as before, so an older answer stays valid.
+  assert.equal("contact" in readChatThread(thread({ canSend: false })), false);
+  for (const changes of [
+    { contact: "request" },
+    { canSend: false, contact: "declined" },
+    { canSend: false, contact: null },
+    { canSend: false, contact: true },
+    { canSend: false, blocked: true, contact: "closed" },
+    { canSend: false, kind: "business", targetId: id, contact: "request" },
+  ])
+    assert.throws(() => readChatThread({ ...thread(), ...changes }), JSON.stringify(changes));
+  assert.equal(readMessageRequestStatus({ status: "requested", owner: "never" }), "requested");
+  assert.equal(readMessageRequestStatus({ status: "allowed" }), "allowed");
+  for (const bad of [null, [], {}, { status: "declined" }, { status: true }])
+    assert.throws(() => readMessageRequestStatus(bad));
+});
+
+test("a request to write is one closed path, and her choice is told apart from other refusals", async (t) => {
+  const calls: { url: string; init: RequestInit | undefined }[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      calls.push({ url: String(input), init });
+      return Response.json({ status: "requested" });
+    },
+  );
+  for (const path of ["requests?personId=x", "requests/", "requests/x", "request", "requests#x"])
+    await assert.rejects(messagingRequest(path), MessagingRequestError, path);
+  assert.equal(calls.length, 0);
+  await messagingRequest("requests", messagingWrite({ personId: "fixture-person" }));
+  assert.equal(calls[0]?.url, "/api/messaging/requests");
+  assert.equal(calls[0]?.init?.body, '{"personId":"fixture-person"}');
+  assert.equal(new Headers(calls[0]?.init?.headers).get("idempotency-key"), null);
+  const ask = new MessagingRequestError(409, "MESSAGE_REQUEST_REQUIRED"),
+    closed = new MessagingRequestError(409, "MESSAGE_NOT_ACCEPTED");
+  assert.equal(messageContactRefusal(ask), "request");
+  assert.equal(messageContactRefusal(closed), "closed");
+  // The refusal may also name her and say that a request already waits.
+  const waiting = new MessagingRequestError(409, "MESSAGE_REQUEST_REQUIRED", {
+    name: "Amra Begić",
+    requested: true,
+  });
+  assert.equal(messageContactRefusal(waiting), "requested");
+  assert.equal(messageContactName(waiting), "Amra Begić");
+  assert.equal(messageContactName(ask), undefined);
+  assert.equal(
+    messageContactName(new MessagingRequestError(409, "MESSAGING_BLOCKED", { name: "Amra" })),
+    undefined,
+  );
+  for (const other of [
+    new MessagingRequestError(409, "MESSAGING_BLOCKED"),
+    new MessagingRequestError(409, "CONVERSATION_UNAVAILABLE"),
+    new MessagingRequestError(503, "MESSAGE_NOT_ACCEPTED"),
+    new Error("MESSAGE_NOT_ACCEPTED"),
+    null,
+  ])
+    assert.equal(messageContactRefusal(other), null);
+  assert.equal(messagingError(ask), "Ova osoba prima poruke samo od osoba koje dopusti.");
+  assert.equal(messagingError(closed), "Ova osoba ne prima nove poruke.");
+});
+
+test("a refusal by her choice carries her name and a waiting request, and nothing else is read from it", async (t) => {
+  let answer: unknown = {
+    code: "MESSAGE_REQUEST_REQUIRED",
+    name: "  Amra Begić ",
+    requested: true,
+    other: 1,
+  };
+  t.mock.method(globalThis, "fetch", async () => Response.json(answer, { status: 409 }));
+  const open = () =>
+    messagingRequest(
+      "threads",
+      messagingWrite({ kind: "person", targetId: "fixture-person" }, crypto.randomUUID()),
+    );
+  await assert.rejects(
+    open,
+    (error) =>
+      error instanceof MessagingRequestError &&
+      messageContactRefusal(error) === "requested" &&
+      messageContactName(error) === "Amra Begić" &&
+      Object.keys(error.detail).sort().join() === "name,requested",
+  );
+  answer = { code: "MESSAGE_NOT_ACCEPTED", name: 7, requested: "da" };
+  await assert.rejects(
+    open,
+    (error) =>
+      error instanceof MessagingRequestError &&
+      messageContactRefusal(error) === "closed" &&
+      messageContactName(error) === undefined &&
+      Object.keys(error.detail).length === 0,
   );
 });

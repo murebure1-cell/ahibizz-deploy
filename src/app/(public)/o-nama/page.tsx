@@ -4,11 +4,13 @@ import { Icon } from "../../../components/Icon";
 import { msg } from "../../../lib/i18n/translate";
 import { getSupportConfig } from "../../../lib/support";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const generateMetadata = titled("O AhiBizzu");
 
 /** About AhiBizz as drawn ("O nama"): what it is, three things it does, and where to go next. */
 export default async function AboutPage() {
+  await requireOpen();
   const t = await getTranslator();
   const features = [
     {

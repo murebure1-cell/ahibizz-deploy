@@ -4,11 +4,13 @@ import styles from "../../../components/map/world-map.module.css";
 import { mapCountries, mapPins } from "../../../lib/business-map";
 import { getPublicDirectoryService } from "../../../server/directory/read-service";
 import { getTranslator, titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("AhiBizz mapa svijeta");
 
 export default async function MapPage() {
+  await requireOpen();
   const t = await getTranslator();
   const rows =
     (await getPublicDirectoryService()

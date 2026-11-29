@@ -230,6 +230,8 @@ test("private routes and every write remain gated without consuming bodies or qu
     ["POST", `/api/directory/mine/${id}/publish`],
     ["POST", `/api/directory/mine/${id}/archive`],
     ["POST", `/api/directory/mine/${id}/recover`],
+    ["POST", `/api/directory/mine/${id}/sestra`],
+    ["GET", `/api/directory/mine/${id}/sestra`],
     ["POST", "/api/directory/businesses"],
   ];
   for (const [method, route] of paths) {
@@ -253,6 +255,13 @@ test("public UUID, query and URL validation rejects malformed requests before SQ
     "/api/directory/businesses?status=draft",
     "/api/directory/businesses?openNow=yesterday",
     "/api/directory/businesses?openNow=1&openNow=0",
+    "/api/directory/businesses?sisterLed=da",
+    "/api/directory/businesses?sisterLed=true",
+    "/api/directory/businesses?sisterLed=1&sisterLed=1",
+    "/api/directory/businesses?sestre=1",
+    "/api/directory/businesses?istaknute=sve&sisterLed=1",
+    "/api/directory/categories?sisterLed=1",
+    `/api/directory/businesses/${id}?sisterLed=1`,
     "/api/directory/businesses?istaknute=sve&city=Tuzla",
     "/api/directory/businesses?istaknute=sve&pageSize=6",
     "/api/directory/businesses?istaknute=sve&istaknute=sve",
@@ -354,4 +363,47 @@ test("partial, duplicated, out-of-range and injected nearby arguments are reject
         !!error && typeof error === "object" && "status" in error && error.status === 400,
     );
   assert.equal(f.queries.length, 0);
+});
+
+test("the Vodi sestra filter is a fixed predicate with a count, apart from verification and promotion", async () => {
+  const f = fixture();
+  const plain = await f.handle(request("/api/directory/businesses"));
+  assert.equal(Object.hasOwn(await plain.json(), "total"), false);
+  for (const off of ["/api/directory/businesses?sisterLed=0", "/api/directory/businesses"]) {
+    await f.handle(request(off));
+    const sql = f.queries.at(-1)?.sql ?? "";
+    assert.doesNotMatch(sql, /AND b\.sister_led/);
+    assert.doesNotMatch(sql, /matchCount/);
+  }
+  const response = await f.handle(request("/api/directory/businesses?sisterLed=1&q=frizer"));
+  assert.equal(response.status, 200);
+  const query = f.queries.at(-1);
+  // No request value reaches the statement for the filter itself.
+  assert.deepEqual(query?.values, [["%frizer%"], 21, 0]);
+  assert.match(query?.sql ?? "", /WHERE .*b\.deleted_at IS NULL.* AND b\.sister_led ORDER BY /s);
+  assert.match(query?.sql ?? "", /b\.status = 'published' AND u\.approval = 'approved'/);
+  assert.match(query?.sql ?? "", /COUNT\(\*\) OVER\(\)::int AS "matchCount"/);
+  // The mark is its own column; it is not derived from verification, package or promotion.
+  assert.match(query?.sql ?? "", /b\.is_verified AS verified, b\.sister_led AS "sisterLed"/);
+  const body = await response.json();
+  assert.equal(body.total, 0);
+  assert.equal(Object.hasOwn(body.items[0], "matchCount"), false);
+  await assert.rejects(
+    () => f.service?.listPublic({ sisterLed: "1" }) ?? Promise.reject(),
+    (error: unknown) =>
+      !!error && typeof error === "object" && "status" in error && error.status === 400,
+  );
+});
+
+test("a counted page past the end asks for the count once, with the same filters", async () => {
+  const f = fixture({ missing: true });
+  const response = await f.handle(request("/api/directory/businesses?sisterLed=1&page=3"));
+  assert.equal(response.status, 200);
+  assert.equal(f.queries.length, 2);
+  assert.match(
+    f.queries[1]?.sql ?? "",
+    /^SELECT COUNT\(\*\)::int AS total FROM directory_business b/,
+  );
+  assert.match(f.queries[1]?.sql ?? "", /AND b\.sister_led/);
+  assert.deepEqual(f.queries[1]?.values, []);
 });

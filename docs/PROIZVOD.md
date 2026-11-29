@@ -93,6 +93,22 @@ uređaju; blokirani korisnici, pravila privatnosti, pristup podacima i brisanje 
 Još nema **[novo]**: obavijesti emailom po vrsti; vidljivost profila iz postavki (danas je u
 uređivanju profila); povezani Google nalog; aktivne prijave po uređajima s odjavom pojedine.
 
+**Pogodnosti za sestre [novo; nacrt odobren 29. 11. 2026., migracija 0066].** Nalog je isti za
+sve. U grupi „Privatnost” stoji prekidač „Pogodnosti za sestre”, isključen dok ga osoba sama ne
+uključi. Prekidač samo prikazuje opcije; ništa ne dodjeljuje i ne provjerava, a svako pravilo
+server provodi bez obzira na njega. Uz njega idu tri stvari:
+
+- **Pretraga:** filter „Vodi sestra” u pretrazi (oznaka na kartici je javna, vidi dio 5).
+- **Termini:** „Samo žensko osoblje” pri traženju termina kod djelatnosti koja ima označene žene.
+- **Ko ti može pisati** (`/nalog/ko-moze-pisati`): „Svi”, „Samo osobe koje dopustim” ili „Niko”.
+  Vrijedi samo za lične poruke; poruke njenoj djelatnosti stižu odvojeno. Ko nije dopušten može
+  poslati zahtjev bez teksta. Zahtjev ne šalje obavijest i ne pravi poruku; vidi se samo kao broj
+  uz red u postavkama. „Dopusti” stavlja osobu na listu, „Odbij” briše zahtjev (osoba može pitati
+  ponovo kasnije), „Ukloni” briše dozvolu. Prijatelji nisu dopušteni sami od sebe, ali ih može
+  dodati jednim dodirom. Kome ona prva napiše, dodaje se među dopuštene. Pod „Niko” se zahtjev
+  ne prima. Lista dopuštenih je cijela istina o tome ko joj smije pisati; blokada i dalje vrijedi
+  iznad svega.
+
 ## 5. Dodavanje djelatnosti
 
 Jedan tok u koracima umjesto dugog obrasca **[novo; dijelovi postoje]**:
@@ -118,6 +134,20 @@ Ako je dobavljač (mesnica ili mesna industrija) registrovan na AhiBizzu, bira s
 dobavljač potvrđuje saradnju; tek tada piše „Potvrđena saradnja” s vezom na njegov profil. Ako
 nije registrovan, upisuje se naziv i prikazuje se kao navod vlasnika. Ovo je podatak o dobavljaču,
 a ne Halal certifikat, i tako mora i izgledati **[odlučeno]**.
+
+**Oznaka „Vodi sestra” [novo; nacrt odobren 29. 11. 2026.]:** vlasnica je uključuje sama u
+uređivanju djelatnosti i vidi se odmah, na kartici i na stranici djelatnosti. To je njena izjava:
+nije oznaka provjere, ne dolazi s paketom ni sa „Sponzorisano”, ne prolazi pregled izmjena i ne
+mijenja verifikaciju. Administracija je može ukloniti ako nije tačna. Kad djelatnost promijeni
+vlasnika, oznaka se gasi i novi vlasnik je mora ponovo uključiti.
+
+**Osoblje [novo; nacrt odobren 29. 11. 2026.]:** uz usluge s terminima vlasnik upisuje ko radi
+usluge (ime, zanimanje, oznaka „Žena”), najviše 20 osoba. Ime i oznaku vide svi posjetioci, pa se
+osoba upisuje samo uz njen pristanak; dovoljno je ime. Svi rade sve usluge i dijele jedan kalendar
+djelatnosti: dva termina u isto vrijeme nisu moguća. Oznaku „Žena” postavlja vlasnik i aplikacija
+je ne provjerava. Kad neko traži „Samo žensko osoblje”, bira jednu označenu ženu; termin čuva
+njeno ime i oznaku kakvi su bili u trenutku zahtjeva, a vlasnik pri odobravanju vidi „Traženo
+žensko osoblje”.
 
 ## 6. Sponzorisano (bivše „isticanje”)
 
@@ -346,25 +376,52 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   je na početku samo na webu, ne u native aplikaciji; kupljen paket se automatski vidi u
   aplikaciji. Stvarno naplaćivanje se ne uključuje bez posebne odluke vlasnika i izbora načina
   plaćanja **[novo]**.
-- **Stranica „u izradi” [urađeno 26. 11. 2026., isključeno 29. 11. 2026.]:** odlukom vlasnika od
-  29. 11. 2026. aplikacija je otvorena svima odmah: `openingAt` je prazan i gost vidi javne
-  stranice. Ostatak opisuje stranicu kakva je bila i kakva se može ponovo uključiti. Po crtežu „U izradi”.
-  Odluka vlasnika od 26. 11. 2026.: prikazuje se posjetiocima bez prijave, a otvaranje je u petak
-  4. 12. 2026. nakon džume; upisano je 13:00 po sarajevskom vremenu. Dok dan otvaranja ne prođe, posjetilac koji nije prijavljen umjesto javnih
-  stranica (početna, pretraga, mapa, djelatnosti, reels, blog i ostalo) vidi „Uskoro otvaramo”:
-  logo, znak sa svjetlom po rubu i zlatnikom koji skače prema svom mjestu, odbrojavanje u danima,
-  satima, minutama i sekundama i dan otvaranja po sarajevskom vremenu. S javne stranice ga
-  aplikacija preusmjeri na `/uskoro` i pamti kuda je krenuo: tamo ga odvede čim dan dođe
-  (stranica se tada sama osvježi), a isto odredište nosi i link za prijavu. Prva objava je
-  stranicu prikazivala na istoj adresi i na živom serveru je gostima vratila grešku, pa je
-  povučena istog jutra; zato je sada obično preusmjerenje, koje CI provjerava i iza ulazne
-  zaštite. Dostupni ostaju prijava, registracija, zaboravljena i nova lozinka,
-  privatnost, pravila zajednice, uputstvo za brisanje naloga i izbor jezika; `/nalog`,
-  `/administracija` i `/sadrzaj` i dalje sami šalju gosta na prijavu. Prijavljeni koriste
-  aplikaciju kao i inače. Dan otvaranja je `openingAt` u `src/lib/opening.ts` (prazno znači da
-  stranice nema, a nakon tog časa je nema ni bez izmjene koda); postavka servera `AHIBIZZ_OPENING_AT` ga zamjenjuje bez nove verzije, a `off`
-  isključuje stranicu. To je zavjesa, a ne zaštita: gleda samo postoji li kolačić sesije, a
-  interfejsi pod `/api` nisu obuhvaćeni **[novo]**.
+- **Stranica „u izradi” [urađeno 26. 11. 2026., isključeno pa ponovo uključeno 29. 11. 2026.]:**
+  po crtežu „U izradi”. Vlasnik je 29. 11. 2026. ujutro aplikaciju otvorio svima, a isti dan
+  odlučio da je zatvori do otvaranja, bez upisanog dana. Dok je zatvorena:
+  - Gost vidi predstavljanje: web početnu `/`, `/ekosistem` i `/zajednica`, prijavu,
+    registraciju, zaboravljenu i novu lozinku, privatnost, pravila zajednice, uputstvo za
+    brisanje naloga, izbor jezika i pomoć s kontakt formom. Sa svake druge stranice (početna
+    imenika, pretraga, karta, Reels, blog, djelatnosti, ljudi, „O nama”, nalog, administracija)
+    aplikacija ga preusmjeri na `/uskoro` i pamti kuda je krenuo.
+  - Na web početnoj glavno dugme je „Registruj se”, drugo „Prijava”, a kratka rečenica kaže:
+    „Otvaramo uskoro. Registruj se i javljamo ti emailom kad otvorimo.” U podnožju nema „O nama”
+    ni „Podrži AhiBizz”. Odgovor o aplikaciji za telefon kaže da stiže nakon otvaranja weba, a
+    na stranici „AHI ekosistem” AhiBizz nosi „Uskoro” umjesto „Radi”. Te dvije rečenice su
+    prilagođene uz ovu izmjenu i čekaju potvrdu vlasnika.
+  - Otvorene stranice do kojih gost dođe s web početne (prijava, registracija, lozinka,
+    privatnost, pravilnik, brisanje naloga, jezik, pomoć) stoje u zaglavlju i podnožju web
+    početne, a ne u okviru aplikacije: nema menija, donje trake ni linkova u zatvorene stranice.
+    Na telefonu prijava, registracija i izbor jezika ostaju bez zaglavlja, kao na crtežu. Pomoć
+    ne nudi „Vodiči na blogu” ni linkove u nalog. Opis stranice „AHI ekosistem” za pretraživače
+    kaže isto što i stranica: da AhiBizz otvaramo uskoro.
+  - `/uskoro` za gosta: logo, znak sa svjetlom po rubu i zlatnikom, „Uskoro otvaramo”, dugmad
+    „Registruj se” i „Prijava” (prijava nosi odredište na koje je krenuo) i izbor jezika. Bez
+    upisanog dana nema ni datuma ni odbrojavanja. Kad je dan upisan, stoje i odbrojavanje u
+    danima, satima, minutama i sekundama i dan otvaranja po sarajevskom vremenu, a stranica se u
+    taj čas sama osvježi i odvede posjetioca kuda je krenuo.
+  - Ko se registruje i prijavi, ne ulazi u aplikaciju prije otvaranja: svaka stranica aplikacije
+    vodi ga na `/uskoro`, gdje piše „Nalog je napravljen. Javljamo ti emailom kad otvorimo.”, uz
+    „Odjavi se”, izbor jezika i „Brisanje naloga”. Registracija, potvrda emaila, ručno odobrenje,
+    oporavak lozinke i prijava Google nalogom rade kao i prije.
+  - U aplikaciju ulazi samo administracija: odobren nalog s potvrđenim emailom koji ima ulogu
+    administratora (`role='owner'`) ili oznaku osnivača (`founder`). Za nju sve radi kao kad je
+    aplikacija otvorena. Prijavljuje se na `/prijava?administracija=1`; ko krene na
+    `/administracija`, na `/uskoro` pod „Prijava” dobije taj obrazac.
+  - Instalirana aplikacija (`/?source=pwa`) i Play izdanje prate isto pravilo. Interfejsi pod
+    `/api` nisu obuhvaćeni, pa native aplikacija koja ih čita i dalje vidi imenik; prijava kroz
+    nju završava na `/uskoro`, bez riječi o aplikaciji (prihvaćeno: aplikacija za telefon dolazi
+    poslije).
+  - Otvaranje je jedna izmjena: `closedUntilOpening = false` u `src/lib/opening.ts` (nova
+    verzija) ili postavka servera `AHIBIZZ_OPENING_AT=off` (bez nove verzije). Upisan dan
+    (`openingAt` ili čas u istoj postavci) otvara sam u taj čas; `AHIBIZZ_OPENING_AT=closed`
+    zatvara bez dana.
+  - Otvaranje nikome ne šalje poruku. Javljanje registrovanima emailom je poseban, namjeran
+    korak: nije napravljen i ne smije se pokrenuti bez odluke vlasnika.
+  - Gosta bez kolačića sesije preusmjerava `src/proxy.ts`, običnim preusmjerenjem (prva objava
+    26. 11. 2026. je stranicu prikazivala na istoj adresi i na živom serveru gostima vratila
+    grešku). Ko nosi kolačić, o njemu odlučuje server na stranici (`src/server/opening-gate.ts`),
+    koji čita nalog iz baze. CI oboje provjerava i iza ulazne zaštite **[novo]**.
 - **Poruke [urađeno 25. 11. 2026.]:** po crtežima Poruke i Razgovor. Lista: naslov s brojem
   nepročitanih razgovora, pretraga, tri oznake (Lično, Moje djelatnosti, Nepročitani) i razgovori
   u jednoj kartici; vrijeme je sat za danas, zatim „jučer”, dan u sedmici, pa datum. Razgovor:
@@ -420,3 +477,10 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
 5. Primjeri animacija koje vlasnik želi poslati kao uzor.
 6. Da li vlastitu naslovnu sliku profila dobijaju svi paketi.
 7. Reels: kojim danom počinje sedmica i ostaje li prikaz od 24 sata.
+8. Pogodnosti za sestre: djelatnost na listi dopuštenih („Studio Lana · Djelatnost” na nacrtu)
+   nije izgrađena, jer djelatnost ne može pisati prva. Ostaje li tako?
+9. Pogodnosti za sestre: filter „Vodi sestra” vide samo nalozi s uključenim prekidačem, a oznaku
+   na kartici vide svi. Oznaku može uključiti svaki vlasnik, bez provjere; zloupotrebu uklanja
+   samo administracija.
+10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
+    turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.

@@ -142,3 +142,117 @@ label:has(> .check:checked)::before {
 .device > * {
   border-top: 0;
 }
+
+/* Ko ti može pisati, as drawn (2026-11-29): the accent card, the choice, and lists of people. */
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px var(--rows-inset, 20px) 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent-soft);
+}
+.benefit > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-accent-text);
+}
+.benefitTitle {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.benefitSub {
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* As drawn here, the mark of the chosen line stands at its end. */
+.radioEnd {
+  order: 1;
+}
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  box-sizing: border-box;
+  gap: 8px 12px;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ui-surface-soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+.outline,
+.fill {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-sm);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: scale 160ms var(--ease-out);
+}
+.outline {
+  border: 1px solid var(--ui-border-strong, var(--ui-border));
+  background: none;
+  color: var(--ui-text);
+  font-weight: 700;
+}
+.fill {
+  border: 0;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 800;
+}
+.textAction {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+:is(.outline, .fill, .textAction):active:not(:disabled) {
+  scale: 0.96;
+}
+:is(.outline, .fill, .textAction):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(.outline, .fill, .textAction):focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.empty {
+  margin: 0;
+  padding: 16px 14px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.soft {
+  margin: 12px var(--rows-inset, 20px) 0;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}

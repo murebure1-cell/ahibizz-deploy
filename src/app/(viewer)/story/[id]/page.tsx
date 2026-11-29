@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { StoryViewer } from "../../../../components/reels/StoryViewer";
 import { businessUuid } from "../../../../lib/business-today";
 import { titled } from "../../../../server/i18n";
+import { requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 
@@ -22,6 +23,7 @@ export default async function StoryPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ osoba?: string | string[] }>;
 }) {
+  await requireOpen();
   const [{ id }, { osoba }] = await Promise.all([params, searchParams]);
   const businessId = id.toLowerCase();
   if (!businessUuid(businessId)) redirect("/reels");

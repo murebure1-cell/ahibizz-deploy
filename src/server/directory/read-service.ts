@@ -55,6 +55,8 @@ const publicColumns = [
   "b.status",
   "b.version",
   "b.is_verified AS verified",
+  // The owner's own statement; it is read apart from verification, package and promotion.
+  'b.sister_led AS "sisterLed"',
   "FALSE AS featured",
   // The owner's paid package marks the card (canvas ProfilPaketi); Basic and owners carry none.
   `(SELECT p.package FROM account_package p JOIN auth_user pu ON pu.id=p.user_id
@@ -163,6 +165,7 @@ export async function listDirectory(
     city,
     nearby,
     openNow,
+    sisterLed,
   } = pageInput(input, publicOnly);
   const pageSize = Math.min(requestedSize, options.maximumPageSize ?? requestedSize);
   const filters = [condition, "b.deleted_at IS NULL"],
@@ -200,6 +203,7 @@ export async function listDirectory(
     const index = values.push(searchPattern(city));
     filters.push(`${foldedSearch("b.city")} ILIKE $${index}`);
   }
+  if (sisterLed) filters.push("b.sister_led");
   if (openNow) {
     const instant = values.push(checkedAt ?? new Date());
     // The stored week starts on Monday. Midnight-spanning hours are split across both days.
@@ -250,19 +254,21 @@ export async function listDirectory(
     : columns;
   if (publicOnly && (nearby || city)) selectedColumns += `, (${local}) AS "localFeatured"`;
   const fromWhere = `FROM directory_business b ${publicOnly ? "JOIN auth_user u ON u.id = b.owner_user_id" : ""} WHERE ${filters.join(" AND ")}`;
-  if (openNow) selectedColumns += ', COUNT(*) OVER()::int AS "openCount"';
+  // Both chips promise a number of matches above the list.
+  const counted = openNow || sisterLed;
+  if (counted) selectedColumns += ', COUNT(*) OVER()::int AS "matchCount"';
   const limitIndex = values.push(pageSize + 1),
     offsetIndex = values.push((page - 1) * pageSize);
   const result = await database.query(
     `SELECT ${selectedColumns} ${fromWhere} ORDER BY ${order} LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
     values,
   );
-  const items = (result.rows as (Row & { openCount?: number })[])
+  const items = (result.rows as (Row & { matchCount?: number })[])
     .slice(0, pageSize)
-    .map(({ openCount: _count, ...row }) => dto(row));
+    .map(({ matchCount: _count, ...row }) => dto(row));
   let total: number | undefined;
-  if (openNow) {
-    total = Number(result.rows[0]?.openCount ?? 0);
+  if (counted) {
+    total = Number(result.rows[0]?.matchCount ?? 0);
     if (page > 1 && !result.rows.length) {
       const count = await database.query(
         `SELECT COUNT(*)::int AS total ${fromWhere}`,
@@ -343,6 +349,7 @@ export function createPublicDirectoryService({
         "longitude",
         "radiusKm",
         "openNow",
+        "sisterLed",
       ]);
       return queryPublic(input, featuredOnly, blockViewer);
     },

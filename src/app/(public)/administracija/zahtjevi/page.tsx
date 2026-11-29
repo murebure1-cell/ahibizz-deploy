@@ -8,6 +8,7 @@ import { reelPath } from "../../../../lib/reel-navigation";
 import { supportSubjects } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { requireOpen } from "../../../../server/opening-gate";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
 
@@ -67,6 +68,7 @@ export default async function SupportQueue({
 }: {
   searchParams: Promise<{ strana?: string; status?: string }>;
 }) {
+  await requireOpen();
   const params = await searchParams;
   const index = /^\d{1,5}$/.test(params.strana ?? "") ? Math.max(0, Number(params.strana) - 1) : 0;
   const service = getSupportRequests();

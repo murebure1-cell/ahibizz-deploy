@@ -1,6 +1,7 @@
 import {
   type ChatMessage,
   type ChatThread,
+  type MessageContact,
   type MessageInbox,
   type MessageTarget,
   normalizeMessageBody,
@@ -27,6 +28,11 @@ type Options = {
   self: () => Person;
   person: (id: string) => Person | null;
   business: (id: string) => Business | null;
+  /**
+   * A fixture person's own choice of who may write to her: "allowed" takes a request without
+   * text, "nobody" takes none. Absent or null, everyone may write.
+   */
+  contact?: (personId: string) => "allowed" | "nobody" | null;
   now?: () => Date;
 };
 const identifier = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -60,6 +66,9 @@ export function createMessagingPreviewApi(options: Options) {
   const receipts = new Map<string, { intent: string; value: Record<string, unknown> }>();
   const listeners = new Set<() => void>();
   const rates = new Map<string, number[]>();
+  // People the actor has asked for leave to write, and people who have let the actor write.
+  const asked = new Set<string>();
+  const admitted = new Set<string>();
   let revision = 0;
   let actorId: string | null = null;
   let disposed = false;
@@ -75,6 +84,8 @@ export function createMessagingPreviewApi(options: Options) {
       threads.clear();
       receipts.clear();
       rates.clear();
+      asked.clear();
+      admitted.clear();
       actorId = null;
       changed();
       fail(401, "AUTHENTICATION_REQUIRED");
@@ -83,20 +94,22 @@ export function createMessagingPreviewApi(options: Options) {
       threads.clear();
       receipts.clear();
       rates.clear();
+      asked.clear();
+      admitted.clear();
       changed();
     }
     actorId = person.id;
     return person;
   };
-  const checkRate = (action: "open" | "send" | "block" | "command", id: string) => {
+  const checkRate = (action: "open" | "send" | "block" | "command" | "ask", id: string) => {
     const key = `${id}:${action}`,
-      current = now();
+      current = now(),
+      hourly = action === "open" || action === "ask";
     const timestamps = (rates.get(key) ?? []).filter(
-      (time) => time > current - (action === "open" ? 3600000 : 60000),
+      (time) => time > current - (hourly ? 3600000 : 60000),
     );
     if (
-      timestamps.length >=
-      (action === "open" ? 20 : action === "block" ? 30 : action === "command" ? 240 : 60)
+      timestamps.length >= (hourly ? 20 : action === "block" ? 30 : action === "command" ? 240 : 60)
     )
       fail(429, "MESSAGING_RATE_LIMIT");
     timestamps.push(current);
@@ -111,12 +124,29 @@ export function createMessagingPreviewApi(options: Options) {
     }
     return thread;
   };
+  /** The person's choice as it meets the actor: null when the actor may write to her. */
+  const closedBy = (personId: string): MessageContact | null => {
+    const policy = admitted.has(personId) ? null : (options.contact?.(personId) ?? null);
+    if (!policy) return null;
+    return policy === "nobody" ? "closed" : asked.has(personId) ? "requested" : "request";
+  };
+  /** As the server: a refusal to open also tells her name and whether a request already waits. */
+  const refuse = (contact: MessageContact, name?: string): never => {
+    throw new MessagingRequestError(
+      409,
+      contact === "closed" ? "MESSAGE_NOT_ACCEPTED" : "MESSAGE_REQUEST_REQUIRED",
+      name ? { name, ...(contact === "requested" ? { requested: true as const } : {}) } : {},
+    );
+  };
   const projection = (thread: StoredThread, actor: Person): ChatThread => {
     const peerId = thread.participants.find((id) => id !== actor.id) as string;
     const business = thread.businessId ? options.business(thread.businessId) : null;
     const last = thread.messages.at(-1);
     const readSequence = thread.reads.get(actor.id) ?? 0;
+    // Her choice covers personal conversations only, and a block is told before it.
+    const contact = thread.kind === "person" && thread.blocks.size === 0 ? closedBy(peerId) : null;
     return {
+      ...(contact ? { contact } : {}),
       id: thread.id,
       kind: thread.kind,
       inbox: thread.kind === "business" && thread.ownerId === actor.id ? "business" : "personal",
@@ -125,7 +155,10 @@ export function createMessagingPreviewApi(options: Options) {
           ? `${business?.title ?? thread.businessTitle ?? "Djelatnost"}${thread.ownerId === actor.id ? ` · ${options.person(peerId)?.name ?? thread.names.get(peerId) ?? "Sagovornik"}` : ""}`
           : (options.person(peerId)?.name ?? thread.names.get(peerId) ?? "Sagovornik"),
       targetId: thread.kind === "business" ? (thread.businessId as string) : peerId,
-      canSend: thread.blocks.size === 0 && (!thread.businessId || Boolean(business?.published)),
+      canSend:
+        thread.blocks.size === 0 &&
+        !contact &&
+        (!thread.businessId || Boolean(business?.published)),
       blockedByMe: thread.blocks.has(actor.id),
       blocked: thread.blocks.size > 0,
       latestSequence: last?.sequence ?? 0,
@@ -189,6 +222,9 @@ export function createMessagingPreviewApi(options: Options) {
       if (existing) return existing;
       const peer = options.person(target.targetId);
       if (!peer) fail(404, "PERSON_NOT_FOUND");
+      // No conversation is made for someone she has not let in.
+      const contact = closedBy(peer.id);
+      if (contact) refuse(contact, peer.name);
       checkRate("open", actor.id);
       return makeThread(actor, peer, null);
     }
@@ -220,7 +256,7 @@ export function createMessagingPreviewApi(options: Options) {
     if (
       extra.length ||
       !pathname ||
-      !/^threads(?:\/|$)/.test(pathname) ||
+      !/^(?:requests$|threads(?:\/|$))/.test(pathname) ||
       pathname.includes("..") ||
       pathname.includes("%") ||
       pathname.includes("\\") ||
@@ -231,6 +267,31 @@ export function createMessagingPreviewApi(options: Options) {
     const route = url.pathname.slice(1),
       method = (init.method ?? "GET").toUpperCase();
     const detail = /^threads\/([a-f0-9-]{36})(?:\/(messages|read|block))?$/.exec(route);
+    if (route === "requests") {
+      // A request to write: no text, no message, nothing the other side is told about.
+      if (method !== "POST") fail(404, "THREAD_NOT_FOUND");
+      if (url.search) fail(400, "INVALID_MESSAGING_INPUT");
+      let input: unknown;
+      try {
+        input = JSON.parse(String(init.body));
+      } catch {
+        fail(400, "INVALID_MESSAGING_INPUT");
+      }
+      const personId = object(input, ["personId"]).personId;
+      if (typeof personId !== "string" || !identifier.test(personId))
+        fail(400, "INVALID_MESSAGING_INPUT");
+      if (personId === actor.id) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
+      if (!options.person(personId)) fail(404, "PERSON_NOT_FOUND");
+      const contact = closedBy(personId);
+      if (!contact) return { status: "allowed" };
+      if (contact === "closed") refuse(contact);
+      if (contact === "request") {
+        checkRate("ask", actor.id);
+        asked.add(personId);
+        changed();
+      }
+      return { status: "requested" };
+    }
     if (route !== "threads" && !detail) fail(404, "THREAD_NOT_FOUND");
     const allowed =
       method === "GET"
@@ -375,7 +436,9 @@ export function createMessagingPreviewApi(options: Options) {
           changed();
           result = { receipt: { threadId: thread.id, messageId: null, sequence: null } };
         } else {
-          if (!projection(thread, actor).canSend)
+          const view = projection(thread, actor);
+          if (view.contact) refuse(view.contact);
+          if (!view.canSend)
             fail(409, thread.blocks.size ? "MESSAGING_BLOCKED" : "CONVERSATION_UNAVAILABLE");
           checkRate("send", actor.id);
           result = { receipt: append(thread, actor.id, value.body as string) };
@@ -407,6 +470,30 @@ export function createMessagingPreviewApi(options: Options) {
       if (!options.person(peer)) fail(404, "PERSON_NOT_FOUND");
       return append(thread, peer, text(body));
     },
+    /** She answers the actor's request: "allow" lets the actor write, "decline" lets it be asked again. */
+    answerRequest(personId: string, answer: "allow" | "decline") {
+      self();
+      if (!asked.delete(personId)) fail(400, "INVALID_MESSAGING_INPUT");
+      if (answer === "allow") admitted.add(personId);
+      changed();
+    },
+    /** A conversation from before she limited who may write; old messages stay readable. */
+    seedPersonHistory(personId: string, body: string) {
+      const actor = self(),
+        peer = options.person(personId);
+      if (!peer || peer.id === actor.id) fail(400, "INVALID_MESSAGING_INPUT");
+      const existing = [...threads.values()].find(
+        (thread) =>
+          thread.kind === "person" &&
+          thread.participants.includes(actor.id) &&
+          thread.participants.includes(peer.id),
+      );
+      if (existing) return existing.id;
+      const content = text(body);
+      const thread = makeThread(actor, peer, null);
+      append(thread, peer.id, content);
+      return thread.id;
+    },
     seedBusinessInquiry(businessId: string, customerId: string, body: string) {
       const actor = self(),
         business = options.business(businessId),
@@ -435,6 +522,8 @@ export function createMessagingPreviewApi(options: Options) {
       threads.clear();
       receipts.clear();
       rates.clear();
+      asked.clear();
+      admitted.clear();
       listeners.clear();
       revision++;
     },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { landingPaths } from "../../lib/landing";
+import { landingEntry, landingPaths } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LandingMenu } from "./LandingMenu";
@@ -10,16 +10,20 @@ import styles from "./landing.module.css";
  * pages' own menu, and the two ways in. It is not the app's header. `onLanding` is true only on
  * the landing page itself, where the first four menu links jump within the page. `signedIn` is
  * for the two pages beside it, which a signed-in visitor can open: they get neither "Prijava"
- * nor the links to parts of the landing page, which they cannot see.
+ * nor the links to parts of the landing page, which they cannot see. `closed` says the app is
+ * closed for this visitor: the main button then leads to registration, never into the app.
  */
 export async function LandingHeader({
   onLanding = false,
   signedIn = false,
+  closed = false,
 }: {
   onLanding?: boolean;
   signedIn?: boolean;
+  closed?: boolean;
 }) {
   const t = await getTranslator();
+  const entry = landingEntry(closed, signedIn);
   return (
     <header className={styles.header}>
       <div className={`${styles.wrap} ${styles.headerRow}`}>
@@ -30,15 +34,15 @@ export async function LandingHeader({
         >
           <AhiLogo decorative />
         </Link>
-        <LandingMenu onLanding={onLanding} signedIn={signedIn} />
+        <LandingMenu onLanding={onLanding} signedIn={signedIn} entry={entry} />
         <div className={styles.headerActions}>
           {!signedIn && (
             <Link className={`button ${styles.ghost}`} href={landingPaths.signIn}>
               {t("Prijava")}
             </Link>
           )}
-          <Link className={`button button-primary ${styles.headerEnter}`} href={landingPaths.enter}>
-            {t("Uđi u AhiBizz")}
+          <Link className={`button button-primary ${styles.headerEnter}`} href={entry.href}>
+            {t(entry.label)}
           </Link>
         </div>
       </div>
