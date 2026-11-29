@@ -113,7 +113,14 @@ async function leadsTo(path, expected, headers) {
 async function asData(path, headers = {}) {
   const response = await fetch(`${base}${path}?_rsc=`, {
     redirect: "manual",
-    headers: { RSC: "1", Host: new URL(base).host, ...always, ...headers },
+    // In Bosnian, so the marks below are the texts the page draws.
+    headers: {
+      RSC: "1",
+      Host: new URL(base).host,
+      "Accept-Language": "bs",
+      ...always,
+      ...headers,
+    },
     signal: AbortSignal.timeout(15000),
   });
   return { status: response.status, body: await response.text() };
