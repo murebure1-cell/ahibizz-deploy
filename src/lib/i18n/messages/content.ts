@@ -854,7 +854,8 @@ export const content: Messages = {
   ],
   "Razlog prijave": ["Reason for the report", "Grund der Meldung", "سبب البلاغ", "Bildirim nedeni"],
   "Zatraži brisanje": ["Request deletion", "Löschung beantragen", "اطلب الحذف", "Silme talep et"],
-  "Pošalji prijavu": ["Send report", "Meldung senden", "أرسل البلاغ", "Bildirimi gönder"],
+  // Also the button of the investor's application (/investment), so it names no kind of form.
+  "Pošalji prijavu": ["Send", "Senden", "إرسال", "Gönder"],
   "AhiBizz – zahtjev za trajno brisanje naloga": [
     "AhiBizz – request to permanently delete my account",
     "AhiBizz – Antrag auf dauerhafte Kontolöschung",

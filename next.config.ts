@@ -8,8 +8,18 @@ export function createNextConfig(distribution: string): NextConfig {
   return {
     env: { NEXT_PUBLIC_AHIBIZZ_DISTRIBUTION: distribution },
     async rewrites() {
-      // Purchase routes, and the two pages beside the web landing page (owner, 2026-11-29).
-      const webOnlyRoutes = ["/naplata", "/podrzi", "/api/checkout", "/ekosistem", "/zajednica"];
+      // Purchase routes, the two pages beside the web landing page and AHI Investment with its
+      // form and the app's own screen that leads to it (owner, 2026-11-29).
+      const webOnlyRoutes = [
+        "/naplata",
+        "/podrzi",
+        "/api/checkout",
+        "/ekosistem",
+        "/zajednica",
+        "/investment",
+        "/api/investment",
+        "/ahi-investment",
+      ];
       return {
         beforeFiles:
           distribution === "google-play"

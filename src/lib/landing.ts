@@ -1,6 +1,8 @@
 import type { IconName } from "../components/Icon";
+import { IS_PLAY_EDITION } from "./distribution";
 import { homePath } from "./front-page";
 import { bosnianForm, msg } from "./i18n/translate";
+import { investmentPaths } from "./investment";
 import { openingPath } from "./opening";
 import type { PackageReels } from "./packages";
 
@@ -16,6 +18,7 @@ export const landingPaths = {
   register: "/registracija",
   ecosystem: "/ekosistem",
   community: "/zajednica",
+  investment: investmentPaths.page,
 } as const;
 
 /**
@@ -50,15 +53,26 @@ export type LandingMenuItem = { href: string; label: string };
 
 /**
  * The landing pages' own menu. On the landing page itself the first four jump within the page;
- * from the other two pages they lead back to it. A signed-in visitor on those two pages does not
+ * from the pages beside it they lead back to it. A signed-in visitor on those pages does not
  * get the four: the front address shows them the directory home, which has no such parts.
+ *
+ * The three pages beside the landing page do not exist in the Play edition (next.config.ts
+ * closes them), so its menu does not name them: there the header still stands over the open
+ * pages while the app is closed, and nothing in it may lead to a closed address.
  */
-export function landingMenu(onLanding: boolean, signedIn = false): LandingMenuItem[] {
+export function landingMenu(
+  onLanding: boolean,
+  signedIn = false,
+  playEdition: boolean = IS_PLAY_EDITION,
+): LandingMenuItem[] {
   const anchor = (id: string) => `${onLanding ? "" : landingPaths.front}#${id}`;
-  const pages = [
-    { href: landingPaths.ecosystem, label: msg("AHI ekosistem") },
-    { href: landingPaths.community, label: msg("AHI zajednica") },
-  ];
+  const pages = playEdition
+    ? []
+    : [
+        { href: landingPaths.ecosystem, label: msg("AHI ekosistem") },
+        { href: landingPaths.community, label: msg("AHI zajednica") },
+        { href: landingPaths.investment, label: msg("AHI Investment") },
+      ];
   if (signedIn && !onLanding) return pages;
   return [
     { href: anchor(landingSections.about), label: msg("Šta je AhiBizz") },
@@ -215,8 +229,12 @@ export function reelsText(reels: PackageReels): string {
 export type AhiPart = {
   title: string;
   text: string;
-  /** "live" works today, "soon" does not exist yet; a card without a state says neither. */
-  state?: "live" | "soon";
+  /**
+   * "live" works today, "soon" does not exist yet, "open" has one part that can be used and says
+   * which in `stateLabel`; a card without a state says none of these.
+   */
+  state?: "live" | "soon" | "open";
+  stateLabel?: string;
   link?: { href: string; label: string };
 };
 
@@ -233,14 +251,20 @@ export type AhiPageContent = {
   partsTitle: string;
   partsLead?: string;
   parts: readonly AhiPart[];
+  /**
+   * A section that lists the seven models of lib/investment.ts beside a heading and one
+   * sentence. The list itself is not repeated here.
+   */
+  models?: { eyebrow: string; title: string; text: string; link: { href: string; label: string } };
   closingTitle: string;
   closingText: string;
   signInLabel: string;
 };
 
 /**
- * "AHI ekosistem" at /ekosistem. Only AhiBizz works today; the rest says "Uskoro". "Ahi
- * investment" carries one sentence and no promise, by the owner's decision of 2026-11-29.
+ * "AHI ekosistem" at /ekosistem. Only AhiBizz works today; the rest says "Uskoro", except "AHI
+ * Investment", which takes investors' applications since the owner's decision of 2026-11-29 and
+ * says so, with one sentence, no promise and the way to its page.
  * While the app is closed the page draws AhiBizz as "Uskoro" too and uses `closedLead`.
  */
 export const ecosystemPage: AhiPageContent = {
@@ -282,9 +306,11 @@ export const ecosystemPage: AhiPageContent = {
       state: "soon",
     },
     {
-      title: msg("Ahi investment"),
-      text: msg("Detalje objavljujemo kad budu spremni."),
-      state: "soon",
+      title: msg("AHI Investment"),
+      text: msg("Investitori i poduzetnici iz AhiBizza, kroz sedam modela finansiranja."),
+      state: "open",
+      stateLabel: msg("Prijave investitora"),
+      link: { href: landingPaths.investment, label: msg("Pogledaj AHI Investment") },
     },
   ],
   closingTitle: msg("Sve počinje nalogom na AhiBizzu."),
@@ -292,7 +318,11 @@ export const ecosystemPage: AhiPageContent = {
   signInLabel: msg("Prijavi se"),
 };
 
-/** "AHI zajednica" at /zajednica. Nothing of it exists yet; the page says so at the top. */
+/**
+ * "AHI zajednica" at /zajednica. Nothing of it exists yet; the page says so at the top. The
+ * section on the models says what is planned and that the way of financing is published once
+ * it is legally settled: no source of money is named, and never fees or packages.
+ */
 export const communityPage: AhiPageContent = {
   eyebrow: msg("Uskoro"),
   title: msg("AHI zajednica"),
@@ -314,6 +344,14 @@ export const communityPage: AhiPageContent = {
       text: msg("Šta je novo u mreži i šta dolazi sljedeće."),
     },
   ],
+  models: {
+    eyebrow: msg("Podrška poduzetnicima"),
+    title: msg("Isti modeli, kroz zajednicu."),
+    text: msg(
+      "AHI zajednica planira podržavati poduzetnike kroz iste modele kao AHI Investment. Način finansiranja objavljujemo kad bude pravno uređen.",
+    ),
+    link: { href: landingPaths.investment, label: msg("Pogledaj AHI Investment") },
+  },
   closingTitle: msg("Javimo ti kad krene."),
   closingText: msg("Za zajednicu treba nalog na AhiBizzu. Ko ga ima, dobije obavijest prvi."),
   signInLabel: msg("Imam nalog"),

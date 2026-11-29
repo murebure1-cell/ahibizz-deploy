@@ -1,6 +1,7 @@
 import type { IconName } from "../components/Icon";
 import { accountNotificationsPath, accountSectionPath } from "./account-return";
 import { msg } from "./i18n/translate";
+import { investmentPaths } from "./investment";
 
 /**
  * The menu screen: everything that is not one of the five places in the dock. It is one list for
@@ -50,7 +51,11 @@ export function appMenuGroups(
       { label: msg("Reels"), icon: "play", href: "/reels" },
       { label: msg("Blog"), icon: "doc", href: "/blog" },
       { label: msg("Ahi zajednica"), icon: "people" },
-      { label: msg("Ahi investment"), icon: "chart" },
+      // Its screen leads to the web page with the application, which the Play edition does not
+      // have: there the row keeps saying "Uskoro" and leads nowhere.
+      options.playEdition
+        ? { label: msg("Ahi investment"), icon: "chart" }
+        : { label: msg("Ahi investment"), icon: "chart", href: investmentPaths.screen },
     ],
   });
   if (access === "owner")

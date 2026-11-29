@@ -12,7 +12,18 @@ test("Play build closes every web-only route while the web build keeps its route
   assert.ok(routes.beforeFiles);
   assert.deepEqual(
     routes.beforeFiles.map((route) => route.source).sort(),
-    ["/naplata", "/podrzi", "/api/checkout", "/ekosistem", "/zajednica"]
+    [
+      "/naplata",
+      "/podrzi",
+      "/api/checkout",
+      "/ekosistem",
+      "/zajednica",
+      // AHI Investment does not exist in the Play edition: neither the page, nor where its form
+      // is sent, nor the app's own screen that leads to it.
+      "/investment",
+      "/api/investment",
+      "/ahi-investment",
+    ]
       .map((path) => `${path}/:path*`)
       .sort(),
   );

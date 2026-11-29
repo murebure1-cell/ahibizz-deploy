@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { menuPath } from "../../lib/app-menu";
+import { investmentPage, investmentPaths, investmentScreen } from "../../lib/investment";
+import { getTranslator } from "../../server/i18n";
+import { rowStyles, ScreenBar } from "../ui/Rows";
+import styles from "./investment-screen.module.css";
+import { ModelList } from "./ModelList";
+
+/**
+ * The app's own "AHI Investment" screen, reached from the menu, as drawn on the phone board:
+ * what it is, the button to the application on the web page, the sentence that an application
+ * is no contract and no money goes through AhiBizz, the seven models, and that business plans
+ * open later. The application itself is filled in on /investment, not here.
+ */
+export async function InvestmentScreen() {
+  const t = await getTranslator();
+  return (
+    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investment-screen">
+      <ScreenBar title={t(investmentPage.title)} backHref={menuPath} backLabel={t("Nazad")} />
+      <div className={styles.intro}>
+        <span className={styles.pill}>{t(investmentPage.eyebrow)}</span>
+        <p>{t(investmentScreen.lead)}</p>
+      </div>
+      <div className={styles.action}>
+        <Link className="button button-primary" href={investmentPaths.apply} prefetch={false}>
+          {t(investmentPage.applyLabel)}
+        </Link>
+        <p>{t(investmentPage.notice)}</p>
+      </div>
+      <section className={styles.models} aria-labelledby="investment-modeli">
+        <h2 id="investment-modeli">{t(investmentPage.modelsTitle)}</h2>
+        <ModelList t={t} />
+      </section>
+      <p className={styles.later}>{t(investmentScreen.later)}</p>
+    </main>
+  );
+}

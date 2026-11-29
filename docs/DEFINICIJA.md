@@ -33,8 +33,8 @@ na `ahibizz.com`.
 - Početna `/pocetna`, pretraga `/pretraga`, djelatnost `/djelatnosti/[id]`, ljudi `/ljudi`, karta
   `/mapa`, Reels `/reels`, blog `/blog`, pomoć `/pomoc`.
 - **Zatvoreno do otvaranja (odluka vlasnika od 29. 11. 2026., nakon što je aplikacija tog jutra
-  bila otvorena):** dok se ne otvori, gost vidi samo predstavljanje: web početnu `/`, `/ekosistem`
-  i `/zajednica`, prijavu, registraciju, zaboravljenu i novu lozinku, privatnost, pravila
+  bila otvorena):** dok se ne otvori, gost vidi samo predstavljanje: web početnu `/`, `/ekosistem`,
+  `/zajednica` i `/investment` (s prijavom investitora), prijavu, registraciju, zaboravljenu i novu lozinku, privatnost, pravila
   zajednice, uputstvo za brisanje naloga, izbor jezika, pomoć s kontakt formom i `/uskoro`. Sve
   ostalo (početna imenika, pretraga, karta, Reels, blog, djelatnosti, ljudi, „O nama”, nalog,
   administracija) vodi na `/uskoro`. Na web početnoj glavno dugme je „Registruj se”, uz
@@ -60,8 +60,17 @@ na `ahibizz.com`.
   „Početna” u meniju i donjoj traci. Dok je aplikacija zatvorena, početnu aplikacije na `/` vidi
   samo administracija; ostali koji bi je dobili idu na `/uskoro`, a gost u pregledniku i dalje
   vidi web početnu.
-- Stranice uz web početnu, s istim zaglavljem i podnožjem: AHI ekosistem `/ekosistem` i AHI
-  zajednica `/zajednica`. U Play izdanju nisu dostupne.
+- Stranice uz web početnu, s istim zaglavljem i podnožjem: AHI ekosistem `/ekosistem`, AHI
+  zajednica `/zajednica` i AHI Investment `/investment`. U Play izdanju nisu dostupne.
+- **AHI Investment, prva faza (odluka vlasnika od 29. 11. 2026.):** javna stranica
+  `/investment` s tri koraka, sedam modela i prijavom investitora (obrazac šalje na
+  `/api/investment/applications`); ekran u aplikaciji `/ahi-investment`, do kojeg vodi Meni, s
+  dugmetom na `/investment#prijava`; lista prijava za administraciju na
+  `/administracija/investitori` i jedna prijava na `/administracija/investitori/[id]`. Prijavu
+  može poslati svako, s nalogom ili bez. Prijava nije ugovor ni obaveza; kroz AhiBizz se ne
+  uplaćuje novac, ne šalju se biznis planovi ni dokumenti, i ova funkcija ne šalje nijedan email.
+  Paket ili članstvo ne daju pravo na ulaganje, dobit ni finansiranje. U Play izdanju nema ni
+  stranice, ni adrese obrasca, ni ekrana; red u Meniju tamo piše „Uskoro” i ne vodi nikuda.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
   `/nalog/obavijesti`, `/nalog/reels`.
@@ -176,6 +185,16 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   briše se odmah (nema neaktivnih redova); ime ostaje samo kao kopija na već traženim terminima.
   Brisanje djelatnosti briše njeno osoblje; brisanje naloga briše dozvole i zahtjeve na obje strane, osoblje uklonjenih
   djelatnosti i želju „samo žensko osoblje” s termina te osobe.
+- Prijem prijave investitora (`src/server/investment/applications.ts`): 5 slanja na sat po email
+  adresi; zajednička granica je dnevna, 200 sačuvanih prijava u 24 sata, i broji se samo kad se
+  red zaista upiše; po klijentu 10 na sat tek kad ingress čuvar smije javljati IP. Provjera polja
+  broji znakove kao tabela (`char_length`), a email adresa je samo ASCII, pa ono što prođe
+  provjeru ne može pasti na ograničenju tabele. Administracija prijavu nalazi po tačnoj email
+  adresi (`find`), preko akcije na serveru, bez adrese u URL-u.
+- Migracija 0067 (AHI Investment, prva faza): `investor_application` drži prijave investitora
+  (ime, email, telefon, grad, okvirni iznos, modeli, vrijeme saglasnosti, stanje, bilješka
+  administracije, ko je i kad zadnji mijenjao). Prijava nije vezana za nalog, pa je brisanje
+  naloga ne dira; administracija je briše na zahtjev, trajno. U tabeli nema novca ni dokumenata.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]
@@ -191,9 +210,9 @@ Današnji meni se uklanja i postavlja iznova po ovome:
 - **Nalog (jedan ekran umjesto menija):** profil, moje djelatnosti, termini, sačuvano, postavke,
   pomoć, odjava. Jezik i tema su u postavkama.
 - **Gost:** Početna · Pretraga · Ljudi · Prijava.
-- **Web početna (`/`, `/ekosistem`, `/zajednica`) ima svoj meni**, urađeno 29. 11. 2026. po
-  crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web početne) · AHI
-  ekosistem · AHI zajednica, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
+- **Web početna (`/`, `/ekosistem`, `/zajednica`, `/investment`) ima svoj meni**, urađeno
+  29. 11. 2026. po crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web
+  početne) · AHI ekosistem · AHI zajednica · AHI Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
   Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
   Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
 - **Računar:** iste stavke u zaglavlju, bez donje trake.
@@ -211,7 +230,11 @@ zdravlja i same izmjene uživo.
 ## 10. Šta je odloženo
 
 - Isticanje i oglasni prostor: stari model je uklonjen 25. 11. 2026.; novi se tek dogovara.
-- Razvojni fond i njegov pravni model: poslije osnovne aplikacije.
+- Razvojni fond i njegov pravni model: poslije osnovne aplikacije. Vlasnik je 29. 11. 2026.
+  pokrenuo samo prvu fazu AHI Investmenta: javnu stranicu, prijavu investitora i listu prijava u
+  administraciji. I dalje je odloženo sve što nosi novac ili obavezu: uplate i isplate, ugovori
+  i potpisivanje, biznis planovi i dokumenti, pozajmice, prikupljanje kapitala i način na koji
+  će AHI zajednica finansirati podršku poduzetnicima (objavljuje se kad bude pravno uređen).
 - Rezervacije stolova, Facebook prijava, Wise: ne rade se dok vlasnik ne zatraži.
 - Probno okruženje s vlastitom bazom: potrebno, još ne postoji.
 

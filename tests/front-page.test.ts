@@ -135,21 +135,40 @@ test("the landing menu jumps within the landing page and leads back to it from t
   const ids = Object.values(landingSections);
   assert.deepEqual(
     landingMenu(true).map((item) => item.href),
-    [...ids.map((id) => `#${id}`), "/ekosistem", "/zajednica"],
+    [...ids.map((id) => `#${id}`), "/ekosistem", "/zajednica", "/investment"],
   );
   assert.deepEqual(
     landingMenu(false).map((item) => item.href),
-    [...ids.map((id) => `/#${id}`), "/ekosistem", "/zajednica"],
+    [...ids.map((id) => `/#${id}`), "/ekosistem", "/zajednica", "/investment"],
   );
+});
+
+test("the Play edition's landing menu names none of the web-only pages", async () => {
+  // The header still stands over the open pages there while the app is closed; the three pages
+  // are closed in that build, so nothing in it may lead to them.
+  const ids = Object.values(landingSections);
+  assert.deepEqual(
+    landingMenu(false, false, true).map((item) => item.href),
+    ids.map((id) => `/#${id}`),
+  );
+  assert.deepEqual(landingMenu(false, true, true), []);
+  const { createNextConfig } = await import("../next.config");
+  const routes = await createNextConfig("google-play").rewrites?.();
+  const shut = routes && !Array.isArray(routes) ? (routes.beforeFiles ?? []) : [];
+  for (const { href } of landingMenu(false, false, false).slice(ids.length))
+    assert.ok(
+      shut.some((route) => route.source === `${href}/:path*`),
+      href,
+    );
 });
 
 test("a signed-in visitor on the pages beside the landing page gets no links into it", () => {
   assert.deepEqual(
     landingMenu(false, true).map((item) => item.href),
-    ["/ekosistem", "/zajednica"],
+    ["/ekosistem", "/zajednica", "/investment"],
   );
   // The landing page itself is only ever shown to a guest; its menu stays whole.
-  assert.equal(landingMenu(true, true).length, 6);
+  assert.equal(landingMenu(true, true).length, 7);
 });
 
 test("the directory home's place picker stays in the directory home", () => {
@@ -233,7 +252,8 @@ test("the landing page says charging is not switched on and promises no payment"
 });
 
 test("the two pages beside the landing page promise nothing that does not exist", () => {
-  // Only AhiBizz works today; every other part of the ecosystem says "Uskoro".
+  // Only AhiBizz works today. AHI Investment takes investors' applications (first phase, the
+  // owner's decision of 2026-11-29) and says exactly that; the rest says "Uskoro".
   assert.deepEqual(
     ecosystemPage.parts.map((part) => [part.title, part.state]),
     [
@@ -241,19 +261,35 @@ test("the two pages beside the landing page promise nothing that does not exist"
       ["Ahi zajednica", "soon"],
       ["Ahi Credits", "soon"],
       ["Ahi bot", "soon"],
-      ["Ahi investment", "soon"],
+      ["AHI Investment", "open"],
     ],
   );
-  const investment = ecosystemPage.parts.find((part) => part.title === "Ahi investment");
-  assert.equal(investment?.text, "Detalje objavljujemo kad budu spremni.");
-  assert.equal(investment?.link, undefined);
+  const investment = ecosystemPage.parts.find((part) => part.title === "AHI Investment");
+  assert.equal(investment?.stateLabel, "Prijave investitora");
+  assert.equal(
+    investment?.text,
+    "Investitori i poduzetnici iz AhiBizza, kroz sedam modela finansiranja.",
+  );
+  assert.deepEqual(investment?.link, { href: "/investment", label: "Pogledaj AHI Investment" });
+  // "AHI zajednica" says what is planned, in exactly this sentence, and names no source of money.
+  assert.equal(communityPage.models?.title, "Isti modeli, kroz zajednicu.");
+  assert.equal(
+    communityPage.models?.text,
+    "AHI zajednica planira podržavati poduzetnike kroz iste modele kao AHI Investment. Način finansiranja objavljujemo kad bude pravno uređen.",
+  );
+  assert.equal(communityPage.models?.link.href, "/investment");
+  assert.equal(ecosystemPage.models, undefined);
   const said = JSON.stringify([ecosystemPage, communityPage]);
   assert.doesNotMatch(said, /fond|fondacij|ulaganj|ulaž|investir|dobit|zarad|kamat/i);
+  assert.doesNotMatch(said, /članarin|paket|pretplat|prinos|garan|povrat/i);
   // Each page leads to the other, and both to making an account or signing in only.
   assert.equal(ecosystemPage.other.href, "/zajednica");
   assert.equal(communityPage.other.href, "/ekosistem");
   assert.equal(communityPage.eyebrow, "Uskoro");
   assert.ok(communityPage.parts.every((part) => !part.link));
+  // The pages beside the landing page are open while the app is closed, the new one too.
+  assert.equal(landingPaths.investment, "/investment");
+  assert.equal(openBeforeOpening(landingPaths.investment), true);
 });
 
 test("closing a Reel opened from the directory home returns to the directory home", () => {

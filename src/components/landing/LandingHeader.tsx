@@ -6,10 +6,10 @@ import { LandingMenu } from "./LandingMenu";
 import styles from "./landing.module.css";
 
 /**
- * The header of the landing pages ("/", "/ekosistem", "/zajednica"), as drawn: the logo, the
+ * The header of the landing pages ("/", "/ekosistem", "/zajednica", "/investment"), as drawn: the logo, the
  * pages' own menu, and the two ways in. It is not the app's header. `onLanding` is true only on
  * the landing page itself, where the first four menu links jump within the page. `signedIn` is
- * for the two pages beside it, which a signed-in visitor can open: they get neither "Prijava"
+ * for the pages beside it, which a signed-in visitor can open: they get neither "Prijava"
  * nor the links to parts of the landing page, which they cannot see. `closed` says the app is
  * closed for this visitor: the main button then leads to registration, never into the app.
  */

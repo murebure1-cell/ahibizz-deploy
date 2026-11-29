@@ -32,6 +32,7 @@ const publicPages = [
   "/pocetna",
   "/ekosistem",
   "/zajednica",
+  "/investment",
   "/pretraga",
   "/mapa",
   "/reels",
@@ -54,6 +55,7 @@ const openWhileClosed = [
   "/",
   "/ekosistem",
   "/zajednica",
+  "/investment",
   "/pomoc",
   "/privatnost",
   "/pravila-zajednice",
@@ -209,7 +211,8 @@ if (mode === "open") {
   for (const path of ["/pretraga", "/pocetna", "/nalog", "/administracija"])
     await leadsTo(path, "/uskoro", nobody);
   await leadsTo("/reels/89228c8a-5f41-4683-8607-8aed19eec875", "/uskoro", nobody);
-  for (const path of ["/", "/uskoro", "/prijava", "/ekosistem"]) await rendered(path, nobody);
+  for (const path of ["/", "/uskoro", "/prijava", "/ekosistem", "/investment"])
+    await rendered(path, nobody);
   // Nor does asking for a page as data get its content past the gate.
   for (const path of ["/pretraga", "/blog"]) {
     const data = await asData(path, nobody);
@@ -218,7 +221,13 @@ if (mode === "open") {
   }
   // The open pages stand in the landing pages' frame: nothing around or in them leads into the
   // closed app, with or without a cookie.
-  for (const path of ["/pomoc", "/privatnost", "/pravila-zajednice", "/brisanje-naloga"])
+  for (const path of [
+    "/pomoc",
+    "/privatnost",
+    "/pravila-zajednice",
+    "/brisanje-naloga",
+    "/investment",
+  ])
     for (const headers of [undefined, nobody]) {
       const body = await rendered(path, headers);
       for (const closed of closedLinks)
