@@ -139,7 +139,7 @@ export function HomeSurface({
 }: {
   t?: Translate;
   design?: VisualDesign;
-  searchAction: "/pretraga" | "/pregled/pretraga";
+  searchAction: "/pretraga";
   placeField: "mjesto" | "place";
   place?: string;
   categories?: readonly HomeCategory[];

@@ -6,7 +6,6 @@
 
 /* The shelf is a plain section: a heading with a link, then tall tiles that scroll sideways. */
 .shelf {
-  --shelf-pad: 0px;
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -345,38 +344,6 @@
 
 .form textarea {
   resize: vertical;
-}
-
-.payment {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 0.65rem;
-  padding: 0.9rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
-}
-
-.paymentSummary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem 1rem;
-}
-
-.payment p:not(.paymentWarning),
-.paymentHistory {
-  color: var(--ui-text-secondary);
-}
-
-.paymentWarning {
-  color: var(--ui-warning);
-}
-
-.paymentWarning a {
-  color: var(--ui-accent-text);
-  font-weight: 680;
-  text-decoration: underline;
 }
 
 .primary,

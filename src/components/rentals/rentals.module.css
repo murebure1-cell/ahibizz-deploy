@@ -177,10 +177,6 @@
   color: var(--ui-text);
   font-size: 1.1rem;
 }
-.agenda {
-  display: grid;
-  gap: 10px;
-}
 .calendar,
 .form {
   border-top: 1px solid var(--ui-border);

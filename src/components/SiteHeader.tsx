@@ -53,7 +53,6 @@ export function SiteHeader({
   const menu = useRef<HTMLElement>(null);
   const controller = useRef<AbortController | null>(null);
   const previousPath = useRef(pathname);
-  const preview = pathname === "/pregled" || pathname.startsWith("/pregled/");
   const abortRead = useCallback(() => {
     controller.current?.abort();
     controller.current = null;
@@ -71,7 +70,7 @@ export function SiteHeader({
   }, [pathname, closeMenu]);
 
   const readAccess = useCallback(() => {
-    if (controller.current || preview || document.visibilityState === "hidden") return;
+    if (controller.current || document.visibilityState === "hidden") return;
     const read = new AbortController();
     controller.current = read;
     setSummary((current) => (current === "unknown" ? "loading" : current));
@@ -90,7 +89,7 @@ export function SiteHeader({
         if (controller.current === read) controller.current = null;
       }
     })();
-  }, [preview, request]);
+  }, [request]);
 
   useEffect(() => {
     const clearAccess = () => {
@@ -226,7 +225,7 @@ export function SiteHeader({
           aria-label={t("Glavna navigacija")}
           hidden={!open}
         >
-          {loading && !preview && (
+          {loading && (
             <p className="header-menu-status" role="status">
               {t("Učitavamo nalog…")}
             </p>

@@ -1,11 +1,9 @@
-// The AhiBizz logo exactly as supplied in public/brand/ahi-logo-color.svg, as path data.
+// The AhiBizz logo exactly as supplied, as path data.
 // Only colours are chosen where it is drawn; the shapes are never edited by hand. To refresh
 // after the supplied file changes, copy the paths again rather than adjusting numbers here.
 export type LogoPath = { transform: string; d: string };
 
 export const logoViewBox = "220.275 220.851 616.262 165.808";
-/** Width divided by height of the full logo. */
-export const logoRatio = 616.262 / 165.808;
 
 /** a, h, i, b, i, z, z and the full stop, in reading order. */
 export const logoLetters: readonly LogoPath[] = [

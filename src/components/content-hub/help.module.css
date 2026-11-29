@@ -54,8 +54,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.hero p,
-.lead {
+.hero p {
   margin: 0;
   color: var(--ui-muted);
   font-size: 15px;
@@ -191,8 +190,7 @@
   padding: 0;
   list-style: none;
 }
-.links a,
-.inline {
+.links a {
   color: var(--ui-accent-text);
   font-weight: 700;
   text-decoration: none;

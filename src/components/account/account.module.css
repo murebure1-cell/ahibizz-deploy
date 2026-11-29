@@ -1,12 +1,3 @@
-.savedLinks {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.savedLinks[hidden] {
-  display: none;
-}
 .layout {
   position: relative;
   isolation: isolate;

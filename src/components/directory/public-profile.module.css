@@ -294,37 +294,6 @@ a.coverControl > svg[data-icon="arrow"] {
 }
 
 /* Jump links: a row of chips that scrolls sideways when it does not fit. */
-.sectionNavigation {
-  display: flex;
-  gap: 8px;
-  margin: 18px 16px 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sectionNavigation::-webkit-scrollbar {
-  display: none;
-}
-
-.sectionNavigation a {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  height: 36px;
-  padding-inline: 13px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: 999px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sectionNavigation a:hover {
-    border-color: var(--ui-accent-border);
-  }
-}
 
 .layout {
   display: grid;
@@ -624,31 +593,6 @@ a.coverControl > svg[data-icon="arrow"] {
   color: var(--ui-muted);
 }
 
-.contactLocation {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 46px;
-  margin-top: 19px;
-  padding: 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-soft);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.contactLocation:hover {
-  background: var(--ui-surface-hover);
-}
-
-.contactLocation svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-}
-
 .profileOptions {
   position: relative;
 }
@@ -687,12 +631,6 @@ a.coverControl > svg[data-icon="arrow"] {
   height: 16px;
 }
 
-.contactLocation svg:last-child {
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-}
-
 @media (max-width: 980px) {
   .layout {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -726,10 +664,6 @@ a.coverControl > svg[data-icon="arrow"] {
   .identity {
     margin-inline: 24px;
     padding: 22px;
-  }
-
-  .sectionNavigation {
-    margin-inline: 24px;
   }
 }
 

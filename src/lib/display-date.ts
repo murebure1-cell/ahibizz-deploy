@@ -110,18 +110,3 @@ export function recentDay(
       : new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", timeZone }).format(date);
   return localDate(date, locale, timeZone);
 }
-
-export function localDateTime(value: string | Date, locale: Locale, timeZone = defaultTimeZone) {
-  if (locale === "bs") return bosnianDateTime(value, timeZone);
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-nu-latn`, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: locale === "en" ? "h12" : "h23",
-    timeZone,
-  }).format(date);
-}

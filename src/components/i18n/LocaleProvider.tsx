@@ -14,10 +14,6 @@ export function LocaleProvider({ locale, children }: { locale: Locale; children:
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
-export function useLocale() {
-  return useContext(LocaleContext).locale;
-}
-
 export function useT() {
   return useContext(LocaleContext).t;
 }
