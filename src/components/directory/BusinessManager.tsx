@@ -47,8 +47,9 @@ import {
   uncertainDirectoryMutation,
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
-import { packageFullText } from "../../lib/packages";
+import { businessLimitReached, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
+import { timeoutSignal } from "../../lib/timeout-signal";
 import type { DirectoryBusiness } from "../../server/directory/types";
 import { ProfileVerification } from "../admin/ProfileVerification";
 import { BusinessBookingManager } from "../booking/BusinessBookingManager";
@@ -106,7 +107,7 @@ async function packageFull(accountId: string | undefined): Promise<boolean> {
     });
     if (!response.ok) return false;
     const facts = readOverview(await response.json(), accountId);
-    return facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
+    return businessLimitReached(facts);
   } catch {
     return false;
   }
@@ -294,23 +295,6 @@ export function BusinessManager({
   const mutation = useRef<DirectoryMutation | null>(null);
   const openedFromLink = useRef(false);
   const checkingRoom = useRef(false);
-  useEffect(() => {
-    if (!startCreation) {
-      openedFromLink.current = false;
-      return;
-    }
-    if (
-      !active ||
-      openedFromLink.current ||
-      !categories.length ||
-      busy ||
-      creation.current.intent ||
-      editing !== undefined
-    )
-      return;
-    openedFromLink.current = true;
-    setEditing(null);
-  }, [startCreation, active, categories.length, busy, editing]);
   const loadedSelection = useRef("");
   const live = useRef(false);
   const epoch = useRef(0);
@@ -332,6 +316,44 @@ export function BusinessManager({
     },
     [expectedAccountId, directoryApi, bookingApi, mediaApi, isOwner],
   );
+  /** Opens an empty form, or says first that the package is full, before anything is filled in. */
+  const openNew = useCallback(() => {
+    if (creation.current.intent || checkingRoom.current) return;
+    setError("");
+    setNotice("");
+    setBookingNote("");
+    if (isOwner) {
+      setEditing(null);
+      return;
+    }
+    checkingRoom.current = true;
+    const access = epoch.current;
+    void packageFull(expectedAccountId).then((full) => {
+      checkingRoom.current = false;
+      if (!current(access)) return;
+      if (full) setError(t(packageFullText));
+      else setEditing(null);
+    });
+  }, [current, expectedAccountId, isOwner, t]);
+  // "Dodaj djelatnost" from the dock, the menu or the map arrives as a link and takes the same check.
+  useEffect(() => {
+    if (!startCreation) {
+      openedFromLink.current = false;
+      return;
+    }
+    if (
+      !active ||
+      openedFromLink.current ||
+      !categories.length ||
+      busy ||
+      creation.current.intent ||
+      checkingRoom.current ||
+      editing !== undefined
+    )
+      return;
+    openedFromLink.current = true;
+    openNew();
+  }, [startCreation, active, categories.length, busy, editing, openNew]);
   const request = useMemo(
     () => directoryActorRequest(expectedAccountId, directoryApi),
     [expectedAccountId, directoryApi],
@@ -497,10 +519,11 @@ export function BusinessManager({
     const cached = loadedSelection.current === selection && items !== null;
     setLoading(!cached);
     if (!cached) setItems(null);
-    Promise.all([
-      request(selection, { signal: controller.signal }),
-      request("categories", { signal: controller.signal }),
-    ])
+    // A request that hangs ends as an error that can be retried, not as endless loading.
+    // Its own timeout leaves controller.signal unaborted, so the guards below report it.
+    const timed = timeoutSignal(controller.signal, 20000);
+    const signal = timed.signal;
+    Promise.all([request(selection, { signal }), request("categories", { signal })])
       .then(([list, taxonomy]) => {
         if (!current(access) || controller.signal.aborted || revision !== reads.current) return;
         if (
@@ -528,10 +551,14 @@ export function BusinessManager({
         }
       })
       .finally(() => {
+        timed.clear();
         if (current(access) && !controller.signal.aborted && revision === reads.current)
           setLoading(false);
       });
-    return () => controller.abort();
+    return () => {
+      timed.clear();
+      controller.abort();
+    };
   }, [
     active,
     refresh,
@@ -580,7 +607,9 @@ export function BusinessManager({
           : intent.desiredStatus === "published"
             ? t("Djelatnost je objavljena.")
             : intent.desiredStatus === "pending"
-              ? t("Izmjene su poslane na pregled.")
+              ? intent.before.status === "draft"
+                ? t("Djelatnost je poslana na pregled.")
+                : t("Izmjene su poslane na pregled.")
               : t("Nacrt je sačuvan.");
   }
   async function inspectMutation(
@@ -857,7 +886,9 @@ export function BusinessManager({
             : business.status === "published"
               ? t("Djelatnost je objavljena.")
               : business.status === "pending"
-                ? t("Izmjene su poslane na pregled.")
+                ? wasNew || editingBusiness?.status === "draft"
+                  ? t("Djelatnost je poslana na pregled.")
+                  : t("Izmjene su poslane na pregled.")
                 : t("Nacrt je sačuvan."),
       );
       // A new draft goes on to its photographs instead of back to the list.
@@ -1311,25 +1342,7 @@ export function BusinessManager({
             type="button"
             className={styles.primary}
             disabled={locked || loading || categories.length === 0}
-            onClick={() => {
-              if (creation.current.intent || checkingRoom.current) return;
-              setError("");
-              setNotice("");
-              setBookingNote("");
-              if (isOwner) {
-                setEditing(null);
-                return;
-              }
-              // Say that the package is full before the form is filled in, not after.
-              checkingRoom.current = true;
-              const access = epoch.current;
-              void packageFull(expectedAccountId).then((full) => {
-                checkingRoom.current = false;
-                if (!current(access)) return;
-                if (full) setError(t(packageFullText));
-                else setEditing(null);
-              });
-            }}
+            onClick={openNew}
           >
             <Icon name="shop" />
             {t("Dodaj djelatnost")}
@@ -1688,6 +1701,19 @@ export function BusinessManager({
             </div>
           </div>
           {!items && !error && !readError && <p role="status">{t("Dohvaćanje djelatnosti…")}</p>}
+          {!items && readError && !loading && (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                setError("");
+                setReadError("");
+                setRefresh((value) => value + 1);
+              }}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
           {categories.length === 0 && items && isOwner && (
             <p className={styles.notice}>{t("Prvo dodaj kategoriju u administraciji.")}</p>
           )}
@@ -1820,14 +1846,17 @@ export function BusinessManager({
                           </span>
                           <Icon name="chevron" aria-hidden="true" />
                         </button>
-                        <Link className={hub.row} href={`/nalog/jelovnik?djelatnost=${item.id}`}>
-                          <Icon name="coffee" aria-hidden="true" />
-                          <span>
-                            {t("Jelovnik i meso")}
-                            <small>{t("Jela, cijene i porijeklo mesa")}</small>
-                          </span>
-                          <Icon name="chevron" aria-hidden="true" />
-                        </Link>
+                        {/* Accommodation and vehicle rentals have no menu. */}
+                        {!stays && !cars && (
+                          <Link className={hub.row} href={`/nalog/jelovnik?djelatnost=${item.id}`}>
+                            <Icon name="coffee" aria-hidden="true" />
+                            <span>
+                              {t("Jelovnik i meso")}
+                              <small>{t("Jela, cijene i porijeklo mesa")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </Link>
+                        )}
                       </div>
                     </section>
                   )}

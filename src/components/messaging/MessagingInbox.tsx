@@ -22,6 +22,7 @@ import {
   readChatReceipt,
   readChatThreadPage,
   readMessageRequestStatus,
+  startingInbox,
 } from "../../lib/messaging";
 import {
   type MessagingRequest,
@@ -227,6 +228,8 @@ export function MessagingInbox({
 }) {
   const { t, locale } = useI18n();
   const [inbox, setInbox] = useState<MessageInbox>("personal");
+  // Unread customer messages wait under "Moje djelatnosti" while another pill is shown.
+  const [businessWaiting, setBusinessWaiting] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(baseFilters);
@@ -265,6 +268,8 @@ export function MessagingInbox({
     [recoveryStore, preview, request, expectedAccountId],
   );
   const restored = useRef(false);
+  // Once per visit the screen may move to the business inbox by itself; any choice of hers ends that.
+  const autoInbox = useRef<"waiting" | "probing" | "done">("waiting");
   const pendingInbox = useRef<MessageInbox>("personal");
   const alive = useRef(false);
   const scope = useRef(0);
@@ -771,6 +776,7 @@ export function MessagingInbox({
       previousTransport.current.expectedAccountId !== expectedAccountId
     ) {
       previousTransport.current = { request, preview, expectedAccountId };
+      autoInbox.current = "waiting";
       clearPrivate(true);
       setError("");
     }
@@ -869,6 +875,86 @@ export function MessagingInbox({
       setShowSafetyTip(true);
     }
   }, [preview]);
+  useEffect(() => {
+    if (
+      !active ||
+      !authorityVerified ||
+      !recoveryReady ||
+      !listReady ||
+      autoInbox.current !== "waiting"
+    )
+      return;
+    const personal = listCache.current.get(listKey("personal", 1, baseFilters));
+    if (!personal) return;
+    const current = view.current;
+    // The check runs once per visit. It only marks "Moje djelatnosti" when something waits
+    // there; it moves the screen only when nothing else was asked for and "Lično" is quiet.
+    const mayMove = !(
+      initialTarget ||
+      initialBusinessThread ||
+      pendingRef.current ||
+      selection.current ||
+      current.inbox !== "personal" ||
+      current.page !== 1 ||
+      current.query ||
+      current.unreadOnly ||
+      personal.items.some((item) => item.unreadCount > 0)
+    );
+    autoInbox.current = "probing";
+    const generation = scope.current,
+      controller = new AbortController(),
+      unread = { ...baseFilters, unreadOnly: true };
+    controllers.current.add(controller);
+    void scopedRequest(listPath("business", 1, unread), { signal: controller.signal })
+      .then((answer) => {
+        const value = readChatThreadPage(answer);
+        if (
+          !alive.current ||
+          controller.signal.aborted ||
+          scope.current !== generation ||
+          autoInbox.current !== "probing" ||
+          value.items.some((thread) => thread.inbox !== "business")
+        )
+          return;
+        autoInbox.current = "done";
+        listCache.current.set(listKey("business", 1, unread), value);
+        const now = view.current;
+        if (value.items.some((thread) => thread.unreadCount > 0) && now.inbox !== "business")
+          setBusinessWaiting(true);
+        if (
+          !mayMove ||
+          startingInbox({ personal: [], business: value.items }) !== "business" ||
+          now.inbox !== "personal" ||
+          now.page !== 1 ||
+          now.query ||
+          now.unreadOnly ||
+          selection.current ||
+          writing.current ||
+          pendingRef.current
+        )
+          return;
+        setInbox("business");
+        setPage(1);
+        view.current = { ...now, inbox: "business", page: 1 };
+        const cached = listCache.current.get(listKey("business", 1, baseFilters));
+        setThreads(cached?.items ?? []);
+        setHasMore(cached?.hasMore ?? false);
+        setListReady(Boolean(cached));
+      })
+      // Without an answer the screen simply stays on "Lično".
+      .catch(() => {
+        if (autoInbox.current === "probing") autoInbox.current = "done";
+      })
+      .finally(() => controllers.current.delete(controller));
+  }, [
+    active,
+    authorityVerified,
+    recoveryReady,
+    listReady,
+    initialTarget,
+    initialBusinessThread,
+    scopedRequest,
+  ]);
   const handledInquiry = useRef("");
   useEffect(() => {
     if (!active || !initialBusinessThread) {
@@ -1070,6 +1156,7 @@ export function MessagingInbox({
     setError("");
   }
   function switchInbox(next: MessageInbox) {
+    autoInbox.current = "done";
     if (next === inbox || busy || pending) return;
     selection.current = null;
     setSelected(null);
@@ -1103,6 +1190,7 @@ export function MessagingInbox({
     setDraft(value);
   }
   function filterUnread(unreadOnly: boolean) {
+    autoInbox.current = "done";
     if (busy || pending || filters.unreadOnly === unreadOnly) return;
     setPage(1);
     setFilters((current) => ({ ...current, unreadOnly }));
@@ -1307,10 +1395,19 @@ export function MessagingInbox({
               <button
                 type="button"
                 aria-pressed={inbox === "business"}
-                onClick={() => switchInbox("business")}
+                onClick={() => {
+                  setBusinessWaiting(false);
+                  switchInbox("business");
+                }}
                 disabled={interactionLocked}
               >
                 {t("Moje djelatnosti")}
+                {businessWaiting && inbox !== "business" && (
+                  <>
+                    <span className={styles.waitingDot} aria-hidden="true" />
+                    <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"

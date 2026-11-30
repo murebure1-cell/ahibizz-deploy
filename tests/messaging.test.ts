@@ -12,6 +12,7 @@ import {
   readChatThreadPage,
   readMessageRequestStatus,
   readMessageTarget,
+  startingInbox,
 } from "../src/lib/messaging";
 import {
   MessagingRequestError,
@@ -486,4 +487,15 @@ test("a refusal by her choice carries her name and a waiting request, and nothin
       messageContactName(error) === undefined &&
       Object.keys(error.detail).length === 0,
   );
+});
+
+test("the inbox starts on the owner's businesses only when only they have unread messages", () => {
+  const read = { unreadCount: 0 },
+    waiting = { unreadCount: 2 };
+  assert.equal(startingInbox({ personal: [], business: [] }), "personal");
+  assert.equal(startingInbox({ personal: [read], business: [read] }), "personal");
+  assert.equal(startingInbox({ personal: [read], business: [read, waiting] }), "business");
+  assert.equal(startingInbox({ personal: [], business: [waiting] }), "business");
+  assert.equal(startingInbox({ personal: [waiting], business: [waiting] }), "personal");
+  assert.equal(startingInbox({ personal: [waiting], business: [] }), "personal");
 });

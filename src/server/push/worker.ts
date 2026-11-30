@@ -28,7 +28,9 @@ export async function dispatchDuePush(pool: Pool, contact: string, send = sendNo
         pool.query("DELETE FROM push_delivery WHERE id=$1 AND attempts=$2", [job.id, job.attempts]);
       const device = (
         await pool.query(
-          `SELECT d.endpoint,d.auth_key,d.p256dh,COALESCE(activity.id,thread_activity.id) AS activity_id
+          `SELECT d.endpoint,d.auth_key,d.p256dh,COALESCE(activity.id,thread_activity.id) AS activity_id,
+        CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
+          THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
       JOIN push_device d ON d.id=q.device_id JOIN auth_user u ON u.id=d.user_id
       JOIN auth_session s ON s.id=d.session_id AND s."userId"=u.id
@@ -36,6 +38,8 @@ export async function dispatchDuePush(pool: Pool, contact: string, send = sendNo
       LEFT JOIN message_message queued_message ON queued_message.id=q.message_id
       LEFT JOIN account_activity thread_activity ON thread_activity.kind='message'
         AND thread_activity.subject_id=queued_message.thread_id AND thread_activity.recipient_id=d.user_id
+      LEFT JOIN message_thread owned_thread ON owned_thread.id=COALESCE(queued_message.thread_id,
+        CASE WHEN activity.kind='message' THEN activity.subject_id END)
       WHERE q.id=$1 AND q.attempts=$2 AND s."expiresAt">clock_timestamp()
         AND u.approval='approved' AND u."emailVerified" AND
         ((q.kind='test' AND q.id=d.test_id) OR (q.kind='activity' AND
@@ -70,6 +74,10 @@ export async function dispatchDuePush(pool: Pool, contact: string, send = sendNo
           kind: job.kind,
           id: job.id,
           ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
+          // A customer's message to her business opens that conversation in "Moje djelatnosti".
+          ...(typeof device.business_thread_id === "string"
+            ? { threadId: device.business_thread_id }
+            : {}),
         };
         await send(subscription, JSON.stringify(payload), {
           TTL: 300,

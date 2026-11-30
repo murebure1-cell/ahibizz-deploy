@@ -11,7 +11,7 @@ export async function headerMenuRequest({
   signal,
 }: {
   signal: AbortSignal;
-}): Promise<HeaderMenuAccount | "guest" | "unknown"> {
+}): Promise<HeaderMenuAccount | "guest" | "unknown" | "failed"> {
   const response = await fetch("/api/account/menu", {
     credentials: "same-origin",
     mode: "same-origin",
@@ -20,7 +20,7 @@ export async function headerMenuRequest({
     signal,
   });
   if (response.status === 401) return "guest";
-  if (!response.ok) return "unknown";
+  if (!response.ok) return response.status >= 500 ? "failed" : "unknown";
   const { account } = await response.json().catch(() => ({}));
   const role = readEligibleNavigationRole(account);
   if (!role || typeof account.name !== "string" || !isAppearance(account.appearance))
