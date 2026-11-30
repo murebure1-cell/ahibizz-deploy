@@ -53,7 +53,14 @@ export async function testOpeningMail(t, { auth, pool, owner, member, baseURL })
          VALUES($1,$2,true,$3,$4)`,
         [id, owner.user.id, change.imported.notify, randomUUID()],
       );
-    if (change.erased) await pool.query(`UPDATE auth_user SET erased_at=now() WHERE id=$1`, [id]);
+    // An erased account carries only the anonymous identity the database demands (0051).
+    if (change.erased)
+      await pool.query(
+        `UPDATE auth_user SET erased_at=now(), role='member', approval='suspended', "emailVerified"=false,
+                profile_verified=false, image=NULL, name='Obrisan nalog', email='erased-' || id || '@ahibizz.invalid'
+          WHERE id=$1`,
+        [id],
+      );
     return id;
   };
   // Who gets what (lib/opening-mail.ts).
