@@ -335,9 +335,8 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     lozinke (samo nalog koji je napravio uvoz i još nema lozinku); prijava Google nalogom mu
     radi tek nakon toga.
     Otvaranje aplikacije i obavijest o otvaranju ostaju zasebni koraci; ovo ih ne pokreće.
-    **Obavijest o otvaranju nije izgrađena, a email je obećava**: prije otvaranja je treba
-    poslati ručno ili izgraditi kao drugu vrstu poruke, i u njoj reći da se ulazi kroz
-    „Zaboravljena lozinka”.
+    Obavijest o otvaranju je email „AhiBizz je otvoren” (ispod, uz zatvorenu aplikaciju): uvezen
+    nalog bez lozinke u njemu dobija svoj link za postavljanje lozinke.
   - Besplatna prva godina: kod danas ne broji ništa, i uvoz ne pokreće nikakav rok.
     **[pitanje]** Od kog dana pretprijavljenima teče besplatna godina (otvaranje, odobrenje
     naloga, objava djelatnosti) odlučuje vlasnik prije nego što se brojanje ugradi.
@@ -524,8 +523,54 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     verzija) ili postavka servera `AHIBIZZ_OPENING_AT=off` (bez nove verzije). Upisan dan
     (`openingAt` ili čas u istoj postavci) otvara sam u taj čas; `AHIBIZZ_OPENING_AT=closed`
     zatvara bez dana.
-  - Otvaranje nikome ne šalje poruku. Javljanje registrovanima emailom je poseban, namjeran
-    korak: nije napravljen i ne smije se pokrenuti bez odluke vlasnika.
+  - Otvaranje nikome ne šalje poruku. Javljanje registrovanima je poseban, namjeran korak:
+    email „AhiBizz je otvoren” na `/administracija/otvaranje` **[izgrađeno 30. 11. 2026., ekran
+    nije crtan; ništa nije poslano]**. Ne pokreće se bez odluke vlasnika, a dok je aplikacija
+    zatvorena server ga odbija („Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne
+    šalje.”), da niko ne dobije link u zatvorenu aplikaciju.
+    - Primaoci: svaki nalog koji nije obrisan, suspendovan ni administracija (uloga
+      administratora, osnivač, nalog „AhiBizz administracija”), napravljen prije prvog slanja, a
+      email mu je potvrđen ili je došao iz uvoza pretprijava. Nalog iz uvoza čiji je email
+      datoteka zadržala ne dobija ga dok se adresa ne potvrdi. Ko se sam registrovao, a email nije
+      potvrdio, dobija ga u obliku potvrde (ispod). Svaka osoba ga dobija jednom.
+    - Tri oblika, po nalogu: **sa lozinkom** (lozinka ili Google) dugme „Prijavi se” na
+      `/prijava`; **bez lozinke** (uvezeni nalozi i svako bez lozinke i bez Googlea) dugme
+      „Postavi lozinku” sa stvarnim linkom za oporavak napravljenim za taj nalog, istim kao
+      „Zaboravljena lozinka”, koji vrijedi 1 sat („Link vrijedi 1 sat. Ako istekne, koristi
+      Zaboravljena lozinka na stranici za prijavu.”), a nalog iz uvoza čita i da postavljanjem
+      lozinke potvrđuje adresu; **email nije potvrđen** dugme „Potvrdi email” s linkom potvrde
+      biblioteke za prijavu (1 sat), bez imena i djelatnosti, jer adresa nije dokazana. Nalog
+      koji čeka odobrenje čita da administracija ručno odobrava naloge i da stiže email kad se
+      odobri, bez roka; aplikacija odbija prijavu dok nalog nije odobren, pa oblik sa lozinkom
+      tada nema dugme „Prijavi se” nego kaže da se tada može prijaviti, a oblik bez lozinke kaže
+      „Postavi lozinku sada; prijava radi kad nalog bude odobren.”. Oblik potvrde ne govori ništa
+      o odobrenju. Pretprijavljen nalog čita i svoje pripremljene djelatnosti po nazivu.
+      Nema datuma, cijena, paketa, verifikacije ni ulaganja.
+    - Ekran: broj primalaca po oblicima i koliko ih čeka odobrenje, ukupno i poslano,
+      „Pogledaj email” za svaki oblik (`/administracija/emailovi`), dugme „Pošalji email o
+      otvaranju” s potvrdom na stranici. Jedan pritisak šalje najviše 10, stranica pita ponovo dok
+      ima koga; neuspjelo slanje može se ponoviti novim pritiskom nakon 2 minute (ništa ne šalje
+      samo), a ekran pokazuje kome je poslano i kome nije. Slanje je „najmanje jednom”
+      (izgubljen odgovor poštanskog servera može dati dva primjerka s istim Message-ID); zato
+      link za lozinku iz neuspjelog pokušaja ostaje važeći do isteka.
+    - Odluka (zadano rješenje iz zadatka): ko se sam registrovao, a nije potvrdio adresu, dobija
+      oblik potvrde, jer je tražio nalog. Ostaje rizik koji ima i potvrda poslije registracije:
+      ako vlasnik adrese potvrdi tuđu registraciju, lozinka registranta vrijedi. Poruka kaže „Ako
+      nalog nije tvoj, zanemari ovu poruku.”. Ako vlasnik ne želi taj rizik, te naloge treba
+      izostaviti (mogu tražiti novu potvrdu na `/prijava`).
+  - Email administraciji kad nalog čeka odobrenje **[izgrađeno 30. 11. 2026.]**: kad nalog
+    obične osobe ima potvrđenu adresu i čeka odobrenje, administracija dobija email „Nalozi
+    čekaju odobrenje — AhiBizz” s imenima novih naloga (bez adresa i drugih podataka), ukupnim
+    brojem koji čeka i dugmetom „Pregledaj naloge” na `/administracija?odjeljak=odobrenja`.
+    Prima ga svaki odobren nalog administracije s potvrđenom adresom: nalog s ulogom
+    administratora („AhiBizz administracija”, ili vlasnikov lični nalog dok predaja nije
+    urađena) i vlasnikov lični nalog s oznakom osnivača. Najviše jedan email na 10 minuta po
+    nalogu, do 20 imena u njemu; ostali stižu u sljedećem. Svaki nalog se jednom primaocu
+    imenuje samo jednom. Nalozi koje je napravio uvoz pretprijava se ne imenuju, samo se broje
+    u ukupno. Ime se piše kako je upisano, ali riječ koja liči na adresu ili link (sadrži „@”,
+    „://” ili „www.”) zamjenjuje se s „…”. Ako proces stane baš između slanja i zapisa, ista
+    imena mogu doći još jednom, ali ne prije 10 minuta. Šalje ga pozadinski posao koji gleda jednom u minuti, i dok je aplikacija
+    zatvorena.
   - Gosta bez kolačića sesije preusmjerava `src/proxy.ts`, običnim preusmjerenjem (prva objava
     26. 11. 2026. je stranicu prikazivala na istoj adresi i na živom serveru gostima vratila
     grešku). Ko nosi kolačić, o njemu odlučuje server na stranici (`src/server/opening-gate.ts`),
