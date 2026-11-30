@@ -380,18 +380,6 @@ export const landing: Messages = {
   ],
 
   // AHI ekosistem
-  "Više dijelova, jedan nalog. AhiBizz radi danas, ostalo dodajemo redom.": [
-    "Several parts, one account. AhiBizz works today; we are adding the rest one by one.",
-    "Mehrere Teile, ein Konto. AhiBizz läuft heute, den Rest ergänzen wir nach und nach.",
-    "أجزاء عدة وحساب واحد. AhiBizz يعمل اليوم، والبقية نضيفها تباعًا.",
-    "Birçok parça, tek hesap. AhiBizz bugün çalışıyor, kalanını sırayla ekliyoruz.",
-  ],
-  "Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom.": [
-    "Several parts, one account. AhiBizz opens soon; we are adding the rest one by one.",
-    "Mehrere Teile, ein Konto. AhiBizz öffnen wir bald, den Rest ergänzen wir nach und nach.",
-    "أجزاء عدة وحساب واحد. نفتتح AhiBizz قريبًا، والبقية نضيفها تباعًا.",
-    "Birçok parça, tek hesap. AhiBizz'i yakında açıyoruz, kalanını sırayla ekliyoruz.",
-  ],
   "Saznaj više o AHI zajednici": [
     "Learn more about the AHI community",
     "Mehr über die AHI-Gemeinschaft",

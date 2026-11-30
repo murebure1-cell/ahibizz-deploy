@@ -1,57 +1,45 @@
 import Link from "next/link";
 import styles from "../../../components/content-hub/help.module.css";
 import { Icon } from "../../../components/Icon";
-import { msg } from "../../../lib/i18n/translate";
+import { aboutSections, ahiBizzRole, ahiDefinition } from "../../../lib/about-ahi";
 import { getSupportConfig } from "../../../lib/support";
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
-export const generateMetadata = titled("O AhiBizzu");
+export const generateMetadata = titled("O AhiBizzu", { description: ahiDefinition });
 
-/** About AhiBizz as drawn ("O nama"): what it is, three things it does, and where to go next. */
+/**
+ * About AhiBizz: what AHI ekosistem is and its rules, in the owner's words (lib/about-ahi.ts),
+ * then where to go next.
+ */
 export default async function AboutPage() {
   await requireOpen();
   const t = await getTranslator();
-  const features = [
-    {
-      icon: "shop",
-      title: msg("Pronađi."),
-      text: msg("Lokalne djelatnosti i usluge, predstavljene jasno."),
-    },
-    {
-      icon: "message",
-      title: msg("Dogovori se."),
-      text: msg("Jednostavniji kontakt s ljudima koji rade posao."),
-    },
-    {
-      icon: "calendar",
-      title: msg("Nađi svoj termin."),
-      text: msg("Pregledna dostupnost i manje nepotrebnog dopisivanja."),
-    },
-  ] as const;
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <section className={styles.hero}>
         <h1>{t("O AhiBizzu")}</h1>
-        <p>
-          {t(
-            "AhiBizz povezuje ljude i lokalne djelatnosti. Pronađi uslugu, javi se vlasniku ili zakaži termin.",
+        <p>{t(ahiDefinition)}</p>
+        <p>{t(ahiBizzRole)}</p>
+      </section>
+      {aboutSections.map((section) => (
+        <section key={section.title} className={styles.card}>
+          <h2>{t(section.title)}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{t(paragraph)}</p>
+          ))}
+          {section.list && (
+            <ol className={styles.aboutList}>
+              {section.list.map((item) => (
+                <li key={item}>{t(item)}</li>
+              ))}
+            </ol>
           )}
-        </p>
-      </section>
-      <section className={styles.features} aria-label={t("Smjer nove platforme")}>
-        {features.map((feature) => (
-          <article key={feature.title} className={styles.feature}>
-            <span aria-hidden="true">
-              <Icon name={feature.icon} />
-            </span>
-            <div>
-              <h2>{t(feature.title)}</h2>
-              <p>{t(feature.text)}</p>
-            </div>
-          </article>
-        ))}
-      </section>
+          {section.after?.map((paragraph) => (
+            <p key={paragraph}>{t(paragraph)}</p>
+          ))}
+        </section>
+      ))}
       <section className={styles.card}>
         <h2>{t("Poslovni imenik")}</h2>
         <p>{t("Pretraži djelatnosti po nazivu, kategoriji ili mjestu.")}</p>
