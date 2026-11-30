@@ -92,6 +92,7 @@ export function PeopleSearch({
     [loading, setLoading] = useState(false),
     [sending, setSending] = useState<string | null>(null),
     [error, setError] = useState(""),
+    [profileRequired, setProfileRequired] = useState(false),
     [refresh, setRefresh] = useState(0);
   const api = useRef(request),
     revision = useRef(0),
@@ -123,6 +124,7 @@ export function PeopleSearch({
     }
     setLoading(true);
     setError("");
+    setProfileRequired(false);
     try {
       const params = new URLSearchParams({ q: search, page: String(page) });
       if (filter.status) params.set("status", filter.status);
@@ -195,6 +197,7 @@ export function PeopleSearch({
     if (!path) return;
     setSending(person.id);
     setError("");
+    setProfileRequired(false);
     try {
       const result = await api.current(path, {
         method: "POST",
@@ -210,6 +213,9 @@ export function PeopleSearch({
       setRelationships((known) => ({ ...known, [person.id]: next }));
     } catch (failure) {
       setError(t(connectionError(failure)));
+      setProfileRequired(
+        failure instanceof ConnectionRequestError && failure.code === "PUBLIC_PROFILE_REQUIRED",
+      );
       if (failure instanceof ConnectionRequestError && failure.status === 409)
         setRefresh((value) => value + 1);
     } finally {
@@ -321,14 +327,20 @@ export function PeopleSearch({
       {error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={loading}
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            {t("Pokušaj ponovo")}
-          </button>
+          {profileRequired ? (
+            <Link className={styles.secondary} href="/nalog/vidljivost" prefetch={false}>
+              {t("Vidljivost profila")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={loading}
+              onClick={() => setRefresh((value) => value + 1)}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
         </div>
       )}
       {!ready && !error && (

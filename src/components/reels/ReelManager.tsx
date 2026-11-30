@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { msg } from "../../lib/i18n/translate";
 import { packageName } from "../../lib/packages";
-import { packageReels, type ReelAllowance, reelsLeft } from "../../lib/reel-allowance";
+import {
+  packageReels,
+  type ReelAllowance,
+  reelAllowanceSpent,
+  reelAllowanceSpentText,
+  reelPackageLimitText,
+  reelsLeft,
+} from "../../lib/reel-allowance";
 import {
   type ManagedReel,
   type ReelStatus,
@@ -47,7 +54,7 @@ const problems: Record<string, string> = {
   REEL_CHANGED: msg("Stanje reela se promijenilo. Osvježi stranicu."),
   REEL_LIMIT: `Jedna djelatnost može imati najviše ${reelBusinessLimit} aktivna reela ili reela na pregledu.`,
   REEL_DAILY_LIMIT: msg("Dostignut je dnevni limit objava. Pokušaj ponovo sutra."),
-  REEL_PACKAGE_LIMIT: msg("Iskoristio si reelse svog paketa za ovaj period."),
+  REEL_PACKAGE_LIMIT: reelPackageLimitText,
   REEL_POSTER_INVALID: msg("Odaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB."),
   REEL_VIDEO_INVALID: `Odaberi MP4 (H.264) snimak od 1 do ${reelMaxDuration} sekundi, do 1920 piksela po stranici.`,
   REEL_INCOMPLETE: msg("Nedostaje dio snimka. Pokušaj poslati ponovo."),
@@ -90,7 +97,12 @@ export function ReelManager({
   const [progress, setProgress] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
   const [preview, setPreview] = useState("");
+  /** Acted on in the review queue: gone from "Čekaju pregled". */
   const [removed, setRemoved] = useState<string[]>([]);
+  /** Approved here: shown under "Objavljeno sada" until the refreshed list has it. */
+  const [approved, setApproved] = useState<ManagedReel[]>([]);
+  /** Taken down from "Objavljeno sada". */
+  const [takenDown, setTakenDown] = useState<string[]>([]);
   async function request(path: string, body: Blob, type: string, method: "PUT" | "POST") {
     const response = await fetch(`/api/reels/${path}`, {
       method,
@@ -219,7 +231,10 @@ export function ReelManager({
             ? { action, reason: reason?.trim() ?? "" }
             : { action };
       await command(admin ? "moderation" : "mine", reel.id, data);
-      setRemoved((items) => [...items, reel.id]);
+      if (action === "remove") setTakenDown((items) => [...items, reel.id]);
+      else setRemoved((items) => [...items, reel.id]);
+      if (action === "approve")
+        setApproved((items) => [...items, { ...reel, status: "published" }]);
       if (preview === reel.id) setPreview("");
       setFeedback(
         action === "approve"
@@ -242,10 +257,17 @@ export function ReelManager({
     ? businessId
     : businesses[0]?.id;
   const visible = reels.filter((reel) => !removed.includes(reel.id));
+  const published = [
+    ...live,
+    ...approved.filter((reel) => !live.some((item) => item.id === reel.id)),
+  ].filter((reel) => !takenDown.includes(reel.id));
+  // The allowance card above already says the period is used up; no form that can only fail.
+  const spent = reelAllowanceSpent(allowance);
   return (
     <>
       {!admin && allowance && <AllowanceCard allowance={allowance} />}
       {!admin &&
+        !spent &&
         (businesses.length ? (
           <details className={styles.publishBox}>
             <summary className={styles.publishButton}>{t("Objavi reel")}</summary>
@@ -429,44 +451,42 @@ export function ReelManager({
       {admin && (
         <section className={styles.manageList} aria-label={t("Objavljeni reels")}>
           <h2>{t("Objavljeno sada")}</h2>
-          {!live.filter((reel) => !removed.includes(reel.id)).length && (
+          {!published.length && (
             <p className={styles.empty}>{t("Trenutno nema objavljenih reelova.")}</p>
           )}
-          {live
-            .filter((reel) => !removed.includes(reel.id))
-            .map((reel) => (
-              <article key={reel.id} id={`uzivo-${reel.id}`} className={styles.managed}>
-                <div className={styles.entry}>
-                  <div>
-                    <h3 dir="auto">{reel.title}</h3>
-                    <p>
-                      <bdi>{reel.businessTitle}</bdi>
-                      {reel.expiresAt ? ` · ${reelTimeLeft(reel.expiresAt)}` : ""}
-                    </p>
-                  </div>
-                  <Link href={`/reels/${reel.id}`}>{t("Otvori")}</Link>
+          {published.map((reel) => (
+            <article key={reel.id} id={`uzivo-${reel.id}`} className={styles.managed}>
+              <div className={styles.entry}>
+                <div>
+                  <h3 dir="auto">{reel.title}</h3>
+                  <p>
+                    <bdi>{reel.businessTitle}</bdi>
+                    {reel.expiresAt ? ` · ${reelTimeLeft(reel.expiresAt)}` : ""}
+                  </p>
                 </div>
-                <form
-                  className={styles.reject}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void decide(
-                      reel,
-                      "remove",
-                      String(new FormData(event.currentTarget).get("reason") ?? ""),
-                    );
-                  }}
-                >
-                  <label>
-                    {t("Razlog uklanjanja")}
-                    <input name="reason" maxLength={600} required disabled={busy} />
-                  </label>
-                  <button type="submit" className={styles.secondary} disabled={busy}>
-                    {t("Ukloni reel")}
-                  </button>
-                </form>
-              </article>
-            ))}
+                <Link href={`/reels/${reel.id}`}>{t("Otvori")}</Link>
+              </div>
+              <form
+                className={styles.reject}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void decide(
+                    reel,
+                    "remove",
+                    String(new FormData(event.currentTarget).get("reason") ?? ""),
+                  );
+                }}
+              >
+                <label>
+                  {t("Razlog uklanjanja")}
+                  <input name="reason" maxLength={600} required disabled={busy} />
+                </label>
+                <button type="submit" className={styles.secondary} disabled={busy}>
+                  {t("Ukloni reel")}
+                </button>
+              </form>
+            </article>
+          ))}
         </section>
       )}
     </>
@@ -483,9 +503,7 @@ function AllowanceCard({ allowance }: { allowance: ReelAllowance }) {
     left === null
       ? t("Reelse objavljuješ bez ograničenja.")
       : left === 0
-        ? allowance.period === "day"
-          ? t("Danas si objavio svoj reel. Sljedeći sutra.")
-          : t("Ove sedmice si objavio sve svoje reelse.")
+        ? t(reelAllowanceSpentText(allowance.period))
         : allowance.period === "day"
           ? t("Danas možeš objaviti {count} reel", { count: left })
           : t("Ove sedmice možeš objaviti još {count}", { count: left });

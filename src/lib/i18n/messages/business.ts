@@ -616,19 +616,20 @@ export const business: Messages = {
     "İş e-postası",
   ],
   "Izaberi državu": ["Choose a country", "Land wählen", "اختر الدولة", "Ülke seç"],
-  "Nakon spremanja djelatnosti u odjeljku Automobili možeš dodati dva auta i uključiti online najam.":
+  "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoj paket, i uključuješ online najam.":
     [
-      "After saving the business, you can add two cars in the Cars section and turn on online rental.",
-      "Nach dem Speichern kannst du im Bereich Autos zwei Autos hinzufügen und die Online-Vermietung einschalten.",
-      "بعد حفظ النشاط التجاري يمكنك إضافة سيارتين في قسم السيارات وتفعيل الإيجار عبر الإنترنت.",
-      "İşletmeyi kaydettikten sonra Arabalar bölümünde iki araç ekleyip çevrimiçi kiralamayı açabilirsin.",
+      "After saving the business, add vehicles in the Cars section, as many as your package allows, and turn on online rental.",
+      "Nach dem Speichern fügst du im Bereich Autos Fahrzeuge hinzu, so viele dein Paket erlaubt, und schaltest die Online-Vermietung ein.",
+      "بعد حفظ النشاط التجاري تضيف المركبات في قسم السيارات بالقدر الذي تسمح به باقتك، وتفعّل الإيجار عبر الإنترنت.",
+      "İşletmeyi kaydettikten sonra Arabalar bölümünde paketinin izin verdiği kadar araç ekler ve çevrimiçi kiralamayı açarsın.",
     ],
-  "Nakon spremanja u odjeljku Smještaj možeš dodati dvije sobe ili apartmana.": [
-    "After saving, you can add two rooms or apartments in the Accommodation section.",
-    "Nach dem Speichern kannst du im Bereich Unterkunft zwei Zimmer oder Apartments hinzufügen.",
-    "بعد الحفظ يمكنك إضافة غرفتين أو شقتين في قسم الإقامة.",
-    "Kaydettikten sonra Konaklama bölümünde iki oda ya da daire ekleyebilirsin.",
-  ],
+  "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoj paket.":
+    [
+      "After saving the business, add units in the Rooms and apartments section, as many as your package allows.",
+      "Nach dem Speichern fügst du im Bereich Zimmer und Apartments Unterkünfte hinzu, so viele dein Paket erlaubt.",
+      "بعد حفظ النشاط التجاري تضيف وحدات الإقامة في قسم الغرف والشقق بالقدر الذي تسمح به باقتك.",
+      "İşletmeyi kaydettikten sonra Odalar ve daireler bölümünde paketinin izin verdiği kadar konaklama birimi eklersin.",
+    ],
   "Omogući online booking": [
     "Enable online booking",
     "Online-Buchung aktivieren",
