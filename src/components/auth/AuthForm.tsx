@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { accountReturnPath } from "../../lib/account-return";
 import { authReturnLinks } from "../../lib/auth-return";
 import { homePath } from "../../lib/front-page";
@@ -146,6 +146,8 @@ export function AuthForm({
     googleError && !googlePending ? t(googleErrorText(googleError)) : "",
   );
   const [termsAccepted, setTermsAccepted] = useState(false);
+  // The checkbox is named by its visible sentence; the links inside the label do not name it.
+  const termsId = useId();
   const [complete, setComplete] = useState(false);
   const [visible, setVisible] = useState(false);
   const passwordField = useRef<HTMLInputElement>(null);
@@ -569,12 +571,13 @@ export function AuthForm({
                       <input
                         name="terms"
                         type="checkbox"
+                        aria-labelledby={termsId}
                         required
                         disabled={!available || busy}
                         checked={termsAccepted}
                         onChange={(event) => setTermsAccepted(event.target.checked)}
                       />
-                      <span className={styles.terms}>
+                      <span id={termsId} className={styles.terms}>
                         {rich(t("Imam najmanje 18 godina i prihvatam {rules} i {privacy}."), {
                           rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
                           privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,

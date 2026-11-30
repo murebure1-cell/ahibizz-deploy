@@ -35,6 +35,19 @@ export type ChatThreadPage = { items: ChatThread[]; page: number; hasMore: boole
 export type ChatConversation = { thread: ChatThread; items: ChatMessage[]; hasMore: boolean };
 export type ChatReceipt = { threadId: string; messageId: string | null; sequence: number | null };
 
+/**
+ * The inbox the messages screen starts on when no link or open conversation names one: an
+ * owner whose only unread conversations are with customers starts on "Moje djelatnosti".
+ */
+export function startingInbox(waiting: {
+  personal: readonly Pick<ChatThread, "unreadCount">[];
+  business: readonly Pick<ChatThread, "unreadCount">[];
+}): MessageInbox {
+  const unread = (items: readonly Pick<ChatThread, "unreadCount">[]) =>
+    items.some((item) => item.unreadCount > 0);
+  return !unread(waiting.personal) && unread(waiting.business) ? "business" : "personal";
+}
+
 const maxSequence = 2147483647;
 export function messageIdentifier(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);

@@ -36,7 +36,12 @@ test("three transactional messages retain their signed link, support address and
     assert.ok(rendered.html.includes(`src="cid:${emailLogoCid}"`));
     assert.match(rendered.html, /alt="AhiBizz"/);
     assert.ok(!rendered.html.includes(to));
-    if (message.kind !== "account-approved") assert.match(rendered.text, /zanemarite ovu poruku/);
+    if (message.kind !== "account-approved") {
+      assert.match(rendered.text, /zanemari ovu poruku/);
+      assert.match(rendered.html, /zanemari ovu poruku/);
+    }
+    // The interface speaks in the "ti" form, and so do the mails.
+    assert.doesNotMatch(`${rendered.text}${rendered.html}`, /niste|otvorite|Potvrdite|Promijenite/);
   }
 });
 

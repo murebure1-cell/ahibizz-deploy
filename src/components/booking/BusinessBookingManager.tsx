@@ -101,6 +101,15 @@ function minuteValue(value: string): number | null {
     m = Number(minute);
   return h >= 0 && h <= 24 && m >= 0 && m < 60 && (h < 24 || m === 0) ? h * 60 + m : null;
 }
+/** A mistake in the form, said in the person's language and naming the day it is on. */
+class DraftError extends Error {
+  constructor(
+    readonly text: string,
+    readonly day?: string,
+  ) {
+    super(text);
+  }
+}
 function minorValue(value: string): number | null {
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(value.trim())) return null;
   const [whole = "", fraction = ""] = value.trim().replace(",", ".").split(".");
@@ -214,7 +223,8 @@ function toDraft(settings: BookingSettings): Draft {
       key: `saved-window-${index}`,
       weekday: window.weekday,
       start: minuteText(window.startMinute),
-      end: minuteText(window.endMinute),
+      // The time field shows midnight at the end of the day as 00:00.
+      end: minuteText(window.endMinute % 1440),
     })),
     services: settings.services.map((service) => ({
       key: service.id,
@@ -239,14 +249,18 @@ function settingsBody(draft: Draft, version: number): BookingSettingsInput {
   const windows = draft.windows
     .map((window) => {
       const startMinute = minuteValue(window.start),
-        endMinute = minuteValue(window.end);
+        closing = minuteValue(window.end),
+        endMinute = closing === 0 ? 1440 : closing;
       if (
         startMinute === null ||
         endMinute === null ||
         startMinute >= endMinute ||
         startMinute >= 1440
       )
-        throw new Error(msg("Unesi ispravno vrijeme otvaranja i zatvaranja."));
+        throw new DraftError(
+          msg("{day}: unesi ispravno vrijeme otvaranja i zatvaranja."),
+          weekdays[window.weekday - 1],
+        );
       return { weekday: window.weekday, startMinute, endMinute };
     })
     .sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute);
@@ -259,7 +273,10 @@ function settingsBody(draft: Draft, version: number): BookingSettingsInput {
       previous.weekday === next.weekday &&
       next.startMinute < previous.endMinute
     )
-      throw new Error(msg("Intervali istog dana se ne smiju preklapati."));
+      throw new DraftError(
+        msg("{day}: intervali se ne smiju preklapati."),
+        weekdays[next.weekday - 1],
+      );
   }
   const services: BookingServiceInput[] = draft.services.map((service) => {
     const durationMinutes = /^\d+$/.test(service.duration) ? Number(service.duration) : NaN;
@@ -659,7 +676,13 @@ function BookingWorkspace({
     try {
       body = settingsBody(draft, settings.version);
     } catch (failure) {
-      setSettingsError(failure instanceof Error ? failure.message : t("Provjeri postavke."));
+      setSettingsError(
+        failure instanceof DraftError
+          ? t(failure.text, failure.day ? { day: t(failure.day) } : undefined)
+          : failure instanceof Error
+            ? t(failure.message)
+            : t("Provjeri postavke."),
+      );
       return;
     }
     const controller = beginWrite("settings");
@@ -1295,11 +1318,8 @@ function BookingWorkspace({
                             <span>–</span>
                             <input
                               aria-label={t("{day} do", { day: t(label) })}
-                              type="text"
-                              inputMode="numeric"
-                              placeholder="HH:MM"
-                              pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00"
-                              maxLength={5}
+                              type="time"
+                              step={60}
                               required
                               value={window.end}
                               onChange={(event) =>

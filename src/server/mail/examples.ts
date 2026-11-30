@@ -1,8 +1,16 @@
 import { accountSectionPath } from "../../lib/account-return";
 import { adminSectionPath } from "../../lib/admin-navigation";
-import { type CalendarKind, ownerCalendarPath } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import { emailContent } from "../auth/mail";
+import {
+  type BookingMailEvent,
+  type BookingMailFacts,
+  bookingCopy,
+  bookingMailCopy,
+  bookingMailDetails,
+  bookingMailPath,
+  bookingMailRecipient,
+} from "./booking";
 import { renderAhiEmail } from "./layout";
 
 type MailExample = Readonly<{
@@ -64,136 +72,67 @@ function preview(
   };
 }
 
-type BookingSample = {
-  kind: CalendarKind;
-  group: string;
-  request: string;
-  confirmed: string;
-  declined: string;
-  cancelled: string;
-  customerRole: string;
-  details: Detail[];
-};
-
-const bookings: BookingSample[] = [
+/** The events really sent; the others stay samples (src/server/booking-mail.ts). */
+const sentBookingEvents = new Set<BookingMailEvent>([
+  "owner-requested",
+  "owner-cancelled",
+  "customer-confirmed",
+  "customer-declined",
+  "customer-cancelled",
+]);
+const bookingFacts: readonly BookingMailFacts[] = [
   {
-    kind: "service",
-    group: "Termini",
-    request: "Novi zahtjev za termin",
-    confirmed: "Termin je potvrđen",
-    declined: "Zahtjev za termin je odbijen",
-    cancelled: "Termin je otkazan",
-    customerRole: "Korisnik",
-    details: [
-      { label: "Djelatnost", value: "Studio Primjer" },
-      { label: "Usluga", value: "Klasična masaža" },
-      { label: "Termin", value: "18. juna 2027. od 10:00 do 10:45" },
-    ],
+    category: "service",
+    businessTitle: "Studio Primjer",
+    item: "Klasična masaža",
+    startsAt: new Date("2027-06-18T08:00:00Z"),
+    endsAt: new Date("2027-06-18T08:45:00Z"),
+    timezone: "Europe/Sarajevo",
   },
   {
-    kind: "rental",
-    group: "Najam vozila",
-    request: "Novi zahtjev za najam vozila",
-    confirmed: "Najam je potvrđen",
-    declined: "Zahtjev za najam je odbijen",
-    cancelled: "Najam je otkazan",
-    customerRole: "Korisnik",
-    details: [
-      { label: "Vozilo", value: "Gradski automobil" },
-      { label: "Preuzimanje", value: "18. juna 2027. u 09:00" },
-      { label: "Vraćanje", value: "20. juna 2027. u 15:00" },
-    ],
+    category: "rental",
+    businessTitle: "Rent Primjer",
+    item: "Gradski automobil",
+    startsAt: new Date("2027-06-18T07:00:00Z"),
+    endsAt: new Date("2027-06-20T13:00:00Z"),
+    timezone: "Europe/Sarajevo",
   },
   {
-    kind: "stay",
-    group: "Smještaj",
-    request: "Novi zahtjev za smještaj",
-    confirmed: "Boravak je potvrđen",
-    declined: "Zahtjev za smještaj je odbijen",
-    cancelled: "Boravak je otkazan",
-    customerRole: "Gost",
-    details: [
-      { label: "Smještaj", value: "Apartman Jutro" },
-      { label: "Dolazak", value: "18. juna 2027." },
-      { label: "Odlazak", value: "20. juna 2027." },
-    ],
+    category: "stay",
+    businessTitle: "Apartmani Primjer",
+    item: "Apartman Jutro",
+    checkIn: "2027-06-18",
+    checkOut: "2027-06-20",
   },
 ];
 
-function bookingExamples(sample: BookingSample): MailExample[] {
-  const { kind, group, details } = sample;
-  const appointments = {
-    recipient: sample.customerRole,
-    actionLabel: "Moji termini",
-    path: accountSectionPath("appointments"),
-  };
-  const owner = {
-    recipient: "Vlasnik",
-    actionLabel: "Otvori kalendar",
-    path: ownerCalendarPath({ kind, businessId: demoId }),
-  };
-  return [
-    preview(
-      `${kind}-owner-requested`,
-      group,
-      sample.request,
-      "U kalendaru možeš pregledati zahtjev, potvrditi ga ili odbiti.",
-      owner,
-      details,
-    ),
-    preview(
-      `${kind}-customer-requested`,
-      group,
-      "Zahtjev je poslan vlasniku",
-      "Zahtjev je zaprimljen i čeka potvrdu vlasnika.",
-      appointments,
-      details,
-    ),
-    preview(
-      `${kind}-customer-confirmed`,
-      group,
-      sample.confirmed,
-      "Vlasnik je potvrdio tvoj zahtjev.",
-      appointments,
-      details,
-    ),
-    preview(
-      `${kind}-customer-declined`,
-      group,
-      sample.declined,
-      "Vlasnik je odbio tvoj zahtjev.",
-      appointments,
-      details,
-    ),
-    preview(
-      `${kind}-customer-cancelled`,
-      group,
-      sample.cancelled,
-      "Vlasnik je otkazao prethodno potvrđeni termin.",
-      appointments,
-      details,
-    ),
-    preview(
-      `${kind}-owner-cancelled`,
-      group,
-      `${sample.customerRole} je otkazao termin`,
-      "Otkazivanje je zabilježeno u tvom kalendaru.",
-      owner,
-      details,
-    ),
-    ...(kind === "service"
-      ? [
-          preview(
-            "service-customer-completed",
-            group,
-            "Termin je održan",
-            "Vlasnik je označio termin kao održan.",
-            appointments,
-            details,
-          ),
-        ]
-      : []),
+function bookingExamples(facts: BookingMailFacts): MailExample[] {
+  const { category } = facts;
+  const events: BookingMailEvent[] = [
+    "owner-requested",
+    "customer-requested",
+    "customer-confirmed",
+    "customer-declined",
+    "customer-cancelled",
+    "owner-cancelled",
+    ...(category === "service" ? (["customer-completed"] as const) : []),
   ];
+  return events.map((event) => ({
+    id: `${category}-${event}`,
+    group: bookingCopy[category].group,
+    label: `${bookingMailRecipient(category, event)} · ${bookingMailCopy(category, event).title}`,
+    active: sentBookingEvents.has(event),
+    render: (origin) =>
+      emailContent({
+        kind: "booking",
+        to: demoRecipient,
+        url: new URL(bookingMailPath(category, event, demoId), origin).href,
+        category,
+        event,
+        details: bookingMailDetails(facts),
+        mailId: demoId,
+      }),
+  }));
 }
 
 const businesses = {
@@ -339,7 +278,7 @@ export const mailExamples: readonly MailExample[] = [
         mailId: demoId,
       }),
   },
-  ...bookings.flatMap(bookingExamples),
+  ...bookingFacts.flatMap(bookingExamples),
   preview(
     "business-submitted",
     "Djelatnosti",

@@ -2381,11 +2381,11 @@ export const account: Messages = {
     "لا يُرسل بالبريد الإلكتروني",
     "E-postayla gönderilmez",
   ],
-  "Mailovi o nalogu i plaćanju stižu uvijek.": [
-    "Emails about your account and payments always arrive.",
-    "E-Mails zu Konto und Zahlungen kommen immer.",
-    "تصلك دائمًا رسائل البريد المتعلقة بالحساب والدفع.",
-    "Hesap ve ödeme e-postaları her zaman gelir.",
+  "Mailovi o nalogu, plaćanju i terminima stižu uvijek.": [
+    "Emails about your account, payments and bookings always arrive.",
+    "E-Mails zu Konto, Zahlungen und Terminen kommen immer.",
+    "تصلك دائمًا رسائل البريد المتعلقة بالحساب والدفع والمواعيد.",
+    "Hesap, ödeme ve randevu e-postaları her zaman gelir.",
   ],
   "Pripremamo arhivu sa svim što si unio na AhiBizz. Preuzima se odmah, kao jedan fajl.": [
     "We prepare an archive of everything you entered on AhiBizz. It downloads at once, as one file.",

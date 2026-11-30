@@ -30,9 +30,15 @@ export function pushAcceptance(auth, pool, actors) {
     assert.ok(req.body.length > payload.length);
     const data = JSON.parse(payload);
     assert.deepEqual(
-      Object.keys(data).sort(),
+      Object.keys(data)
+        .filter((key) => key !== "threadId")
+        .sort(),
       data.kind === "test" ? ["id", "kind"] : ["activityId", "id", "kind"],
     );
+    if ("threadId" in data) {
+      assert.notEqual(data.kind, "test");
+      assert.match(data.threadId, /^[0-9a-f-]{36}$/);
+    }
     sent.push({ endpoint: subscription.endpoint, data });
     return { statusCode: 201, headers: {}, body: "" };
   }

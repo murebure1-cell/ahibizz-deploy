@@ -104,17 +104,17 @@ export const business: Messages = {
     "تحقق من الإعدادات.",
     "Ayarları kontrol et.",
   ],
-  "Unesi ispravno vrijeme otvaranja i zatvaranja.": [
-    "Enter valid opening and closing times.",
-    "Gib gültige Öffnungs- und Schließzeiten ein.",
-    "أدخل وقتي فتح وإغلاق صحيحين.",
-    "Geçerli açılış ve kapanış saatleri gir.",
+  "{day}: unesi ispravno vrijeme otvaranja i zatvaranja.": [
+    "{day}: enter valid opening and closing times.",
+    "{day}: Gib gültige Öffnungs- und Schließzeiten ein.",
+    "{day}: أدخل وقتي فتح وإغلاق صحيحين.",
+    "{day}: geçerli açılış ve kapanış saatleri gir.",
   ],
-  "Intervali istog dana se ne smiju preklapati.": [
-    "Intervals on the same day must not overlap.",
-    "Zeiträume am selben Tag dürfen sich nicht überschneiden.",
-    "يجب ألا تتداخل الفترات في اليوم نفسه.",
-    "Aynı gündeki aralıklar çakışmamalı.",
+  "{day}: intervali se ne smiju preklapati.": [
+    "{day}: intervals must not overlap.",
+    "{day}: Zeiträume dürfen sich nicht überschneiden.",
+    "{day}: يجب ألا تتداخل الفترات.",
+    "{day}: aralıklar çakışmamalı.",
   ],
   "Provjeri naziv, trajanje i cijenu usluge.": [
     "Check the service's name, duration and price.",
@@ -742,6 +742,12 @@ export const business: Messages = {
     "Der Betrieb wurde veröffentlicht.",
     "تم نشر النشاط التجاري.",
     "İşletme yayımlandı.",
+  ],
+  "Djelatnost je poslana na pregled.": [
+    "The business was sent for review.",
+    "Der Betrieb wurde zur Prüfung gesendet.",
+    "تم إرسال النشاط التجاري للمراجعة.",
+    "İşletme incelemeye gönderildi.",
   ],
   "Izmjene su poslane na pregled.": [
     "Changes sent for review.",

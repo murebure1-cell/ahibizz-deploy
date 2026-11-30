@@ -20,6 +20,12 @@ import {
 } from "../auth";
 import { type CurrentAuthUser, getAuthDatabasePool } from "../auth/service";
 import {
+  announceBookingChange,
+  type BookingChange,
+  type BookingChangeNotifier,
+  bookingMailNotifier,
+} from "../booking-mail";
+import {
   BookingAccessError,
   fail,
   manualInput,
@@ -424,11 +430,14 @@ export function createBookingService({
   auth,
   pool,
   now = () => new Date(),
+  notify,
 }: {
   accounts: AccountService;
   auth: AuthService;
   pool: Pool;
   now?: () => Date;
+  /** Told of each committed customer change, after the commit (src/server/booking-mail.ts). */
+  notify?: BookingChangeNotifier;
 }) {
   const actor = (headers: Headers): Promise<BookingIdentity> =>
     safe(async () => {
@@ -658,7 +667,8 @@ export function createBookingService({
         key = uuid(requestId),
         hash = fingerprint(["customer", id, value]),
         identity = await actor(headers);
-      return transaction(pool, async (client) => {
+      let fresh: BookingChange | null = null;
+      const created = await transaction(pool, async (client) => {
         const ctx = await context(client, identity, id);
         const old = await replay(client, identity.id, key, hash);
         if (old) return old;
@@ -701,8 +711,11 @@ export function createBookingService({
           instant,
         );
         await command(client, ctx.actor.id, key, hash, result.id);
+        fresh = { category: "service", bookingId: result.id, version: 1, previousStatus: null };
         return result;
       });
+      announceBookingChange(notify, fresh);
+      return created;
     },
     async createManual(
       headers: Headers,
@@ -763,7 +776,8 @@ export function createBookingService({
       const value = transitionInput(input),
         id = uuid(entryId),
         identity = await actor(headers);
-      return transaction(pool, async (client) => {
+      let fresh: BookingChange | null = null;
+      const transitioned = await transaction(pool, async (client) => {
         const hint = await entry(client, id);
         const ctx = await context(
           client,
@@ -829,8 +843,16 @@ export function createBookingService({
           before.version,
           instant,
         );
+        fresh = {
+          category: "service",
+          bookingId: id,
+          version: before.version + 1,
+          previousStatus: before.status,
+        };
         return entryDto(await entry(client, id));
       });
+      announceBookingChange(notify, fresh);
+      return transitioned;
     },
   };
 }
@@ -843,6 +865,6 @@ export function getBookingService(): BookingService | null {
     auth = getAuthService(),
     pool = getAuthDatabasePool();
   if (!accounts || !auth || !pool) return null;
-  service = createBookingService({ accounts, auth, pool });
+  service = createBookingService({ accounts, auth, pool, notify: bookingMailNotifier(pool) });
   return service;
 }

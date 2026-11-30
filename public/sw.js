@@ -72,12 +72,13 @@ self.addEventListener("push", event => {
   const id = pushId.test(data?.id) ? data.id : "";
   const activity = data?.kind === "activity";
   const activityId = !test && pushId.test(data?.activityId) ? data.activityId : "";
+  const threadId = !test && pushId.test(data?.threadId) ? data.threadId : "";
   event.waitUntil((async () => {
     await self.registration.showNotification("AhiBizz", {
       body:test ? "Probna obavijest je stigla. Dodirni za povratak u postavke." :
         activity ? "Imaš novu obavijest." : "Imaš novu poruku.",
       icon:"/app-icons/icon-192.png", tag:id ? "ahibizz-"+id : "ahibizz-message",
-      data:{kind:test?"test":activity?"activity":"message",id,activityId}
+      data:{kind:test?"test":activity?"activity":"message",id,activityId,threadId}
     });
     if(test) await reportPush(id,"shown");
   })());
@@ -85,7 +86,9 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const data=event.notification.data, test=data?.kind==="test" && pushId.test(data?.id);
-  const activityPath=pushId.test(data?.activityId)
+  const activityPath=!test && pushId.test(data?.threadId)
+    ? messages+"&razgovor="+data.threadId.toLowerCase()
+    : pushId.test(data?.activityId)
     ? activityInbox+"?stavka="+data.activityId
     : data?.kind==="activity" ? activityInbox : messages;
   const url=new URL(test ? settings : activityPath,self.location.origin).href;

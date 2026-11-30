@@ -1,7 +1,9 @@
 import path from "node:path";
 import nodemailer from "nodemailer";
+import type { CalendarKind } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import { supportEmail } from "../../lib/support-requests";
+import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
 import { approvalReviewContent, openingContent, preparedBusinesses } from "../mail/opening";
 import type { SmtpConfiguration } from "./config";
@@ -69,8 +71,24 @@ export type ApprovalReviewEmail = Readonly<{
   mailId: string;
 }>;
 export type ApprovalReviewEmailSender = (message: ApprovalReviewEmail) => Promise<void>;
+/**
+ * A committed change to a service appointment, a vehicle rental or a stay, to the other party
+ * (src/server/booking-mail.ts). `url` is the owner's calendar or the customer's "Moji termini".
+ */
+export type BookingEmail = Readonly<{
+  kind: "booking";
+  to: string;
+  url: string;
+  category: CalendarKind;
+  event: BookingMailEvent;
+  details: readonly BookingMailDetail[];
+  /** The account_activity row the change made: the same on every attempt to send it. */
+  mailId: string;
+}>;
+export type BookingEmailSender = (message: BookingEmail) => Promise<void>;
 type Outgoing =
   | AuthEmail
+  | BookingEmail
   | ApprovalEmail
   | PreregistrationEmail
   | OpeningEmail
@@ -89,6 +107,7 @@ const mailKinds = new Set([
   "preregistration",
   "opening",
   "approval-review",
+  "booking",
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -244,6 +263,8 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
       return { messageId: `<opening-${message.mailId}@${domain}>` };
     case "approval-review":
       return { messageId: `<approval-review-${message.mailId}@${domain}>` };
+    case "booking":
+      return { messageId: `<booking-${message.mailId}@${domain}>` };
     default:
       return {};
   }
@@ -255,6 +276,8 @@ export function emailContent(message: Outgoing) {
       return openingContent(message);
     case "approval-review":
       return approvalReviewContent(message);
+    case "booking":
+      return bookingMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return renderAhiEmail({
@@ -280,21 +303,21 @@ export function emailContent(message: Outgoing) {
       });
     case "verification":
       return renderAhiEmail({
-        subject: "Potvrdite email — AhiBizz",
+        subject: "Potvrdi email — AhiBizz",
         title: "Potvrda email adrese",
-        intro: "Za potvrdu email adrese otvorite link:",
-        actionLabel: "Potvrdite email",
+        intro: "Za potvrdu email adrese otvori link:",
+        actionLabel: "Potvrdi email",
         url: message.url,
-        note: "Ako niste tražili nalog, zanemarite ovu poruku.",
+        note: "Ako nalog nije tvoj, zanemari ovu poruku.",
       });
     case "password-reset":
       return renderAhiEmail({
         subject: "Promjena lozinke — AhiBizz",
         title: "Promjena lozinke",
-        intro: "Za promjenu lozinke otvorite link:",
-        actionLabel: "Promijenite lozinku",
+        intro: "Za promjenu lozinke otvori link:",
+        actionLabel: "Promijeni lozinku",
         url: message.url,
-        note: "Ako niste tražili promjenu, zanemarite ovu poruku.",
+        note: "Ako ovaj zahtjev nije tvoj, zanemari ovu poruku.",
       });
   }
 }

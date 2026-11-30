@@ -350,6 +350,14 @@ body:has([data-design="home-hero"]) .site-header {
   color: var(--ui-text-secondary);
   font-size: 15px;
 }
+.header-menu-status button {
+  min-height: 44px;
+  padding: 0;
+  color: var(--ui-accent-text);
+  background: none;
+  border: 0;
+  font-weight: 700;
+}
 .header-menu > a,
 .header-more a,
 .header-more summary {

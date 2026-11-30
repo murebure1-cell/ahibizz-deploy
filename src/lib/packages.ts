@@ -69,6 +69,10 @@ export function packageReels(id: PackageId): PackageReels {
 }
 
 /** Said wherever an account with a full package reaches for one more business. */
+/** True when a package with a known limit has no room for another business. */
+export function businessLimitReached(facts: { businesses: number; businessLimit: number | null }) {
+  return facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
+}
 export const packageFullText = msg(
   "Tvoj paket ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.",
 );

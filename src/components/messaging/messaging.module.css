@@ -211,6 +211,16 @@
   background: var(--ui-accent);
   color: var(--ui-on-accent);
 }
+/* Unread customer messages wait under "Moje djelatnosti". */
+.waitingDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  vertical-align: middle;
+}
 
 .threadList {
   flex: 1;
