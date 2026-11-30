@@ -4,16 +4,17 @@ import { Icon } from "../../../components/Icon";
 import { aboutSections, ahiBizzRole, ahiDefinition } from "../../../lib/about-ahi";
 import { getSupportConfig } from "../../../lib/support";
 import { getTranslator, titled } from "../../../server/i18n";
-import { requireOpen } from "../../../server/opening-gate";
+import { closedToVisitor } from "../../../server/opening-gate";
 
 export const generateMetadata = titled("O AhiBizzu", { description: ahiDefinition });
 
 /**
  * About AhiBizz: what AHI ekosistem is and its rules, in the owner's words (lib/about-ahi.ts),
- * then where to go next.
+ * then where to go next. It stays open while the app is closed (the owner's decision of
+ * 2026-11-30), beside the landing page; then it leaves out the cards that lead into the app.
  */
 export default async function AboutPage() {
-  await requireOpen();
+  const closed = await closedToVisitor();
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
@@ -40,15 +41,17 @@ export default async function AboutPage() {
           ))}
         </section>
       ))}
-      <section className={styles.card}>
-        <h2>{t("Poslovni imenik")}</h2>
-        <p>{t("Pretraži djelatnosti po nazivu, kategoriji ili mjestu.")}</p>
-        <Link className={styles.main} href="/pretraga">
-          {t("Pogledaj imenik")}
-          <Icon name="arrow" aria-hidden="true" />
-        </Link>
-      </section>
-      {getSupportConfig() && (
+      {!closed && (
+        <section className={styles.card}>
+          <h2>{t("Poslovni imenik")}</h2>
+          <p>{t("Pretraži djelatnosti po nazivu, kategoriji ili mjestu.")}</p>
+          <Link className={styles.main} href="/pretraga">
+            {t("Pogledaj imenik")}
+            <Icon name="arrow" aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+      {!closed && getSupportConfig() && (
         <section className={styles.card}>
           <h2>{t("Podrži razvoj AhiBizza.")}</h2>
           <p>{t("Dobrovoljna podrška razvoju platforme.")}</p>

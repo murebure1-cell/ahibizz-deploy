@@ -290,14 +290,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         name: "Isolated media category",
         slug: "isolated-media-category",
       });
+      // Review and publishing need a point on the map.
+      const mapPoint = { latitude: 44.5384, longitude: 18.6671 };
       let memberBusiness = await directory.create(
         member.headers,
-        { title: "Isolated member media business", categoryId: category.id },
+        { title: "Isolated member media business", categoryId: category.id, ...mapPoint },
         randomUUID(),
       );
       let ownerBusiness = await directory.create(
         owner.headers,
-        { title: "Isolated owner media business", categoryId: category.id },
+        { title: "Isolated owner media business", categoryId: category.id, ...mapPoint },
         randomUUID(),
       );
       const logoKey = randomUUID();
@@ -1174,7 +1176,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const http = createBusinessMediaHttpHandler({ service: media, baseURL });
           let business = await directory.create(
             owner.headers,
-            { title: "HTTP media fixture", categoryId: category.id },
+            { title: "HTTP media fixture", categoryId: category.id, ...mapPoint },
             randomUUID(),
           );
           business = await directory.publish(owner.headers, business.id, {

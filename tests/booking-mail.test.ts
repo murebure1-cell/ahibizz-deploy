@@ -12,6 +12,7 @@ import {
 } from "../src/server/booking-mail";
 import {
   bookingMailAt,
+  bookingMailCopy,
   bookingMailDate,
   bookingMailEvent,
   bookingMailSpan,
@@ -144,9 +145,38 @@ test("rental and stay mails carry their own details and links", () => {
     kind: "stay",
   });
   const stayContent = emailContent(stay);
-  assert.equal(stayContent.subject, "Gost je otkazao termin — AhiBizz");
+  assert.equal(stayContent.subject, "Gost je otkazao boravak — AhiBizz");
   assert.ok(stayContent.text.includes("Dolazak: 18. juna 2027."));
   assert.ok(stayContent.text.includes("Odlazak: 20. juna 2027."));
+});
+
+test("rental mails say najam and stay mails say boravak, never termin", () => {
+  for (const [category, word] of [
+    ["rental", "najam"],
+    ["stay", "boravak"],
+  ] as const) {
+    for (const event of [
+      "owner-requested",
+      "customer-requested",
+      "customer-confirmed",
+      "customer-declined",
+      "customer-cancelled",
+      "owner-cancelled",
+    ] as const) {
+      const { title, intro } = bookingMailCopy(category, event);
+      assert.doesNotMatch(`${title} ${intro}`, /termin/i, `${category} ${event}`);
+    }
+    assert.equal(
+      bookingMailCopy(category, "customer-cancelled").intro,
+      `Vlasnik je otkazao prethodno potvrđeni ${word}.`,
+    );
+  }
+  assert.equal(bookingMailCopy("rental", "owner-cancelled").title, "Korisnik je otkazao najam");
+  assert.equal(bookingMailCopy("stay", "owner-cancelled").title, "Gost je otkazao boravak");
+  assert.equal(
+    bookingMailCopy("service", "customer-cancelled").intro,
+    "Vlasnik je otkazao prethodno potvrđeni termin.",
+  );
 });
 
 test("a declined or cancelled booking opens the customer's history", () => {

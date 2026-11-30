@@ -106,8 +106,8 @@ export const openingPath = "/uskoro";
 /**
  * What everyone still reaches while the app is closed: the pages beside the landing page,
  * signing in and joining, recovering a password, the texts a registration links to, the
- * instructions for deleting an account (they must stay public), the choice of language and
- * help with its contact form. The landing page itself ("/") is open too, see below. Everything
+ * instructions for deleting an account (they must stay public), the choice of language,
+ * help with its contact form and "O nama". The landing page itself ("/") is open too, see below. Everything
  * else is the app: the directory, accounts and administration included, which only the
  * administration enters (it signs in at /prijava?administracija=1).
  */
@@ -124,6 +124,7 @@ const openPaths = [
   "/brisanje-naloga",
   "/jezik",
   "/pomoc",
+  "/o-nama",
   "/store-unavailable",
   openingPath,
 ];

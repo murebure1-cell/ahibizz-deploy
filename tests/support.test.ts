@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { appMenuGroups } from "../src/lib/app-menu";
+import { headerDestinations } from "../src/lib/header-navigation";
 import {
   bankTransferText,
+  DONATIONS_OPEN,
   donationAmountMinor,
   donationAmountText,
+  getSupportConfig,
   readSupportConfig,
   supportIban,
 } from "../src/lib/support";
@@ -229,4 +233,22 @@ test("transfer instructions include the chosen amount in the selected bank's con
   assert.match(bankTransferText(config, internationalBank.id, 575), /\nIznos: 5,75 EUR\n/);
   assert.doesNotMatch(bankTransferText(config, bank.id, 0), /\nIznos:/);
   assert.doesNotMatch(bankTransferText(config, bank.id), /\nIznos:/);
+});
+
+test("donating is out of the app until the owner decides about donations", () => {
+  assert.equal(DONATIONS_OPEN, false);
+  // Without a configuration no footer, menu, header list or "O nama" card offers it and
+  // /podrzi answers 404.
+  assert.equal(getSupportConfig(), null);
+  const options = {
+    installed: false,
+    playEdition: false,
+    supportAvailable: getSupportConfig() !== null,
+  };
+  for (const access of ["guest", "member", "owner"] as const) {
+    const rows = appMenuGroups(access, options).flatMap((group) => group.rows);
+    assert.ok(!rows.some((row) => row.href === "/podrzi"), access);
+    const { primary, business, more } = headerDestinations(access, options);
+    assert.ok(![...primary, ...business, ...more].some((item) => item.href === "/podrzi"), access);
+  }
 });
