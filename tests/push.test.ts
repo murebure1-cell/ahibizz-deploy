@@ -90,3 +90,56 @@ test("closed worker shows one generic notification, opens the intended app route
   ]);
   assert.deepEqual(opens, [`${origin}/nalog?odjeljak=postavke`, `${origin}/nalog?odjeljak=poruke`]);
 });
+
+test("a customer's message to the owner's business opens that conversation in the business inbox", async () => {
+  const events = new Map<string, (event: unknown) => void>();
+  const notifications: { options: { data: unknown } }[] = [],
+    opens: string[] = [];
+  runInNewContext(source, {
+    URL,
+    fetch: async () => new Response("{}"),
+    self: {
+      location: { origin },
+      addEventListener: (name: string, cb: (event: unknown) => void) => events.set(name, cb),
+      registration: {
+        showNotification: async (_title: string, options: { data: unknown }) => {
+          notifications.push({ options });
+        },
+      },
+      clients: {
+        matchAll: async () => [],
+        openWindow: async (url: string) => {
+          opens.push(url);
+        },
+      },
+    },
+  });
+  async function fire(kind: string, data: unknown) {
+    let completion: Promise<unknown> | undefined;
+    events.get(kind)?.({
+      ...(kind === "push"
+        ? { data: { json: () => data } }
+        : { notification: { data, close() {} } }),
+      waitUntil: (op: Promise<unknown>) => {
+        completion = op;
+      },
+    });
+    await completion;
+  }
+  const threadId = randomUUID(),
+    activityId = randomUUID();
+  for (const kind of ["message", "activity"]) {
+    await fire("push", { id: randomUUID(), kind, activityId, threadId });
+    await fire("notificationclick", notifications.at(-1)?.options.data);
+  }
+  await fire("push", { id: randomUUID(), kind: "message", activityId });
+  await fire("notificationclick", notifications.at(-1)?.options.data);
+  await fire("push", { id: randomUUID(), kind: "message", threadId: "../../elsewhere" });
+  await fire("notificationclick", notifications.at(-1)?.options.data);
+  assert.deepEqual(opens, [
+    `${origin}/nalog?odjeljak=poruke&razgovor=${threadId}`,
+    `${origin}/nalog?odjeljak=poruke&razgovor=${threadId}`,
+    `${origin}/nalog/obavijesti?stavka=${activityId}`,
+    `${origin}/nalog?odjeljak=poruke`,
+  ]);
+});

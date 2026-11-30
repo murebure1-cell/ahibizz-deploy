@@ -445,7 +445,8 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
       title: t("Termini i rezervacije"),
       sub: t("Zahtjevi, potvrde, otkazivanja"),
       phone: "pushBookings",
-      email: null,
+      // Sent to the other party of each request, decision and cancellation; no choice yet.
+      email: "always",
     },
     { title: t("Reels"), sub: t("Objava ili odbijanje reela"), phone: "pushReels", email: null },
     {
@@ -512,7 +513,7 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
           {t("Promjena nije potvrđena. Pokušaj kasnije.")}
         </p>
       )}
-      <p className={styles.note}>{t("Mailovi o nalogu i plaćanju stižu uvijek.")}</p>
+      <p className={styles.note}>{t("Mailovi o nalogu, plaćanju i terminima stižu uvijek.")}</p>
     </>
   );
 }

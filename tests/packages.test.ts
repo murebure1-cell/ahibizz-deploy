@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   type AccountPackageSnapshot,
+  businessLimitReached,
   isPackageId,
   packageBusinessLimit,
   packageIds,
@@ -178,4 +179,13 @@ test("the package route reads freely but writes only same-origin JSON", async ()
   );
   assert.equal(away.status, 503);
   assert.deepEqual(await away.json(), { code: "PACKAGE_UNAVAILABLE" });
+});
+
+test("the add-business form opens only while the package has room", () => {
+  assert.equal(businessLimitReached({ businesses: 0, businessLimit: 1 }), false);
+  assert.equal(businessLimitReached({ businesses: 1, businessLimit: 1 }), true);
+  assert.equal(businessLimitReached({ businesses: 2, businessLimit: 3 }), false);
+  assert.equal(businessLimitReached({ businesses: 11, businessLimit: 10 }), true);
+  // Without a known limit (the administration) the server alone decides.
+  assert.equal(businessLimitReached({ businesses: 40, businessLimit: null }), false);
 });

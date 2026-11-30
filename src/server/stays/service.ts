@@ -15,6 +15,12 @@ import {
   getAuthDatabasePool,
   getAuthService,
 } from "../auth/service";
+import {
+  announceBookingChange,
+  type BookingChange,
+  type BookingChangeNotifier,
+  bookingMailNotifier,
+} from "../booking-mail";
 import { type InventorySelection, inventoryAppointments } from "../inventory-appointments";
 import {
   decisionInput,
@@ -114,10 +120,13 @@ export function createStayService({
   auth,
   pool,
   now = () => new Date(),
+  notify,
 }: {
   auth: AuthService;
   pool: Pool;
   now?: () => Date;
+  /** Told of each committed customer change, after the commit (src/server/booking-mail.ts). */
+  notify?: BookingChangeNotifier;
 }) {
   const access = createAccountAccess(auth);
   async function signed<T>(
@@ -150,7 +159,8 @@ export function createStayService({
       )
       .digest("hex");
     const session = await access.session(headers);
-    return accountTransaction(pool, async (client) => {
+    let fresh: BookingChange | null = null;
+    const created = await accountTransaction(pool, async (client) => {
       const hint = (
         await client.query<{ owner: string }>(
           "SELECT owner_user_id AS owner FROM directory_business WHERE id=$1 AND deleted_at IS NULL",
@@ -218,8 +228,12 @@ export function createStayService({
         "INSERT INTO stay_booking_event (booking_id,version,actor_user_id,action) VALUES($1,1,$2,$3)",
         [id, user.id, kind === "block" ? "block" : "request"],
       );
+      if (kind === "customer")
+        fresh = { category: "stay", bookingId: id, version: 1, previousStatus: null };
       return bookingDto(result.rows[0] ?? fail(503, "STAY_UNAVAILABLE"));
     });
+    announceBookingChange(notify, fresh);
+    return created;
   }
   return {
     publicCatalog(businessId: string) {
@@ -421,9 +435,10 @@ export function createStayService({
         ),
       );
     },
-    decide(headers: Headers, businessId: string, bookingId: string, input: unknown) {
+    async decide(headers: Headers, businessId: string, bookingId: string, input: unknown) {
       const data = decisionInput(input);
-      return signed(headers, async (client, user) => {
+      let fresh: BookingChange | null = null;
+      const decided = await signed(headers, async (client, user) => {
         const b = await business(client, businessId, "update");
         const before = (
           await client.query<BookingRow>(
@@ -464,8 +479,16 @@ export function createStayService({
           "INSERT INTO stay_booking_event(booking_id,version,actor_user_id,action) VALUES($1,$2,$3,$4)",
           [before.id, before.version + 1, user.id, data.action],
         );
+        fresh = {
+          category: "stay",
+          bookingId: before.id,
+          version: before.version + 1,
+          previousStatus: before.status,
+        };
         return bookingDto(updated.rows[0] ?? fail(503, "STAY_UNAVAILABLE"));
       });
+      announceBookingChange(notify, fresh);
+      return decided;
     },
   };
 }
@@ -476,6 +499,6 @@ export function getStayService(): StayService | null {
   const auth = getAuthService(),
     pool = getAuthDatabasePool();
   if (!auth || !pool) return null;
-  service = createStayService({ auth, pool });
+  service = createStayService({ auth, pool, notify: bookingMailNotifier(pool) });
   return service;
 }

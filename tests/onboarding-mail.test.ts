@@ -30,7 +30,7 @@ test("confirmation includes its verification link; account approval only include
     to,
     url: "https://example.invalid/api/auth/verify-email?token=fixture",
   });
-  assert.equal(confirmation.subject, "Potvrdite email — AhiBizz");
+  assert.equal(confirmation.subject, "Potvrdi email — AhiBizz");
   assert.match(
     confirmation.text,
     /https:\/\/example\.invalid\/api\/auth\/verify-email\?token=fixture/,

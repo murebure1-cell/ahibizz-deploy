@@ -19,6 +19,7 @@ import {
   type NavigationDestination,
 } from "../lib/header-navigation";
 import { msg } from "../lib/i18n/translate";
+import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
 import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
@@ -42,9 +43,10 @@ export function SiteHeader({
   const installed = useOptionalAppPwa()?.installed ?? true;
   const [open, setOpen] = useState(false);
   const [currentHref, setCurrentHref] = useState<string | null>(null);
-  const [summary, setSummary] = useState<HeaderMenuAccount | "guest" | "unknown" | "loading">(
-    "loading",
-  );
+  // "failed": the account could not be read (no answer, a timeout or a server fault) and may be read again.
+  const [summary, setSummary] = useState<
+    HeaderMenuAccount | "guest" | "unknown" | "failed" | "loading"
+  >("loading");
   const account = typeof summary === "object" ? summary : null;
   const loading = summary === "loading";
   const access: HeaderAccess = account?.role ?? (summary === "guest" ? "guest" : "unknown");
@@ -73,10 +75,12 @@ export function SiteHeader({
     if (controller.current || document.visibilityState === "hidden") return;
     const read = new AbortController();
     controller.current = read;
-    setSummary((current) => (current === "unknown" ? "loading" : current));
+    setSummary((current) => (current === "unknown" || current === "failed" ? "loading" : current));
+    // A read that hangs ends as a failure that can be retried, not as endless loading.
+    const timed = timeoutSignal(read.signal, 10000);
     void (async () => {
       try {
-        const options = { signal: read.signal };
+        const options = { signal: timed.signal };
         const next = request
           ? (await request(options)) === "guest"
             ? "guest"
@@ -84,8 +88,9 @@ export function SiteHeader({
           : await headerMenuRequest(options);
         if (!read.signal.aborted) setSummary(next);
       } catch {
-        if (!read.signal.aborted) setSummary("unknown");
+        if (!read.signal.aborted) setSummary("failed");
       } finally {
+        timed.clear();
         if (controller.current === read) controller.current = null;
       }
     })();
@@ -120,6 +125,11 @@ export function SiteHeader({
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [abortRead, closeMenu, readAccess]);
+
+  // A read cleared while the window was in the background starts again when the menu opens.
+  useEffect(() => {
+    if (open && summary === "loading") readAccess();
+  }, [open, summary, readAccess]);
 
   useEffect(() => {
     if (!open) return;
@@ -228,6 +238,14 @@ export function SiteHeader({
           {loading && (
             <p className="header-menu-status" role="status">
               {t("Učitavamo nalog…")}
+            </p>
+          )}
+          {summary === "failed" && (
+            <p className="header-menu-status" role="alert">
+              {t("Nalog trenutno nije dostupan.")}{" "}
+              <button type="button" onClick={readAccess}>
+                {t("Pokušaj ponovo")}
+              </button>
             </p>
           )}
           {account && (
