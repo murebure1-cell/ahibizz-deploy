@@ -1481,7 +1481,7 @@ export function MessagingInbox({
               <div className={styles.listEmpty} role="status">
                 <Icon name={filters.query ? "search" : "message"} />
                 <strong>
-                  {loading && !listReady
+                  {!listReady && (loading || !error)
                     ? t("Otvaram poruke…")
                     : filters.query
                       ? t("Nema rezultata")

@@ -118,7 +118,7 @@ export function LocationMap({ point, disabled, readOnly = false, category, onPoi
   }, [map, latitude, longitude, disabled]);
 
   return (
-    <div className={styles.mapWrap}>
+    <div className={styles.mapWrap} data-state={state}>
       <section ref={target} className={styles.map} aria-label={t("Karta lokacije djelatnosti")} />
       {state === "unavailable" && (
         <p className={styles.mapError} role="status">

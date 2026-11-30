@@ -36,6 +36,16 @@ test("408, unavailable transport and invalid acknowledgements remain uncertain",
     assert.equal(messagingCommandNeedsRecovery({}, failure), true);
 });
 
+test("a block on a same-key replay is final unless the command was already accepted", () => {
+  const blocked = new MessagingRequestError(409, "MESSAGING_BLOCKED");
+  assert.equal(messagingCommandNeedsRecovery({ uncertain: true }, blocked), false);
+  assert.equal(messagingCommandNeedsRecovery({}, blocked), false);
+  assert.equal(
+    messagingCommandNeedsRecovery({ receipt: { threadId: "fixture-thread" } }, blocked),
+    true,
+  );
+});
+
 test("a later 4xx cannot erase an earlier unknown outcome or an accepted receipt", () => {
   for (const command of [{ uncertain: true }, { receipt: { threadId: "fixture-thread" } }])
     for (const status of [400, 401, 403, 404, 408, 409, 429, 503])

@@ -258,7 +258,8 @@ export function createStayService({
         const base = await catalog(client, b, false);
         const pending = await client.query<BookingRow>(
           `SELECT ${bookingColumns} FROM stay_booking
-          WHERE business_id=$1 AND status='requested' AND check_out>($2::timestamptz AT TIME ZONE timezone)::date ORDER BY check_in,id LIMIT 50`,
+          WHERE business_id=$1 AND status IN ('requested','confirmed') AND check_out>($2::timestamptz AT TIME ZONE timezone)::date
+          ORDER BY status='requested' DESC,check_in,id LIMIT 50`,
           [b.id, now()],
         );
         return {

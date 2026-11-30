@@ -202,6 +202,16 @@ export async function testMessagePolicy(
         await answer(owner, "decline");
         await answer(owner, "remove");
         await refused(() => answer(owner, "allow"), "MESSAGE_REQUEST_GONE");
+        // The declined sender pauses for a week; the marker is not one of the rows.
+        const { messageRequestCooldownKey } = await import(
+          "../../src/server/messaging/request-cooldown.ts"
+        );
+        const rows = await permissions();
+        await deny(() => ask(owner), 429, "MESSAGE_REQUEST_COOLDOWN");
+        assert.deepEqual(await permissions(), rows);
+        await pool.query("DELETE FROM auth_attempt_limit WHERE key=$1", [
+          messageRequestCooldownKey(she.user.id, owner.user.id),
+        ]);
         assert.deepEqual(await ask(owner), { status: "requested" });
         view = await answer(owner, "allow");
         assert.deepEqual(ids(view.allowed), [owner.user.id]);
