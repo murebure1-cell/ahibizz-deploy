@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookingRequestError, bookingError, bookingWrite } from "../../lib/booking-client";
 import { msg } from "../../lib/i18n/translate";
+import { rentalPackageFullText } from "../../lib/packages";
 
 async function rentalRequest<T>(
   path: string,
@@ -33,7 +34,7 @@ export function rentalError(error: unknown) {
   if (error instanceof BookingRequestError) {
     if (error.code === "RENTAL_HAS_BOOKINGS")
       return msg("Automobil ima predstojeći najam ili blokadu. Provjeri njegov kalendar.");
-    if (error.code.includes("LIMIT")) return msg("Možeš dodati najviše dva automobila.");
+    if (error.code === "RENTAL_LIMIT") return rentalPackageFullText;
     if (
       error.code.includes("OVERLAP") ||
       error.code === "RENTAL_CONFLICT" ||

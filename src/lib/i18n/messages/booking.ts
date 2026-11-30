@@ -186,12 +186,13 @@ export const booking: Messages = {
     "لدى السيارة إيجار أو حجب قادم. تحقق من تقويمها.",
     "Aracın yaklaşan bir kiralaması ya da blokajı var. Takvimini kontrol et.",
   ],
-  "Možeš dodati najviše dva automobila.": [
-    "You can add at most two cars.",
-    "Du kannst höchstens zwei Autos hinzufügen.",
-    "يمكنك إضافة سيارتين كحد أقصى.",
-    "En fazla iki araç ekleyebilirsin.",
-  ],
+  "Tvoj paket ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.":
+    [
+      "Your package does not allow another car in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
+      "Dein Paket erlaubt in diesem Betrieb kein weiteres Auto. Basic erlaubt eines, Startup bis zu 3 und Business so viele, wie du willst.",
+      "باقتك لا تسمح بإضافة سيارة أخرى في هذا النشاط. Basic تسمح بسيارة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
+      "Paketin bu işletmede başka bir araca izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar araca izin verir.",
+    ],
   "Automobil je zauzet u tom periodu. Odaberi drugo vrijeme.": [
     "The car is taken in that period. Choose another time.",
     "Das Auto ist in diesem Zeitraum belegt. Wähle eine andere Zeit.",
@@ -514,12 +515,13 @@ export const booking: Messages = {
     "لدى الوحدة إقامة أو حجب قادم. تحقق من التقويم.",
     "Birimin yaklaşan bir konaklaması ya da blokajı var. Takvimi kontrol et.",
   ],
-  "Možeš dodati najviše dvije smještajne jedinice.": [
-    "You can add at most two accommodation units.",
-    "Du kannst höchstens zwei Unterkunftseinheiten hinzufügen.",
-    "يمكنك إضافة وحدتي إقامة كحد أقصى.",
-    "En fazla iki konaklama birimi ekleyebilirsin.",
-  ],
+  "Tvoj paket ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.":
+    [
+      "Your package does not allow another unit in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
+      "Dein Paket erlaubt in diesem Betrieb keine weitere Einheit. Basic erlaubt eine, Startup bis zu 3 und Business so viele, wie du willst.",
+      "باقتك لا تسمح بإضافة وحدة أخرى في هذا النشاط. Basic تسمح بوحدة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
+      "Paketin bu işletmede başka bir birime izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar birime izin verir.",
+    ],
   "Smještaj je zauzet u tom periodu. Odaberi drugi datum.": [
     "The accommodation is taken in that period. Choose another date.",
     "Die Unterkunft ist in diesem Zeitraum belegt. Wähle ein anderes Datum.",
@@ -874,6 +876,12 @@ export const booking: Messages = {
     "Dieser Betrieb hat seine Anzahl an Einheiten erreicht.",
     "وصل هذا النشاط إلى الحد الأقصى من الوحدات.",
     "Bu işletme birim sınırına ulaştı.",
+  ],
+  "Dosegnut je broj automobila za ovu djelatnost.": [
+    "This business has reached its number of cars.",
+    "Dieser Betrieb hat seine Anzahl an Autos erreicht.",
+    "وصل هذا النشاط إلى الحد الأقصى من السيارات.",
+    "Bu işletme araç sınırına ulaştı.",
   ],
   Zauzetost: ["Occupancy", "Belegung", "الإشغال", "Doluluk"],
   "Arhiviraj {name}": ["Archive {name}", "{name} archivieren", "أرشفة {name}", "{name} arşivle"],
