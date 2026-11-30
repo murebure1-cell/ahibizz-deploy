@@ -736,7 +736,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         async () => {
           business = await directory.create(
             owner.headers,
-            { title: "Isolated professional studio", categoryId: category.id },
+            {
+              title: "Isolated professional studio",
+              categoryId: category.id,
+              latitude: 44.5384,
+              longitude: 18.6671,
+            },
             randomUUID(),
           );
           await deny(
@@ -1363,7 +1368,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           for (let index = existing; index < 21; index++) {
             let target = await directory.create(
               owner.headers,
-              { title: `Rate-only business ${index}`, categoryId: category.id },
+              {
+                title: `Rate-only business ${index}`,
+                categoryId: category.id,
+                latitude: 44.5384,
+                longitude: 18.6671,
+              },
               randomUUID(),
             );
             target = await directory.publish(owner.headers, target.id, {

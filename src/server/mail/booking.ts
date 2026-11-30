@@ -24,6 +24,8 @@ type BookingCopy = Readonly<{
   confirmed: string;
   declined: string;
   cancelled: string;
+  /** What is booked, as the object of "otkazao": termin, najam or boravak. */
+  booked: string;
   customerRole: string;
 }>;
 
@@ -34,6 +36,7 @@ export const bookingCopy: Readonly<Record<CalendarKind, BookingCopy>> = {
     confirmed: "Termin je potvrđen",
     declined: "Zahtjev za termin je odbijen",
     cancelled: "Termin je otkazan",
+    booked: "termin",
     customerRole: "Korisnik",
   },
   rental: {
@@ -42,6 +45,7 @@ export const bookingCopy: Readonly<Record<CalendarKind, BookingCopy>> = {
     confirmed: "Najam je potvrđen",
     declined: "Zahtjev za najam je odbijen",
     cancelled: "Najam je otkazan",
+    booked: "najam",
     customerRole: "Korisnik",
   },
   stay: {
@@ -50,6 +54,7 @@ export const bookingCopy: Readonly<Record<CalendarKind, BookingCopy>> = {
     confirmed: "Boravak je potvrđen",
     declined: "Zahtjev za smještaj je odbijen",
     cancelled: "Boravak je otkazan",
+    booked: "boravak",
     customerRole: "Gost",
   },
 };
@@ -73,10 +78,13 @@ export function bookingMailCopy(category: CalendarKind, event: BookingMailEvent)
     case "customer-declined":
       return { title: copy.declined, intro: "Vlasnik je odbio tvoj zahtjev." };
     case "customer-cancelled":
-      return { title: copy.cancelled, intro: "Vlasnik je otkazao prethodno potvrđeni termin." };
+      return {
+        title: copy.cancelled,
+        intro: `Vlasnik je otkazao prethodno potvrđeni ${copy.booked}.`,
+      };
     case "owner-cancelled":
       return {
-        title: `${copy.customerRole} je otkazao termin`,
+        title: `${copy.customerRole} je otkazao ${copy.booked}`,
         intro: "Otkazivanje je zabilježeno u tvom kalendaru.",
       };
     case "customer-completed":

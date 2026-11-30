@@ -8,7 +8,7 @@ import styles from "./landing.module.css";
 
 /**
  * The footer of the landing pages, as drawn, with the choice of language the app's footer has.
- * While the app is closed for the visitor it leaves out the two links that lead into the app.
+ * While the app is closed for the visitor it leaves out the link that leads into the app.
  */
 export async function LandingFooter({ closed = false }: { closed?: boolean }) {
   const t = await getTranslator();
@@ -24,7 +24,7 @@ export async function LandingFooter({ closed = false }: { closed?: boolean }) {
         </Link>
         <span>© {new Date().getFullYear()} AhiBizz</span>
         <nav className={styles.footerNav} aria-label={t("Navigacija podnožja")}>
-          {!closed && <Link href="/o-nama">{t("O nama")}</Link>}
+          <Link href="/o-nama">{t("O nama")}</Link>
           <Link href="/pravila-zajednice">{t("Pravilnik")}</Link>
           <Link href="/privatnost">{t("Privatnost")}</Link>
           <Link href="/pomoc#kontakt">{t("Kontakt")}</Link>

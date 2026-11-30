@@ -111,8 +111,17 @@ export function readSupportConfig(value: unknown): SupportConfig | null {
   return { recipient, bankAccounts, purpose: "Podrška razvoju AhiBizza" };
 }
 
+/**
+ * Donations are off until the owner decides about them (his decision of 2026-11-30). Every way
+ * in, the footers, the menu, the header's "more" list and the card on "O nama", shows only when
+ * there is a support configuration, and /podrzi answers 404 without one, so this one switch
+ * takes donating out of the app while its code stays. Turn it on only on his word.
+ */
+export const DONATIONS_OPEN = false;
+
 export function getSupportConfig(): SupportConfig | null {
-  return IS_PLAY_EDITION ? null : readSupportConfig(publicSupportSettings);
+  if (!DONATIONS_OPEN || IS_PLAY_EDITION) return null;
+  return readSupportConfig(publicSupportSettings);
 }
 
 export function bankTransferText(

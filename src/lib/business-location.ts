@@ -48,6 +48,31 @@ export function initialLocationPoint(
   return { ...point };
 }
 
+/** True when the stored pair is a real point on the map; zero is a point, null is not. */
+export function hasMapPoint(value: { latitude: unknown; longitude: unknown }): boolean {
+  return initialLocationPoint(value.latitude, value.longitude) !== null;
+}
+
+type ListingStatus = "draft" | "pending" | "published" | "archived";
+type Coordinates = { latitude: unknown; longitude: unknown };
+/**
+ * The owner's rule of 2026-11-30: a business goes to review or is published only with a point
+ * on the map. A business that is already in review or published may not lose its point in an
+ * edit, but one published before this rule without a point stays published and editable.
+ * Returns true when the change must be refused.
+ */
+export function mapPointRefused(change: {
+  from: ListingStatus;
+  to: ListingStatus;
+  before: Coordinates;
+  next: Coordinates;
+}): boolean {
+  if (hasMapPoint(change.next)) return false;
+  if (change.to !== "pending" && change.to !== "published") return false;
+  if (change.from === change.to) return hasMapPoint(change.before);
+  return true;
+}
+
 /** Provider labels are bounded plain text, never HTML. Do not render them with innerHTML. */
 function providerText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;

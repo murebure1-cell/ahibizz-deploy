@@ -57,6 +57,7 @@ const openWhileClosed = [
   "/zajednica",
   "/investment",
   "/pomoc",
+  "/o-nama",
   "/privatnost",
   "/pravila-zajednice",
   "/prijava",
@@ -67,7 +68,7 @@ const openWhileClosed = [
   "/jezik",
 ];
 // Pages of the app that the open pages' own frame and texts must not link to while it is closed.
-const closedLinks = ["/pocetna", "/pretraga", "/blog", "/o-nama", "/meni", "/podrzi", "/nalog"];
+const closedLinks = ["/pocetna", "/pretraga", "/blog", "/meni", "/podrzi", "/nalog"];
 const countdown = /role="timer"/;
 // A session cookie that belongs to nobody: it passes the proxy, and the server at the page
 // must still keep the app closed.
@@ -202,7 +203,7 @@ if (mode === "open") {
   if (landing && !landing.includes('href="/registracija"'))
     failures.push("/: the way to registration is missing");
   if (landing && !landing.includes('href="/prijava"')) failures.push("/: sign-in is missing");
-  for (const closed of ["/pocetna", "/pretraga", "/o-nama", "/podrzi", "/nalog"])
+  for (const closed of ["/pocetna", "/pretraga", "/podrzi", "/nalog"])
     if (landing?.includes(`href="${closed}"`))
       failures.push(`/: links to ${closed}, which is closed`);
   // A session cookie no longer lifts the curtain: the server at the page reads whose it is,
@@ -223,6 +224,7 @@ if (mode === "open") {
   // closed app, with or without a cookie.
   for (const path of [
     "/pomoc",
+    "/o-nama",
     "/privatnost",
     "/pravila-zajednice",
     "/brisanje-naloga",
@@ -236,6 +238,9 @@ if (mode === "open") {
             `${path}${headers ? " (with a cookie)" : ""}: links to ${closed}, which is closed`,
           );
     }
+  // "O nama" is shown to a guest, with its text, while the app is closed.
+  const about = await rendered("/o-nama", { "Accept-Language": "bs" });
+  if (about && !about.includes("O AhiBizzu")) failures.push("/o-nama: the page's text is missing");
   // Neither the page nor its description for search engines says that AhiBizz works today.
   const ecosystem = await rendered("/ekosistem");
   if (ecosystem.includes("AhiBizz radi danas"))

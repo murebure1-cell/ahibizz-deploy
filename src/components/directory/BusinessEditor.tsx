@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { initialLocationPoint } from "../../lib/business-location";
+import { initialLocationPoint, mapPointRefused } from "../../lib/business-location";
 import { categoryIcon } from "../../lib/home";
 import { countryLabel, profileCountries } from "../../lib/people";
 import { Icon } from "../Icon";
@@ -121,6 +121,22 @@ export function BusinessEditor({
     const read = (name: string) => String(data.get(name) ?? "").trim();
     const optional = (name: string) => read(name) || null;
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const publishing = canPublish && submitter?.value !== "draft";
+    // A new business leaves the location step only with a point. An existing one is checked as
+    // the server checks it: publishing needs a point, and one in review or published keeps it.
+    const from = creating ? "draft" : (currentStatus ?? "draft");
+    if (
+      mapPointRefused({
+        from,
+        to: creating ? "pending" : publishing ? "published" : from,
+        before: { latitude: initial?.latitude ?? null, longitude: initial?.longitude ?? null },
+        next: { latitude: point?.latitude ?? null, longitude: point?.longitude ?? null },
+      })
+    ) {
+      setProblem(t("Označi mjesto na mapi."));
+      return;
+    }
+    setProblem("");
     onSave(
       {
         title: read("title"),
@@ -139,7 +155,7 @@ export function BusinessEditor({
           ? { bookingEnabled: bookingChoice }
           : {}),
       },
-      canPublish && submitter?.value !== "draft",
+      publishing,
     );
   }
 
@@ -220,6 +236,7 @@ export function BusinessEditor({
         onChange={(selection) => {
           onDirty?.();
           setPoint(selection.point);
+          if (selection.point) setProblem("");
           if (selection.address) {
             setAddress(selection.address.addressLine ?? "");
             setCity(selection.address.city ?? "");
@@ -504,6 +521,11 @@ export function BusinessEditor({
             </div>
             {bookingToggle}
           </div>
+        )}
+        {problem && (
+          <p role="alert" className={styles.error}>
+            {problem}
+          </p>
         )}
         <div className={styles.formActions}>
           <button

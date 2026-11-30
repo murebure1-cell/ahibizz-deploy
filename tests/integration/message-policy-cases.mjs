@@ -312,7 +312,12 @@ export async function testMessagePolicy(
         // The owner of a business limits personal messages; customers still reach the business.
         let shop = await directory.create(
           owner.headers,
-          { title: "Message policy business", categoryId: category.id },
+          {
+            title: "Message policy business",
+            categoryId: category.id,
+            latitude: 44.5384,
+            longitude: 18.6671,
+          },
           randomUUID(),
         );
         shop = await directory.publish(owner.headers, shop.id, { expectedVersion: shop.version });

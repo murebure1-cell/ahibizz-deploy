@@ -5,6 +5,7 @@ import {
   emptyBusinessDetails,
   readBusinessDetails,
 } from "../../lib/business-details";
+import { mapPointRefused } from "../../lib/business-location";
 import { readBusinessAllowance } from "../account-package";
 import { type AuthService, getAuthService } from "../auth";
 import { AccountAccessError, type AccountService, getAccountService } from "../auth/accounts";
@@ -50,6 +51,15 @@ function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAut
   if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
   if (user.emailVerified !== true) fail(403, "EMAIL_NOT_VERIFIED");
   if (!["member", "owner"].includes(user.role)) fail(403, "ACCOUNT_ACCESS_DENIED");
+}
+/** A business goes to review or is published only with a point on the map. */
+function mapPoint(
+  from: BusinessStatus,
+  to: BusinessStatus,
+  before: BusinessFields,
+  next: BusinessFields,
+): void {
+  if (mapPointRefused({ from, to, before, next })) fail(409, "MAP_POINT_REQUIRED");
 }
 function owner(user: CurrentAuthUser): void {
   if (user.role !== "owner") fail(403, "OWNER_REQUIRED");
@@ -467,6 +477,7 @@ export function createDirectoryService({
           : fields(before);
         const next = completeFields({ ...previous, ...patch });
         if (businessKeys.every((key) => previous[key] === next[key])) return before;
+        mapPoint(before.status, before.status, fields(before), next);
         await classify(client, next);
         if (reviewing) {
           const revision = { ...before.editorialRevision };
@@ -572,6 +583,7 @@ export function createDirectoryService({
         if (before.status === "published") return before;
         const status = currentActor.role === "owner" ? "published" : "pending";
         if (before.status === status) return before;
+        mapPoint(before.status, status, fields(before), fields(before));
         const after = await save(client, before, fields(before), status);
         if (currentActor.role === "owner")
           await audit(client, currentActor.id, before, after, "publish");
@@ -664,6 +676,7 @@ export function createDirectoryService({
             : fields(before);
           if (approving) {
             eligible(businessOwner);
+            mapPoint(before.status, "published", fields(before), next);
             await classify(client, next);
           }
           await client.query("UPDATE directory_business SET editorial_revision=NULL WHERE id=$1", [
@@ -680,6 +693,7 @@ export function createDirectoryService({
         }
         if (value.status === "published") {
           eligible(businessOwner);
+          mapPoint(before.status, "published", fields(before), fields(before));
           await classify(client, fields(before));
         }
         if (before.status === value.status) return before;
