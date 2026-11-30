@@ -126,6 +126,11 @@ export default async function PrivacyPage() {
             "Za obavijesti na uređaju čuvamo pretplatu uređaja. Obavijesti dostavlja push servis tvog preglednika ili telefona (na Androidu obično Google). Email za prijavu, potvrdu naloga i obavijesti šaljemo preko pružaoca email usluge. Obavijesti možeš isključiti u Postavkama, a dozvole u postavkama uređaja.",
           )}
         </p>
+        <p>
+          {t(
+            "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove mailove ne možeš isključiti.",
+          )}
+        </p>
       </section>
 
       <section className={styles.section}>

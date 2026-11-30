@@ -1537,4 +1537,11 @@ export const content: Messages = {
     "عند مخالفة القواعد تُوجَّه ثلاثة إنذارات أولًا، ثم الإيقاف عن الموقع.",
     "Kural ihlalinde önce üç uyarı, ardından siteden uzaklaştırma gelir.",
   ],
+  "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove mailove ne možeš isključiti.":
+    [
+      "When you request or confirm an appointment, a booking or a rental, we send the other party an e-mail with the details. You cannot switch these e-mails off.",
+      "Wenn du einen Termin, eine Reservierung oder eine Miete anfragst oder bestätigst, senden wir der anderen Seite eine E-Mail mit den Details. Diese E-Mails kannst du nicht abschalten.",
+      "عندما تطلب موعدًا أو حجزًا أو استئجارًا أو تؤكده، نرسل إلى الطرف الآخر بريدًا إلكترونيًا بالتفاصيل. لا يمكنك إيقاف هذه الرسائل.",
+      "Bir randevu, rezervasyon ya da kiralama talep ettiğinde veya onayladığında, karşı tarafa ayrıntıları içeren bir e-posta göndeririz. Bu e-postaları kapatamazsın.",
+    ],
 };
