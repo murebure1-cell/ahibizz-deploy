@@ -15,6 +15,7 @@ import {
   type BusinessDetailsRequest,
   businessDetailsRequest,
 } from "../../lib/business-details-client";
+import { hasMapPoint } from "../../lib/business-location";
 import {
   type BusinessMediaAsset,
   type BusinessMediaManifest,
@@ -119,6 +120,7 @@ function errorMessage(error: unknown) {
     return msg("Nacrt je sačuvan. Za objavu je potreban aktivan paket.");
   if (code === "REVIEW_REQUIRED")
     return msg("Prvo pregledaj i odobri ili odbij predložene izmjene.");
+  if (code === "MAP_POINT_REQUIRED") return msg("Označi mjesto na mapi.");
   if (code === "VERSION_CONFLICT")
     return msg("Djelatnost je u međuvremenu izmijenjena. Otvori je ponovo.");
   if (code === "IDEMPOTENCY_CONFLICT")
@@ -966,6 +968,10 @@ export function BusinessManager({
     const rejecting = action === "reject-changes";
     const reviewing = returningToDraft || rejecting || action === "approve-changes";
     const trimmedReason = reason?.trim() ?? "";
+    if (action === "publish" && !hasMapPoint(item)) {
+      setError(t("Označi mjesto na mapi."));
+      return;
+    }
     if (
       (returningToDraft || rejecting) &&
       (!isOwner ||

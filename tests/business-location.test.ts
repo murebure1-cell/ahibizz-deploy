@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  hasMapPoint,
   initialLocationPoint,
   isLocationPoint,
+  mapPointRefused,
   parsePhotonResults,
 } from "../src/lib/business-location";
 
@@ -224,4 +226,44 @@ test("search mapping bounds both output and malformed source scanning", () => {
     ),
     [],
   );
+});
+
+test("a map point is a real pair; zero counts, null and half pairs do not", () => {
+  assert.equal(hasMapPoint({ latitude: 0, longitude: 0 }), true);
+  assert.equal(hasMapPoint({ latitude: 44.5, longitude: 18.6 }), true);
+  assert.equal(hasMapPoint({ latitude: null, longitude: null }), false);
+  assert.equal(hasMapPoint({ latitude: 44.5, longitude: null }), false);
+  assert.equal(hasMapPoint({ latitude: "44.5", longitude: "18.6" }), false);
+});
+
+test("review and publishing need a point; drafts and old published businesses do not", () => {
+  const point = { latitude: 44.5, longitude: 18.6 };
+  const none = { latitude: null, longitude: null };
+  // Sending for review or publishing without a point is refused.
+  for (const [from, to] of [
+    ["draft", "pending"],
+    ["draft", "published"],
+    ["pending", "published"],
+  ] as const) {
+    assert.equal(mapPointRefused({ from, to, before: none, next: none }), true, `${from}->${to}`);
+    assert.equal(mapPointRefused({ from, to, before: point, next: point }), false);
+  }
+  // A draft may be saved, archived or recovered without a point.
+  for (const [from, to] of [
+    ["draft", "draft"],
+    ["published", "draft"],
+    ["published", "archived"],
+    ["archived", "draft"],
+  ] as const)
+    assert.equal(mapPointRefused({ from, to, before: point, next: none }), false, `${from}->${to}`);
+  // A business in review or published keeps the point it has.
+  for (const status of ["pending", "published"] as const) {
+    assert.equal(
+      mapPointRefused({ from: status, to: status, before: point, next: none }),
+      true,
+      status,
+    );
+    // One published before the rule without a point stays as it is.
+    assert.equal(mapPointRefused({ from: status, to: status, before: none, next: none }), false);
+  }
 });

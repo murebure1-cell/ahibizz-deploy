@@ -199,8 +199,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         addressLine: null,
         city: null,
         countryCode: null,
-        latitude: null,
-        longitude: null,
+        latitude: 44.5384,
+        longitude: 18.6671,
       };
       let business = await directory.create(member.headers, fields, randomUUID());
       const publicDirectory = createPublicDirectoryService({ database: pool });

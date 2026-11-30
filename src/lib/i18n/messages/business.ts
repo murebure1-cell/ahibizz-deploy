@@ -47,6 +47,12 @@ export const business: Messages = {
     "أدخل العنوان ثم تحقق من الموقع على الخريطة.",
     "Adresi yaz, sonra haritadaki yeri kontrol et.",
   ],
+  "Označi mjesto na mapi.": [
+    "Mark the place on the map.",
+    "Markiere den Ort auf der Karte.",
+    "حدد المكان على الخريطة.",
+    "Haritada yeri işaretle.",
+  ],
   Slike: ["Pictures", "Bilder", "الصور", "Görseller"],
   "Logo, naslovna i fotografije galerije.": [
     "The logo, the cover and the gallery photographs.",

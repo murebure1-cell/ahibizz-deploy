@@ -44,8 +44,8 @@ export async function testAccommodation(
       addressLine: "Testna ulica 6",
       city: "Tuzla",
       countryCode: "BA",
-      latitude: null,
-      longitude: null,
+      latitude: 44.5384,
+      longitude: 18.6671,
     },
     randomUUID(),
   );
