@@ -144,45 +144,6 @@ export const content: Messages = {
     "صفحات مقاطع Reels الخاصة بي",
     "Reels sayfalarım",
   ],
-  "AhiBizz povezuje ljude i lokalne djelatnosti. Pronađi uslugu, javi se vlasniku ili zakaži termin.":
-    [
-      "AhiBizz connects people and local businesses. Find a service, contact the owner or book an appointment.",
-      "AhiBizz verbindet Menschen und lokale Betriebe. Finde eine Leistung, kontaktiere den Inhaber oder buche einen Termin.",
-      "يربط AhiBizz الناس بالأنشطة التجارية المحلية. اعثر على خدمة، أو تواصل مع المالك، أو احجز موعدًا.",
-      "AhiBizz insanları ve yerel işletmeleri buluşturur. Bir hizmet bul, sahibine ulaş ya da randevu al.",
-    ],
-  "Smjer nove platforme": [
-    "Where the new platform is heading",
-    "Die Richtung der neuen Plattform",
-    "اتجاه المنصة الجديدة",
-    "Yeni platformun yönü",
-  ],
-  "Pronađi.": ["Find.", "Finden.", "اعثر.", "Bul."],
-  "Lokalne djelatnosti i usluge, predstavljene jasno.": [
-    "Local businesses and services, presented clearly.",
-    "Lokale Betriebe und Leistungen, klar dargestellt.",
-    "أنشطة وخدمات محلية معروضة بوضوح.",
-    "Yerel işletmeler ve hizmetler, açıkça sunulmuş.",
-  ],
-  "Dogovori se.": ["Arrange.", "Absprechen.", "اتفق.", "Anlaş."],
-  "Jednostavniji kontakt s ljudima koji rade posao.": [
-    "Simpler contact with the people who do the work.",
-    "Einfacher Kontakt zu den Menschen, die die Arbeit machen.",
-    "تواصل أسهل مع من يقومون بالعمل.",
-    "İşi yapan insanlarla daha kolay iletişim.",
-  ],
-  "Nađi svoj termin.": [
-    "Find your time.",
-    "Finde deinen Termin.",
-    "اعثر على موعدك.",
-    "Randevunu bul.",
-  ],
-  "Pregledna dostupnost i manje nepotrebnog dopisivanja.": [
-    "Clear availability and less back-and-forth.",
-    "Übersichtliche Verfügbarkeit und weniger unnötiges Hin und Her.",
-    "توفر واضح ومراسلات أقل.",
-    "Net uygunluk ve daha az gereksiz yazışma.",
-  ],
   "Poslovni imenik": [
     "Business directory",
     "Branchenverzeichnis",
@@ -1453,5 +1414,127 @@ export const content: Messages = {
     "Fragen zu diesem Text",
     "أسئلة حول هذا النص",
     "Bu metinle ilgili sorular",
+  ],
+  // About AhiBizz and the AHI rules, in the owner's words (lib/about-ahi.ts).
+  "AHI ekosistem je platforma koja promoviše isključivo poslovne djelatnosti muslimana i muslimanki praktičara. Pomažemo im da ojačaju, prošire postojeće i otvore nove djelatnosti. Kad jačamo pojedinca, jačamo i cijelu zajednicu.":
+    [
+      "AHI ecosystem is a platform that promotes only the businesses of practising Muslim men and women. We help them grow stronger, expand what they have and open new businesses. When we strengthen the individual, we strengthen the whole community.",
+      "Das AHI-Ökosystem ist eine Plattform, die ausschließlich die Betriebe praktizierender Muslime und Musliminnen fördert. Wir helfen ihnen, stärker zu werden, Bestehendes auszubauen und neue Betriebe zu eröffnen. Wenn wir den Einzelnen stärken, stärken wir die ganze Gemeinschaft.",
+      "منظومة AHI منصة تروّج حصريًا للأنشطة التجارية للمسلمين والمسلمات الملتزمين. نساعدهم على تقوية أنشطتهم القائمة وتوسيعها وافتتاح أنشطة جديدة. حين نقوّي الفرد، نقوّي المجتمع كله.",
+      "AHI ekosistemi, yalnızca dindar Müslüman erkek ve kadınların işletmelerini tanıtan bir platformdur. Güçlenmelerine, mevcut işlerini büyütmelerine ve yeni işletmeler açmalarına yardım ediyoruz. Bireyi güçlendirdiğimizde bütün topluluğu güçlendiririz.",
+    ],
+  "AhiBizz je aplikacija AHI ekosistema: mjesto na kojem te djelatnosti možete pronaći, upoznati i s njima poslovati.":
+    [
+      "AhiBizz is the app of the AHI ecosystem: the place where you can find these businesses, get to know them and do business with them.",
+      "AhiBizz ist die App des AHI-Ökosystems: der Ort, an dem Sie diese Betriebe finden, kennenlernen und mit ihnen Geschäfte machen können.",
+      "AhiBizz هو تطبيق منظومة AHI: المكان الذي يمكنكم فيه العثور على هذه الأنشطة والتعرّف عليها والتعامل معها.",
+      "AhiBizz, AHI ekosisteminin uygulamasıdır: bu işletmeleri bulabileceğiniz, tanıyabileceğiniz ve onlarla iş yapabileceğiniz yer.",
+    ],
+  "Svako poslovanje na platformi, u bilo kojem smjeru, odvija se isključivo po islamskim principima: bez kamate i bez drugih stvari koje su nam zabranjene.":
+    [
+      "All business on the platform, in any direction, is done only according to Islamic principles: without interest and without anything else that is forbidden to us.",
+      "Jedes Geschäft auf der Plattform, in jede Richtung, erfolgt ausschließlich nach islamischen Grundsätzen: ohne Zinsen und ohne andere Dinge, die uns verboten sind.",
+      "يجري كل تعامل على المنصة، في أي اتجاه، وفق المبادئ الإسلامية حصريًا: دون ربا ودون أي أمور أخرى محرّمة علينا.",
+      "Platformdaki her türlü ticaret, hangi yönde olursa olsun, yalnızca İslami ilkelere göre yürür: faiz olmadan ve bize haram olan başka şeyler olmadan.",
+    ],
+  "Provjeru vrše korisnici AHI platforme: od posjetilaca i kupaca vaših djelatnosti do internih inspekcija AhiBizza. Interne inspekcije čine volonteri projekta AHI ekosistem.":
+    [
+      "The checks are done by the users of the AHI platform: from the visitors and customers of your businesses to AhiBizz's internal inspections. The internal inspections are made up of volunteers of the AHI ecosystem project.",
+      "Die Prüfung übernehmen die Nutzer der AHI-Plattform: von den Besuchern und Kunden Ihrer Betriebe bis zu den internen Inspektionen von AhiBizz. Die internen Inspektionen bestehen aus Freiwilligen des Projekts AHI-Ökosystem.",
+      "يتولى التحقق مستخدمو منصة AHI: من زوار أنشطتكم وزبائنها إلى التفتيش الداخلي في AhiBizz. ويتكوّن التفتيش الداخلي من متطوعين في مشروع منظومة AHI.",
+      "Denetimi AHI platformunun kullanıcıları yapar: işletmelerinizin ziyaretçi ve müşterilerinden AhiBizz'in iç denetimlerine kadar. İç denetimler AHI ekosistemi projesinin gönüllülerinden oluşur.",
+    ],
+  "Ugostiteljski objekti i drugi koji nude meso ističu porijeklo mesa koje koriste. Minimalni uslov je halal certifikat, ili da je onaj ko kolje poznat po tome da klanje obavlja po islamskim propisima. To može biti sam vlasnik, na primjer mesar koji kolje za svoju mesnicu, ili dobavljač koji kolje i meso šalje dalje. Ako se utvrdi da nešto ne odgovara ovom standardu, slijedi opomena, kao i za ostala pravila.":
+    [
+      "Restaurants and others who offer meat state where the meat they use comes from. The minimum is a halal certificate, or that the person who slaughters is known to slaughter according to Islamic rules. That can be the owner himself, for example a butcher who slaughters for his own shop, or a supplier who slaughters and sends the meat on. If something is found not to meet this standard, a warning follows, as for the other rules.",
+      "Gastronomiebetriebe und andere, die Fleisch anbieten, geben die Herkunft des verwendeten Fleisches an. Mindestvoraussetzung ist ein Halal-Zertifikat oder dass derjenige, der schlachtet, dafür bekannt ist, nach islamischen Vorschriften zu schlachten. Das kann der Inhaber selbst sein, zum Beispiel ein Metzger, der für seine eigene Metzgerei schlachtet, oder ein Lieferant, der schlachtet und das Fleisch weitergibt. Wird festgestellt, dass etwas diesem Standard nicht entspricht, folgt eine Verwarnung, wie bei den übrigen Regeln.",
+      "تبيّن المطاعم وغيرها ممن يقدّمون اللحوم مصدر اللحم الذي تستخدمه. الحد الأدنى هو شهادة حلال، أو أن يكون من يذبح معروفًا بأنه يذبح وفق الأحكام الإسلامية. قد يكون ذلك المالك نفسه، كجزّار يذبح لملحمته، أو مورّدًا يذبح ويرسل اللحم إلى غيره. وإذا ثبت أن شيئًا لا يطابق هذا المعيار، يُوجَّه إنذار كما في سائر القواعد.",
+      "Et sunan lokantalar ve diğer işletmeler kullandıkları etin kaynağını belirtir. Asgari şart helal sertifikası ya da kesimi yapan kişinin İslami kurallara göre kesim yaptığıyla tanınmasıdır. Bu, işletme sahibinin kendisi olabilir, örneğin kendi kasabı için kesim yapan bir kasap, ya da kesip eti başkalarına gönderen bir tedarikçi. Bir şeyin bu standarda uymadığı tespit edilirse, diğer kurallarda olduğu gibi uyarı verilir.",
+    ],
+  "Halal certifikat je minimum. Neki zbog svojih uvjerenja ne jedu ni ono što ima halal certifikat. To je odluka svakog posjetioca i kupca i ne utiče na djelatnost koja posluje uz halal certifikat.":
+    [
+      "A halal certificate is the minimum. Because of their own convictions, some people do not eat even what has a halal certificate. That is each visitor's and customer's own decision and does not affect a business that works with a halal certificate.",
+      "Ein Halal-Zertifikat ist das Minimum. Manche essen aus eigener Überzeugung auch nicht, was ein Halal-Zertifikat hat. Das ist die Entscheidung jedes Besuchers und Kunden und betrifft keinen Betrieb, der mit einem Halal-Zertifikat arbeitet.",
+      "شهادة الحلال هي الحد الأدنى. وبعض الناس لا يأكلون، بحسب قناعاتهم، حتى ما يحمل شهادة حلال. وهذا قرار كل زائر وزبون، ولا يؤثر على النشاط الذي يعمل بشهادة حلال.",
+      "Helal sertifikası asgari şarttır. Bazıları kendi inançları nedeniyle helal sertifikası olanı da yemez. Bu her ziyaretçinin ve müşterinin kendi kararıdır ve helal sertifikasıyla çalışan işletmeyi etkilemez.",
+    ],
+  "Poslovanje po islamskim principima": [
+    "Business by Islamic principles",
+    "Geschäfte nach islamischen Grundsätzen",
+    "التعامل وفق المبادئ الإسلامية",
+    "İslami ilkelere göre ticaret",
+  ],
+  "Ko može pristupiti": [
+    "Who can join",
+    "Wer beitreten kann",
+    "من يمكنه الانضمام",
+    "Kimler katılabilir",
+  ],
+  "Prijava je otvorena svima. Uslovi za pristup su:": [
+    "Anyone may apply. The conditions for joining are:",
+    "Jeder kann sich anmelden. Die Voraussetzungen für den Zugang sind:",
+    "باب التسجيل مفتوح للجميع. شروط الانضمام هي:",
+    "Başvuru herkese açıktır. Katılım şartları şunlardır:",
+  ],
+  "da je osoba musliman ili muslimanka praktičar;": [
+    "that the person is a practising Muslim man or woman;",
+    "dass die Person ein praktizierender Muslim oder eine praktizierende Muslimin ist;",
+    "أن يكون الشخص مسلمًا أو مسلمة ملتزمًا؛",
+    "kişinin dindar bir Müslüman erkek ya da kadın olması;",
+  ],
+  "da posluje po islamskim principima, bez ičega što je u islamu zabranjeno: alkohola, svinjetine, prodaje nelegalnih stvari, nargila i slično.":
+    [
+      "that they do business according to Islamic principles, without anything that is forbidden in Islam: alcohol, pork, selling illegal goods, hookahs and the like.",
+      "dass sie nach islamischen Grundsätzen wirtschaftet, ohne etwas, das im Islam verboten ist: Alkohol, Schweinefleisch, Verkauf illegaler Waren, Shishas und Ähnliches.",
+      "أن يعمل وفق المبادئ الإسلامية، دون أي شيء محرّم في الإسلام: الخمر، ولحم الخنزير، وبيع الأشياء غير القانونية، والنرجيلة وما شابه ذلك.",
+      "İslami ilkelere göre iş yapması, İslam'da haram olan hiçbir şey olmadan: alkol, domuz eti, yasa dışı ürün satışı, nargile ve benzerleri.",
+    ],
+  "Ovo su pravila naše zajednice i njihovo poštivanje se provjerava.": [
+    "These are the rules of our community, and they are checked.",
+    "Das sind die Regeln unserer Gemeinschaft, und ihre Einhaltung wird geprüft.",
+    "هذه قواعد مجتمعنا، ويُتحقَّق من الالتزام بها.",
+    "Bunlar topluluğumuzun kurallarıdır ve uyulup uyulmadığı denetlenir.",
+  ],
+  "Ko provjerava": ["Who checks", "Wer prüft", "من يتحقق", "Kim denetler"],
+  "Opomene i suspenzija": [
+    "Warnings and suspension",
+    "Verwarnungen und Sperre",
+    "الإنذارات والإيقاف",
+    "Uyarılar ve askıya alma",
+  ],
+  "Želimo čistu zajednicu u svemu. Ako se utvrdi kršenje pravila, slijede sankcije: prvo tri opomene, a zatim suspenzija sa stranice.":
+    [
+      "We want a clean community in everything. If a breach of the rules is found, sanctions follow: first three warnings, then suspension from the site.",
+      "Wir wollen eine in allem saubere Gemeinschaft. Wird ein Regelverstoß festgestellt, folgen Sanktionen: zuerst drei Verwarnungen, dann die Sperre von der Seite.",
+      "نريد مجتمعًا نظيفًا في كل شيء. إذا ثبتت مخالفة للقواعد، تتبعها عقوبات: ثلاثة إنذارات أولًا، ثم الإيقاف عن الموقع.",
+      "Her konuda temiz bir topluluk istiyoruz. Kural ihlali tespit edilirse yaptırımlar uygulanır: önce üç uyarı, ardından siteden uzaklaştırma.",
+    ],
+  "Standard za meso": ["Meat standard", "Fleischstandard", "معيار اللحوم", "Et standardı"],
+  "Naša priča": ["Our story", "Unsere Geschichte", "قصتنا", "Hikayemiz"],
+  "Na ovom projektu radili smo sedam godina, kroz mnogo pokušaja, da bismo napravili zajednicu preko koje možemo halal poslovati i jačati svoja poslovanja, a time i pojedince i zajednicu. Želimo da se usavršavamo u svom poslu, da se širimo i da što više ljudi vidi da se može poslovati po islamskim principima.":
+    [
+      "We worked on this project for seven years, through many attempts, to build a community through which we can do halal business and strengthen our businesses, and with them individuals and the community. We want to keep improving in our work, to grow, and for as many people as possible to see that business can be done by Islamic principles.",
+      "Sieben Jahre lang haben wir in vielen Anläufen an diesem Projekt gearbeitet, um eine Gemeinschaft aufzubauen, über die wir halal wirtschaften und unsere Betriebe stärken können, und damit auch den Einzelnen und die Gemeinschaft. Wir wollen uns in unserer Arbeit verbessern, wachsen und möglichst vielen Menschen zeigen, dass man nach islamischen Grundsätzen wirtschaften kann.",
+      "عملنا على هذا المشروع سبع سنوات، عبر محاولات كثيرة، لنبني مجتمعًا نتعامل من خلاله بالحلال ونقوّي أعمالنا، ومعها الأفراد والمجتمع. نريد أن نتقن أعمالنا وأن نتوسّع وأن يرى أكبر عدد من الناس أن التجارة وفق المبادئ الإسلامية ممكنة.",
+      "Bu proje üzerinde, birçok denemeyle yedi yıl çalıştık; helal ticaret yapabileceğimiz, işlerimizi ve böylece bireyleri ve topluluğu güçlendirebileceğimiz bir topluluk kurmak için. İşimizde gelişmek, büyümek ve olabildiğince çok insanın İslami ilkelere göre ticaret yapılabildiğini görmesini istiyoruz.",
+    ],
+  "Prijava je otvorena svima. Uslov za pristup je da je osoba musliman ili muslimanka praktičar.": [
+    "Anyone may apply. The condition for joining is that the person is a practising Muslim man or woman.",
+    "Jeder kann sich anmelden. Voraussetzung für den Zugang ist, dass die Person ein praktizierender Muslim oder eine praktizierende Muslimin ist.",
+    "باب التسجيل مفتوح للجميع. شرط الانضمام أن يكون الشخص مسلمًا أو مسلمة ملتزمًا.",
+    "Başvuru herkese açıktır. Katılım şartı, kişinin dindar bir Müslüman erkek ya da kadın olmasıdır.",
+  ],
+  "Djelatnost ne smije uključivati ništa što je u islamu zabranjeno: alkohol, svinjetinu, prodaju nelegalnih stvari, nargile i slično.":
+    [
+      "A business must not involve anything that is forbidden in Islam: alcohol, pork, selling illegal goods, hookahs and the like.",
+      "Ein Betrieb darf nichts umfassen, was im Islam verboten ist: Alkohol, Schweinefleisch, Verkauf illegaler Waren, Shishas und Ähnliches.",
+      "يجب ألا يتضمن النشاط أي شيء محرّم في الإسلام: الخمر، ولحم الخنزير، وبيع الأشياء غير القانونية، والنرجيلة وما شابه ذلك.",
+      "İşletme İslam'da haram olan hiçbir şeyi içeremez: alkol, domuz eti, yasa dışı ürün satışı, nargile ve benzerleri.",
+    ],
+  "Za kršenje pravila slijede prvo tri opomene, a zatim suspenzija sa stranice.": [
+    "A breach of the rules brings first three warnings, then suspension from the site.",
+    "Bei Regelverstößen folgen zuerst drei Verwarnungen, dann die Sperre von der Seite.",
+    "عند مخالفة القواعد تُوجَّه ثلاثة إنذارات أولًا، ثم الإيقاف عن الموقع.",
+    "Kural ihlalinde önce üç uyarı, ardından siteden uzaklaştırma gelir.",
   ],
 };

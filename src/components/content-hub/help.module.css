@@ -492,3 +492,15 @@
     transition: none;
   }
 }
+
+/* The numbered conditions on "O AhiBizzu". */
+.aboutList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 22px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
