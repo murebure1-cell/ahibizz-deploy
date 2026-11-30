@@ -137,6 +137,8 @@ export function messagingError(error: unknown): string {
     return msg("Ova osoba prima poruke samo od osoba koje dopusti.");
   if (code === "MESSAGE_NOT_ACCEPTED") return msg("Ova osoba ne prima nove poruke.");
   if (code === "MESSAGING_RATE_LIMIT") return msg("Previše zahtjeva. Pokušaj uskoro.");
+  if (code === "MESSAGE_REQUEST_COOLDOWN")
+    return msg("Zahtjev ovoj osobi možeš ponovo poslati za nekoliko dana.");
   if (
     [
       "ACCOUNT_SUSPENDED",

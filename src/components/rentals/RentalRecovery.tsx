@@ -97,7 +97,7 @@ export function RentalRecovery({
           </button>
           {businessId && (
             <Link className={styles.secondary} href={accountSectionPath("appointments")}>
-              {t("Moji termini")}
+              {t("Prati najam u Mojim terminima")}
             </Link>
           )}
         </div>

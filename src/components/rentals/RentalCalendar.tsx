@@ -351,7 +351,9 @@ export function RentalCalendar({
               <p role="status" className={styles.success}>
                 {success}{" "}
                 {!actor && (
-                  <Link href={accountSectionPath("appointments")}>{t("Moji termini")}</Link>
+                  <Link href={accountSectionPath("appointments")}>
+                    {t("Prati najam u Mojim terminima")}
+                  </Link>
                 )}
               </p>
             )}

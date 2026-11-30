@@ -19,6 +19,7 @@ import {
 } from "../auth";
 import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
+import { requestCoolingDown } from "./request-cooldown";
 import {
   blockInput,
   fail,
@@ -622,6 +623,9 @@ export function createMessagingService({
           [targetId, actor.id],
         );
         if (asked.rowCount) return { status: "requested" };
+        // She declined this sender's last request less than a week ago.
+        if (await requestCoolingDown(client, targetId, actor.id))
+          fail(429, "MESSAGE_REQUEST_COOLDOWN");
         // Counted apart from the rows: a declined request is deleted and must not free a place.
         const attempt = await countAttempt(client, `message-request:${actor.id}`, {
           windowSeconds: 3600,

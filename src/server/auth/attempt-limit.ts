@@ -6,10 +6,10 @@ export type AttemptRule = { windowSeconds: number; max: number };
 export type AttemptDecision = { allowed: true } | { allowed: false; retryAfter: number };
 
 /**
- * Windows that started this long ago are cleared out. Never shorter than the longest rule (a day:
- * the investors' applications shared ceiling), so only a window that has ended is cleared.
+ * Windows that started this long ago are cleared out. Never shorter than the longest rule (a week:
+ * the pause after a declined message request), so only a window that has ended is cleared.
  */
-const keepSeconds = 2 * 24 * 60 * 60;
+const keepSeconds = 8 * 24 * 60 * 60;
 
 /**
  * Counts one attempt against a key and says whether it is still within the rule.

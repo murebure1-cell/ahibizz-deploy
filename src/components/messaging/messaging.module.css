@@ -175,9 +175,11 @@
   background: transparent;
   color: var(--muted);
 }
-/* Whose conversations, and whether only the unread ones: three pills in one row. */
+/* Whose conversations, and whether only the unread ones: three pills in one row, wrapping
+   in a narrow sidebar so the last one is never cut off. */
 .pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   min-inline-size: 0;
   margin: 0;

@@ -87,6 +87,9 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   const { choices, busy, error, change } = useChoices(accountId);
   const [visibility, setVisibility] = useState<ProfileVisibility | null>(null),
     [saving, setSaving] = useState(false),
+    /** The option just pressed, shown as chosen until the server answers. */
+    [pending, setPending] = useState<boolean | null>(null),
+    [notice, setNotice] = useState(""),
     [visibilityError, setVisibilityError] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -102,6 +105,8 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   async function choose(isPublic: boolean) {
     if (!visibility || saving || visibility.isPublic === isPublic) return;
     setSaving(true);
+    setPending(isPublic);
+    setNotice("");
     setVisibilityError(false);
     try {
       const data = await connectionAccountRequest(connectionRequest, accountId, "visibility", {
@@ -113,11 +118,16 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
           idempotencyKey: crypto.randomUUID(),
         }),
       });
-      setVisibility(readProfileVisibility(data.visibility));
+      const saved = readProfileVisibility(data.visibility);
+      setVisibility(saved);
+      setNotice(
+        saved.isPublic ? msg("Profil je sada javno dostupan.") : msg("Profil je sada privatan."),
+      );
     } catch {
       setVisibilityError(true);
       await load();
     } finally {
+      setPending(null);
       setSaving(false);
     }
   }
@@ -139,7 +149,7 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
               <input
                 type="radio"
                 name="vidljivost"
-                checked={visibility?.isPublic === option.value}
+                checked={(pending ?? visibility?.isPublic) === option.value}
                 onChange={() => void choose(option.value)}
               />
               <span className={styles.radio} aria-hidden="true" />
@@ -172,6 +182,9 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
           {t("Promjena nije potvrđena. Pokušaj kasnije.")}
         </p>
       )}
+      <p role="status" className={notice ? styles.note : styles.srOnly}>
+        {notice && t(notice)}
+      </p>
       <p className={styles.note}>{t("Djelatnosti su uvijek javne dok su objavljene.")}</p>
     </>
   );
@@ -397,7 +410,7 @@ export function MessagePolicyScreen({
           <h2>{t("Dodaj iz prijatelja")}</h2>
           <ul className={`${rowStyles.card} ${styles.people}`}>
             {view.friends.map((person) => (
-              <PersonRow key={person.id} name={person.name} sub={t("Prijateljica")}>
+              <PersonRow key={person.id} name={person.name} sub={t("Sa liste prijatelja")}>
                 <button
                   type="button"
                   className={styles.outline}

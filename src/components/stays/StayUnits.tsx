@@ -8,6 +8,7 @@ import {
   businessMediaUrl,
   inventoryMedia,
 } from "../../lib/business-media";
+import { ownerAgendaEmpty, ownerDecisionNotice } from "../../lib/owner-decision";
 import { stayPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
 import type { StayCatalog, StayUnit, StayUnitInput } from "../../lib/stays";
 import { appointmentAction, CancelAppointment, OwnerAgenda } from "../booking/AppointmentCard";
@@ -203,6 +204,7 @@ export function StayUnits({
   mediaOnReview = false,
   initialCatalog,
   onMediaChanged,
+  agenda,
 }: {
   businessId: string;
   actor?: string;
@@ -211,6 +213,8 @@ export function StayUnits({
   mediaOnReview?: boolean;
   initialCatalog?: StayCatalog;
   onMediaChanged?: (manifest: BusinessMediaManifest) => void;
+  /** Opened from the owner's mail link: say so when no request or agreed stay is ahead. */
+  agenda?: boolean;
 }) {
   const t = useT();
   const [revision, setRevision] = useState(0);
@@ -219,6 +223,7 @@ export function StayUnits({
   const [archiving, setArchiving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [gallery, setGallery] = useState(false);
   const [currentPhotos, setCurrentPhotos] = useState<BusinessMediaAsset[] | null>(null);
   const cat = useStayRead<StayCatalog>(
@@ -317,9 +322,26 @@ export function StayUnits({
           holds={t("Zahtjev već drži te noći. Odbijanje ih odmah oslobađa.")}
         >
           {(entry) => (
-            <StayEntry key={entry.id} owner actor={actor} entry={entry} changed={refresh} />
+            <StayEntry
+              key={entry.id}
+              owner
+              actor={actor}
+              entry={entry}
+              changed={(action) => {
+                setNotice(t(ownerDecisionNotice("stay", action)));
+                refresh();
+              }}
+            />
           )}
         </OwnerAgenda>
+      )}
+      {actor && editor === undefined && agenda && !data.upcoming?.length && (
+        <p className={common.muted}>{t(ownerAgendaEmpty("stay"))}</p>
+      )}
+      {actor && editor === undefined && notice && (
+        <p role="status" className={common.success}>
+          {notice}
+        </p>
       )}
       {actor && data.eligible && editor === undefined && !full && (
         <div className={common.actions}>

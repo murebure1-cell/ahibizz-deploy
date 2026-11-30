@@ -59,6 +59,12 @@ export const booking: Messages = {
     "Randevu iptal edildi.",
   ],
   "Moji termini": ["My appointments", "Meine Termine", "مواعيدي", "Randevularım"],
+  "Prati najam u Mojim terminima": [
+    "Follow the rental in My appointments",
+    "Miete unter Meine Termine verfolgen",
+    "تابع الإيجار في مواعيدي",
+    "Kiralamayı Randevularım'da takip et",
+  ],
   Osvježi: ["Refresh", "Aktualisieren", "تحديث", "Yenile"],
   "Prikaz termina": ["Appointment view", "Terminansicht", "عرض المواعيد", "Randevu görünümü"],
   Aktuelni: ["Current", "Aktuell", "الحالية", "Güncel"],
@@ -478,6 +484,30 @@ export const booking: Messages = {
     "Die Miete wurde storniert.",
     "تم إلغاء الإيجار.",
     "Kiralama iptal edildi.",
+  ],
+  "Boravak je potvrđen.": [
+    "The stay is confirmed.",
+    "Der Aufenthalt ist bestätigt.",
+    "تم تأكيد الإقامة.",
+    "Konaklama onaylandı.",
+  ],
+  "Boravak je otkazan.": [
+    "The stay was cancelled.",
+    "Der Aufenthalt wurde storniert.",
+    "تم إلغاء الإقامة.",
+    "Konaklama iptal edildi.",
+  ],
+  "Nema zahtjeva ni potvrđenih najmova.": [
+    "No requests or confirmed rentals.",
+    "Keine Anfragen und keine bestätigten Mieten.",
+    "لا توجد طلبات ولا إيجارات مؤكدة.",
+    "İstek veya onaylı kiralama yok.",
+  ],
+  "Nema zahtjeva ni potvrđenih boravaka.": [
+    "No requests or confirmed stays.",
+    "Keine Anfragen und keine bestätigten Aufenthalte.",
+    "لا توجد طلبات ولا إقامات مؤكدة.",
+    "İstek veya onaylı konaklama yok.",
   ],
   "Ishod još nije potvrđen. Možeš ponovo provjeriti isti zahtjev.": [
     "The outcome is not confirmed yet. You can check the same request again.",
