@@ -220,6 +220,15 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   toga ponovo registruje svojom adresom, dobija isti email za postavljanje lozinke. Nalog koji je
   s tom adresom već postojao dobija nacrt samo ako mu je adresa potvrđena; nepotvrđen nalog može
   biti tuđi, pa takav zapis zaustavlja datoteku.
+- Migracija 0069 (dva emaila od 30. 11. 2026.): `opening_mail` (jedan red po nalogu koji je
+  akcija „AhiBizz je otvoren” uzela: identitet poruke, kad je prvi put uzet, zadnji pokušaj,
+  neuspjesi, kad je poslano), `approval_review_mail` (po nalogu administracije: kad je zadnji
+  put dobio email o nalozima koji čekaju, zadnji pokušaj, neuspjesi) i
+  `approval_review_notice` (koji nalog je kojem primaocu već imenovan). Imena i adrese ostaju u
+  `auth_user`. Ko dobija koji oblik emaila o otvaranju: `src/lib/opening-mail.ts`
+  (`openingMailVariant`). Email o otvaranju server odbija dok je aplikacija zatvorena
+  (`APP_CLOSED`); nalozi napravljeni poslije prvog slanja ga ne dobijaju. Email administraciji:
+  najviše jedan na 10 minuta po primaocu, do 20 imena, nalozi iz uvoza se ne imenuju.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]

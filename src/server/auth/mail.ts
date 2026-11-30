@@ -1,7 +1,9 @@
 import path from "node:path";
 import nodemailer from "nodemailer";
+import type { OpeningVariant } from "../../lib/opening-mail";
 import { supportEmail } from "../../lib/support-requests";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
+import { approvalReviewContent, openingContent, preparedBusinesses } from "../mail/opening";
 import type { SmtpConfiguration } from "./config";
 
 export type AuthEmail = Readonly<{
@@ -31,7 +33,48 @@ export type PreregistrationEmail = Readonly<{
   noticeId: string;
 }>;
 export type PreregistrationEmailSender = (message: PreregistrationEmail) => Promise<void>;
-type Outgoing = AuthEmail | ApprovalEmail | PreregistrationEmail;
+/**
+ * "AhiBizz je otvoren", sent by the administration's own action once the app is open
+ * (src/server/opening-mail/service.ts). `url` is the button's target: the recovery link, the
+ * confirmation link or the sign-in page, by `variant`.
+ */
+export type OpeningEmail = Readonly<{
+  kind: "opening";
+  to: string;
+  variant: OpeningVariant;
+  url: string;
+  /** The names of the businesses the import prepared for the person; none for "confirm". */
+  businesses: readonly string[];
+  /** The account still waits for the administration's approval. */
+  pending: boolean;
+  /** Setting the password also confirms the address: an account the import made. */
+  confirmsAddress: boolean;
+  /** The identity of this message, the same on every attempt to send it. */
+  mailId: string;
+}>;
+export type OpeningEmailSender = (message: OpeningEmail) => Promise<void>;
+/**
+ * To an administration account: accounts that confirmed their address and wait for approval,
+ * by name only (src/server/auth/approval-review.ts).
+ */
+export type ApprovalReviewEmail = Readonly<{
+  kind: "approval-review";
+  to: string;
+  /** The administration's list of accounts waiting for approval. */
+  url: string;
+  /** The accounts named for the first time in this message. */
+  names: readonly string[];
+  /** How many accounts wait for approval in all. */
+  total: number;
+  mailId: string;
+}>;
+export type ApprovalReviewEmailSender = (message: ApprovalReviewEmail) => Promise<void>;
+type Outgoing =
+  | AuthEmail
+  | ApprovalEmail
+  | PreregistrationEmail
+  | OpeningEmail
+  | ApprovalReviewEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -44,6 +87,8 @@ const mailKinds = new Set([
   "password-reset",
   "account-approved",
   "preregistration",
+  "opening",
+  "approval-review",
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -179,13 +224,7 @@ export function createSmtpSender(config: SmtpConfiguration) {
           },
         ],
         to: { name: "", address: to },
-        ...(message.kind === "account-approved"
-          ? { messageId: `<approval-${message.decisionId}@${config.from.split("@")[1]}>` }
-          : message.kind === "preregistration"
-            ? {
-                messageId: `<preregistration-${message.noticeId}@${config.from.split("@")[1]}>`,
-              }
-            : {}),
+        ...messageIdentity(message, config.from.split("@")[1] ?? ""),
         ...content,
       });
     } catch (error) {
@@ -194,17 +233,28 @@ export function createSmtpSender(config: SmtpConfiguration) {
   };
 }
 
-/** The businesses of a pre-registration as they stand in the sentence: one, or all by name. */
-function preparedBusinesses(titles: readonly string[]): string {
-  const named = titles.map((title) => `„${title}“`);
-  if (named.length === 0) return "Pripremili smo ti nalog na ovu email adresu.";
-  if (named.length === 1)
-    return `Pripremili smo ti nalog na ovu email adresu i djelatnost ${named[0]}.`;
-  return `Pripremili smo ti nalog na ovu email adresu i djelatnosti ${named.slice(0, -1).join(", ")} i ${named.at(-1)}.`;
+/** The Message-ID of a message that may be sent again, so a repeat is recognisable as one. */
+function messageIdentity(message: Outgoing, domain: string): { messageId?: string } {
+  switch (message.kind) {
+    case "account-approved":
+      return { messageId: `<approval-${message.decisionId}@${domain}>` };
+    case "preregistration":
+      return { messageId: `<preregistration-${message.noticeId}@${domain}>` };
+    case "opening":
+      return { messageId: `<opening-${message.mailId}@${domain}>` };
+    case "approval-review":
+      return { messageId: `<approval-review-${message.mailId}@${domain}>` };
+    default:
+      return {};
+  }
 }
 
 export function emailContent(message: Outgoing) {
   switch (message.kind) {
+    case "opening":
+      return openingContent(message);
+    case "approval-review":
+      return approvalReviewContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return renderAhiEmail({
