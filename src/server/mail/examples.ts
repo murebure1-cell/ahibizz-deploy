@@ -1,6 +1,7 @@
 import { accountSectionPath } from "../../lib/account-return";
 import { adminSectionPath } from "../../lib/admin-navigation";
 import { type CalendarKind, ownerCalendarPath } from "../../lib/business-today";
+import type { OpeningVariant } from "../../lib/opening-mail";
 import { emailContent } from "../auth/mail";
 import { renderAhiEmail } from "./layout";
 
@@ -249,6 +250,93 @@ export const mailExamples: readonly MailExample[] = [
         url: new URL("/", origin).href,
         businesses: ["Studio Primjer"],
         noticeId: demoId,
+      }),
+  },
+  // "AhiBizz je otvoren" in every form it can take, sent by the administration's own action
+  // once the app is open (/administracija/otvaranje): each sentence the code can send stands in
+  // one of these. The people, businesses and links are made up and lead nowhere.
+  ...(
+    [
+      // id suffix, form, label, link, businesses, awaiting approval, setting confirms address
+      ["sign-in", "sign-in", "Otvaranje · sa lozinkom", "/prijava", [], false, false],
+      [
+        "sign-in-pending",
+        "sign-in",
+        "Otvaranje · sa lozinkom, čeka odobrenje",
+        "/prijava",
+        ["Studio Primjer"],
+        true,
+        false,
+      ],
+      [
+        "set-password",
+        "set-password",
+        "Otvaranje · bez lozinke, pretprijava",
+        "/api/auth/reset-password/primjer-nevazeci?callbackURL=%2Fnova-lozinka",
+        ["Stolarija Primjer", "Pekara Jutro"],
+        true,
+        true,
+      ],
+      [
+        "set-password-approved",
+        "set-password",
+        "Otvaranje · bez lozinke, odobren",
+        "/api/auth/reset-password/primjer-nevazeci?callbackURL=%2Fnova-lozinka",
+        [],
+        false,
+        false,
+      ],
+      [
+        "confirm",
+        "confirm",
+        "Otvaranje · email nije potvrđen",
+        "/api/auth/verify-email?token=primjer-nevazeci&callbackURL=%2Fprijava%3Fpotvrdeno%3D1",
+        [],
+        true,
+        false,
+      ],
+    ] as const satisfies readonly (readonly [
+      string,
+      OpeningVariant,
+      string,
+      string,
+      readonly string[],
+      boolean,
+      boolean,
+    ])[]
+  ).map(
+    ([suffix, variant, label, path, businesses, pending, confirmsAddress]): MailExample => ({
+      id: `opening-${suffix}`,
+      label,
+      group: "Otvaranje",
+      active: true,
+      render: (origin) =>
+        emailContent({
+          kind: "opening",
+          to: demoRecipient,
+          variant,
+          url: new URL(path, origin).href,
+          businesses,
+          pending,
+          confirmsAddress,
+          mailId: demoId,
+        }),
+    }),
+  ),
+  {
+    // To the administration, at most once in ten minutes, by name only; the people are made up.
+    id: "approval-review",
+    label: "Administrator · Nalozi čekaju odobrenje",
+    group: "Nalog",
+    active: true,
+    render: (origin) =>
+      emailContent({
+        kind: "approval-review",
+        to: demoRecipient,
+        url: new URL(adminSectionPath("approvalQueue"), origin).href,
+        names: ["Emir Primjerović", "Lejla Hodžić"],
+        total: 5,
+        mailId: demoId,
       }),
   },
   ...bookings.flatMap(bookingExamples),

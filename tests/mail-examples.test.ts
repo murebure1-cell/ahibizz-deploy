@@ -12,14 +12,25 @@ function rendered(id: string) {
   return example.render(origin);
 }
 
-test("only the four current SMTP kinds are marked as active", () => {
+test("only the current SMTP kinds are marked as active", () => {
   assert.equal(new Set(mailExamples.map((entry) => entry.id)).size, mailExamples.length);
   assert.deepEqual(
     mailExamples
       .filter((entry) => entry.active)
       .map((entry) => entry.id)
       .sort(),
-    ["account-approved", "password-reset", "preregistration", "verification"],
+    [
+      "account-approved",
+      "approval-review",
+      "opening-confirm",
+      "opening-set-password",
+      "opening-set-password-approved",
+      "opening-sign-in",
+      "opening-sign-in-pending",
+      "password-reset",
+      "preregistration",
+      "verification",
+    ],
   );
   for (const entry of mailExamples) {
     const message = entry.render(origin);

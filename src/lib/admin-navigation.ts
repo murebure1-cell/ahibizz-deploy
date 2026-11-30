@@ -59,6 +59,8 @@ export const investorApplicationsPath = "/administracija/investitori";
  * and the e-mail to them. Apart from the older import of businesses beside it.
  */
 export const preregistrationsPath = "/administracija/pretprijave";
+/** "AhiBizz je otvoren": the one e-mail to everyone who asked for an account, sent after opening. */
+export const openingMailPath = "/administracija/otvaranje";
 export function adminReturnPath(value: unknown): string | null {
   if (
     value === "/administracija" ||
@@ -72,7 +74,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === businessLocationBatchPath ||
     value === adminMailPath ||
     value === investorApplicationsPath ||
-    value === preregistrationsPath
+    value === preregistrationsPath ||
+    value === openingMailPath
   )
     return value;
   if (typeof value !== "string") return null;

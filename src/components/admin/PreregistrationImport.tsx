@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { adminMailPath } from "../../lib/admin-navigation";
-import { msg } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
   type PlanLine,
   type PreregistrationProblem,
@@ -449,13 +449,32 @@ export function PreregistrationImport({
           <>
             <p role="alert">
               {t(
-                "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                bosnianForm(
+                  notices?.waiting ?? 0,
+                  msg(
+                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                  ),
+                  msg(
+                    "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                  ),
+                  msg(
+                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                  ),
+                ),
                 { count: notices?.waiting ?? 0 },
               )}
             </p>
             <div className={styles.actions}>
               <button className="button button-primary" type="button" onClick={() => void send()}>
-                {t("Pošalji na {count} adresa", { count: notices?.waiting ?? 0 })}
+                {t(
+                  bosnianForm(
+                    notices?.waiting ?? 0,
+                    msg("Pošalji na {count} adresu"),
+                    msg("Pošalji na {count} adrese"),
+                    msg("Pošalji na {count} adresa"),
+                  ),
+                  { count: notices?.waiting ?? 0 },
+                )}
               </button>
               <button className="button" type="button" onClick={() => setConfirming(false)}>
                 {t("Odustani")}
