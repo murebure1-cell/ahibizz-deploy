@@ -96,10 +96,9 @@ test("while the app is closed the landing page does not say it works in the brow
     closed.at(-1)?.answer,
     "Radimo na aplikaciji za Android i iPhone. Stiže nakon što otvorimo web.",
   );
-  assert.equal(
-    ecosystemPage.closedLead,
-    "Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom.",
-  );
+  // The ecosystem's lead is the owner's definition of AHI, true open or closed.
+  assert.equal(ecosystemPage.closedLead, undefined);
+  assert.doesNotMatch(ecosystemPage.lead, /radi u pregledniku|radi danas/);
 });
 
 test("the installed app is known by its start address and by nothing else", () => {

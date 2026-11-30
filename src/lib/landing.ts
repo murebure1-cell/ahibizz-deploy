@@ -1,4 +1,5 @@
 import type { IconName } from "../components/Icon";
+import { ahiDefinition } from "./about-ahi";
 import { IS_PLAY_EDITION } from "./distribution";
 import { homePath } from "./front-page";
 import { bosnianForm, msg } from "./i18n/translate";
@@ -265,13 +266,13 @@ export type AhiPageContent = {
  * "AHI ekosistem" at /ekosistem. Only AhiBizz works today; the rest says "Uskoro", except "AHI
  * Investment", which takes investors' applications since the owner's decision of 2026-11-29 and
  * says so, with one sentence, no promise and the way to its page.
- * While the app is closed the page draws AhiBizz as "Uskoro" too and uses `closedLead`.
+ * While the app is closed the page draws AhiBizz as "Uskoro" too.
  */
 export const ecosystemPage: AhiPageContent = {
   eyebrow: msg("Naša mreža, naša snaga"),
   title: msg("AHI ekosistem"),
-  lead: msg("Više dijelova, jedan nalog. AhiBizz radi danas, ostalo dodajemo redom."),
-  closedLead: msg("Više dijelova, jedan nalog. AhiBizz otvaramo uskoro, ostalo dodajemo redom."),
+  // What AHI ekosistem is, in the owner's words (lib/about-ahi.ts); it is true open or closed.
+  lead: ahiDefinition,
   other: { href: landingPaths.community, label: msg("Saznaj više o AHI zajednici") },
   partsEyebrow: msg("Dijelovi"),
   partsTitle: msg("Šta sve čini AHI"),
