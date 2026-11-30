@@ -1,3 +1,4 @@
+import type { UnitAllowance } from "./packages";
 export const RENTAL_BRANDS = [
   "Audi",
   "BMW",
@@ -60,6 +61,8 @@ export type RentalCatalog = {
   timezone: string;
   vehicles: RentalVehicle[];
   upcoming?: RentalBooking[];
+  /** Owner's view only: how many this business may list under its owner's package. */
+  allowance?: UnitAllowance;
 };
 export type RentalInterval = { startsAt: string; endsAt: string };
 export type RentalBooking = RentalInterval & {

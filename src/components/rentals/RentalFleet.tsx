@@ -4,6 +4,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { bookingMoney } from "../../lib/booking";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
+import { rentalPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
 import type { RentalIntent } from "../../lib/rental-submission";
 import {
   RENTAL_BRANDS,
@@ -360,11 +361,21 @@ function FleetContent({
         onUncertain={onUncertain}
       />
     );
+  // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
+  const allowance = data.allowance;
+  const full = allowance ? unitLimitReached(data.vehicles.length, allowance) : false;
+  const ruled = allowance ? unitLimitShown(allowance) : false;
   return (
     <section className={styles.panel} aria-label={t("Automobili za najam")}>
       <div className={styles.topline}>
         <h2>{actor ? t("Automobili") : t("Automobili za najam")}</h2>
-        {actor && <span className={styles.badge}>{data.vehicles.length} / 2 automobila</span>}
+        {actor && (
+          <span className={styles.badge}>
+            {allowance && ruled
+              ? t("{count} od {limit}", { count: data.vehicles.length, limit: allowance.limit })
+              : data.vehicles.length}
+          </span>
+        )}
       </div>
       {actor && editor === undefined && Boolean(data.upcoming?.length) && (
         <OwnerAgenda
@@ -378,7 +389,7 @@ function FleetContent({
       )}
       {actor && editor === undefined && data.eligible && (
         <div className={styles.actions}>
-          {data.vehicles.length < 2 && (
+          {!full && (
             <button type="button" className={styles.primary} onClick={() => setEditor(null)}>
               {t("Dodaj automobil")}
             </button>
@@ -389,6 +400,11 @@ function FleetContent({
             </button>
           )}
         </div>
+      )}
+      {actor && editor === undefined && data.eligible && full && (
+        <p className={styles.muted}>
+          {ruled ? t(rentalPackageFullText) : t("Dosegnut je broj automobila za ovu djelatnost.")}
+        </p>
       )}
       {actor && editor !== undefined ? (
         <VehicleForm

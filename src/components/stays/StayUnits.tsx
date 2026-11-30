@@ -8,6 +8,7 @@ import {
   businessMediaUrl,
   inventoryMedia,
 } from "../../lib/business-media";
+import { stayPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
 import type { StayCatalog, StayUnit, StayUnitInput } from "../../lib/stays";
 import { appointmentAction, CancelAppointment, OwnerAgenda } from "../booking/AppointmentCard";
 import { BusinessMediaManager } from "../directory/BusinessMediaManager";
@@ -296,12 +297,18 @@ export function StayUnits({
       />
     );
   const shown = data.units.find((unit) => unit.id === selected) ?? data.units[0];
+  // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
+  const allowance = data.allowance;
+  const full = allowance ? unitLimitReached(data.units.length, allowance) : false;
+  const ruled = allowance ? unitLimitShown(allowance) : false;
   return (
     <section className={common.panel} aria-label={t("Sobe i apartmani")} data-design="stay-units">
       <div className={owner.head}>
         <h2>{t("Sobe i apartmani")}</h2>
         <span className={owner.count}>
-          {t("{count} od {limit}", { count: data.units.length, limit: 2 })}
+          {allowance && ruled
+            ? t("{count} od {limit}", { count: data.units.length, limit: allowance.limit })
+            : data.units.length}
         </span>
       </div>
       {actor && Boolean(data.upcoming?.length) && editor === undefined && (
@@ -314,7 +321,7 @@ export function StayUnits({
           )}
         </OwnerAgenda>
       )}
-      {actor && data.eligible && editor === undefined && data.units.length < 2 && (
+      {actor && data.eligible && editor === undefined && !full && (
         <div className={common.actions}>
           <button
             type="button"
@@ -421,8 +428,10 @@ export function StayUnits({
               );
             })}
           </div>
-          {data.eligible && data.units.length >= 2 && (
-            <p className={owner.limit}>{t("Dosegnut je broj jedinica za ovu djelatnost.")}</p>
+          {data.eligible && full && (
+            <p className={owner.limit}>
+              {ruled ? t(stayPackageFullText) : t("Dosegnut je broj jedinica za ovu djelatnost.")}
+            </p>
           )}
           {shown && (
             <section className={owner.occupancy} aria-label={t("Zauzetost")}>
