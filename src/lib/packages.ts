@@ -1,6 +1,7 @@
 /**
  * The packages the owner set on 2026-11-25 (docs/PROIZVOD.md). A package decides how many
- * businesses an account may keep; it never grants an identity or Halal badge. The names are
+ * businesses an account may keep and how many rooms/apartments or vehicles each of its
+ * businesses may list; it never grants an identity or Halal badge. The names are
  * product names and stay untranslated.
  */
 import { msg } from "./i18n/translate";
@@ -13,12 +14,21 @@ export type PackageReels = { count: number; per: "week" | "day" };
 type PackageFacts = {
   name: string;
   businessLimit: number;
+  /** Rooms/apartments, or vehicles, one business may list (owner's decision of 2026-11-30). */
+  unitLimit: number;
   /** In convertible marks (KM) a month. */
   monthlyPrice: number;
   /** Months at the start that cost nothing. */
   freeMonths: number;
   reels: PackageReels;
 };
+
+/**
+ * The most rooms/apartments, or vehicles, one business may list under any package: the slot
+ * range of stay_unit and rental_vehicle (migration 0070). Business, the founder and the
+ * administration reach only this.
+ */
+export const unitCeiling = 200;
 
 // The one place the package facts are kept. Showing a price activates nothing: charging is not
 // switched on, and an administrator sets an account's package (docs/BILLING.md). The Reels
@@ -27,6 +37,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
   basic: {
     name: "Basic",
     businessLimit: 1,
+    unitLimit: 1,
     monthlyPrice: 19.9,
     freeMonths: 12,
     reels: { count: 1, per: "week" },
@@ -34,6 +45,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
   startup: {
     name: "Startup",
     businessLimit: 3,
+    unitLimit: 3,
     monthlyPrice: 39.9,
     freeMonths: 0,
     reels: { count: 3, per: "week" },
@@ -41,6 +53,8 @@ const catalogue: Record<PackageId, PackageFacts> = {
   business: {
     name: "Business",
     businessLimit: 10,
+    // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
+    unitLimit: unitCeiling,
     monthlyPrice: 79.9,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
@@ -55,6 +69,35 @@ export function packageName(id: PackageId): string {
 }
 export function packageBusinessLimit(id: PackageId): number {
   return catalogue[id].businessLimit;
+}
+
+export function packageUnitLimit(id: PackageId): number {
+  return catalogue[id].unitLimit;
+}
+
+/**
+ * What one business may list, from its owner's account. The founder and administration accounts
+ * hold no package limit and are treated like Business; `package` is then null.
+ */
+export type UnitAllowance = { package: PackageId | null; limit: number };
+export function unitAllowance(owner: {
+  package: PackageId;
+  role: string;
+  founder: boolean;
+}): UnitAllowance {
+  if (owner.founder || owner.role !== "member") return { package: null, limit: unitCeiling };
+  return { package: owner.package, limit: packageUnitLimit(owner.package) };
+}
+/**
+ * True when a business has no room for another unit. A business that already lists more than its
+ * package allows (after a package change) keeps them; it only cannot add one.
+ */
+export function unitLimitReached(listed: number, allowance: UnitAllowance): boolean {
+  return listed >= allowance.limit;
+}
+/** Whether the screen names the package rule; Business has no ceiling worth showing. */
+export function unitLimitShown(allowance: UnitAllowance): boolean {
+  return allowance.package !== null && allowance.package !== "business";
 }
 
 /** The monthly price in convertible marks; format it for the reader where it is shown. */
@@ -75,6 +118,14 @@ export function businessLimitReached(facts: { businesses: number; businessLimit:
 }
 export const packageFullText = msg(
   "Tvoj paket ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.",
+);
+/** Said when a business with a full package reaches for one more room or apartment. */
+export const stayPackageFullText = msg(
+  "Tvoj paket ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.",
+);
+/** Said when a business with a full package reaches for one more vehicle. */
+export const rentalPackageFullText = msg(
+  "Tvoj paket ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.",
 );
 
 export type AccountPackageDecision = {

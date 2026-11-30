@@ -5,6 +5,8 @@ import {
   isPackageId,
   type PackageId,
   packageBusinessLimit,
+  type UnitAllowance,
+  unitAllowance,
 } from "../lib/packages";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
@@ -37,6 +39,26 @@ export async function readBusinessAllowance(
   // The founder keeps as many businesses as he wants (owner's decision of 2026-11-26).
   const limit = row.founder ? Number.MAX_SAFE_INTEGER : packageBusinessLimit(row.package);
   return { package: row.package, limit, used: row.used };
+}
+
+/**
+ * How many rooms/apartments or vehicles each business of this account may list (owner's decision
+ * of 2026-11-30). The caller holds the business row lock, so two additions to one business cannot
+ * both pass the count.
+ */
+export async function readUnitAllowance(
+  client: Pick<PoolClient, "query">,
+  ownerId: string,
+): Promise<UnitAllowance> {
+  const row = (
+    await client.query<{ package: string; role: string; founder: boolean }>(
+      `SELECT COALESCE((SELECT package FROM account_package WHERE user_id=u.id),'basic') AS package,
+         u.role, COALESCE(u.founder,false) AS founder FROM auth_user u WHERE u.id=$1`,
+      [ownerId],
+    )
+  ).rows[0];
+  if (!row || !isPackageId(row.package)) throw new Error("Account package unavailable");
+  return unitAllowance({ package: row.package, role: row.role, founder: row.founder });
 }
 
 export function packageInput(value: unknown): AccountPackageInput {

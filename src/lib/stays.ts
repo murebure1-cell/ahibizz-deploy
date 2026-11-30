@@ -1,3 +1,4 @@
+import type { UnitAllowance } from "./packages";
 export type StayUnit = {
   id: string;
   businessId: string;
@@ -34,6 +35,8 @@ export type StayCatalog = {
   timezone: string;
   units: StayUnit[];
   upcoming?: StayBooking[];
+  /** Owner's view only: how many this business may list under its owner's package. */
+  allowance?: UnitAllowance;
 };
 export type StayRequestInput = StayInterval & {
   requestId: string;

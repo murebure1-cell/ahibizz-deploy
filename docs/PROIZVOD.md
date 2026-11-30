@@ -29,6 +29,7 @@ Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora 
 | | Basic | Startup | Business |
 |---|---|---|---|
 | Djelatnosti | 1 | do 3 | do 10 |
+| Sobe i apartmani, odnosno automobili, po djelatnosti | 1 | do 3 | koliko želi |
 | Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 19,90 KM | 39,90 KM | 79,90 KM |
 | Analitika | osnovna | proširena | puna |
 | Reels | 1 sedmično | 3 sedmično | 1 svaki dan |
@@ -41,6 +42,14 @@ uključuje administracija; svako dugme paketa vodi na registraciju. Brojevi stoj
 (`src/lib/packages.ts`). Administratorski nalog nema paket
 ni granicu. Paket se ne može spustiti ispod broja djelatnosti koje nalog već vodi; arhivirane
 djelatnosti se ne broje.
+
+Broj soba i apartmana (smještaj) i automobila (najam) koje jedna djelatnost smije imati ide po
+paketu vlasnika **[odlučeno 30. 11. 2026.]** i provodi se **[postoji]**: Basic 1, Startup do 3,
+Business koliko želi. Za Business, osnivača i administraciju postoji samo tehnička granica od 200
+po djelatnosti (migracija 0070). Arhivirane jedinice i automobili se ne broje. Djelatnost koja već
+ima više nego što joj paket dopušta (npr. nakon promjene paketa) zadržava sve; samo ne može dodati
+novu. Vlasnik vidi „{broj} od {granica}” (na Businessu samo broj), a kad je puno, rečenicu o
+pravilu paketa umjesto dugmeta „Dodaj”.
 
 Broj Reelsa po paketu je **[odlučeno]**: Basic jedan sedmično, Startup tri sedmično, Business jedan
 svaki dan. Kod to još ne provodi po paketu **[novo]**: danas dopušta najviše 3 aktivna Reela po

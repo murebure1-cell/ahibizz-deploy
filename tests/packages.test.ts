@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   type AccountPackageSnapshot,
@@ -7,7 +8,12 @@ import {
   packageBusinessLimit,
   packageIds,
   packageName,
+  packageUnitLimit,
   readAccountPackage,
+  unitAllowance,
+  unitCeiling,
+  unitLimitReached,
+  unitLimitShown,
 } from "../src/lib/packages";
 import { packageInput, packageTarget } from "../src/server/account-package";
 import { createAccountPackageHttpHandler } from "../src/server/account-package-http";
@@ -188,4 +194,63 @@ test("the add-business form opens only while the package has room", () => {
   assert.equal(businessLimitReached({ businesses: 11, businessLimit: 10 }), true);
   // Without a known limit (the administration) the server alone decides.
   assert.equal(businessLimitReached({ businesses: 40, businessLimit: null }), false);
+});
+
+test("rooms, apartments and vehicles per business follow the owner's package", () => {
+  // Owner's decision of 2026-11-30: Basic 1, Startup 3, Business as many as he wants.
+  assert.equal(unitCeiling, 200);
+  assert.deepEqual(packageIds.map(packageUnitLimit), [1, 3, unitCeiling]);
+  const member = (pkg: (typeof packageIds)[number]) =>
+    unitAllowance({ package: pkg, role: "member", founder: false });
+  assert.deepEqual(member("basic"), { package: "basic", limit: 1 });
+  assert.deepEqual(member("startup"), { package: "startup", limit: 3 });
+  assert.deepEqual(member("business"), { package: "business", limit: unitCeiling });
+  // The founder and the administration hold no package limit and are treated like Business.
+  for (const owner of [
+    { package: "basic" as const, role: "member", founder: true },
+    { package: "basic" as const, role: "owner", founder: false },
+  ])
+    assert.deepEqual(unitAllowance(owner), { package: null, limit: unitCeiling });
+});
+
+test("a full business cannot add a unit but keeps the ones it already lists", () => {
+  const basic = unitAllowance({ package: "basic", role: "member", founder: false });
+  const startup = unitAllowance({ package: "startup", role: "member", founder: false });
+  const business = unitAllowance({ package: "business", role: "member", founder: false });
+  assert.equal(unitLimitReached(0, basic), false);
+  assert.equal(unitLimitReached(1, basic), true);
+  // Listed more than Basic allows before a package change: still full, nothing removed.
+  assert.equal(unitLimitReached(3, basic), true);
+  assert.equal(unitLimitReached(2, startup), false);
+  assert.equal(unitLimitReached(3, startup), true);
+  assert.equal(unitLimitReached(199, business), false);
+  assert.equal(unitLimitReached(200, business), true);
+  // Only the packages with a real ceiling name it on the screen.
+  assert.equal(unitLimitShown(basic), true);
+  assert.equal(unitLimitShown(startup), true);
+  assert.equal(unitLimitShown(business), false);
+  assert.equal(unitLimitShown({ package: null, limit: unitCeiling }), false);
+});
+
+test("the database slot range matches the technical ceiling", () => {
+  const sql = readFileSync("db/migrations/0070_unit_limits_by_package.sql", "utf8");
+  for (const table of ["stay_unit", "rental_vehicle"])
+    assert.match(
+      sql,
+      new RegExp(
+        `ADD CONSTRAINT ${table}_free_slot_check\\s+CHECK \\(free_slot BETWEEN 1 AND ${unitCeiling}\\)`,
+      ),
+    );
+});
+
+test("the migration guard matches only the old slot range, not the new one", () => {
+  const sql = readFileSync("db/migrations/0070_unit_limits_by_package.sql", "utf8");
+  const pattern = sql.match(/pg_get_constraintdef\(oid\) ~ '([^']+)'/)?.[1];
+  assert.ok(pattern, "the guard uses a regex on the constraint text");
+  assert.doesNotMatch(sql, /pg_get_constraintdef\(oid\) LIKE/);
+  // PostgreSQL's own text for CHECK (free_slot BETWEEN 1 AND n).
+  const stored = (n: number) => `CHECK (((free_slot >= 1) AND (free_slot <= ${n})))`;
+  const guard = new RegExp(pattern);
+  assert.match(stored(2), guard);
+  assert.doesNotMatch(stored(unitCeiling), guard);
 });

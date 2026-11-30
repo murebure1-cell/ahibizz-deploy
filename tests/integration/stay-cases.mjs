@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createStayService } from "../../src/server/stays/service.ts";
 import { createStayHttpHandler } from "../../src/server/stays-http.ts";
+import { holdPackage as holdPackageFixture } from "./package-fixture.mjs";
 
 export async function testAccommodation(
   t,
@@ -134,7 +135,7 @@ export async function testAccommodation(
     departure = day(1);
   let room, apartment, winning, winner, competitor, roomData, apartmentData;
   await t.test(
-    "a lodging owner can assign gallery photos and two mixed units; a racing third unit is rejected",
+    "a lodging owner can assign gallery photos and units by package; a racing extra unit is rejected",
     async () => {
       assert.equal((await http(ownerPath)).status, 401);
       assert.equal((await http(ownerPath, customer)).status, 403);
@@ -148,6 +149,24 @@ export async function testAccommodation(
       room = saved.data.unit;
       assert.equal(room.beds, 2);
       assert.equal((await http(ownerPath, owner, roomData)).data.unit.id, room.id);
+      // Basic lists one unit per business.
+      assert.deepEqual((await http(ownerPath, owner)).data.allowance, {
+        package: "basic",
+        limit: 1,
+      });
+      assert.equal((await http(publicPath)).data.allowance, undefined);
+      assert.equal(
+        (await http(ownerPath, owner, fields("Druga soba", "room", []))).data.code,
+        "STAY_LIMIT",
+      );
+      // Startup lists three; the last free place goes to one of two concurrent additions.
+      await holdPackageFixture(pool, owner, "startup", operator);
+      assert.deepEqual((await http(ownerPath, owner)).data.allowance, {
+        package: "startup",
+        limit: 3,
+      });
+      const quiet = await http(ownerPath, owner, fields("Soba u dvorištu", "room", []));
+      assert.equal(quiet.status, 200, JSON.stringify(quiet.data));
       const candidates = [
         fields("Apartman istok", "apartment", [3]),
         fields("Apartman zapad", "apartment", [3]),
@@ -161,8 +180,15 @@ export async function testAccommodation(
       apartmentData = candidates[index];
       assert.equal(apartment.beds, 4);
       assert.equal(results[1 - index].data.code, "STAY_LIMIT");
+      // Back on Basic the business keeps its three units but cannot add one.
+      await holdPackageFixture(pool, owner, "basic", operator);
+      assert.equal(
+        (await http(ownerPath, owner, fields("Četvrta soba", "room", []))).data.code,
+        "STAY_LIMIT",
+      );
+      await holdPackageFixture(pool, owner, "startup", operator);
       const inventory = (await http(publicPath)).data.units;
-      assert.equal(inventory.length, 2);
+      assert.equal(inventory.length, 3);
       assert.deepEqual(inventory.find((u) => u.id === room.id).photoSlots, [2, 1]);
       assert.deepEqual(inventory.find((u) => u.id === apartment.id).photoSlots, [3]);
     },

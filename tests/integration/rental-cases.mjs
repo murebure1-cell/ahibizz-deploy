@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createRentalService } from "../../src/server/rentals/service.ts";
 import { createRentalHttpHandler } from "../../src/server/rentals-http.ts";
+import { holdPackage as holdPackageFixture } from "./package-fixture.mjs";
 
 export async function testVehicleRentals(
   t,
@@ -130,9 +131,10 @@ export async function testVehicleRentals(
     }
     return writes;
   }
-  let first, second, secondFields, winner, winnerActor, loserActor, winningInput;
+  const holdPackage = (account, pkg) => holdPackageFixture(pool, account, pkg, operator);
+  let first, second, third, secondFields, winner, winnerActor, loserActor, winningInput;
   await t.test(
-    "rental catalogue verifies the owner's session and grants exactly two free cars under concurrency",
+    "rental catalogue verifies the owner's session and grants cars by package under concurrency",
     async () => {
       assert.equal((await http(ownerPath)).status, 401);
       assert.equal((await http(ownerPath, customer)).status, 403);
@@ -147,20 +149,52 @@ export async function testVehicleRentals(
       assert.equal(saved.status, 200, JSON.stringify(saved.data));
       first = saved.data.vehicle;
       assert.equal((await http(ownerPath, owner, firstFields)).data.vehicle.id, first.id);
+      // Basic lists one car per business.
+      assert.deepEqual((await http(ownerPath, owner)).data.allowance, {
+        package: "basic",
+        limit: 1,
+      });
+      assert.equal((await http(publicPath)).data.allowance, undefined);
+      assert.equal(
+        (await http(ownerPath, owner, carFields("Drugo vozilo"))).data.code,
+        "RENTAL_LIMIT",
+      );
+      // Startup lists three; the last free place goes to one of two concurrent additions.
+      await holdPackage(owner, "startup");
+      assert.deepEqual((await http(ownerPath, owner)).data.allowance, {
+        package: "startup",
+        limit: 3,
+      });
+      secondFields = carFields("Toyota crvena", "day");
+      const added = await http(ownerPath, owner, secondFields);
+      assert.equal(added.status, 200, JSON.stringify(added.data));
+      second = added.data.vehicle;
       const attempts = [carFields("Toyota siva", "day"), carFields("Toyota plava", "day")];
       const result = await concurrent(attempts.map((input) => () => http(ownerPath, owner, input)));
       assert.deepEqual(result.map((r) => r.status).sort(), [200, 409]);
       assert.equal(result.find((r) => r.status === 409).data.code, "RENTAL_LIMIT");
-      const index = result.findIndex((r) => r.status === 200);
-      second = result[index].data.vehicle;
-      secondFields = attempts[index];
+      third = result.find((r) => r.status === 200).data.vehicle;
       assert.equal(
-        (await http(ownerPath, owner, carFields("Treće vozilo"))).data.code,
+        (await http(ownerPath, owner, carFields("Četvrto vozilo"))).data.code,
         "RENTAL_LIMIT",
       );
+      // Back on Basic the business keeps its three cars but cannot add one.
+      await holdPackage(owner, "basic");
+      assert.equal((await http(ownerPath, owner)).data.vehicles.length, 3);
+      assert.equal(
+        (await http(ownerPath, owner, carFields("Peto vozilo"))).data.code,
+        "RENTAL_LIMIT",
+      );
+      // Business shows no package ceiling, only the technical one.
+      await holdPackage(owner, "business");
+      assert.deepEqual((await http(ownerPath, owner)).data.allowance, {
+        package: "business",
+        limit: 200,
+      });
+      await holdPackage(owner, "startup");
       assert.deepEqual(
         (await http(publicPath)).data.vehicles.map((v) => v.id),
-        [first.id, second.id],
+        [first.id, second.id, third.id],
       );
       assert.deepEqual((await http(calendarPath(publicPath, first))).data.entries, []);
     },
@@ -347,7 +381,7 @@ export async function testVehicleRentals(
       assert.equal(update.status, 200);
       assert.deepEqual(
         (await http(publicPath)).data.vehicles.map((v) => v.id),
-        [first.id],
+        [first.id, third.id],
       );
       assert.equal((await http(availabilityPath(publicPath, second))).status, 404);
       assert.deepEqual((await http(availabilityPath(ownerPath, second), owner)).data, {
@@ -391,7 +425,7 @@ export async function testVehicleRentals(
         200,
       );
       assert.equal((await http(ownerPath, owner, carFields("Zamjensko vozilo"))).status, 200);
-      assert.equal((await http(ownerPath, owner)).data.vehicles.length, 2);
+      assert.equal((await http(ownerPath, owner)).data.vehicles.length, 3);
     },
   );
   await t.test(

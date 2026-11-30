@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookingRequestError, bookingError, bookingWrite } from "../../lib/booking-client";
 import { msg } from "../../lib/i18n/translate";
+import { stayPackageFullText } from "../../lib/packages";
 
 async function stayRequest<T>(path: string, actor?: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
@@ -32,7 +33,7 @@ export function stayError(error: unknown) {
       return msg("Status ovog boravka se promijenio. Provjeri kalendar.");
     if (error.code === "STAY_HAS_BOOKINGS")
       return msg("Jedinica ima predstojeći boravak ili blokadu. Provjeri kalendar.");
-    if (error.code.includes("LIMIT")) return msg("Možeš dodati najviše dvije smještajne jedinice.");
+    if (error.code === "STAY_LIMIT") return stayPackageFullText;
     if (
       error.code.includes("OVERLAP") ||
       error.code === "STAY_CONFLICT" ||

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { dateKey } from "../../lib/booking-time";
+import { unitCeiling, unitLimitReached } from "../../lib/packages";
 import {
   type StayBooking,
   type StayCatalog,
@@ -8,6 +9,7 @@ import {
   type StayUnit,
   stayQuote,
 } from "../../lib/stays";
+import { readUnitAllowance } from "../account-package";
 import { accountTransaction, createAccountAccess } from "../auth/accounts";
 import {
   type AuthService,
@@ -109,6 +111,14 @@ async function catalog(client: PoolClient, b: Business, publicOnly: boolean): Pr
     [b.id],
   );
   return { eligible, timezone: b.timezone, units: rows.rows.map(unitDto) };
+}
+/** Active rows; archived ones gave their slot back. */
+async function listed(client: PoolClient, businessId: string) {
+  const result = await client.query<{ listed: number }>(
+    "SELECT count(*)::integer AS listed FROM stay_unit WHERE business_id=$1 AND archived_at IS NULL",
+    [businessId],
+  );
+  return result.rows[0]?.listed ?? 0;
 }
 function knownSqlError(error: unknown): never {
   if (typeof error === "object" && error !== null && "code" in error && error.code === "23P01")
@@ -251,7 +261,11 @@ export function createStayService({
           WHERE business_id=$1 AND status='requested' AND check_out>($2::timestamptz AT TIME ZONE timezone)::date ORDER BY check_in,id LIMIT 50`,
           [b.id, now()],
         );
-        return { ...base, upcoming: pending.rows.map(bookingDto) };
+        return {
+          ...base,
+          upcoming: pending.rows.map(bookingDto),
+          allowance: await readUnitAllowance(client, b.ownerId),
+        };
       });
     },
     saveUnit(headers: Headers, businessId: string, input: unknown) {
@@ -303,11 +317,15 @@ export function createStayService({
             values,
           );
         } else {
+          // The owner's package decides how many active units a business lists (2026-11-30).
+          // A business already above it keeps what it has and only cannot add another.
+          const allowance = await readUnitAllowance(client, b.ownerId);
+          if (unitLimitReached(await listed(client, b.id), allowance)) fail(409, "STAY_LIMIT");
           const free = (
             await client.query<{ slot: number }>(
-              `SELECT slot FROM generate_series(1,2) slot WHERE NOT EXISTS
+              `SELECT slot FROM generate_series(1,$2::integer) slot WHERE NOT EXISTS
             (SELECT 1 FROM stay_unit u WHERE u.business_id=$1 AND u.free_slot=slot) ORDER BY slot LIMIT 1`,
-              [b.id],
+              [b.id, unitCeiling],
             )
           ).rows[0];
           if (!free) fail(409, "STAY_LIMIT");
