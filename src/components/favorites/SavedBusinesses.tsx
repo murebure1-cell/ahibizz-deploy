@@ -16,6 +16,9 @@ import { AhiMark } from "../AhiMark";
 import { BusinessOpenStatus } from "../directory/BusinessDetails";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
+import { EmptySwap } from "../ui/EmptySwap";
+import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { FavoriteButton } from "./FavoriteButton";
 import { useFavorites } from "./FavoritesProvider";
 import styles from "./favorites.module.css";
@@ -153,52 +156,69 @@ export function SavedBusinesses({
   useEffect(() => {
     onCount?.(data && page === 1 && !data.hasMore ? data.items.length : null);
   }, [data, page, onCount]);
+  // The last answer's emptiness outlives a reload, so an empty list that fills on the next read
+  // plays the swap (AnimPraznoPuno) instead of blinking through a skeleton.
+  const settledEmpty = data ? data.items.length === 0 : null;
+  const [wasEmpty, setWasEmpty] = useState<boolean | null>(null);
+  if (settledEmpty !== null && settledEmpty !== wasEmpty) setWasEmpty(settledEmpty);
+  const empty = !error && (settledEmpty ?? wasEmpty === true);
+  const skeleton = busy && !data && !empty;
   if (!active) return null;
+  const emptyLink = <Link href="/pretraga">{t("Istraži djelatnosti")}</Link>;
   if (rows)
     return (
       <section className={styles.rowsWorkspace} aria-busy={busy} aria-label={t("Djelatnosti")}>
         {error && <p role="alert">{error}</p>}
-        {data?.items.length === 0 ? (
-          <div className={styles.rowsEmpty}>
-            <p>{t("Još nema sačuvanih profila.")}</p>
-            <Link href="/pretraga">{t("Istraži djelatnosti")}</Link>
-          </div>
-        ) : (
-          data && (
-            <ul className={styles.rows}>
-              {data.items.map((item) => {
-                const business = publicBusinessView(item, categories);
-                const image = safeBusinessImage(business.logo) ?? safeBusinessImage(business.image);
-                const facts = [business.subcategoryName || business.categoryName, business.city]
-                  .filter(Boolean)
-                  .join(" · ");
-                return (
-                  <li key={business.id}>
-                    <Link href={`/djelatnosti/${business.id}`} className={styles.rowLink}>
-                      <span className={styles.thumb} aria-hidden="true">
-                        {image ? (
-                          <Image src={image.src} alt="" width={88} height={88} unoptimized />
-                        ) : (
-                          <AhiMark size={22} />
-                        )}
+        <SkeletonSwap
+          loading={skeleton}
+          skeleton={<LoadingSkeleton label={t("Sačuvani profili")} rows={3} />}
+        >
+          <EmptySwap
+            empty={empty}
+            emptyView={
+              <div className={styles.rowsEmpty}>
+                <p>{t("Još nema sačuvanih profila.")}</p>
+                {emptyLink}
+              </div>
+            }
+          >
+            {data && data.items.length > 0 && (
+              <ul className={styles.rows} data-stagger="">
+                {data.items.map((item) => {
+                  const business = publicBusinessView(item, categories);
+                  const image =
+                    safeBusinessImage(business.logo) ?? safeBusinessImage(business.image);
+                  const facts = [business.subcategoryName || business.categoryName, business.city]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <li key={business.id}>
+                      <Link href={`/djelatnosti/${business.id}`} className={styles.rowLink}>
+                        <span className={styles.thumb} aria-hidden="true">
+                          {image ? (
+                            <Image src={image.src} alt="" width={88} height={88} unoptimized />
+                          ) : (
+                            <AhiMark size={22} />
+                          )}
+                        </span>
+                        <span className={styles.rowText}>
+                          <strong dir="auto">{business.title}</strong>
+                          <small>
+                            {facts}
+                            <BusinessOpenStatus details={business.details} inline />
+                          </small>
+                        </span>
+                      </Link>
+                      <span className={styles.rowHeart}>
+                        <FavoriteButton businessId={business.id} title={business.title} compact />
                       </span>
-                      <span className={styles.rowText}>
-                        <strong dir="auto">{business.title}</strong>
-                        <small>
-                          {facts}
-                          <BusinessOpenStatus details={business.details} inline />
-                        </small>
-                      </span>
-                    </Link>
-                    <span className={styles.rowHeart}>
-                      <FavoriteButton businessId={business.id} title={business.title} compact />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </EmptySwap>
+        </SkeletonSwap>
         {(page > 1 || data?.hasMore) && (
           <nav className={styles.pagination} aria-label={t("Stranice sačuvanih profila")}>
             <button
@@ -236,20 +256,29 @@ export function SavedBusinesses({
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
-      {data?.items.length === 0 && (
-        <div className={styles.empty}>
-          <p>{t("Još nema sačuvanih profila.")}</p>
-          <Link href="/pretraga">{t("Istraži djelatnosti")}</Link>
-        </div>
-      )}
-      <div className={styles.grid}>
-        {data?.items.map((business) => (
-          <DirectoryResultCard
-            key={business.id}
-            business={publicBusinessView(business, categories)}
-          />
-        ))}
-      </div>
+      <SkeletonSwap
+        loading={skeleton}
+        skeleton={<LoadingSkeleton label={t("Sačuvani profili")} rows={3} />}
+      >
+        <EmptySwap
+          empty={empty}
+          emptyView={
+            <div className={styles.empty}>
+              <p>{t("Još nema sačuvanih profila.")}</p>
+              {emptyLink}
+            </div>
+          }
+        >
+          <div className={styles.grid}>
+            {data?.items.map((business) => (
+              <DirectoryResultCard
+                key={business.id}
+                business={publicBusinessView(business, categories)}
+              />
+            ))}
+          </div>
+        </EmptySwap>
+      </SkeletonSwap>
       {(page > 1 || data?.hasMore) && (
         <nav className={styles.pagination} aria-label={t("Stranice sačuvanih profila")}>
           <button

@@ -31,9 +31,21 @@ export const themeColors: Readonly<Record<ResolvedAppearance, string>> = {
 /** The full-screen viewers (reels, stories) are dark in either theme. */
 const darkViewer = /^\/(?:reels|story)\//;
 
+/**
+ * Pages drawn on the dark palette whatever the stored choice: "Uskoro otvaramo" is a presentation
+ * page, like the landing page in its default. The stored choice stays as it is and returns on the
+ * next page.
+ */
+const darkPage = /^\/uskoro(?:\/|$)/;
+
+/** The theme a page is drawn in: the chosen one, or dark on the pages that are always dark. */
+export function pageTheme(theme: ResolvedAppearance, pathname: string): ResolvedAppearance {
+  return darkPage.test(pathname) ? "dark" : theme;
+}
+
 /** The colour of the browser's bar on a page in a theme. */
 export function themeColorFor(theme: ResolvedAppearance, pathname: string): string {
-  return darkViewer.test(pathname) ? themeColors.dark : themeColors[theme];
+  return darkViewer.test(pathname) ? themeColors.dark : themeColors[pageTheme(theme, pathname)];
 }
 
 /** Sets every theme-color tag of the page; the server draws the dark default. */
@@ -45,7 +57,7 @@ export function applyThemeColor(theme: ResolvedAppearance, pathname: string): vo
 
 /**
  * A display cache only. Signed account settings remain the source of truth. Before paint it puts
- * the stored theme on <html> and the matching colour in the browser's bar, the same as
- * applyThemeColor; AppAppearance keeps both in step afterwards.
+ * the stored theme on <html> (dark on the always-dark pages, see pageTheme) and the matching colour
+ * in the browser's bar, the same as applyThemeColor; AppAppearance keeps both in step afterwards.
  */
-export const appearanceBootstrap = `(()=>{try{let v;try{v=localStorage.getItem("${appearanceStorageKey}")}catch{}const a=v==="light"||v==="dark"||v==="system"?v:"${defaultAppearance}";const t=a==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):a;document.documentElement.dataset.appearance=a;document.documentElement.dataset.theme=t;try{const c=${darkViewer}.test(location.pathname)?"${themeColors.dark}":t==="light"?"${themeColors.light}":"${themeColors.dark}";for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=c}catch{}}catch{}})();`;
+export const appearanceBootstrap = `(()=>{try{let v;try{v=localStorage.getItem("${appearanceStorageKey}")}catch{}const a=v==="light"||v==="dark"||v==="system"?v:"${defaultAppearance}";let p="";try{p=location.pathname}catch{}const t=${darkPage}.test(p)?"dark":a==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):a;document.documentElement.dataset.appearance=a;document.documentElement.dataset.theme=t;try{const c=${darkViewer}.test(location.pathname)?"${themeColors.dark}":t==="light"?"${themeColors.light}":"${themeColors.dark}";for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=c}catch{}}catch{}})();`;

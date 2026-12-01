@@ -29,7 +29,7 @@ import panel from "../booking/booking-panel.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useLeaving } from "../ui/presence";
-import { Spinner } from "../ui/Spinner";
+import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
 import { stayError, useStayRead, writeStay } from "./stay-client";
 import { bedsText, nightsText, unitKinds } from "./stay-labels";
@@ -539,8 +539,7 @@ export function StayRequest({
               disabled={frozen || !ready || occupied || total === null}
               onClick={() => void submit()}
             >
-              {busy && <Spinner />}
-              {busy ? t("Slanje…") : t("Pošalji zahtjev")}
+              <SendLabel busy={busy} label={t("Pošalji zahtjev")} busyLabel={t("Slanje…")} />
             </button>
             <p className={panel.note}>
               {t("Zahtjev odmah zauzima jedinicu. Vlasnik ga potvrđuje ili odbija.")}

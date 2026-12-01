@@ -7,6 +7,7 @@ import { authReturnLinks } from "../../lib/auth-return";
 import { homePath } from "../../lib/front-page";
 import { msg } from "../../lib/i18n/translate";
 import { AhiLogo } from "../brand/AhiLogo";
+import { LogoPattern } from "../brand/LogoPattern";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
@@ -673,6 +674,9 @@ export function AuthForm({
         aria-hidden="true"
         style={photo ? { backgroundImage: `url(${photo})` } : undefined}
       >
+        {/* The calm panel without a photograph carries the slowly drifting logo pattern,
+            fading out before the words at its foot (LogoAnimStanja). */}
+        {!photo && <LogoPattern tone="ink" fade="bottom" />}
         <span>{rich(t("Posao počinje\ndobrim vezama."))}</span>
         <i>ahibizz.</i>
       </aside>

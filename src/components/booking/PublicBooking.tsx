@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type BookingEntry,
   type BookingSlot,
@@ -18,12 +18,14 @@ import {
 } from "../../lib/booking-client";
 import { type BookingQuote, createBookingSubmission } from "../../lib/booking-submission";
 import { addDays, dateKey } from "../../lib/booking-time";
+import { tokenMs } from "../../lib/motion-tokens";
 import { createPublicBookingOffer } from "../../lib/public-booking-offer";
 import { useOtherClock } from "../../lib/viewer-clock";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useOutgoing } from "../ui/outgoing";
 import { useLeaving } from "../ui/presence";
-import { Spinner } from "../ui/Spinner";
+import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
 import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
@@ -361,6 +363,15 @@ function BookingWorkspace({
     }
   }
   const leaving = useLeaving(Boolean(done));
+  // Read once: getComputedStyle on every render of this busy component could force a style recalc.
+  const fadeMs = useMemo(() => tokenMs("--motion-fast", 140), []);
+  // The old day's times (or its "no times" note) fade out over --motion-fast before the new day's
+  // times rise one after another (AnimKalendar ka-old, ka-s0..s5).
+  const oldDay = useOutgoing(
+    date,
+    loading ? null : { slots, selection, empty: !error && slots.length === 0 },
+    fadeMs,
+  );
   if (!done && !busy && !uncertain && !canBook) return null;
   const zone = configuration?.timezone ?? "UTC";
   const clock = (value: string, timezone = zone) =>
@@ -587,14 +598,37 @@ function BookingWorkspace({
               <h3>{t("Vrijeme")}</h3>
               {elsewhere && <span>{configuration.timezone}</span>}
             </div>
-            {loading ? (
+            {oldDay ? (
+              <div className={styles.dayLeaving} aria-hidden="true" inert>
+                {oldDay.empty ? (
+                  <p className={styles.note}>{t("Za ovaj dan nema slobodnih termina.")}</p>
+                ) : (
+                  <div className={styles.times}>
+                    {oldDay.slots.map((slot) => (
+                      <span
+                        key={slot.startsAt}
+                        className={styles.time}
+                        data-chosen={oldDay.selection === slot.startsAt || undefined}
+                      >
+                        {clock(slot.startsAt)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : loading ? (
               <p role="status" className={styles.note}>
                 {t("Provjeravam termine…")}
               </p>
             ) : !error && slots.length === 0 ? (
               <p className={styles.note}>{t("Za ovaj dan nema slobodnih termina.")}</p>
             ) : (
-              <fieldset className={styles.times} aria-label={t("Odaberi slobodan termin")}>
+              <fieldset
+                key={date}
+                className={styles.times}
+                aria-label={t("Odaberi slobodan termin")}
+                data-stagger=""
+              >
                 {slots.map((slot) => (
                   <button
                     key={slot.startsAt}
@@ -694,16 +728,17 @@ function BookingWorkspace({
               disabled={busy || uncertain || loading || !selected || needsPerson}
               onClick={() => void submit()}
             >
-              {busy && <Spinner />}
-              {busy
-                ? uncertain
-                  ? t("Provjera…")
-                  : t("Slanje…")
-                : preview
-                  ? t("Pošalji zahtjev u pregledu")
-                  : selected
-                    ? t("Zatraži termin u {time}", { time: clock(selected.startsAt) })
-                    : t("Zatraži termin")}
+              <SendLabel
+                busy={busy}
+                busyLabel={uncertain ? t("Provjera…") : t("Slanje…")}
+                label={
+                  preview
+                    ? t("Pošalji zahtjev u pregledu")
+                    : selected
+                      ? t("Zatraži termin u {time}", { time: clock(selected.startsAt) })
+                      : t("Zatraži termin")
+                }
+              />
             </button>
             {!preview && (
               <p className={styles.note}>

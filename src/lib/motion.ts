@@ -119,3 +119,36 @@ export const holdReleaseMs = 200;
 
 /** A map card leaves downwards on the drawer curve when its place is deselected (AnimSheet). */
 export const sheetOutMs = 250;
+
+/** The top banner for something new keeps the toast's timing (AnimObavijest). */
+export const bannerEnterMs = toastEnterMs;
+export const bannerVisibleMs = toastVisibleMs;
+export const bannerLeaveMs = toastLeaveMs;
+
+/**
+ * An empty block gives way to the list that fills it (AnimPraznoPuno): the block leaves in
+ * --motion-base while the rows rise in --motion-rise, --stagger-empty apart, starting
+ * --motion-crossfade after it. The later stagger is kept until the last capped row has risen.
+ */
+export const emptyLeaveMs = 240;
+export const riseMs = 300;
+export const staggerEmptyMs = 60;
+export const emptyArrivalMs = crossfadeMs + riseMs + staggerCap * staggerEmptyMs;
+
+/** Reels: a keyboard step glides to the next reel in 400 ms on --ease-drawer (AnimReelsListanje). */
+export const reelStepMs = 400;
+
+/** `--ease-drawer` from motion.css. */
+export const easeDrawer = cubicBezier(0.32, 0.72, 0, 1);
+
+/** The value a JavaScript tween shows at `elapsed` ms; it lands exactly on `to`. */
+export function tweenAt(
+  from: number,
+  to: number,
+  elapsed: number,
+  duration: number,
+  ease: (progress: number) => number = easeOut,
+): number {
+  if (!(duration > 0) || elapsed >= duration) return to;
+  return from + (to - from) * ease(Math.max(0, elapsed) / duration);
+}

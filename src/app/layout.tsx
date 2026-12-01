@@ -5,6 +5,7 @@ import { LocaleProvider } from "../components/i18n/LocaleProvider";
 import { appearanceBootstrap, themeColors } from "../lib/appearance";
 import { isRtl } from "../lib/i18n/locales";
 import { wwwAliasBootstrap } from "../lib/origin-alias";
+import { installCaptureBootstrap } from "../lib/pwa-install";
 import { configuredOrigin } from "../server/auth-availability";
 import { getLocale, getTranslator } from "../server/i18n";
 import "./globals.css";
@@ -21,8 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/app.webmanifest",
     appleWebApp: { capable: true, title: "AhiBizz", statusBarStyle: "default" },
     icons: {
-      icon: "/app-icons/icon-192.png",
-      apple: "/app-icons/apple-touch-icon.png",
+      icon: [
+        { url: "/app-icons/icon.svg", type: "image/svg+xml" },
+        { url: "/app-icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/app-icons/favicon-16.png", sizes: "16x16", type: "image/png" },
+        { url: "/app-icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/app-icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
     },
   };
 }
@@ -74,6 +80,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: Static first-party preference bootstrap contains no user content.
           dangerouslySetInnerHTML={{ __html: appearanceBootstrap }}
+        />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Static first-party script that keeps the browser's install offer; no user content.
+          dangerouslySetInnerHTML={{ __html: installCaptureBootstrap }}
         />
       </head>
       <body>

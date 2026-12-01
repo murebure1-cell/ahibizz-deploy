@@ -54,32 +54,6 @@
 .status:empty {
   display: none;
 }
-.instructions {
-  margin-top: 28px;
-  border-top: 1px solid var(--line);
-}
-.instructions details {
-  border-bottom: 1px solid var(--line);
-  padding-block: 17px;
-}
-.instructions summary {
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 650;
-}
-.instructions ol {
-  margin: 18px 0 0;
-  padding-left: 21px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.instructions li + li {
-  margin-top: 10px;
-}
-.instructions strong {
-  color: var(--ink);
-  font-weight: 600;
-}
 .copy {
   min-height: 44px;
   padding: 10px 0;
@@ -99,11 +73,6 @@
   font-size: 14px;
   color: var(--ink);
   background: var(--ui-surface);
-}
-.hint {
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 15px;
 }
 .installed {
   display: flex;

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { installCaptureBootstrap, installWay } from "../src/lib/pwa-install";
 
 const origin = "https://app.example";
-const currentCache = "ahibizz-app-static-v4";
+const currentCache = "ahibizz-app-static-v5";
 const offlinePath = "/app-offline.html";
 const workerSource = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 
@@ -451,17 +452,75 @@ test("main manifest installs the real root application with stable identity and 
       ["192x192", "any"],
       ["512x512", "any"],
       ["512x512", "maskable"],
+      ["512x512", "monochrome"],
     ],
+  );
+  assert.equal(manifest.display_override[0], "standalone");
+  for (const shortcut of manifest.shortcuts as { url: string }[])
+    assert.match(shortcut.url, /^\/(?:pretraga|mapa|nalog\?odjeljak=poruke)$/);
+  // Chrome shows its richer install dialog only with screenshots for both form factors.
+  const screens = manifest.screenshots as {
+    src: string;
+    sizes: string;
+    type: string;
+    form_factor: string;
+  }[];
+  assert.deepEqual(
+    screens.map(({ form_factor }) => form_factor),
+    ["narrow", "wide"],
   );
   for (const icon of [
     ...icons,
+    ...screens,
     { src: "/app-icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    { src: "/app-icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    { src: "/app-icons/favicon-16.png", sizes: "16x16", type: "image/png" },
   ]) {
-    assert.match(icon.src, /^\/app-icons\/[a-z0-9-]+\.png$/);
+    assert.match(icon.src, /^\/app-(?:icons|screens)\/[a-z0-9-]+\.png$/);
     assert.equal(icon.type, "image/png");
     const bytes = readFileSync(new URL(`../public${icon.src}`, import.meta.url));
     assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
     assert.equal(bytes.toString("ascii", 12, 16), "IHDR");
     assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes);
   }
+});
+
+test("the install offer is kept from the first moment, and each browser gets its own way", () => {
+  const listeners = new Map<string, (event: { preventDefault(): void }) => void>();
+  const fired: string[] = [];
+  const win: Record<string, unknown> = {
+    addEventListener: (name: string, listener: (event: { preventDefault(): void }) => void) =>
+      listeners.set(name, listener),
+    dispatchEvent: (event: Event) => fired.push(event.type),
+  };
+  runInNewContext(installCaptureBootstrap, { window: win, Event });
+  let prevented = false;
+  const offer = { preventDefault: () => (prevented = true) };
+  listeners.get("beforeinstallprompt")?.(offer);
+  assert.equal(prevented, true);
+  assert.equal(win.__ahibizzInstall, offer);
+  listeners.get("appinstalled")?.({ preventDefault() {} });
+  assert.equal(win.__ahibizzInstall, null);
+  assert.equal(win.__ahibizzInstalled, true);
+  assert.deepEqual(fired, ["ahibizz-installable", "ahibizz-installed"]);
+
+  const iphone =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Mobile Safari/604.1";
+  const ipad = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.1 Safari/605.1.15";
+  assert.equal(installWay(iphone), "ios");
+  assert.equal(installWay(ipad, 5), "ios");
+  assert.equal(installWay(ipad, 0), "mac-safari");
+  assert.equal(
+    installWay("Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36"),
+    "android",
+  );
+  assert.equal(installWay(`${iphone} Instagram 350.0`), "in-app");
+  assert.equal(
+    installWay("Mozilla/5.0 (Windows NT 10.0; rv:133.0) Gecko/20100101 Firefox/133.0"),
+    "firefox",
+  );
+  assert.equal(
+    installWay("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36"),
+    "desktop",
+  );
 });

@@ -9,6 +9,7 @@ import { canShareTransition, isPlainClick, openWithSharedCover } from "../../lib
  * A link from a directory card to its business page. A plain click opens the page with the
  * card's photo growing into the cover (AnimKartica); everything else is an ordinary link. Its
  * page is prefetched on hover and focus, so it is usually there within the short frozen wait.
+ * It runs its own motion, so the ordinary page change leaves it alone.
  */
 export function BusinessLink({
   businessId,
@@ -20,6 +21,7 @@ export function BusinessLink({
   return (
     <Link
       {...props}
+      data-vt-own=""
       href={href}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event);
