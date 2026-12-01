@@ -40,6 +40,7 @@ import {
   text,
   uuid,
   versionInput,
+  womenOnlyServiceInput,
 } from "./validation";
 
 function fields(value: DirectoryBusiness): BusinessFields {
@@ -219,12 +220,14 @@ export async function removeBusinessRow(client: PoolClient, id: string, actorId:
   await clearBusinessImageProposals(client, id);
   await client.query(
     // The listing's own text, contact and location go with the removal itself, and so does
-    // "Vodi sestra": the row is not yet removed here, so its guard does not stand in the way.
+    // "Vodi sestra" and "Usluga samo za žene": the row is not yet removed here, so its guard does
+    // not stand in the way.
     `UPDATE directory_business SET deleted_at=now(), deleted_by=$2, status='archived',
       archived_at=COALESCE(archived_at,now()), editorial_revision=NULL, version=version+1, updated_at=now(),
       title='Uklonjena djelatnost', description=NULL, contact_email=NULL, contact_phone=NULL,
       website_url=NULL, address_line=NULL, city=NULL, country_code=NULL, latitude=NULL,
-      longitude=NULL, is_verified=false, is_featured=false, sister_led=false
+      longitude=NULL, is_verified=false, is_featured=false, sister_led=false,
+      women_only_service=false
      WHERE id=$1`,
     [id, actorId],
   );
@@ -273,7 +276,13 @@ async function audit(
   actorId: string,
   before: DirectoryBusiness,
   after: DirectoryBusiness,
-  action: "publish" | "moderate" | "owner-update" | "approve-changes" | "reject-changes",
+  action:
+    | "publish"
+    | "moderate"
+    | "owner-update"
+    | "approve-changes"
+    | "reject-changes"
+    | "clear-women-only",
   reason: string | null = null,
 ) {
   await client.query(
@@ -564,6 +573,35 @@ export function createDirectoryService({
         );
         if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
         return business(client, key);
+      });
+    },
+    /**
+     * "Usluga samo za žene" follows "Vodi sestra": the owner's own statement, live at once and
+     * outside review, verification, packages and promotions. Only the owner may switch it on;
+     * anyone else allowed to manage the business may only take it off, and that clearing leaves
+     * an audit row (migration 0074) with the version and status unchanged. An archived listing
+     * has no audit status, so the administration cannot clear its mark here.
+     */
+    async setWomenOnlyService(headers: Headers, id: string, input: unknown) {
+      const value = womenOnlyServiceInput(input),
+        identity = await actor(headers),
+        key = uuid(id);
+      return transaction(pool, async (client) => {
+        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        current(before, value.expectedVersion);
+        const owner = before.ownerId === currentActor.id;
+        if (value.womenOnlyService) editable(before);
+        if (value.womenOnlyService && !owner) fail(403, "WOMEN_ONLY_OWNER_ONLY");
+        if ((before.womenOnlyService === true) === value.womenOnlyService) return before;
+        if (!owner) editable(before);
+        const result = await client.query(
+          "UPDATE directory_business SET women_only_service=$2, updated_at=now() WHERE id=$1 AND version=$3",
+          [key, value.womenOnlyService, before.version],
+        );
+        if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
+        const after = await business(client, key);
+        if (!owner) await audit(client, currentActor.id, before, after, "clear-women-only");
+        return after;
       });
     },
     async publish(headers: Headers, id: string, input: unknown) {

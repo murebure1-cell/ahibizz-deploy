@@ -8,6 +8,7 @@ import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
+import { testHomeBanner } from "./home-banner-cases.mjs";
 import { testInvestorApplications } from "./investment-cases.mjs";
 import { testMemberNumbers } from "./member-number-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
@@ -15,6 +16,7 @@ import { testOpeningMail } from "./opening-mail-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testPreregistrations } from "./preregistration-cases.mjs";
 import { testSisterLed } from "./sister-led-cases.mjs";
+import { testWomenOnlyService } from "./women-only-service-cases.mjs";
 
 const baseURL = "https://directory-ci.ahibizz.invalid";
 const password = "Directory-only-fixture-password-713!";
@@ -165,6 +167,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0071_warnings_and_inspection.sql",
           "0072_review_trust.sql",
           "0073_member_number.sql",
+          "0074_home_rows.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -371,8 +374,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "CATEGORY_CONFLICT",
         );
         const categories = (await directory.categories()).categories;
-        assert.equal(categories.length, 4);
+        // Seeded by migrations: Smještaj (0017), Auto-moto servisi and Mesnice (0074).
+        assert.equal(categories.length, 6);
         assert.ok(categories.some((row) => row.slug === "smjestaj" && row.accommodation));
+        for (const [slug, name] of [
+          ["auto-moto-servisi", "Auto-moto servisi"],
+          ["mesnice", "Mesnice"],
+        ]) {
+          const seeded = categories.find((row) => row.slug === slug);
+          assert.equal(seeded?.name, name, slug);
+          assert.equal(seeded.parentId, null, slug);
+          assert.equal(seeded.vehicleRental, false, slug);
+          assert.equal(seeded.accommodation, false, slug);
+        }
         assert.equal(root.vehicleRental, true);
         assert.equal(child.vehicleRental, true);
         assert.equal(categories.find((row) => row.id === child.id).vehicleRental, true);
@@ -1886,6 +1900,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         owner,
         member,
         other,
+        categoryId: root.id,
+      });
+      await testWomenOnlyService(t, {
+        pool,
+        directoryRequest,
+        owner,
+        member,
+        other,
+        categoryId: root.id,
+      });
+      // Before the administration is separated: `owner` still holds the administrator's role.
+      await testHomeBanner(t, {
+        auth,
+        pool,
+        directoryRequest,
+        owner,
+        member,
         categoryId: root.id,
       });
       await testAccountPackages(t, {

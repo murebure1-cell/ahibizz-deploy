@@ -90,6 +90,7 @@ export function readHomeCardPage(
       localFeatured: row.localFeatured === true,
       ...(paidPackage(row.ownerPackage) ? { package: paidPackage(row.ownerPackage) } : {}),
       ...(row.sisterLed === true ? { sisterLed: true } : {}),
+      ...(row.womenOnlyService === true ? { womenOnlyService: true } : {}),
       details: row.details == null ? null : readBusinessDetails(row.details),
       reviews: row.reviews == null ? { count: 0, sum: 0 } : readReviewSummary(row.reviews),
       ...publicBusinessImages(row.id, row.media as BusinessMediaSummary | undefined),

@@ -1,0 +1,75 @@
+import Image from "next/image";
+import Link from "next/link";
+import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner";
+import { type Translate, translator } from "../../lib/i18n/translate";
+import styles from "./home-sponsored.module.css";
+
+/**
+ * The home's one sponsored banner, as drawn ("Sponzorisano · Selidbe Brzi Kombi"): a photo with
+ * a dark scrim, the label, the business and its place, the title and one button. The
+ * administration alone sets it; it is never charged and names no price. Nothing when there is
+ * no banner. The banner's own words are the administration's and are shown as written.
+ */
+export function HomeSponsoredBanner({
+  banner,
+  t = translator("bs"),
+}: {
+  banner: HomeBannerView | null;
+  t?: Translate;
+}) {
+  if (!banner) return null;
+  const place = [banner.businessName, banner.businessCity].filter(Boolean).join(" · ");
+  const cta = banner.ctaLabel === homeBannerDefaultCta ? t("Pošalji upit") : banner.ctaLabel;
+  const content = (
+    <>
+      {banner.image ? (
+        <Image
+          className={styles.photo}
+          src={banner.image.src}
+          alt=""
+          fill
+          sizes="(max-width: 1220px) calc(100vw - 40px), 1180px"
+          unoptimized
+        />
+      ) : null}
+      <span className={styles.scrim} aria-hidden="true" />
+      <span className={styles.label}>{t("Sponzorisano")}</span>
+      <span className={styles.text}>
+        {place && (
+          <span className={styles.place} dir="auto">
+            {place}
+          </span>
+        )}
+        <span className={styles.title} dir="auto">
+          {banner.title}
+        </span>
+        {banner.subtitle && (
+          <span className={styles.subtitle} dir="auto">
+            {banner.subtitle}
+          </span>
+        )}
+      </span>
+      <span className={styles.cta} dir="auto">
+        {cta}
+      </span>
+    </>
+  );
+  return (
+    <section className={styles.banner} aria-label={t("Sponzorisano")} data-design="home-sponsored">
+      {banner.external ? (
+        <a
+          className={styles.link}
+          href={banner.href}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+        >
+          {content}
+        </a>
+      ) : (
+        <Link className={styles.link} href={banner.href} prefetch={false}>
+          {content}
+        </Link>
+      )}
+    </section>
+  );
+}

@@ -99,6 +99,8 @@ export const moderationQueuePath = "/administracija/opomene";
 export const inspectorsPath = "/administracija/inspektori";
 /** Reviews the owners of businesses reported as false (Recenzije, screen 4). */
 export const reviewReportsPath = "/administracija/prijavljene-recenzije";
+/** The home's sponsored banner: set by the administration alone, never charged (migration 0074). */
+export const homeBannerPath = "/administracija/baner";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const account = "[A-Za-z0-9_-]{1,128}";
 /**
@@ -127,7 +129,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === openingMailPath ||
     value === moderationQueuePath ||
     value === inspectorsPath ||
-    value === reviewReportsPath
+    value === reviewReportsPath ||
+    value === homeBannerPath
   )
     return value;
   if (typeof value !== "string") return null;

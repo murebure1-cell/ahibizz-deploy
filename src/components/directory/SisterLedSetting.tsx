@@ -11,10 +11,18 @@ import { Switch } from "../ui/Switch";
 import { SisterLedPill } from "./SisterLedPill";
 import styles from "./sister-led.module.css";
 
+/** The two statements, each saved by its own command. */
+const flags = {
+  sisterLed: { path: "sestra" },
+  womenOnlyService: { path: "zene" },
+} as const;
+type Flag = keyof typeof flags;
+
 /**
- * The owner's "Vodi sestra" statement in "Uredi djelatnost". It is saved by its own command and
- * is live at once: no review, no verification, no package. The owner sees the switch and how the
- * page will look; the administration, on somebody else's business, can only take the mark off.
+ * The owner's "Vodi sestra" and "Usluga samo za žene" statements in "Uredi djelatnost". Each is
+ * saved by its own command and is live at once: no review, no verification, no package. The owner
+ * sees the switches and how the page will look; the administration, on somebody else's business,
+ * can only take a mark off.
  */
 export function SisterLedSetting({
   business,
@@ -52,19 +60,20 @@ export function SisterLedSetting({
   // Leaving the form drops the answer; the version did not move, so nothing else goes stale.
   useEffect(() => () => writing.current?.abort(), []);
   const marked = business.sisterLed === true;
+  const womenOnly = business.womenOnlyService === true;
 
-  async function change(next: boolean) {
-    if (writing.current || disabled || next === marked) return;
+  async function change(flag: Flag, next: boolean) {
+    if (writing.current || disabled || next === (business[flag] === true)) return;
     const controller = new AbortController();
     writing.current = controller;
     setBusy(true);
     setNotice("");
     setError("");
     try {
-      const data = await request(`mine/${encodeURIComponent(business.id)}/sestra`, {
+      const data = await request(`mine/${encodeURIComponent(business.id)}/${flags[flag].path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedVersion: business.version, sisterLed: next }),
+        body: JSON.stringify({ expectedVersion: business.version, [flag]: next }),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -72,7 +81,7 @@ export function SisterLedSetting({
       if (
         saved?.id !== business.id ||
         saved.version !== business.version ||
-        (saved.sisterLed === true) !== next
+        (saved[flag] === true) !== next
       )
         throw new DirectoryRequestError("UNAVAILABLE");
       onChanged(saved);
@@ -116,9 +125,9 @@ export function SisterLedSetting({
 
   if (!own) {
     // The administration never states this for somebody else; it can only remove a wrong mark.
-    if (!marked && !notice && !error) return null;
+    if (!marked && !womenOnly && !notice && !error) return null;
     return (
-      <section className={styles.setting} aria-label={t("Oznaka „Vodi sestra“")}>
+      <section className={styles.setting} aria-label={t("Oznake vlasnika")}>
         {marked && (
           <div className={styles.row}>
             <Icon name="sister" />
@@ -128,7 +137,22 @@ export function SisterLedSetting({
               className={styles.remove}
               disabled={disabled || busy}
               aria-label={t("Ukloni oznaku „Vodi sestra“")}
-              onClick={() => void change(false)}
+              onClick={() => void change("sisterLed", false)}
+            >
+              {t("Ukloni")}
+            </button>
+          </div>
+        )}
+        {womenOnly && (
+          <div className={styles.row}>
+            <Icon name="people" />
+            <span className={styles.label}>{t("Oznaka „Samo za žene“")}</span>
+            <button
+              type="button"
+              className={styles.remove}
+              disabled={disabled || busy}
+              aria-label={t("Ukloni oznaku „Samo za žene“")}
+              onClick={() => void change("womenOnlyService", false)}
             >
               {t("Ukloni")}
             </button>
@@ -151,6 +175,7 @@ export function SisterLedSetting({
         <span className={styles.previewLine}>
           {marked && <SisterLedPill />}
           {summary && <bdi>{summary}</bdi>}
+          {womenOnly && <span>{t("Samo za žene")}</span>}
         </span>
       </div>
       <h3 className={styles.heading}>{t("Za sestre")}</h3>
@@ -164,7 +189,20 @@ export function SisterLedSetting({
           checked={marked}
           disabled={disabled || busy}
           label={t("Vodi sestra")}
-          onChange={(next) => void change(next)}
+          onChange={(next) => void change("sisterLed", next)}
+        />
+      </div>
+      <div className={styles.row}>
+        <Icon name="people" />
+        <span className={styles.label}>
+          {t("Usluga samo za žene")}
+          <small>{t("Uslugu primaju samo žene i radi žensko osoblje.")}</small>
+        </span>
+        <Switch
+          checked={womenOnly}
+          disabled={disabled || busy}
+          label={t("Usluga samo za žene")}
+          onChange={(next) => void change("womenOnlyService", next)}
         />
       </div>
       {messages}

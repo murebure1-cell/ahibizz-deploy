@@ -1,0 +1,171 @@
+import { type SearchRow, searchRows } from "../../lib/directory-navigation";
+import { type Database, getDatabase } from "../db";
+import {
+  type DirectoryReadDatabase,
+  dto,
+  foldedSearch,
+  publicBusinessWhere,
+  publicColumns,
+  publicDto,
+  type Row,
+  safeRead,
+  searchPattern,
+} from "./read-service";
+import type { DirectoryCategory, PublicDirectoryBusiness } from "./types";
+
+/** The home rows under the categories (canvas Početna, owner's order of 2026-12-01). */
+export const homeRowKeys = [
+  "restaurants",
+  "autoServices",
+  "health",
+  "women",
+  "butchers",
+  "forHome",
+] as const;
+export type HomeRowKey = (typeof homeRowKeys)[number];
+
+/** How many cards a row shows; "Pogledaj sve" opens the full search. */
+export const homeRowLimit = 7;
+
+/**
+ * Rows are keyed by category slug, never by name. Categories are owner-made rows; a slug that
+ * is missing on a database simply leaves its row out. Automehaničar and Autoelektričar stay
+ * under Servisi, so "Autoservisi" also reads those two subcategories (nothing is moved).
+ */
+const rowSlugs: Record<
+  Exclude<HomeRowKey, "women">,
+  { categories: readonly string[]; subcategories: readonly string[] }
+> = {
+  restaurants: { categories: [], subcategories: ["ugostiteljski-objekti-restoran"] },
+  autoServices: {
+    categories: ["auto-moto-servisi"],
+    subcategories: ["servisi-automehanicar", "servisi-autoelektricar"],
+  },
+  // Renamed to "Zdravlje i ljepota" in 0074; the slug stayed.
+  health: { categories: ["ljepota-i-zdravlje"], subcategories: [] },
+  butchers: { categories: ["mesnice"], subcategories: [] },
+  forHome: { categories: ["sve-za-dom"], subcategories: [] },
+};
+
+export type HomeRowSpec = {
+  key: HomeRowKey;
+  categoryIds: string[];
+  subcategoryIds: string[];
+  /** "Za žene": businesses whose owner stated "Usluga samo za žene". */
+  womenOnly: boolean;
+  /** Where "Pogledaj sve" leads: the search with the same filter and the chosen place. */
+  href: string;
+};
+
+type CategoryLink = Pick<DirectoryCategory, "id" | "slug" | "parentId">;
+
+export function homeRowSpecs(categories: readonly CategoryLink[], place = ""): HomeRowSpec[] {
+  const bySlug = new Map(categories.map((category) => [category.slug, category]));
+  const search = (filter: Record<string, string>) =>
+    `/pretraga?${new URLSearchParams({ ...filter, ...(place ? { mjesto: place } : {}) })}`;
+  const specs: HomeRowSpec[] = [];
+  for (const key of homeRowKeys) {
+    if (key === "women") {
+      specs.push({
+        key,
+        categoryIds: [],
+        subcategoryIds: [],
+        womenOnly: true,
+        href: search({ zene: "1" }),
+      });
+      continue;
+    }
+    const slugs = rowSlugs[key];
+    const main = slugs.categories
+      .map((slug) => bySlug.get(slug))
+      .filter((category) => category && category.parentId === null) as CategoryLink[];
+    const sub = slugs.subcategories
+      .map((slug) => bySlug.get(slug))
+      .filter((category) => category && category.parentId !== null) as CategoryLink[];
+    const first = main[0];
+    const firstSub = sub[0];
+    // A row with more than one source opens the search with all of them ("?red=").
+    const alias = (Object.keys(searchRows) as SearchRow[]).find((row) => searchRows[row] === key);
+    let href: string;
+    if (alias && main.length + sub.length > 1) href = search({ red: alias });
+    else if (first) href = search({ categoryId: first.id });
+    else if (firstSub?.parentId)
+      href = search({ categoryId: firstSub.parentId, subcategoryId: firstSub.id });
+    else continue;
+    specs.push({
+      key,
+      categoryIds: main.map(({ id }) => id),
+      subcategoryIds: sub.map(({ id }) => id),
+      womenOnly: false,
+      href,
+    });
+  }
+  return specs;
+}
+
+/**
+ * Every home row in one round trip: one LATERAL subquery per row, each newest first and at
+ * most `homeRowLimit` cards, with the same public conditions and block rule as the search.
+ */
+export async function readHomeRows(
+  database: DirectoryReadDatabase,
+  specs: readonly HomeRowSpec[],
+  { place = "", blockViewer = null }: { place?: string; blockViewer?: string | null } = {},
+): Promise<Map<HomeRowKey, PublicDirectoryBusiness[]>> {
+  const rows = new Map<HomeRowKey, PublicDirectoryBusiness[]>();
+  if (!specs.length) return rows;
+  const values: unknown[] = [];
+  const keys = specs.map((spec, index) => {
+    const key = values.push(spec.key);
+    const main = values.push(spec.categoryIds);
+    const sub = values.push(spec.subcategoryIds);
+    const women = values.push(spec.womenOnly);
+    return `(${index}, $${key}::text, $${main}::uuid[], $${sub}::uuid[], $${women}::boolean)`;
+  });
+  const filters = [
+    publicBusinessWhere,
+    "(b.category_id = ANY(k.category_ids) OR b.subcategory_id = ANY(k.subcategory_ids) OR (k.women_only AND b.women_only_service))",
+  ];
+  if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
+  if (blockViewer)
+    filters.push(
+      `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=$${values.push(blockViewer)} AND pb.target_id=b.owner_user_id AND pb.blocked)`,
+    );
+  const limit = values.push(homeRowLimit);
+  return safeRead(async () => {
+    const result = await database.query(
+      `SELECT k.row_key AS "rowKey", x.*
+         FROM (VALUES ${keys.join(", ")}) AS k(ord, row_key, category_ids, subcategory_ids, women_only)
+        CROSS JOIN LATERAL (
+          SELECT ${publicColumns}
+            FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
+           WHERE ${filters.join(" AND ")}
+           ORDER BY b.published_at DESC NULLS LAST, b.id DESC
+           LIMIT $${limit}
+        ) x
+        ORDER BY k.ord, x."publishedAt" DESC NULLS LAST, x.id DESC`,
+      values,
+    );
+    for (const { rowKey, ...row } of result.rows as (Row & { rowKey: HomeRowKey })[]) {
+      const list = rows.get(rowKey) ?? [];
+      list.push(publicDto(dto(row)));
+      rows.set(rowKey, list);
+    }
+    return rows;
+  });
+}
+
+/** The home's rows from the shared database, or null when it is not configured or fails. */
+export async function homeRows(
+  categories: readonly CategoryLink[],
+  options: { place?: string; blockViewer?: string | null } = {},
+  database: Database = getDatabase(),
+): Promise<{ specs: HomeRowSpec[]; rows: Map<HomeRowKey, PublicDirectoryBusiness[]> } | null> {
+  if (!database.configured()) return null;
+  const specs = homeRowSpecs(categories, options.place);
+  try {
+    return { specs, rows: await readHomeRows(database, specs, options) };
+  } catch {
+    return null;
+  }
+}

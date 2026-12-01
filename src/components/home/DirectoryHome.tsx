@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import {
@@ -6,8 +6,10 @@ import {
   getPublicDirectoryService,
   type PublicDirectoryBusiness,
 } from "../../server/directory";
+import { type HomeRowKey, homeRowKeys, homeRows } from "../../server/directory/home-rows";
 import { publicBusinessView } from "../../server/directory/public-view";
 import { getTranslator } from "../../server/i18n";
+import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
 import { LogoColdOpen } from "../brand/LogoColdOpen";
 import { LogoIntro } from "../brand/LogoIntro";
@@ -15,8 +17,10 @@ import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { HomeMapBanner } from "../map/HomeMapBanner";
 import { RecentReels } from "../reels/ReelShelf";
 import { HomeCategories } from "./HomeCategories";
+import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeFeaturedRail } from "./HomeFeaturedRail";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
+import { HomeSponsoredSlot } from "./HomeSponsoredSlot";
 import {
   HomeBusinessRail,
   HomeListingsSection,
@@ -26,23 +30,63 @@ import {
 
 type Categories = Promise<DirectoryCategory[] | null>;
 type Listings = Promise<PublicDirectoryBusiness[] | null>;
+type Rows = ReturnType<typeof homeRows>;
+
+/** The default titles of the home rows; the published design may rename each one. */
+const rowTitles: Record<HomeRowKey, string> = {
+  restaurants: msg("Restorani"),
+  autoServices: msg("Autoservisi"),
+  health: msg("Zdravlje i ljepota"),
+  women: msg("Za žene"),
+  butchers: msg("Mesnice"),
+  forHome: msg("Sve za dom"),
+};
 
 async function HomeDirectoryCategories({
   data,
   place,
-  sponsor,
+  title,
   t,
 }: {
   data: Categories;
   place: string;
-  sponsor: ReactNode;
+  title?: string;
   t: Translate;
 }) {
   return (
     <HomeCategories
       t={t}
+      title={title}
       categories={homeCategories((await data) ?? [], place)}
-      sponsor={sponsor}
+      allHref={place ? `/pretraga?${new URLSearchParams({ mjesto: place })}` : "/pretraga"}
+    />
+  );
+}
+
+async function HomeRow({
+  id,
+  data,
+  classification,
+  title,
+  t,
+}: {
+  id: HomeRowKey;
+  data: Rows;
+  classification: Categories;
+  title: string;
+  t: Translate;
+}) {
+  const [rows, categories] = await Promise.all([data, classification]);
+  const spec = rows?.specs.find((item) => item.key === id);
+  const businesses = rows?.rows.get(id);
+  if (!spec || !businesses?.length) return null;
+  return (
+    <HomeCategoryRow
+      id={id}
+      title={title}
+      href={spec.href}
+      businesses={businesses.map((business) => publicBusinessView(business, categories ?? []))}
+      t={t}
     />
   );
 }
@@ -177,10 +221,16 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         )
       : Promise.resolve(null);
   const featured = service?.homeAllPromotions().catch(() => null) ?? Promise.resolve(null);
-  const newest = service?.homeNewest().catch(() => null) ?? Promise.resolve(null);
+  // "Novi na AhiBizzu" left the drawn order; it is read only while a published order keeps it.
+  const newest =
+    (design.homeOrder.includes("newest") && service?.homeNewest().catch(() => null)) ||
+    Promise.resolve(null);
+  const rows: Rows = classification.then(async (categories) =>
+    categories ? homeRows(categories, { place, blockViewer: await currentReelViewer() }) : null,
+  );
   const example = service?.readPublic(homeExampleId).catch(() => null) ?? Promise.resolve(null);
   const titles = design.sectionTitles ?? {};
-  const nearbyTitle = t(titles.nearby || msg("Djelatnosti u blizini"));
+  const nearbyTitle = t(titles.nearby || msg("U blizini"));
   return (
     <>
       <LogoIntro />
@@ -197,9 +247,33 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           </Suspense>
         }
         slots={{
+          ...Object.fromEntries(
+            homeRowKeys.map((id) => [
+              id,
+              <Suspense key={id} fallback={null}>
+                <HomeRow
+                  id={id}
+                  data={rows}
+                  classification={classification}
+                  title={t(titles[id] || rowTitles[id])}
+                  t={t}
+                />
+              </Suspense>,
+            ]),
+          ),
+          sponsored: (
+            <Suspense fallback={null}>
+              <HomeSponsoredSlot />
+            </Suspense>
+          ),
           categories: (
-            <Suspense fallback={<HomeCategories t={t} categories={[]} />}>
-              <HomeDirectoryCategories data={classification} place={place} sponsor={null} t={t} />
+            <Suspense fallback={null}>
+              <HomeDirectoryCategories
+                data={classification}
+                place={place}
+                title={titles.categories ? t(titles.categories) : undefined}
+                t={t}
+              />
             </Suspense>
           ),
           featured: (

@@ -4,6 +4,7 @@ import { booking } from "./messages/booking";
 import { business } from "./messages/business";
 import { content } from "./messages/content";
 import { directory } from "./messages/directory";
+import { homeBanner } from "./messages/home-banner";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
 import { membership } from "./messages/membership";
@@ -796,6 +797,7 @@ const shell: Record<string, CatalogEntry> = {
     "كل ما هو قريب",
     "Yakındaki her şey",
   ),
+  "U blizini": e("Nearby", "In der Nähe", "بالقرب منك", "Yakında"),
   "Djelatnosti u blizini": e(
     "Businesses nearby",
     "Betriebe in der Nähe",
@@ -809,6 +811,11 @@ const shell: Record<string, CatalogEntry> = {
     "Öne çıkan işletmeler",
   ),
   "Novi na AhiBizzu": e("New on AhiBizz", "Neu auf AhiBizz", "جديد على AhiBizz", "AhiBizz'de yeni"),
+  // Home rows (canvas Početna, 2026-12-01).
+  Restorani: e("Restaurants", "Restaurants", "المطاعم", "Restoranlar"),
+  Autoservisi: e("Car services", "Autowerkstätten", "خدمات السيارات", "Oto servisler"),
+  "Pogledaj sve": e("See all", "Alle ansehen", "عرض الكل", "Tümünü gör"),
+  "Za žene": e("For women", "Für Frauen", "للنساء", "Kadınlar için"),
   "Pogledaj djelatnost": e(
     "View business",
     "Betrieb ansehen",
@@ -864,12 +871,19 @@ const shell: Record<string, CatalogEntry> = {
 
   // Directory categories as they exist in the live database. A category added later stays in
   // Bosnian until it is added here.
-  "Ljepota i Zdravlje": e(
-    "Beauty and health",
-    "Schönheit und Gesundheit",
-    "الجمال والصحة",
-    "Güzellik ve sağlık",
+  "Zdravlje i ljepota": e(
+    "Health and beauty",
+    "Gesundheit und Schönheit",
+    "الصحة والجمال",
+    "Sağlık ve güzellik",
   ),
+  "Auto-moto servisi": e(
+    "Auto and motorcycle services",
+    "Kfz- und Motorradservice",
+    "خدمات السيارات والدراجات النارية",
+    "Oto ve motosiklet servisleri",
+  ),
+  Mesnice: e("Butcher shops", "Metzgereien", "محلات الجزارة", "Kasaplar"),
   "Proizvodnja i trgovina": e(
     "Manufacturing and trade",
     "Produktion und Handel",
@@ -993,6 +1007,7 @@ export const catalogAreas: Record<string, Messages> = {
   opening,
   moderation,
   membership,
+  homeBanner,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };
