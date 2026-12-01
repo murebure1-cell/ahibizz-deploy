@@ -1,6 +1,6 @@
 import { type CSSProperties, useId } from "react";
 import { logoSymbol } from "../brand/logo-paths";
-import styles from "./landing.module.css";
+import styles from "./logo-pattern.module.css";
 
 /** The logo's own symbol, moved to the origin of the place it is drawn in. */
 function LogoSymbol({ className, transform }: { className?: string; transform: string }) {
