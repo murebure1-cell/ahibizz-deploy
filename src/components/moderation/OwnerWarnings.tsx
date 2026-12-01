@@ -79,7 +79,7 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
               <p>
                 <b>{t(moderationRules[warning.rule])}.</b> <bdi>{warning.finding}</bdi>
                 {warning.checkedOn &&
-                  ` ${t("Utvrđeno nenajavljenom provjerom {date}.", {
+                  ` ${t("Utvrđeno nenajavljenom provjerom {date}", {
                     date: localDate(warning.checkedOn, locale),
                   })}`}
               </p>

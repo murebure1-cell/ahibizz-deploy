@@ -490,7 +490,7 @@ export const moderation: Messages = {
   ],
 
   // Screen 6: the owner
-  "Utvrđeno nenajavljenom provjerom {date}.": [
+  "Utvrđeno nenajavljenom provjerom {date}": [
     "Found in an unannounced check on {date}.",
     "Bei einer unangekündigten Prüfung am {date} festgestellt.",
     "تم التحقق منه في زيارة دون إعلان بتاريخ {date}.",
