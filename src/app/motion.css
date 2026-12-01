@@ -98,8 +98,9 @@
   --motion-float: 2400ms;
   /*
    * Membership cards (board "Članske kartice"): a card on the landing page floats a few pixels
-   * and back in 7 s, the Enterprise ring turns once in 6 s, and on hover with a fine pointer the
-   * card tilts a little while a sheen passes over it. All of it is still under reduced motion.
+   * and back in 7 s, the Enterprise card's ring keeps turning, one turn every 6 s, and on hover
+   * with a fine pointer the card tilts a little while a sheen passes over it. All of it is still
+   * under reduced motion.
    */
   --motion-card-float: 7s;
   --motion-card-ring: 6s;
