@@ -2,45 +2,49 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { isAhiBizzAndroidLaunch } from "../../lib/android-association";
-import { useT } from "../i18n/LocaleProvider";
+import { msg } from "../../lib/i18n/translate";
+import { type InstallWay, installWay } from "../../lib/pwa-install";
 import { AppPermissionPrompt } from "./AppPermissions";
+import { InstallHelp } from "./InstallHelp";
 
 type InstallPrompt = Event & {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-type Platform = "ios" | "android" | "other";
+type InstallWindow = Window & {
+  __ahibizzInstall?: InstallPrompt | null;
+  __ahibizzInstalled?: boolean;
+};
+
+/** Where an install is: nothing yet, the browser's dialog open, accepted, and finished. */
+export type InstallStage = "idle" | "prompting" | "installing" | "installed";
+
 type PwaState = {
+  /** Running as the installed app (or the Android app), not in a browser tab. */
   installed: boolean;
-  accepted: boolean;
-  prompting: boolean;
+  stage: InstallStage;
+  /** The browser offers its own install dialog, so one press installs. */
   canPrompt: boolean;
-  platform: Platform;
-  embedded: boolean;
-  note: string;
+  way: InstallWay;
+  /** Opens the browser's install dialog, or the one-line help where the browser has none. */
   install: () => Promise<void>;
 };
 
 const PwaContext = createContext<PwaState | null>(null);
 
 export function AppPwaProvider({ children }: { children: ReactNode }) {
-  const t = useT();
   const [installed, setInstalled] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-  const [prompting, setPrompting] = useState(false);
+  const [stage, setStage] = useState<InstallStage>("idle");
   const [canPrompt, setCanPrompt] = useState(false);
-  const [platform, setPlatform] = useState<Platform>("other");
-  const [embedded, setEmbedded] = useState(false);
-  const [note, setNote] = useState("");
-  const deferred = useRef<InstallPrompt | null>(null);
+  const [way, setWay] = useState<InstallWay>("desktop");
+  const [help, setHelp] = useState(false);
   const busy = useRef(false);
+  const state = useRef({ installed, stage });
+  state.current = { installed, stage };
 
   useEffect(() => {
-    const agent = navigator.userAgent;
-    const ios =
-      /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
-    setPlatform(ios ? "ios" : /Android/.test(agent) ? "android" : "other");
-    setEmbedded(/FBAN|FBAV|Instagram|\bLine\/|; wv\)/i.test(agent));
+    const win = window as InstallWindow;
+    setWay(installWay(navigator.userAgent, navigator.maxTouchPoints));
     const media = window.matchMedia("(display-mode: standalone)");
     const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
     const browserViewport = viewport?.content;
@@ -60,25 +64,20 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
     };
     check();
     media.addEventListener("change", check);
-    const ready = (event: Event) => {
-      event.preventDefault();
-      deferred.current = event as InstallPrompt;
-      setCanPrompt(true);
-      setAccepted(false);
-      setNote("");
+    // The offer is caught in <head> (installCaptureBootstrap), so one that came early is kept.
+    const ready = () => {
+      setCanPrompt(Boolean(win.__ahibizzInstall));
+      if (win.__ahibizzInstall) setStage("idle");
     };
     const done = () => {
-      deferred.current = null;
       setCanPrompt(false);
-      setAccepted(true);
-      setNote(
-        t(
-          "Instalacija je pokrenuta. Dovrši je u pregledniku, pa otvori AhiBizz s početnog ekrana.",
-        ),
-      );
+      setHelp(false);
+      setStage("installed");
     };
-    window.addEventListener("beforeinstallprompt", ready);
-    window.addEventListener("appinstalled", done);
+    ready();
+    if (win.__ahibizzInstalled) done();
+    window.addEventListener("ahibizz-installable", ready);
+    window.addEventListener("ahibizz-installed", done);
     let registration: ServiceWorkerRegistration | undefined;
     const update = () => {
       if (document.visibilityState === "visible") void registration?.update().catch(() => {});
@@ -94,61 +93,77 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", update);
     return () => {
       media.removeEventListener("change", check);
-      window.removeEventListener("beforeinstallprompt", ready);
-      window.removeEventListener("appinstalled", done);
+      window.removeEventListener("ahibizz-installable", ready);
+      window.removeEventListener("ahibizz-installed", done);
       document.removeEventListener("visibilitychange", update);
       delete document.documentElement.dataset.appDisplay;
       if (viewport && browserViewport) viewport.content = browserViewport;
     };
-  }, [t]);
+  }, []);
 
   async function install() {
-    if (installed || accepted || busy.current) return;
-    const event = deferred.current;
+    if (state.current.installed || state.current.stage !== "idle" || busy.current) return;
+    const win = window as InstallWindow;
+    const event = win.__ahibizzInstall;
     if (!event) {
-      setNote(
-        platform === "ios"
-          ? t(
-              "U meniju Dijeli odaberi Dodaj na početni ekran. Ako opcija nedostaje, otvori ovu stranicu u Safariju.",
-            )
-          : t("U Chromeovom meniju odaberi Dodaj na početni ekran, pa Instaliraj aplikaciju."),
-      );
+      setHelp(true);
       return;
     }
-    deferred.current = null;
+    // Each offer can be used once; keep prompt() inside this press's user activation.
+    win.__ahibizzInstall = null;
     setCanPrompt(false);
     busy.current = true;
-    setPrompting(true);
+    setStage("prompting");
     try {
-      // Keep prompt() in this click's user activation; each event is used only once.
       await event.prompt();
       const choice = await event.userChoice;
-      if (choice.outcome === "accepted") {
-        setAccepted(true);
-        setNote(
-          t(
-            "Instalacija je pokrenuta. Dovrši je u pregledniku, pa otvori AhiBizz s početnog ekrana.",
-          ),
-        );
-      } else {
-        setNote(t("Instalaciju možeš kasnije pokrenuti iz menija preglednika."));
-      }
+      setStage((now) =>
+        now === "installed" ? now : choice.outcome === "accepted" ? "installing" : "idle",
+      );
     } catch {
-      setNote(t("Pokreni instalaciju kroz meni preglednika ili prati upute ispod."));
+      setStage("idle");
+      setHelp(true);
     } finally {
       busy.current = false;
-      setPrompting(false);
     }
   }
 
+  // Every "Instaliraj" link (menu, header, footer, /uskoro) installs at once instead of leading
+  // to /instaliraj; without JavaScript, or with a modifier key, the link still opens the page.
+  const installRef = useRef(install);
+  installRef.current = install;
+  useEffect(() => {
+    const press = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname !== "/instaliraj") return;
+      if (window.location.pathname === "/instaliraj" || state.current.installed) return;
+      if (state.current.stage !== "idle") return;
+      event.preventDefault();
+      void installRef.current();
+    };
+    document.addEventListener("click", press, true);
+    return () => document.removeEventListener("click", press, true);
+  }, []);
+
   return (
-    <PwaContext.Provider
-      value={{ installed, accepted, prompting, canPrompt, platform, embedded, note, install }}
-    >
+    <PwaContext.Provider value={{ installed, stage, canPrompt, way, install }}>
       {children}
+      <InstallHelp open={help} way={way} onClose={() => setHelp(false)} />
       <AppPermissionPrompt />
     </PwaContext.Provider>
   );
+}
+
+/** The words on an install button for each stage; `idle` is the button's own label. */
+export function installLabel(stage: InstallStage, idle: string) {
+  if (stage === "prompting") return msg("Potvrdi u pregledniku");
+  if (stage === "installing") return msg("Instalira se…");
+  if (stage === "installed") return msg("Instalirano");
+  return idle;
 }
 
 export function useAppPwa() {
