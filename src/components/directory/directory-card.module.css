@@ -12,11 +12,33 @@
   color: var(--ui-text);
   transition:
     border-color 150ms ease,
-    scale 160ms var(--ease-out);
+    scale var(--motion-press) var(--ease-out),
+    translate var(--motion-lift) var(--ease-out);
+}
+/* The lift casts its shadow from underneath; only the shadow's opacity changes (AnimRacunar). */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-lift) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     border-color: var(--ui-border-strong);
+  }
+}
+/* Under a mouse the card rises by --lift; a finger gets no hover (AnimRacunar). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    translate: 0 calc(-1 * var(--lift));
+  }
+  .card:hover::before {
+    opacity: 1;
   }
 }
 .card:has(.cover:active) {

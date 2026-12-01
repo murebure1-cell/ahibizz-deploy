@@ -31,7 +31,7 @@ import panel from "../booking/booking-panel.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useLeaving } from "../ui/presence";
-import { Spinner } from "../ui/Spinner";
+import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
 import { rentalError, useRentalRead, writeRental } from "./rental-client";
 import { rentalFuels, rentalGears } from "./rental-labels";
@@ -465,8 +465,7 @@ export function RentalRequest({
               disabled={busy || !ready || occupied || total === null}
               onClick={() => void submit()}
             >
-              {busy && <Spinner />}
-              {busy ? t("Slanje…") : t("Pošalji zahtjev")}
+              <SendLabel busy={busy} label={t("Pošalji zahtjev")} busyLabel={t("Slanje…")} />
             </button>
             <p className={panel.note}>
               {t("Zahtjev odmah zauzima vozilo. Vlasnik ga potvrđuje ili odbija.")}

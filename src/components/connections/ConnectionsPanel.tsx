@@ -20,6 +20,7 @@ import { msg } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { VerificationBadge } from "../VerificationBadge";
 import styles from "./connections.module.css";
 import { PersonAvatar, type PersonMediaUrl, personLocation } from "./PeopleSearch";
@@ -458,13 +459,6 @@ export function ConnectionsPanel({
           {notice}
         </p>
       )}
-      {!ready && !error && (
-        <section className={styles.skeleton} aria-busy="true" aria-label={t("Prijateljstva")}>
-          <span />
-          <span />
-          <span />
-        </section>
-      )}
       {view === "contacts" && incoming.length > 0 && (
         <>
           <h3 className={styles.groupTitle}>{t("Novi zahtjevi")}</h3>
@@ -474,22 +468,33 @@ export function ConnectionsPanel({
           <h3 className={styles.groupTitle}>{t("Prijatelji")}</h3>
         </>
       )}
-      {ready && items.length === 0 && !loading && (
-        <div className={styles.empty}>
-          <Icon name="user" />
-          <h3>{t(emptyMessages[view])}</h3>
-          {view === "contacts" && (
-            <Link className={styles.secondary} href={peopleHref}>
-              {t("Pronađi ljude")}
-            </Link>
-          )}
-        </div>
-      )}
-      {ready && items.length > 0 && (
-        <ul className={styles.connectionList} aria-busy={loading || busy} data-stagger="">
-          {items.map((item) => renderRow(item, view))}
-        </ul>
-      )}
+      <SkeletonSwap
+        loading={!ready && !error}
+        skeleton={
+          <section className={styles.skeleton} aria-busy="true" aria-label={t("Prijateljstva")}>
+            <span />
+            <span />
+            <span />
+          </section>
+        }
+      >
+        {ready && items.length === 0 && !loading && (
+          <div className={styles.empty}>
+            <Icon name="user" />
+            <h3>{t(emptyMessages[view])}</h3>
+            {view === "contacts" && (
+              <Link className={styles.secondary} href={peopleHref}>
+                {t("Pronađi ljude")}
+              </Link>
+            )}
+          </div>
+        )}
+        {ready && items.length > 0 && (
+          <ul className={styles.connectionList} aria-busy={loading || busy} data-stagger="">
+            {items.map((item) => renderRow(item, view))}
+          </ul>
+        )}
+      </SkeletonSwap>
       {ready && (page > 1 || hasMore) && (
         <nav className={styles.pagination} aria-label={t("Stranice prijateljstava")}>
           <button

@@ -71,10 +71,7 @@ test("every card text has a translation and says what the board says", () => {
     memberCardTexts.legal,
     "Kartica je članska kartica AhiBizz zajednice. Nije platna kartica.",
   );
-  assert.equal(
-    memberCardTexts.backHint,
-    "Skeniraj QR kod i otvori profil",
-  );
+  assert.equal(memberCardTexts.backHint, "Skeniraj QR kod i otvori profil");
   // A card never claims a checked identity, a Halal mark, investment rights or a payment.
   for (const text of Object.values(memberCardTexts))
     assert.doesNotMatch(text, /verifik|halal|investic|plaćanj/i, text);

@@ -72,7 +72,7 @@
   background: none;
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .weekStep:active {
   scale: 0.94;
@@ -107,7 +107,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-swap) ease;
 }
 .choice + .choice {
   border-top: 1px solid var(--ui-border);
@@ -145,8 +145,8 @@
   border-radius: 50%;
   color: transparent;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--motion-swap) ease,
+    border-color var(--motion-swap) ease;
 }
 .choice[aria-checked="true"] .choiceMark {
   border-color: var(--ui-accent);
@@ -234,6 +234,8 @@
 
 /* A week of days. */
 .days {
+  position: relative;
+  isolation: isolate;
   display: flex;
   gap: 6px;
   min-width: 0;
@@ -259,9 +261,14 @@
   font: inherit;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-swap) ease,
+    border-color var(--motion-swap) ease,
+    color var(--motion-swap) ease,
+    scale var(--motion-press) var(--ease-out);
+}
+.day > * {
+  position: relative;
+  z-index: 1;
 }
 .day span {
   font-size: 12px;
@@ -278,7 +285,8 @@
   scale: 0.96;
 }
 .day[aria-pressed="true"],
-.time[aria-pressed="true"] {
+.time[aria-pressed="true"],
+.time[data-chosen] {
   border-color: var(--ui-accent);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
@@ -289,6 +297,46 @@
   color: var(--ui-muted);
   opacity: 0.55;
   cursor: default;
+}
+
+/*
+ * AnimKalendar ka-sel: one mark slides from the old day to the new one in --motion-base on
+ * --ease-in-out (DayStrip measures the chosen chip). It passes over the other chips' backgrounds
+ * and under their text; the chips' text colour follows it. Without motion it simply jumps.
+ */
+.dayMark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent);
+  pointer-events: none;
+  transition: translate var(--motion-base) var(--ease-in-out);
+}
+.dayMark[data-instant] {
+  transition: none;
+}
+/* While a request is sending the strip is disabled: the mark dims with the chips, and the chosen
+ * day keeps its on-accent text so it stays readable on the mark. */
+.dayMark[data-disabled] {
+  opacity: 0.55;
+}
+.days[data-slide] .day {
+  transition:
+    background-color var(--motion-swap) ease,
+    border-color var(--motion-swap) ease,
+    color var(--motion-base) var(--ease-in-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.days[data-slide] .day[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+.days[data-slide] .day[aria-pressed="true"]:disabled {
+  color: var(--ui-on-accent);
+  opacity: 1;
 }
 
 /* The free times of the chosen day, four in a row. */
@@ -315,9 +363,25 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-swap) ease,
+    border-color var(--motion-swap) ease,
+    color var(--motion-swap) ease,
+    scale var(--motion-press) var(--ease-out);
+}
+/* The old day's times leave over --motion-fast before the new ones rise (AnimKalendar ka-old). */
+.dayLeaving > .times > .time {
+  display: grid;
+  place-items: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dayLeaving {
+    animation: day-leave var(--motion-fast) ease forwards;
+  }
+}
+@keyframes day-leave {
+  to {
+    opacity: 0;
+  }
 }
 .note {
   margin: 0;
@@ -377,7 +441,7 @@
   box-sizing: border-box;
   font: inherit;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .send {
   height: 54px;
@@ -398,9 +462,12 @@
   font-size: 14px;
   font-weight: 700;
 }
-.send:active,
 .minor:active {
   scale: 0.98;
+}
+/* AnimUspjeh u-btn: the send button presses to 0.97 like every other button. */
+.send:active {
+  scale: 0.97;
 }
 .send:disabled,
 .minor:disabled {

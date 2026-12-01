@@ -330,7 +330,7 @@ export async function LandingPage() {
                         className={styles.priceAmount}
                         amount={packageMonthlyPrice(id)}
                       />
-                      <span>{t("mjesečno")}</span>
+                      <span className={styles.pricePer}>{t("mjesečno")}</span>
                     </p>
                     <p className={styles.free}>
                       {free > 0 &&
@@ -345,8 +345,8 @@ export async function LandingPage() {
                         t(reelsText(reels), { count: reels.count }),
                         t(unitLimitText(units), { count: units }),
                         t("Poruke, termini i rezervacije"),
-                      ].map((line) => (
-                        <li key={line}>
+                      ].map((line, index) => (
+                        <li key={line} style={{ "--n": index } as CSSProperties}>
                           <Icon name="check" />
                           {line}
                         </li>
@@ -392,7 +392,9 @@ export async function LandingPage() {
                 <div className={styles.enterpriseHead}>
                   <span className={styles.enterprisePill}>{t(landingEnterprise.pill)}</span>
                   <h3 className={styles.enterpriseName}>{enterpriseOffer.name}</h3>
-                  <p className={styles.enterprisePrice}>{t(landingEnterprise.price)}</p>
+                  <p className={styles.enterprisePrice} data-wipe="">
+                    {t(landingEnterprise.price)}
+                  </p>
                   <p className={styles.enterpriseText}>{t(landingEnterprise.text)}</p>
                 </div>
                 <div className={styles.enterpriseList}>

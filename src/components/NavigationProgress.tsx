@@ -1,13 +1,19 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  navigationPending,
+  setNavigationPending,
+  subscribeNavigationPending,
+} from "../lib/navigation-pending";
 import styles from "./navigation-progress.module.css";
 
 /**
  * A thin gold bar at the top that starts the moment an in-app link is tapped and ends when the
  * next page arrives. It runs in the browser only, so server redirects and 404 statuses keep their
- * real HTTP codes (a route-level loading boundary would turn them into streamed 200s).
+ * real HTTP codes (a route-level loading boundary would turn them into streamed 200s). The same
+ * state lights the header logo (useNavigationPending).
  */
 export function NavigationProgress() {
   const pathname = usePathname();
@@ -17,6 +23,10 @@ export function NavigationProgress() {
   // The new route rendered: the navigation is done.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname and search mark arrival.
   useEffect(() => setPending(false), [pathname, search]);
+
+  // Shared with the header logo; a page without this bar never leaves the logo loading.
+  useEffect(() => setNavigationPending(pending), [pending]);
+  useEffect(() => () => setNavigationPending(false), []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,4 +57,9 @@ export function NavigationProgress() {
   }, []);
 
   return <div className={styles.bar} data-pending={pending} aria-hidden="true" />;
+}
+
+/** True while an in-app navigation started by a link is under way (LogoAnimStanja). */
+export function useNavigationPending() {
+  return useSyncExternalStore(subscribeNavigationPending, navigationPending, () => false);
 }

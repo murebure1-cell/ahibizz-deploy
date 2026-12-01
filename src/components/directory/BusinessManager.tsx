@@ -55,6 +55,7 @@ import { timeoutSignal } from "../../lib/timeout-signal";
 import type { DirectoryBusiness } from "../../server/directory/types";
 import { ProfileVerification } from "../admin/ProfileVerification";
 import { BusinessBookingManager } from "../booking/BusinessBookingManager";
+import { LogoHop } from "../brand/LogoHop";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
@@ -264,6 +265,12 @@ export function BusinessManager({
   const [readError, setReadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  // The notice that announced a business just published or sent for review: the logo's symbol
+  // hops beside it once (LogoAnimSkok). Any other notice shows no hop.
+  const [hopFor, setHopFor] = useState("");
+  useEffect(() => {
+    if (!notice) setHopFor("");
+  }, [notice]);
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [searchText, setSearchText] = useState("");
@@ -894,19 +901,25 @@ export function BusinessManager({
         forgetMutation();
         cacheBusiness(business);
       }
-      setNotice(
-        business.editorialRevision
-          ? t("Izmjene su poslane na pregled.")
-          : editingBusiness && business.version === editingBusiness.version
-            ? t("Podaci su sačuvani.")
-            : business.status === "published"
-              ? t("Djelatnost je objavljena.")
-              : business.status === "pending"
-                ? wasNew || editingBusiness?.status === "draft"
-                  ? t("Djelatnost je poslana na pregled.")
-                  : t("Izmjene su poslane na pregled.")
-                : t("Nacrt je sačuvan."),
-      );
+      const unchanged = editingBusiness && business.version === editingBusiness.version;
+      const message = business.editorialRevision
+        ? t("Izmjene su poslane na pregled.")
+        : unchanged
+          ? t("Podaci su sačuvani.")
+          : business.status === "published"
+            ? t("Djelatnost je objavljena.")
+            : business.status === "pending"
+              ? wasNew || editingBusiness?.status === "draft"
+                ? t("Djelatnost je poslana na pregled.")
+                : t("Izmjene su poslane na pregled.")
+              : t("Nacrt je sačuvan.");
+      setNotice(message);
+      const arrived =
+        !business.editorialRevision &&
+        !unchanged &&
+        ((business.status === "published" && editingBusiness?.status !== "published") ||
+          (business.status === "pending" && (wasNew || editingBusiness?.status === "draft")));
+      setHopFor(arrived ? message : "");
       // A new draft goes on to its photographs instead of back to the list.
       if (wasNew && business.status === "draft") setPublishing({ business, step: 4 });
       setEditing(undefined);
@@ -1326,6 +1339,7 @@ export function BusinessManager({
       <div className={styles.workspace}>
         {notice && (
           <p className={styles.notice} role="status">
+            {notice === hopFor && <LogoHop />}
             {notice}
           </p>
         )}
@@ -1415,6 +1429,7 @@ export function BusinessManager({
       )}
       {notice && (
         <p role="status" className={styles.notice}>
+          {notice === hopFor && <LogoHop />}
           {notice}
         </p>
       )}

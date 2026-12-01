@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { accountShortcuts as path } from "../../lib/account-shortcuts";
+import { type ActivityRow, activityTarget } from "../../lib/activity";
+import { inboxShows } from "../../lib/arrivals";
 import type { HeaderMenuAccount } from "../../lib/header-access";
 import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
@@ -14,7 +16,10 @@ import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
 import { useInspector } from "../moderation/useInspector";
+import { useBanner } from "../ui/Toast";
 import styles from "./account-quick-menu.module.css";
+import { useActivityWatch } from "./activity-watch";
+import { UnreadDot } from "./UnreadDot";
 
 /** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
 export function AccountQuickMenu({
@@ -29,6 +34,24 @@ export function AccountQuickMenu({
   const t = useT();
   // Only an account the administration marked "Inspektor" sees its tasks here.
   const inspector = useInspector(account.id);
+  // Something new while the app is open drops in from the top; the bell's dot waits until read.
+  // The open messages screen announces the conversations it lists, so those are left to it.
+  // A message from a person carries no business: the banner then shows the label alone, with
+  // the AhiBizz mark, until the activity row names the sender.
+  const banner = useBanner();
+  const announce = useCallback(
+    (row: ActivityRow & { label: string }) => {
+      if (row.kind === "message" && inboxShows(row.subjectId)) return;
+      const personal = row.kind === "message" && !row.businessTitle;
+      banner({
+        title: personal ? (row.subjectName ?? "") : (row.businessTitle ?? "AhiBizz"),
+        text: personal ? t(row.label) : [t(row.label), row.subjectName].filter(Boolean).join(" · "),
+        href: activityTarget(row),
+      });
+    },
+    [banner, t],
+  );
+  useActivityWatch(account.id, announce);
   const initials = account.name
     .trim()
     .split(/\s+/)
@@ -36,7 +59,11 @@ export function AccountQuickMenu({
     .map((word) => Array.from(word)[0])
     .join("")
     .toUpperCase();
-  function link({ href, label, icon }: NavigationDestination, appearance?: string) {
+  function link(
+    { href, label, icon }: NavigationDestination,
+    appearance?: string,
+    mark?: ReactNode,
+  ) {
     return (
       <Link
         key={href}
@@ -49,6 +76,7 @@ export function AccountQuickMenu({
       >
         <Icon name={icon} />
         <span>{t(label)}</span>
+        {mark}
         <Icon name="chevron" className={styles.chevron} />
       </Link>
     );
@@ -102,7 +130,11 @@ export function AccountQuickMenu({
         </details>
         {inspector &&
           link({ href: moderationPaths.inspection, label: msg("Inspekcija"), icon: "shield" })}
-        {link({ href: path.notifications, label: msg("Obavijesti"), icon: "bell" })}
+        {link(
+          { href: path.notifications, label: msg("Obavijesti"), icon: "bell" },
+          undefined,
+          <UnreadDot />,
+        )}
         {link({ href: path.settings, label: msg("Postavke"), icon: "sliders" })}
       </div>
       <div className={styles.publish}>

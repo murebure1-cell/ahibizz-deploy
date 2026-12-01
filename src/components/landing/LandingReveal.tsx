@@ -14,6 +14,10 @@ import { useEffect } from "react";
  * a wide screen and each card rises on its own when they stand in a column on a phone.
  * `data-reveal="loop"` marks a looping picture that stays visible and only waits, paused by its
  * own CSS, until it comes into view (the sign-up in the heading's phone on a small screen).
+ *
+ * The packages' motion (AnimWebPaketi) starts here as well: an element with `data-roll` (the
+ * rolling digits of a price) or `data-wipe` ("Po dogovoru") that is still below the screen is
+ * set to "wait" and to "run" as it enters, which plays its roll or wipe (src/app/motion.css).
  */
 export function LandingReveal() {
   useEffect(() => {
@@ -37,8 +41,25 @@ export function LandingReveal() {
     function onFocusIn(event: FocusEvent) {
       if (!(event.target instanceof Element)) return;
       const element = event.target.closest<HTMLElement>('[data-reveal-state="wait"]');
-      if (element) reveal(element, 0);
+      if (!element) return;
+      reveal(element, 0);
+      for (const motion of element.querySelectorAll<HTMLElement>(
+        '[data-roll="wait"], [data-wipe="wait"]',
+      ))
+        run(motion);
     }
+    // A roll or a wipe plays once, the moment its element comes into view.
+    function run(element: HTMLElement) {
+      if (element.dataset.roll === "wait") element.dataset.roll = "run";
+      if (element.dataset.wipe === "wait") element.dataset.wipe = "run";
+      motionObserver.unobserve(element);
+    }
+    const motionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) if (entry.isIntersecting) run(entry.target as HTMLElement);
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
     const observer = new IntersectionObserver(
       (entries) => {
         let index = 0;
@@ -58,12 +79,25 @@ export function LandingReveal() {
       waiting.push(element);
       observer.observe(element);
     }
+    const motions: HTMLElement[] = [];
+    for (const element of document.querySelectorAll<HTMLElement>("[data-roll], [data-wipe]")) {
+      if (element.getBoundingClientRect().top < window.innerHeight) continue;
+      if (element.dataset.roll !== undefined) element.dataset.roll = "wait";
+      if (element.dataset.wipe !== undefined) element.dataset.wipe = "wait";
+      motions.push(element);
+      motionObserver.observe(element);
+    }
     document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       observer.disconnect();
+      motionObserver.disconnect();
       for (const element of waiting)
         if (element.dataset.revealState === "wait") delete element.dataset.revealState;
+      for (const element of motions) {
+        if (element.dataset.roll === "wait") element.dataset.roll = "";
+        if (element.dataset.wipe === "wait") element.dataset.wipe = "";
+      }
     };
   }, []);
   return null;

@@ -393,8 +393,8 @@
   border-radius: var(--landing-radius-panel);
   background: var(--ui-surface);
   transition:
-    translate var(--motion-base) var(--ease-out),
-    box-shadow var(--motion-base) var(--ease-out);
+    translate var(--motion-lift) var(--ease-out),
+    box-shadow var(--motion-lift) var(--ease-out);
 }
 .package[data-chosen] {
   border: 2px solid var(--ui-accent);
@@ -456,15 +456,16 @@
   align-items: baseline;
   gap: 6px;
 }
+/* The digits roll in columns one --roll-digit high (RollingDigits), so the line is that high. */
 .priceAmount {
   display: inline-block;
   font-size: 40px;
-  line-height: 44px;
+  line-height: var(--roll-digit);
   font-weight: 800;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.price span {
+.pricePer {
   color: var(--ui-muted);
   font-size: 15px;
 }
@@ -517,17 +518,27 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  padding: 1px;
+  padding: 2px;
   border-radius: var(--landing-radius-panel);
   background: color-mix(in srgb, var(--ui-ink-accent) 36%, transparent);
   box-shadow: 0 40px 80px -44px color-mix(in srgb, var(--ui-ink-accent) 40%, transparent);
+}
+/* The accent edge (2 px) that fades in under the pointer (WebPocetna); at rest it is unseen. */
+.enterprise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--ui-ink-accent);
+  opacity: 0;
+  pointer-events: none;
 }
 .enterpriseRing {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
   z-index: -1;
-  display: none;
   width: 1000px;
   height: 1000px;
   margin: -500px 0 0 -500px;
@@ -553,7 +564,7 @@
   align-items: center;
   gap: 14px 40px;
   padding: 40px;
-  border-radius: calc(var(--landing-radius-panel) - 1px);
+  border-radius: calc(var(--landing-radius-panel) - 2px);
   background: var(--ui-ink);
   color: var(--ui-on-ink);
 }
@@ -620,6 +631,7 @@
   letter-spacing: -0.03em;
 }
 .enterprisePrice {
+  --wipe-delay: var(--motion-base);
   font-size: 28px;
   line-height: 34px;
   font-weight: 800;
@@ -738,13 +750,41 @@
   font-size: 12px;
   line-height: 17px;
 }
+/*
+ * The packages (AnimWebPaketi): a card's feature lines rise 6 px in 500 ms, 40 ms apart, from
+ * 420 ms after the card's own rise; the prices roll in RollingDigits, each card's columns after
+ * the card's place in the row. The Enterprise ring turns once in 3 s as the card comes into
+ * view and then stands; the frame's ring turns slowly all the time; "Po dogovoru" is wiped in.
+ * Their values are tokens in src/app/motion.css (--package-item-rise and the three after it).
+ */
 @media (prefers-reduced-motion: no-preference) {
+  .package[data-reveal-state="in"] .includes li {
+    animation: landing-item var(--motion-package-item) var(--ease-out) backwards;
+    animation-delay: calc(
+      var(--reveal-i, 0) *
+      var(--reveal-step) +
+      var(--package-items-delay) +
+      var(--n, 0) *
+      var(--package-item-step)
+    );
+  }
+  .package [data-roll="run"] [data-roll-digit] {
+    animation-delay: calc(var(--reveal-i, 0) * var(--reveal-step) + var(--i, 0) * var(--roll-step));
+  }
   .enterpriseGlint span {
     animation: landing-glint 7s var(--ease-standard) 1.8s infinite;
   }
-  .frameSpin,
-  .enterpriseRing {
-    animation: landing-spin 7s linear infinite;
+  .frameSpin {
+    animation: landing-spin var(--motion-frame-spin) linear infinite;
+  }
+  .enterprise[data-reveal-state="in"] .enterpriseRing {
+    animation: landing-spin var(--motion-ring-once) var(--ease-in-out-sine);
+  }
+}
+@keyframes landing-item {
+  from {
+    opacity: 0;
+    translate: 0 var(--package-item-rise);
   }
 }
 @keyframes landing-glint {
@@ -762,12 +802,6 @@
   }
 }
 @media (max-width: 960px) {
-  .enterprise {
-    padding: 2px;
-  }
-  .enterpriseRing {
-    display: block;
-  }
   .enterpriseInner {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -897,8 +931,19 @@
 
 @media (hover: hover) and (pointer: fine) {
   .package:hover {
+    box-shadow: var(--shadow-lift);
+  }
+  .enterprise::after {
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+  .enterprise:hover::after {
+    opacity: 1;
+  }
+}
+/* The lift itself only moves when motion is welcome; under reduced motion the card stays put. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .package:hover {
     translate: 0 calc(-1 * var(--lift));
-    box-shadow: 0 24px 48px -28px var(--ui-shadow);
   }
 }
 

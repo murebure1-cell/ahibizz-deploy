@@ -1,0 +1,78 @@
+/*
+ * The logo pattern (LogoPattern, LogoAnimStanja). The layer fills its parent behind the content;
+ * the drawing inside is larger than the layer on every side, so the drift never shows an edge.
+ */
+.pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.drift {
+  position: absolute;
+  inset: -120px;
+}
+.drift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.first {
+  fill: var(--ui-text);
+  opacity: 0.07;
+}
+.second {
+  fill: var(--ui-accent);
+  opacity: 0.26;
+}
+/* The quieter pattern at the top of a section (WebPocetna "wp-set": 0.05 and 0.13). */
+.soft .first {
+  opacity: 0.05;
+}
+.soft .second {
+  opacity: 0.13;
+}
+/* The plain grid (LogoPattern "Mreža"): both symbols in the text colour at 10 %. */
+.grid .first,
+.grid .second {
+  fill: var(--ui-text);
+  opacity: 0.1;
+}
+/* On the dark ink panels the pattern takes the ink's own text and accent. */
+.ink .second {
+  fill: var(--ui-ink-accent);
+}
+.ink .first,
+.ink.grid .second {
+  fill: var(--ui-on-ink);
+}
+/* The pattern fades towards the text, so it never stands behind what is read. */
+.fadeCentre {
+  mask-image: radial-gradient(ellipse farthest-side, transparent 50%, #000 100%);
+}
+.fadeBottom {
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 72%);
+}
+/* A parent for the pattern: its own layer, clipped to its corners. */
+.surface {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.watermark {
+  fill: var(--ui-accent);
+  opacity: 0.14;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drift {
+    animation: pattern-drift var(--pattern-drift-time) linear infinite;
+  }
+}
+/* By one tile along the grid; the component gives the two lengths. */
+@keyframes pattern-drift {
+  to {
+    translate: var(--pattern-drift-x) var(--pattern-drift-y);
+  }
+}

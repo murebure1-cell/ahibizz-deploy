@@ -63,7 +63,7 @@ export function DirectoryResultCard({
           href={profile}
           className={styles.cover}
           data-photo={Boolean(image)}
-          data-vt-source
+          data-vt-source={business.id}
           aria-label={t("Otvori {title}", { title: business.title })}
         >
           {image ? (

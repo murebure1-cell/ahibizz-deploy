@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { landingInstall } from "../../lib/landing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { useOptionalAppPwa } from "../pwa/AppPwa";
+import { installLabel, useOptionalAppPwa } from "../pwa/AppPwa";
 import styles from "./landing-install.module.css";
 
 /** The phone with an arrow into it, as drawn on the card. */
@@ -21,8 +20,9 @@ function InstallMark() {
 /**
  * "Instaliraj AhiBizz već sada" on the landing page (WebPocetna, WebPocetnaMobilna; approved on
  * 2026-11-30). The two stores are named as coming, in plain text: no store is live and no
- * store's mark is used. "Instaliraj" asks the browser to install the app at once when it
- * offers that (AppPwa), and otherwise opens /instaliraj with the steps for each phone.
+ * store's mark is used. "Instaliraj" opens the browser's own install dialog where it has one
+ * (AppPwa); elsewhere it shows the one line with the taps (InstallHelp). Without JavaScript it
+ * leads to /instaliraj.
  *
  * Nothing shows in the installed app, nor in the Play edition, which is itself the app.
  */
@@ -36,11 +36,7 @@ export function InstallCard({
   const t = useT();
   const pwa = useOptionalAppPwa();
   if (IS_PLAY_EDITION || pwa?.installed) return null;
-  const label = pwa?.prompting
-    ? t("Potvrdi u pregledniku")
-    : pwa?.accepted
-      ? t("Instalacija je pokrenuta")
-      : t(landingInstall.action);
+  const stage = pwa?.stage ?? "idle";
   return (
     <div className={`${styles.card}${className ? ` ${className}` : ""}`} data-placement={placement}>
       <div className={styles.head}>
@@ -60,28 +56,16 @@ export function InstallCard({
           </span>
         ))}
         <span className={styles.space} />
-        {pwa?.canPrompt || pwa?.prompting || pwa?.accepted ? (
-          <button
-            className={styles.action}
-            type="button"
-            disabled={pwa.prompting || pwa.accepted}
-            onClick={() => void pwa.install()}
-          >
-            <Icon name="download" />
-            {label}
-          </button>
-        ) : (
-          <Link className={styles.action} href={landingInstall.href}>
-            <Icon name="download" />
-            {label}
-          </Link>
-        )}
+        {/* AppPwa turns this link into the install itself; without JavaScript it opens the page. */}
+        <a
+          className={styles.action}
+          href={landingInstall.href}
+          aria-disabled={stage === "idle" ? undefined : true}
+        >
+          <Icon name={stage === "installed" ? "check" : "download"} />
+          {t(installLabel(stage, landingInstall.action))}
+        </a>
       </div>
-      {pwa?.note && (
-        <p className={styles.note} role="status">
-          {pwa.note}
-        </p>
-      )}
     </div>
   );
 }

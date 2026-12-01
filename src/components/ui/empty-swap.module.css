@@ -1,0 +1,15 @@
+/* The empty block that leaves on top of the arriving list; its fade lives in motion.css. */
+.swap {
+  position: relative;
+}
+.leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+/* While the list arrives its rows wait for the empty block and step 60 ms apart (AnimPraznoPuno). */
+@media (prefers-reduced-motion: no-preference) {
+  .arriving [data-stagger] > * {
+    animation-delay: calc(var(--motion-crossfade) + min(var(--i, 0), 8) * var(--stagger-empty));
+  }
+}
