@@ -9,6 +9,7 @@ import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testInvestorApplications } from "./investment-cases.mjs";
+import { testMemberNumbers } from "./member-number-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
 import { testOpeningMail } from "./opening-mail-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -163,6 +164,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0070_unit_limits_by_package.sql",
           "0071_warnings_and_inspection.sql",
           "0072_review_trust.sql",
+          "0073_member_number.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1897,6 +1899,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         baseURL,
         DirectoryAccessError,
       });
+      await testMemberNumbers(t, { pool, owner, member });
       // Before the administration is separated: `owner` still holds the administrator's role.
       await testInvestorApplications(t, { auth, pool, owner, member, baseURL });
       await testPreregistrations(t, { auth, pool, owner, member, accounts, directory, baseURL });

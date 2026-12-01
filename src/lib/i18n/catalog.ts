@@ -6,6 +6,7 @@ import { content } from "./messages/content";
 import { directory } from "./messages/directory";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
+import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
@@ -991,6 +992,7 @@ export const catalogAreas: Record<string, Messages> = {
   preregistration,
   opening,
   moderation,
+  membership,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

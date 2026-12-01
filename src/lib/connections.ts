@@ -1,3 +1,4 @@
+import { isPackageId, type PackageId } from "./packages";
 import {
   isProfileCountryCode,
   type ProfileBadges,
@@ -20,7 +21,16 @@ export type PublicPerson = ProfileBadges & {
 };
 /** The counts on a public profile, as drawn: published businesses, friends, year of joining. */
 /** Friends is null when the person chose not to show how many friends they have. */
-export type PublicPersonStats = { businesses: number; friends: number | null; joinedYear: number };
+/**
+ * `membership` is the package whose card the profile shows (Basic, Startup or Business), or null
+ * for an account that carries no card (the administration). The member number is never public.
+ */
+export type PublicPersonStats = {
+  businesses: number;
+  friends: number | null;
+  joinedYear: number;
+  membership: PackageId | null;
+};
 export function readPublicPersonStats(value: unknown): PublicPersonStats | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
@@ -30,13 +40,15 @@ export function readPublicPersonStats(value: unknown): PublicPersonStats | null 
     !(row.friends === null || count(row.friends)) ||
     !Number.isSafeInteger(row.joinedYear) ||
     (row.joinedYear as number) < 2000 ||
-    (row.joinedYear as number) > 3000
+    (row.joinedYear as number) > 3000 ||
+    !(row.membership === null || isPackageId(row.membership))
   )
     return null;
   return {
     businesses: row.businesses as number,
     friends: row.friends as number | null,
     joinedYear: row.joinedYear as number,
+    membership: row.membership as PackageId | null,
   };
 }
 export type ProfileVisibility = { isPublic: boolean; profileVersion: number };

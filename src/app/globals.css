@@ -64,6 +64,67 @@
   color-scheme: light;
 }
 
+/*
+ * Membership card materials (board "Članske kartice", 2026-12-01). A card is a dark object in
+ * both themes, so these stay the same; only its shadow follows the page. Gold is on the word
+ * Business alone.
+ */
+:root {
+  --member-basic-a: #3a414b;
+  --member-basic-b: #262b32;
+  --member-basic-c: #323840;
+  --member-basic-ink: #e4e8ed;
+  --member-basic-muted: #9aa3ae;
+  --member-basic-hi: rgb(255 255 255 / 0.09);
+  --member-basic-lo: rgb(0 0 0 / 0.38);
+  --member-basic-edge: rgb(255 255 255 / 0.1);
+  --member-startup-a: #181c22;
+  --member-startup-b: #0c0f13;
+  --member-startup-ink: #f3f5f7;
+  --member-startup-muted: #a7afba;
+  --member-mint: #7be3b7;
+  --member-mint-edge: rgb(123 227 183 / 0.62);
+  --member-mint-glow: rgb(123 227 183 / 0.2);
+  --member-mint-faint: rgb(123 227 183 / 0.07);
+  --member-business-a: #101113;
+  --member-business-b: #050506;
+  --member-business-c: #1c1d20;
+  --member-business-ink: #e6e9ed;
+  --member-business-muted: #959ca6;
+  --member-brush: rgb(255 255 255 / 0.022);
+  --member-brush-2: rgb(255 255 255 / 0.035);
+  --member-metal-hi: rgb(255 255 255 / 0.06);
+  --member-business-edge: rgb(255 255 255 / 0.16);
+  --member-gold-light: #f6de9c;
+  --member-gold: var(--ui-gold);
+  --member-gold-deep: #b8872b;
+  --member-enterprise-a: #0b0e11;
+  --member-enterprise-b: #030405;
+  --member-enterprise-ink: #f3f5f7;
+  --member-enterprise-muted: #b4bcc6;
+  --member-carbon: rgb(255 255 255 / 0.025);
+  --member-holo-a: rgb(123 227 183 / 0.16);
+  --member-holo-b: rgb(140 210 240 / 0.1);
+  --member-holo-c: rgb(123 227 183 / 0.05);
+  --member-enterprise-edge: rgb(123 227 183 / 0.38);
+  --member-ring-base: rgb(123 227 183 / 0.14);
+  --member-emboss-hi: rgb(255 255 255 / 0.1);
+  --member-emboss-lo: rgb(0 0 0 / 0.55);
+  --member-emboss-base: rgb(255 255 255 / 0.035);
+  --member-qr-paper: #f3f5f7;
+  --member-qr-ink: #0b0d10;
+  --member-signature-a: rgb(255 255 255 / 0.1);
+  --member-signature-b: rgb(255 255 255 / 0.04);
+  --member-back-line: rgb(255 255 255 / 0.1);
+  --member-sheen: rgb(255 255 255 / 0.16);
+  --member-shadow: 0 22px 40px -24px rgb(14 18 24 / 0.6);
+  --member-floor: rgb(14 18 24 / 0.35);
+}
+:root[data-theme="dark"] {
+  --member-shadow: 0 22px 44px -22px rgb(0 0 0 / 0.85);
+  --member-floor: rgb(0 0 0 / 0.75);
+}
+
 :root[data-theme="dark"] {
   --ui-text: #f3f5f7;
   --ui-text-secondary: #d5dae0;

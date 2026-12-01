@@ -152,6 +152,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0070_unit_limits_by_package.sql",
           "0071_warnings_and_inspection.sql",
           "0072_review_trust.sql",
+          "0073_member_number.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1209,10 +1210,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           await pool.query("UPDATE auth_user SET founder=false WHERE id=$1", [businessPerson]);
           // The drawn profile counts: published businesses, accepted friends, year of joining.
           const stats = await connections.readPublicStats(founderId);
-          assert.deepEqual(Object.keys(stats).sort(), ["businesses", "friends", "joinedYear"]);
+          assert.deepEqual(Object.keys(stats).sort(), [
+            "businesses",
+            "friends",
+            "joinedYear",
+            "membership",
+          ]);
           assert.ok(Number.isInteger(stats.businesses) && stats.businesses >= 0);
           assert.ok(Number.isInteger(stats.friends) && stats.friends >= 0);
           assert.equal(stats.joinedYear, new Date().getUTCFullYear());
+          assert.ok([null, "basic", "startup", "business"].includes(stats.membership));
           await show(owner, false);
           await denied(() => connections.readPublic(founderId), 404);
         },

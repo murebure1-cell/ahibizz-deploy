@@ -204,6 +204,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* The membership card on the profile stands still, at a phone-friendly size. */
+.memberCard {
+  margin-block: 4px 8px;
+}
 .medals {
   display: flex;
   flex-wrap: wrap;
