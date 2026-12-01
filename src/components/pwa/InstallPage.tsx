@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { useToast } from "../ui/Toast";
 import { DevicePermissions } from "./AppPermissions";
 import { useAppPwa } from "./AppPwa";
 import styles from "./pwa.module.css";
@@ -12,6 +13,7 @@ import styles from "./pwa.module.css";
 export function InstallPage() {
   const t = useT();
   const pwa = useAppPwa();
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
   const [manualLink, setManualLink] = useState("");
 
@@ -21,6 +23,7 @@ export function InstallPage() {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard_unavailable");
       await navigator.clipboard.writeText(link);
       setCopied(true);
+      toast(t("Link je kopiran."));
       setManualLink("");
     } catch {
       setManualLink(link);

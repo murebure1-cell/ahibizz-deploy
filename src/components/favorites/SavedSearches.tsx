@@ -101,7 +101,7 @@ export function SavedSearchList({
     <div className={styles.list}>
       {error && <p role="alert">{error}</p>}
       {!!items.length && (
-        <ul>
+        <ul data-stagger="">
           {items.map((item) => (
             <li key={item.filters}>
               <Link href={`/pretraga${item.filters}`}>

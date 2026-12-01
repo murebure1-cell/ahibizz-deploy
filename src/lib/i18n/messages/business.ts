@@ -448,6 +448,12 @@ export const business: Messages = {
     ],
   "Brišem…": ["Deleting…", "Wird gelöscht…", "جارٍ الحذف…", "Siliniyor…"],
   Izbriši: ["Delete", "Löschen", "حذف", "Sil"],
+  "Drži za brisanje": [
+    "Hold to delete",
+    "Zum Löschen gedrückt halten",
+    "اضغط مطولًا للحذف",
+    "Silmek için basılı tut",
+  ],
   "Podaci nisu dostupni. Pokušaj ponovo.": [
     "The data is not available. Try again.",
     "Die Daten sind nicht verfügbar. Versuche es erneut.",
@@ -616,19 +622,19 @@ export const business: Messages = {
     "İş e-postası",
   ],
   "Izaberi državu": ["Choose a country", "Land wählen", "اختر الدولة", "Ülke seç"],
-  "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoj paket, i uključuješ online najam.":
+  "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.":
     [
-      "After saving the business, add vehicles in the Cars section, as many as your package allows, and turn on online rental.",
-      "Nach dem Speichern fügst du im Bereich Autos Fahrzeuge hinzu, so viele dein Paket erlaubt, und schaltest die Online-Vermietung ein.",
-      "بعد حفظ النشاط التجاري تضيف المركبات في قسم السيارات بالقدر الذي تسمح به باقتك، وتفعّل الإيجار عبر الإنترنت.",
-      "İşletmeyi kaydettikten sonra Arabalar bölümünde paketinin izin verdiği kadar araç ekler ve çevrimiçi kiralamayı açarsın.",
+      "After saving the business, add vehicles in the Cars section, as many as your membership allows, and turn on online rental.",
+      "Nach dem Speichern fügst du im Bereich Autos Fahrzeuge hinzu, so viele deine Mitgliedschaft erlaubt, und schaltest die Online-Vermietung ein.",
+      "بعد حفظ النشاط التجاري تضيف المركبات في قسم السيارات بالقدر الذي تسمح به عضويتك، وتفعّل الإيجار عبر الإنترنت.",
+      "İşletmeyi kaydettikten sonra Arabalar bölümünde üyeliğinin izin verdiği kadar araç ekler ve çevrimiçi kiralamayı açarsın.",
     ],
-  "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoj paket.":
+  "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.":
     [
-      "After saving the business, add units in the Rooms and apartments section, as many as your package allows.",
-      "Nach dem Speichern fügst du im Bereich Zimmer und Apartments Unterkünfte hinzu, so viele dein Paket erlaubt.",
-      "بعد حفظ النشاط التجاري تضيف وحدات الإقامة في قسم الغرف والشقق بالقدر الذي تسمح به باقتك.",
-      "İşletmeyi kaydettikten sonra Odalar ve daireler bölümünde paketinin izin verdiği kadar konaklama birimi eklersin.",
+      "After saving the business, add units in the Rooms and apartments section, as many as your membership allows.",
+      "Nach dem Speichern fügst du im Bereich Zimmer und Apartments Unterkünfte hinzu, so viele deine Mitgliedschaft erlaubt.",
+      "بعد حفظ النشاط التجاري تضيف وحدات الإقامة في قسم الغرف والشقق بالقدر الذي تسمح به عضويتك.",
+      "İşletmeyi kaydettikten sonra Odalar ve daireler bölümünde üyeliğinin izin verdiği kadar konaklama birimi eklersin.",
     ],
   "Omogući online booking": [
     "Enable online booking",
@@ -665,18 +671,18 @@ export const business: Messages = {
     "سبب الإعادة إلى المسودة",
     "Taslağa döndürme nedeni",
   ],
-  "Tvoj paket ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.":
+  "Tvoja članarina ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.":
     [
-      "Your package does not allow another business. Basic allows one, Startup up to 3 and Business up to 10.",
-      "Dein Paket erlaubt keinen weiteren Betrieb. Basic erlaubt einen, Startup bis zu 3 und Business bis zu 10.",
-      "باقتك لا تسمح بإضافة نشاط تجاري آخر. Basic تسمح بنشاط واحد، وStartup حتى 3، وBusiness حتى 10.",
-      "Paketin başka bir işletmeye izin vermiyor. Basic bir, Startup en fazla 3, Business en fazla 10 işletmeye izin verir.",
+      "Your membership does not allow another business. Basic allows one, Startup up to 3 and Business up to 10.",
+      "Deine Mitgliedschaft erlaubt keinen weiteren Betrieb. Basic erlaubt einen, Startup bis zu 3 und Business bis zu 10.",
+      "عضويتك لا تسمح بإضافة نشاط تجاري آخر. Basic تسمح بنشاط واحد، وStartup حتى 3، وBusiness حتى 10.",
+      "Üyeliğin başka bir işletmeye izin vermiyor. Basic bir, Startup en fazla 3, Business en fazla 10 işletmeye izin verir.",
     ],
-  "Nacrt je sačuvan. Za objavu je potreban aktivan paket.": [
-    "Draft saved. Publishing needs an active plan.",
-    "Entwurf gespeichert. Für die Veröffentlichung ist ein aktives Paket nötig.",
-    "تم حفظ المسودة. يتطلب النشر باقة فعّالة.",
-    "Taslak kaydedildi. Yayımlamak için aktif bir paket gerekir.",
+  "Nacrt je sačuvan. Za objavu je potrebna aktivna članarina.": [
+    "Draft saved. Publishing needs an active membership.",
+    "Entwurf gespeichert. Für die Veröffentlichung ist eine aktive Mitgliedschaft nötig.",
+    "تم حفظ المسودة. يتطلب النشر عضوية فعّالة.",
+    "Taslak kaydedildi. Yayımlamak için aktif bir üyelik gerekir.",
   ],
   "Prvo pregledaj i odobri ili odbij predložene izmjene.": [
     "First review and approve or decline the proposed changes.",
@@ -1414,12 +1420,12 @@ export const business: Messages = {
     "تظهر على البطاقة وعلى صفحة النشاط التجاري.",
     "Kartta ve işletme sayfasında görünür.",
   ],
-  "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s paketom. Administracija je može ukloniti ako nije tačna.":
+  "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može ukloniti ako nije tačna.":
     [
-      "This is your own statement. It is not a verification mark and does not come with a package. The administration can remove it if it is not true.",
-      "Das ist deine eigene Angabe. Sie ist kein Prüfzeichen und gehört zu keinem Paket. Die Verwaltung kann sie entfernen, wenn sie nicht stimmt.",
-      "هذا إقرار منكِ. ليست علامة توثيق ولا تأتي مع أي باقة. يمكن للإدارة إزالتها إن لم تكن صحيحة.",
-      "Bu senin kendi beyanın. Doğrulama işareti değildir ve paketle gelmez. Doğru değilse yönetim kaldırabilir.",
+      "This is your own statement. It is not a verification mark and does not come with a membership. The administration can remove it if it is not true.",
+      "Das ist deine eigene Angabe. Sie ist kein Prüfzeichen und gehört zu keiner Mitgliedschaft. Die Verwaltung kann sie entfernen, wenn sie nicht stimmt.",
+      "هذا إقرار منكِ. ليست علامة توثيق ولا تأتي مع أي عضوية. يمكن للإدارة إزالتها إن لم تكن صحيحة.",
+      "Bu senin kendi beyanın. Doğrulama işareti değildir ve üyelikle gelmez. Doğru değilse yönetim kaldırabilir.",
     ],
   "Kako izgleda na stranici djelatnosti": [
     "How it looks on the business page",

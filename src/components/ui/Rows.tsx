@@ -28,11 +28,22 @@ export function ScreenBar({
 }
 
 /** A named group of rows in one card. */
-export function RowGroup({ title, children }: { title?: string; children: ReactNode }) {
+export function RowGroup({
+  title,
+  children,
+  stagger = false,
+}: {
+  title?: string;
+  children: ReactNode;
+  /** Rows of a list that loads rise one after another (motion.css [data-stagger]). */
+  stagger?: boolean;
+}) {
   return (
     <section className={styles.group} aria-label={title}>
       {title && <h2>{title}</h2>}
-      <div className={styles.card}>{children}</div>
+      <div className={styles.card} data-stagger={stagger ? "" : undefined}>
+        {children}
+      </div>
     </section>
   );
 }

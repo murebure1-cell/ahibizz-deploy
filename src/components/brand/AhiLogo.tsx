@@ -1,4 +1,5 @@
-import { logoLetters, logoSymbol, logoViewBox } from "./logo-paths";
+import styles from "./ahi-logo.module.css";
+import { logoLetters, logoSymbol, logoSymbolBody, logoViewBox } from "./logo-paths";
 
 /**
  * The full logo in the colours of the place it stands in: the symbol and "bizz" take the text
@@ -11,12 +12,15 @@ export function AhiLogo({
   title = "AhiBizz",
   tone = "two",
   decorative = false,
+  loading = false,
 }: {
   className?: string;
   title?: string;
   tone?: "two" | "one";
   /** Hidden from assistive technology, for repeats and for links that carry their own name. */
   decorative?: boolean;
+  /** A wait is under way: the loading light runs along the symbol's edge (LogoAnimStanja). */
+  loading?: boolean;
 }) {
   const accent = tone === "two" ? "var(--logo-accent, var(--ui-accent))" : "currentColor";
   return (
@@ -30,6 +34,17 @@ export function AhiLogo({
       {logoSymbol.map((path) => (
         <path key={path.transform} transform={path.transform} d={path.d} fill="currentColor" />
       ))}
+      {loading &&
+        [22, 10].map((width) => (
+          <path
+            key={width}
+            className={width > 10 ? `${styles.beam} ${styles.glow}` : styles.beam}
+            pathLength={1}
+            transform={logoSymbolBody.transform}
+            d={logoSymbolBody.d}
+            strokeWidth={width}
+          />
+        ))}
       {logoLetters.map((path, index) => (
         <path
           key={path.transform}

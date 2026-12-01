@@ -66,6 +66,7 @@ const openWhileClosed = [
   "/nova-lozinka",
   "/brisanje-naloga",
   "/jezik",
+  "/instaliraj",
 ];
 // Pages of the app that the open pages' own frame and texts must not link to while it is closed.
 const closedLinks = ["/pocetna", "/pretraga", "/blog", "/meni", "/podrzi", "/nalog"];
@@ -229,6 +230,7 @@ if (mode === "open") {
     "/pravila-zajednice",
     "/brisanje-naloga",
     "/investment",
+    "/instaliraj",
   ])
     for (const headers of [undefined, nobody]) {
       const body = await rendered(path, headers);

@@ -1,0 +1,53 @@
+/* The header's theme button (WebPocetna "Promijeni temu"): both icons share one cell. */
+.switch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
+  border-radius: 50%;
+  background: var(--ui-over);
+  color: var(--ui-text);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.switch:active {
+  scale: 0.94;
+}
+.switch:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.switch svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+}
+/* Light is the default here only for a page without a theme; the bootstrap always sets one. */
+.moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+.sun {
+  opacity: 1;
+  transform: none;
+}
+:global(:root[data-theme="dark"]) .moon {
+  opacity: 1;
+  transform: none;
+}
+:global(:root[data-theme="dark"]) .sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch svg {
+    transition:
+      opacity var(--motion-base) var(--ease-out),
+      transform var(--motion-base) var(--ease-out);
+  }
+}

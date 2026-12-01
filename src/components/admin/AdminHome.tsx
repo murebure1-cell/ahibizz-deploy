@@ -180,7 +180,7 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
 
       <div className={styles.rows}>
         <RowGroup title={t("Upravljanje")}>
-          <Row icon="user" title={t("Nalozi i paketi")} href={adminSectionPath("accounts")} />
+          <Row icon="user" title={t("Nalozi i članarine")} href={adminSectionPath("accounts")} />
           <Row
             icon="shop"
             title={t("Djelatnosti i kategorije")}

@@ -99,7 +99,7 @@ export function SavedOverview({
         />
       </div>
       <div id="sacuvane-pretrage">
-        <RowGroup title={t("Sačuvane pretrage")}>
+        <RowGroup title={t("Sačuvane pretrage")} stagger>
           {searches === "error" ? (
             <Row icon="search" title={t("Pretrage trenutno nisu dostupne.")} />
           ) : searches && searches.items.length === 0 ? (
@@ -124,7 +124,7 @@ export function SavedOverview({
         </RowGroup>
       </div>
       <div id="sacuvani-clanci">
-        <RowGroup title={t("Članci")}>
+        <RowGroup title={t("Članci")} stagger>
           {articles === "error" ? (
             <Row icon="doc" title={t("Članci trenutno nisu dostupni.")} />
           ) : articles && articles.items.length === 0 ? (

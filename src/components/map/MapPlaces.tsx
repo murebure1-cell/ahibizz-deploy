@@ -24,6 +24,7 @@ import { distanceMetres } from "../../lib/device-location";
 import { streetsFromZoom } from "../../lib/google-maps";
 import { categoryIcon } from "../../lib/home";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
+import { sheetOutMs } from "../../lib/motion";
 import { localNumber } from "../../lib/number-format";
 import { countryLabel } from "../../lib/people";
 import { safeBusinessImage } from "../../lib/public-business";
@@ -32,6 +33,7 @@ import { BusinessOpenStatus } from "../directory/BusinessDetails";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
+import { useLingering } from "../ui/presence";
 import { VerificationBadge } from "../VerificationBadge";
 import { OnMap } from "./OnMap";
 import { useStyledMap } from "./useStyledMap";
@@ -149,6 +151,8 @@ export function MapPlaces({
     [inCountry, cityName],
   );
   const chosen = selected ? (pins.find((pin) => pin.id === selected) ?? null) : null;
+  // Letting go of a business slides its card back down before it goes (AnimSheet s-card).
+  const card = useLingering(chosen?.id ?? null, sheetOutMs);
 
   // A link to one business selects it; leaving the streets lets it go.
   useEffect(() => setSelected(linked), [linked]);
@@ -280,7 +284,8 @@ export function MapPlaces({
   };
   const rating = (value: number) =>
     localNumber(locale, value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const chosenPhoto = photo(chosen?.image ?? null);
+  const cardPin = card.shown ? (pins.find((pin) => pin.id === card.shown) ?? null) : null;
+  const cardPhoto = photo(cardPin?.image ?? null);
 
   return (
     <div className={styles.places} data-stage={stage} inert={!country}>
@@ -490,39 +495,45 @@ export function MapPlaces({
           >
             <Icon name="locate" />
           </button>
-          {chosen && (
-            <section className={styles.card} aria-label={chosen.title}>
+          {cardPin && (
+            <section
+              key={cardPin.id}
+              className={styles.card}
+              aria-label={cardPin.title}
+              data-leaving={card.leaving || undefined}
+              inert={card.leaving || undefined}
+            >
               <div className={styles.cardTop}>
                 <span className={styles.cardPhoto}>
-                  {chosenPhoto ? (
-                    <Image src={chosenPhoto.src} alt="" width={64} height={64} unoptimized />
+                  {cardPhoto ? (
+                    <Image src={cardPhoto.src} alt="" width={64} height={64} unoptimized />
                   ) : (
                     <AhiMark size={28} />
                   )}
                 </span>
                 <div>
                   <h2>
-                    <span dir="auto">{chosen.title}</span>
-                    {chosen.verified && <VerificationBadge kind="business" />}
+                    <span dir="auto">{cardPin.title}</span>
+                    {cardPin.verified && <VerificationBadge kind="business" />}
                   </h2>
                   <p>
                     {[
-                      chosen.kind && t(chosen.kind),
+                      cardPin.kind && t(cardPin.kind),
                       location.point &&
-                        distanceLabel(distanceMetres(location.point, chosen), locale),
+                        distanceLabel(distanceMetres(location.point, cardPin), locale),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  <BusinessOpenStatus details={chosen.details} inline />
+                  <BusinessOpenStatus details={cardPin.details} inline />
                 </div>
               </div>
               <div className={styles.cardActions}>
-                <Link href={`/djelatnosti/${chosen.id}/uputstva`} data-kind="main">
+                <Link href={`/djelatnosti/${cardPin.id}/uputstva`} data-kind="main">
                   <Icon name="route" />
                   {t("Uputstva")}
                 </Link>
-                <Link href={`/djelatnosti/${chosen.id}`}>{t("Otvori profil")}</Link>
+                <Link href={`/djelatnosti/${cardPin.id}`}>{t("Otvori profil")}</Link>
               </div>
             </section>
           )}

@@ -423,7 +423,7 @@ export function BusinessReviews({
       {ready && page.items.length === 0 && (
         <p className={styles.empty}>{t("Još nema recenzija.")}</p>
       )}
-      <div className={styles.list}>
+      <div className={styles.list} data-stagger="">
         {page.items.map((review) => (
           <article key={review.id} className={styles.review}>
             <header className={styles.author}>

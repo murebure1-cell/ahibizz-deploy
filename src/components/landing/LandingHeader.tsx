@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { landingEntry, landingPaths } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LandingMenu } from "./LandingMenu";
 import styles from "./landing.module.css";
@@ -36,6 +37,7 @@ export async function LandingHeader({
         </Link>
         <LandingMenu onLanding={onLanding} signedIn={signedIn} entry={entry} />
         <div className={styles.headerActions}>
+          <ThemeSwitch account={signedIn} />
           {!signedIn && (
             <Link className={`button ${styles.ghost}`} href={landingPaths.signIn}>
               {t("Prijava")}

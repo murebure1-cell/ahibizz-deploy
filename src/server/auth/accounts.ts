@@ -37,7 +37,7 @@ export class AccountAccessError extends Error {
 }
 const approvals: AccountApproval[] = ["pending", "approved", "suspended"];
 const profileColumns =
-  "u.id, u.name, u.email, u.\"emailVerified\", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, 'system') AS appearance";
+  "u.id, u.name, u.email, u.\"emailVerified\", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, 'dark') AS appearance";
 const profileJoin = "auth_user u LEFT JOIN auth_account_preferences p ON p.user_id = u.id";
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -308,7 +308,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         }
         if (value.locale !== undefined || value.appearance !== undefined) {
           await client.query(
-            "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'system')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
+            "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'dark')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
             [user.id, value.locale ?? null, value.appearance ?? null],
           );
         }

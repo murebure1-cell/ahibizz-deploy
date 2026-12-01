@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { useToast } from "../ui/Toast";
 
 /**
  * Hands the page to the device's share sheet. Where there is none, the link is copied and a
- * short note says so; if copying is refused too, the link itself is shown to copy by hand.
+ * toast says so; if copying is refused too, the link itself is shown to copy by hand.
  */
 export function ShareButton({
   title,
@@ -20,6 +21,7 @@ export function ShareButton({
   statusClassName?: string;
 }) {
   const t = useT();
+  const toast = useToast();
   const [status, setStatus] = useState("");
   useEffect(() => {
     if (!status) return;
@@ -38,7 +40,8 @@ export function ShareButton({
     }
     try {
       await navigator.clipboard.writeText(url);
-      setStatus(t("Link je kopiran."));
+      setStatus("");
+      toast(t("Link je kopiran."));
     } catch {
       setStatus(url);
     }

@@ -302,7 +302,9 @@ export function PreregistrationImport({
                       </span>
                     ))}
                     {line.notice === "hold" && <> · {t("Obavijest zadržana")}</>}
-                    {line.overPackage && <> · {t("Više djelatnosti nego što paket dozvoljava")}</>}
+                    {line.overPackage && (
+                      <> · {t("Više djelatnosti nego što članarina dozvoljava")}</>
+                    )}
                     {line.problems.map((code) => (
                       <span key={code} className={styles.bad}>
                         {" · "}

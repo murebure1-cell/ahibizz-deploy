@@ -247,7 +247,7 @@ a {
   flex-shrink: 0;
   align-items: center;
   color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .brand:active {
   scale: 0.97;

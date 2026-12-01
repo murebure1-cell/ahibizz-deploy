@@ -1,0 +1,11 @@
+/* A 2 px ring with an open top; it turns only when motion is welcome (motion.css [data-spinner]). */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}

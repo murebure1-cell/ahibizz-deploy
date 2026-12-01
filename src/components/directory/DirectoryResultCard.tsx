@@ -16,6 +16,7 @@ import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { VerificationBadge } from "../VerificationBadge";
 import { BusinessAmenities, BusinessOpenStatus } from "./BusinessDetails";
+import { BusinessLink } from "./BusinessLink";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
 import styles from "./directory-card.module.css";
@@ -57,10 +58,12 @@ export function DirectoryResultCard({
         <div className={styles.favorite}>
           <FavoriteButton businessId={business.id} title={business.title} compact />
         </div>
-        <Link
+        <BusinessLink
+          businessId={business.id}
           href={profile}
           className={styles.cover}
           data-photo={Boolean(image)}
+          data-vt-source
           aria-label={t("Otvori {title}", { title: business.title })}
         >
           {image ? (
@@ -75,7 +78,7 @@ export function DirectoryResultCard({
           ) : (
             <AhiMark size={52} className={styles.coverMark} />
           )}
-        </Link>
+        </BusinessLink>
         <span className={styles.openStatus}>
           <BusinessOpenStatus details={business.details} checkedAt={checkedAt} />
         </span>
@@ -99,14 +102,14 @@ export function DirectoryResultCard({
       <div className={styles.body}>
         <header className={styles.identity}>
           <h2 data-design="directory-title">
-            <Link href={profile} title={business.title} dir="auto">
+            <BusinessLink businessId={business.id} href={profile} title={business.title} dir="auto">
               {business.title}
-            </Link>
+            </BusinessLink>
             {business.verified && <VerificationBadge kind="business" />}
           </h2>
           {business.package && (
             <span className={styles.packageMark} data-package={business.package}>
-              {t("Paket")}{" "}
+              {t("Članarina")}{" "}
               <strong>{business.package === "business" ? "Business" : "Startup"}</strong>
             </span>
           )}
@@ -165,13 +168,14 @@ export function DirectoryResultCard({
               <Icon name="pin" />
             </Link>
           )}
-          <Link
+          <BusinessLink
+            businessId={business.id}
             href={profile}
             aria-label={`${t("Pogledaj profil")} — ${business.title}`}
             title={t("Pogledaj profil")}
           >
             <Icon name="arrow" />
-          </Link>
+          </BusinessLink>
         </div>
       </footer>
     </article>

@@ -77,7 +77,7 @@ export function createAccountBlocksService(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current);
         await client.query(
-          `INSERT INTO auth_account_preferences(user_id,hide_blocked_businesses) VALUES ($1,$2)
+          `INSERT INTO auth_account_preferences(user_id,appearance,hide_blocked_businesses) VALUES ($1,'dark',$2)
            ON CONFLICT (user_id) DO UPDATE SET hide_blocked_businesses=excluded.hide_blocked_businesses,updated_at=clock_timestamp()`,
           [actor.id, enabled],
         );

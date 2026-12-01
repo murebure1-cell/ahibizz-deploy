@@ -263,3 +263,7 @@
   margin: 0 0 8px;
   color: var(--ui-muted);
 }
+.icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}

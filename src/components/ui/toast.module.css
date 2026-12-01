@@ -1,0 +1,48 @@
+/*
+ * The confirmation at the foot of the screen (AnimSheet s-toast). It sits above the floating
+ * dock and the safe area; its slide lives in motion.css ([data-toast]).
+ */
+.region {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--mobile-dock-space, env(safe-area-inset-bottom, 0px)) + 16px);
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 48px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  box-shadow: 0 14px 36px var(--ui-shadow);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.mark svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
