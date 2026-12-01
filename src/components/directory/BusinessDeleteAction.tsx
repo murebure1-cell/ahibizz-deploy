@@ -1,12 +1,14 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { directoryActorRequest } from "../../lib/directory-client";
 import { DirectoryRequestError } from "../../lib/directory-create-submission";
 import { msg } from "../../lib/i18n/translate";
+import { prefersReducedMotion } from "../../lib/motion";
 import type { DirectoryBusiness } from "../../server/directory/types";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { HoldButton } from "../ui/HoldButton";
 import styles from "./business-delete.module.css";
 
 function deleteError(error: unknown) {
@@ -47,6 +49,14 @@ export function BusinessDeleteAction({
   const label = useId();
   const description = useId();
   const [busy, setBusy] = useState(false);
+  // The hint is for a finger or a mouse, which must hold; the keyboard, assistive technology and
+  // reduced motion act at once, so it is not part of the button's description and shows only
+  // where the hold applies.
+  const [holdApplies, setHoldApplies] = useState(false);
+
+  useEffect(() => {
+    setHoldApplies(!prefersReducedMotion());
+  }, []);
   const [error, setError] = useState("");
 
   function open() {
@@ -124,10 +134,15 @@ export function BusinessDeleteAction({
           >
             {t("Odustani")}
           </button>
-          <button type="button" onClick={confirm} disabled={busy || disabled}>
+          <HoldButton onConfirm={confirm} disabled={busy || disabled}>
             {busy ? t("Brišem…") : t("Izbriši")}
-          </button>
+          </HoldButton>
         </div>
+        {holdApplies && (
+          <p className={styles.hint} aria-hidden="true">
+            {t("Drži za brisanje")}
+          </p>
+        )}
       </dialog>
     </>
   );

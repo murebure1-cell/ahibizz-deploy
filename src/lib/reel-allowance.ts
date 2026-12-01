@@ -58,4 +58,4 @@ export function reelAllowanceSpentText(period: ReelAllowance["period"]): string 
     : msg("Reelsi za ovu sedmicu su iskorišteni.");
 }
 
-export const reelPackageLimitText = msg("Reelsi tvog paketa za ovaj period su iskorišteni.");
+export const reelPackageLimitText = msg("Reelsi tvoje članarine za ovaj period su iskorišteni.");

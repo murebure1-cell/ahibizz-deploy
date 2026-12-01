@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         role: user.role,
         approval: user.approval,
         emailVerified: user.emailVerified,
-        appearance: result.rows[0]?.appearance ?? "system",
+        appearance: result.rows[0]?.appearance ?? "dark",
       };
     });
     return reply({ account: summary });

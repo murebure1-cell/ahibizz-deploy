@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { rowStyles, ScreenBar } from "../ui/Rows";
+import { useToast } from "../ui/Toast";
 import styles from "./administration-setup.module.css";
 
 type State = {
@@ -40,6 +41,7 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   const [error, setError] = useState("");
 
   async function act(action: "create" | "link" | "hand-over") {
@@ -78,6 +80,7 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
+      toast(t("Link je kopiran."));
     } catch {
       setCopied(false);
     }

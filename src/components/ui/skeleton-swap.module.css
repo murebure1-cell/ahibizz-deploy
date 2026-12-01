@@ -1,0 +1,10 @@
+/* The placeholder that fades out on top of arriving content; its fade lives in motion.css. */
+.swap {
+  position: relative;
+}
+.leaving {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}

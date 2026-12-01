@@ -20,6 +20,13 @@ bio odlučen.
 
 ## 2. Paketi
 
+**Članarine [odlučeno 30. 11. 2026.]:** korisniku se paketi predstavljaju kao **članarine**, jer je
+djelatnost registrovana kao udruženje (fondacija). U svim tekstovima aplikacije, administracije,
+mailova i pomoći piše „članarina” (engleski „membership”, njemački „Mitgliedschaft”, turski
+„üyelik”, arapski „العضوية”); imena Basic, Startup, Business i Enterprise ostaju, a imena u kodu,
+adrese i vrijednosti u bazi (`package`, `/paketi`) se ne mijenjaju. Članarina je plaćanje
+usluge: ne daje pravo na ulaganje, dobit ni finansiranje, ni značku identiteta ni Halal oznaku.
+
 Tri paketa: **Basic**, **Startup**, **Business**. Paket određuje koliko djelatnosti nalog smije
 imati i koliko analitike vidi. Paket pripada nalogu, a ne pojedinoj djelatnosti; nalog bez upisa
 ima Basic **[postoji]**. Dok ne bude naplate na webu, paket ručno mijenja administrator u
@@ -30,15 +37,28 @@ Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora 
 |---|---|---|---|
 | Djelatnosti | 1 | do 3 | do 10 |
 | Sobe i apartmani, odnosno automobili, po djelatnosti | 1 | do 3 | koliko želi |
-| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 19,90 KM | 39,90 KM | 79,90 KM |
+| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 29,90 KM | 49,90 KM | 89,90 KM |
 | Analitika | osnovna | proširena | puna |
 | Reels | 1 sedmično | 3 sedmično | 1 svaki dan |
 | Oznaka na profilu | „Basic”, neutralna | „Startup” | „Business”, zlatna slova |
 
+Cijene je vlasnik postavio 30. 11. 2026. **[odlučeno]** i one zamjenjuju 19,90 / 39,90 / 79,90 KM
+od 25. 11.; godišnja cijena i obavezni period nisu ponovo određeni.
+
+**Enterprise [odlučeno 30. 11. 2026.]** je ponuda „po dogovoru”, ne četvrti paket: sve iz
+Businessa, djelatnosti bez ograničenja, napredna analitika (konkurencija u gradu, mjesečni
+izvještaj i izvoz), poseban okvir profilne slike, isticanje na vrhu kategorije i na naslovnoj,
+profesionalno snimanje fotografija i videa za reels (npr. jednom mjesečno) te lični savjetnik i
+prioritetna podrška. Na web početnoj stoji kao posebna kartica s dugmetom „Javi nam se”, koje
+otvara kontakt formu (`/pomoc#kontakt`) **[postoji]**; nema cijene, naplate ni plaćanja. Nalog ga
+ne može imati niti ga administrator može dodijeliti (nije u `packageIds`); kako se dogovoreni uslovi
+upisuju i koje od nabrojanog kod provodi je **[pitanje]**. Okvir profilne slike je ukras, nije oznaka
+provjere.
+
 Brojevi djelatnosti i cijene su **[odlučeno]**. Granica broja djelatnosti se provodi
 **[postoji]**; cijene se još nigdje ne naplaćuju. Prikazane su na jednom mjestu, na web početnoj
-(`/`, dio „Paketi”) **[postoji]**, uz rečenicu da naplata još nije uključena i da paket do tada
-uključuje administracija; svako dugme paketa vodi na registraciju. Brojevi stoje jednom u kodu
+(`/`, dio „Članarine”) **[postoji]**, uz rečenicu da naplata još nije uključena i da članarinu do
+tada uključuje administracija; svako dugme paketa vodi na registraciju. Brojevi stoje jednom u kodu
 (`src/lib/packages.ts`). Administratorski nalog nema paket
 ni granicu. Paket se ne može spustiti ispod broja djelatnosti koje nalog već vodi; arhivirane
 djelatnosti se ne broje.
@@ -206,6 +226,11 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
 - **Paleta [odlučeno 25. 11. 2026.]:** isti logo, nove boje. Grafitna osnova u dvije teme (tamna i
   svijetla) i jedan akcenat za glavnu radnju: mint na tamnoj, tirkizna na svijetloj. Vrijednosti su
   u `src/app/globals.css` (`--ui-*`); boja se u stilove ne upisuje direktno.
+- **Tamna tema je zadana [odlučeno 30. 11. 2026.]:** ko nije izabrao temu vidi tamnu, ne temu
+  uređaja. Izbor „Uređaj” u postavkama ostaje. Okrugli prekidač mjesec/sunce („Promijeni temu”) u
+  zaglavlju web početne i aplikacije bira drugu temu, pamti je na uređaju kao postavka i, za
+  prijavljen nalog, sprema je i na nalog. Nalozi kojima je tema već zapisana kao „Uređaj” (i oni
+  kojima je zapisana samo po starom zadanom stanju baze) zadržavaju je.
 - **Zlato** samo za riječ Business, uvijek na tamnoj podlozi. Glavna radnja je u boji akcenta.
   Jedini izuzetak je zlatnik u animaciji otvaranja i pri povlačenju za osvježavanje, koji je
   vlasnik tražio.
@@ -239,9 +264,13 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   posjetilac bez prijave na `/`; prijavljeni, instalirana aplikacija i Play izdanje tu vide
   početnu aplikacije, koja je za sve i na `/pocetna`. Ima svoje zaglavlje i podnožje i redom:
   naslov sa slikom aplikacije (izmišljene djelatnosti), „Šta je AhiBizz” u šest kartica, „Za
-  vlasnike” u tri koraka, „Za sestre”, „Paketi” s cijenama, „Pitanja” i završni poziv. Tri
+  vlasnike” u tri koraka, „Za sestre”, „Ahi bot”, „Članarine” s cijenama, „AhiBizz set”,
+  „Pitanja” i završni poziv (redoslijed od 30. 11. 2026.). U naslovu je telefon s petljom
+  registracije (izmišljena osoba, 16 s) i kartica „Instaliraj AhiBizz već sada” s oznakama
+  „Google Play · uskoro” i „App Store · uskoro”; „Instaliraj” odmah nudi instalaciju kad je
+  preglednik dozvoli, inače vodi na `/instaliraj`, koja je otvorena i dok je aplikacija zatvorena. Tri
   kartice „Za sestre” nose oznaku „Uskoro”, jer te mogućnosti još ne postoje **[novo]**. Umjesto
-  nacrtanih rečenica o plaćanju stoji: „Naplata još nije uključena. Paket ti do tada uključuje
+  nacrtanih rečenica o plaćanju stoji: „Naplata još nije uključena. Članarinu ti do tada uključuje
   administracija.” Stranice plaćanja nema. Kretanje je ukras: naslov ulazi pri učitavanju, znak
   logotipa u pozadini polako klizi, slika aplikacije lebdi; uz „manje kretanja” naslov se samo
   pojavi (blijeđenje), a ništa drugo se ne miče.

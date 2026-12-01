@@ -104,7 +104,7 @@ export async function InvestorApplicationList({
             ))}
           </nav>
           {data.applications.length ? (
-            <RowGroup title={t(investorStatusLabel(status))}>
+            <RowGroup title={t(investorStatusLabel(status))} stagger>
               {data.applications.map((item) => (
                 <Row
                   key={item.id}

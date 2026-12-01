@@ -5,11 +5,11 @@ export const account: Messages = {
   "Podaci naloga": ["Account details", "Kontodaten", "بيانات الحساب", "Hesap bilgileri"],
   Verifikacija: ["Verification", "Verifizierung", "التوثيق", "Doğrulama"],
   Verifikovan: ["Verified", "Verifiziert", "موثَّق", "Doğrulandı"],
-  "Ručna provjera. Ne dolazi s paketom.": [
-    "Checked by hand. It does not come with a package.",
-    "Von Hand geprüft. Kommt nicht mit einem Paket.",
-    "تحقق يدوي. لا يأتي مع أي باقة.",
-    "Elle kontrol edilir. Paketle birlikte gelmez.",
+  "Ručna provjera. Ne dolazi s članarinom.": [
+    "Checked by hand. It does not come with a membership.",
+    "Von Hand geprüft. Kommt nicht mit einer Mitgliedschaft.",
+    "تحقق يدوي. لا يأتي مع أي عضوية.",
+    "Elle kontrol edilir. Üyelikle birlikte gelmez.",
   ],
   "Jezik i izgled": [
     "Language and look",
@@ -93,7 +93,7 @@ export const account: Messages = {
     "Okunmamış sohbetler",
   ],
   "Pregled naloga": ["Account overview", "Kontoübersicht", "نظرة عامة على الحساب", "Hesap özeti"],
-  Paket: ["Package", "Paket", "الباقة", "Paket"],
+  Članarina: ["Membership", "Mitgliedschaft", "العضوية", "Üyelik"],
   "Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.": [
     "You have no business yet. Add one so people can find you in search.",
     "Du hast noch keinen Betrieb. Füge einen hinzu, damit dich Leute in der Suche finden.",
@@ -142,12 +142,12 @@ export const account: Messages = {
     "ملفك الشخصي غير موثّق بعد.",
     "Profilin henüz doğrulanmadı.",
   ],
-  "Oznaka potvrđuje da je AhiBizz provjerio tvoj identitet. Dodjeljuje je administrator nakon ručne provjere; paket je ne donosi.":
+  "Oznaka potvrđuje da je AhiBizz provjerio tvoj identitet. Dodjeljuje je administrator nakon ručne provjere; članarina je ne donosi.":
     [
-      "The badge confirms that AhiBizz has checked your identity. An administrator grants it after a manual check; a package does not include it.",
-      "Das Abzeichen bestätigt, dass AhiBizz deine Identität geprüft hat. Ein Administrator vergibt es nach manueller Prüfung; ein Paket enthält es nicht.",
-      "تؤكد الشارة أن AhiBizz تحقق من هويتك. يمنحها المسؤول بعد مراجعة يدوية، ولا تأتي مع أي باقة.",
-      "Rozet, AhiBizz'in kimliğini kontrol ettiğini gösterir. Bir yönetici elle kontrol ettikten sonra verir; paketle birlikte gelmez.",
+      "The badge confirms that AhiBizz has checked your identity. An administrator grants it after a manual check; a membership does not include it.",
+      "Das Abzeichen bestätigt, dass AhiBizz deine Identität geprüft hat. Ein Administrator vergibt es nach manueller Prüfung; eine Mitgliedschaft enthält es nicht.",
+      "تؤكد الشارة أن AhiBizz تحقق من هويتك. يمنحها المسؤول بعد مراجعة يدوية، ولا تأتي مع أي عضوية.",
+      "Rozet, AhiBizz'in kimliğini kontrol ettiğini gösterir. Bir yönetici elle kontrol ettikten sonra verir; üyelikle birlikte gelmez.",
     ],
   "Zatraži verifikaciju": [
     "Request verification",
@@ -1750,11 +1750,11 @@ export const account: Messages = {
     "تم تعديل الملف في مكان آخر. افتح الملف المحفوظ.",
     "Profil başka bir yerde değiştirildi. Kaydedilen profili aç.",
   ],
-  "Vlastita naslovnica nije uključena u tvoj paket.": [
-    "A custom cover is not included in your plan.",
-    "Ein eigenes Titelbild ist in deinem Paket nicht enthalten.",
-    "الغلاف المخصص غير مشمول في باقتك.",
-    "Özel kapak paketine dahil değil.",
+  "Vlastita naslovnica nije uključena u tvoju članarinu.": [
+    "A cover of your own is not included in your membership.",
+    "Ein eigenes Titelbild ist in deiner Mitgliedschaft nicht enthalten.",
+    "الغلاف الخاص غير مشمول في عضويتك.",
+    "Özel kapak üyeliğine dahil değil.",
   ],
   "Fotografija je prevelika. Najviše 4 MB.": [
     "The photo is too large. At most 4 MB.",
@@ -1946,11 +1946,11 @@ export const account: Messages = {
   "Blog članak": ["Blog article", "Blogartikel", "مقال مدونة", "Blog yazısı"],
   Obavještenje: ["Notice", "Mitteilung", "إشعار", "Duyuru"],
   Upravljanje: ["Management", "Verwaltung", "الإدارة", "Yönetim"],
-  "Nalozi i paketi": [
-    "Accounts and packages",
-    "Konten und Pakete",
-    "الحسابات والباقات",
-    "Hesaplar ve paketler",
+  "Nalozi i članarine": [
+    "Accounts and memberships",
+    "Konten und Mitgliedschaften",
+    "الحسابات والعضويات",
+    "Hesaplar ve üyelikler",
   ],
   "Djelatnosti i kategorije": [
     "Businesses and categories",
@@ -2038,11 +2038,11 @@ export const account: Messages = {
     "Başkaları beni nasıl görüyor",
   ],
   "Otvori djelatnost": ["Open business", "Betrieb öffnen", "افتح النشاط", "İşletmeyi aç"],
-  "Reelsi tvog paketa za ovaj period su iskorišteni.": [
-    "Your package's reels for this period are used up.",
-    "Die Reels deines Pakets für diesen Zeitraum sind aufgebraucht.",
-    "استُخدمت ريلز باقتك لهذه الفترة.",
-    "Paketinin bu dönemlik reels hakkı kullanıldı.",
+  "Reelsi tvoje članarine za ovaj period su iskorišteni.": [
+    "Your membership's reels for this period are used up.",
+    "Die Reels deiner Mitgliedschaft für diesen Zeitraum sind aufgebraucht.",
+    "استُخدمت ريلز عضويتك لهذه الفترة.",
+    "Üyeliğinin bu dönemlik reels hakkı kullanıldı.",
   ],
   "Objavi reel": ["Publish a reel", "Reel veröffentlichen", "انشر ريل", "Reel yayınla"],
   "Reelse objavljuješ bez ograničenja.": [
@@ -2084,13 +2084,13 @@ export const account: Messages = {
   "{count} sedmično": ["{count} a week", "{count} pro Woche", "{count} أسبوعيًا", "haftada {count}"],
   "1 svaki dan": ["1 every day", "1 pro Tag", "1 كل يوم", "her gün 1"],
   "{count} dnevno": ["{count} a day", "{count} pro Tag", "{count} يوميًا", "günde {count}"],
-  "Koliko reelsa po paketu": [
-    "Reels per package",
-    "Reels pro Paket",
-    "الريلز لكل باقة",
-    "Paket başına reels",
+  "Koliko reelsa po članarini": [
+    "Reels per membership",
+    "Reels pro Mitgliedschaft",
+    "عدد مقاطع ريلز لكل عضوية",
+    "Üyelik başına reels",
   ],
-  "Tvoj paket": ["Your package", "Dein Paket", "باقتك", "Paketin"],
+  "Tvoja članarina": ["Your membership", "Deine Mitgliedschaft", "عضويتك", "Üyeliğin"],
   "Sedmica počinje u ponedjeljak. Neiskorišteni reels se ne prenose.": [
     "The week starts on Monday. Unused reels do not carry over.",
     "Die Woche beginnt am Montag. Nicht genutzte Reels verfallen.",
@@ -2224,12 +2224,13 @@ export const account: Messages = {
     "إن كان لديك نشاط تجاري، أنه ملكك فعلًا",
     "Bir işletmen varsa, gerçekten sana ait olduğu",
   ],
-  "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s paketom.": [
-    "Administration contacts you to arrange the check. The badge cannot be bought and does not come with a package.",
-    "Die Verwaltung meldet sich und vereinbart die Prüfung. Das Abzeichen kann nicht gekauft werden und gehört zu keinem Paket.",
-    "تتواصل معك الإدارة لترتيب التحقق. لا تُشترى الشارة ولا تأتي مع باقة.",
-    "Yönetim seninle iletişime geçip kontrolü ayarlar. Rozet satın alınamaz ve bir paketle gelmez.",
-  ],
+  "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.":
+    [
+      "Administration contacts you to arrange the check. The badge cannot be bought and does not come with a membership.",
+      "Die Verwaltung meldet sich und vereinbart die Prüfung. Das Abzeichen kann nicht gekauft werden und gehört zu keiner Mitgliedschaft.",
+      "تتواصل معك الإدارة لترتيب التحقق. لا تُشترى الشارة ولا تأتي مع العضوية.",
+      "Yönetim seninle iletişime geçip kontrolü ayarlar. Rozet satın alınamaz ve üyelikle gelmez.",
+    ],
   "Ne sjećaš se trenutne?": [
     "Can't remember the current one?",
     "Du erinnerst dich nicht an das aktuelle?",
@@ -2445,17 +2446,17 @@ export const account: Messages = {
     "أكثر المشاهدات: {day}، من {from} إلى {to}",
     "En çok görüntüleme: {day}, {from}–{to} arası",
   ],
-  "Od paketa Business": [
-    "From the Business package",
-    "Ab Paket Business",
-    "من باقة Business",
-    "Business paketinden itibaren",
+  "Od članarine Business": [
+    "From the Business membership",
+    "Ab Mitgliedschaft Business",
+    "ابتداءً من عضوية Business",
+    "Business üyeliğinden itibaren",
   ],
-  "Od paketa Startup": [
-    "From the Startup package",
-    "Ab Paket Startup",
-    "من باقة Startup",
-    "Startup paketinden itibaren",
+  "Od članarine Startup": [
+    "From the Startup membership",
+    "Ab Mitgliedschaft Startup",
+    "ابتداءً من عضوية Startup",
+    "Startup üyeliğinden itibaren",
   ],
   "Odakle dolaze": [
     "Where they come from",

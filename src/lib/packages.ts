@@ -1,5 +1,6 @@
 /**
- * The packages the owner set on 2026-11-25 (docs/PROIZVOD.md). A package decides how many
+ * The packages the owner set on 2026-11-25, priced anew on 2026-11-30 (docs/PROIZVOD.md). A
+ * package decides how many
  * businesses an account may keep and how many rooms/apartments or vehicles each of its
  * businesses may list; it never grants an identity or Halal badge. The names are
  * product names and stay untranslated.
@@ -38,7 +39,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     name: "Basic",
     businessLimit: 1,
     unitLimit: 1,
-    monthlyPrice: 19.9,
+    monthlyPrice: 29.9,
     freeMonths: 12,
     reels: { count: 1, per: "week" },
   },
@@ -46,7 +47,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     name: "Startup",
     businessLimit: 3,
     unitLimit: 3,
-    monthlyPrice: 39.9,
+    monthlyPrice: 49.9,
     freeMonths: 0,
     reels: { count: 3, per: "week" },
   },
@@ -55,11 +56,19 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 10,
     // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
     unitLimit: unitCeiling,
-    monthlyPrice: 79.9,
+    monthlyPrice: 89.9,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
   },
 };
+
+/**
+ * Enterprise (owner's decision of 2026-11-30): everything in Business and more, on terms agreed
+ * one by one. It is an offer shown on the landing page with a way to write to us, not a package:
+ * it has no id in `packageIds`, an account cannot hold it or be given it, and it has no price
+ * and no checkout. Like every package it never grants a verification or Halal badge.
+ */
+export const enterpriseOffer = { name: "Enterprise", contactHref: "/pomoc#kontakt" } as const;
 
 export function isPackageId(value: unknown): value is PackageId {
   return typeof value === "string" && (packageIds as readonly string[]).includes(value);
@@ -117,15 +126,15 @@ export function businessLimitReached(facts: { businesses: number; businessLimit:
   return facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
 }
 export const packageFullText = msg(
-  "Tvoj paket ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.",
+  "Tvoja članarina ne dozvoljava još jednu djelatnost. Basic dozvoljava jednu, Startup do 3, a Business do 10.",
 );
 /** Said when a business with a full package reaches for one more room or apartment. */
 export const stayPackageFullText = msg(
-  "Tvoj paket ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.",
+  "Tvoja članarina ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.",
 );
 /** Said when a business with a full package reaches for one more vehicle. */
 export const rentalPackageFullText = msg(
-  "Tvoj paket ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.",
+  "Tvoja članarina ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.",
 );
 
 export type AccountPackageDecision = {

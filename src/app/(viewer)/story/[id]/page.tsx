@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { StoryViewer } from "../../../../components/reels/StoryViewer";
+import { themeColors } from "../../../../lib/appearance";
 import { businessUuid } from "../../../../lib/business-today";
 import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Reels djelatnosti", {
   robots: { index: false, follow: false },
 });
-export const viewport = { themeColor: "#0b0d10", viewportFit: "cover" as const };
+export const viewport = { themeColor: themeColors.dark, viewportFit: "cover" as const };
 
 /**
  * A business's live Reels as a story, oldest first, opened from the ring on its profile or on its
