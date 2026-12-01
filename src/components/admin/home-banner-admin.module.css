@@ -1,0 +1,149 @@
+/*
+ * "Reklamni baner" for the administration. The bar, the groups and the rows are the list
+ * screens' own (ui/rows.module.css); the form follows the investors' screen beside it.
+ */
+.notice {
+  margin: 14px 20px 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notice[data-bad] {
+  border: 1px solid var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.form,
+.remove {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 18px 20px 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.form h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.form label {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.form input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 48px;
+  margin-block-end: 6px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+  outline-offset: 2px;
+}
+.form input[type="file"] {
+  min-height: 0;
+  padding-block: 8px;
+}
+.form input[aria-invalid="true"] {
+  border-color: var(--ui-danger);
+}
+.form small {
+  margin-block-start: -6px;
+  margin-block-end: 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 12px;
+}
+.pair > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  margin-block-end: 6px;
+  border-radius: var(--ui-radius-md);
+  object-fit: cover;
+}
+.form .check,
+.remove label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.check input,
+.remove input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  outline-offset: 2px;
+}
+.remove input[type="checkbox"] {
+  accent-color: var(--ui-danger);
+}
+.form button,
+.remove button,
+.inline button {
+  align-self: flex-start;
+  margin-block-start: 6px;
+}
+.inline {
+  margin: 14px 20px 0;
+}
+.remove summary {
+  min-height: 28px;
+  color: var(--ui-danger);
+  font-size: 15px;
+  line-height: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.remove p {
+  margin: 8px 0 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.remove form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+.danger {
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.link {
+  margin: 0;
+  padding: 14px 24px 0;
+}

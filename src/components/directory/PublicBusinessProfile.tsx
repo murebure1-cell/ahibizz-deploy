@@ -92,6 +92,17 @@ export function PublicBusinessProfile({
   const hasAppointments = Boolean(children);
   const hasAbout = Boolean(business.description?.trim() || business.details?.amenities.length);
   const hasLocation = hasAddress || Boolean(point);
+  // "Samo za žene" is the owner's own statement: quiet text in the summary, never a badge.
+  const womenOnly = business.womenOnlyService === true;
+  const summaryLine = (taxonomy || hasLocation || womenOnly) && (
+    <p className={styles.summary}>
+      {taxonomy}
+      {taxonomy && hasLocation && " · "}
+      {hasLocation && <bdi>{shortLocation}</bdi>}
+      {womenOnly && (taxonomy || hasLocation) && " · "}
+      {womenOnly && t("Samo za žene")}
+    </p>
+  );
   const contactMessage =
     messageHref ?? (!preview ? messageLink({ kind: "business", targetId: business.id }) : null);
   const hasContact = Boolean(links.phone || links.email || links.website || contactMessage);
@@ -218,22 +229,10 @@ export function PublicBusinessProfile({
             {business.sisterLed ? (
               <div className={sisterStyles.line}>
                 <SisterLedPill />
-                {(taxonomy || hasLocation) && (
-                  <p className={styles.summary}>
-                    {taxonomy}
-                    {taxonomy && hasLocation && " · "}
-                    {hasLocation && <bdi>{shortLocation}</bdi>}
-                  </p>
-                )}
+                {summaryLine}
               </div>
             ) : (
-              (taxonomy || hasLocation) && (
-                <p className={styles.summary}>
-                  {taxonomy}
-                  {taxonomy && hasLocation && " · "}
-                  {hasLocation && <bdi>{shortLocation}</bdi>}
-                </p>
-              )
+              summaryLine
             )}
           </div>
         </div>

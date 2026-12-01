@@ -29,6 +29,7 @@ export function previewPublicBusiness(business: PreviewBusiness): PublicBusiness
     longitude: point[1] ?? null,
     verified: false,
     ...(business.sisterLed ? { sisterLed: true } : {}),
+    ...(business.womenOnlyService ? { womenOnlyService: true } : {}),
     image: { src: business.image, alt: business.imageAlt },
     gallery: [
       { src: business.image, alt: business.imageAlt },

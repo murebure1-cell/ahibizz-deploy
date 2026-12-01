@@ -1445,6 +1445,37 @@ export const business: Messages = {
     "إزالة علامة «تديره أخت»",
     "“Kız kardeş işletiyor” işaretini kaldır",
   ],
+  // The owner's "Usluga samo za žene" statement, beside "Vodi sestra"
+  "Usluga samo za žene": [
+    "Service for women only",
+    "Leistung nur für Frauen",
+    "خدمة للنساء فقط",
+    "Yalnızca kadınlara hizmet",
+  ],
+  "Uslugu primaju samo žene i radi žensko osoblje.": [
+    "Only women are served, by female staff.",
+    "Nur Frauen werden bedient, von weiblichem Personal.",
+    "تُقدَّم الخدمة للنساء فقط ويقدّمها طاقم نسائي.",
+    "Yalnızca kadınlara, kadın personel tarafından hizmet verilir.",
+  ],
+  "Oznake vlasnika": [
+    "Owner's marks",
+    "Angaben des Inhabers",
+    "علامات المالك",
+    "Sahibin işaretleri",
+  ],
+  "Oznaka „Samo za žene“": [
+    "“Women only” mark",
+    "Zeichen „Nur für Frauen“",
+    "علامة «للنساء فقط»",
+    "“Yalnızca kadınlar” işareti",
+  ],
+  "Ukloni oznaku „Samo za žene“": [
+    "Remove the “Women only” mark",
+    "Zeichen „Nur für Frauen“ entfernen",
+    "إزالة علامة «للنساء فقط»",
+    "“Yalnızca kadınlar” işaretini kaldır",
+  ],
   "Oznaka je uključena.": [
     "The mark is on.",
     "Das Zeichen ist eingeschaltet.",

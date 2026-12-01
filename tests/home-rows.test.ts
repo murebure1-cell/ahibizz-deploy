@@ -1,0 +1,211 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { directorySearchSuffix } from "../src/lib/directory-navigation";
+import { canonicalSavedSearch } from "../src/lib/saved-search";
+import {
+  homeRowLimit,
+  homeRowSpecs,
+  homeRows,
+  readHomeRows,
+} from "../src/server/directory/home-rows";
+import { createPublicDirectoryService } from "../src/server/directory/read-service";
+
+const ids = {
+  food: "10000000-0000-4000-8000-000000000001",
+  restaurant: "10000000-0000-4000-8000-000000000002",
+  services: "10000000-0000-4000-8000-000000000003",
+  mechanic: "10000000-0000-4000-8000-000000000004",
+  electrician: "10000000-0000-4000-8000-000000000005",
+  auto: "2db05320-d43a-442b-bde9-c8731f79cd7e",
+  health: "10000000-0000-4000-8000-000000000006",
+  butchers: "307a521e-4480-42f9-ae1d-13863e472b1f",
+  home: "10000000-0000-4000-8000-000000000007",
+};
+const categories = [
+  { id: ids.food, slug: "ugostiteljski-objekti", parentId: null },
+  { id: ids.restaurant, slug: "ugostiteljski-objekti-restoran", parentId: ids.food },
+  { id: ids.services, slug: "servisi", parentId: null },
+  { id: ids.mechanic, slug: "servisi-automehanicar", parentId: ids.services },
+  { id: ids.electrician, slug: "servisi-autoelektricar", parentId: ids.services },
+  { id: ids.auto, slug: "auto-moto-servisi", parentId: null },
+  { id: ids.health, slug: "ljepota-i-zdravlje", parentId: null },
+  { id: ids.butchers, slug: "mesnice", parentId: null },
+  { id: ids.home, slug: "sve-za-dom", parentId: null },
+];
+
+function row(id: string, rowKey: string) {
+  return {
+    rowKey,
+    id,
+    ownerId: "private-owner",
+    title: `Djelatnost ${id.slice(-1)}`,
+    categoryId: ids.food,
+    subcategoryId: ids.restaurant,
+    status: "published",
+    version: 3,
+    verified: false,
+    featured: false,
+    createdAt: new Date("2026-11-01T00:00:00Z"),
+    updatedAt: new Date("2026-11-02T00:00:00Z"),
+    publishedAt: new Date("2026-11-02T00:00:00Z"),
+    archivedAt: null,
+    media: { logo: null, cover: null, gallery: [] },
+    moderationReturn: null,
+  };
+}
+
+test("home rows resolve their categories by slug and link to the same search filter", () => {
+  const specs = homeRowSpecs(categories, "Tuzla");
+  assert.deepEqual(
+    specs.map(({ key }) => key),
+    ["restaurants", "autoServices", "health", "women", "butchers", "forHome"],
+  );
+  const byKey = Object.fromEntries(specs.map((spec) => [spec.key, spec]));
+  assert.deepEqual(byKey.restaurants?.subcategoryIds, [ids.restaurant]);
+  assert.equal(
+    byKey.restaurants?.href,
+    `/pretraga?categoryId=${ids.food}&subcategoryId=${ids.restaurant}&mjesto=Tuzla`,
+  );
+  // Autoservisi reads the new category and the two subcategories that stay under Servisi.
+  assert.deepEqual(byKey.autoServices?.categoryIds, [ids.auto]);
+  assert.deepEqual(byKey.autoServices?.subcategoryIds, [ids.mechanic, ids.electrician]);
+  // "Pogledaj sve" opens the search with all three sources, as the row reads them.
+  assert.equal(byKey.autoServices?.href, "/pretraga?red=autoservisi&mjesto=Tuzla");
+  assert.deepEqual(byKey.health?.categoryIds, [ids.health]);
+  assert.equal(byKey.women?.womenOnly, true);
+  assert.equal(byKey.women?.href, "/pretraga?zene=1&mjesto=Tuzla");
+  assert.equal(homeRowSpecs(categories)[3]?.href, "/pretraga?zene=1");
+  // A category missing on the database leaves its row out; "Za žene" needs none.
+  const sparse = homeRowSpecs([
+    { id: ids.services, slug: "servisi", parentId: null },
+    { id: ids.mechanic, slug: "servisi-automehanicar", parentId: ids.services },
+  ]);
+  assert.deepEqual(
+    sparse.map(({ key }) => key),
+    ["autoServices", "women"],
+  );
+  assert.equal(
+    sparse[0]?.href,
+    `/pretraga?categoryId=${ids.services}&subcategoryId=${ids.mechanic}`,
+  );
+  // A slug on the wrong level is not taken for the row.
+  assert.deepEqual(
+    homeRowSpecs([{ id: ids.butchers, slug: "mesnice", parentId: ids.food }]).map(({ key }) => key),
+    ["women"],
+  );
+});
+
+test("every home row comes from one LATERAL query with public conditions, blocks and seven cards", async () => {
+  const queries: { sql: string; values: unknown[] }[] = [];
+  const database = {
+    async query(sql: string, values: unknown[] = []) {
+      queries.push({ sql, values });
+      return {
+        rows: [
+          row("20000000-0000-4000-8000-000000000001", "restaurants"),
+          row("20000000-0000-4000-8000-000000000002", "restaurants"),
+          row("20000000-0000-4000-8000-000000000003", "women"),
+        ],
+      };
+    },
+  };
+  const specs = homeRowSpecs(categories, "Tuzla");
+  const rows = await readHomeRows(database, specs, { place: "Tuzla", blockViewer: "viewer-1" });
+  assert.equal(queries.length, 1);
+  const [{ sql, values }] = queries as [{ sql: string; values: unknown[] }];
+  assert.match(sql, /FROM \(VALUES \(0, \$1::text, \$2::uuid\[\], \$3::uuid\[\], \$4::boolean\)/);
+  assert.match(sql, /CROSS JOIN LATERAL \(/);
+  assert.equal((sql.match(/LATERAL/g) ?? []).length, 1);
+  // Exactly the public conditions of the search, so the partial indexes of 0074 apply.
+  assert.match(
+    sql,
+    /b\.deleted_at IS NULL AND b\.status = 'published' AND u\.approval = 'approved'/,
+  );
+  assert.match(sql, /b\.category_id = ANY\(k\.category_ids\)/);
+  assert.match(sql, /b\.subcategory_id = ANY\(k\.subcategory_ids\)/);
+  assert.match(sql, /k\.women_only AND b\.women_only_service/);
+  assert.match(sql, /ORDER BY b\.published_at DESC NULLS LAST, b\.id DESC\s+LIMIT \$\d+/);
+  assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$\d+/);
+  assert.match(sql, /ILIKE \$\d+/);
+  assert.equal(values.at(-1), homeRowLimit);
+  assert.equal(homeRowLimit, 7);
+  assert.ok(values.includes("viewer-1"));
+  assert.ok(values.includes("%Tuzla%"));
+  // No promotion, package or payment decides what a row shows.
+  assert.doesNotMatch(sql, /promotion_order|wallet_|paypal/);
+  assert.equal(values.length, specs.length * 4 + 3);
+  assert.deepEqual(
+    rows.get("restaurants")?.map(({ id }) => id),
+    ["20000000-0000-4000-8000-000000000001", "20000000-0000-4000-8000-000000000002"],
+  );
+  const [card] = rows.get("women") ?? [];
+  assert.ok(card);
+  for (const hidden of ["rowKey", "ownerId", "status", "version", "moderationReturn"])
+    assert.equal(hidden in card, false, hidden);
+  assert.equal(rows.has("butchers"), false);
+});
+
+test("home rows ask nothing without rows or a database and hide when the read fails", async () => {
+  let calls = 0;
+  const empty = await readHomeRows(
+    {
+      async query() {
+        calls++;
+        return { rows: [] };
+      },
+    },
+    [],
+  );
+  assert.equal(empty.size, 0);
+  assert.equal(calls, 0);
+  const unconfigured = {
+    configured: () => false,
+    query: async () => {
+      calls++;
+      return { rows: [] };
+    },
+  };
+  assert.equal(
+    await homeRows(categories, {}, unconfigured as unknown as Parameters<typeof homeRows>[2]),
+    null,
+  );
+  const failing = {
+    configured: () => true,
+    query: async () => {
+      throw new Error("down");
+    },
+  };
+  assert.equal(
+    await homeRows(categories, {}, failing as unknown as Parameters<typeof homeRows>[2]),
+    null,
+  );
+  assert.equal(calls, 0);
+});
+
+test("the Autoservisi search reads the row's sources and keeps them in the address", async () => {
+  assert.equal(directorySearchSuffix({ red: "autoservisi", page: "2" }), "?red=autoservisi&page=2");
+  assert.equal(directorySearchSuffix({ red: "nesto" }), "");
+  assert.equal(canonicalSavedSearch("?red=autoservisi"), "?red=autoservisi");
+  const queries: { sql: string; values: unknown[] }[] = [];
+  const service = createPublicDirectoryService({
+    database: {
+      async query(sql: string, values: unknown[] = []) {
+        queries.push({ sql, values });
+        return { rows: [] };
+      },
+    },
+  });
+  await service.listPublic({}, false, null, {
+    categoryIds: [ids.auto],
+    subcategoryIds: [ids.mechanic, ids.electrician],
+  });
+  const search = queries.at(-1);
+  assert.ok(search);
+  assert.match(search.sql, /b\.category_id = ANY\(\$\d+::uuid\[\]\) OR b\.subcategory_id = ANY/);
+  assert.ok(search.values.some((value) => JSON.stringify(value) === JSON.stringify([ids.auto])));
+  assert.ok(
+    search.values.some(
+      (value) => JSON.stringify(value) === JSON.stringify([ids.mechanic, ids.electrician]),
+    ),
+  );
+});

@@ -8,6 +8,8 @@ const filterKeys = new Set([
   "istaknute",
   "otvoreno",
   "sestre",
+  "zene",
+  "red",
 ]);
 export function canonicalSavedSearch(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 3200 || !value.startsWith("?")) return null;

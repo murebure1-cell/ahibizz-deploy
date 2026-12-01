@@ -44,6 +44,6 @@ export function categoryIcon(name: string): NonNullable<HomeCategory["icon"]> {
   if (/\bdom\b|namje[šs]taj|ure[đd]enje/.test(label)) return "home";
   if (/ugostitelj|restoran|kafi[ćc]|prehran|hran[ae]/.test(label)) return "coffee";
   if (/smje[šs]taj|apartman|hotel|no[ćc]enj/.test(label)) return "bed";
-  if (/vozil|rent|automobil/.test(label)) return "car";
+  if (/vozil|rent|automobil|\bauto|moto|servis.*auto/.test(label)) return "car";
   return "shop";
 }

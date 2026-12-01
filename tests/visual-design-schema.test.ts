@@ -5,6 +5,7 @@ import {
   designCss,
   designTargets,
   homeCoverPhotos,
+  homeSections,
   parseVisualDesign,
 } from "../src/lib/visual-design";
 
@@ -21,8 +22,17 @@ test("a published design preserves the actual homepage order, plain text, and in
     mobileDark: { "backdrop-filter": "blur(8px)" },
   };
   const safe = parseVisualDesign(model);
-  // The retired ad slot and promotion call drop out; the rest keeps its arrangement.
-  assert.deepEqual(safe.homeOrder, ["nearby", "featured", "logos", "newest", "reels"]);
+  // The retired ad slot and promotion call drop out; the rest keeps its arrangement. The chips
+  // keep their place under the search, and the rows of 2026-12-01 follow "nearby" as drawn.
+  assert.deepEqual(safe.homeOrder, [
+    "categories",
+    "nearby",
+    ...newRows.slice(1),
+    "featured",
+    "logos",
+    "newest",
+    "reels",
+  ]);
   assert.equal(safe.rules["home-title"]?.base?.color, "#aabbcc");
   const css = designCss(safe);
   assert.match(css, /@media\(max-width:760px\).*font-size:24px/);
@@ -32,9 +42,21 @@ test("a published design preserves the actual homepage order, plain text, and in
   assert.equal(designCss(defaultVisualDesign()), "");
 });
 
+const newRows = [
+  "categories",
+  "restaurants",
+  "autoServices",
+  "sponsored",
+  "health",
+  "women",
+  "butchers",
+  "forHome",
+];
+const drawnOrder = ["reels", "featured", "nearby", ...newRows];
+
 test("both previous homepage schemas read in the current order and retain active style and title customizations", () => {
   const base = defaultVisualDesign();
-  const expectedOrder = ["reels", "newest", "nearby", "logos", "featured"];
+  const expectedOrder = drawnOrder;
   assert.deepEqual(base.homeOrder, expectedOrder);
   // The order published while the credits section existed keeps its arrangement without it.
   const customized = [
@@ -48,10 +70,12 @@ test("both previous homepage schemas read in the current order and retain active
     "logos",
   ];
   assert.deepEqual(parseVisualDesign({ ...base, homeOrder: customized }).homeOrder, [
+    "categories",
     "reels",
     "newest",
     "featured",
     "nearby",
+    ...newRows.slice(1),
     "logos",
   ]);
   for (const homeOrder of [
@@ -89,6 +113,62 @@ test("both previous homepage schemas read in the current order and retain active
   assert.ok(
     !designTargets.some(({ id }) => /^home-(category-featured|local-featured|community)$/.test(id)),
   );
+});
+
+test("the drawn home order of 2026-12-01 reaches designs published before it", () => {
+  const base = defaultVisualDesign();
+  assert.deepEqual(base.homeOrder, drawnOrder);
+  // "newest" and "logos" left the default order but stay valid sections.
+  assert.ok(homeSections.some(({ id }) => id === "newest"));
+  assert.ok(homeSections.some(({ id }) => id === "logos"));
+  assert.ok(!homeSections.some(({ id }) => (id as string) === "ad"));
+  // The untouched default published before the new rows becomes the drawn order as a whole.
+  assert.deepEqual(
+    parseVisualDesign({ ...base, homeOrder: ["reels", "newest", "nearby", "logos", "featured"] })
+      .homeOrder,
+    drawnOrder,
+  );
+  // A rearranged order keeps its arrangement: the category chips stay first, under the search,
+  // as they stood before; the new rows go where the drawn order puts them (after "nearby"), not
+  // to the end; the retired "ad" slot is dropped rather than read as the new banner.
+  assert.deepEqual(
+    parseVisualDesign({ ...base, homeOrder: ["nearby", "ad", "reels", "featured", "logos"] })
+      .homeOrder,
+    ["categories", "nearby", ...newRows.slice(1), "reels", "featured", "logos"],
+  );
+  // An order that already holds some new sections gains only the missing ones.
+  assert.deepEqual(
+    parseVisualDesign({
+      ...base,
+      homeOrder: ["women", "reels", "featured", "nearby", "categories"],
+      sectionTitles: { women: "Samo za žene", sponsored: "Preporuka" },
+    }),
+    {
+      ...base,
+      homeOrder: [
+        "women",
+        "butchers",
+        "forHome",
+        "reels",
+        "featured",
+        "nearby",
+        "categories",
+        "restaurants",
+        "autoServices",
+        "sponsored",
+        "health",
+      ],
+      sectionTitles: { women: "Samo za žene", sponsored: "Preporuka" },
+    },
+  );
+  // A current order without the sections every home has had is not accepted.
+  for (const homeOrder of [
+    ["categories"],
+    ["reels", "featured", "restaurants"],
+    ["reels", "featured", "nearby", "ad2"],
+  ])
+    assert.throws(() => parseVisualDesign({ ...base, homeOrder }), /INVALID_VISUAL_DESIGN/);
+  assert.deepEqual(parseVisualDesign(JSON.parse(JSON.stringify(base))), base);
 });
 
 test("the homepage uses only registered photos and retains its original cover for older designs", () => {

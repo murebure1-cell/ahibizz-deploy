@@ -5,6 +5,7 @@ import {
   businessImportPath,
   businessLocationBatchPath,
   contentPaths,
+  homeBannerPath,
   inspectorsPath,
   investorApplicationsPath,
   moderationQueuePath,
@@ -37,6 +38,12 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
           />
           <Row icon="sliders" title="Izgled aplikacije" href={contentPaths.design} />
           <Row icon="layers" title="Kategorije" href={contentPaths.categories} />
+          <Row
+            icon="layers"
+            title="Reklamni baner"
+            sub="Postavlja samo administracija, bez naplate"
+            href={homeBannerPath}
+          />
         </RowGroup>
       </div>
       <section className={styles.card} aria-labelledby="admin-reviews">

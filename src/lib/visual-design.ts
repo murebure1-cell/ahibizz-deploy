@@ -143,13 +143,32 @@ export function findDesignTarget(element: Element, boundary: Element) {
   return null;
 }
 
+// The order drawn on the canvas Početna (owner, 2026-12-01). "newest" and "logos" left the
+// default order then but stay valid, so a published order that keeps them still shows them.
 export const homeSections = [
   { id: "reels", label: "Reels djelatnosti" },
-  { id: "newest", label: "Novi na AhiBizzu" },
-  { id: "nearby", label: "Djelatnosti u blizini" },
-  { id: "logos", label: "Poslovna mreža" },
   { id: "featured", label: "Sve istaknute djelatnosti" },
+  { id: "nearby", label: "Djelatnosti u blizini" },
+  { id: "categories", label: "Kategorije" },
+  { id: "restaurants", label: "Restorani" },
+  { id: "autoServices", label: "Autoservisi" },
+  // The administration's banner. A new id: the retired "ad" slot is never reused.
+  { id: "sponsored", label: "Sponzorisano" },
+  { id: "health", label: "Zdravlje i ljepota" },
+  { id: "women", label: "Za žene" },
+  { id: "butchers", label: "Mesnice" },
+  { id: "forHome", label: "Sve za dom" },
+  { id: "newest", label: "Novi na AhiBizzu", byDefault: false },
+  { id: "logos", label: "Poslovna mreža", byDefault: false },
 ] as const;
+export type HomeSectionId = (typeof homeSections)[number]["id"];
+const defaultHomeOrder: readonly string[] = homeSections
+  .filter((section) => !("byDefault" in section))
+  .map(({ id }) => id);
+// What every published order has held since the first home: an order without them is not one.
+const coreHomeSections = ["reels", "nearby", "featured"];
+// The default order published before 2026-12-01; it becomes the drawn order as a whole.
+const previousDefaultHomeOrder = ["reels", "newest", "nearby", "logos", "featured"];
 const originalHomeSections = ["featured", "ad", "nearby", "logos", "credits"];
 // The ad slot and the promotion call left with the purchase flow on 2026-11-25.
 const retiredHomeSections = ["categoryFeatured", "community", "credits", "ad", "promotion"];
@@ -305,7 +324,7 @@ const variants: readonly DesignVariant[] = ["base", "mobile", "dark", "mobileDar
 export function defaultVisualDesign(): VisualDesign {
   return {
     rules: {},
-    homeOrder: homeSections.map(({ id }) => id),
+    homeOrder: [...defaultHomeOrder],
     heroTitle: "Pronađi pravu\nuslugu.",
     heroImage: "community",
     heroSubtitle: "",
@@ -354,6 +373,29 @@ function cssValue(def: DesignProperty, input: unknown): string {
   } else if (!def.options?.includes(input)) return invalid();
   return input;
 }
+/**
+ * The order is published live, so an order saved before a section existed gains it instead of
+ * hiding it until the design is published again. The untouched default of before 2026-12-01
+ * becomes the drawn order. In any other order the category chips keep their old place under the
+ * search field (they stood outside the order until then), and every other new section goes
+ * where the drawn order puts it: after the nearest section before it that the order holds.
+ */
+function withNewHomeSections(order: readonly string[]): string[] {
+  if (matchesExactly(order, previousDefaultHomeOrder)) return [...defaultHomeOrder];
+  const chipsFirst = !order.includes("categories");
+  const result = chipsFirst ? ["categories", ...order] : [...order];
+  for (const [index, id] of defaultHomeOrder.entries()) {
+    if (result.includes(id)) continue;
+    const anchor = defaultHomeOrder
+      .slice(0, index)
+      .findLast((before) => result.includes(before) && !(chipsFirst && before === "categories"));
+    result.splice(anchor ? result.indexOf(anchor) + 1 : chipsFirst ? 1 : 0, 0, id);
+  }
+  return result;
+}
+function matchesExactly(list: readonly string[], expected: readonly string[]) {
+  return list.length === expected.length && list.every((id, index) => id === expected[index]);
+}
 export function parseVisualDesign(input: unknown): VisualDesign {
   const value = object(input, [
     "rules",
@@ -371,7 +413,9 @@ export function parseVisualDesign(input: unknown): VisualDesign {
     list.every((id) => typeof id === "string" && sections.includes(id));
   // A published order from before a section was retired keeps its arrangement without it.
   const kept = order.filter((id) => !retiredHomeSections.includes(id));
-  const currentOrder = matches(kept, ids);
+  const currentOrder =
+    kept.every((id) => typeof id === "string" && ids.includes(id)) &&
+    coreHomeSections.every((id) => kept.includes(id));
   if (
     !currentOrder &&
     !matches(order, previousHomeSections) &&
@@ -380,7 +424,7 @@ export function parseVisualDesign(input: unknown): VisualDesign {
     invalid();
   const design: VisualDesign = {
     rules: {},
-    homeOrder: currentOrder ? [...kept] : [...ids],
+    homeOrder: currentOrder ? withNewHomeSections(kept) : [...defaultHomeOrder],
     heroTitle: plainText(value.heroTitle, 100, 3, true),
     heroImage: homeCoverId(value.heroImage),
     heroSubtitle: plainText(value.heroSubtitle === undefined ? "" : value.heroSubtitle, 160, 2),

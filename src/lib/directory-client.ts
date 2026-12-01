@@ -24,7 +24,7 @@ function validDirectoryPath(path: string): boolean {
   if (route !== "mine" && route !== "admin" && route !== "review")
     return (
       separator === -1 &&
-      /^(?:categories|mine\/[A-Za-z0-9_-]{1,128}(?:\/(?:publish|archive|recover|sestra))?|review\/[A-Za-z0-9_-]{1,128})$/.test(
+      /^(?:categories|mine\/[A-Za-z0-9_-]{1,128}(?:\/(?:publish|archive|recover|sestra|zene))?|review\/[A-Za-z0-9_-]{1,128})$/.test(
         route,
       )
     );

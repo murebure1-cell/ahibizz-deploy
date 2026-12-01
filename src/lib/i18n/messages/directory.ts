@@ -584,6 +584,15 @@ export const directory: Messages = {
     "لم يتم إدخال الموقع.",
     "Konum girilmedi.",
   ],
+  // The "Usluga samo za žene" statement: quiet text on the card and the business page
+  "Samo za žene": ["Women only", "Nur für Frauen", "للنساء فقط", "Yalnızca kadınlar"],
+  "Oznaku „Samo za žene“ postavlja vlasnik djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.":
+    [
+      "The business owner sets the “Women only” mark. It is not a verification mark and does not come with a membership.",
+      "Das Zeichen „Nur für Frauen“ setzt der Inhaber des Betriebs. Es ist kein Prüfzeichen und gehört zu keiner Mitgliedschaft.",
+      "يضع مالك النشاط التجاري علامة «للنساء فقط». ليست علامة توثيق ولا تأتي مع أي عضوية.",
+      "“Yalnızca kadınlar” işaretini işletme sahibi koyar. Doğrulama işareti değildir ve üyelikle gelmez.",
+    ],
   // The "Vodi sestra" mark and filter
   "Vodi sestra": ["Sister-led", "Von Schwester geführt", "تديره أخت", "Kız kardeş işletiyor"],
   "{count} djelatnost koju vodi sestra": [

@@ -6,6 +6,7 @@ import type { HomeCategory } from "../../lib/home";
 import { msg, type Translate, translator } from "../../lib/i18n/translate";
 import {
   defaultVisualDesign,
+  type HomeSectionId,
   homeCoverId,
   homeCoverPhotos,
   type VisualDesign,
@@ -150,12 +151,11 @@ export function HomeSurface({
   nearby?: ReactNode;
   nearbyControl?: ReactNode;
   nearbyBefore?: ReactNode;
-  slots?: {
-    categories?: ReactNode;
-    featured?: ReactNode;
-    newest?: ReactNode;
-    nearby?: ReactNode;
-  };
+  /**
+   * The live sections by id (see homeSections): categories, featured, newest, nearby, the
+   * category rows and the administration's banner. A section without a slot keeps its fixture.
+   */
+  slots?: Partial<Record<HomeSectionId, ReactNode>>;
   after?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
@@ -163,6 +163,14 @@ export function HomeSurface({
   const newestTitle = t(titles.newest || msg("Novi na AhiBizzu"));
   const heroTitle = t(design.heroTitle);
   const sections: Record<string, ReactNode> = {
+    ...slots,
+    categories: slots?.categories ?? (
+      <HomeCategories
+        t={t}
+        categories={categories}
+        title={titles.categories ? t(titles.categories) : undefined}
+      />
+    ),
     featured:
       slots?.featured ??
       (featured?.length ? (
@@ -184,7 +192,7 @@ export function HomeSurface({
     ),
     nearby: slots?.nearby ?? (
       <HomeNearbySection
-        title={t(titles.nearby || msg("Djelatnosti u blizini"))}
+        title={t(titles.nearby || msg("U blizini"))}
         mapLabel={t("Karta")}
         control={nearbyControl}
         before={nearbyBefore}
@@ -242,7 +250,6 @@ export function HomeSurface({
           </label>
         </Form>
       </div>
-      {slots?.categories ?? <HomeCategories t={t} categories={categories} />}
       {design.homeOrder.map((id) => (
         <Fragment key={id}>{sections[id]}</Fragment>
       ))}

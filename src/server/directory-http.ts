@@ -22,7 +22,7 @@ function query(url: URL, allowed: string[]) {
     if (["page", "pageSize"].includes(key)) {
       if (!/^\d{1,3}$/.test(value)) throw new DirectoryAccessError(400, "INVALID_DIRECTORY_INPUT");
       result[key] = Number(value);
-    } else if (key === "openNow" || key === "sisterLed") {
+    } else if (key === "openNow" || key === "sisterLed" || key === "womenOnlyService") {
       if (value !== "1" && value !== "0")
         throw new DirectoryAccessError(400, "INVALID_DIRECTORY_INPUT");
       result[key] = value === "1";
@@ -107,6 +107,7 @@ export function createPublicDirectoryHttpHandler(service: PublicDirectoryService
               "radiusKm",
               "openNow",
               "sisterLed",
+              "womenOnlyService",
             ]),
           ),
         );
@@ -135,7 +136,7 @@ export function createDirectoryHttpHandler({
       if (request.url.length > 8192) return reply({ code: "INVALID_DIRECTORY_INPUT" }, 400);
       const path = url.pathname.slice("/api/directory".length);
       const resource =
-        /^\/(mine|businesses|review)\/([A-Za-z0-9-]{1,128})(?:\/(publish|archive|recover|sestra))?$/.exec(
+        /^\/(mine|businesses|review)\/([A-Za-z0-9-]{1,128})(?:\/(publish|archive|recover|sestra|zene))?$/.exec(
           path,
         );
       const area = resource?.[1],
@@ -209,6 +210,8 @@ export function createDirectoryHttpHandler({
         return reply({ business: await service.recover(request.headers, id, body) });
       if (action === "sestra")
         return reply({ business: await service.setSisterLed(request.headers, id, body) });
+      if (action === "zene")
+        return reply({ business: await service.setWomenOnlyService(request.headers, id, body) });
       return reply({ code: "NOT_FOUND" }, 404);
     } catch (error) {
       if (error instanceof DirectoryAccessError || error instanceof AccountAccessError)

@@ -142,6 +142,18 @@ export function sisterLedInput(input: unknown): { expectedVersion: number; siste
   if (typeof value.sisterLed !== "boolean") fail(400, "INVALID_DIRECTORY_INPUT");
   return { expectedVersion: expectedVersion(value.expectedVersion), sisterLed: value.sisterLed };
 }
+/** The owner's "Usluga samo za žene" statement: both keys, nothing else. */
+export function womenOnlyServiceInput(input: unknown): {
+  expectedVersion: number;
+  womenOnlyService: boolean;
+} {
+  const value = object(input, ["expectedVersion", "womenOnlyService"]);
+  if (typeof value.womenOnlyService !== "boolean") fail(400, "INVALID_DIRECTORY_INPUT");
+  return {
+    expectedVersion: expectedVersion(value.expectedVersion),
+    womenOnlyService: value.womenOnlyService,
+  };
+}
 export function pageInput(input: unknown = {}, publicOnly = false) {
   const value = object(input, [
     "page",
@@ -150,7 +162,9 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
     "subcategoryId",
     "status",
     "q",
-    ...(publicOnly ? ["city", "latitude", "longitude", "radiusKm", "openNow", "sisterLed"] : []),
+    ...(publicOnly
+      ? ["city", "latitude", "longitude", "radiusKm", "openNow", "sisterLed", "womenOnlyService"]
+      : []),
   ]);
   const page = value.page ?? 1,
     pageSize = value.pageSize ?? 20;
@@ -177,6 +191,8 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
   if (value.openNow !== undefined && typeof value.openNow !== "boolean")
     fail(400, "INVALID_DIRECTORY_INPUT");
   if (value.sisterLed !== undefined && typeof value.sisterLed !== "boolean")
+    fail(400, "INVALID_DIRECTORY_INPUT");
+  if (value.womenOnlyService !== undefined && typeof value.womenOnlyService !== "boolean")
     fail(400, "INVALID_DIRECTORY_INPUT");
   let nearby: { latitude: number; longitude: number; radiusKm: number } | null = null;
   if (["latitude", "longitude", "radiusKm"].some((key) => Object.hasOwn(value, key))) {
@@ -207,6 +223,7 @@ export function pageInput(input: unknown = {}, publicOnly = false) {
     city,
     openNow: value.openNow === true,
     sisterLed: value.sisterLed === true,
+    womenOnlyService: value.womenOnlyService === true,
     nearby,
   };
 }

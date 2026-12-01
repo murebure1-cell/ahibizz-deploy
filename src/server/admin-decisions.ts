@@ -57,7 +57,8 @@ export async function readBusinessFacts(
                  ELSE COALESCE(p.package,'basic') END AS package,
             b.is_verified AS verified, b.status,
             (SELECT max(a.created_at) FROM directory_moderation_audit a
-              WHERE a.business_id=b.id AND a.next_status='pending') AS submitted_at
+              WHERE a.business_id=b.id AND a.next_status='pending'
+                AND a.action <> 'clear-women-only') AS submitted_at
      FROM directory_business b
      JOIN directory_category c ON c.id=b.category_id
      JOIN auth_user u ON u.id=b.owner_user_id
@@ -181,6 +182,8 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
     `SELECT b.id, b.title, a.reason, a.created_at AS at
      FROM directory_business b
      JOIN LATERAL (SELECT * FROM directory_moderation_audit a WHERE a.business_id=b.id
+                     -- Clearing "Samo za žene" (0074) is no decision on the listing itself.
+                     AND a.action <> 'clear-women-only'
                    ORDER BY a.created_at DESC, a.id LIMIT 1) a ON true
      WHERE b.deleted_at IS NULL AND b.status='draft' AND a.next_status='draft'
        AND a.previous_status='pending' AND a.actor_user_id<>b.owner_user_id AND a.reason IS NOT NULL

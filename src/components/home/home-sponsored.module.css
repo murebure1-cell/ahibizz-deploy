@@ -1,0 +1,154 @@
+/*
+ * The home's sponsored banner, as drawn: a 180px photo card with a dark scrim from the text's
+ * side, the "Sponzorisano" label, the business and its place, the title and one button. The
+ * light text and the scrim are fixed in both themes (globals.css, --sponsored-*).
+ */
+/* As wide as every other home section (home.module.css, .container). */
+.banner {
+  width: var(--home-width);
+  margin: 28px auto 0;
+}
+@media (max-width: 700px) {
+  .banner {
+    width: var(--home-width-narrow);
+  }
+}
+.link {
+  position: relative;
+  display: block;
+  height: 180px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: linear-gradient(135deg, var(--sponsored-blank-a), var(--sponsored-blank-b));
+  color: var(--sponsored-text);
+  text-decoration: none;
+  isolation: isolate;
+}
+.link:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.photo {
+  object-fit: cover;
+  object-position: center 60%;
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .photo {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--sponsored-scrim-strong) 0%,
+    var(--sponsored-scrim-mid) 55%,
+    var(--sponsored-scrim-soft) 100%
+  );
+}
+.link:dir(rtl) .scrim {
+  background: linear-gradient(
+    to left,
+    var(--sponsored-scrim-strong) 0%,
+    var(--sponsored-scrim-mid) 55%,
+    var(--sponsored-scrim-soft) 100%
+  );
+}
+.label {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 16px;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--sponsored-label-line);
+  border-radius: var(--ui-radius-pill);
+  color: var(--sponsored-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.text {
+  position: absolute;
+  top: 46px;
+  inset-inline: 16px 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.place {
+  overflow: hidden;
+  color: var(--sponsored-place);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* With the place and a subtitle the title keeps one line, so the text never meets the button. */
+@media (max-width: 759px) {
+  .text:has(.place):has(.subtitle) .title {
+    -webkit-line-clamp: 1;
+  }
+}
+.subtitle {
+  overflow: hidden;
+  color: var(--sponsored-place);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cta {
+  position: absolute;
+  bottom: 16px;
+  inset-inline-start: 16px;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.link:hover .cta {
+  background: var(--ui-accent-hover);
+}
+@media (min-width: 760px) {
+  .link {
+    height: 220px;
+  }
+  .text {
+    top: 52px;
+    inset-inline-end: 40%;
+  }
+  .title {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .cta {
+    bottom: 20px;
+  }
+}

@@ -10,19 +10,22 @@ export type PreviewBusiness = {
   line: string;
   /** The made-up owner stated "Vodi sestra". */
   sisterLed?: boolean;
+  /** The made-up owner stated "Usluga samo za žene". */
+  womenOnlyService?: boolean;
 };
 
 export const previewBusinesses: PreviewBusiness[] = [
   {
     id: "forma",
     name: "Studio Forma",
-    category: "Ljepota i zdravlje",
+    category: "Zdravlje i ljepota",
     location: "Tuzla",
     image: "/preview/studio.webp",
     imageAlt: "Svijetao prostor za odmor s prirodnim materijalima",
     monogram: "f.",
     line: "Masaže · Njega · Opuštanje",
     sisterLed: true,
+    womenOnlyService: true,
   },
   {
     id: "dom",

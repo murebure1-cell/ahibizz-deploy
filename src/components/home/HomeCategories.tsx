@@ -1,38 +1,49 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
 import { type Translate, translator } from "../../lib/i18n/translate";
-import { HomeCategoryGrid } from "./HomeCategoryGrid";
-import styles from "./home.module.css";
+import { Icon } from "../Icon";
+import home from "./home.module.css";
+import styles from "./home-rows.module.css";
 
+/** "Kategorije": the main categories as one strip of chips; "Sve kategorije" opens the search. */
 export function HomeCategories({
   categories,
-  sponsor,
+  allHref = "/pretraga",
+  title,
   t = translator("bs"),
 }: {
   t?: Translate;
   categories: readonly HomeCategory[];
-  sponsor?: ReactNode;
+  /** The search, with the chosen place when there is one. */
+  allHref?: string;
+  title?: string;
 }) {
+  if (!categories.length) return null;
   return (
     <nav
-      className={`${styles.container} ${styles.categoryNav}`}
-      aria-label={t("Kategorije djelatnosti")}
+      className={`${home.container} ${home.section}`}
+      aria-labelledby="home-categories-heading"
       data-design="home-categories"
     >
-      <h2 className={styles.srOnly}>{t("Kategorije")}</h2>
-      {(categories.length > 0 || Boolean(sponsor)) && (
-        <HomeCategoryGrid
-          sponsor={sponsor}
-          allLabel={t("Sve kategorije")}
-          fewerLabel={t("Manje kategorija")}
-          categories={categories.map((category) => ({
-            id: category.id,
-            href: category.href,
-            icon: category.icon ?? "shop",
-            label: t(category.label),
-          }))}
-        />
-      )}
+      <div className={home.sectionHeading}>
+        <h2 id="home-categories-heading">{title ?? t("Kategorije")}</h2>
+        <Link href={allHref} className={home.subtleLink}>
+          {t("Sve kategorije")}
+        </Link>
+      </div>
+      <div className={styles.chips}>
+        {categories.map((category) => (
+          <Link
+            key={category.id}
+            href={category.href}
+            className={styles.chip}
+            data-design="home-category"
+          >
+            <Icon name={category.icon ?? "shop"} />
+            <span>{t(category.label)}</span>
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

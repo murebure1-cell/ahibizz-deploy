@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homeCategories, homePlace } from "../src/lib/home";
+import { categoryIcon, homeCategories, homePlace } from "../src/lib/home";
 
 test("selecting a home category keeps the chosen city in the search", () => {
   const [category] = homeCategories([{ id: "servisi", name: "Servisi", parentId: null }], "Tuzla");
@@ -73,4 +73,13 @@ test("home shortcuts distinguish hospitality and services without changing categ
       "/pretraga?categoryId=stays",
     ],
   );
+});
+
+test("the categories of 2026-12-01 get their icons: auto services a car, the renamed one a heart", () => {
+  assert.equal(categoryIcon("Auto-moto servisi"), "car");
+  assert.equal(categoryIcon("Automehaničar"), "car");
+  assert.equal(categoryIcon("Zdravlje i ljepota"), "heart");
+  assert.equal(categoryIcon("Mesnice"), "shop");
+  assert.equal(categoryIcon("Servisi"), "shop");
+  assert.equal(categoryIcon("Ugostiteljski objekti"), "coffee");
 });

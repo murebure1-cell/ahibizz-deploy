@@ -114,6 +114,10 @@ export function DirectoryResultCard({
             </span>
           )}
           {business.sisterLed && <SisterLedPill className={styles.sisterMark} />}
+          {business.womenOnlyService && (
+            // The owner's own statement: quiet text, never where a verification or package goes.
+            <p className={styles.womenOnly}>{t("Samo za žene")}</p>
+          )}
           {hasLocation && (
             <p className={styles.location}>
               <Icon name="pin" />
