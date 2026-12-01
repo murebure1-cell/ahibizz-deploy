@@ -221,8 +221,8 @@ test("role-bound erasure deletes private data and preserves closed financial rec
       [randomUUID(), subject.id],
     );
     await pool.query(
-      `INSERT INTO business_review(id,business_id,author_user_id,rating,body,version)
-       VALUES($1,$2,$3,5,'Privatni komentar',1)`,
+      `INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version)
+       VALUES($1,$2,$3,5,'Privatni komentar o posjeti, dovoljno dug za pravilo.',current_date,1)`,
       [randomUUID(), otherListing, subject.id],
     );
     const { threadId } = await messages.open(

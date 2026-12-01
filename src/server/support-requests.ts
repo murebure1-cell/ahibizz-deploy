@@ -14,9 +14,12 @@ const reportTargetQueries = {
   business: `SELECT 1 FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id
     WHERE b.id=$1 AND ${reviewBusinessEligibility}`,
   review: `SELECT 1 FROM business_review r JOIN directory_business b ON b.id=r.business_id
-    JOIN auth_user o ON o.id=b.owner_user_id JOIN auth_user a ON a.id=r.author_user_id
+    JOIN auth_user o ON o.id=b.owner_user_id LEFT JOIN auth_user a ON a.id=r.author_user_id
     WHERE r.id=$1 AND ${reviewBusinessEligibility} AND ${reviewVisibility}`,
   reel: `SELECT 1 ${publicReelForViewer}`,
+  // The owner's "Piši podršci" on a warning of his own business (migration 0071).
+  warning: `SELECT 1 FROM business_warning w JOIN directory_business b ON b.id=w.business_id
+    WHERE w.id=$1 AND b.owner_user_id=$2`,
   // Blocking keeps the history accessible to existing participants for reporting.
   conversation: `SELECT 1 FROM message_thread t
     JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$2
@@ -35,6 +38,8 @@ export type OpenSupportRequest = {
   details: string;
   email: string;
   name: string;
+  /** For a warning: the business title and the warning number, shown instead of its id. */
+  warning: { title: string; sequence: number } | null;
 };
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -56,8 +61,12 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           subject === "business" ||
           subject === "review" ||
           subject === "conversation" ||
-          subject === "reel";
-        const canonical = subject === "reel" || (uuidTarget && reportUuid.test(target.reference));
+          subject === "reel" ||
+          subject === "warning";
+        const canonical =
+          subject === "reel" ||
+          subject === "warning" ||
+          (uuidTarget && reportUuid.test(target.reference));
         const reference = canonical ? target.reference.toLowerCase() : target.reference;
         const existing = await client.query(
           `SELECT id FROM support_request WHERE actor_id=$1 AND subject=$2
@@ -78,7 +87,9 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
             throw new AccountAccessError(404, "REPORT_TARGET_UNAVAILABLE");
           const visible = await client.query(
             reportTargetQueries[subject],
-            subject === "conversation" || subject === "reel" ? [reference, actor.id] : [reference],
+            subject === "conversation" || subject === "reel" || subject === "warning"
+              ? [reference, actor.id]
+              : [reference],
           );
           if (!visible.rowCount) throw new AccountAccessError(404, "REPORT_TARGET_UNAVAILABLE");
         }
@@ -99,7 +110,10 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         const operator = await access.authority(client, current, true);
         const result = await client.query<OpenSupportRequest>(
-          `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email
+          `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email,
+             (SELECT json_build_object('title',b.title,'sequence',w.sequence)
+              FROM business_warning w JOIN directory_business b ON b.id=w.business_id
+              WHERE r.subject='warning' AND w.id::text=r.reference) AS warning
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

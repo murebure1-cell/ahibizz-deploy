@@ -7,6 +7,7 @@ import {
   adminSectionPath,
   contentPaths,
   readAdminNavigation,
+  reviewReportsPath,
 } from "../src/lib/admin-navigation";
 
 const sections = [
@@ -36,6 +37,47 @@ test("known administrative panes round-trip through browser and server query par
   assert.equal(adminReturnPath("/administracija/investitori"), "/administracija/investitori");
   assert.equal(adminReturnPath("/administracija/pretprijave"), "/administracija/pretprijave");
   assert.equal(adminReturnPath("/administracija/otvaranje"), "/administracija/otvaranje");
+});
+
+test("the warnings and inspection screens are return destinations as the screens build them", () => {
+  const business = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+  const other = "7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d";
+  for (const path of [
+    "/administracija/opomene",
+    "/administracija/inspektori",
+    "/administracija/opomene/nalog/user_ABC-123",
+    `/administracija/opomene/opomena/${business}`,
+    "/administracija/inspektori/user_ABC-123",
+    `/administracija/opomene/nova?djelatnost=${business}`,
+    `/administracija/opomene/nova?djelatnost=${business}&inspekcija=${other}`,
+    `/administracija/opomene/nova?djelatnost=${business}&prijava=${other}`,
+  ])
+    assert.equal(adminReturnPath(path), path);
+  for (const path of [
+    "/administracija/opomene/",
+    "/administracija/opomene?stanje=open",
+    "/administracija/opomene/nalog/",
+    "/administracija/opomene/nalog/a/b",
+    "/administracija/opomene/opomena/not-a-uuid",
+    "/administracija/inspektori/a%2Fb",
+    "/administracija/opomene/nova",
+    `/administracija/opomene/nova?djelatnost=${business}&inspekcija=${other}&prijava=${other}`,
+    `/administracija/opomene/nova?djelatnost=${business}#other`,
+    `/administracija/opomene/nova?djelatnost=${business}\n`,
+  ])
+    assert.equal(adminReturnPath(path), null, path);
+});
+
+test("the reported reviews screen is a return destination and nothing beside it", () => {
+  assert.equal(reviewReportsPath, "/administracija/prijavljene-recenzije");
+  assert.equal(adminReturnPath(reviewReportsPath), reviewReportsPath);
+  for (const path of [
+    "/administracija/prijavljene-recenzije/",
+    "/administracija/prijavljene-recenzije?stanje=resolved",
+    "/administracija/prijavljene-recenzije#x",
+    "/administracija/prijavljene-recenzije/3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e",
+  ])
+    assert.equal(adminReturnPath(path), null, path);
 });
 
 test("content pages have their own closed paths and the old ones are no destinations", () => {

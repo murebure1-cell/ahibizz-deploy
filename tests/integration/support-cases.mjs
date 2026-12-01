@@ -58,7 +58,7 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   );
   await inbox.submit(member.headers, "business", businessId, comment);
   await pool.query(
-    "INSERT INTO business_review(id,business_id,author_user_id,rating,body,version) VALUES($1,$2,$3,4,'Isolated review',1)",
+    "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,4,'Isolated review with enough words to pass the rule.',current_date,1)",
     [reviewId, businessId, other.user.id],
   );
   await Promise.all(

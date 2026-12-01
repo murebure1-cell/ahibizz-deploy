@@ -28,6 +28,7 @@ import {
   businessOwnershipApi,
 } from "../../lib/business-ownership-client";
 import {
+  businessSuspended,
   type DirectoryRequest,
   directoryAccessDenied,
   directoryActorRequest,
@@ -56,6 +57,7 @@ import { ProfileVerification } from "../admin/ProfileVerification";
 import { BusinessBookingManager } from "../booking/BusinessBookingManager";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
 import { RentalFleet } from "../rentals/RentalFleet";
 import { StayUnits } from "../stays/StayUnits";
 import { BusinessChanges } from "./BusinessChanges";
@@ -121,6 +123,8 @@ function errorMessage(error: unknown) {
   if (code === "REVIEW_REQUIRED")
     return msg("Prvo pregledaj i odobri ili odbij predložene izmjene.");
   if (code === "MAP_POINT_REQUIRED") return msg("Označi mjesto na mapi.");
+  if (code === "BUSINESS_SUSPENDED")
+    return msg("Djelatnost je suspendovana nakon treće opomene i ne može se objaviti.");
   if (code === "VERSION_CONFLICT")
     return msg("Djelatnost je u međuvremenu izmijenjena. Otvori je ponovo.");
   if (code === "IDEMPOTENCY_CONFLICT")
@@ -229,6 +233,8 @@ export function BusinessManager({
   mediaImageUrl?: (id: string, asset: BusinessMediaAsset, area: "mine" | "public") => string | null;
 }) {
   const t = useT();
+  // The owner's warnings by business (screen 6); the administration's list has none of its own.
+  const ownWarnings = useOwnWarnings(active && !isOwner && Boolean(expectedAccountId));
   const [items, setItems] = useState<DirectoryBusiness[] | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [editing, setEditing] = useState<DirectoryBusiness | null | undefined>(undefined);
@@ -1779,10 +1785,16 @@ export function BusinessManager({
                         </Link>
                       )}
                     </div>
-                    <span className={hub.state} data-status={item.status}>
-                      {t(statuses[item.status])}
+                    <span
+                      className={hub.state}
+                      data-status={businessSuspended(item) ? "suspended" : item.status}
+                    >
+                      {businessSuspended(item) ? t("Suspendovana") : t(statuses[item.status])}
                     </span>
                   </div>
+                  {!isOwner && item.ownerId === expectedAccountId && (
+                    <OwnerWarnings warnings={ownWarnings.get(item.id)} />
+                  )}
                   {(item.moderationReturn ||
                     item.revisionRejection ||
                     item.editorialRevision ||
@@ -1945,7 +1957,7 @@ export function BusinessManager({
                   <section className={hub.group} aria-label={t("Stanje")}>
                     <h3>{t("Stanje")}</h3>
                     <div className={hub.rows}>
-                      {["draft", "pending"].includes(item.status) && (
+                      {["draft", "pending"].includes(item.status) && !businessSuspended(item) && (
                         <button
                           type="button"
                           className={hub.row}

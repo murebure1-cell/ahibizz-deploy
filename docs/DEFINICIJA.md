@@ -137,12 +137,22 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 | Gost | bez prijave | gleda javno; dok je aplikacija zatvorena do otvaranja, samo predstavljanje, prijavu i registraciju |
 | Član na čekanju | registracija i potvrđen email | ništa dok ga vlasnik ne odobri |
 | Član | vlasnik platforme ga odobri | profil, djelatnosti, poruke, termini, recenzije; dok je aplikacija zatvorena do otvaranja, vidi samo „Uskoro otvaramo” |
+| Inspektor | administracija označi odobren lični nalog s potvrđenim emailom i dodijeli mu gradove ili područja (1 do 10) | prima zadatke nenajavljene provjere i šalje nalaz (potvrđen prekršaj ili sve u redu, šta je vidio, datum posjete, do 4 slike); ne vidi ko je prijavio ni samu prijavu, ne vidi opomene i ne daje ih **[važi od 30. 11. 2026., server; ekrani u sljedećem koraku]** |
 | Vlasnik platforme | postavlja se pri pokretanju | sve iz administracije i CMS-a |
 
 - Svaki nalog, i onaj preko Googlea, čeka ručno odobrenje.
 - Djelatnost ide: nacrt → na pregledu → objavljena. Izmjena objavljene djelatnosti opet ide na
   pregled; dok čeka, vidi se stara verzija.
 - Paket ili plaćanje nikad ne daje značku provjerenog identiteta ni Halal značku.
+- **Opomene (odluka vlasnika od 30. 11. 2026., migracija 0071):** djelatnost koja krši AHI
+  pravila može prijaviti svako, i gost (gost ne ostavlja ni ime ni email). Administracija šalje
+  inspektora nenajavljeno; opomenu daje samo administracija, s pravilom (Islamski principi,
+  Zabranjeno u ponudi, Standard za meso, Lažna recenzija, Netačni podaci, Drugo), onim što je
+  utvrđeno i izvorom (Inspektor ili Administracija). Opomene se broje po djelatnosti i ne
+  ističu: treća suspenduje samo tu djelatnost (ostaje nacrt, ne vidi se nigdje javno i ne može
+  se objaviti), a nalog i ostale djelatnosti ostaju. Ako se kršenja nastave, administracija
+  posebnom, ručnom radnjom suspenduje cijeli nalog, s razlogom. Ukidanje suspenzije djelatnosti
+  i povlačenje opomene nisu odlučeni; specifikacija je `docs/OPOMENE-I-RECENZIJE.md`.
 - Oznaku „Vodi sestra” (`directory_business.sister_led`) uključuje samo vlasnik djelatnosti, a
   administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
@@ -160,10 +170,17 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - **Prijava:** better-auth, sesija u bazi, kolačić. Email i lozinka ili Google. Ograničenje pokušaja
   po adresi i po emailu.
 - **Poruke i obavijesti:** poruka ili promjena termina upisuje red u aktivnosti naloga; pozadinski
-  posao iz toga šalje push. Email ide samo za potvrdu adrese, lozinku i odobrenje naloga.
+  posao iz toga šalje push. Email ide samo za potvrdu adrese, lozinku, odobrenje naloga,
+  promjene termina, pretprijave, otvaranje i naloge koji čekaju odobrenje, te (od 30. 11. 2026.,
+  red `moderation_mail`) vlasniku za svaku opomenu i za suspenziju djelatnosti, nalogu za
+  suspenziju naloga (s razlogom) i inspektoru za novi zadatak (bez prijave i bez toga ko ju je
+  poslao). Prijava djelatnosti ne šalje email. Od migracije 0072 isti red šalje i gostu bez naloga
+  link za potvrdu recenzije (na adresu koju je upisao, ne na nalog) i autoru recenzije email kad je
+  administracija ukloni, s razlogom.
 - **Slike i video:** u bazi, smanjeni pri uploadu. Javne slike preglednik čuva 30 dana jer adresa
   nosi verziju. Reel traje 24 sata i onda se briše.
-- **Pozadinski poslovi:** push, istek Reelsa i email odobrenja rade u istom procesu kao stranice.
+- **Pozadinski poslovi:** push, istek Reelsa, email odobrenja i emailovi opomena rade u istom
+  procesu kao stranice.
   Zato aplikacija radi kao jedna kopija dok se ovo ne razdvoji.
 - **Jezici:** bosanski je izvor; engleski, njemački, arapski (zdesna nalijevo) i turski su prevodi u
   `src/lib/i18n`. Svaki tekst postoji na jednom mjestu sa sva četiri prevoda.
@@ -229,6 +246,20 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   (`openingMailVariant`). Email o otvaranju server odbija dok je aplikacija zatvorena
   (`APP_CLOSED`); nalozi napravljeni poslije prvog slanja ga ne dobijaju. Email administraciji:
   najviše jedan na 10 minuta po primaocu, do 20 imena, nalozi iz uvoza se ne imenuju.
+- Migracija 0071 (opomene i inspekcija, 30. 11. 2026.): `inspector` i `inspector_area` (ko je
+  inspektor, ko ga je označio, njegova područja), `business_report` (prijava djelatnosti: pravilo,
+  opis, član koji je prijavio ili oznaka gosta; o gostu se ništa ne čuva), `inspection` i
+  `inspection_image` (zadatak inspektoru i njegov nalaz; slike se ne mijenjaju kad je nalaz
+  poslan), `business_warning` i `business_warning_image` (opomena 1 do 3 po djelatnosti; nikad
+  se ne mijenja ni briše), `business_suspension` (treća opomena; čuva prethodno stanje za
+  kasnije odlučeno ukidanje), kolone `directory_business.suspended_at/suspended_by` (suspendovana
+  djelatnost je uvijek nacrt ili arhivirana, pa je nema ni u jednom javnom čitanju),
+  `account_suspension` (razlog ručne suspenzije naloga; sama suspenzija je i dalje
+  `auth_user.approval`) i `moderation_mail` (red emailova; tekst se čita iz odluka pri slanju).
+  Treću opomenu i suspenziju baza upisuje u istoj transakciji. Brisanje naloga briše oznaku
+  inspektora, emailove tog naloga i ime člana na njegovim prijavama; opomene, zadaci i
+  suspenzije ostaju kao historija odluka. Podrška dobija temu „Opomena” (vlasnikovo „Piši
+  podršci”).
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]

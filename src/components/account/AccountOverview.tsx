@@ -9,11 +9,13 @@ import { accountShortcuts } from "../../lib/account-shortcuts";
 import { menuPath } from "../../lib/app-menu";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
+import { moderationPaths } from "../../lib/moderation";
 import { packageFullText, packageName } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useInspector } from "../moderation/useInspector";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
 import { Row, RowPill, rowStyles } from "../ui/Rows";
@@ -109,6 +111,8 @@ export function AccountOverview({
     active,
     readOverview,
   );
+  // The "Inspekcija" row, only for an account the administration marked "Inspektor".
+  const inspector = useInspector(accountId, active && !administrator);
   const own = useAccountRead("/api/people/me", accountId, active && !profile, readOwnProfile);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the parent callback is not part of the read.
   useEffect(() => {
@@ -119,6 +123,7 @@ export function AccountOverview({
       facts={result}
       name={name}
       administrator={administrator}
+      inspector={inspector}
       profile={profile ?? own.result}
       onSection={onSection}
       onAddBusiness={onAddBusiness}
@@ -145,6 +150,7 @@ export function AccountSummary({
   facts,
   name,
   administrator = false,
+  inspector = false,
   profile,
   onSection,
   onAddBusiness,
@@ -154,6 +160,8 @@ export function AccountSummary({
   facts: AccountOverviewFacts | null;
   name: string;
   administrator?: boolean;
+  /** The account carries the mark "Inspektor": its tasks get a row. */
+  inspector?: boolean;
   profile?: PersonalProfile | null;
   onSection: (section: AccountSection) => void;
   onAddBusiness: () => void;
@@ -322,6 +330,9 @@ export function AccountSummary({
         />
         <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+        {inspector && (
+          <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
+        )}
         <Row
           icon="layers"
           title={t("Sponzorisano")}

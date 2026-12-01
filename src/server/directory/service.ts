@@ -578,6 +578,8 @@ export function createDirectoryService({
         } = await lockedBusiness(client, identity, key);
         current(before, expected);
         editable(before);
+        // The third warning keeps a business a draft until a decision to lift it (0071).
+        if (before.suspended) fail(409, "BUSINESS_SUSPENDED");
         eligible(businessOwner);
         await classify(client, fields(before));
         if (before.status === "published") return before;
@@ -667,6 +669,11 @@ export function createDirectoryService({
         owner(currentActor);
         current(before, expected);
         editable(before);
+        if (
+          before.suspended &&
+          (value.status === "published" || value.status === "approve-changes")
+        )
+          fail(409, "BUSINESS_SUSPENDED");
         if (value.status === "approve-changes" || value.status === "reject-changes") {
           if (before.status !== "published" || (!before.editorialRevision && !before.pendingMedia))
             fail(409, "NO_PENDING_CHANGES");

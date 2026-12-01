@@ -8,10 +8,12 @@ import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
+import { moderationPaths } from "../../lib/moderation";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
+import { useInspector } from "../moderation/useInspector";
 import styles from "./account-quick-menu.module.css";
 
 /** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
@@ -25,6 +27,8 @@ export function AccountQuickMenu({
   close: () => void;
 }) {
   const t = useT();
+  // Only an account the administration marked "Inspektor" sees its tasks here.
+  const inspector = useInspector(account.id);
   const initials = account.name
     .trim()
     .split(/\s+/)
@@ -96,6 +100,8 @@ export function AccountQuickMenu({
           {link({ href: path.savedSearches, label: msg("Pretrage"), icon: "search" })}
           {link({ href: "/blog?sacuvano=1", label: msg("Članci"), icon: "info" })}
         </details>
+        {inspector &&
+          link({ href: moderationPaths.inspection, label: msg("Inspekcija"), icon: "shield" })}
         {link({ href: path.notifications, label: msg("Obavijesti"), icon: "bell" })}
         {link({ href: path.settings, label: msg("Postavke"), icon: "sliders" })}
       </div>

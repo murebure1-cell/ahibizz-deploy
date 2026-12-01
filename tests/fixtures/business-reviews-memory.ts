@@ -15,6 +15,7 @@ type FixtureRow = {
   name: string;
   public: boolean;
   createdAt: string;
+  guest?: true;
 };
 /** Isolated UI-only adapter. Never fetches, connects to a database or sends messages. */
 export function createBusinessReviewsMemory() {
@@ -27,6 +28,9 @@ export function createBusinessReviewsMemory() {
         version: 1,
         withdrawn: false,
         hidden: false,
+        visitDate: "2026-11-14",
+        hiddenReason: null,
+        proof: null,
       },
       person: "fixture-public-person",
       name: "Amra Hadžić",
@@ -41,6 +45,9 @@ export function createBusinessReviewsMemory() {
         version: 1,
         withdrawn: false,
         hidden: false,
+        visitDate: "2026-11-14",
+        hiddenReason: null,
+        proof: null,
       },
       person: "fixture-private-person",
       name: "PRIVATNO IME",
@@ -56,9 +63,13 @@ export function createBusinessReviewsMemory() {
       text: row.review.text,
       createdAt: row.createdAt,
       updatedAt: row.createdAt,
-      author: row.public
-        ? { id: row.person, name: row.name, photoVersion: null }
-        : { id: null, name: "Korisnik AhiBizza", photoVersion: null },
+      author: row.guest
+        ? { id: null, name: row.name, photoVersion: null, guest: true }
+        : row.public
+          ? { id: row.person, name: row.name, photoVersion: null }
+          : { id: null, name: "Korisnik AhiBizza", photoVersion: null },
+      visitDate: row.review.visitDate,
+      withProof: row.review.proof === "accepted",
     };
   }
   function list(page = 1): ReviewPage {
@@ -114,11 +125,14 @@ export function createBusinessReviewsMemory() {
         if (row?.review.hidden) throw new ReviewsClientError("REVIEW_HIDDEN", 403);
         if (input.rating < 1 || input.rating > 5 || !input.text.trim() || input.text.length > 2000)
           throw new ReviewsClientError("INVALID_REVIEW_INPUT", 400);
+        if ([...input.text.trim()].length < 40)
+          throw new ReviewsClientError("REVIEW_TOO_SHORT", 400);
         if (row)
           row.review = {
             ...row.review,
             rating: input.rating,
             text: input.text.trim(),
+            visitDate: input.visitDate,
             withdrawn: false,
             version: row.review.version + 1,
           };
@@ -131,6 +145,9 @@ export function createBusinessReviewsMemory() {
               withdrawn: false,
               hidden: false,
               version: 1,
+              visitDate: input.visitDate,
+              hiddenReason: null,
+              proof: null,
             },
             person: actor,
             name: "Ogledni korisnik",
@@ -152,6 +169,32 @@ export function createBusinessReviewsMemory() {
         return { id: row.review.id, version: row.review.version };
       });
     },
+    // A guest's review waits for its link; the fixture keeps it unconfirmed and unlisted.
+    guest: async (_, input) => {
+      if ([...input.text.trim()].length < 40)
+        throw new ReviewsClientError("INVALID_REVIEW_INPUT", 400);
+      rows.push({
+        review: {
+          id: crypto.randomUUID(),
+          rating: input.rating,
+          text: input.text,
+          withdrawn: false,
+          hidden: true,
+          version: 1,
+          visitDate: input.visitDate,
+          hiddenReason: null,
+          proof: null,
+        },
+        person: `guest:${input.email}`,
+        name: input.name,
+        public: false,
+        guest: true,
+        createdAt: new Date().toISOString(),
+      });
+      return { sent: true, uploadToken: "x".repeat(43) };
+    },
+    proof: async () => {},
+    confirm: async () => ({ businessId: reviewFixtureBusiness }),
   });
   const admin: ReviewsAdminApi = {
     list: async (page = 1, expected) => {
@@ -168,6 +211,10 @@ export function createBusinessReviewsMemory() {
           hidden: row.review.hidden,
           withdrawn: row.review.withdrawn,
           version: row.review.version,
+          guest: row.guest ? { confirmed: false } : null,
+          proof: row.review.proof
+            ? { decision: row.review.proof === "pending" ? null : row.review.proof }
+            : null,
         })),
       } satisfies ReviewModerationPage;
     },
@@ -181,6 +228,19 @@ export function createBusinessReviewsMemory() {
         row.review = { ...row.review, hidden: input.hidden, version: row.review.version + 1 };
         return { id, version: row.review.version };
       });
+    },
+    decideProof: async (id, accepted, expected) => {
+      bound("fixture-admin", expected);
+      const row = rows.find((row) => row.review.id === id);
+      if (!row?.review.proof) throw new ReviewsClientError("PROOF_NOT_FOUND", 404);
+      if (row.review.proof !== "pending") throw new ReviewsClientError("PROOF_DECIDED", 409);
+      row.review = { ...row.review, proof: accepted ? "accepted" : "rejected" };
+    },
+    deleteGuest: async (id, expected) => {
+      bound("fixture-admin", expected);
+      const index = rows.findIndex((row) => row.review.id === id && row.guest);
+      if (index < 0) throw new ReviewsClientError("REVIEW_NOT_GUEST", 409);
+      rows.splice(index, 1);
     },
   };
   return { api, admin, snapshot: () => list() };

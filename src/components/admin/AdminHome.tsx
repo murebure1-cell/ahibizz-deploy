@@ -9,9 +9,11 @@ import {
   investorApplicationsPath,
   openingMailPath,
   preregistrationsPath,
+  reviewReportsPath,
 } from "../../lib/admin-navigation";
 import { type AdminTodayRow, readAdminToday } from "../../lib/admin-today";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
+import { createModerationAdminApi, moderationPaths } from "../../lib/moderation";
 import { AccountSwitch } from "../account/AccountSwitch";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon, type IconName } from "../Icon";
@@ -58,6 +60,18 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
   const [leaving, setLeaving] = useState(false);
   const [date, setDate] = useState("");
   useEffect(() => setDate(today()), []);
+  // Open reports and findings of the warnings queue, beside its row.
+  const [openModeration, setOpenModeration] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    createModerationAdminApi()
+      .queue("open", 0, controller.signal)
+      .then((queue) => {
+        if (!controller.signal.aborted) setOpenModeration(queue.openCount);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     adminActorRequest(accountId)("/api/admin/today", { signal: controller.signal })
@@ -191,6 +205,14 @@ export function AdminHome({ accountId, name }: { accountId: string; name: string
           <Row icon="book" title={t("Blog i sadržaj")} href={contentPaths.home} />
           <Row icon="mail" title={t("Mailovi")} href={adminMailPath} />
           <Row icon="message" title={t("Zahtjevi i prijave")} href="/administracija/zahtjevi" />
+          <Row
+            icon="shield"
+            title={t("Opomene i inspekcija")}
+            href={moderationPaths.queue}
+            value={openModeration ? t("Otvoreni: {count}", { count: openModeration }) : undefined}
+          />
+          <Row icon="people" title={t("Inspektori")} href={moderationPaths.inspectors} />
+          <Row icon="star" title={t("Prijavljene recenzije")} href={reviewReportsPath} />
           <Row
             icon="chart"
             title={t("Prijave investitora")}

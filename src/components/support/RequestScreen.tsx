@@ -17,6 +17,8 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
   const t = await getTranslator();
   const deletion = target.subject === "deletion";
   const reel = target.subject === "reel";
+  // The owner's "Piši podršci" on a warning: a message about it, not a report of content.
+  const warning = target.subject === "warning";
   // While the app is closed for the visitor the account's pages are named, not linked.
   const closed = await closedToVisitor();
   const account = await getAccountService()
@@ -40,11 +42,19 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
     <main id="glavni-sadrzaj" className={styles.page}>
       {reel ? (
         <Link href={reelPath(target.reference)}>{t("Nazad na Reel")}</Link>
+      ) : warning && !closed ? (
+        <Link href="/nalog?odjeljak=djelatnosti">{t("Moje djelatnosti")}</Link>
       ) : (
         <Link href="/privatnost">{t("Privatnost i podrška")}</Link>
       )}
       <h1>
-        {deletion ? t("Brisanje AhiBizz naloga") : reel ? t("Prijavi Reel") : t("Prijavi sadržaj")}
+        {deletion
+          ? t("Brisanje AhiBizz naloga")
+          : reel
+            ? t("Prijavi Reel")
+            : warning
+              ? t("Piši podršci")
+              : t("Prijavi sadržaj")}
       </h1>
       {deletion ? (
         <>
@@ -113,6 +123,12 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
             </p>
           </section>
         </>
+      ) : warning ? (
+        <p>
+          {t(
+            "Napiši zašto misliš da opomena nije tačna i šta je u međuvremenu ispravljeno. Odgovor stiže na email.",
+          )}
+        </p>
       ) : !reel ? (
         <p>
           {t(supportSubjects[target.subject])} · {target.reference}
