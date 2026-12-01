@@ -10,6 +10,7 @@ import {
 import { type HomeCounts, homeCounts } from "../../server/directory/home-counts";
 import { type HomeRowKey, homeRowKeys, homeRows } from "../../server/directory/home-rows";
 import { publicBusinessView } from "../../server/directory/public-view";
+import { readHomeFeatured } from "../../server/home-featured";
 import { type HomeFreeSlot, homeFreeSlot } from "../../server/home-free-slot";
 import { getTranslator } from "../../server/i18n";
 import { currentReelViewer } from "../../server/reels/viewer";
@@ -22,8 +23,7 @@ import { RecentReels } from "../reels/ReelShelf";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeCategoryTiles } from "./HomeCategoryTiles";
-import { HomeFeaturedMosaic, HomeFeaturedPhoto } from "./HomeFeaturedMosaic";
-import { HomeFeaturedRail } from "./HomeFeaturedRail";
+import { HomeFeaturedMosaic } from "./HomeFeaturedMosaic";
 import { HomeJoinBand } from "./HomeJoinBand";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
 import { HomeSlotCard } from "./HomeSlotCard";
@@ -36,16 +36,12 @@ import {
 } from "./HomeSurface";
 import { HomeHeroCount } from "./HomeWebHero";
 import homeStyles from "./home.module.css";
-import webStyles from "./home-web.module.css";
 
 type Categories = Promise<DirectoryCategory[] | null>;
 type Listings = Promise<PublicDirectoryBusiness[] | null>;
 type Rows = ReturnType<typeof homeRows>;
-type Promoted = Promise<{
-  items: PublicDirectoryBusiness[];
-  pageSize: number;
-  hasMore: boolean;
-} | null>;
+/** The businesses the administration chose for "Istaknuto" (at most three, migration 0075). */
+type Featured = Promise<PublicDirectoryBusiness[] | null>;
 type Counts = Promise<HomeCounts | null>;
 
 async function HomeWebCount({ data, place, t }: { data: Counts; place: string; t: Translate }) {
@@ -73,39 +69,28 @@ async function HomeWebTiles({
   );
 }
 
-/** Beside the wide hero: a free slot today, else the first featured business, else nothing. */
+/**
+ * Beside the wide hero: a free slot today, else nothing and the hero spans the whole row. The
+ * administration chooses at most three featured businesses and the mosaic below shows them
+ * all, so the aside never repeats one.
+ */
 async function HomeWebAside({
   slot,
-  featured,
   classification,
   t,
 }: {
   slot: Promise<HomeFreeSlot | null>;
-  featured: Promoted;
   classification: Categories;
   t: Translate;
 }) {
-  const [found, promoted, categories] = await Promise.all([slot, featured, classification]);
-  if (found)
-    return (
-      <HomeSlotCard
-        business={publicBusinessView(found.business, categories ?? [])}
-        startsAt={found.startsAt}
-        time={found.time}
-        t={t}
-      />
-    );
-  // The mosaic below shows the first three featured businesses; the aside takes a fourth so no
-  // business appears twice, and without one the hero spans the whole row.
-  const first = promoted?.items[3];
-  if (!first) return null;
+  const [found, categories] = await Promise.all([slot, classification]);
+  if (!found) return null;
   return (
-    <HomeFeaturedPhoto
-      business={publicBusinessView(first, categories ?? [])}
-      size="large"
-      chip={t("Istaknuto")}
+    <HomeSlotCard
+      business={publicBusinessView(found.business, categories ?? [])}
+      startsAt={found.startsAt}
+      time={found.time}
       t={t}
-      className={webStyles.asideCard}
     />
   );
 }
@@ -183,10 +168,11 @@ async function HomeNewestListings({
   t: Translate;
 }) {
   const [businesses, categories, sample] = await Promise.all([data, classification, example]);
+  // No "Istaknuto" from a paid promotion on the home; only the administration's list carries it.
   const cards = (businesses ?? []).map((business) => (
     <DirectoryResultCard
       key={business.id}
-      business={publicBusinessView(business, categories ?? [])}
+      business={{ ...publicBusinessView(business, categories ?? []), featured: false }}
       compact
     />
   ));
@@ -194,7 +180,7 @@ async function HomeNewestListings({
     cards.push(
       <DirectoryResultCard
         key={sample.id}
-        business={publicBusinessView(sample, categories ?? [])}
+        business={{ ...publicBusinessView(sample, categories ?? []), featured: false }}
         compact
         example
       />,
@@ -207,35 +193,38 @@ async function HomeNewestListings({
   );
 }
 
-async function HomePromotedListings({
+/**
+ * "Istaknute djelatnosti": only the businesses the administration chose (owner 2026-12-01),
+ * never a paid promotion or a package; with none chosen the block is left out. Being chosen
+ * is no verification and grants no mark.
+ */
+async function HomeFeaturedListings({
   data,
   classification,
   title,
   t,
 }: {
-  data: Promoted;
+  data: Featured;
   classification: Categories;
   title: string;
   t: Translate;
 }) {
   const [businesses, categories] = await Promise.all([data, classification]);
-  if (!businesses?.items.length) return null;
-  const views = businesses.items.map((business) => publicBusinessView(business, categories ?? []));
+  if (!businesses?.length) return null;
+  const views = businesses.map((business) => publicBusinessView(business, categories ?? []));
   return (
     <HomeListingsSection
       kind="featured"
       title={title}
+      sub={t("Izdvojila administracija AhiBizza")}
       t={t}
-      href={businesses?.items.length ? "/pretraga?istaknute=sve" : undefined}
     >
       <div className={homeStyles.phoneOnly}>
-        <HomeFeaturedRail
-          title={title}
-          initial={views}
-          initiallyMore={businesses.hasMore}
-          pageSize={businesses.pageSize}
-          categories={categories ?? []}
-          example={null}
+        <HomeBusinessRail
+          label={title}
+          cards={views.map((business) => (
+            <DirectoryResultCard key={business.id} business={business} compact />
+          ))}
         />
       </div>
       <div className={homeStyles.webOnly}>
@@ -305,7 +294,8 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           () => null,
         )
       : Promise.resolve(null);
-  const featured = service?.homeAllPromotions().catch(() => null) ?? Promise.resolve(null);
+  // "Istaknuto" is the administration's own choice; paid promotions do not feed the home.
+  const featured: Featured = currentReelViewer().then((viewer) => readHomeFeatured(viewer));
   // "Novi na AhiBizzu" left the drawn order; it is read only while a published order keeps it.
   const newest =
     (design.homeOrder.includes("newest") && service?.homeNewest().catch(() => null)) ||
@@ -319,9 +309,9 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
     (viewer) => homeCounts(getDatabase(), { place, blockViewer: viewer }),
     () => null,
   );
-  const freeSlot = Promise.all([featured, currentReelViewer()]).then(([promoted, viewer]) =>
+  const freeSlot = Promise.all([featured, currentReelViewer()]).then(([chosen, viewer]) =>
     homeFreeSlot({
-      preferIds: promoted?.items.map(({ id }) => id) ?? [],
+      laterIds: chosen?.map(({ id }) => id) ?? [],
       place,
       blockViewer: viewer,
     }),
@@ -345,12 +335,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         }
         heroAside={
           <Suspense fallback={null}>
-            <HomeWebAside
-              slot={freeSlot}
-              featured={featured}
-              classification={classification}
-              t={t}
-            />
+            <HomeWebAside slot={freeSlot} classification={classification} t={t} />
           </Suspense>
         }
         categoryTiles={
@@ -401,7 +386,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ),
           featured: (
             <Suspense fallback={null}>
-              <HomePromotedListings
+              <HomeFeaturedListings
                 data={featured}
                 classification={classification}
                 title={t(titles.featured || msg("Istaknute djelatnosti"))}

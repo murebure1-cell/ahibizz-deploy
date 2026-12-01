@@ -1,0 +1,68 @@
+/*
+ * "Istaknute na početnoj" for the administration. The bar, the groups, the rows, the notice and
+ * the form are the banner screen's own (home-banner-admin.module.css, ui/rows.module.css); only
+ * the small controls at the end of a row and the search results are drawn here.
+ */
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.actions form {
+  display: contents;
+}
+.small {
+  min-height: 36px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.small:disabled {
+  opacity: 0.45;
+}
+.danger {
+  color: var(--ui-danger);
+}
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.found li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--ui-border);
+}
+.found li:first-child {
+  border-top: 0;
+}
+.foundText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.foundText strong {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foundText span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.empty {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}

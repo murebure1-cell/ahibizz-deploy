@@ -101,6 +101,11 @@ export const inspectorsPath = "/administracija/inspektori";
 export const reviewReportsPath = "/administracija/prijavljene-recenzije";
 /** The home's sponsored banner: set by the administration alone, never charged (migration 0074). */
 export const homeBannerPath = "/administracija/baner";
+/**
+ * "Istaknute na početnoj": the administration alone chooses them (owner 2026-12-01), never a
+ * paid promotion or a package (migration 0075).
+ */
+export const homeFeaturedPath = "/administracija/istaknute";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const account = "[A-Za-z0-9_-]{1,128}";
 /**
@@ -130,7 +135,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === moderationQueuePath ||
     value === inspectorsPath ||
     value === reviewReportsPath ||
-    value === homeBannerPath
+    value === homeBannerPath ||
+    value === homeFeaturedPath
   )
     return value;
   if (typeof value !== "string") return null;

@@ -6,6 +6,7 @@ import {
   businessLocationBatchPath,
   contentPaths,
   homeBannerPath,
+  homeFeaturedPath,
   inspectorsPath,
   investorApplicationsPath,
   moderationQueuePath,
@@ -43,6 +44,12 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             title="Reklamni baner"
             sub="Postavlja samo administracija, bez naplate"
             href={homeBannerPath}
+          />
+          <Row
+            icon="star"
+            title="Istaknute na početnoj"
+            sub="Bira samo administracija, najviše tri"
+            href={homeFeaturedPath}
           />
         </RowGroup>
       </div>

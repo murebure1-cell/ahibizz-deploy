@@ -339,9 +339,13 @@ function NearbyCards({ exampleId }: { exampleId?: string }) {
   const featured = businesses.filter((business) => business.localFeatured);
   const others = businesses.filter((business) => !business.localFeatured);
   const sample = others.find((business) => business.id === exampleId);
-  const ordered = sample
-    ? [...featured, sample, ...others.filter((business) => business.id !== sample.id)]
-    : [...featured, ...others];
+  // "Istaknuto" on the home is the administration's choice only (owner 2026-12-01): a paid
+  // promotion may still order the list but never carries the tag here.
+  const ordered = (
+    sample
+      ? [...featured, sample, ...others.filter((business) => business.id !== sample.id)]
+      : [...featured, ...others]
+  ).map((business) => (business.featured ? { ...business, featured: false } : business));
   const selected = expanded ? ordered : ordered.slice(0, 6);
   return (
     <>
