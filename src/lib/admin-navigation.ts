@@ -1,22 +1,55 @@
+/**
+ * The web administration's sections. The older query values keep their meaning ("pregled" is
+ * still the business review queue), so links in mails and pages already sent keep working.
+ */
 const adminSections = {
   danas: "today",
+  odluke: "decisions",
   odobrenja: "approvalQueue",
   pregled: "businessQueue",
   nalozi: "accounts",
   djelatnosti: "businesses",
+  sadrzaj: "content",
   recenzije: "reviews",
+  clanarine: "memberships",
+  statistika: "statistics",
+  upozorenja: "alerts",
+  sistem: "system",
 } as const;
 
 export type AdminSection = (typeof adminSections)[keyof typeof adminSections];
 
 const sectionQueries: Record<AdminSection, keyof typeof adminSections> = {
   today: "danas",
+  decisions: "odluke",
   approvalQueue: "odobrenja",
   businessQueue: "pregled",
   accounts: "nalozi",
   businesses: "djelatnosti",
+  content: "sadrzaj",
   reviews: "recenzije",
+  memberships: "clanarine",
+  statistics: "statistika",
+  alerts: "upozorenja",
+  system: "sistem",
 };
+
+/** The eight menu items; queues and sub-views light up the item they belong to. */
+export type AdminMenuItem =
+  | "today"
+  | "decisions"
+  | "people"
+  | "content"
+  | "memberships"
+  | "statistics"
+  | "alerts"
+  | "system";
+export function adminMenuItem(section: AdminSection): AdminMenuItem {
+  if (["approvalQueue", "businessQueue", "accounts", "businesses"].includes(section))
+    return "people";
+  if (section === "reviews") return "content";
+  return section as AdminMenuItem;
+}
 
 /** Unknown or duplicated server query values select the default administrative pane. */
 export function adminSection(value: unknown): AdminSection {
