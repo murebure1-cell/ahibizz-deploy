@@ -647,3 +647,11 @@ export function createModerationApi(fetcher: Fetcher = fetch) {
       record(await call(fetcher, "/api/moderation/reports", "POST", input)).sent === true,
   };
 }
+
+/**
+ * A business's warnings for its owner, newest first (the owner's decision of 2026-12-01): all of
+ * them, at most three, so the owner sees how many remain before the third suspends it.
+ */
+export function ownWarningsNewestFirst(warnings: readonly OwnWarning[]): OwnWarning[] {
+  return [...warnings].sort((a, b) => b.sequence - a.sequence).slice(0, warningLimit);
+}

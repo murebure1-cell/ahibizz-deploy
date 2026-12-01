@@ -490,7 +490,7 @@ export const moderation: Messages = {
   ],
 
   // Screen 6: the owner
-  "Utvrđeno nenajavljenom provjerom {date}.": [
+  "Utvrđeno nenajavljenom provjerom {date}": [
     "Found in an unannounced check on {date}.",
     "Bei einer unangekündigten Prüfung am {date} festgestellt.",
     "تم التحقق منه في زيارة دون إعلان بتاريخ {date}.",
@@ -521,13 +521,39 @@ export const moderation: Messages = {
     "تم إيقاف النشاط بعد الإنذار الثالث ولا يمكن نشره.",
     "İşletme üçüncü uyarıdan sonra askıya alındı ve yayımlanamaz.",
   ],
-  "Napiši zašto misliš da opomena nije tačna i šta je u međuvremenu ispravljeno. Odgovor stiže na email.":
+
+  // The owner's appeal against one warning (support subject "warning"), decision of 2026-12-01
+  "Žalba na opomenu": [
+    "Appeal against a warning",
+    "Einspruch gegen eine Verwarnung",
+    "اعتراض على إنذار",
+    "Uyarıya itiraz",
+  ],
+  "AhiBizz – žalba na opomenu": [
+    "AhiBizz – appeal against a warning",
+    "AhiBizz – Einspruch gegen eine Verwarnung",
+    "AhiBizz – اعتراض على إنذار",
+    "AhiBizz – uyarıya itiraz",
+  ],
+  "Razlog žalbe:": [
+    "Reason for the appeal:",
+    "Grund des Einspruchs:",
+    "سبب الاعتراض:",
+    "İtiraz nedeni:",
+  ],
+  "Objasni zašto misliš da opomena nije tačna. Ništa drugo ne treba priložiti. Odgovor stiže na email.":
     [
-      "Write why you think the warning is wrong and what has been put right since. The answer comes by email.",
-      "Schreib, warum du die Verwarnung für falsch hältst und was inzwischen behoben wurde. Die Antwort kommt per E-Mail.",
-      "اكتب لماذا تعتقد أن الإنذار غير صحيح وما الذي تم تصحيحه منذ ذلك الحين. يصلك الرد بالبريد الإلكتروني.",
-      "Uyarının neden yanlış olduğunu ve o zamandan beri neyin düzeltildiğini yaz. Yanıt e-postayla gelir.",
+      "Explain why you think the warning is wrong. Nothing else needs to be attached. The answer comes by email.",
+      "Erkläre, warum du die Verwarnung für falsch hältst. Sonst muss nichts beigefügt werden. Die Antwort kommt per E-Mail.",
+      "اشرح لماذا تعتقد أن الإنذار غير صحيح. لا حاجة لإرفاق أي شيء آخر. يصلك الرد بالبريد الإلكتروني.",
+      "Uyarının neden yanlış olduğunu açıkla. Başka bir şey eklemen gerekmez. Yanıt e-postayla gelir.",
     ],
+  "U poruci ostavi oznaku opomene i objasni zašto misliš da nije tačna.": [
+    "Keep the warning's reference in the message and explain why you think it is wrong.",
+    "Lass die Kennung der Verwarnung in der Nachricht und erkläre, warum du sie für falsch hältst.",
+    "اترك رمز الإنذار في الرسالة واشرح لماذا تعتقد أنه غير صحيح.",
+    "Mesajda uyarının kodunu bırak ve neden yanlış olduğunu düşündüğünü açıkla.",
+  ],
 
   // Screen 7: the inspector's mark
   "Oznaka Inspektor": ["Inspector mark", "Kennzeichnung Inspektor", "صفة مفتش", "Müfettiş işareti"],

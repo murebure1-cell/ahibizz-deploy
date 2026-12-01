@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { localDate } from "../../lib/display-date";
 import {
   createModerationApi,
   moderationRules,
   type OwnBusinessWarnings,
+  ownWarningsNewestFirst,
   warningLimit,
 } from "../../lib/moderation";
 import { reportUrl } from "../../lib/support-requests";
@@ -37,14 +38,17 @@ export function useOwnWarnings(enabled: boolean): Map<string, OwnBusinessWarning
 }
 
 /**
- * Screen 6 inside one business's card: the count to three, the latest warning with its rule and
- * what was found, what the third one does, and the ways to the rules and to support.
+ * Screen 6 inside one business's card: the count to three, every warning of the business newest
+ * first with its number, day, rule and what was found (the owner's decision of 2026-12-01), what
+ * the third one does, and the ways to the rules and to support. For a suspended business this box
+ * is the only place that says so; the card's own status is left out (BusinessManager).
  */
 export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | undefined }) {
   const { t, locale } = useI18n();
+  const idPrefix = useId();
   if (!warnings) return null;
-  const latest = warnings.warnings.at(-1);
-  if (!warnings.suspended && !latest)
+  const items = ownWarningsNewestFirst(warnings.warnings);
+  if (!warnings.suspended && items.length === 0)
     return (
       <span className={styles.pill} data-kind="ok">
         {t("Bez opomena")}
@@ -56,19 +60,40 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
       data-tone={warnings.suspended ? "danger" : "warning"}
       aria-label={t("Opomene")}
     >
-      <span className={styles.pill} data-kind="bad">
-        {warnings.suspended
-          ? t("Suspendovana")
-          : t("Opomena {count} od 3", { count: warnings.count })}
-      </span>
-      {latest && (
-        <p>
-          <b>{t(moderationRules[latest.rule])}.</b> <bdi>{latest.finding}</bdi>
-          {latest.checkedOn &&
-            ` ${t("Utvrđeno nenajavljenom provjerom {date}.", {
-              date: localDate(latest.checkedOn, locale),
-            })}`}
-        </p>
+      {/* "Opomena N od 3" is said once: by the newest item when the list is shown. */}
+      {(warnings.suspended || items.length === 0) && (
+        <span className={styles.pill} data-kind="bad">
+          {warnings.suspended
+            ? t("Suspendovana")
+            : t("Opomena {count} od 3", { count: warnings.count })}
+        </span>
+      )}
+      {items.length > 0 && (
+        <ol className={styles.ownerList}>
+          {items.map((warning) => (
+            <li key={warning.id}>
+              <p className={styles.small} id={`${idPrefix}-${warning.id}`}>
+                {t("Opomena {count} od 3", { count: warning.sequence })} ·{" "}
+                {localDate(warning.issuedAt, locale)}
+              </p>
+              <p>
+                <b>{t(moderationRules[warning.rule])}.</b> <bdi>{warning.finding}</bdi>
+                {warning.checkedOn &&
+                  ` ${t("Utvrđeno nenajavljenom provjerom {date}", {
+                    date: localDate(warning.checkedOn, locale),
+                  })}`}
+              </p>
+              <Link
+                className={styles.ownerAppeal}
+                href={reportUrl("warning", warning.id)}
+                prefetch={false}
+                aria-describedby={`${idPrefix}-${warning.id}`}
+              >
+                {t("Piši podršci")}
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
       <p className={styles.small}>
         {warnings.suspended || warnings.count >= warningLimit
@@ -81,16 +106,6 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
         <Link className={styles.button} href="/pravila-zajednice" prefetch={false}>
           {t("Pravila")}
         </Link>
-        {latest && (
-          <Link
-            className={styles.button}
-            data-kind="main"
-            href={reportUrl("warning", latest.id)}
-            prefetch={false}
-          >
-            {t("Piši podršci")}
-          </Link>
-        )}
       </div>
       <p className={styles.small}>
         {t("Ako misliš da opomena nije tačna, piši podršci. Odgovor stiže na email.")}
