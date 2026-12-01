@@ -8,19 +8,30 @@ import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
 import { localNumber } from "../../lib/number-format";
 import {
+  createReviewReportsApi,
   createReviewsApi,
   type OwnReviewState,
+  type PublicReview,
   type ReviewPage,
+  type ReviewReportStatus,
+  type ReviewReportsApi,
   type ReviewSaveInput,
   type ReviewsApi,
   ReviewsClientError,
   type ReviewVersionInput,
+  readVisitDate,
+  reviewTextLength,
+  reviewTextMin,
+  reviewToday,
 } from "../../lib/reviews";
 import { reportUrl } from "../../lib/support-requests";
 import { useI18n } from "../i18n/LocaleProvider";
 import { CommunityRulesPrompt } from "../support/CommunityRulesPrompt";
 import styles from "./business-reviews.module.css";
+import { GuestReviewForm } from "./GuestReviewForm";
+import { ReviewFields } from "./ReviewFields";
 import { ReviewReply } from "./ReviewReply";
+import { ReviewReportSheet } from "./ReviewReportSheet";
 
 type Pending =
   | { action: "save"; input: ReviewSaveInput }
@@ -31,6 +42,7 @@ type PrivateDraft = {
   version: number;
   text: string;
   rating: number;
+  visitDate: string;
 };
 const empty: ReviewPage = { items: [], page: 1, hasMore: false, summary: { count: 0, sum: 0 } };
 function reason(error: unknown) {
@@ -39,6 +51,8 @@ function reason(error: unknown) {
     if (error.code === "ACCOUNT_IDENTITY_CHANGED")
       return msg("Nalog je promijenjen. Osvježi prikaz.");
     if (error.code === "REVIEW_HIDDEN") return msg("Recenziju provjerava administracija.");
+    if (error.code === "REVIEW_TOO_SHORT") return msg("Opis mora imati najmanje 40 znakova.");
+    if (error.code === "VISIT_DATE_INVALID") return msg("Upiši datum posjete, najkasnije danas.");
     if (error.status === 401) return msg("Prijavi se ponovo.");
     if (error.status === 403) return msg("Ova radnja nije dostupna tvom nalogu.");
   }
@@ -49,22 +63,31 @@ const message = (error: unknown) => translateError(reason(error));
 export function BusinessReviews({
   businessId,
   api: provided,
+  reportsApi: providedReports,
 }: {
   businessId: string;
   api?: ReviewsApi;
+  /** The owner's reports of reviews on his business (Recenzije, screen 3). */
+  reportsApi?: ReviewReportsApi;
 }) {
   const { t, locale } = useI18n();
   translateError = t;
-  const api = useMemo(() => provided ?? createReviewsApi(), [provided]),
+  const reportsApi = useMemo(() => providedReports ?? createReviewReportsApi(), [providedReports]),
+    api = useMemo(() => provided ?? createReviewsApi(), [provided]),
     [page, setPage] = useState<ReviewPage>(empty),
     [own, setOwn] = useState<OwnReviewState | null>(null),
     [rating, setRating] = useState(5),
     [text, setText] = useState(""),
+    [visitDate, setVisitDate] = useState(""),
+    [proof, setProof] = useState<File | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [pending, setPending] = useState<Pending | null>(null),
     [checkingOwn, setCheckingOwn] = useState(true),
+    // No account is signed in: the guest form shows. It is kept while a returning window checks
+    // again, so a guest's unsent text is not lost (a guest has no private data to hide).
+    [anonymous, setAnonymous] = useState(false),
     [ready, setReady] = useState(false),
     // The owner's answers, by review; read beside the reviews and never blocking them.
     [replies, setReplies] = useState<Record<string, string>>({});
@@ -81,15 +104,43 @@ export function BusinessReviews({
       live = false;
     };
   }, [businessId]);
+  // The owner of this business reports a review as false; his reports by review, for this
+  // account only. Another account or a signed-out window never sees them.
+  const ownerAccount = own && !own.canReview ? own.accountId : null,
+    [reports, setReports] = useState<{
+      accountId: string;
+      byReview: Record<string, ReviewReportStatus>;
+    } | null>(null),
+    [reporting, setReporting] = useState<PublicReview | null>(null);
+  useEffect(() => {
+    setReports(null);
+    setReporting(null);
+    if (!ownerAccount) return;
+    let live = true;
+    reportsApi
+      .own(businessId)
+      .then((state) => {
+        if (live && state.accountId === ownerAccount)
+          setReports({
+            accountId: state.accountId,
+            byReview: Object.fromEntries(state.items.map((item) => [item.reviewId, item.status])),
+          });
+      })
+      .catch(() => null);
+    return () => {
+      live = false;
+    };
+  }, [reportsApi, businessId, ownerAccount]);
+  const ownerReports = reports && reports.accountId === ownerAccount ? reports.byReview : null;
   const labelId = useId(),
     current = useRef(businessId),
     generation = useRef(0),
     inFlight = useRef<symbol | null>(null),
     writing = useRef<symbol | null>(null),
     stashedDraft = useRef<PrivateDraft | null>(null),
-    privateState = useRef({ own, text, rating, pending });
+    privateState = useRef({ own, text, rating, visitDate, pending });
   current.current = businessId;
-  privateState.current = { own, text, rating, pending };
+  privateState.current = { own, text, rating, visitDate, pending };
   useEffect(() => {
     let active = true;
     const run = ++generation.current;
@@ -100,12 +151,15 @@ export function BusinessReviews({
     setOwn(null);
     setText("");
     setRating(5);
+    setVisitDate("");
+    setProof(null);
     setPending(null);
     setBusy(false);
     setError("");
     setNotice("");
     setReady(false);
     setCheckingOwn(true);
+    setAnonymous(false);
     // Public content is independent of the actor-bound private request.
     void api
       .list(businessId)
@@ -122,21 +176,18 @@ export function BusinessReviews({
       .own(businessId)
       .then((state) => {
         if (active && run === generation.current) {
+          setAnonymous(false);
           setOwn(state);
           setRating(state.review?.rating ?? 5);
           setText(state.review?.text ?? "");
+          setVisitDate(state.review?.visitDate ?? "");
         }
       })
       .catch((error) => {
-        if (
-          !(
-            error instanceof ReviewsClientError &&
-            (error.status === 401 || error.status === 403)
-          ) &&
-          active &&
-          run === generation.current
-        )
-          setError(message(error));
+        if (!active || run !== generation.current) return;
+        if (error instanceof ReviewsClientError && (error.status === 401 || error.status === 403))
+          setAnonymous(true);
+        else setError(message(error));
       })
       .finally(() => {
         if (active && run === generation.current) setCheckingOwn(false);
@@ -154,13 +205,16 @@ export function BusinessReviews({
       else if (state.own) {
         const stored = state.own.review;
         stashedDraft.current =
-          state.text !== (stored?.text ?? "") || state.rating !== (stored?.rating ?? 5)
+          state.text !== (stored?.text ?? "") ||
+          state.rating !== (stored?.rating ?? 5) ||
+          state.visitDate !== (stored?.visitDate ?? "")
             ? {
                 accountId: state.own.accountId,
                 businessId,
                 version: stored?.version ?? 0,
                 text: state.text,
                 rating: state.rating,
+                visitDate: state.visitDate,
               }
             : null;
       }
@@ -172,6 +226,8 @@ export function BusinessReviews({
         setOwn(null);
         setText("");
         setRating(5);
+        setVisitDate("");
+        setProof(null);
         setPending(null);
         setBusy(false);
         setCheckingOwn(true);
@@ -202,6 +258,7 @@ export function BusinessReviews({
           if (!active || current.current !== businessId || generation.current !== run) return;
           const draft = stashedDraft.current;
           stashedDraft.current = null;
+          setAnonymous(false);
           setOwn(state);
           if (
             draft &&
@@ -213,16 +270,22 @@ export function BusinessReviews({
           ) {
             setText(draft.text);
             setRating(draft.rating);
+            setVisitDate(draft.visitDate);
           } else {
             setText(state.review?.text ?? "");
             setRating(state.review?.rating ?? 5);
+            setVisitDate(state.review?.visitDate ?? "");
           }
         })
         .catch((error) => {
           if (!active || current.current !== businessId || generation.current !== run) return;
-          if (error instanceof ReviewsClientError && (error.status === 401 || error.status === 403))
+          if (
+            error instanceof ReviewsClientError &&
+            (error.status === 401 || error.status === 403)
+          ) {
             stashedDraft.current = null;
-          else setError(message(error));
+            setAnonymous(true);
+          } else setError(message(error));
         })
         .finally(() => {
           if (inFlight.current === token) inFlight.current = null;
@@ -268,8 +331,11 @@ export function BusinessReviews({
       if (current.current !== businessId || generation.current !== run) return;
       setPage(list);
       setOwn(state);
+      setAnonymous(state === null);
       setText(state?.review?.text ?? "");
       setRating(state?.review?.rating ?? 5);
+      setVisitDate(state?.review?.visitDate ?? "");
+      setProof(null);
       setPending(null);
       stashedDraft.current = null;
       setReady(true);
@@ -294,6 +360,7 @@ export function BusinessReviews({
             input: {
               rating,
               text: text.trim(),
+              visitDate,
               expectedVersion: own.review?.version ?? 0,
               idempotencyKey: crypto.randomUUID(),
             },
@@ -310,9 +377,18 @@ export function BusinessReviews({
     setBusy(true);
     setError("");
     setNotice("");
+    let proofFailed = false;
     try {
-      if (command.action === "save") await api.save(businessId, command.input, accountId);
-      else await api.withdraw(businessId, command.input, accountId);
+      if (command.action === "save") {
+        const saved = await api.save(businessId, command.input, accountId);
+        // The proof goes after the review is stored; a failed upload keeps the review.
+        if (proof)
+          try {
+            await api.proof(proof, { reviewId: saved.id });
+          } catch {
+            proofFailed = true;
+          }
+      } else await api.withdraw(businessId, command.input, accountId);
       if (current.current !== businessId || generation.current !== run) return;
       const [list, state] = await Promise.all([api.list(businessId), api.own(businessId)]);
       if (current.current !== businessId || generation.current !== run) return;
@@ -322,10 +398,13 @@ export function BusinessReviews({
       setOwn(state);
       setText(state.review?.text ?? "");
       setRating(state.review?.rating ?? 5);
+      setVisitDate(state.review?.visitDate ?? "");
+      setProof(null);
       setPending(null);
       setNotice(
         command.action === "save" ? t("Recenzija je sačuvana.") : t("Recenzija je povučena."),
       );
+      if (proofFailed) setError(t("Recenzija je sačuvana, ali dokaz nije sačuvan."));
     } catch (error) {
       if (current.current === businessId && generation.current === run) {
         setError(message(error));
@@ -448,7 +527,15 @@ export function BusinessReviews({
                 ) : (
                   <strong dir="auto">{review.author.name}</strong>
                 )}
-                <time dateTime={review.createdAt}>{localDate(review.createdAt, locale)}</time>
+                {review.visitDate ? (
+                  <time dateTime={review.visitDate}>
+                    {t("Posjeta {date}", {
+                      date: localDate(`${review.visitDate}T12:00:00Z`, locale),
+                    })}
+                  </time>
+                ) : (
+                  <time dateTime={review.createdAt}>{localDate(review.createdAt, locale)}</time>
+                )}
               </div>
               <span
                 className={styles.stars}
@@ -460,6 +547,7 @@ export function BusinessReviews({
               </span>
             </header>
             <p dir="auto">{review.text}</p>
+            {review.withProof && <span className={styles.pill}>{t("Uz dokaz")}</span>}
             <ReviewReply
               reviewId={review.id}
               text={replies[review.id] ?? null}
@@ -471,10 +559,41 @@ export function BusinessReviews({
                 })
               }
             />
-            <Link href={reportUrl("review", review.id)}>{t("Prijavi recenziju")}</Link>
+            {ownerAccount ? (
+              <OwnerReport
+                status={ownerReports?.[review.id] ?? null}
+                onReport={() => setReporting(review)}
+              />
+            ) : (
+              <Link href={reportUrl("review", review.id)}>{t("Prijavi recenziju")}</Link>
+            )}
           </article>
         ))}
       </div>
+      {ready && page.items.length > 0 && (
+        <p className={styles.hint}>
+          {t(
+            "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku.",
+          )}
+        </p>
+      )}
+      {ownerAccount && (
+        <ReviewReportSheet
+          review={reporting}
+          accountId={ownerAccount}
+          api={reportsApi}
+          onClose={() => setReporting(null)}
+          onSent={(reviewId, sent) => {
+            setReporting(null);
+            setNotice(t(sent));
+            setReports((before) =>
+              before && before.accountId === ownerAccount
+                ? { ...before, byReview: { ...before.byReview, [reviewId]: "open" } }
+                : { accountId: ownerAccount, byReview: { [reviewId]: "open" } },
+            );
+          }}
+        />
+      )}
       {page.hasMore && (
         <button
           type="button"
@@ -485,13 +604,18 @@ export function BusinessReviews({
           {t("Prikaži još")}
         </button>
       )}
-      {ready && !checkingOwn && !own && (
-        <Link
-          href={authReturnLinks(`/djelatnosti/${businessId}#recenzije`).login}
-          className={styles.signin}
-        >
-          {t("Prijavi se za recenziju")}
-        </Link>
+      {ready && anonymous && !own && (
+        <>
+          <Link
+            href={authReturnLinks(`/djelatnosti/${businessId}#recenzije`).login}
+            className={styles.signin}
+          >
+            {t("Prijavi se za recenziju")}
+          </Link>
+          {/* A guest writes without an account; the Play edition asks for an account and its
+              accepted community rules before anything is published. */}
+          {!IS_PLAY_EDITION && <GuestReviewForm businessId={businessId} api={api} />}
+        </>
       )}
       {own && (own.canReview || (own.review && !own.review.withdrawn)) && (
         <>
@@ -509,39 +633,43 @@ export function BusinessReviews({
               {own.review && !own.review.withdrawn ? t("Tvoja recenzija") : t("Napiši recenziju")}
             </h3>
             {own.review?.hidden ? (
-              <p>{t("Recenziju provjerava administracija.")}</p>
+              // A removal by the administration is final and carries its reason.
+              own.review.hiddenReason ? (
+                <p dir="auto">
+                  {t("Administracija je uklonila recenziju. Razlog: {reason}", {
+                    reason: own.review.hiddenReason,
+                  })}
+                </p>
+              ) : (
+                <p>{t("Recenziju provjerava administracija.")}</p>
+              )
             ) : own.canReview ? (
               <>
-                <fieldset disabled={busy || pending !== null}>
-                  <legend>{t("Ocjena")}</legend>
-                  <div className={styles.rating}>
-                    {[1, 2, 3, 4, 5].map((value) => (
-                      <label key={value} data-selected={value <= rating}>
-                        <input
-                          type="radio"
-                          name={`${labelId}-rating`}
-                          value={value}
-                          checked={rating === value}
-                          onChange={() => setRating(value)}
-                        />
-                        <span aria-hidden="true">★</span>
-                        <span className={styles.sr}>{t("{value} od 5", { value })}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className={styles.text}>
-                  {t("Tvoje iskustvo")}
-                  <textarea
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    maxLength={2000}
-                    required
-                    disabled={busy || pending !== null}
-                    rows={4}
-                  />
-                </label>
-                <button type="submit" disabled={busy || !text.trim()} className={styles.primary}>
+                <ReviewFields
+                  id={labelId}
+                  rating={rating}
+                  onRating={setRating}
+                  text={text}
+                  onText={setText}
+                  visitDate={visitDate}
+                  onVisitDate={setVisitDate}
+                  today={reviewToday()}
+                  proof={proof}
+                  onProof={own.review?.proof && own.review.proof !== "pending" ? null : setProof}
+                  proofNote={
+                    own.review?.proof && !proof ? t("Dokaz je poslan administraciji.") : undefined
+                  }
+                  disabled={busy || pending !== null}
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    busy ||
+                    reviewTextLength(text) < reviewTextMin ||
+                    (!pending && !readVisitDate(visitDate))
+                  }
+                  className={styles.primary}
+                >
                   {pending
                     ? t("Pokušaj ponovo")
                     : own.review && !own.review.withdrawn
@@ -564,5 +692,27 @@ export function BusinessReviews({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The owner's way to report a review on his business: "Prijavi" until he did, then the state of
+ * his report. A removed review is no longer listed; a kept one stays with the decision.
+ */
+function OwnerReport({
+  status,
+  onReport,
+}: {
+  status: ReviewReportStatus | null;
+  onReport: () => void;
+}) {
+  const { t } = useI18n();
+  if (status === "open" || status === "inspecting")
+    return <span className={styles.pill}>{t("Prijava poslana")}</span>;
+  if (status === "kept") return <span className={styles.pill}>{t("Recenzija ostaje")}</span>;
+  return (
+    <button type="button" className={styles.secondary} onClick={onReport}>
+      {t("Prijavi")}
+    </button>
   );
 }

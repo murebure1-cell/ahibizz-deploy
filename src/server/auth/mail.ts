@@ -5,6 +5,7 @@ import type { OpeningVariant } from "../../lib/opening-mail";
 import { supportEmail } from "../../lib/support-requests";
 import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
+import { moderationMailContent } from "../mail/moderation";
 import { approvalReviewContent, openingContent, preparedBusinesses } from "../mail/opening";
 import type { SmtpConfiguration } from "./config";
 
@@ -86,13 +87,85 @@ export type BookingEmail = Readonly<{
   mailId: string;
 }>;
 export type BookingEmailSender = (message: BookingEmail) => Promise<void>;
+/**
+ * Warnings, suspensions and inspection tasks (migration 0071; src/server/moderation/mail.ts).
+ * `mailId` is the moderation_mail row: the same on every attempt to send it. The texts are read
+ * from the decision rows at send time; nothing here names who reported a business.
+ */
+export type WarningEmail = Readonly<{
+  kind: "warning";
+  to: string;
+  /** The owner's "Moje djelatnosti". */
+  url: string;
+  mailId: string;
+  business: string;
+  sequence: number;
+  rule: string;
+  finding: string;
+  /** The day of the unannounced visit (YYYY-MM-DD) for a warning from an inspection. */
+  checkedOn: string | null;
+}>;
+export type BusinessSuspensionEmail = Readonly<{
+  kind: "business-suspension";
+  to: string;
+  url: string;
+  mailId: string;
+  business: string;
+  rule: string;
+  finding: string;
+}>;
+export type AccountSuspensionEmail = Readonly<{
+  kind: "account-suspension";
+  to: string;
+  /** The site's own address: the account cannot sign in, so there is no button. */
+  url: string;
+  mailId: string;
+  reason: string;
+}>;
+export type InspectionTaskEmail = Readonly<{
+  kind: "inspection-task";
+  to: string;
+  /** The task in the app, /inspekcija/{id}. */
+  url: string;
+  mailId: string;
+  business: string;
+  city: string | null;
+  rule: string;
+}>;
+/** A guest's review waits for this link (migration 0072); the token is only in the fragment. */
+export type ReviewConfirmationEmail = Readonly<{
+  kind: "review-confirmation";
+  to: string;
+  /** /recenzija/potvrda#k={token}: the token never reaches a server log. */
+  url: string;
+  mailId: string;
+  business: string;
+}>;
+export type ReviewRemovedEmail = Readonly<{
+  kind: "review-removed";
+  to: string;
+  /** The site's own address; the message has no button. */
+  url: string;
+  mailId: string;
+  business: string;
+  reason: string;
+}>;
+export type ModerationEmail =
+  | WarningEmail
+  | BusinessSuspensionEmail
+  | AccountSuspensionEmail
+  | InspectionTaskEmail
+  | ReviewConfirmationEmail
+  | ReviewRemovedEmail;
+export type ModerationEmailSender = (message: ModerationEmail) => Promise<void>;
 type Outgoing =
   | AuthEmail
   | BookingEmail
   | ApprovalEmail
   | PreregistrationEmail
   | OpeningEmail
-  | ApprovalReviewEmail;
+  | ApprovalReviewEmail
+  | ModerationEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -108,6 +181,12 @@ const mailKinds = new Set([
   "opening",
   "approval-review",
   "booking",
+  "warning",
+  "business-suspension",
+  "account-suspension",
+  "inspection-task",
+  "review-confirmation",
+  "review-removed",
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -265,6 +344,13 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
       return { messageId: `<approval-review-${message.mailId}@${domain}>` };
     case "booking":
       return { messageId: `<booking-${message.mailId}@${domain}>` };
+    case "warning":
+    case "business-suspension":
+    case "account-suspension":
+    case "inspection-task":
+    case "review-confirmation":
+    case "review-removed":
+      return { messageId: `<moderation-${message.mailId}@${domain}>` };
     default:
       return {};
   }
@@ -278,6 +364,13 @@ export function emailContent(message: Outgoing) {
       return approvalReviewContent(message);
     case "booking":
       return bookingMailContent(message);
+    case "warning":
+    case "business-suspension":
+    case "account-suspension":
+    case "inspection-task":
+    case "review-confirmation":
+    case "review-removed":
+      return moderationMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return renderAhiEmail({

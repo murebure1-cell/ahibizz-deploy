@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { reviewReportsPath } from "../../lib/admin-navigation";
+import { localDate } from "../../lib/display-date";
 import {
   createReviewsAdminApi,
   type ReviewModerationItem,
@@ -9,7 +11,10 @@ import {
   type ReviewsAdminApi,
   ReviewsClientError,
   type ReviewVersionInput,
+  reviewProofPath,
 } from "../../lib/reviews";
+import { ConfirmButton } from "../ConfirmButton";
+import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./business-reviews.module.css";
 
 type Command = { id: string; input: ReviewVersionInput & { hidden: boolean; reason: string } };
@@ -23,6 +28,7 @@ export function ReviewsAdmin({
   expectedAccountId: string;
   active?: boolean;
 }) {
+  const { t, locale } = useI18n();
   const api = useMemo(() => provided ?? createReviewsAdminApi(), [provided]),
     [data, setData] = useState<ReviewModerationPage | null>(null),
     [busy, setBusy] = useState(false),
@@ -261,12 +267,45 @@ export function ReviewsAdmin({
       if (valid(run)) setBusy(false);
     }
   }
+  /**
+   * A proof decision or the deletion of a guest's review on request (migration 0072); the list
+   * is read again afterwards, like after hiding.
+   */
+  async function act(write: () => Promise<void>) {
+    if (!data || data.accountId !== expectedAccountId || inFlight.current || busy || !active)
+      return;
+    const token = Symbol();
+    inFlight.current = token;
+    writing.current = token;
+    const run = epoch.current;
+    setBusy(true);
+    setError("");
+    let controller: AbortController | undefined;
+    try {
+      await write();
+      if (!valid(run)) return;
+      controller = new AbortController();
+      readController.current = controller;
+      const next = await api.list(data.page, expectedAccountId, controller.signal);
+      if (valid(run)) accept(next);
+    } catch (error) {
+      if (valid(run)) failure(error);
+    } finally {
+      if (readController.current === controller) readController.current = null;
+      if (writing.current === token) writing.current = null;
+      if (inFlight.current === token) inFlight.current = null;
+      if (valid(run)) setBusy(false);
+    }
+  }
   if (!active) return null;
   const visible = data?.accountId === expectedAccountId ? data : null;
   return (
     <section className={styles.section}>
       <header className={styles.heading}>
         <h2>Recenzije</h2>
+        <Link href={reviewReportsPath} className={styles.secondary}>
+          {t("Prijavljene recenzije")}
+        </Link>
         <button
           type="button"
           disabled={busy}
@@ -292,9 +331,64 @@ export function ReviewsAdmin({
             <p>{item.text}</p>
             <p>
               {item.author.name}
+              {item.guest
+                ? ` · ${item.guest.confirmed ? t("gost, email potvrđen") : t("gost, čeka potvrdu emaila")}`
+                : ""}
+              {item.visitDate
+                ? ` · ${t("Posjeta {date}", { date: localDate(`${item.visitDate}T12:00:00Z`, locale) })}`
+                : ""}
               {item.hidden ? " · Skrivena" : ""}
               {item.withdrawn ? " · Povučena" : ""}
             </p>
+            {item.proof && (
+              <div className={styles.replyActions}>
+                <a href={reviewProofPath(item.id)} target="_blank" rel="noopener">
+                  {item.proof.decision === "accepted"
+                    ? t("Uz dokaz")
+                    : item.proof.decision === "rejected"
+                      ? t("Dokaz odbijen")
+                      : t("Dokaz čeka odluku")}
+                </a>
+                {item.proof.decision === null && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy || pending !== null}
+                      className={styles.secondary}
+                      onClick={() =>
+                        void act(() => api.decideProof(item.id, true, expectedAccountId))
+                      }
+                    >
+                      {t("Prihvati dokaz")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || pending !== null}
+                      className={styles.secondary}
+                      onClick={() =>
+                        void act(() => api.decideProof(item.id, false, expectedAccountId))
+                      }
+                    >
+                      {t("Odbij dokaz")}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {item.guest && (
+              <ConfirmButton
+                className={styles.secondary}
+                disabled={busy || pending !== null}
+                title={t("Obriši recenziju gosta?")}
+                description={t(
+                  "Briše se zauvijek, s dokazom, odgovorom vlasnika i prijavama. Radi se samo na zahtjev gosta.",
+                )}
+                confirmLabel={t("Obriši recenziju")}
+                onConfirm={() => void act(() => api.deleteGuest(item.id, expectedAccountId))}
+              >
+                {t("Obriši na zahtjev")}
+              </ConfirmButton>
+            )}
             <button
               type="button"
               disabled={busy || pending !== null}

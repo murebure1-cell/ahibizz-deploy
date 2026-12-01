@@ -162,12 +162,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "INSERT INTO directory_business(id,owner_user_id,title,category_id,status,published_at) VALUES($1,$2,'Isolated review business',$3,'published',now())",
           [id, who.user.id, category],
         );
+      // Every saved text is concrete enough (40 characters) and names a past visit day (0072).
       const input = (
         rating = 5,
         text = "Stvarno probno iskustvo.",
         version = 0,
         key = randomUUID(),
-      ) => ({ rating, text, expectedVersion: version, idempotencyKey: key });
+      ) => ({
+        rating,
+        text: `${text} Opis posjete je konkretan i dovoljno dug.`,
+        visitDate: "2025-06-15",
+        expectedVersion: version,
+        idempotencyKey: key,
+      });
       const version = (value, key = randomUUID()) => ({
         expectedVersion: value,
         idempotencyKey: key,
@@ -552,6 +559,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(response.status, 403);
         assert.deepEqual(await total(), { count: 1, sum: 3 });
       });
+      // Guest reviews, visit day, proof and the report tables of migration 0072.
+      const { reviewTrustCases } = await import("./review-trust-cases.mjs");
+      await reviewTrustCases(t, { pool, service, baseURL, actors, category });
+      // The owner's report of a review and the administration's decision (slice 4).
+      const { reviewReportCases } = await import("./review-report-cases.mjs");
+      await reviewReportCases(t, { pool, service, auth, actors, category });
       await t.test(
         "revoked session after a held authority lock cannot persist a review",
         async () => {

@@ -1,0 +1,71 @@
+"use client";
+
+import { adminSectionPath, investorApplicationsPath } from "../../lib/admin-navigation";
+import type { DecisionKind, DecisionRow } from "../../lib/admin-overview";
+import { AdminRequestError, adminActorRequest, responseData } from "./responses";
+
+export const kindLabels: Record<DecisionKind, string> = {
+  nalog: "Nalog",
+  djelatnost: "Djelatnost",
+  reel: "Reel",
+  prijava: "Prijava",
+  investitor: "Investitor",
+};
+
+/**
+ * Only accounts and Reels are decided right on the board, through the same endpoints their own
+ * screens use. A business, a report and an investor's application keep their full screens: the
+ * board opens them, so no decision logic is written twice.
+ */
+export function decidesHere(row: DecisionRow): boolean {
+  return row.column === "novo" && !row.readOnly && (row.kind === "nalog" || row.kind === "reel");
+}
+
+export function decisionHref(row: DecisionRow): string {
+  if (row.kind === "nalog") return adminSectionPath("approvalQueue");
+  if (row.kind === "djelatnost") return adminSectionPath("businessQueue");
+  if (row.kind === "reel") return "/administracija/reels";
+  if (row.kind === "investitor") return `${investorApplicationsPath}/${encodeURIComponent(row.id)}`;
+  return "/administracija/zahtjevi";
+}
+
+export const returnLabels: Partial<Record<DecisionKind, string>> = {
+  nalog: "Odbij",
+  reel: "Vrati",
+};
+
+/** Approve or send back one account or Reel; a Reel goes back only with a reason. */
+export async function decide(
+  accountId: string,
+  row: DecisionRow,
+  action: "approve" | "return",
+  reason = "",
+): Promise<void> {
+  const request = adminActorRequest(accountId);
+  if (row.kind === "nalog") {
+    await responseData(
+      await request(`/api/admin/accounts/${encodeURIComponent(row.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          approval: action === "approve" ? "approved" : "suspended",
+          expected: "pending",
+        }),
+      }),
+    );
+    return;
+  }
+  if (row.kind === "reel") {
+    const text = reason.trim();
+    if (action === "return" && (text.length < 1 || text.length > 600))
+      throw new AdminRequestError(400, "REASON_REQUIRED");
+    const response = await request(`/api/reels/moderation/${encodeURIComponent(row.id)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(action === "approve" ? { action } : { action: "reject", reason: text }),
+    });
+    if (!response.ok) await responseData(response);
+    return;
+  }
+  throw new AdminRequestError(400, "NOT_DECIDED_HERE");
+}

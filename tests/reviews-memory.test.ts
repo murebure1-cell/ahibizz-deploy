@@ -9,7 +9,13 @@ import {
 test("actual component memory adapter supports save edit withdraw and restore", async () => {
   const memory = createBusinessReviewsMemory(),
     api = memory.api(),
-    input = { rating: 5, text: "Moje iskustvo", expectedVersion: 0, idempotencyKey: randomUUID() };
+    input = {
+      rating: 5,
+      text: "Moje iskustvo: brza usluga, ali sam čekao deset minuta.",
+      visitDate: "2026-11-20",
+      expectedVersion: 0,
+      idempotencyKey: randomUUID(),
+    };
   assert.deepEqual(memory.snapshot().summary, { count: 2, sum: 9 });
   const first = await api.save(id, input, "fixture-customer");
   assert.deepEqual(await api.save(id, input, "fixture-customer"), first);
@@ -56,13 +62,17 @@ test("fixture never exposes private author name or links and owner cannot self r
   const own = await memory.api("fixture-owner").own(id);
   assert.equal(own.canReview, false);
   await assert.rejects(
-    memory
-      .api("fixture-owner")
-      .save(
-        id,
-        { rating: 5, text: "Vlastito", expectedVersion: 0, idempotencyKey: randomUUID() },
-        "fixture-owner",
-      ),
+    memory.api("fixture-owner").save(
+      id,
+      {
+        rating: 5,
+        text: "Vlastito iskustvo, napisano dovoljno dugo za pravilo.",
+        visitDate: "2026-11-20",
+        expectedVersion: 0,
+        idempotencyKey: randomUUID(),
+      },
+      "fixture-owner",
+    ),
     (e: unknown) => (e as Error).message === "OWN_BUSINESS_REVIEW",
   );
 });

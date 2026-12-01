@@ -9,6 +9,7 @@ import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testInvestorApplications } from "./investment-cases.mjs";
+import { testModeration } from "./moderation-cases.mjs";
 import { testOpeningMail } from "./opening-mail-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testPreregistrations } from "./preregistration-cases.mjs";
@@ -160,6 +161,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0068_preregistrations.sql",
           "0069_opening_mail.sql",
           "0070_unit_limits_by_package.sql",
+          "0071_warnings_and_inspection.sql",
+          "0072_review_trust.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1898,6 +1901,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       await testInvestorApplications(t, { auth, pool, owner, member, baseURL });
       await testPreregistrations(t, { auth, pool, owner, member, accounts, directory, baseURL });
       await testOpeningMail(t, { auth, pool, owner, member, baseURL });
+      await testModeration(t, {
+        auth,
+        pool,
+        owner,
+        member,
+        other,
+        categoryId: root.id,
+        directory,
+        baseURL,
+      });
       await testAdministration(t, {
         auth,
         pool,

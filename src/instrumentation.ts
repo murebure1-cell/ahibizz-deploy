@@ -16,6 +16,12 @@ export async function register() {
     } catch {
       console.error("Approval review email worker could not start.");
     }
+    const { startModerationMailWorker } = await import("./server/moderation/mail-worker");
+    try {
+      startModerationMailWorker();
+    } catch {
+      console.error("Moderation email worker could not start.");
+    }
     const { startPushWorker } = await import("./server/push/worker");
     try {
       startPushWorker();

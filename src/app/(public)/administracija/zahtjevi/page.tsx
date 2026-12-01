@@ -4,10 +4,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import styles from "../../../../components/support/resources.module.css";
 import { helpTicketLabel } from "../../../../lib/help-center";
+import { warningRedirectPath } from "../../../../lib/moderation";
 import { reelPath } from "../../../../lib/reel-navigation";
 import { supportSubjects } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
@@ -69,7 +71,7 @@ export default async function SupportQueue({
   searchParams: Promise<{ strana?: string; status?: string }>;
 }) {
   await requireOpen();
-  const params = await searchParams;
+  const [params, t] = await Promise.all([searchParams, getTranslator()]);
   const index = /^\d{1,5}$/.test(params.strana ?? "") ? Math.max(0, Number(params.strana) - 1) : 0;
   const service = getSupportRequests();
   let data: { requests: OpenSupportRequest[]; more: boolean; operatorId: string } | undefined;
@@ -136,11 +138,20 @@ export default async function SupportQueue({
               ) : (
                 <>
                   <p>
-                    {item.subject === "help" ? helpTicketLabel(item.reference) : item.reference}
+                    {item.subject === "help"
+                      ? helpTicketLabel(item.reference)
+                      : item.warning
+                        ? `${item.warning.title} · ${t("Opomena {count} od 3", { count: item.warning.sequence })}`
+                        : item.reference}
                   </p>
                   <p>{item.details}</p>
                   {item.subject === "reel" && (
                     <Link href={reelPath(item.reference)}>Otvori prijavljeni Reel</Link>
+                  )}
+                  {item.subject === "warning" && (
+                    <Link href={warningRedirectPath(item.reference)}>
+                      {t("Otvori opomene djelatnosti")}
+                    </Link>
                   )}
                   {item.subject === "help" && (
                     <a

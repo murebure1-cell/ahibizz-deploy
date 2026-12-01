@@ -84,6 +84,18 @@
   --sheen-delay: 1400ms;
   /* The sheen's sweep: a plain standard ease, quicker in than out. */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  /* The web administration (drawn 2026-11-30): numbers roll, charts draw in, marks pulse. */
+  --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ping: cubic-bezier(0, 0, 0.2, 1);
+  --motion-roll: 900ms;
+  --motion-draw: 1100ms;
+  --motion-grow: 700ms;
+  --motion-grow-wide: 800ms;
+  --motion-admin-rise: 420ms;
+  --motion-pop: 380ms;
+  --motion-seg: 600ms;
+  --motion-pulse: 1600ms;
+  --motion-float: 2400ms;
 }
 
 /* Count-up digits keep their width while they change. */
@@ -94,6 +106,15 @@
 /* Press feedback eases in and out instead of snapping; zero specificity so module transitions win. */
 :where(button, [role="button"], summary, input:is([type="submit"], [type="button"]), [data-press]) {
   transition: scale var(--motion-press) var(--ease-out);
+}
+
+/*
+ * The administration's alert ring when motion is reduced: a still ring, wider than the mark,
+ * so the mark is still told apart without movement. Its label says the same in words.
+ */
+[data-admin-anim="ping"] {
+  scale: 1.8;
+  opacity: 0.45;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -494,6 +515,128 @@
   @keyframes ahibizz-busy {
     to {
       opacity: 0.72;
+    }
+  }
+
+  /* Web administration. Each element names its motion with data-admin-anim. */
+  [data-admin-digits] {
+    transition: translate var(--motion-roll) var(--ease-emphasis);
+  }
+  [data-admin-anim="rise"] {
+    animation: admin-rise var(--motion-admin-rise) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--admin-order, 0) * 40ms);
+  }
+  [data-admin-anim="bar"] {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: admin-grow-y var(--motion-grow) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--admin-order, 0) * 12ms);
+  }
+  [data-admin-anim="bar-x"] {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: admin-grow-x var(--motion-grow-wide) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--admin-order, 0) * 50ms);
+  }
+  [data-admin-anim="draw"] {
+    animation: admin-draw var(--motion-draw) var(--ease-emphasis) backwards;
+  }
+  [data-admin-anim="pop"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: admin-pop var(--motion-pop) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--admin-order, 0) * 6ms);
+  }
+  [data-admin-anim="seg"] {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: admin-seg var(--motion-seg) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--admin-order, 0) * 90ms);
+  }
+  [data-admin-anim="slide"] {
+    animation: admin-slide var(--motion-admin-rise) var(--ease-drawer) backwards;
+  }
+  [data-admin-anim="float"] {
+    animation: admin-float var(--motion-float) ease-in-out infinite;
+  }
+  [data-admin-anim="pulse"] {
+    animation: admin-pulse var(--motion-pulse) ease-in-out infinite;
+  }
+  [data-admin-anim="ping"] {
+    animation: admin-ping var(--motion-pulse) var(--ease-ping) infinite;
+  }
+
+  @keyframes admin-rise {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes admin-grow-y {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes admin-grow-x {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes admin-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes admin-pop {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+  @keyframes admin-seg {
+    from {
+      opacity: 0;
+      rotate: -30deg;
+    }
+  }
+  @keyframes admin-slide {
+    from {
+      opacity: 0;
+      translate: 56px 0;
+    }
+  }
+  @keyframes admin-float {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: 2deg;
+    }
+    50% {
+      translate: 0 -5px;
+      rotate: 2.6deg;
+    }
+  }
+  @keyframes admin-pulse {
+    0%,
+    100% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes admin-ping {
+    0% {
+      scale: 1;
+      opacity: 0.75;
+    }
+    80%,
+    100% {
+      scale: 2.6;
+      opacity: 0;
     }
   }
 }

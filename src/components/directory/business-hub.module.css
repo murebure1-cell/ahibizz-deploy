@@ -187,3 +187,8 @@
     background: var(--ui-surface-hover);
   }
 }
+/* The third warning suspended the business (screen 6): it is hidden from every public place. */
+.state[data-status="suspended"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}

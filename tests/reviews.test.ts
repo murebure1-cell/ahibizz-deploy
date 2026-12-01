@@ -5,8 +5,14 @@ import {
   createReviewsAdminApi,
   createReviewsApi,
   ReviewsClientError,
+  readGuestName,
+  readGuestReview,
+  readOwnReviewState,
   readPublicReview,
+  readReviewModerationPage,
   readReviewSummary,
+  readVisitDate,
+  reviewToday,
 } from "../src/lib/reviews";
 import { businessReviewsProjection } from "../src/server/reviews/projection";
 import { commandInput, ReviewsAccessError } from "../src/server/reviews/validation";
@@ -22,16 +28,26 @@ const review = {
   author: { id: null, name: "PRIVATE NAME", photoVersion: 3, email: "private@fixture.invalid" },
   email: "must-not-leak",
 };
-const input = { rating: 5, text: "  Iskustvo.  ", expectedVersion: 0, idempotencyKey: key };
+const longText = "Iskustvo: brzo, uredno i ljubazno, cijena kao na stranici.";
+const input = {
+  rating: 5,
+  text: `  ${longText}  `,
+  visitDate: "2026-11-20",
+  expectedVersion: 0,
+  idempotencyKey: key,
+};
 test("review validates bounded plain text, rating and strict command fields", () => {
-  assert.equal(commandInput(input, "save").text, "Iskustvo.");
+  assert.equal(commandInput(input, "save").text, longText);
   for (const value of [
     { ...input, rating: 0 },
     { ...input, rating: 6 },
     { ...input, rating: 1.5 },
     { ...input, text: "" },
     { ...input, text: "a".repeat(2001) },
-    { ...input, text: "<script>" },
+    { ...input, text: `<script>${longText}` },
+    { ...input, text: "Kratko." },
+    { ...input, visitDate: undefined },
+    { ...input, visitDate: "2019-12-31" },
     { ...input, text: "abc\u202e" },
     { ...input, authorId: "other" },
     { ...input, expectedVersion: -1 },
@@ -84,7 +100,9 @@ test("shared SQL projection excludes withdrawn, hidden and current self ownershi
   const sql = businessReviewsProjection("business");
   assert.match(sql, /business\.id/);
   assert.match(sql, /NOT r.withdrawn AND NOT r.hidden/);
-  assert.match(sql, /r.author_user_id<>business.owner_user_id/);
+  assert.match(sql, /r.author_user_id IS DISTINCT FROM business.owner_user_id/);
+  assert.match(sql, /LEFT JOIN auth_user a/);
+  assert.match(sql, /r.author_user_id IS NULL AND r.guest_confirmed_at IS NOT NULL/);
   assert.match(sql, /approval='approved'/);
   assert.match(sql, /emailVerified/);
   assert.throws(() => businessReviewsProjection("b; DROP TABLE"));
@@ -156,4 +174,94 @@ test("admin GET binds the displayed actor before dispatch and forwards cancellat
   assert.equal(new Headers(observed?.headers).get("X-AhiBizz-Account-ID"), "admin");
   assert.equal(observed?.signal, controller.signal);
   assert.equal(observed?.cache, "no-store");
+});
+
+test("readers accept the visit day, the proof mark and a guest author", () => {
+  const value = readPublicReview({
+    ...review,
+    visitDate: "2026-11-28",
+    withProof: true,
+    author: { id: null, name: "Amra Primjer", photoVersion: null, guest: true },
+  });
+  assert.equal(value.visitDate, "2026-11-28");
+  assert.equal(value.withProof, true);
+  assert.deepEqual(value.author, {
+    id: null,
+    name: "Amra Primjer",
+    photoVersion: null,
+    guest: true,
+  });
+  // An older answer without the new fields still reads.
+  assert.equal(readPublicReview(review).visitDate, null);
+  assert.equal(readPublicReview(review).withProof, false);
+  assert.throws(() => readPublicReview({ ...review, visitDate: "28.11.2026" }));
+  const own = readOwnReviewState({
+    accountId: "alice",
+    canReview: true,
+    review: {
+      id,
+      rating: 4,
+      text: "x",
+      withdrawn: false,
+      hidden: true,
+      version: 2,
+      visitDate: "2026-11-20",
+      hiddenReason: "Lažna recenzija.",
+      proof: "pending",
+    },
+  });
+  assert.equal(own.review?.hiddenReason, "Lažna recenzija.");
+  assert.equal(own.review?.proof, "pending");
+  const page = readReviewModerationPage({
+    accountId: "admin",
+    page: 1,
+    hasMore: false,
+    items: [
+      {
+        ...review,
+        businessId: id,
+        businessTitle: "Salon",
+        version: 1,
+        hidden: false,
+        withdrawn: false,
+        guest: { confirmed: false },
+        proof: { decision: null },
+      },
+    ],
+  });
+  assert.deepEqual(page.items[0]?.guest, { confirmed: false });
+  assert.deepEqual(page.items[0]?.proof, { decision: null });
+});
+test("a guest's review needs a two-word name, an address, 40 characters and a past visit day", () => {
+  const today = "2026-11-30";
+  const good = {
+    name: "  Amra   Primjer ",
+    email: "Amra@Primjer.invalid",
+    rating: 4,
+    text: longText,
+    visitDate: "2026-11-30",
+  };
+  const read = readGuestReview(good, today);
+  assert.ok(read.ok);
+  if (read.ok) {
+    assert.equal(read.value.name, "Amra Primjer");
+    assert.equal(read.value.email, "amra@primjer.invalid");
+  }
+  for (const [change, field] of [
+    [{ name: "Amra" }, "name"],
+    [{ name: "A <b>" }, "name"],
+    [{ email: "nije-adresa" }, "email"],
+    [{ rating: 6 }, "rating"],
+    [{ text: "a".repeat(39) }, "text"],
+    [{ visitDate: "2026-12-01" }, "visitDate"],
+    [{ visitDate: "2019-12-31" }, "visitDate"],
+  ] as const) {
+    const result = readGuestReview({ ...good, ...change }, today);
+    assert.ok(!result.ok && result.fields.includes(field), field);
+  }
+  assert.equal(readGuestReview({ ...good, extra: 1 }, today).ok, false);
+  assert.equal(readGuestName("Ime Prezime"), "Ime Prezime");
+  assert.equal(readVisitDate("2026-02-29", today), null);
+  assert.equal(readVisitDate("2024-02-29", today), "2024-02-29");
+  assert.match(reviewToday(Date.UTC(2026, 10, 30, 23, 30)), /^2026-12-01$/);
 });

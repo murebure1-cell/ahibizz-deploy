@@ -19,20 +19,38 @@ import {
   getAuthService,
 } from "../auth";
 import { getAuthDatabasePool } from "../auth/service";
-import { reviewBusinessEligibility, reviewVisibility } from "./projection";
+import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
+import { queueModerationMail } from "../moderation/mail";
+import { reviewBusinessEligibility, reviewVisibility, reviewWithProof } from "./projection";
 import { commandInput, fail, ReviewsAccessError, uuid } from "./validation";
 
 type Session = { id: string; userId: string; token: string; expectedAccountId: string | null };
 type Row = {
   id: string;
   business_id: string;
-  author_user_id: string;
+  /** NULL for a guest's review (migration 0072). */
+  author_user_id: string | null;
+  guest_email: string | null;
+  guest_confirmed: boolean;
   rating: number;
   body: string;
   withdrawn: boolean;
   hidden: boolean;
   version: number;
+  visit_date: string | null;
 };
+/** The review row as this service reads it; the visit day as text, never as a JS date. */
+const columns = `id,business_id,author_user_id,guest_email,guest_confirmed_at IS NOT NULL AS guest_confirmed,rating,body,withdrawn,hidden,version,to_char(visit_date,'YYYY-MM-DD') AS visit_date`;
+/** A proof is a raster image the administration reads: normalized like every other upload. */
+const proofImage = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
+export async function normalizedProof(bytes: Uint8Array) {
+  try {
+    return await normalizeRasterImage(bytes, proofImage);
+  } catch (error) {
+    if (error instanceof RasterImageError) throw new ReviewsAccessError(error.status, error.code);
+    throw error;
+  }
+}
 type Business = { id: string; owner_user_id: string; status: string };
 type Query = Pick<PoolClient, "query">;
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
@@ -51,7 +69,10 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new ReviewsAccessError(503, "REVIEWS_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
+export async function transaction<T>(
+  pool: Pool,
+  body: (client: PoolClient) => Promise<T>,
+): Promise<T> {
   return safe(async () => {
     const client = await pool.connect();
     let begun = false,
@@ -79,7 +100,10 @@ async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<
     }
   });
 }
-function own(row: Row | undefined): OwnReview | null {
+function own(
+  row: Row | undefined,
+  extra: { hiddenReason: string | null; proof: OwnReview["proof"] },
+): OwnReview | null {
   return row
     ? {
         id: row.id,
@@ -88,6 +112,9 @@ function own(row: Row | undefined): OwnReview | null {
         withdrawn: row.withdrawn,
         hidden: row.hidden,
         version: row.version,
+        visitDate: row.visit_date,
+        hiddenReason: row.hidden ? extra.hiddenReason : null,
+        proof: extra.proof,
       }
     : null;
 }
@@ -180,6 +207,96 @@ async function record(
   );
   return { id: after.id, version: after.version };
 }
+/**
+ * A removed review: its author is told why, by the e-mail of his account or the address the
+ * guest confirmed. An unconfirmed guest review was never public; nobody is told.
+ */
+async function queueReviewRemoved(client: Query, review: Row) {
+  if (review.author_user_id)
+    await queueModerationMail(client, "review-removed", review.author_user_id, {
+      reviewId: review.id,
+    });
+  else if (review.guest_email && review.guest_confirmed)
+    await queueModerationMail(
+      client,
+      "review-removed",
+      { email: review.guest_email },
+      { reviewId: review.id },
+    );
+}
+/**
+ * Hides a review inside the caller's transaction, as the administration's "moderate" does: the
+ * row's version goes up, a "hide" event keeps the reason and the author is told by e-mail. Used
+ * when a reported review is removed (src/server/reviews/reports.ts). The caller is the
+ * administration and has locked the business. Returns false when the review was hidden already.
+ */
+export async function hideReviewInTransaction(
+  client: Query,
+  actorId: string,
+  reviewId: string,
+  reason: string,
+): Promise<boolean> {
+  const before = (
+    await client.query<Row>(`SELECT ${columns} FROM business_review WHERE id=$1 FOR UPDATE`, [
+      reviewId,
+    ])
+  ).rows[0];
+  if (!before) fail(404, "REVIEW_NOT_FOUND");
+  if (before.hidden) return false;
+  const after = (
+    await client.query<Row>(
+      `UPDATE business_review SET hidden=true,version=version+1,updated_at=now() WHERE id=$1 AND version=$2 RETURNING ${columns}`,
+      [before.id, before.version],
+    )
+  ).rows[0];
+  if (!after) fail(409, "VERSION_CONFLICT");
+  await client.query(
+    "INSERT INTO business_review_event(id,review_id,actor_user_id,action,previous_version,next_version,previous_rating,next_rating,reason) VALUES($1,$2,$3,'hide',$4,$5,$6,$7,$8)",
+    [
+      randomUUID(),
+      after.id,
+      actorId,
+      before.version,
+      after.version,
+      before.rating,
+      after.rating,
+      reason,
+    ],
+  );
+  await queueReviewRemoved(client, after);
+  return true;
+}
+/** Stores or replaces a proof; once the administration decided, it stays as it was. */
+export async function storeProof(
+  client: Query,
+  reviewId: string,
+  image: { bytes: Buffer; mime: string; width: number; height: number },
+) {
+  const stored = await client.query(
+    `INSERT INTO business_review_proof(review_id,bytes,mime,width,height) VALUES($1,$2,$3,$4,$5)
+     ON CONFLICT (review_id) DO UPDATE SET bytes=EXCLUDED.bytes,mime=EXCLUDED.mime,width=EXCLUDED.width,
+       height=EXCLUDED.height,uploaded_at=now() WHERE business_review_proof.decision IS NULL`,
+    [reviewId, image.bytes, image.mime, image.width, image.height],
+  );
+  if (!stored.rowCount) fail(409, "PROOF_DECIDED");
+}
+/**
+ * Deletes guest reviews with everything about them. History and receipts refer to a review
+ * without cascading, so they go first; answer, link, proof, reports and mail cascade.
+ */
+export async function deleteGuestReviews(client: Query, ids: string[]) {
+  if (!ids.length) return 0;
+  await client.query("DELETE FROM business_review_event WHERE review_id=ANY($1::uuid[])", [ids]);
+  await client.query("DELETE FROM business_review_command WHERE review_id=ANY($1::uuid[])", [ids]);
+  return (
+    (
+      await client.query(
+        "DELETE FROM business_review WHERE id=ANY($1::uuid[]) AND author_user_id IS NULL",
+        [ids],
+      )
+    ).rowCount ?? 0
+  );
+}
 export function createReviewsService({
   accounts,
   auth,
@@ -224,7 +341,8 @@ export function createReviewsService({
     return transaction(pool, async (client) => {
       const review =
         action === "moderate"
-          ? (await client.query<Row>("SELECT * FROM business_review WHERE id=$1", [id])).rows[0]
+          ? (await client.query<Row>(`SELECT ${columns} FROM business_review WHERE id=$1`, [id]))
+              .rows[0]
           : undefined;
       if (action === "moderate" && !review) fail(404, "REVIEW_NOT_FOUND");
       const businessId = review?.business_id ?? id,
@@ -243,8 +361,8 @@ export function createReviewsService({
       const before = (
         await client.query<Row>(
           action === "moderate"
-            ? "SELECT * FROM business_review WHERE id=$1 FOR UPDATE"
-            : "SELECT * FROM business_review WHERE business_id=$1 AND author_user_id=$2 FOR UPDATE",
+            ? `SELECT ${columns} FROM business_review WHERE id=$1 FOR UPDATE`
+            : `SELECT ${columns} FROM business_review WHERE business_id=$1 AND author_user_id=$2 FOR UPDATE`,
           action === "moderate" ? [id] : [businessId, actor.id],
         )
       ).rows[0];
@@ -256,15 +374,15 @@ export function createReviewsService({
         if (before)
           after = (
             await client.query<Row>(
-              "UPDATE business_review SET rating=$2,body=$3,withdrawn=false,version=version+1,updated_at=now() WHERE id=$1 AND version=$4 RETURNING *",
-              [before.id, v.rating, v.text, v.expectedVersion],
+              `UPDATE business_review SET rating=$2,body=$3,visit_date=$5::date,withdrawn=false,version=version+1,updated_at=now() WHERE id=$1 AND version=$4 RETURNING ${columns}`,
+              [before.id, v.rating, v.text, v.expectedVersion, v.visitDate],
             )
           ).rows[0];
         else
           after = (
             await client.query<Row>(
-              "INSERT INTO business_review(id,business_id,author_user_id,rating,body,version) VALUES($1,$2,$3,$4,$5,1) RETURNING *",
-              [randomUUID(), businessId, actor.id, v.rating, v.text],
+              `INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,$4,$5,$6::date,1) RETURNING ${columns}`,
+              [randomUUID(), businessId, actor.id, v.rating, v.text, v.visitDate],
             )
           ).rows[0];
       } else {
@@ -274,8 +392,8 @@ export function createReviewsService({
         after = (
           await client.query<Row>(
             action === "withdraw"
-              ? "UPDATE business_review SET withdrawn=true,version=version+1,updated_at=now() WHERE id=$1 AND version=$2 RETURNING *"
-              : "UPDATE business_review SET hidden=$3,version=version+1,updated_at=now() WHERE id=$1 AND version=$2 RETURNING *",
+              ? `UPDATE business_review SET withdrawn=true,version=version+1,updated_at=now() WHERE id=$1 AND version=$2 RETURNING ${columns}`
+              : `UPDATE business_review SET hidden=$3,version=version+1,updated_at=now() WHERE id=$1 AND version=$2 RETURNING ${columns}`,
             action === "withdraw"
               ? [before.id, v.expectedVersion]
               : [before.id, v.expectedVersion, v.hidden],
@@ -283,6 +401,7 @@ export function createReviewsService({
         ).rows[0];
       }
       if (!after) fail(409, "VERSION_CONFLICT");
+      if (action === "moderate" && v.hidden) await queueReviewRemoved(client, after);
       return record(
         client,
         actor.id,
@@ -304,7 +423,7 @@ export function createReviewsService({
         if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
         const rows = (
           await client.query(
-            `SELECT r.id,r.rating,r.body AS text,r.created_at AS "createdAt",r.updated_at AS "updatedAt",r.business_id AS "businessId",b.title AS "businessTitle",r.version,r.hidden,r.withdrawn,json_build_object('id',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.id ELSE NULL END,'name',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.name ELSE 'Korisnik AhiBizza' END,'photoVersion',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN photo.version ELSE NULL END) AS author FROM business_review r JOIN directory_business b ON b.id=r.business_id JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' ORDER BY r.updated_at DESC,r.id LIMIT 21 OFFSET $1`,
+            `SELECT r.id,r.rating,r.body AS text,r.created_at AS "createdAt",r.updated_at AS "updatedAt",r.business_id AS "businessId",b.title AS "businessTitle",r.version,r.hidden,r.withdrawn,to_char(r.visit_date,'YYYY-MM-DD') AS "visitDate",${reviewWithProof} AS "withProof",CASE WHEN r.author_user_id IS NULL THEN json_build_object('confirmed',r.guest_confirmed_at IS NOT NULL) ELSE NULL END AS guest,(SELECT json_build_object('decision',proof.decision) FROM business_review_proof proof WHERE proof.review_id=r.id) AS proof,CASE WHEN r.author_user_id IS NULL THEN json_build_object('id',NULL,'name',r.guest_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.id ELSE NULL END,'name',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.name ELSE 'Korisnik AhiBizza' END,'photoVersion',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN photo.version ELSE NULL END) END AS author FROM business_review r JOIN directory_business b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' ORDER BY r.updated_at DESC,r.id LIMIT 21 OFFSET $1`,
             [(page - 1) * 20],
           )
         ).rows;
@@ -334,7 +453,7 @@ export function createReviewsService({
         // One statement snapshot binds visible items, eligibility and aggregate together.
         const result = (
           await client.query<{ result: ReviewPage | null }>(
-            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.*,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN p.is_public THEN a.name ELSE 'Korisnik AhiBizza' END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT * FROM visible ORDER BY created_at DESC,id LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY created_at DESC,id) FROM (SELECT created_at,id,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'author',json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version)) AS item FROM selected ORDER BY created_at DESC,id LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer) FROM visible)) ELSE NULL END AS result`,
+            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.id,r.rating,r.body,r.created_at,r.updated_at,to_char(r.visit_date,'YYYY-MM-DD') AS visit_day,${reviewWithProof} AS with_proof,r.author_user_id IS NULL AS by_guest,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN r.author_user_id IS NULL THEN r.guest_name WHEN p.is_public THEN a.name ELSE 'Korisnik AhiBizza' END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT * FROM visible ORDER BY created_at DESC,id LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY created_at DESC,id) FROM (SELECT created_at,id,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'visitDate',visit_day,'withProof',with_proof,'author',CASE WHEN by_guest THEN json_build_object('id',NULL,'name',author_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version) END) AS item FROM selected ORDER BY created_at DESC,id LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer) FROM visible)) ELSE NULL END AS result`,
             [id, (page - 1) * 20, page],
           )
         ).rows[0]?.result;
@@ -353,15 +472,118 @@ export function createReviewsService({
         await publicBusiness(client, id);
         const row = (
           await client.query<Row>(
-            "SELECT * FROM business_review WHERE business_id=$1 AND author_user_id=$2",
+            `SELECT ${columns} FROM business_review WHERE business_id=$1 AND author_user_id=$2`,
             [id, actor.id],
           )
         ).rows[0];
+        const extra = row
+          ? (
+              await client.query<{
+                reason: string | null;
+                decision: string | null;
+                proof: boolean;
+              }>(
+                `SELECT (SELECT e.reason FROM business_review_event e WHERE e.review_id=$1 AND e.action='hide' ORDER BY e.next_version DESC LIMIT 1) AS reason,
+                        p.decision, p.review_id IS NOT NULL AS proof
+                 FROM (SELECT 1) one LEFT JOIN business_review_proof p ON p.review_id=$1`,
+                [row.id],
+              )
+            ).rows[0]
+          : undefined;
         return readOwnReviewState({
           accountId: actor.id,
           canReview: b.owner_user_id !== actor.id,
-          review: own(row),
+          review: own(row, {
+            hiddenReason: extra?.reason ?? null,
+            proof: extra?.proof
+              ? ((extra.decision as "accepted" | "rejected" | null) ?? "pending")
+              : null,
+          }),
         });
+      });
+    },
+    /**
+     * A member adds or replaces the proof of his own review (a receipt or a photo), until the
+     * administration has decided on it. Only the administration ever sees it.
+     */
+    async memberProof(headers: Headers, reviewId: string, bytes: Uint8Array) {
+      const id = uuid(reviewId),
+        current = await session(headers),
+        image = await normalizedProof(bytes);
+      return transaction(pool, async (client) => {
+        const actor = await authority(client, current);
+        const review = (
+          await client.query<{ id: string }>(
+            "SELECT id FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
+            [id, actor.id],
+          )
+        ).rows[0];
+        if (!review) fail(404, "REVIEW_NOT_FOUND");
+        await storeProof(client, id, image);
+        return { stored: true as const };
+      });
+    },
+    /** The proof image, for the administration. */
+    async proofImage(headers: Headers, reviewId: string) {
+      const id = uuid(reviewId),
+        current = await session(headers);
+      return transaction(pool, async (client) => {
+        const actor = await authority(client, current);
+        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        const row = (
+          await client.query<{ bytes: Buffer; mime: string }>(
+            "SELECT bytes,mime FROM business_review_proof WHERE review_id=$1",
+            [id],
+          )
+        ).rows[0];
+        if (!row) fail(404, "PROOF_NOT_FOUND");
+        return row;
+      });
+    },
+    /** The administration accepts ("Uz dokaz") or rejects a proof; a decision is final. */
+    async decideProof(headers: Headers, reviewId: string, accepted: boolean) {
+      const id = uuid(reviewId),
+        current = await session(headers);
+      return transaction(pool, async (client) => {
+        const actor = await authority(client, current);
+        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        const row = (
+          await client.query<{ decision: string | null }>(
+            "SELECT decision FROM business_review_proof WHERE review_id=$1 FOR UPDATE",
+            [id],
+          )
+        ).rows[0];
+        if (!row) fail(404, "PROOF_NOT_FOUND");
+        const decision = accepted ? "accepted" : "rejected";
+        if (row.decision === decision) return { decision };
+        if (row.decision) fail(409, "PROOF_DECIDED");
+        await client.query(
+          "UPDATE business_review_proof SET decision=$2,decided_by=$3,decided_at=now() WHERE review_id=$1",
+          [id, decision, actor.id],
+        );
+        return { decision };
+      });
+    },
+    /**
+     * Deletes a guest's review on the guest's request (a guest review belongs to no account, so
+     * erasure never reaches it): its history, answer, link, proof, reports and mail go with it.
+     */
+    async deleteGuest(headers: Headers, reviewId: string) {
+      const id = uuid(reviewId),
+        current = await session(headers);
+      return transaction(pool, async (client) => {
+        const actor = await authority(client, current);
+        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        const row = (
+          await client.query<{ guest: boolean }>(
+            "SELECT author_user_id IS NULL AS guest FROM business_review WHERE id=$1 FOR UPDATE",
+            [id],
+          )
+        ).rows[0];
+        if (!row) fail(404, "REVIEW_NOT_FOUND");
+        if (!row.guest) fail(409, "REVIEW_NOT_GUEST");
+        await deleteGuestReviews(client, [id]);
+        return { deleted: true as const };
       });
     },
     save: (headers: Headers, id: string, input: unknown) => mutate(headers, id, input, "save"),

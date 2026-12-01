@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import type { StatisticsPeriod } from "../../lib/admin-overview";
 import { readOwnerOverview } from "../account-overview";
+import { readAdminAlertItems } from "../admin-alerts";
+import { readAdminDecisionRows } from "../admin-decisions";
+import { readAdminMembershipRows } from "../admin-memberships";
+import { readAdminOverviewFacts } from "../admin-overview";
+import { readAdminStatisticsRows } from "../admin-statistics";
 import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { clearAttempts, countAttempt } from "./attempt-limit";
@@ -204,6 +210,43 @@ export function createAccountAccess(auth: AuthService) {
   return { session, authority };
 }
 
+/** Sets the approval, signs the account out everywhere and records the decision. */
+async function changeApproval(
+  client: Pick<PoolClient, "query">,
+  actor: Pick<CurrentAuthUser, "id">,
+  target: CurrentAuthUser,
+  next: AccountApproval,
+): Promise<string> {
+  const updated = await client.query(
+    'UPDATE auth_user SET approval = $1, "updatedAt" = now() WHERE id = $2 AND approval = $3',
+    [next, target.id, target.approval],
+  );
+  if (updated.rowCount !== 1) fail(409, "APPROVAL_CONFLICT");
+  await client.query('DELETE FROM auth_session WHERE "userId" = $1', [target.id]);
+  const decisionId = randomUUID();
+  await client.query(
+    "INSERT INTO auth_account_audit (id, actor_user_id, target_user_id, action, previous_approval, next_approval, previous_role, next_role) VALUES ($1, $2, $3, 'approval', $4, $5, $6, $6)",
+    [decisionId, actor.id, target.id, target.approval, next, target.role],
+  );
+  return decisionId;
+}
+
+/**
+ * Suspends an account inside the caller's transaction: the one path for the approval list and
+ * for the administration's "Suspenduj cijeli nalog" (src/server/moderation/service.ts). The
+ * caller has locked the target row FOR UPDATE and checked that it may be suspended. Returns the
+ * audit row's id.
+ */
+export async function suspendAccountInTransaction(
+  client: Pick<PoolClient, "query">,
+  actor: Pick<CurrentAuthUser, "id">,
+  target: CurrentAuthUser,
+): Promise<string> {
+  const decisionId = await changeApproval(client, actor, target, "suspended");
+  await client.query("DELETE FROM account_approval_email WHERE user_id = $1", [target.id]);
+  return decisionId;
+}
+
 export function createAccountService({ auth, pool }: { auth: AuthService; pool: Pool }) {
   const { session, authority } = createAccountAccess(auth);
   async function read(headers: Headers): Promise<SafeAccountProfile> {
@@ -211,6 +254,22 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
     return accountTransaction(pool, async (client) => {
       const user = await authority(client, current, false, "read");
       return profile(client, user.id);
+    });
+  }
+  /**
+   * The web administration's reads. Each one is owner-only, like adminToday; a plain download
+   * link may come without the expected account header, the session still has to be the owner.
+   */
+  async function adminRead<T>(
+    headers: Headers,
+    body: (client: PoolClient) => Promise<T>,
+    requireExpected = true,
+  ): Promise<T> {
+    const current = await session(headers);
+    if (requireExpected && !current.expectedAccountId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    return accountTransaction(pool, async (client) => {
+      await authority(client, current, true, "read");
+      return body(client);
     });
   }
   return {
@@ -323,6 +382,34 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         return readAdminTodayQueues(client);
       });
     },
+    adminOverview(headers: Headers) {
+      return adminRead(headers, readAdminOverviewFacts);
+    },
+    adminDecisions(headers: Headers) {
+      return adminRead(headers, readAdminDecisionRows);
+    },
+    adminMemberships(headers: Headers, download = false) {
+      return adminRead(headers, readAdminMembershipRows, !download);
+    },
+    adminStatistics(headers: Headers, days: StatisticsPeriod, download = false) {
+      return adminRead(headers, (client) => readAdminStatisticsRows(client, days), !download);
+    },
+    adminAlerts(headers: Headers) {
+      return adminRead(headers, readAdminAlertItems);
+    },
+    /** Owner-only check before a prepared message: the business must be published and kept. */
+    adminMessageTarget(headers: Headers, businessId: string) {
+      return adminRead(headers, async (client) => {
+        const row = (
+          await client.query<{ owner_name: string }>(
+            "SELECT u.name AS owner_name FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL",
+            [businessId],
+          )
+        ).rows[0];
+        if (!row) fail(409, "BUSINESS_NOT_PUBLISHED");
+        return { ownerName: row.owner_name };
+      });
+    },
     async listPending(headers: Headers) {
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
@@ -383,27 +470,18 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         if (target.role === "owner" || actor.id === target.id) fail(403, "OWNER_TARGET_FORBIDDEN");
         if (target.approval !== value.expected) fail(409, "APPROVAL_CONFLICT");
         if (target.approval === value.approval) return profile(client, target.id);
-        if (value.approval === "approved" && !target.emailVerified) fail(409, "EMAIL_NOT_VERIFIED");
-        await client.query(
-          'UPDATE auth_user SET approval = $1, "updatedAt" = now() WHERE id = $2 AND approval = $3',
-          [value.approval, target.id, value.expected],
-        );
-        await client.query('DELETE FROM auth_session WHERE "userId" = $1', [target.id]);
-        const decisionId = randomUUID();
-        await client.query(
-          "INSERT INTO auth_account_audit (id, actor_user_id, target_user_id, action, previous_approval, next_approval, previous_role, next_role) VALUES ($1, $2, $3, 'approval', $4, $5, $6, $6)",
-          [decisionId, actor.id, target.id, target.approval, value.approval, target.role],
-        );
-        if (value.approval === "approved") {
-          await client.query(
-            `INSERT INTO account_approval_email(user_id, decision_id) VALUES ($1, $2)
-             ON CONFLICT(user_id) DO UPDATE SET decision_id = EXCLUDED.decision_id,
-                 failures = 0, next_attempt_at = now(), claim_id = NULL, accepted_at = NULL`,
-            [target.id, decisionId],
-          );
-        } else {
-          await client.query("DELETE FROM account_approval_email WHERE user_id = $1", [target.id]);
+        if (value.approval === "suspended") {
+          await suspendAccountInTransaction(client, actor, target);
+          return profile(client, target.id);
         }
+        if (!target.emailVerified) fail(409, "EMAIL_NOT_VERIFIED");
+        const decisionId = await changeApproval(client, actor, target, "approved");
+        await client.query(
+          `INSERT INTO account_approval_email(user_id, decision_id) VALUES ($1, $2)
+           ON CONFLICT(user_id) DO UPDATE SET decision_id = EXCLUDED.decision_id,
+               failures = 0, next_attempt_at = now(), claim_id = NULL, accepted_at = NULL`,
+          [target.id, decisionId],
+        );
         return profile(client, target.id);
       });
     },

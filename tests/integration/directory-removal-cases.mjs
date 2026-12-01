@@ -135,7 +135,7 @@ export async function testDirectoryRemoval(
       );
       const review = randomUUID();
       await pool.query(
-        "INSERT INTO business_review(id,business_id,author_user_id,rating,body,version) VALUES($1,$2,$3,5,'Dobro QA',1)",
+        "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,5,'Dobro QA: uredno, brzo i ljubazno, preporuka.',current_date,1)",
         [review, id, other.user.id],
       );
       // Staff names are the business's own content, and the owner's "Vodi sestra" goes with it.

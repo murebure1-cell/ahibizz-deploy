@@ -209,3 +209,11 @@ test("browser account navigation takes message intent only from the current exac
       invalidMessageTarget: true,
     });
 });
+
+test("an inspector comes back to his tasks after signing in", () => {
+  const task = "/inspekcija/3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+  assert.equal(accountReturnPath("/inspekcija"), "/inspekcija");
+  assert.equal(accountReturnPath(task), task);
+  for (const value of ["/inspekcija/", "/inspekcija/x", `${task}#a`, `${task}?a=1`])
+    assert.equal(accountReturnPath(value), "/nalog", value);
+});

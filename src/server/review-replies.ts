@@ -8,7 +8,7 @@ export type ReviewReply = { reviewId: string; text: string; updatedAt: string };
 const visibleReview = `FROM business_review r
   JOIN directory_business b ON b.id=r.business_id
   JOIN auth_user o ON o.id=b.owner_user_id
-  JOIN auth_user a ON a.id=r.author_user_id
+  LEFT JOIN auth_user a ON a.id=r.author_user_id
   WHERE ${reviewBusinessEligibility} AND ${reviewVisibility}`;
 
 /** The owner's answers under a business's visible reviews, newest first. */

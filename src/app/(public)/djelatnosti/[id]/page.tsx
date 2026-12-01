@@ -15,10 +15,12 @@ import {
   type DirectorySearchParams,
   directorySearchSuffix,
 } from "../../../../lib/directory-navigation";
+import { reportBusinessPath } from "../../../../lib/moderation";
 import { getBookingService } from "../../../../server/booking";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
 import { publicBusinessView } from "../../../../server/directory/public-view";
 import { getTranslator } from "../../../../server/i18n";
+import { getModerationServices } from "../../../../server/moderation";
 import { requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
@@ -30,6 +32,18 @@ export const dynamic = "force-dynamic";
 
 const businessIdPattern =
   /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+/**
+ * Whether the signed-in visitor owns this business: the owner gets no "Prijavi kršenje pravila".
+ * A guest is never asked; a failed read leaves the link (the report is open to anyone).
+ */
+async function ownsBusiness(id: string): Promise<boolean> {
+  const requestHeaders = await headers();
+  if (!requestHeaders.get("cookie")) return false;
+  const own = await getModerationServices()
+    ?.own.own(requestHeaders)
+    .catch(() => []);
+  return Boolean(own?.some((business) => business.businessId === id));
+}
 // Metadata and the page read the same public profile once per request.
 const readPublicBusiness = cache((id: string) => {
   const service = getPublicDirectoryService();
@@ -171,6 +185,7 @@ export default async function PublicBusinessPage({
         },
       ];
       // Live Reels open as a story from the ring on the logo (drawn 2026-11-27).
+      const owner = await ownsBusiness(id);
       const storyHref = (await listPublicReels(id, 1, 0, await currentReelViewer()).catch(() => []))
         .length
         ? `/story/${id}`
@@ -182,6 +197,7 @@ export default async function PublicBusinessPage({
             backHref={`/pretraga${directorySearchSuffix(search)}`}
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
+            ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
             offerLinks={offers.map((offer) => (
               <Suspense key={offer.id} fallback={null}>
                 <ListingOffer offer={offer} link />
