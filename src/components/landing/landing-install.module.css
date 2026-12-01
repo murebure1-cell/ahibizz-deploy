@@ -107,10 +107,10 @@
   width: 17px;
   height: 17px;
 }
-.action:active:not(:disabled) {
+.action:active:not([aria-disabled]) {
   scale: 0.97;
 }
-.action:disabled {
+.action[aria-disabled] {
   cursor: default;
   opacity: 0.7;
 }
@@ -118,13 +118,6 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-.note {
-  padding-inline-start: 56px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 /* Wide: beside the heading only. Narrow: under the phone only, its button the width of the card. */
 .card[data-placement="below"] {
   display: none;
@@ -143,7 +136,7 @@
   .card[data-placement="below"] .title {
     font-size: 17px;
   }
-  .card[data-placement="below"] :is(.row, .note) {
+  .card[data-placement="below"] .row {
     padding-inline-start: 0;
   }
   .card[data-placement="below"] .space {

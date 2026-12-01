@@ -56,26 +56,6 @@
   width: auto;
   height: 30px;
 }
-/*
- * Tapping the logo (LogoAnimStanja): it presses to 0.97 (data-press) and a soft accent ring
- * round the symbol widens from 1 to 1.25 as it fades. The logo is not mirrored in Arabic, so
- * the ring sits on the physical left, where the symbol is.
- */
-.brand {
-  position: relative;
-}
-.brand::after {
-  position: absolute;
-  inset-block: 0;
-  left: -7px;
-  aspect-ratio: 1;
-  border: 2px solid var(--ui-accent);
-  border-radius: 50%;
-  opacity: 0;
-  scale: 1.25;
-  pointer-events: none;
-  content: "";
-}
 .menu {
   display: flex;
   flex: 1;
@@ -253,8 +233,8 @@
   border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   transition:
-    translate var(--motion-lift) var(--ease-out),
-    box-shadow var(--motion-lift) var(--ease-out);
+    translate var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
 /* A card that stands on a panel takes the page colour, so it reads against the panel. */
 .cardPlain {
@@ -309,33 +289,6 @@
   font-weight: 800;
 }
 
-/* The logo pattern: larger than its panel on every side, so the drift never shows an edge. */
-.pattern {
-  position: absolute;
-  inset: -120px;
-  z-index: -1;
-  pointer-events: none;
-}
-.pattern svg {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-}
-.patternInk {
-  fill: var(--ui-text);
-  opacity: 0.07;
-}
-.patternAccent {
-  fill: var(--ui-accent);
-  opacity: 0.26;
-}
-/* The quieter pattern at the top of a section (WebPocetna "wp-set": 0.05 and 0.13). */
-.patternSoft .patternInk {
-  opacity: 0.05;
-}
-.patternSoft .patternAccent {
-  opacity: 0.13;
-}
 /* Holds a soft pattern behind the top of a band; the band's own content stays above it. */
 .bandPattern {
   position: absolute;
@@ -350,11 +303,6 @@
 .bandPatterned {
   isolation: isolate;
 }
-.watermark {
-  fill: var(--ui-accent);
-  opacity: 0.14;
-}
-
 /* Footer */
 .footer {
   border-block-start: 1px solid var(--landing-line);
@@ -406,7 +354,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    box-shadow: var(--shadow-lift);
+    translate: 0 calc(-1 * var(--lift));
+    box-shadow: 0 24px 48px -28px var(--ui-shadow);
   }
   .menu a:not(.menuEnter):hover,
   .footerNav a:hover {
@@ -416,37 +365,10 @@
     background: var(--ui-surface-hover);
   }
 }
-/* The lift itself only moves when motion is welcome; under reduced motion the card stays put. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .card:hover {
-    translate: 0 calc(-1 * var(--lift));
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  /*
-   * The header fades in a moment after the page (AnimWebUlaz wu-head: 240 ms after 100 ms), on
-   * the first load only: LandingHeaderArrival marks <html> once it has, so moving between the
-   * landing pages, which draws the header again, keeps it standing.
-   */
-  :global(html:not([data-landing-header="shown"])) .header {
-    animation: ahibizz-fade var(--motion-base) var(--ease-out) var(--landing-header-delay) backwards;
-  }
-  .brand::after {
-    transition:
-      opacity var(--motion-slow) ease,
-      scale var(--motion-slow) var(--ease-out);
-  }
-  .brand:active::after {
-    opacity: 0.42;
-    scale: 1;
-    transition-duration: 0s;
-  }
   .ping span {
     animation: landing-ping 2.2s var(--ease-out) infinite;
-  }
-  .pattern {
-    animation: landing-drift var(--pattern-drift-time) linear infinite;
   }
   .menu[data-open] {
     animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;
@@ -486,12 +408,6 @@
   to {
     opacity: 0;
     scale: 2.8;
-  }
-}
-/* By one tile along the tilted grid; the pattern component gives the two lengths. */
-@keyframes landing-drift {
-  to {
-    translate: var(--landing-drift-x) var(--landing-drift-y);
   }
 }
 @keyframes landing-menu-in {

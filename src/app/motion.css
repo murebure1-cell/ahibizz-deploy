@@ -42,6 +42,8 @@
   --motion-dock: 250ms;
   /* The loading light runs once round the logo's symbol in this time (LogoAnimStanja). */
   --motion-logo-run: 1.8s;
+  /* The logo pattern (LogoPattern) moves one tile in this time (WebPocetna ah-drift, 75 s). */
+  --landing-drift-time: 75s;
   /*
    * Home opening (AnimOtvaranje): the greeting, then the search field, the categories and
    * "U blizini" 50, 90 and 120 ms after it, each rising 8 px in --motion-rise.
