@@ -64,10 +64,12 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async businesses(client, user) {
     return (
       await client.query(
-        // Her own statement "Vodi sestra" and the people she entered as staff are hers to take along.
+        // Her own statements "Vodi sestra" and "Usluga samo za žene" (not verifications) and the
+        // people she entered as staff are hers to take along.
         `SELECT b.id,b.title,b.description,b.contact_email AS "contactEmail",b.contact_phone AS "contactPhone",
           b.website_url AS "website",b.address_line AS "address",b.city,b.country_code AS "countryCode",b.status,
           b.created_at AS "createdAt",b.published_at AS "publishedAt",b.sister_led AS "sisterLed",
+          b.women_only_service AS "womenOnlyService",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
                       ORDER BY s.position,s.created_at,s.id)
                     FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff

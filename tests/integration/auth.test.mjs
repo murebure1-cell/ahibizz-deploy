@@ -732,6 +732,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0071_warnings_and_inspection.sql",
           "0072_review_trust.sql",
           "0073_member_number.sql",
+          "0074_home_rows.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {

@@ -13,6 +13,7 @@ import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { DirectorySearchForm } from "../directory/DirectorySearchForm";
 import { PublicBusinessProfile } from "../directory/PublicBusinessProfile";
 import search from "../directory/public-search.module.css";
+import { HomeCategoryRow } from "../home/HomeCategoryRow";
 import { HomeBusinessRail, HomeSurface } from "../home/HomeSurface";
 import { Icon } from "../Icon";
 import { MessagingInbox } from "../messaging/MessagingInbox";
@@ -35,6 +36,37 @@ const cardList = businesses.map((business) => (
   <DirectoryResultCard key={business.id} preview business={business} />
 ));
 const first = businesses[0];
+// The drawn rows with the fixture businesses; the banner has no fixture, so its slot is empty.
+const rowSlots = {
+  restaurants: (
+    <HomeCategoryRow
+      id="restaurants"
+      title="Restorani"
+      href="/pretraga?categoryId=food"
+      businesses={businesses}
+      preview
+    />
+  ),
+  health: (
+    <HomeCategoryRow
+      id="health"
+      title="Zdravlje i ljepota"
+      href="/pretraga?categoryId=beauty"
+      businesses={businesses.slice(0, 1)}
+      preview
+    />
+  ),
+  women: (
+    <HomeCategoryRow
+      id="women"
+      title="Za žene"
+      href="/pretraga?zene=1"
+      businesses={businesses.slice(1)}
+      preview
+    />
+  ),
+  sponsored: null,
+};
 const readFixtureAccounts: AdminAccountRequest = async (path, init) => {
   if (init?.method && init.method !== "GET") return Response.json({}, { status: 405 });
   const query = new URL(path, "https://fixture.invalid").searchParams;
@@ -111,6 +143,7 @@ export function SimulatorScreens({
         newest={cardList.slice(0, 1)}
         nearbyControl={<span>Tuzla</span>}
         nearby={<HomeBusinessRail label="Djelatnosti u blizini" cards={cardList.slice(1)} />}
+        slots={rowSlots}
       />
     );
   if (screen === "auth") return <AuthForm mode="sign-in" available />;

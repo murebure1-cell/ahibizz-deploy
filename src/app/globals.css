@@ -57,6 +57,11 @@
   --ui-radius-md: 16px;
   --ui-radius-lg: 20px;
   --ui-radius-xl: 24px;
+  /* A fully rounded label or chip, whatever its height. */
+  --ui-radius-pill: 999px;
+  /* The web home spans the window (owner, 2026-12-01: "na vebu hoću da bude sve široko"); the cap only stops it on very large screens. */
+  --home-width: min(2200px, calc(100% - 96px));
+  --home-width-narrow: calc(100% - 40px);
   --ink: var(--ui-text);
   --muted: var(--ui-muted);
   --line: var(--ui-border);
@@ -123,6 +128,22 @@
 :root[data-theme="dark"] {
   --member-shadow: 0 22px 44px -22px rgb(0 0 0 / 0.85);
   --member-floor: rgb(0 0 0 / 0.75);
+}
+
+/*
+ * The home's sponsored banner (drawing Početna, 2026-12-01): light text over a photo with a
+ * dark scrim, the same in both themes on purpose, as on Reels.
+ */
+:root {
+  --sponsored-scrim-strong: rgb(11 13 16 / 0.88);
+  --sponsored-scrim-mid: rgb(11 13 16 / 0.62);
+  --sponsored-scrim-soft: rgb(11 13 16 / 0.18);
+  --sponsored-text: #ffffff;
+  --sponsored-place: #c9d0d8;
+  --sponsored-label: #d5dae0;
+  --sponsored-label-line: rgb(255 255 255 / 0.28);
+  --sponsored-blank-a: #2a313b;
+  --sponsored-blank-b: #0e1218;
 }
 
 :root[data-theme="dark"] {

@@ -29,7 +29,12 @@ export type MapPinRow = {
   reviews: DirectoryBusiness["reviews"];
 };
 type PromotionFilter = boolean | "category" | "all";
-type ListOptions = { maximumPageSize?: number; newestFirst?: boolean };
+type ListOptions = {
+  maximumPageSize?: number;
+  newestFirst?: boolean;
+  /** A home row's sources: a business in any of these categories or subcategories. */
+  anyCategory?: { categoryIds: readonly string[]; subcategoryIds: readonly string[] };
+};
 
 export const publicBusinessWhere =
   "b.deleted_at IS NULL AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true";
@@ -48,7 +53,7 @@ export const columnMap: Record<keyof BusinessFields, string> = {
   latitude: "latitude",
   longitude: "longitude",
 };
-const publicColumns = [
+export const publicColumns = [
   "b.id",
   'b.owner_user_id AS "ownerId"',
   ...businessKeys.map((key) => `b.${columnMap[key]} AS "${key}"`),
@@ -57,6 +62,8 @@ const publicColumns = [
   "b.is_verified AS verified",
   // The owner's own statement; it is read apart from verification, package and promotion.
   'b.sister_led AS "sisterLed"',
+  // Also the owner's own statement (migration 0074): not a verification, never from a package.
+  'b.women_only_service AS "womenOnlyService"',
   "FALSE AS featured",
   // The owner's paid package marks the card (canvas ProfilPaketi); Basic and owners carry none.
   `(SELECT p.package FROM account_package p JOIN auth_user pu ON pu.id=p.user_id
@@ -127,7 +134,7 @@ export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
   } = value;
   return publicValue;
 }
-async function safeRead<T>(action: () => Promise<T>): Promise<T> {
+export async function safeRead<T>(action: () => Promise<T>): Promise<T> {
   try {
     return await action();
   } catch (error) {
@@ -137,10 +144,10 @@ async function safeRead<T>(action: () => Promise<T>): Promise<T> {
 }
 
 // PostgreSQL and the query use the same Bosnian transliteration, including Đ → Dj.
-function foldedSearch(column: string) {
+export function foldedSearch(column: string) {
   return `translate(replace(replace(normalize(${column}, NFC),'Đ','Dj'),'đ','dj'),'ČĆŠŽčćšž','CCSZccsz')`;
 }
-function searchPattern(text: string) {
+export function searchPattern(text: string) {
   const folded = text
     .normalize("NFC")
     .replace(/[đĐ]/g, "dj")
@@ -172,6 +179,7 @@ export async function listDirectory(
     nearby,
     openNow,
     sisterLed,
+    womenOnlyService,
   } = pageInput(input, publicOnly);
   const pageSize = Math.min(requestedSize, options.maximumPageSize ?? requestedSize);
   const filters = [condition, "b.deleted_at IS NULL"],
@@ -189,6 +197,14 @@ export async function listDirectory(
     ["b.status", status],
   ] as const)
     if (value) filters.push(`${column} = $${values.push(value)}`);
+  const anyCategory = publicOnly ? options.anyCategory : undefined;
+  if (anyCategory) {
+    const main = values.push(anyCategory.categoryIds),
+      sub = values.push(anyCategory.subcategoryIds);
+    filters.push(
+      `(b.category_id = ANY($${main}::uuid[]) OR b.subcategory_id = ANY($${sub}::uuid[]))`,
+    );
+  }
   const publicationOrder = "b.published_at DESC NULLS LAST, b.id DESC";
   let order = options.newestFirst ? publicationOrder : "b.created_at DESC, b.id DESC";
   if (q) {
@@ -210,6 +226,7 @@ export async function listDirectory(
     filters.push(`${foldedSearch("b.city")} ILIKE $${index}`);
   }
   if (sisterLed) filters.push("b.sister_led");
+  if (womenOnlyService) filters.push("b.women_only_service");
   if (openNow) {
     const instant = values.push(checkedAt ?? new Date());
     // The stored week starts on Monday. Midnight-spanning hours are split across both days.
@@ -240,7 +257,7 @@ export async function listDirectory(
   const all = `(${home} OR ${category} OR ${local})`;
   let highlighted = home;
   if (publicOnly) {
-    if (categoryId || subcategoryId || featuredOnly === "category") {
+    if (categoryId || subcategoryId || anyCategory || featuredOnly === "category") {
       highlighted = `(${highlighted} OR ${category})`;
       order = `(${category}) DESC, ${order}`;
     }
@@ -260,8 +277,8 @@ export async function listDirectory(
     : columns;
   if (publicOnly && (nearby || city)) selectedColumns += `, (${local}) AS "localFeatured"`;
   const fromWhere = `FROM directory_business b ${publicOnly ? "JOIN auth_user u ON u.id = b.owner_user_id" : ""} WHERE ${filters.join(" AND ")}`;
-  // Both chips promise a number of matches above the list.
-  const counted = openNow || sisterLed;
+  // These chips promise a number of matches above the list.
+  const counted = openNow || sisterLed || womenOnlyService;
   if (counted) selectedColumns += ', COUNT(*) OVER()::int AS "matchCount"';
   const limitIndex = values.push(pageSize + 1),
     offsetIndex = values.push((page - 1) * pageSize);
@@ -343,6 +360,7 @@ export function createPublicDirectoryService({
       input: unknown = {},
       featuredOnly: PromotionFilter = false,
       blockViewer?: string | null,
+      anyCategory?: ListOptions["anyCategory"],
     ) {
       object(input, [
         "page",
@@ -356,8 +374,9 @@ export function createPublicDirectoryService({
         "radiusKm",
         "openNow",
         "sisterLed",
+        "womenOnlyService",
       ]);
-      return queryPublic(input, featuredOnly, blockViewer);
+      return queryPublic(input, featuredOnly, blockViewer, anyCategory ? { anyCategory } : {});
     },
     homeAllPromotions(page = 1) {
       return queryPublic({ page }, true, null, { maximumPageSize: 6 });

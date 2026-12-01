@@ -259,7 +259,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
                 maxLength={80}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Npr. Ljepota i zdravlje"
+                placeholder="Npr. Zdravlje i ljepota"
               />
             </label>
             <label htmlFor="admin-category-parent">

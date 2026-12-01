@@ -33,6 +33,8 @@ export type PublicBusinessView = {
   package?: "startup" | "business";
   /** "Vodi sestra": the owner's own statement, shown as its own pill. */
   sisterLed?: boolean;
+  /** "Usluga samo za žene": the owner's own statement, shown as quiet text, never a badge. */
+  womenOnlyService?: boolean;
   image?: { src: string; alt: string };
   gallery?: { src: string; alt: string }[];
   logo?: { src: string; alt: string };

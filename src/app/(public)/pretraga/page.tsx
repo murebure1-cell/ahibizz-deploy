@@ -8,6 +8,8 @@ import { SaveSearchButton } from "../../../components/favorites/SavedSearches";
 import {
   type DirectorySearchParams,
   directorySearchSuffix,
+  searchRow,
+  searchRows,
 } from "../../../lib/directory-navigation";
 import { bosnianForm, msg } from "../../../lib/i18n/translate";
 import { canonicalSavedSearch } from "../../../lib/saved-search";
@@ -18,6 +20,7 @@ import {
   getPublicDirectoryService,
   type PublicDirectoryBusiness,
 } from "../../../server/directory";
+import { homeRowSpecs } from "../../../server/directory/home-rows";
 import { publicBusinessView } from "../../../server/directory/public-view";
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
@@ -49,6 +52,9 @@ export default async function SearchPage({
         : params.istaknute === "1";
   const openNow = params.otvoreno === "1";
   const sisterLed = params.sestre === "1";
+  const womenOnly = params.zene === "1";
+  // A home row with several sources ("?red=autoservisi"): the same categories as the row.
+  const row = searchRow(params.red);
   const requestHeaders = await headers();
   // The mark on a card is public; the chip is offered to accounts that switched the options on,
   // and stays visible while the filter itself is in the address.
@@ -65,10 +71,20 @@ export default async function SearchPage({
     Object.values(params).some(Array.isArray) ||
     (params.otvoreno !== undefined && !openNow) ||
     (params.sestre !== undefined && !sisterLed) ||
+    (params.zene !== undefined && !womenOnly) ||
+    (params.red !== undefined && !row) ||
     Boolean(rawPage && (!/^\d{1,3}$/.test(rawPage) || page < 1 || page > 500));
   try {
     const service = getPublicDirectoryService();
     if (service && !invalidFilters) {
+      const rowSources = row
+        ? await service
+            .categories()
+            .then(({ categories: all }) =>
+              homeRowSpecs(all).find(({ key }) => key === searchRows[row]),
+            )
+        : undefined;
+      if (row && !rowSources) invalidFilters = true;
       const [result, classification] = await Promise.all([
         service.listPublic(
           {
@@ -76,12 +92,16 @@ export default async function SearchPage({
             city,
             openNow,
             ...(sisterLed ? { sisterLed } : {}),
+            ...(womenOnly ? { womenOnlyService: true } : {}),
             ...(categoryId ? { categoryId } : {}),
             ...(subcategoryId ? { subcategoryId } : {}),
             page,
           },
           featuredOnly,
           blockViewer,
+          rowSources
+            ? { categoryIds: rowSources.categoryIds, subcategoryIds: rowSources.subcategoryIds }
+            : undefined,
         ),
         service.categories(),
       ]);
@@ -111,6 +131,8 @@ export default async function SearchPage({
     { key: "subcategoryId", label: categoryName(subcategoryId) },
     { key: "otvoreno", label: openNow ? t("Otvoreno sada") : "" },
     { key: "sestre", label: sisterLed ? t("Vodi sestra") : "" },
+    { key: "zene", label: womenOnly ? t("Za žene") : "" },
+    { key: "red", label: row === "autoservisi" ? t("Autoservisi") : "" },
     {
       key: "istaknute",
       label:
@@ -122,7 +144,15 @@ export default async function SearchPage({
     },
   ] as const;
   const filtered = Boolean(
-    query || city || categoryId || subcategoryId || featuredOnly || openNow || sisterLed,
+    query ||
+      city ||
+      categoryId ||
+      subcategoryId ||
+      featuredOnly ||
+      openNow ||
+      sisterLed ||
+      womenOnly ||
+      row,
   );
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
@@ -132,8 +162,19 @@ export default async function SearchPage({
         openNow={openNow}
         sisterLed={sisterLed}
         sisterChip={sisterChip}
+        womenOnly={womenOnly}
+        row={row}
         checkedAt={checkedAt}
-        key={JSON.stringify([query, city, categoryId, subcategoryId, openNow, sisterLed])}
+        key={JSON.stringify([
+          query,
+          city,
+          categoryId,
+          subcategoryId,
+          openNow,
+          sisterLed,
+          womenOnly,
+          row,
+        ])}
         query={query}
         city={city}
         categoryId={categoryId}
@@ -251,6 +292,13 @@ export default async function SearchPage({
             <p className={styles.markNote}>
               {t(
                 "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.",
+              )}
+            </p>
+          )}
+          {womenOnly && available && !invalidFilters && (
+            <p className={styles.markNote}>
+              {t(
+                "Oznaku „Samo za žene“ postavlja vlasnik djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.",
               )}
             </p>
           )}

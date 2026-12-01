@@ -4,7 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { directorySearchSuffix } from "../../lib/directory-navigation";
+import { directorySearchSuffix, type SearchRow } from "../../lib/directory-navigation";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import type { CategoryOption } from "./BusinessEditor";
@@ -20,6 +20,8 @@ export function DirectorySearchForm({
   openNow = false,
   sisterLed = false,
   sisterChip = false,
+  womenOnly = false,
+  row = null,
   checkedAt,
 }: {
   query: string;
@@ -33,6 +35,10 @@ export function DirectorySearchForm({
   sisterLed?: boolean;
   /** The chip is offered to accounts with "Pogodnosti za sestre" on, or while the filter is on. */
   sisterChip?: boolean;
+  /** The "Za žene" filter is on: businesses whose owner stated "Usluga samo za žene". */
+  womenOnly?: boolean;
+  /** A home row's sources ("?red="), kept while other filters change. */
+  row?: SearchRow | null;
   checkedAt?: string;
 }) {
   const t = useT();
@@ -41,9 +47,15 @@ export function DirectorySearchForm({
   const [subcategory, setSubcategory] = useState(subcategoryId);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const cityField = useRef<HTMLInputElement>(null);
-  const appliedFilters = [city, categoryId, subcategoryId, openNow, sisterLed].filter(
-    Boolean,
-  ).length;
+  const appliedFilters = [
+    city,
+    categoryId,
+    subcategoryId,
+    openNow,
+    sisterLed,
+    womenOnly,
+    row,
+  ].filter(Boolean).length;
   const router = useRouter();
   const refreshedMinute = useRef(0);
   useEffect(() => {
@@ -82,22 +94,33 @@ export function DirectorySearchForm({
     categoryId,
     subcategoryId,
     ...(featuredOnly ? { istaknute: featured } : {}),
+    ...(row ? { red: row } : {}),
   };
   const openNowHref = `/pretraga${directorySearchSuffix({
     ...kept,
     ...(sisterLed ? { sestre: "1" } : {}),
+    ...(womenOnly ? { zene: "1" } : {}),
     ...(openNow ? {} : { otvoreno: "1" }),
   })}`;
   const sisterHref = `/pretraga${directorySearchSuffix({
     ...kept,
     ...(openNow ? { otvoreno: "1" } : {}),
+    ...(womenOnly ? { zene: "1" } : {}),
     ...(sisterLed ? {} : { sestre: "1" }),
+  })}`;
+  const womenHref = `/pretraga${directorySearchSuffix({
+    ...kept,
+    ...(openNow ? { otvoreno: "1" } : {}),
+    ...(sisterLed ? { sestre: "1" } : {}),
+    ...(womenOnly ? {} : { zene: "1" }),
   })}`;
   return (
     <Form action="/pretraga" className={styles.form} data-design="search-form">
       {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
       {openNow && <input type="hidden" name="otvoreno" value="1" />}
       {sisterLed && <input type="hidden" name="sestre" value="1" />}
+      {womenOnly && <input type="hidden" name="zene" value="1" />}
+      {row && <input type="hidden" name="red" value={row} />}
       <div className={styles.bar}>
         <div className={styles.field}>
           <button type="submit" aria-label={t("Pretraži")}>
@@ -153,6 +176,15 @@ export function DirectorySearchForm({
             {t("Vodi sestra")}
           </Link>
         )}
+        <Link
+          className={styles.chip}
+          href={womenHref}
+          prefetch={false}
+          aria-current={womenOnly ? "true" : undefined}
+          data-on={womenOnly || undefined}
+        >
+          {t("Za žene")}
+        </Link>
         <Link
           className={styles.chip}
           href={openNowHref}
