@@ -146,6 +146,35 @@
   --sponsored-blank-b: #0e1218;
 }
 
+/*
+ * The wide web home (drawing Početna, approved 2026-12-01): the hero's soft accent field, the
+ * tinted band ("Za žene"), the drawn map of the nearby panel and the scrims over photographs.
+ * Scrims stay dark in both themes, as on the sponsored banner.
+ */
+:root {
+  --home-hero-a: #d8efe9;
+  --home-hero-b: #ffffff;
+  --home-band: #e9f3f0;
+  --home-map: #e6ebee;
+  --home-map-road: rgb(14 18 24 / 0.1);
+  --home-map-water: rgb(14 122 109 / 0.1);
+  --home-photo-scrim: rgb(11 13 16 / 0.88);
+  --home-photo-chip: rgb(11 13 16 / 0.72);
+  --home-photo-button: rgb(11 13 16 / 0.4);
+  --home-grid-gap: 20px;
+  --home-tile-gap: 12px;
+  /* The hero and the full-width bands. */
+  --ui-radius-2xl: 30px;
+}
+:root[data-theme="dark"] {
+  --home-hero-a: #16302a;
+  --home-hero-b: #101318;
+  --home-band: #11161b;
+  --home-map: #12161b;
+  --home-map-road: rgb(255 255 255 / 0.09);
+  --home-map-water: rgb(123 227 183 / 0.07);
+}
+
 :root[data-theme="dark"] {
   --ui-text: #f3f5f7;
   --ui-text-secondary: #d5dae0;
@@ -522,6 +551,289 @@ body:has([data-design="home-hero"]) .site-header {
 .header-access a:hover,
 .header-access a[aria-current="page"] {
   border-color: var(--ui-accent-border);
+}
+/*
+ * The web top menu (from 1000px, drawing Početna 2026-12-01): words for the dock's destinations,
+ * then place, publishing, the bell and the account. Below 1000px none of it shows and the bar
+ * keeps its phone and tablet form.
+ */
+.header-nav,
+.header-place,
+.header-publish,
+.header-web-access,
+.menu-avatar {
+  display: none;
+}
+.header-hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A bell kept from the last read (the window was in the background) belongs to the web bar. */
+.header-bell[data-kept] {
+  display: none;
+}
+.header-bell {
+  position: relative;
+}
+@media (max-width: 999px) {
+  /* The bell's unread mark is part of the web bar; phones and tablets keep the bell as it was. */
+  .header-bell > [data-placement="corner"] {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .header-inner {
+    gap: 24px;
+  }
+  /* The web home spans the window; its bar lines up with it. */
+  body:has([data-design^="home-hero"]) .header-inner {
+    width: var(--home-width);
+  }
+  /* On the web the home starts below a plain bar instead of lying under it. */
+  body:has([data-design="home-hero"]) .site-header {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    background: var(--ui-glass);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+  .brand svg {
+    width: 140px;
+  }
+  .header-nav {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .header-nav-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding-inline: 10px;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      color var(--motion-fast) var(--ease-out);
+  }
+  .header-nav-link:hover {
+    color: var(--ui-text);
+    background: var(--ui-surface-hover);
+  }
+  .header-nav-link[aria-current="page"] {
+    color: var(--ui-text);
+    background: var(--ui-surface-soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-weight: 800;
+  }
+  .header-nav-link:focus-visible {
+    outline-offset: -2px;
+  }
+  .header-nav-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding-inline: 5px;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .header-actions {
+    align-items: center;
+  }
+  .header-action {
+    width: 42px;
+    height: 42px;
+  }
+  .header-bell > [data-placement="corner"] {
+    top: 9px;
+    inset-inline-end: 10px;
+  }
+  .header-bell[data-kept] {
+    display: inline-grid;
+  }
+  .header-publish {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .header-publish:hover {
+    background: var(--ui-accent-hover);
+  }
+  .header-publish:active {
+    scale: 0.97;
+  }
+  .header-publish svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.2;
+  }
+  /* Below 1200px the button keeps its words for screen readers only. */
+  .header-publish-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-web-access {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-web-access a {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding-inline: 14px;
+    border-radius: var(--ui-radius-pill);
+    color: var(--ui-text);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .header-web-access a:last-child {
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    font-weight: 800;
+  }
+  .header-web-access a:last-child:hover {
+    background: var(--ui-accent-hover);
+  }
+  .header-place {
+    align-items: center;
+    gap: 6px;
+    max-width: 180px;
+    height: 40px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--ui-radius-pill);
+    color: var(--ui-text);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .header-place span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-place svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+  .header-place:hover {
+    background: var(--ui-surface-hover);
+  }
+  /* A signed-in account opens the same menu from its initials. */
+  .header-action.menu-toggle[data-account] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding-block: 0;
+    padding-inline: 4px 10px;
+    border-radius: var(--ui-radius-pill);
+  }
+  .menu-toggle[data-account] .menu-toggle-icon {
+    display: none;
+  }
+  .menu-toggle[data-account] .menu-avatar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .menu-avatar-initials {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ui-inverse);
+    color: var(--ui-on-inverse);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .header-action .menu-avatar-chevron {
+    width: 14px;
+    height: 14px;
+    transform: rotate(90deg);
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+  .menu-toggle[aria-expanded="true"] .menu-avatar-chevron {
+    transform: rotate(-90deg);
+  }
+  /* The theme button stays, a little smaller (keeping it on the web is the owner's call). */
+  .header-actions .header-theme {
+    width: 40px;
+    height: 40px;
+  }
+  .header-actions .header-theme svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* The drop-down leaves out what the bar already shows. */
+  .header-menu [data-web-menu] {
+    display: none;
+  }
+}
+@media (min-width: 1200px) {
+  .header-inner {
+    gap: 28px;
+  }
+  .brand svg {
+    width: 160px;
+  }
+  .header-nav-link {
+    padding-inline: 14px;
+  }
+  .header-publish {
+    display: inline-flex;
+    gap: 8px;
+    width: auto;
+    padding-inline: 16px;
+  }
+  .header-publish-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+@media (min-width: 1400px) {
+  .header-place {
+    display: inline-flex;
+  }
 }
 .eyebrow {
   display: flex;

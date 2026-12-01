@@ -104,7 +104,7 @@ test("every home row comes from one LATERAL query with public conditions, blocks
         rows: [
           row("20000000-0000-4000-8000-000000000001", "restaurants"),
           row("20000000-0000-4000-8000-000000000002", "restaurants"),
-          row("20000000-0000-4000-8000-000000000003", "women"),
+          { ...row("20000000-0000-4000-8000-000000000003", "women"), bookable: true },
         ],
       };
     },
@@ -143,6 +143,14 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   for (const hidden of ["rowKey", "ownerId", "status", "version", "moderationReturn"])
     assert.equal(hidden in card, false, hidden);
   assert.equal(rows.has("butchers"), false);
+  // Each card says whether it takes bookings, by the public booking's own rule; no migration.
+  assert.match(
+    sql,
+    /EXISTS \(SELECT 1 FROM booking_settings s\s+WHERE s\.business_id = b\.id AND s\.enabled AND jsonb_array_length\(s\.windows\) > 0/,
+  );
+  assert.match(sql, /bs\.id = ANY\(s\.service_ids\) AND bs\.active\)\) AS bookable/);
+  assert.equal(card.bookable, true);
+  assert.equal("bookable" in (rows.get("restaurants")?.[0] ?? {}), false);
 });
 
 test("home rows ask nothing without rows or a database and hide when the read fails", async () => {

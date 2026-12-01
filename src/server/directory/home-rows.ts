@@ -104,6 +104,15 @@ export function homeRowSpecs(categories: readonly CategoryLink[], place = ""): H
 }
 
 /**
+ * Whether a business takes appointments now, by the same rule as the public booking: booking
+ * is on, it has hours, and at least one of its chosen services is active.
+ */
+export const bookableColumn = `EXISTS (SELECT 1 FROM booking_settings s
+     WHERE s.business_id = b.id AND s.enabled AND jsonb_array_length(s.windows) > 0
+       AND EXISTS (SELECT 1 FROM booking_service bs
+                    WHERE bs.business_id = b.id AND bs.id = ANY(s.service_ids) AND bs.active)) AS bookable`;
+
+/**
  * Every home row in one round trip: one LATERAL subquery per row, each newest first and at
  * most `homeRowLimit` cards, with the same public conditions and block rule as the search.
  */
@@ -137,7 +146,7 @@ export async function readHomeRows(
       `SELECT k.row_key AS "rowKey", x.*
          FROM (VALUES ${keys.join(", ")}) AS k(ord, row_key, category_ids, subcategory_ids, women_only)
         CROSS JOIN LATERAL (
-          SELECT ${publicColumns}
+          SELECT ${publicColumns}, ${bookableColumn}
             FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
            WHERE ${filters.join(" AND ")}
            ORDER BY b.published_at DESC NULLS LAST, b.id DESC
@@ -146,9 +155,12 @@ export async function readHomeRows(
         ORDER BY k.ord, x."publishedAt" DESC NULLS LAST, x.id DESC`,
       values,
     );
-    for (const { rowKey, ...row } of result.rows as (Row & { rowKey: HomeRowKey })[]) {
+    for (const { rowKey, bookable, ...row } of result.rows as (Row & {
+      rowKey: HomeRowKey;
+      bookable?: boolean;
+    })[]) {
       const list = rows.get(rowKey) ?? [];
-      list.push(publicDto(dto(row)));
+      list.push({ ...publicDto(dto(row)), ...(bookable === true ? { bookable: true } : {}) });
       rows.set(rowKey, list);
     }
     return rows;

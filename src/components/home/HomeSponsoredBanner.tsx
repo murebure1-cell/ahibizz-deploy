@@ -9,6 +9,8 @@ import styles from "./home-sponsored.module.css";
  * a dark scrim, the label, the business and its place, the title and one button. The
  * administration alone sets it; it is never charged and names no price. Nothing when there is
  * no banner. The banner's own words are the administration's and are shown as written.
+ * From 1000px it is the web card of the canvas: text on the card's own surface, the photo on
+ * the inline-end 58% fading into it.
  */
 export function HomeSponsoredBanner({
   banner,
@@ -23,14 +25,16 @@ export function HomeSponsoredBanner({
   const content = (
     <>
       {banner.image ? (
-        <Image
-          className={styles.photo}
-          src={banner.image.src}
-          alt=""
-          fill
-          sizes="(max-width: 1220px) calc(100vw - 40px), 1180px"
-          unoptimized
-        />
+        <span className={styles.media}>
+          <Image
+            className={styles.photo}
+            src={banner.image.src}
+            alt=""
+            fill
+            sizes="(min-width: 1000px) 60vw, calc(100vw - 32px)"
+            unoptimized
+          />
+        </span>
       ) : null}
       <span className={styles.scrim} aria-hidden="true" />
       <span className={styles.label}>{t("Sponzorisano")}</span>

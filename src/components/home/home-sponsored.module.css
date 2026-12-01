@@ -29,6 +29,10 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 3px;
 }
+.media {
+  position: absolute;
+  inset: 0;
+}
 .photo {
   object-fit: cover;
   object-position: center 60%;
@@ -150,5 +154,75 @@
   }
   .cta {
     bottom: 20px;
+  }
+}
+
+/*
+ * The web (canvas Početna web, 2026-12-01): a 230px card on the page's surface, the text on the
+ * card's colour at the start and the photo on the inline-end 58%, fading into the card.
+ */
+@media (min-width: 1000px) {
+  .banner {
+    margin-top: 64px;
+  }
+  .link {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 10px;
+    height: 230px;
+    padding-inline: 48px;
+    border-radius: var(--ui-radius-2xl);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+  }
+  .media {
+    inset-inline-start: 42%;
+  }
+  .scrim {
+    background: linear-gradient(to right, var(--ui-surface) 42%, transparent 72%);
+  }
+  .link:dir(rtl) .scrim {
+    background: linear-gradient(to left, var(--ui-surface) 42%, transparent 72%);
+  }
+  .label,
+  .text,
+  .cta {
+    position: relative;
+    inset: auto;
+  }
+  .label {
+    height: 24px;
+    padding: 0 10px;
+    border-color: var(--ui-border-strong);
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+  .text {
+    gap: 8px;
+    max-width: min(600px, 50%);
+  }
+  .place {
+    color: var(--ui-muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .title {
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.025em;
+  }
+  .subtitle {
+    color: var(--ui-muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .cta {
+    height: 44px;
+    margin-top: 6px;
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 800;
   }
 }
