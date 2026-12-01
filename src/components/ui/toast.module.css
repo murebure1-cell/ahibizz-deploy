@@ -46,3 +46,73 @@
   height: 14px;
   stroke-width: 2.6;
 }
+
+/*
+ * Something new from the top of the screen (AnimObavijest): avatar, name, one line and "sad".
+ * It sits under the safe area, above the header; its slide lives in motion.css ([data-banner]).
+ */
+.bannerRegion {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 16px;
+  right: 16px;
+  z-index: 95;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 56px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  box-shadow: 0 14px 36px var(--ui-shadow);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+.bannerText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.bannerText strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+.bannerText span,
+.bannerText strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bannerText span {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.when {
+  flex: none;
+  align-self: flex-start;
+  color: var(--ui-muted);
+  font-size: 12px;
+}

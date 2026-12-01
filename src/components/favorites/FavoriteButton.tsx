@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { authReturnLinks } from "../../lib/auth-return";
 import { favoriteId } from "../../lib/favorites";
 import { Icon } from "../Icon";
@@ -22,9 +22,8 @@ export function FavoriteButton({
   const context = useFavorites(),
     register = context?.register;
   const toast = useToast();
-  // A save started from this button pops the heart and confirms once the server has it.
+  // A save started from this button is confirmed once the server has it.
   const pressed = useRef(false);
-  const [pop, setPop] = useState(0);
   const saved = Boolean(context?.states.get(businessId)?.saved),
     failed = Boolean(context?.errors.get(businessId));
   useEffect(() => {
@@ -36,7 +35,6 @@ export function FavoriteButton({
   useEffect(() => {
     if (!pressed.current || !saved) return;
     pressed.current = false;
-    setPop((count) => count + 1);
     toast(t("Sačuvano."));
   }, [saved, toast, t]);
   if (!context || !favoriteId(businessId)) return null;
@@ -48,7 +46,13 @@ export function FavoriteButton({
     : state?.saved
       ? t("Ukloni iz sačuvanih")
       : t("Sačuvaj profil");
-  const icon = <Icon name="heart" fill={state?.saved ? "currentColor" : "none"} />;
+  // AnimDodiri dd-fill: the filled heart lies over the outline and fades in or out; no pop.
+  const icon = (
+    <span className={styles.icon} data-filled={Boolean(state?.saved)}>
+      <Icon name="heart" />
+      <Icon name="heart" fill="currentColor" data-fill="" />
+    </span>
+  );
   if (status === "anonymous")
     return (
       <Link
@@ -70,7 +74,6 @@ export function FavoriteButton({
         data-compact={compact}
         data-saved={Boolean(state?.saved)}
         data-press={compact ? "icon" : undefined}
-        data-pop={pop > 0 && state?.saved ? "true" : undefined}
         type="button"
         aria-label={`${label} — ${title}`}
         aria-pressed={Boolean(state?.saved)}
@@ -87,9 +90,7 @@ export function FavoriteButton({
           toggle(businessId);
         }}
       >
-        <span key={pop} className={styles.icon}>
-          {icon}
-        </span>
+        {icon}
         {!compact && (error ? t("Provjeri") : state?.saved ? t("Sačuvano") : t("Sačuvaj"))}
       </button>
       {error && (

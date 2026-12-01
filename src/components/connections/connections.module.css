@@ -562,7 +562,7 @@
       )
       var(--ui-surface-soft) no-repeat;
     background-size: 200% 100%;
-    animation: skeleton-shimmer 1.3s ease-in-out infinite;
+    animation: skeleton-shimmer var(--motion-shimmer) linear infinite;
   }
   @keyframes skeleton-shimmer {
     from {

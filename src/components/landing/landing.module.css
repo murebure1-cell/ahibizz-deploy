@@ -9,8 +9,6 @@
   --landing-line-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
   /* The two large panels and the phone in the picture are rounder than any single card. */
   --landing-radius-panel: calc(var(--ui-radius-xl) + 8px);
-  /* The logo pattern moves one tile in this time (WebPocetna ah-drift, 75 s). */
-  --landing-drift-time: 75s;
   --landing-radius-device: calc(var(--ui-radius-xl) + 20px);
   /* The light that crosses the main button now and then, on either accent. */
   --landing-sheen: rgb(255 255 255 / 0.42);
@@ -57,6 +55,26 @@
 .brand svg {
   width: auto;
   height: 30px;
+}
+/*
+ * Tapping the logo (LogoAnimStanja): it presses to 0.97 (data-press) and a soft accent ring
+ * round the symbol widens from 1 to 1.25 as it fades. The logo is not mirrored in Arabic, so
+ * the ring sits on the physical left, where the symbol is.
+ */
+.brand {
+  position: relative;
+}
+.brand::after {
+  position: absolute;
+  inset-block: 0;
+  left: -7px;
+  aspect-ratio: 1;
+  border: 2px solid var(--ui-accent);
+  border-radius: 50%;
+  opacity: 0;
+  scale: 1.25;
+  pointer-events: none;
+  content: "";
 }
 .menu {
   display: flex;
@@ -235,8 +253,8 @@
   border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   transition:
-    translate var(--motion-base) var(--ease-out),
-    box-shadow var(--motion-base) var(--ease-out);
+    translate var(--motion-lift) var(--ease-out),
+    box-shadow var(--motion-lift) var(--ease-out);
 }
 /* A card that stands on a panel takes the page colour, so it reads against the panel. */
 .cardPlain {
@@ -388,8 +406,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    translate: 0 calc(-1 * var(--lift));
-    box-shadow: 0 24px 48px -28px var(--ui-shadow);
+    box-shadow: var(--shadow-lift);
   }
   .menu a:not(.menuEnter):hover,
   .footerNav a:hover {
@@ -399,13 +416,37 @@
     background: var(--ui-surface-hover);
   }
 }
+/* The lift itself only moves when motion is welcome; under reduced motion the card stays put. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    translate: 0 calc(-1 * var(--lift));
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  /*
+   * The header fades in a moment after the page (AnimWebUlaz wu-head: 240 ms after 100 ms), on
+   * the first load only: LandingHeaderArrival marks <html> once it has, so moving between the
+   * landing pages, which draws the header again, keeps it standing.
+   */
+  :global(html:not([data-landing-header="shown"])) .header {
+    animation: ahibizz-fade var(--motion-base) var(--ease-out) var(--landing-header-delay) backwards;
+  }
+  .brand::after {
+    transition:
+      opacity var(--motion-slow) ease,
+      scale var(--motion-slow) var(--ease-out);
+  }
+  .brand:active::after {
+    opacity: 0.42;
+    scale: 1;
+    transition-duration: 0s;
+  }
   .ping span {
     animation: landing-ping 2.2s var(--ease-out) infinite;
   }
   .pattern {
-    animation: landing-drift var(--landing-drift-time) linear infinite;
+    animation: landing-drift var(--pattern-drift-time) linear infinite;
   }
   .menu[data-open] {
     animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;

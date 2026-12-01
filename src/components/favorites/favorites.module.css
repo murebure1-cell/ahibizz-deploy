@@ -22,8 +22,8 @@
   cursor: pointer;
   text-decoration: none;
   transition:
-    background 160ms ease,
-    color 160ms ease;
+    background var(--motion-swap) ease,
+    color var(--motion-swap) ease;
 }
 .button svg {
   width: 19px;
@@ -264,6 +264,16 @@
   color: var(--ui-muted);
 }
 .icon {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 0 auto;
+}
+.icon > svg {
+  grid-area: 1 / 1;
+}
+.icon > [data-fill] {
+  opacity: 0;
+  transition: opacity var(--motion-swap) ease;
+}
+.icon[data-filled="true"] > [data-fill] {
+  opacity: 1;
 }

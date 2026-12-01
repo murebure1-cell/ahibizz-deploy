@@ -26,6 +26,8 @@ import {
 } from "../../lib/customer-appointments-state";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
+import { SkeletonSwap } from "../ui/SkeletonSwap";
 import {
   AppointmentCard,
   type AppointmentTone,
@@ -304,63 +306,63 @@ function AppointmentsWorkspace({
           {notice}
         </p>
       )}
-      {!ready && !error && (
-        <p role="status" className={styles.note}>
-          {t("Provjeravam tvoje termine…")}
-        </p>
-      )}
-      {entries.length > 0 && (
-        <section className={styles.group} aria-label={t("Usluge")}>
-          <h3>{t("Usluge")}</h3>
-          <div className={styles.cards} aria-busy={loading} data-stagger="">
-            {entries.map((entry) => {
-              const ahead = new Date(entry.startsAt) > new Date();
-              return (
-                <AppointmentCard
-                  key={entry.id}
-                  tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
-                  spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
-                  title={entry.serviceName ?? t("Termin")}
-                  detail={
-                    <>
-                      <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
-                        {entry.businessTitle}
-                      </Link>
-                      {` · ${appointmentHours(
-                        entry,
-                        appointmentDay(new Date().toISOString(), entry.timezone),
-                        locale,
-                      )} · ${bookingMoney(entry.priceMinor)}`}
-                      {entry.staffName && (
-                        <>
-                          {" · "}
-                          <span dir="auto">{t("Radi: {name}", { name: entry.staffName })}</span>
-                        </>
-                      )}
-                      {entry.womenOnly && ` · ${t("Samo žensko osoblje")}`}
-                    </>
-                  }
-                  state={t(bookingStatusLabels[entry.status])}
-                  tone={tones[entry.status]}
-                  past={view === "history"}
-                >
-                  <BusinessActions
-                    businessId={entry.businessId}
-                    directions={entry.status === "confirmed" && ahead}
-                  />
-                  {["requested", "confirmed"].includes(entry.status) && ahead && (
-                    <CancelAppointment
-                      label={t("Otkaži")}
-                      disabled={busy || loading}
-                      onConfirm={() => void cancel(entry)}
+      <SkeletonSwap
+        loading={!ready && !error}
+        skeleton={<LoadingSkeleton label={t("Provjeravam tvoje termine…")} rows={2} />}
+      >
+        {entries.length > 0 && (
+          <section className={styles.group} aria-label={t("Usluge")}>
+            <h3>{t("Usluge")}</h3>
+            <div className={styles.cards} aria-busy={loading} data-stagger="">
+              {entries.map((entry) => {
+                const ahead = new Date(entry.startsAt) > new Date();
+                return (
+                  <AppointmentCard
+                    key={entry.id}
+                    tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
+                    spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
+                    title={entry.serviceName ?? t("Termin")}
+                    detail={
+                      <>
+                        <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
+                          {entry.businessTitle}
+                        </Link>
+                        {` · ${appointmentHours(
+                          entry,
+                          appointmentDay(new Date().toISOString(), entry.timezone),
+                          locale,
+                        )} · ${bookingMoney(entry.priceMinor)}`}
+                        {entry.staffName && (
+                          <>
+                            {" · "}
+                            <span dir="auto">{t("Radi: {name}", { name: entry.staffName })}</span>
+                          </>
+                        )}
+                        {entry.womenOnly && ` · ${t("Samo žensko osoblje")}`}
+                      </>
+                    }
+                    state={t(bookingStatusLabels[entry.status])}
+                    tone={tones[entry.status]}
+                    past={view === "history"}
+                  >
+                    <BusinessActions
+                      businessId={entry.businessId}
+                      directions={entry.status === "confirmed" && ahead}
                     />
-                  )}
-                </AppointmentCard>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                    {["requested", "confirmed"].includes(entry.status) && ahead && (
+                      <CancelAppointment
+                        label={t("Otkaži")}
+                        disabled={busy || loading}
+                        onConfirm={() => void cancel(entry)}
+                      />
+                    )}
+                  </AppointmentCard>
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </SkeletonSwap>
       {ready && (page > 1 || more) && (
         <nav className={styles.pages} aria-label={t("Stranice termina")}>
           <button type="button" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>
