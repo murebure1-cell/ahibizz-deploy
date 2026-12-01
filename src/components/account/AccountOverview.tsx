@@ -9,6 +9,7 @@ import { accountShortcuts } from "../../lib/account-shortcuts";
 import { menuPath } from "../../lib/app-menu";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
+import { memberCardPath } from "../../lib/member-card";
 import { moderationPaths } from "../../lib/moderation";
 import { packageFullText, packageName } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
@@ -330,6 +331,9 @@ export function AccountSummary({
         />
         <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+        {facts?.package && (
+          <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
+        )}
         {inspector && (
           <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
         )}

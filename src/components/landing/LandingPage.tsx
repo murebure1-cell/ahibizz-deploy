@@ -18,6 +18,7 @@ import {
   reelsText,
   unitLimitText,
 } from "../../lib/landing";
+import { sampleMember } from "../../lib/member-card";
 import { localNumber } from "../../lib/number-format";
 import {
   enterpriseOffer,
@@ -33,6 +34,7 @@ import { getLocale, getTranslator } from "../../server/i18n";
 import { currentOpening } from "../../server/opening-gate";
 import { AhiLogo } from "../brand/AhiLogo";
 import { Icon } from "../Icon";
+import { MemberCard } from "../membership/MemberCard";
 import { AhiBotSection } from "./AhiBotSection";
 import { BrandSetSection } from "./BrandSetSection";
 import { heroMockCards } from "./hero-mock-fixture";
@@ -300,7 +302,25 @@ export async function LandingPage() {
                 const units = packageUnitLimit(id);
                 const chosen = id === "startup";
                 return (
-                  <div className={styles.package} data-chosen={chosen || undefined} key={id}>
+                  <div
+                    className={styles.package}
+                    data-chosen={chosen || undefined}
+                    data-card-host=""
+                    key={id}
+                  >
+                    {/* The membership card of this package floats above it (board "Članske kartice"). */}
+                    <div className={styles.packageCard}>
+                      <MemberCard
+                        tier={id}
+                        name={sampleMember.name}
+                        memberNumber={sampleMember.memberNumber}
+                        sinceYear={sampleMember.sinceYear}
+                        size="fill"
+                        decorative
+                        showcase
+                        t={t}
+                      />
+                    </div>
                     {chosen && <span className={styles.packageBadge}>{t("Najčešći izbor")}</span>}
                     <h3>
                       {id === "business" ? <span className={styles.gold}>{name}</span> : name}
@@ -347,6 +367,21 @@ export async function LandingPage() {
              * Enterprise (2026-11-30): terms by agreement. Not a package an account can hold and
              * no checkout; "Javi nam se" opens the contact form on the help page.
              */}
+            <div className={styles.enterpriseCard} data-card-host="" data-reveal>
+              <div className={styles.packageCard}>
+                <MemberCard
+                  tier="enterprise"
+                  name={sampleMember.name}
+                  memberNumber={sampleMember.memberNumber}
+                  sinceYear={sampleMember.sinceYear}
+                  size="fill"
+                  decorative
+                  motion
+                  showcase
+                  t={t}
+                />
+              </div>
+            </div>
             <div className={styles.enterprise} data-reveal>
               <span className={styles.enterpriseRing} aria-hidden="true" />
               <div className={styles.enterpriseInner}>

@@ -1,0 +1,234 @@
+/* "Moja članska kartica" (board "Članske kartice", phone screen). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 18px 16px max(32px, env(safe-area-inset-bottom, 0px));
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.back svg {
+  width: 18px;
+  height: 18px;
+  rotate: 180deg;
+}
+:global([dir="rtl"]) .back svg {
+  rotate: 0deg;
+}
+.heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.heading h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.heading span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.stage {
+  display: flex;
+  justify-content: center;
+}
+.card {
+  margin-inline: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Switching sides fades the other side in, a quarter turn short of a flip. */
+  .card {
+    animation: member-side var(--motion-card-flip) var(--ease-out) both;
+  }
+}
+@keyframes member-side {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-14deg);
+  }
+}
+.switch {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+}
+.switchOption {
+  flex: 1;
+  min-height: 36px;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--motion-crossfade) var(--ease-out),
+    color var(--motion-crossfade) var(--ease-out);
+}
+.switchOption[aria-pressed="true"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-weight: 700;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 2px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 10px;
+}
+.facts > div + div {
+  border-block-start: 1px solid var(--ui-border);
+}
+.facts dt {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+}
+/* Gold is for the word Business alone, on the dark ink in both themes. */
+.pill[data-tier="business"] {
+  border-color: var(--ui-ink);
+  background: var(--ui-ink);
+  color: var(--ui-gold);
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.actions :global(.button) {
+  gap: 8px;
+  min-height: 48px;
+}
+.actions svg {
+  width: 18px;
+  height: 18px;
+}
+.secondary {
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.status:empty {
+  display: none;
+}
+.status {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.note,
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.warning {
+  border-color: var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-text);
+}
+.note svg,
+.warning svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: 1px;
+}
+.warning a {
+  color: inherit;
+  font-weight: 700;
+}
+.qrSheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px 4px;
+  text-align: center;
+}
+.bigQr {
+  display: block;
+  width: min(280px, 80vw);
+  padding: 8px;
+  border-radius: var(--ui-radius-md);
+  background: var(--member-qr-paper);
+}
+.bigQr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.qrSheet p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.link {
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+@media (max-width: 380px) {
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

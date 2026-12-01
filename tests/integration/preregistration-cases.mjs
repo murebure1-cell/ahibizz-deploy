@@ -748,6 +748,12 @@ export async function testPreregistrations(
         "businesses",
       ]);
       assert.equal(exported.profile.name, "Emir Primjerović");
+      // The member number (0073) is her own data and goes into the export.
+      const [{ member_number: number }] = (
+        await pool.query("SELECT member_number FROM auth_user WHERE id=$1", [after.id])
+      ).rows;
+      assert.ok(Number(number) > 0);
+      assert.equal(Number(exported.profile.memberNumber), Number(number));
       assert.deepEqual(
         {
           ...exported.profile.preregistration,

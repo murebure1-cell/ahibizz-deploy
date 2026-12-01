@@ -10,7 +10,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async profile(client, user) {
     const profile = (
       await client.query(
-        `SELECT u.name,u.email,u."createdAt" AS "accountCreatedAt",
+        `SELECT u.name,u.email,u."createdAt" AS "accountCreatedAt",u.member_number AS "memberNumber",
           p.city,p.country_code AS "countryCode",p.bio,p.skills,p.work_status AS "workStatus",
           p.birth_date::text AS "birthDate",p.is_public AS "publicProfile",
           ap.locale,ap.appearance,ap.show_city AS "showCity",ap.show_friend_count AS "showFriendCount",

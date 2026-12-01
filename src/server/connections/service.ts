@@ -10,6 +10,7 @@ import type {
   PublicPerson,
   PublicPersonStats,
 } from "../../lib/connections";
+import { memberCardTier } from "../../lib/member-card";
 import type { ProfileImageKind } from "../../lib/people";
 import { contactBlocked } from "../account-blocks";
 import {
@@ -147,19 +148,33 @@ async function readPublic(query: Query, id: string): Promise<PublicPerson> {
 /** What the drawn profile counts: published businesses, friends and the year of joining. */
 async function readPublicStats(query: Query, id: string): Promise<PublicPersonStats> {
   const row = (
-    await query.query<PublicPersonStats>(
+    await query.query<
+      Omit<PublicPersonStats, "membership"> & {
+        role: string;
+        founder: boolean;
+        held: string | null;
+      }
+    >(
       `SELECT
          (SELECT count(*)::int FROM directory_business b
            WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published') AS businesses,
          CASE WHEN COALESCE(pref.show_friend_count,true) THEN (SELECT count(*)::int FROM people_connection c
            WHERE c.status='accepted' AND u.id IN (c.left_user_id,c.right_user_id)) END AS friends,
-         extract(year FROM u."createdAt" AT TIME ZONE 'Europe/Sarajevo')::int AS "joinedYear"
+         extract(year FROM u."createdAt" AT TIME ZONE 'Europe/Sarajevo')::int AS "joinedYear",
+         u.role, u.founder, (SELECT ap.package FROM account_package ap WHERE ap.user_id=u.id) AS held
        FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility}`,
       [id],
     )
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
-  return row;
+  // The membership card on the profile: the package by the rule of "Moj nalog", never the
+  // member number (owner's decision of 2026-12-01).
+  return {
+    businesses: row.businesses,
+    friends: row.friends,
+    joinedYear: row.joinedYear,
+    membership: memberCardTier({ package: row.held, role: row.role, founder: row.founder }),
+  };
 }
 async function requirePublicActor(query: Query, id: string) {
   if (

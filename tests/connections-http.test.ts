@@ -82,7 +82,13 @@ function fixture(
         if (method === "searchPublic") return { items: [leakedPerson], page: 1, hasMore: false };
         if (method === "readPublic") return leakedPerson;
         if (method === "readPublicStats")
-          return { businesses: 2, friends: 5, joinedYear: 2026, email: "must-not-leak" };
+          return {
+            businesses: 2,
+            friends: 5,
+            joinedYear: 2026,
+            membership: "startup",
+            email: "must-not-leak",
+          };
         if (method === "readPublicMedia") return options.missingImage ? null : image;
         if (method === "list")
           return {
@@ -142,7 +148,7 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
     person,
     viewerId: "fixture-viewer",
     relationship,
-    stats: { businesses: 2, friends: 5, joinedYear: 2026 },
+    stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup" },
     storyBusinessId: null,
   });
   const headers = f.calls.find((call) => call.method === "relationship")?.args[0];
@@ -154,7 +160,7 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
       person,
       viewerId: viewer?.id ?? null,
       relationship: { id: null, personId: person.id, status: "none", direction: null, version: 0 },
-      stats: { businesses: 2, friends: 5, joinedYear: 2026 },
+      stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup" },
       storyBusinessId: null,
     });
     assert.equal(

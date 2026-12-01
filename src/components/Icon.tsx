@@ -3,6 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 export type IconName =
   | "camera"
   | "card"
+  | "qr"
   | "arrow"
   | "search"
   | "pin"
@@ -81,6 +82,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   logout: <path d="M10 4H5v16h5M9 12h12m-4-4 4 4-4 4" />,
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" />,
   download: (
     <>
       <path d="M12 3v12m-5-5 5 5 5-5M5 15v6h14v-6" />
