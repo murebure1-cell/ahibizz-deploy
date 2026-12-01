@@ -84,7 +84,7 @@ export const memberCardTexts = {
     "Tvoj profil nije javan. Dok ga ne učiniš javnim, QR kod i link vode na stranicu koju drugi ne mogu otvoriti.",
   ),
   makePublic: msg("Podesi vidljivost profila"),
-  backHint: msg("Prisloni telefon ili skeniraj — otvara tvoj AhiBizz profil"),
+  backHint: msg("Skeniraj QR kod i otvori profil"),
   signature: msg("POTPIS"),
   sinceShort: msg("ČLAN OD"),
   legal: msg("Kartica je članska kartica AhiBizz zajednice. Nije platna kartica."),

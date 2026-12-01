@@ -73,7 +73,7 @@ test("every card text has a translation and says what the board says", () => {
   );
   assert.equal(
     memberCardTexts.backHint,
-    "Prisloni telefon ili skeniraj — otvara tvoj AhiBizz profil",
+    "Skeniraj QR kod i otvori profil",
   );
   // A card never claims a checked identity, a Halal mark, investment rights or a payment.
   for (const text of Object.values(memberCardTexts))

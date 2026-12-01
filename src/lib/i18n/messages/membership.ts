@@ -40,11 +40,11 @@ export const membership: Messages = {
     "اضبط ظهور الملف الشخصي",
     "Profil görünürlüğünü ayarla",
   ],
-  "Prisloni telefon ili skeniraj — otvara tvoj AhiBizz profil": [
-    "Tap a phone or scan — opens your AhiBizz profile",
-    "Handy anhalten oder scannen — öffnet dein AhiBizz-Profil",
-    "قرّب الهاتف أو امسح الرمز — يفتح ملفك على AhiBizz",
-    "Telefonu yaklaştır ya da tara — AhiBizz profilini açar",
+  "Skeniraj QR kod i otvori profil": [
+    "Scan the QR code to open the profile",
+    "QR-Code scannen und Profil öffnen",
+    "امسح رمز QR لفتح الملف الشخصي",
+    "QR kodu tara, profili aç",
   ],
   POTPIS: ["SIGNATURE", "UNTERSCHRIFT", "التوقيع", "İMZA"],
   "ČLAN OD": ["MEMBER SINCE", "MITGLIED SEIT", "عضو منذ", "ÜYELİK"],

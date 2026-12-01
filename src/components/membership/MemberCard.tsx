@@ -290,10 +290,7 @@ export function MemberCard({
               <span className={styles.qr} aria-hidden="true" />
             )}
             <span className={styles.backText}>
-              <span className={styles.backHint}>
-                <Nfc />
-                <span>{t(memberCardTexts.backHint)}</span>
-              </span>
+              <span className={styles.backHint}>{t(memberCardTexts.backHint)}</span>
               <span className={styles.site}>ahibizz.com</span>
               <span className={styles.signature}>
                 <span>{t(memberCardTexts.signature)}</span>

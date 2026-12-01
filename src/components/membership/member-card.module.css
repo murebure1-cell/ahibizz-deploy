@@ -360,11 +360,6 @@
   line-height: calc(var(--u) * 18);
   font-weight: 700;
 }
-.backHint .nfcGlyph {
-  inline-size: calc(var(--u) * 20);
-  block-size: calc(var(--u) * 20);
-  margin-block-start: calc(var(--u) * 1);
-}
 .site {
   color: var(--card-muted);
   font-size: calc(var(--u) * 13);
