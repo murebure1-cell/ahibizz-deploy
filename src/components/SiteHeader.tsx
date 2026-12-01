@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { menuPath } from "../lib/app-menu";
 import { IS_PLAY_EDITION } from "../lib/distribution";
@@ -17,17 +17,21 @@ import {
   headerCurrentDestination,
   headerDestinations,
   type NavigationDestination,
+  navigation,
+  webMenuDestinations,
 } from "../lib/header-navigation";
 import { msg } from "../lib/i18n/translate";
 import { claimWelcomeHop } from "../lib/logo-hop";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
+import { UnreadDot } from "./account/UnreadDot";
 import { ThemeSwitch } from "./appearance/ThemeSwitch";
 import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import { useNavigationPending } from "./NavigationProgress";
 import { useOptionalAppPwa } from "./pwa/AppPwa";
+import { accountInitials, useUnreadThreads, WebPlaceChip, WebTopMenu } from "./WebTopMenu";
 
 const accessLinks = [
   { href: "/prijava", label: msg("Prijava") },
@@ -53,6 +57,16 @@ export function SiteHeader({
   const account = typeof summary === "object" ? summary : null;
   const loading = summary === "loading";
   const access: HeaderAccess = account?.role ?? (summary === "guest" ? "guest" : "unknown");
+  // The web bar keeps the last account it read: a read cleared while the window is in the
+  // background must not take the menu's items away. A new answer replaces it.
+  const [known, setKnown] = useState<HeaderMenuAccount | "guest" | null>(null);
+  if (account && known !== account) setKnown(account);
+  else if (summary === "guest" && known !== "guest") setKnown("guest");
+  const webAccount = known === "guest" ? null : known;
+  const webAccess: HeaderAccess = webAccount?.role ?? (known === "guest" ? "guest" : "unknown");
+  const signedIn = webAccess === "member" || webAccess === "owner";
+  const unreadThreads = useUnreadThreads(signedIn && webAccount ? webAccount.id : null);
+  const webHrefs = new Set(webMenuDestinations(webAccess).map(({ href }) => href));
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -182,6 +196,7 @@ export function SiteHeader({
         prefetch={false}
         aria-current={currentHref === link.href ? "page" : undefined}
         data-design="app-menu-item"
+        data-web-menu={webHrefs.has(link.href) || undefined}
         onClick={closeMenu}
       >
         <Icon name={link.icon} />
@@ -203,23 +218,53 @@ export function SiteHeader({
               the light runs along the symbol (LogoAnimStanja). */}
           <AhiLogo decorative loading={navigating} dotHop={welcome} />
         </Link>
+        <Suspense fallback={<WebTopMenu access={webAccess} unread={unreadThreads} static />}>
+          <WebTopMenu access={webAccess} unread={unreadThreads} />
+        </Suspense>
         <div className="header-actions">
-          <ThemeSwitch account={account !== null} />
-          {account && (
+          <Suspense fallback={<WebPlaceChip static />}>
+            <WebPlaceChip />
+          </Suspense>
+          {signedIn && (
             <Link
-              className="header-action"
+              className="header-publish"
+              href={navigation.publish}
+              prefetch={false}
+              onClick={closeMenu}
+            >
+              <Icon name="plus" aria-hidden="true" />
+              <span className="header-publish-label">{t("Objavi djelatnost")}</span>
+            </Link>
+          )}
+          {known === "guest" && (
+            <span className="header-web-access">
+              {accessLinks.map((link) => (
+                <Link key={link.href} href={link.href} prefetch={false} onClick={closeMenu}>
+                  {t(link.label)}
+                </Link>
+              ))}
+            </span>
+          )}
+          <ThemeSwitch account={account !== null} className="header-theme" />
+          {/* While a read is cleared in the background the bell stays on the web bar only. */}
+          {(account || webAccount) && (
+            <Link
+              className="header-action header-bell"
+              data-kept={account ? undefined : ""}
               href={accountShortcuts.notifications}
               prefetch={false}
               aria-label={t("Obavijesti")}
               onClick={closeMenu}
             >
               <Icon name="bell" />
+              <UnreadDot placement="corner" />
             </Link>
           )}
           <button
             ref={toggle}
             className="header-action menu-toggle"
             data-design="app-toggle"
+            data-account={webAccount ? "" : undefined}
             type="button"
             aria-label={open ? t("Zatvori meni") : t("Otvori meni")}
             aria-expanded={open}
@@ -236,7 +281,15 @@ export function SiteHeader({
               readAccess();
             }}
           >
-            <Icon name={open ? "close" : "menu"} />
+            <Icon name={open ? "close" : "menu"} className="menu-toggle-icon" />
+            {webAccount && (
+              <span className="menu-avatar" aria-hidden="true">
+                <span className="menu-avatar-initials" dir="auto">
+                  {accountInitials(webAccount.name)}
+                </span>
+                <Icon name="chevron" className="menu-avatar-chevron" />
+              </span>
+            )}
           </button>
           <Link
             className="header-action menu-link"

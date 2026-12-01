@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { categoryIcon, homeCategories, homePlace } from "../src/lib/home";
+import {
+  categoryIcon,
+  homeCategories,
+  homeCategoryTileLimit,
+  homeCategoryTiles,
+  homePlace,
+} from "../src/lib/home";
 
 test("selecting a home category keeps the chosen city in the search", () => {
   const [category] = homeCategories([{ id: "servisi", name: "Servisi", parentId: null }], "Tuzla");
@@ -62,7 +68,7 @@ test("home shortcuts distinguish hospitality and services without changing categ
   ]);
   assert.deepEqual(
     links.map(({ icon }) => icon),
-    ["coffee", "shop", "shop", "bed"],
+    ["coffee", "wrench", "shop", "bed"],
   );
   assert.deepEqual(
     links.map(({ href }) => href),
@@ -79,7 +85,60 @@ test("the categories of 2026-12-01 get their icons: auto services a car, the ren
   assert.equal(categoryIcon("Auto-moto servisi"), "car");
   assert.equal(categoryIcon("Automehaničar"), "car");
   assert.equal(categoryIcon("Zdravlje i ljepota"), "heart");
-  assert.equal(categoryIcon("Mesnice"), "shop");
-  assert.equal(categoryIcon("Servisi"), "shop");
+  assert.equal(categoryIcon("Mesnice"), "knife");
+  assert.equal(categoryIcon("Servisi"), "wrench");
+  assert.equal(categoryIcon("Auto-moto servisi"), "car");
   assert.equal(categoryIcon("Ugostiteljski objekti"), "coffee");
+});
+
+test("the wide home tiles keep the fullest main categories with businesses, at most seven", () => {
+  const categories = [
+    ...Array.from({ length: 9 }, (_, index) => ({
+      id: `c${index}`,
+      name: `Kategorija ${String.fromCharCode(65 + index)}`,
+      parentId: null,
+    })),
+    { id: "sub", name: "Podkategorija", parentId: "c0" },
+    { id: "empty", name: "Prazna", parentId: null },
+  ];
+  const counts = new Map([
+    ["c0", 4],
+    ["c1", 9],
+    ["c2", 4],
+    ["c3", 1],
+    ["c4", 2],
+    ["c5", 7],
+    ["c6", 3],
+    ["c7", 5],
+    ["c8", 1],
+    ["sub", 40],
+    ["empty", 0],
+  ]);
+  const tiles = homeCategoryTiles(categories, counts, "Tuzla");
+  assert.equal(homeCategoryTileLimit, 7);
+  assert.deepEqual(
+    tiles.map(({ id, count }) => [id, count]),
+    [
+      ["c1", 9],
+      ["c5", 7],
+      ["c7", 5],
+      ["c0", 4],
+      ["c2", 4],
+      ["c6", 3],
+      ["c4", 2],
+    ],
+  );
+  const href = new URL(tiles[0]?.href ?? "", "https://ahibizz.example");
+  assert.equal(href.pathname, "/pretraga");
+  assert.equal(href.searchParams.get("categoryId"), "c1");
+  assert.equal(href.searchParams.get("mjesto"), "Tuzla");
+  assert.equal(
+    new URL(
+      homeCategoryTiles(categories, counts)[0]?.href ?? "",
+      "https://a.example",
+    ).searchParams.has("mjesto"),
+    false,
+  );
+  assert.deepEqual(homeCategoryTiles(categories, null), []);
+  assert.deepEqual(homeCategoryTiles(categories, new Map()), []);
 });

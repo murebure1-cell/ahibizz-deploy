@@ -58,7 +58,14 @@ export type DirectoryBusiness = BusinessFields & {
   publishedAt: string | null;
   archivedAt: string | null;
 };
-export type PublicDirectoryBusiness = Omit<
+export type PublicDirectoryBusiness = PublicBusinessFields & {
+  /**
+   * Takes appointments now: booking is on, with hours and an active service (the same rule as
+   * the public booking). Read only by the home rows; nothing else sets it.
+   */
+  bookable?: boolean;
+};
+type PublicBusinessFields = Omit<
   DirectoryBusiness,
   | "editorialRevision"
   | "pendingMedia"

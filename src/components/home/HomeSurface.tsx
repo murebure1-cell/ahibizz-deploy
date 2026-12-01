@@ -15,6 +15,8 @@ import { Icon, type IconName } from "../Icon";
 import { HomeCategories } from "./HomeCategories";
 import { HomeLogoMarquee } from "./HomeLogoMarquee";
 import { HomeRail } from "./HomeRail";
+import { HomeSeeAll } from "./HomeSeeAll";
+import { HomeWebHero } from "./HomeWebHero";
 import styles from "./home.module.css";
 
 export function HomeBusinessRail({
@@ -75,9 +77,16 @@ export function HomeListingsSection({
       <div className={styles.sectionHeading}>
         <h2 id={id}>{title}</h2>
         {href && (
-          <Link href={href} className={styles.subtleLink}>
-            {t("Sve djelatnosti")}
-          </Link>
+          <>
+            <span className={styles.phoneOnly}>
+              <Link href={href} className={styles.subtleLink}>
+                {t("Sve djelatnosti")}
+              </Link>
+            </span>
+            <span className={styles.webOnly}>
+              <HomeSeeAll href={href} t={t} />
+            </span>
+          </>
         )}
       </div>
       {children}
@@ -101,7 +110,7 @@ export function HomeNearbySection({
 }) {
   return (
     <section
-      className={`${styles.container} ${styles.section}`}
+      className={`${styles.container} ${styles.section} ${styles.nearbySection}`}
       aria-labelledby="nearby-heading"
       data-design="home-nearby"
     >
@@ -136,6 +145,9 @@ export function HomeSurface({
   nearbyBefore,
   slots,
   after,
+  heroCount,
+  heroAside,
+  categoryTiles,
   t = translator("bs"),
 }: {
   t?: Translate;
@@ -157,6 +169,12 @@ export function HomeSurface({
    */
   slots?: Partial<Record<HomeSectionId, ReactNode>>;
   after?: ReactNode;
+  /** The wide web hero's count pill; without it the pill is left out. */
+  heroCount?: ReactNode;
+  /** Beside the wide web hero: a free slot today or a featured business. */
+  heroAside?: ReactNode;
+  /** The wide web home's category tiles under the hero. */
+  categoryTiles?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
@@ -164,12 +182,17 @@ export function HomeSurface({
   const heroTitle = t(design.heroTitle);
   const sections: Record<string, ReactNode> = {
     ...slots,
-    categories: slots?.categories ?? (
-      <HomeCategories
-        t={t}
-        categories={categories}
-        title={titles.categories ? t(titles.categories) : undefined}
-      />
+    // The wide web home shows its tiles under the hero instead of this strip of chips.
+    categories: (
+      <div className={styles.phoneOnly}>
+        {slots?.categories ?? (
+          <HomeCategories
+            t={t}
+            categories={categories}
+            title={titles.categories ? t(titles.categories) : undefined}
+          />
+        )}
+      </div>
     ),
     featured:
       slots?.featured ??
@@ -186,7 +209,10 @@ export function HomeSurface({
         </HomeListingsSection>
       ) : null),
     reels: discovery && (
-      <div className={`${styles.container} ${styles.reelStrip}`} data-design="home-reels">
+      <div
+        className={`${styles.container} ${styles.reelStrip} ${styles.reelGrid}`}
+        data-design="home-reels"
+      >
         {discovery}
       </div>
     ),
@@ -203,56 +229,88 @@ export function HomeSurface({
     logos: <HomeLogoMarquee title={titles.logos ? t(titles.logos) : undefined} t={t} />,
   };
 
+  // "Istaknute djelatnosti" and "U blizini" stand side by side on the wide home when the
+  // published order keeps them together; on a phone the pair is no box at all.
+  const order = design.homeOrder;
+  const blocks: ReactNode[] = [];
+  for (let index = 0; index < order.length; index++) {
+    const id = order[index] ?? "";
+    const next = order[index + 1];
+    if ((id === "featured" && next === "nearby") || (id === "nearby" && next === "featured")) {
+      blocks.push(
+        <div key="featured-nearby" className={styles.featuredPair}>
+          {sections[id]}
+          {sections[next ?? ""]}
+        </div>,
+      );
+      index++;
+      continue;
+    }
+    blocks.push(<Fragment key={id}>{sections[id]}</Fragment>);
+  }
+
   return (
     <main id="glavni-sadrzaj" className={styles.home} data-opening>
-      <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
-        <Image
-          className={styles.heroPhoto}
-          data-design="home-photo"
-          src={homeCoverPhotos[homeCoverId(design.heroImage)].src}
-          alt=""
-          fill
-          sizes="100vw"
-          fetchPriority="high"
-        />
-        <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
-          <h1 id="home-title" data-design="home-title">
-            {heroTitle}
-          </h1>
-          {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
+      <div className={styles.phoneOnly}>
+        <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
+          <Image
+            className={styles.heroPhoto}
+            data-design="home-photo"
+            src={homeCoverPhotos[homeCoverId(design.heroImage)].src}
+            alt=""
+            fill
+            sizes="(min-width: 1000px) 1px, 100vw"
+            fetchPriority="high"
+          />
+          <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
+            <h1 id="home-title" data-design="home-title">
+              {heroTitle}
+            </h1>
+            {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
+          </div>
+        </section>
+        {/* The field sits on the photo's lower edge: what to find on the left, where on the right. */}
+        <div className={styles.container}>
+          <Form action={searchAction} className={styles.search} data-design="home-search">
+            <button
+              type="submit"
+              className={styles.searchSubmit}
+              aria-label={t("Pretraži djelatnosti")}
+              data-design="home-search-submit"
+            >
+              <Icon name="search" />
+            </button>
+            <label className={styles.searchQuery}>
+              <span className={styles.srOnly}>{t("Naziv ili usluga")}</span>
+              <input type="search" name="q" placeholder={t("Šta tražiš?")} maxLength={120} />
+            </label>
+            <label className={styles.searchPlace}>
+              <Icon name="pin" />
+              <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
+              <input
+                name={placeField}
+                placeholder={t("Grad")}
+                defaultValue={place}
+                maxLength={100}
+                autoComplete="address-level2"
+              />
+            </label>
+          </Form>
         </div>
-      </section>
-      {/* The field sits on the photo's lower edge: what to find on the left, where on the right. */}
-      <div className={styles.container}>
-        <Form action={searchAction} className={styles.search} data-design="home-search">
-          <button
-            type="submit"
-            className={styles.searchSubmit}
-            aria-label={t("Pretraži djelatnosti")}
-            data-design="home-search-submit"
-          >
-            <Icon name="search" />
-          </button>
-          <label className={styles.searchQuery}>
-            <span className={styles.srOnly}>{t("Naziv ili usluga")}</span>
-            <input type="search" name="q" placeholder={t("Šta tražiš?")} maxLength={120} />
-          </label>
-          <label className={styles.searchPlace}>
-            <Icon name="pin" />
-            <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
-            <input
-              name={placeField}
-              placeholder={t("Grad")}
-              defaultValue={place}
-              maxLength={100}
-              autoComplete="address-level2"
-            />
-          </label>
-        </Form>
       </div>
-      {design.homeOrder.map((id) => (
-        <Fragment key={id}>{sections[id]}</Fragment>
-      ))}
+      <div className={`${styles.webOnly} ${styles.container} ${styles.webTop}`}>
+        <HomeWebHero
+          title={heroTitle}
+          place={place}
+          placeField={placeField}
+          searchAction={searchAction}
+          count={heroCount}
+          aside={heroAside}
+          t={t}
+        />
+        {categoryTiles}
+      </div>
+      {blocks}
       {after}
     </main>
   );

@@ -29,6 +29,7 @@ export function publicBusinessView(
     ...(paidPackage(business.ownerPackage) ? { package: paidPackage(business.ownerPackage) } : {}),
     ...(business.sisterLed === true ? { sisterLed: true } : {}),
     ...(business.womenOnlyService === true ? { womenOnlyService: true } : {}),
+    ...(business.bookable === true ? { bookable: true } : {}),
     details: business.details ?? null,
     reviews: business.reviews ?? { count: 0, sum: 0 },
     ...publicBusinessImages(business.id, business.media),

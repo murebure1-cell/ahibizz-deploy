@@ -60,9 +60,22 @@ export type IconName =
   | "walk"
   | "turn"
   | "straight"
-  | "sister";
+  | "sister"
+  | "knife"
+  | "wrench"
+  | "grid";
 
 const paths: Record<IconName, ReactNode> = {
+  knife: <path d="M4 20 15 9l3 3-6 6H6Zm11-11 3-5 2 2-2 6" />,
+  wrench: <path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3Zm0 0L17 4l3 3-2.3 2.3" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="2" />
+      <rect x="13" y="4" width="7" height="7" rx="2" />
+      <rect x="4" y="13" width="7" height="7" rx="2" />
+      <rect x="13" y="13" width="7" height="7" rx="2" />
+    </>
+  ),
   people: (
     <>
       <circle cx="9" cy="8" r="3.5" />

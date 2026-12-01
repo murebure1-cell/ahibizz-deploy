@@ -35,6 +35,8 @@ export type PublicBusinessView = {
   sisterLed?: boolean;
   /** "Usluga samo za žene": the owner's own statement, shown as quiet text, never a badge. */
   womenOnlyService?: boolean;
+  /** Takes appointments now, so a home card offers "Zakaži"; only the home rows read it. */
+  bookable?: boolean;
   image?: { src: string; alt: string };
   gallery?: { src: string; alt: string }[];
   logo?: { src: string; alt: string };
