@@ -61,7 +61,7 @@ test("the first slot today is the earliest that has not started", () => {
   assert.equal(firstSlotToday([slot("2026-12-01T13:00:00Z")], new Date(Number.NaN)), null);
 });
 
-test("candidates are published, bookable businesses, the featured first, at most three", async () => {
+test("candidates are published, bookable businesses, the featured last, at most three", async () => {
   const queries: { sql: string; values: unknown[] }[] = [];
   const found = await readFreeSlotCandidates(
     {
@@ -70,7 +70,7 @@ test("candidates are published, bookable businesses, the featured first, at most
         return { rows: [row(ids[0] as string)] };
       },
     },
-    { preferIds: [ids[1] as string, "not-an-id"], place: "Tuzla" },
+    { laterIds: [ids[1] as string, "not-an-id"], place: "Tuzla" },
   );
   const [{ sql, values }] = queries as [{ sql: string; values: unknown[] }];
   assert.match(
@@ -81,7 +81,7 @@ test("candidates are published, bookable businesses, the featured first, at most
   assert.match(sql, /s\.enabled/);
   assert.match(sql, /jsonb_array_length\(s\.windows\) > 0/);
   assert.match(sql, /bs\.id = ANY\(s\.service_ids\) AND bs\.active/);
-  assert.match(sql, /ORDER BY array_position\(\$1::uuid\[\], b\.id\) NULLS LAST/);
+  assert.match(sql, /ORDER BY \(b\.id = ANY\(\$1::uuid\[\]\)\) ASC, b\.published_at DESC/);
   assert.deepEqual(values, [[ids[1]], "%Tuzla%", 3]);
   assert.equal(found.length, 1);
   for (const hidden of ["ownerId", "status", "version", "moderationReturn"])

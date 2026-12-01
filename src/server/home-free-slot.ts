@@ -45,19 +45,20 @@ export function firstSlotToday(slots: readonly BookingSlot[], now: Date): Bookin
 
 /**
  * Up to three published businesses whose booking is on, with a window and an active offered
- * service: the featured ones first, then the newest. The booking service then reads each one's
+ * service: the newest first and the featured ones last, so the card beside the hero does not
+ * repeat a business the mosaic already shows. The booking service then reads each one's
  * slots for today as the public booking form does, so nothing here invents a time.
  */
 export async function readFreeSlotCandidates(
   database: Pick<Database, "query">,
   {
-    preferIds = [],
+    laterIds = [],
     place = "",
     blockViewer = null,
-  }: { preferIds?: readonly string[]; place?: string; blockViewer?: string | null },
+  }: { laterIds?: readonly string[]; place?: string; blockViewer?: string | null },
 ): Promise<PublicDirectoryBusiness[]> {
   const values: unknown[] = [];
-  const prefer = values.push(preferIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)));
+  const later = values.push(laterIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)));
   const filters = [
     publicBusinessWhere,
     "s.enabled",
@@ -77,7 +78,7 @@ export async function readFreeSlotCandidates(
        JOIN auth_user u ON u.id = b.owner_user_id
        JOIN booking_settings s ON s.business_id = b.id
       WHERE ${filters.join(" AND ")}
-      ORDER BY array_position($${prefer}::uuid[], b.id) NULLS LAST, b.published_at DESC NULLS LAST, b.id DESC
+      ORDER BY (b.id = ANY($${later}::uuid[])) ASC, b.published_at DESC NULLS LAST, b.id DESC
       LIMIT $${limit}`,
     values,
   );
@@ -114,14 +115,14 @@ export async function findFreeSlot(
 }
 
 export async function homeFreeSlot({
-  preferIds = [],
+  laterIds = [],
   place = "",
   blockViewer = null,
   database = getDatabase(),
   booking = getBookingService(),
   now = new Date(),
 }: {
-  preferIds?: readonly string[];
+  laterIds?: readonly string[];
   place?: string;
   blockViewer?: string | null;
   database?: Pick<Database, "configured" | "query">;
@@ -130,7 +131,7 @@ export async function homeFreeSlot({
 } = {}): Promise<HomeFreeSlot | null> {
   try {
     if (!booking || !database.configured()) return null;
-    const candidates = await readFreeSlotCandidates(database, { preferIds, place, blockViewer });
+    const candidates = await readFreeSlotCandidates(database, { laterIds, place, blockViewer });
     return await findFreeSlot(candidates, booking, now);
   } catch {
     return null;

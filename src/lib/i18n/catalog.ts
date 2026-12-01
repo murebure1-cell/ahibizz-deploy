@@ -6,6 +6,7 @@ import { content } from "./messages/content";
 import { directory } from "./messages/directory";
 import { homeBanner } from "./messages/home-banner";
 import { homeCards } from "./messages/home-cards";
+import { homeFeatured } from "./messages/home-featured";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
 import { membership } from "./messages/membership";
@@ -1011,6 +1012,7 @@ export const catalogAreas: Record<string, Messages> = {
   moderation,
   membership,
   homeBanner,
+  homeFeatured,
   webMenu,
   webHome,
   homeCards,
