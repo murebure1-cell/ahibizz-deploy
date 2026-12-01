@@ -24,6 +24,7 @@ import {
 } from "../../lib/route-progress";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useLingering } from "../ui/presence";
 import styles from "./directions.module.css";
 import { OnMap } from "./OnMap";
 import { PersonDot } from "./PersonDot";
@@ -46,6 +47,8 @@ type RoutesLibrary = {
 
 /** How long the line takes to draw itself, as drawn: half a second. */
 const drawMs = 500;
+/** The turn banner goes back up in this time before it unmounts (--motion-rise in directions.module.css). */
+const turnOutMs = 300;
 /** This many fixes in a row away from the line before the route is worked out again. */
 const strayFixes = 3;
 /** How close the map comes to a person on the way. */
@@ -115,6 +118,15 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
   onWay.current = going;
   const follows = useRef(true);
   follows.current = following;
+  // "Kreni" and "Zaustavi" share one place and crossfade; the focus moves with the press.
+  const goButton = useRef<HTMLButtonElement>(null);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  const swapFocus = useRef(false);
+  useEffect(() => {
+    if (!swapFocus.current) return;
+    swapFocus.current = false;
+    (going ? stopButton : goButton).current?.focus();
+  }, [going]);
 
   const locate = useCallback(() => {
     if (!window.isSecureContext || !navigator.geolocation) {
@@ -309,6 +321,20 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
   const straight = me ? metresBetween(me, destination) : null;
   const here = !route && where === "ready" && straight !== null && straight <= arrivedWithin;
   const shown = route !== null && (going || (drawn && routing === "ready"));
+  // The turn banner goes back up before it leaves (AnimPutanja); its words change with the step.
+  const turn = useLingering(going && route ? "on" : null, turnOutMs);
+  // While it slides away the banner keeps what it showed: stopping must not swap its words.
+  const turnLive = {
+    key: arrived ? "arrived" : `step-${position?.index ?? 0}`,
+    arrived,
+    ahead,
+    toNext: ahead ? (position?.toNext ?? left) : left,
+  };
+  const turnHeld = useRef(turnLive);
+  if (!turn.leaving) turnHeld.current = turnLive;
+  const banner = turnHeld.current;
+  const holdsFocus = () =>
+    document.activeElement === goButton.current || document.activeElement === stopButton.current;
   const travel = (next: Mode) => {
     if (next === mode) return;
     setGoing(false);
@@ -318,6 +344,7 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
     setMode(next);
   };
   const start = () => {
+    swapFocus.current = holdsFocus();
     setGoing(true);
     setFollowing(true);
     if (!map || !me) return;
@@ -325,6 +352,7 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
     map.panTo(me);
   };
   const stop = () => {
+    swapFocus.current = holdsFocus();
     setGoing(false);
     setArrived(false);
     const bounds = route ? routeBounds(route.path) : null;
@@ -357,10 +385,12 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
             aria-label={t("Odredište: {title}", { title: place.title })}
           >
             <span className={mapStyles.pin} data-selected="">
-              <span className={mapStyles.pinHead}>
-                <Icon name={categoryIcon(place.category ?? "")} />
+              <span className={mapStyles.pinMark}>
+                <span className={mapStyles.pinHead}>
+                  <Icon name={categoryIcon(place.category ?? "")} />
+                </span>
+                <span className={mapStyles.pinTip} />
               </span>
-              <span className={mapStyles.pinTip} />
             </span>
           </span>
         </OnMap>
@@ -398,24 +428,34 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
         </fieldset>
       </header>
 
-      {going && route && (
-        <div className={styles.turn} role="status" aria-live="polite">
-          <span className={styles.sign} aria-hidden="true">
-            {arrived ? <Icon name="check" /> : <TurnSign maneuver={ahead?.maneuver ?? ""} />}
+      {turn.shown && route && (
+        <div
+          className={styles.turn}
+          role="status"
+          aria-live="polite"
+          data-leaving={turn.leaving || undefined}
+          inert={turn.leaving || undefined}
+        >
+          <span key={`sign-${banner.key}`} className={styles.sign} aria-hidden="true">
+            {banner.arrived ? (
+              <Icon name="check" />
+            ) : (
+              <TurnSign maneuver={banner.ahead?.maneuver ?? ""} />
+            )}
           </span>
-          <span className={styles.turnText}>
-            {arrived ? (
+          <span key={`text-${banner.key}`} className={styles.turnText}>
+            {banner.arrived ? (
               <>
                 <strong>{t("Na odredištu si")}</strong>
                 <span dir="auto">{[place.title, place.address].filter(Boolean).join(", ")}</span>
               </>
             ) : (
               <>
-                <strong dir="auto">{ahead?.instruction ?? t("Odredište je pred tobom")}</strong>
+                <strong dir="auto">
+                  {banner.ahead?.instruction ?? t("Odredište je pred tobom")}
+                </strong>
                 <span>
-                  {t("za {distance}", {
-                    distance: distanceLabel(ahead ? (position?.toNext ?? left) : left, locale),
-                  })}
+                  {t("za {distance}", { distance: distanceLabel(banner.toNext, locale) })}
                 </span>
               </>
             )}
@@ -490,15 +530,28 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
                 </>
               ) : (
                 <>
-                  {going ? (
-                    <button type="button" className={styles.stop} onClick={stop}>
-                      {t("Zaustavi")}
-                    </button>
-                  ) : (
-                    <button type="button" className={styles.go} onClick={start}>
+                  <div className={styles.goStop} data-going={going || undefined}>
+                    <button
+                      ref={goButton}
+                      type="button"
+                      className={styles.go}
+                      onClick={start}
+                      aria-hidden={going || undefined}
+                      inert={going || undefined}
+                    >
                       {t("Kreni")}
                     </button>
-                  )}
+                    <button
+                      ref={stopButton}
+                      type="button"
+                      className={styles.stop}
+                      onClick={stop}
+                      aria-hidden={!going || undefined}
+                      inert={!going || undefined}
+                    >
+                      {t("Zaustavi")}
+                    </button>
+                  </div>
                   <a
                     className={styles.outside}
                     href={external}

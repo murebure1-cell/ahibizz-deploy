@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bookingDate, bookingMonth, bookingShortDay } from "../../lib/booking";
 import { addDays } from "../../lib/booking-time";
 import { Icon } from "../Icon";
@@ -9,7 +9,8 @@ import styles from "./booking-panel.module.css";
 /**
  * A week of days to choose from, as drawn: seven chips with the day's short name and its number.
  * The arrows move by a week between the first and the last day that can be chosen, and the week
- * on show follows the chosen day.
+ * on show follows the chosen day. One mark slides from the old day to the new one within a week
+ * (AnimKalendar ka-sel); it takes its place at once when the week changes or the strip is resized.
  */
 export function DayStrip({
   date,
@@ -36,6 +37,30 @@ export function DayStrip({
       return week < minDate ? minDate : week;
     });
   }, [date, minDate]);
+  const strip = useRef<HTMLFieldSetElement>(null),
+    shownStart = useRef<string | null>(null);
+  const [mark, setMark] = useState<DayMark | null>(null);
+  useLayoutEffect(() => {
+    const box = strip.current;
+    if (!box) return;
+    const weekMoved = shownStart.current !== start;
+    shownStart.current = start;
+    setMark((previous) => measureMark(box, date, weekMoved || previous === null));
+  }, [date, start]);
+  const chosen = useRef(date);
+  chosen.current = date;
+  useEffect(() => {
+    const box = strip.current;
+    if (!box || typeof ResizeObserver !== "function") return;
+    let width = box.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.offsetWidth === width) return;
+      width = box.offsetWidth;
+      setMark(measureMark(box, chosen.current, true));
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const last = days[6] ?? start;
   return (
@@ -62,11 +87,26 @@ export function DayStrip({
           <Icon name="chevron" />
         </button>
       </div>
-      <fieldset className={styles.days} aria-label={t("Odaberi dan termina")}>
+      <fieldset
+        ref={strip}
+        className={styles.days}
+        aria-label={t("Odaberi dan termina")}
+        data-slide={mark ? "" : undefined}
+      >
+        {mark && (
+          <span
+            className={styles.dayMark}
+            data-instant={mark.instant || undefined}
+            data-disabled={disabled || undefined}
+            aria-hidden="true"
+            style={{ width: mark.width, height: mark.height, translate: `${mark.x}px 0` }}
+          />
+        )}
         {days.map((day) => (
           <button
             type="button"
             key={day}
+            data-day={day}
             className={styles.day}
             aria-pressed={date === day}
             aria-label={bookingDate(`${day}T12:00:00Z`, "UTC", { locale })}
@@ -80,4 +120,18 @@ export function DayStrip({
       </fieldset>
     </div>
   );
+}
+
+type DayMark = { x: number; width: number; height: number; instant: boolean };
+
+/** Where the chosen day's chip sits in the strip; null while the chosen day is in another week. */
+function measureMark(box: HTMLElement, date: string, instant: boolean): DayMark | null {
+  const chosen = box.querySelector<HTMLElement>(`[data-day="${date}"]`);
+  if (!chosen) return null;
+  return {
+    x: chosen.offsetLeft,
+    width: chosen.offsetWidth,
+    height: chosen.offsetHeight,
+    instant,
+  };
 }

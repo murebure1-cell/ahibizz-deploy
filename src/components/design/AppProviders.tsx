@@ -8,6 +8,7 @@ import { FavoritesProvider } from "../favorites/FavoritesProvider";
 import { DeviceLocationProvider } from "../location/DeviceLocation";
 import { MobileDock } from "../MobileDock";
 import { NavigationProgress } from "../NavigationProgress";
+import { PageTransitions } from "../PageTransitions";
 import { PullToRefresh } from "../PullToRefresh";
 import { AppPwaProvider } from "../pwa/AppPwa";
 import { ToastProvider } from "../ui/Toast";
@@ -23,6 +24,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <NavigationProgress />
       </Suspense>
       <ImageArrival />
+      <PageTransitions />
       <DeviceLocationProvider>
         <AppPwaProvider>
           <ToastProvider>{children}</ToastProvider>

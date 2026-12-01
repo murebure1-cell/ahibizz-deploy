@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   cityPins,
@@ -24,16 +25,19 @@ import { distanceMetres } from "../../lib/device-location";
 import { streetsFromZoom } from "../../lib/google-maps";
 import { categoryIcon } from "../../lib/home";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
-import { sheetOutMs } from "../../lib/motion";
+import { prefersReducedMotion, sheetOutMs } from "../../lib/motion";
 import { localNumber } from "../../lib/number-format";
 import { countryLabel } from "../../lib/people";
 import { safeBusinessImage } from "../../lib/public-business";
+import { isPlainClick } from "../../lib/view-transition";
 import { AhiMark } from "../AhiMark";
-import { BusinessOpenStatus } from "../directory/BusinessDetails";
+import { BusinessHours, BusinessOpenStatus } from "../directory/BusinessDetails";
+import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
 import { useLingering } from "../ui/presence";
+import { Sheet } from "../ui/Sheet";
 import { VerificationBadge } from "../VerificationBadge";
 import { OnMap } from "./OnMap";
 import { useStyledMap } from "./useStyledMap";
@@ -153,6 +157,14 @@ export function MapPlaces({
   const chosen = selected ? (pins.find((pin) => pin.id === selected) ?? null) : null;
   // Letting go of a business slides its card back down before it goes (AnimSheet s-card).
   const card = useLingering(chosen?.id ?? null, sheetOutMs);
+  // "Uputstva" first lets the card slide away, then opens the way (AnimPutanja).
+  const router = useRouter();
+  const [departing, setDeparting] = useState<string | null>(null);
+  // The week of the chosen business, in a sheet from the foot (AnimSheet).
+  // The business stays in the sheet while it closes.
+  const [hours, setHours] = useState<{ id: string; open: boolean } | null>(null);
+  // A map kept while the way is open (and shown again on the way back) has its card again.
+  useEffect(() => () => setDeparting(null), []);
 
   // A link to one business selects it; leaving the streets lets it go.
   useEffect(() => setSelected(linked), [linked]);
@@ -286,6 +298,9 @@ export function MapPlaces({
     localNumber(locale, value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const cardPin = card.shown ? (pins.find((pin) => pin.id === card.shown) ?? null) : null;
   const cardPhoto = photo(cardPin?.image ?? null);
+  const hoursPin = hours ? (pins.find((pin) => pin.id === hours.id) ?? null) : null;
+  const knowsHours = (pin: MapPin) =>
+    pin.details?.hours?.length === 7 && Boolean(pin.details.timezone);
 
   return (
     <div className={styles.places} data-stage={stage} inert={!country}>
@@ -355,15 +370,17 @@ export function MapPlaces({
                 aria-pressed={marker.pin.id === selected}
                 aria-label={marker.pin.title}
               >
-                <span className={styles.pinHead}>
-                  <Icon name={categoryIcon(marker.pin.category ?? marker.pin.kind ?? "")} />
-                  {marker.pin.verified && (
-                    <span className={styles.pinCheck}>
-                      <Icon name="check" />
-                    </span>
-                  )}
+                <span className={styles.pinMark}>
+                  <span className={styles.pinHead}>
+                    <Icon name={categoryIcon(marker.pin.category ?? marker.pin.kind ?? "")} />
+                    {marker.pin.verified && (
+                      <span className={styles.pinCheck}>
+                        <Icon name="check" />
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.pinTip} />
                 </span>
-                <span className={styles.pinTip} />
                 {marker.pin.id === selected && (
                   <span className={styles.pinName} aria-hidden="true">
                     {marker.pin.title}
@@ -500,8 +517,8 @@ export function MapPlaces({
               key={cardPin.id}
               className={styles.card}
               aria-label={cardPin.title}
-              data-leaving={card.leaving || undefined}
-              inert={card.leaving || undefined}
+              data-leaving={card.leaving || departing === cardPin.id || undefined}
+              inert={card.leaving || departing === cardPin.id || undefined}
             >
               <div className={styles.cardTop}>
                 <span className={styles.cardPhoto}>
@@ -513,7 +530,13 @@ export function MapPlaces({
                 </span>
                 <div>
                   <h2>
-                    <span dir="auto">{cardPin.title}</span>
+                    <Link
+                      href={`/djelatnosti/${cardPin.id}`}
+                      className={styles.cardTitle}
+                      dir="auto"
+                    >
+                      {cardPin.title}
+                    </Link>
                     {cardPin.verified && <VerificationBadge kind="business" />}
                   </h2>
                   <p>
@@ -527,16 +550,49 @@ export function MapPlaces({
                   </p>
                   <BusinessOpenStatus details={cardPin.details} inline />
                 </div>
+                <FavoriteButton businessId={cardPin.id} title={cardPin.title} compact />
               </div>
               <div className={styles.cardActions}>
-                <Link href={`/djelatnosti/${cardPin.id}/uputstva`} data-kind="main">
+                {knowsHours(cardPin) ? (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setHours({ id: cardPin.id, open: true })}
+                  >
+                    <Icon name="clock" />
+                    {t("Radno vrijeme")}
+                  </button>
+                ) : (
+                  <Link href={`/djelatnosti/${cardPin.id}`}>{t("Otvori profil")}</Link>
+                )}
+                <Link
+                  href={`/djelatnosti/${cardPin.id}/uputstva`}
+                  data-kind="main"
+                  data-vt-own=""
+                  onClick={(event) => {
+                    if (!isPlainClick(event) || prefersReducedMotion()) return;
+                    // The card slides down past the foot of the map, then the way opens.
+                    event.preventDefault();
+                    const href = event.currentTarget.getAttribute("href") ?? "";
+                    router.prefetch(href);
+                    setDeparting(cardPin.id);
+                    window.setTimeout(() => router.push(href), sheetOutMs);
+                  }}
+                >
                   <Icon name="route" />
                   {t("Uputstva")}
                 </Link>
-                <Link href={`/djelatnosti/${cardPin.id}`}>{t("Otvori profil")}</Link>
               </div>
             </section>
           )}
+          <Sheet
+            open={Boolean(hoursPin && hours?.open)}
+            onClose={() => setHours((last) => last && { ...last, open: false })}
+            title={t("Radno vrijeme")}
+            closeLabel={t("Zatvori")}
+          >
+            {hoursPin && <BusinessHours details={hoursPin.details} />}
+          </Sheet>
         </div>
       ) : (
         <section className={styles.sheet} aria-label={name}>

@@ -1,4 +1,5 @@
-/* The drawn switch: a 48 by 28 track, a 22 px knob that slides and takes the accent's colours. */
+/* The drawn switch: a 48 by 28 track, a 22 px knob that slides 20 px in --motion-press on --ease-out
+ * while the track takes the accent in the same time (AnimDodiri dd-knob, dd-on). */
 .switch {
   --knob: var(--ui-surface);
   position: relative;
@@ -25,7 +26,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-text) 18%, transparent);
   pointer-events: none;
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-press) ease;
 }
 .switch span::after {
   position: absolute;
@@ -37,8 +38,8 @@
   background: var(--knob);
   content: "";
   transition:
-    translate 200ms var(--ease-out),
-    background-color 150ms ease;
+    translate var(--motion-press) var(--ease-out),
+    background-color var(--motion-press) ease;
 }
 .switch input:checked + span {
   background: var(--ui-accent);

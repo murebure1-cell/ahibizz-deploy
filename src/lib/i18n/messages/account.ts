@@ -1069,6 +1069,14 @@ export const account: Messages = {
     "Konaklama sona erdi",
   ],
   "Nova poruka": ["New message", "Neue Nachricht", "رسالة جديدة", "Yeni mesaj"],
+  // The top banner's time for something that just arrived, and the bell's unread dot.
+  sad: ["now", "jetzt", "الآن", "şimdi"],
+  "Nepročitane obavijesti": [
+    "Unread notifications",
+    "Ungelesene Benachrichtigungen",
+    "إشعارات غير مقروءة",
+    "Okunmamış bildirimler",
+  ],
   "Reel je objavljen": ["Reel published", "Reel veröffentlicht", "تم نشر Reel", "Reel yayımlandı"],
   "Reel je vraćen": [
     "Reel returned",

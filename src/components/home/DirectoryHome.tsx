@@ -9,6 +9,7 @@ import {
 import { publicBusinessView } from "../../server/directory/public-view";
 import { getTranslator } from "../../server/i18n";
 import { readPublishedDesign } from "../../server/visual-design-store";
+import { LogoColdOpen } from "../brand/LogoColdOpen";
 import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { HomeMapBanner } from "../map/HomeMapBanner";
@@ -183,6 +184,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   return (
     <>
       <LogoIntro />
+      <LogoColdOpen />
       <HomeSurface
         t={t}
         design={design}

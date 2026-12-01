@@ -56,6 +56,26 @@
   width: auto;
   height: 30px;
 }
+/*
+ * Tapping the logo (LogoAnimStanja): it presses to 0.97 (data-press) and a soft accent ring
+ * round the symbol widens from 1 to 1.25 as it fades. The logo is not mirrored in Arabic, so
+ * the ring sits on the physical left, where the symbol is.
+ */
+.brand {
+  position: relative;
+}
+.brand::after {
+  position: absolute;
+  inset-block: 0;
+  left: -7px;
+  aspect-ratio: 1;
+  border: 2px solid var(--ui-accent);
+  border-radius: 50%;
+  opacity: 0;
+  scale: 1.25;
+  pointer-events: none;
+  content: "";
+}
 .menu {
   display: flex;
   flex: 1;
@@ -233,8 +253,8 @@
   border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   transition:
-    translate var(--motion-base) var(--ease-out),
-    box-shadow var(--motion-base) var(--ease-out);
+    translate var(--motion-lift) var(--ease-out),
+    box-shadow var(--motion-lift) var(--ease-out);
 }
 /* A card that stands on a panel takes the page colour, so it reads against the panel. */
 .cardPlain {
@@ -354,8 +374,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    translate: 0 calc(-1 * var(--lift));
-    box-shadow: 0 24px 48px -28px var(--ui-shadow);
+    box-shadow: var(--shadow-lift);
   }
   .menu a:not(.menuEnter):hover,
   .footerNav a:hover {
@@ -365,8 +384,32 @@
     background: var(--ui-surface-hover);
   }
 }
+/* The lift itself only moves when motion is welcome; under reduced motion the card stays put. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    translate: 0 calc(-1 * var(--lift));
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  /*
+   * The header fades in a moment after the page (AnimWebUlaz wu-head: 240 ms after 100 ms), on
+   * the first load only: LandingHeaderArrival marks <html> once it has, so moving between the
+   * landing pages, which draws the header again, keeps it standing.
+   */
+  :global(html:not([data-landing-header="shown"])) .header {
+    animation: ahibizz-fade var(--motion-base) var(--ease-out) var(--landing-header-delay) backwards;
+  }
+  .brand::after {
+    transition:
+      opacity var(--motion-slow) ease,
+      scale var(--motion-slow) var(--ease-out);
+  }
+  .brand:active::after {
+    opacity: 0.42;
+    scale: 1;
+    transition-duration: 0s;
+  }
   .ping span {
     animation: landing-ping 2.2s var(--ease-out) infinite;
   }

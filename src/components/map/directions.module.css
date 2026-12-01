@@ -185,12 +185,32 @@
   box-sizing: border-box;
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
-  animation: directions-turn-in 300ms var(--ease-drawer) backwards;
+  animation: directions-turn-in var(--motion-rise) var(--ease-drawer) backwards;
+}
+/* As drawn: the banner drops from above the screen and, on "Zaustavi", goes back the same way. */
+.turn[data-leaving] {
+  pointer-events: none;
+  animation: directions-turn-out var(--motion-rise) var(--ease-drawer) forwards;
 }
 @keyframes directions-turn-in {
   from {
     opacity: 0;
-    translate: 0 -60%;
+    translate: 0 -240%;
+  }
+}
+@keyframes directions-turn-out {
+  to {
+    opacity: 0;
+    translate: 0 -240%;
+  }
+}
+/* A new turn: its sign and words fade in over the last ones (keyed by the step). */
+.turn > :is(.sign, .turnText) {
+  animation: directions-swap var(--motion-swap) ease backwards;
+}
+@keyframes directions-swap {
+  from {
+    opacity: 0;
   }
 }
 .sign {
@@ -286,7 +306,7 @@
 }
 @keyframes directions-sheet-in {
   from {
-    translate: 0 calc(100% + 40px);
+    translate: 0 calc(100% + 24px);
   }
 }
 .summary {
@@ -376,6 +396,21 @@
   border: 1px solid var(--hairline-strong);
   background: none;
   color: var(--ui-text);
+}
+/* "Kreni" and "Zaustavi" stand in one place: one fades out as the other fades in. */
+.goStop {
+  display: grid;
+}
+.goStop > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-swap) ease,
+    scale var(--motion-press) var(--ease-out);
+}
+.goStop[data-going] > .go,
+.goStop:not([data-going]) > .stop {
+  opacity: 0;
+  pointer-events: none;
 }
 .outside {
   display: flex;

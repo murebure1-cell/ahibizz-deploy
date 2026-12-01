@@ -1,0 +1,36 @@
+/* The label and the ring sit in one grid cell, so the button keeps the label's size. */
+.swap {
+  display: inline-grid;
+  place-items: center;
+  max-width: 100%;
+}
+.label,
+.ring {
+  grid-area: 1 / 1;
+  transition: opacity var(--motion-swap) ease;
+}
+.label {
+  min-width: 0;
+}
+.ring {
+  display: inline-flex;
+  opacity: 0;
+}
+/* The hidden ring rests instead of turning out of sight. */
+.swap:not([data-busy="true"]) .ring > * {
+  animation-play-state: paused;
+}
+.swap[data-busy="true"] .label {
+  opacity: 0;
+}
+.swap[data-busy="true"] .ring {
+  opacity: 1;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

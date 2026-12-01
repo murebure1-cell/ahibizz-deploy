@@ -25,7 +25,7 @@ import {
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
 import { useLeaving } from "../ui/presence";
-import { Spinner } from "../ui/Spinner";
+import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
 import styles from "./investment.module.css";
 
@@ -293,8 +293,7 @@ export function InvestorForm() {
         disabled={sending}
         aria-busy={sending || undefined}
       >
-        {sending && <Spinner />}
-        {sending ? t("Šaljemo…") : t("Pošalji prijavu")}
+        <SendLabel busy={sending} label={t("Pošalji prijavu")} busyLabel={t("Šaljemo…")} />
       </button>
     </form>
   );

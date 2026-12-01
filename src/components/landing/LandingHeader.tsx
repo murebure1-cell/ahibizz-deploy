@@ -3,6 +3,7 @@ import { landingEntry, landingPaths } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
 import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { AhiLogo } from "../brand/AhiLogo";
+import { LandingHeaderArrival } from "./LandingHeaderArrival";
 import { LandingMenu } from "./LandingMenu";
 import styles from "./landing.module.css";
 
@@ -13,6 +14,8 @@ import styles from "./landing.module.css";
  * for the pages beside it, which a signed-in visitor can open: they get neither "Prijava"
  * nor the links to parts of the landing page, which they cannot see. `closed` says the app is
  * closed for this visitor: the main button then leads to registration, never into the app.
+ * It fades in a moment after the page, on the first load only (AnimWebUlaz,
+ * LandingHeaderArrival); the logo presses and rings when tapped.
  */
 export async function LandingHeader({
   onLanding = false,
@@ -26,11 +29,13 @@ export async function LandingHeader({
   const t = await getTranslator();
   const entry = landingEntry(closed, signedIn);
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-landing-header="">
+      <LandingHeaderArrival />
       <div className={`${styles.wrap} ${styles.headerRow}`}>
         <Link
           className={styles.brand}
           href={landingPaths.front}
+          data-press=""
           aria-label={t("AhiBizz — početna")}
         >
           <AhiLogo decorative />

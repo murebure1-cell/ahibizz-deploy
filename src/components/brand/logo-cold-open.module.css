@@ -1,0 +1,81 @@
+/*
+ * The short logo on a later cold open (LogoAnimOtvaranje). The symbol fades in and grows from
+ * 94 % in --motion-rise; the eight letters rise 8 px on screen in --motion-rise, --opening-logo-step
+ * apart, after --motion-base; once the last has landed, "ahi" and the full stop take the accent
+ * in --motion-crossfade. About --motion-cold-logo in all; a short hold, then the layer fades in
+ * --motion-crossfade and the home page rises under it. The total is logoColdOpenDuration in
+ * src/lib/logo-cold-open.ts. Reduced motion: the bootstrap never shows it.
+ */
+.cold {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-cold="play"]) .cold {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--ui-page);
+    color: var(--ui-text);
+    animation: cold-out var(--motion-crossfade) ease
+      calc(var(--motion-cold-logo) + var(--motion-crossfade)) both;
+  }
+  /*
+   * The home page's opening rise (motion.css, AnimOtvaranje) waits paused under the logo and
+   * starts as it leaves, as it does under LogoIntro.
+   */
+  :global(html[data-cold="play"]) .cold ~ :global([data-opening] [data-opening-part="greeting"]),
+  :global(html[data-cold="play"]) .cold ~ :global([data-opening] [data-design="home-search"]),
+  :global(html[data-cold="play"]) .cold ~ :global([data-opening] [data-design="home-categories"]),
+  :global(html[data-cold="play"]) .cold ~ :global([data-opening] [data-design="home-nearby"] > *) {
+    animation-play-state: paused;
+  }
+  .symbol {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cold-symbol var(--motion-rise) var(--ease-out) backwards;
+  }
+  .letter {
+    animation: cold-letter var(--motion-rise) var(--ease-out) backwards;
+    animation-delay: calc(var(--motion-base) + var(--i, 0) * var(--opening-logo-step));
+  }
+  .accent {
+    animation: cold-accent var(--motion-crossfade) ease backwards;
+    animation-delay: calc(var(--motion-base) + 7 * var(--opening-logo-step) + var(--motion-rise));
+  }
+}
+/* 264 px wide: the logo's 616 units, so 8 px on screen is about 18.7 units. */
+.stage {
+  display: block;
+  width: min(264px, 100%);
+  height: auto;
+  overflow: visible;
+}
+.accent {
+  fill: var(--logo-accent, var(--ui-accent));
+}
+@keyframes cold-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes cold-symbol {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes cold-letter {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--rise) * 616.262 / 264);
+  }
+}
+@keyframes cold-accent {
+  from {
+    opacity: 0;
+  }
+}
