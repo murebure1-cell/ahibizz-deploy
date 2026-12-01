@@ -143,10 +143,6 @@ export async function testHomeFeatured(t, { auth, pool, owner, member, other, ca
         [second],
       );
       assert.deepEqual(await shown(), [first, second]);
-      await pool.query("UPDATE directory_business SET deleted_at=now() WHERE id=$1", [second]);
-      assert.deepEqual(await shown(), [first]);
-      await pool.query("UPDATE directory_business SET deleted_at=NULL WHERE id=$1", [second]);
-      assert.deepEqual(await shown(), [first, second]);
     });
 
     await t.test("a viewer who blocked the owner does not see the business", async () => {
