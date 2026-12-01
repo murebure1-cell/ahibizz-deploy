@@ -285,7 +285,7 @@ export function RentalRequest({
           actions={
             <>
               <Link className={panel.send} href={accountSectionPath("appointments")}>
-                {t("Moji termini")}
+                {t("Prati najam u Mojim terminima")}
               </Link>
               <button type="button" className={panel.minor} onClick={() => setDone(null)}>
                 {t("Novi zahtjev")}

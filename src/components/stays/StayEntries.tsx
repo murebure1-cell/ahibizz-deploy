@@ -44,7 +44,8 @@ export function StayEntry({
   owner?: boolean;
   /** In the customer's history: the card without the tile's colour. */
   past?: boolean;
-  changed: () => void;
+  /** Told which answer was saved, so the owner's agenda can say so. */
+  changed: (action: "approve" | "decline" | "cancel") => void;
 }) {
   const { t, locale } = useI18n();
   const [working, setWorking] = useState(false);
@@ -65,7 +66,7 @@ export function StayEntry({
         action,
         expectedVersion: entry.version,
       });
-      changed();
+      changed(action);
     } catch (failure) {
       setError(t(stayError(failure)));
     } finally {

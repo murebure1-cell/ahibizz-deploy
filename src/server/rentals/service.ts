@@ -276,7 +276,8 @@ export function createRentalService({
         const base = await catalog(client, b, false);
         const pending = await client.query<BookingRow>(
           `SELECT ${bookingColumns} FROM rental_booking
-          WHERE business_id=$1 AND status='requested' AND ends_at>now() ORDER BY starts_at,id LIMIT 50`,
+          WHERE business_id=$1 AND status IN ('requested','confirmed') AND ends_at>now()
+          ORDER BY status='requested' DESC,starts_at,id LIMIT 50`,
           [b.id],
         );
         return {

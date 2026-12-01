@@ -1714,6 +1714,12 @@ export const account: Messages = {
     "طلبات كثيرة جدًا. حاول قريبًا.",
     "Çok fazla istek. Birazdan dene.",
   ],
+  "Zahtjev ovoj osobi možeš ponovo poslati za nekoliko dana.": [
+    "You can send this person a request again in a few days.",
+    "Du kannst dieser Person in einigen Tagen erneut eine Anfrage senden.",
+    "يمكنك إرسال طلب إلى هذا الشخص مرة أخرى بعد بضعة أيام.",
+    "Bu kişiye birkaç gün sonra yeniden istek gönderebilirsin.",
+  ],
   "Poruke nisu dostupne ovom nalogu.": [
     "Messages are not available to this account.",
     "Nachrichten sind für dieses Konto nicht verfügbar.",
@@ -2032,11 +2038,11 @@ export const account: Messages = {
     "Başkaları beni nasıl görüyor",
   ],
   "Otvori djelatnost": ["Open business", "Betrieb öffnen", "افتح النشاط", "İşletmeyi aç"],
-  "Iskoristio si reelse svoje članarine za ovaj period.": [
-    "You have used your membership's reels for this period.",
-    "Du hast die Reels deiner Mitgliedschaft für diesen Zeitraum genutzt.",
-    "استخدمت مقاطع ريلز عضويتك لهذه الفترة.",
-    "Bu dönem için üyeliğinin reels hakkını kullandın.",
+  "Reelsi tvoje članarine za ovaj period su iskorišteni.": [
+    "Your membership's reels for this period are used up.",
+    "Die Reels deiner Mitgliedschaft für diesen Zeitraum sind aufgebraucht.",
+    "استُخدمت ريلز عضويتك لهذه الفترة.",
+    "Üyeliğinin bu dönemlik reels hakkı kullanıldı.",
   ],
   "Objavi reel": ["Publish a reel", "Reel veröffentlichen", "انشر ريل", "Reel yayınla"],
   "Reelse objavljuješ bez ograničenja.": [
@@ -2045,17 +2051,17 @@ export const account: Messages = {
     "تنشر الريلز بلا حدود.",
     "Reels'i sınırsız yayınlarsın.",
   ],
-  "Danas si objavio svoj reel. Sljedeći sutra.": [
-    "You have published today's reel. The next one tomorrow.",
-    "Du hast dein heutiges Reel veröffentlicht. Das nächste morgen.",
-    "نشرت ريل اليوم. التالي غدًا.",
-    "Bugünkü reel'ini yayınladın. Sonraki yarın.",
+  "Današnji reel je objavljen. Sljedeći sutra.": [
+    "Today's reel is published. The next one tomorrow.",
+    "Das heutige Reel ist veröffentlicht. Das nächste morgen.",
+    "تم نشر ريل اليوم. التالي غدًا.",
+    "Bugünkü reel yayınlandı. Sonraki yarın.",
   ],
-  "Ove sedmice si objavio sve svoje reelse.": [
-    "You have published all your reels this week.",
-    "Du hast diese Woche alle deine Reels veröffentlicht.",
-    "نشرت كل الريلز الخاصة بك هذا الأسبوع.",
-    "Bu hafta tüm reels'lerini yayınladın.",
+  "Reelsi za ovu sedmicu su iskorišteni.": [
+    "This week's reels are used up.",
+    "Die Reels für diese Woche sind aufgebraucht.",
+    "استُخدمت ريلز هذا الأسبوع.",
+    "Bu haftanın reels hakkı kullanıldı.",
   ],
   "Danas možeš objaviti {count} reel": [
     "Today you can publish {count} reel",
@@ -2694,7 +2700,12 @@ export const account: Messages = {
     "إضافة من الأصدقاء",
     "Arkadaşlardan ekle",
   ],
-  Prijateljica: ["Friend", "Freundin", "صديقة", "Arkadaş"],
+  "Sa liste prijatelja": [
+    "From your friends list",
+    "Aus deiner Freundesliste",
+    "من قائمة الأصدقاء",
+    "Arkadaş listenden",
+  ],
   "Kome prva napišeš, dodaje se među dopuštene. Uklanjaš je jednim dodirom.": [
     "Whoever you write to first is added to the allowed people. You remove them with one tap.",
     "Wem du zuerst schreibst, wird zu den erlaubten Personen hinzugefügt. Du entfernst sie mit einem Tipp.",

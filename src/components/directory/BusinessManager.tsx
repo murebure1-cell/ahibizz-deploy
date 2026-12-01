@@ -1945,12 +1945,12 @@ export function BusinessManager({
                   <section className={hub.group} aria-label={t("Stanje")}>
                     <h3>{t("Stanje")}</h3>
                     <div className={hub.rows}>
-                      {["draft", "pending"].includes(item.status) && (
+                      {(item.status === "draft" || (isOwner && item.status === "pending")) && (
                         <button
                           type="button"
                           className={hub.row}
                           data-main
-                          disabled={locked || loading || (!isOwner && item.status === "pending")}
+                          disabled={locked || loading}
                           onClick={() => move(item, "publish")}
                         >
                           <Icon name="check" aria-hidden="true" />

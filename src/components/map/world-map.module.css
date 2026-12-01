@@ -323,6 +323,10 @@
   width: 100%;
   height: 100%;
 }
+/* Google's own error page stays out of sight; the app's line says the map is off. */
+.map[data-state="unavailable"] .mapCanvas {
+  visibility: hidden;
+}
 .mapOff {
   position: absolute;
   inset: 38% 24px auto;

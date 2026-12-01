@@ -447,6 +447,7 @@ function SettingsWorkspace({
           <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
           <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
           <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
+          <Row icon="trash" title={t("Brisanje naloga")} href="/brisanje-naloga" />
         </RowGroup>
       )}
       {own && benefitsError && (
