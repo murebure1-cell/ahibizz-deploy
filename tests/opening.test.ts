@@ -129,6 +129,7 @@ const openPages = [
   "/jezik",
   "/pomoc",
   "/o-nama",
+  "/instaliraj",
   "/uskoro",
 ];
 const appPages = [
@@ -144,7 +145,6 @@ const appPages = [
   "/meni",
   "/o-nama-lazna",
   "/podrzi",
-  "/instaliraj",
   "/nalog",
   "/nalog/obavijesti",
   "/nalog/aplikacija",

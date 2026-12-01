@@ -40,7 +40,7 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
       <ScreenBar title={t("Moji reels")} backHref="/nalog" backLabel={t("Moj nalog")}>
         {list?.allowance && (
           <span className={styles.packagePill} data-package={list.allowance.package}>
-            {t("Paket")} <strong>{packageName(list.allowance.package)}</strong>
+            {t("Članarina")} <strong>{packageName(list.allowance.package)}</strong>
           </span>
         )}
       </ScreenBar>

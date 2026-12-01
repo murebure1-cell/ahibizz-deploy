@@ -96,3 +96,38 @@ export function accountSettingsError(failure: unknown): string {
   }
   return msg("Postavke nisu potvrđene. Osvježi ih prije novog pokušaja.");
 }
+
+/**
+ * The header's theme switch saves its choice on the signed-in account as the settings screen
+ * does: read the account, then change its appearance against the value just read. Returns the
+ * saved appearance, or null when nothing was saved (no session, an account that may not change
+ * settings, a conflict or no answer); the choice then stays on this device only.
+ */
+export async function saveAccountAppearance(
+  next: Appearance,
+  request: typeof accountSettingsRequest = accountSettingsRequest,
+): Promise<Appearance | null> {
+  if (!isAppearance(next)) return null;
+  try {
+    const read = await request();
+    const id =
+      read && typeof read === "object" && "account" in read
+        ? (read.account as { id?: unknown } | null)?.id
+        : undefined;
+    if (typeof id !== "string") return null;
+    const account = readAccountSettings(read, id);
+    if (account.appearance === next) return next;
+    const scoped = accountSettingsActorRequest(id, request);
+    const saved = readAccountSettings(
+      await scoped({
+        method: "PATCH",
+        body: JSON.stringify(appearanceUpdate(next, account.appearance)),
+      }),
+      id,
+      next,
+    );
+    return saved.appearance;
+  } catch {
+    return null;
+  }
+}

@@ -22,9 +22,11 @@ import {
   investorLimits,
   readInvestorApplication,
 } from "../../lib/investment";
-import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { useLeaving } from "../ui/presence";
+import { Spinner } from "../ui/Spinner";
+import { SuccessMark } from "../ui/SuccessMark";
 import styles from "./investment.module.css";
 
 type Problems = Partial<Record<InvestorField, true>>;
@@ -51,12 +53,9 @@ export function InvestorForm() {
   const [failure, setFailure] = useState("");
   const [state, setState] = useState<State>("idle");
   const form = useRef<HTMLFormElement>(null);
-  const done = useRef<HTMLDivElement>(null);
   const focusFirst = useRef(false);
-
-  useEffect(() => {
-    if (state === "sent") done.current?.focus();
-  }, [state]);
+  // The form fades for a moment before "Prijava je poslana." takes its place and the focus.
+  const leaving = useLeaving(state === "sent");
   // After a refusal the first refused field takes the focus, once its message is on the page.
   useEffect(() => {
     if (!focusFirst.current) return;
@@ -117,17 +116,11 @@ export function InvestorForm() {
     }
   }
 
-  if (state === "sent")
+  if (state === "sent" && !leaving)
     return (
-      <div className={styles.sent} role="status" tabIndex={-1} ref={done}>
-        <span className={styles.sentMark} aria-hidden="true">
-          <Icon name="check" />
-        </span>
-        <span className={styles.sentBody}>
-          <strong>{t(investmentPage.sent)}</strong>
-          <span className={styles.sentText}>{t(investmentPage.sentText)}</span>
-        </span>
-      </div>
+      <SuccessMark status focusTitle as="h3" className={styles.sent} title={t(investmentPage.sent)}>
+        {t(investmentPage.sentText)}
+      </SuccessMark>
     );
 
   const error = (field: InvestorField) =>
@@ -174,6 +167,8 @@ export function InvestorForm() {
       onSubmit={send}
       noValidate
       aria-labelledby="prijava-naslov"
+      data-form-leaving={leaving || undefined}
+      inert={leaving || undefined}
     >
       <div className={styles.fields}>
         {text("name", t("Ime i prezime"), name, setName, { type: "text", autoComplete: "name" })}
@@ -298,6 +293,7 @@ export function InvestorForm() {
         disabled={sending}
         aria-busy={sending || undefined}
       >
+        {sending && <Spinner />}
         {sending ? t("Šaljemo…") : t("Pošalji prijavu")}
       </button>
     </form>

@@ -73,7 +73,7 @@ export function HelpDesk({
               onChange={(event) => setQuestion(event.target.value)}
               required
               maxLength={100}
-              placeholder={t("Npr. lozinka, termin, paket")}
+              placeholder={t("Npr. lozinka, termin, članarina")}
             />
             <button type="submit">{t("Traži")}</button>
           </form>

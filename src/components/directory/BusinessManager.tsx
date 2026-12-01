@@ -117,7 +117,7 @@ function errorMessage(error: unknown) {
   const code = error instanceof RequestError ? error.code : "";
   if (code === "BUSINESS_LIMIT_REACHED") return packageFullText;
   if (code === "PACKAGE_PAYMENT_REQUIRED")
-    return msg("Nacrt je sačuvan. Za objavu je potreban aktivan paket.");
+    return msg("Nacrt je sačuvan. Za objavu je potrebna aktivna članarina.");
   if (code === "REVIEW_REQUIRED")
     return msg("Prvo pregledaj i odobri ili odbij predložene izmjene.");
   if (code === "MAP_POINT_REQUIRED") return msg("Označi mjesto na mapi.");

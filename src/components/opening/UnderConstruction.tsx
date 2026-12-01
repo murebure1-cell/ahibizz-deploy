@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { closedInvitation } from "../../lib/landing";
+import { IS_PLAY_EDITION } from "../../lib/distribution";
+import { closedInvitation, landingInstall } from "../../lib/landing";
 import { countdownParts, dayWord, hourWord, openingSignIn, openingWhen } from "../../lib/opening";
 import { AhiLogo } from "../brand/AhiLogo";
 import { logoSymbol, logoSymbolBody } from "../brand/logo-paths";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useOptionalAppPwa } from "../pwa/AppPwa";
 import styles from "./under-construction.module.css";
 
 /** The round hole in the corner of the symbol, in the logo's own units: its centre and radius. */
@@ -168,6 +170,8 @@ export function UnderConstruction({
 }) {
   const { t } = useI18n();
   const signIn = openingSignIn(from);
+  // Installing from the browser stays open while closed; not in the installed app or Play edition.
+  const installed = useOptionalAppPwa()?.installed ?? false;
 
   return (
     <div className={styles.screen}>
@@ -201,6 +205,11 @@ export function UnderConstruction({
       <span className={styles.space} />
       <p className={styles.tagline}>{t("Naša mreža, naša snaga")}.</p>
       <LanguagePicker className={styles.language} />
+      {!IS_PLAY_EDITION && !installed && (
+        <Link className={styles.quiet} href={landingInstall.href} prefetch={false}>
+          {t("Instaliraj aplikaciju")}
+        </Link>
+      )}
       {signedIn && (
         <Link className={styles.quiet} href="/brisanje-naloga" prefetch={false}>
           {t("Brisanje naloga")}

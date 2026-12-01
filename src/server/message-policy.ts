@@ -127,7 +127,7 @@ export function createMessagePolicyService(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current);
         await client.query(
-          `INSERT INTO auth_account_preferences(user_id,message_policy) VALUES ($1,$2)
+          `INSERT INTO auth_account_preferences(user_id,appearance,message_policy) VALUES ($1,'dark',$2)
            ON CONFLICT (user_id) DO UPDATE SET message_policy=excluded.message_policy,updated_at=clock_timestamp()`,
           [actor.id, policy],
         );

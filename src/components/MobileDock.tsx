@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { accountSectionPath } from "../lib/account-return";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { homePath } from "../lib/front-page";
@@ -38,7 +38,7 @@ export function MobileDock() {
   const notificationsOpen = pathname === accountShortcuts.notifications;
   // The map covers the page; only its streets, the map side of search, keep the dock.
   const streetMap = pathname === "/mapa" && (query.has("grad") || query.has("djelatnost"));
-  if (
+  const hidden =
     current === publish.href ||
     (!atHome &&
       !accountPane &&
@@ -46,9 +46,7 @@ export function MobileDock() {
       !streetMap &&
       pathname !== accountShortcuts.savedSearches &&
       pathname !== accountShortcuts.blocked &&
-      !sectionRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`)))
-  )
-    return null;
+      !sectionRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`)));
   const active =
     current === messages.href
       ? messages.href
@@ -63,6 +61,15 @@ export function MobileDock() {
             ? directory.href
             : null;
   const activeIndex = destinations.findIndex(({ href }) => href === active);
+  // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
+  // the first appearance and a fade out do not count as a move.
+  const [move, setMove] = useState({ index: activeIndex, count: 0 });
+  if (move.index !== activeIndex)
+    setMove({
+      index: activeIndex,
+      count: move.count + (move.index >= 0 && activeIndex >= 0 ? 1 : 0),
+    });
+  if (hidden) return null;
   return (
     <nav className={styles.dock} aria-label={t("Glavna mobilna navigacija")} data-mobile-dock>
       {destinations.map(({ href, label, icon }) => (
@@ -84,6 +91,7 @@ export function MobileDock() {
         aria-hidden="true"
         className={styles.dot}
         data-visible={activeIndex >= 0 || undefined}
+        data-move={move.count > 0 ? move.count % 2 : undefined}
         style={{ "--dock-index": Math.max(activeIndex, 0) } as CSSProperties}
       />
     </nav>

@@ -165,9 +165,11 @@ function ContactNotice({
     return <p className={styles.contactClosed}>{t("Ova osoba ne prima nove poruke.")}</p>;
   if (state === "requested")
     return (
-      <p className={styles.contactSent} role="status">
-        <span className={styles.contactMark} aria-hidden="true">
-          <Icon name="check" />
+      <p className={styles.contactSent} role="status" data-success="">
+        <span className={styles.contactMark} data-success-ring="" aria-hidden="true">
+          <span className={styles.contactCheck} data-success-check="">
+            <Icon name="check" />
+          </span>
         </span>
         {t("Zahtjev je poslan.")}
       </p>
@@ -296,6 +298,8 @@ export function MessagingInbox({
   const restoreRowFocus = useRef<HTMLButtonElement | null>(null);
   const focusAfterSelection = useRef<"chat" | "list" | null>(null);
   const previousLast = useRef<string | null>(null);
+  // Bubbles that arrived while this conversation was open grow in; its history and older pages do not.
+  const bubbles = useRef<{ thread: string; last: number; fresh: Set<string> } | null>(null);
   view.current = { inbox, page, ...filters };
   enabled.current = active;
   const usable = messageIdentifier(expectedAccountId) && !(preview && request === messagingRequest);
@@ -1268,6 +1272,17 @@ export function MessagingInbox({
   const shownThread = thread ?? threads.find((item) => item.id === selected);
   const interactionLocked = busy || Boolean(pending);
   const today = new Date();
+  if (conversation) {
+    const last = conversation.items.at(-1)?.sequence ?? 0;
+    const seen = bubbles.current;
+    if (seen?.thread !== conversation.thread.id)
+      bubbles.current = { thread: conversation.thread.id, last, fresh: new Set() };
+    else if (last > seen.last) {
+      for (const item of conversation.items) if (item.sequence > seen.last) seen.fresh.add(item.id);
+      seen.last = last;
+    }
+  }
+  const freshBubbles = bubbles.current?.fresh;
   const datedMessages = conversation?.items.map((item) => {
     const date = new Date(item.createdAt);
     return { item, date, day: dayHeading(date, today, locale) };
@@ -1437,7 +1452,7 @@ export function MessagingInbox({
           )}
           <div className={styles.threadList} aria-busy={loading}>
             {threads.length > 0 && (
-              <div className={styles.threads}>
+              <div className={styles.threads} data-stagger="">
                 {threads.map((item) => (
                   <button
                     key={item.id}
@@ -1615,7 +1630,10 @@ export function MessagingInbox({
                       <div
                         className={`${styles.messageRow} ${item.from === "me" ? styles.fromMe : ""} ${startsGroup ? styles.groupStart : ""} ${endsGroup ? styles.groupEnd : ""}`}
                       >
-                        <div className={styles.bubble}>
+                        <div
+                          className={styles.bubble}
+                          data-fresh={freshBubbles?.has(item.id) || undefined}
+                        >
                           <p dir="auto">{item.body}</p>
                           <time dateTime={item.createdAt}>{messageTime.format(date)}</time>
                         </div>

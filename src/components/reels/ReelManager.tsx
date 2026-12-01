@@ -47,7 +47,7 @@ const problems: Record<string, string> = {
   REEL_CHANGED: msg("Stanje reela se promijenilo. Osvježi stranicu."),
   REEL_LIMIT: `Jedna djelatnost može imati najviše ${reelBusinessLimit} aktivna reela ili reela na pregledu.`,
   REEL_DAILY_LIMIT: msg("Dostignut je dnevni limit objava. Pokušaj ponovo sutra."),
-  REEL_PACKAGE_LIMIT: msg("Iskoristio si reelse svog paketa za ovaj period."),
+  REEL_PACKAGE_LIMIT: msg("Iskoristio si reelse svoje članarine za ovaj period."),
   REEL_POSTER_INVALID: msg("Odaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB."),
   REEL_VIDEO_INVALID: `Odaberi MP4 (H.264) snimak od 1 do ${reelMaxDuration} sekundi, do 1920 piksela po stranici.`,
   REEL_INCOMPLETE: msg("Nedostaje dio snimka. Pokušaj poslati ponovo."),
@@ -518,14 +518,14 @@ function PackageReels({ current }: { current: ReelAllowance["package"] }) {
   };
   return (
     <section className={styles.packages}>
-      <h2>{t("Koliko reelsa po paketu")}</h2>
+      <h2>{t("Koliko reelsa po članarini")}</h2>
       <ul>
         {(Object.keys(packageReels) as (keyof typeof packageReels)[]).map((id) => {
           const rule = packageReels[id];
           return (
             <li key={id} data-current={id === current ? "" : undefined}>
               <span>{packageName(id)}</span>
-              {id === current && <em>{t("Tvoj paket")}</em>}
+              {id === current && <em>{t("Tvoja članarina")}</em>}
               <span>{text[rule.period](rule.limit)}</span>
             </li>
           );

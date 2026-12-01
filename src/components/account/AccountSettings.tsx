@@ -261,7 +261,7 @@ function SettingsWorkspace({
     }
   }
   const openRequests = writers && writers.policy !== "everyone" ? writers.requests : 0;
-  const manual = t("Ručna provjera. Ne dolazi s paketom.");
+  const manual = t("Ručna provjera. Ne dolazi s članarinom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
       <header className={rowStyles.bar}>

@@ -30,6 +30,9 @@ import {
 import panel from "../booking/booking-panel.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useLeaving } from "../ui/presence";
+import { Spinner } from "../ui/Spinner";
+import { SuccessMark } from "../ui/SuccessMark";
 import { rentalError, useRentalRead, writeRental } from "./rental-client";
 import { rentalFuels, rentalGears } from "./rental-labels";
 import styles from "./rental-request.module.css";
@@ -187,6 +190,7 @@ export function RentalRequest({
     undefined,
     revision + catalogRevision,
   );
+  const leaving = useLeaving(Boolean(done));
   if (!car) return null;
 
   const occupied = valid && availability?.data?.available === false;
@@ -247,35 +251,48 @@ export function RentalRequest({
 
   const year = today.slice(0, 4) || undefined;
   return (
-    <section className={panel.panel} aria-label={t("Najam vozila")} data-design="rental-request">
+    <section
+      className={panel.panel}
+      aria-label={t("Najam vozila")}
+      data-design="rental-request"
+      data-form-leaving={leaving || undefined}
+      inert={leaving || undefined}
+    >
       <header className={panel.head}>
         <h2>{t("Najam vozila")}</h2>
       </header>
-      {done ? (
-        <div role="status" className={panel.done}>
-          <span className={panel.doneMark} aria-hidden="true">
-            <Icon name="check" />
-          </span>
-          <h3>{t("Zahtjev je poslan.")}</h3>
-          <p className={panel.doneWhat} dir="auto">
-            {done.name}
-          </p>
-          <p>
-            {appointmentMoment(done.from, zone, locale, year)} –{" "}
-            {appointmentMoment(done.to, zone, locale, year)}
-          </p>
-          <p>
-            {bookingMoney(done.total)} · {t("Čeka potvrdu")}
-          </p>
-          <div className={panel.actions}>
-            <Link className={panel.send} href={accountSectionPath("appointments")}>
-              {t("Moji termini")}
-            </Link>
-            <button type="button" className={panel.minor} onClick={() => setDone(null)}>
-              {t("Novi zahtjev")}
-            </button>
-          </div>
-        </div>
+      {done && !leaving ? (
+        <SuccessMark
+          status
+          focusTitle
+          as="h3"
+          className={panel.success}
+          title={t("Zahtjev je poslan.")}
+          summary={
+            <>
+              <p className={panel.doneWhat} dir="auto">
+                {done.name}
+              </p>
+              <p>
+                {appointmentMoment(done.from, zone, locale, year)} –{" "}
+                {appointmentMoment(done.to, zone, locale, year)}
+              </p>
+              <p>
+                {bookingMoney(done.total)} · {t("Čeka potvrdu")}
+              </p>
+            </>
+          }
+          actions={
+            <>
+              <Link className={panel.send} href={accountSectionPath("appointments")}>
+                {t("Moji termini")}
+              </Link>
+              <button type="button" className={panel.minor} onClick={() => setDone(null)}>
+                {t("Novi zahtjev")}
+              </button>
+            </>
+          }
+        />
       ) : (
         <>
           <div className={panel.group}>
@@ -448,6 +465,7 @@ export function RentalRequest({
               disabled={busy || !ready || occupied || total === null}
               onClick={() => void submit()}
             >
+              {busy && <Spinner />}
               {busy ? t("Slanje…") : t("Pošalji zahtjev")}
             </button>
             <p className={panel.note}>

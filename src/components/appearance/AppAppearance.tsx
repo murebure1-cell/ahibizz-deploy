@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -12,26 +13,36 @@ import {
 import {
   type Appearance,
   appearanceStorageKey,
+  applyThemeColor,
+  defaultAppearance,
   isAppearance,
+  type ResolvedAppearance,
   resolveAppearance,
 } from "../../lib/appearance";
 
 type AppearanceContextValue = {
   appearance: Appearance;
+  /** The theme on screen now: an explicit choice, or the device's for "system". */
+  theme: ResolvedAppearance;
   setAppearance: (appearance: Appearance) => void;
   resetAppearance: () => void;
 };
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function AppAppearance({ children }: { children: ReactNode }) {
-  const [appearance, setState] = useState<Appearance>("system");
-  const current = useRef<Appearance>("system");
+  const [appearance, setState] = useState<Appearance>(defaultAppearance);
+  const [theme, setTheme] = useState<ResolvedAppearance>("dark");
+  const current = useRef<Appearance>(defaultAppearance);
+  const pathname = usePathname();
   const apply = useCallback((value: Appearance) => {
     current.current = value;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const resolved = resolveAppearance(value, systemDark);
     document.documentElement.dataset.appearance = value;
-    document.documentElement.dataset.theme = resolveAppearance(value, systemDark);
+    document.documentElement.dataset.theme = resolved;
+    applyThemeColor(resolved, window.location.pathname);
     setState(value);
+    setTheme(resolved);
   }, []);
   const setAppearance = useCallback(
     (value: Appearance) => {
@@ -51,7 +62,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     } catch {
       // Storage is optional; never block logout on it.
     }
-    apply("system");
+    apply(defaultAppearance);
   }, [apply]);
 
   useEffect(() => {
@@ -59,7 +70,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     try {
       cached = window.localStorage.getItem(appearanceStorageKey);
     } catch {}
-    apply(isAppearance(cached) ? cached : "system");
+    apply(isAppearance(cached) ? cached : defaultAppearance);
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const systemChanged = () => apply(current.current);
     const storageChanged = (event: StorageEvent) => {
@@ -67,7 +78,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
         (event.key === appearanceStorageKey || event.key === null) &&
         event.storageArea === window.localStorage
       )
-        apply(isAppearance(event.newValue) ? event.newValue : "system");
+        apply(isAppearance(event.newValue) ? event.newValue : defaultAppearance);
     };
     media.addEventListener("change", systemChanged);
     window.addEventListener("storage", storageChanged);
@@ -77,8 +88,18 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
+  // A page change can redraw the browser bar's tag with the dark default; theme changes set it
+  // in apply(). Read the theme on screen, not the state: on first load the state still holds its
+  // "dark" start value after the effect above has applied a light theme, and the bar would flick.
+  useEffect(() => {
+    applyThemeColor(
+      document.documentElement.dataset.theme === "light" ? "light" : "dark",
+      pathname ?? window.location.pathname,
+    );
+  }, [pathname]);
+
   return (
-    <AppearanceContext.Provider value={{ appearance, setAppearance, resetAppearance }}>
+    <AppearanceContext.Provider value={{ appearance, theme, setAppearance, resetAppearance }}>
       {children}
     </AppearanceContext.Provider>
   );

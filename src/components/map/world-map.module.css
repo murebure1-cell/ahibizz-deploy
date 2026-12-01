@@ -716,6 +716,16 @@
     translate: 0 24px;
   }
 }
+/* Let go of: the card slides back down past the foot of the map on the drawer curve. */
+.card[data-leaving] {
+  pointer-events: none;
+  animation: map-card-out var(--motion-sheet-out) var(--ease-drawer) forwards;
+}
+@keyframes map-card-out {
+  to {
+    translate: 0 calc(100% + 24px);
+  }
+}
 .cardTop {
   display: flex;
   align-items: center;

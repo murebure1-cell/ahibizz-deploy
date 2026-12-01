@@ -598,11 +598,11 @@ export const directory: Messages = {
     "{count} {count|نشاط تجاري تديره أخت|أنشطة تجارية تديرها أخوات}",
     "Kız kardeşlerin yürüttüğü {count} işletme",
   ],
-  "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s paketom.":
+  "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.":
     [
-      "The owner sets this mark in the business settings. It is not a verification mark and does not come with a package.",
-      "Die Inhaberin setzt dieses Zeichen in den Einstellungen des Betriebs. Es ist kein Prüfzeichen und gehört zu keinem Paket.",
-      "تضع المالكة هذه العلامة من إعدادات النشاط التجاري. ليست علامة توثيق ولا تأتي مع أي باقة.",
-      "Bu işareti işletme sahibi işletme ayarlarından koyar. Doğrulama işareti değildir ve paketle gelmez.",
+      "The owner sets this mark in the business settings. It is not a verification mark and does not come with a membership.",
+      "Die Inhaberin setzt dieses Zeichen in den Einstellungen des Betriebs. Es ist kein Prüfzeichen und gehört zu keiner Mitgliedschaft.",
+      "تضع المالكة هذه العلامة من إعدادات النشاط التجاري. ليست علامة توثيق ولا تأتي مع أي عضوية.",
+      "Bu işareti işletme sahibi işletme ayarlarından koyar. Doğrulama işareti değildir ve üyelikle gelmez.",
     ],
 };

@@ -44,7 +44,9 @@ function Locked({ from, text }: { from: "startup" | "business"; text: string }) 
         <span className={styles.lockIcon}>
           <Icon name="lock" />
         </span>
-        <strong>{from === "startup" ? t("Od paketa Startup") : t("Od paketa Business")}</strong>
+        <strong>
+          {from === "startup" ? t("Od članarine Startup") : t("Od članarine Business")}
+        </strong>
         <span>{text}</span>
       </div>
     </div>
@@ -129,7 +131,7 @@ export function AnalyticsScreen({
       <ScreenBar title={t("Analitika")} backHref="/nalog" backLabel={t("Moj profil")}>
         {data?.package && (
           <span className={look.package} data-package={data.package}>
-            {t("Paket")} <strong>{packageName(data.package)}</strong>
+            {t("Članarina")} <strong>{packageName(data.package)}</strong>
           </span>
         )}
       </ScreenBar>

@@ -70,9 +70,9 @@ test("nothing in it leads into the closed app or promises anything", () => {
   assert.doesNotMatch(mail.html, /class="cta" href/);
   for (const text of [mail.text, mail.html]) {
     assert.doesNotMatch(text, /\/prijava|\/registracija|\/nalog|\/api\/|token|lozink/i);
-    // No day of opening, no package or price, no verification, no investment.
+    // No day of opening, no membership (package) or price, no verification, no investment.
     assert.doesNotMatch(text, /\b20\d\d\b|decembr|januar|sedmic|uskoro/i);
-    assert.doesNotMatch(text, /paket|basic|startup|business|KM\b|BAM|besplatn|cijen/i);
+    assert.doesNotMatch(text, /paket|članarin|basic|startup|business|KM\b|BAM|besplatn|cijen/i);
     assert.doesNotMatch(text, /verifik|halal|invest|ulaganj|dobit/i);
     assert.ok(!text.includes(message.to));
   }

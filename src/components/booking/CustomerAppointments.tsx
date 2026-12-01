@@ -312,7 +312,7 @@ function AppointmentsWorkspace({
       {entries.length > 0 && (
         <section className={styles.group} aria-label={t("Usluge")}>
           <h3>{t("Usluge")}</h3>
-          <div className={styles.cards} aria-busy={loading}>
+          <div className={styles.cards} aria-busy={loading} data-stagger="">
             {entries.map((entry) => {
               const ahead = new Date(entry.startsAt) > new Date();
               return (

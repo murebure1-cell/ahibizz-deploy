@@ -9,7 +9,11 @@
   --landing-line-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
   /* The two large panels and the phone in the picture are rounder than any single card. */
   --landing-radius-panel: calc(var(--ui-radius-xl) + 8px);
+  /* The logo pattern moves one tile in this time (WebPocetna ah-drift, 75 s). */
+  --landing-drift-time: 75s;
   --landing-radius-device: calc(var(--ui-radius-xl) + 20px);
+  /* The light that crosses the main button now and then, on either accent. */
+  --landing-sheen: rgb(255 255 255 / 0.42);
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
@@ -40,7 +44,7 @@
 .headerRow {
   display: flex;
   align-items: center;
-  gap: clamp(16px, calc(28px + (100vw - 1280px) * 0.25), 28px);
+  gap: clamp(16px, calc(24px + (100vw - 1280px) * 0.25), 24px);
   height: 76px;
 }
 .brand,
@@ -58,7 +62,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: clamp(12px, calc(18px + (100vw - 1280px) * 0.125), 18px);
+  gap: 12px;
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
@@ -72,14 +76,13 @@
   transition: color var(--motion-fast) var(--ease-out);
 }
 /*
- * With the seventh link (AHI Investment) the English and the German menu no longer fit beside
- * the two buttons at the drawing's size, so they stand a little smaller and closer. The widths
- * were measured with the page's own typeface on 2026-11-29; the other three languages fit as
- * drawn.
+ * With the seventh link (AHI Investment) and the theme button the menu no longer fits beside the
+ * buttons at the drawing's gaps, so the links stand 12px apart, and the English and the German
+ * menu a little smaller as well. Measured with the page's own typeface on 2026-12-01: Bosnian,
+ * Turkish, Arabic and English fit from 1280px; German is still wider than the row.
  */
-@media (min-width: 1241px) {
+@media (min-width: 1280px) {
   :global(:is([lang="en"], [lang="de"])) .menu {
-    gap: 12px;
     font-size: 14px;
   }
 }
@@ -98,7 +101,7 @@
 .headerActions :global(.button) {
   min-height: 44px;
   padding-block: 8px;
-  padding-inline: 18px;
+  padding-inline: 16px;
   font-size: 14px;
 }
 .headerEnter {
@@ -231,7 +234,9 @@
   border: 1px solid var(--landing-line);
   border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
-  transition: translate var(--motion-base) var(--ease-out);
+  transition:
+    translate var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
 /* A card that stands on a panel takes the page colour, so it reads against the panel. */
 .cardPlain {
@@ -306,6 +311,27 @@
   fill: var(--ui-accent);
   opacity: 0.26;
 }
+/* The quieter pattern at the top of a section (WebPocetna "wp-set": 0.05 and 0.13). */
+.patternSoft .patternInk {
+  opacity: 0.05;
+}
+.patternSoft .patternAccent {
+  opacity: 0.13;
+}
+/* Holds a soft pattern behind the top of a band; the band's own content stays above it. */
+.bandPattern {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  overflow: hidden;
+  height: 460px;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+.bandPatterned {
+  isolation: isolate;
+}
 .watermark {
   fill: var(--ui-accent);
   opacity: 0.14;
@@ -362,7 +388,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    translate: 0 -3px;
+    translate: 0 calc(-1 * var(--lift));
+    box-shadow: 0 24px 48px -28px var(--ui-shadow);
   }
   .menu a:not(.menuEnter):hover,
   .footerNav a:hover {
@@ -378,10 +405,35 @@
     animation: landing-ping 2.2s var(--ease-out) infinite;
   }
   .pattern {
-    animation: landing-drift 26s linear infinite;
+    animation: landing-drift var(--landing-drift-time) linear infinite;
   }
   .menu[data-open] {
     animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;
+  }
+  /*
+   * Sections rise once as they scroll into view (WebPocetna wp-sec 720 ms, cards wp-card 620 ms
+   * 80 ms apart). LandingReveal sets the state after hydration, only on what is still below the
+   * screen; without it, or under reduced motion, nothing here applies and all stays visible.
+   */
+  /* Only on the screen: a printed page shows every section. */
+  @media screen {
+    /* A loop marked data-reveal="loop" is never hidden: it only waits, paused by its own CSS. */
+    .page [data-reveal-state="wait"]:not([data-reveal="loop"]) {
+      opacity: 0;
+    }
+  }
+  .page [data-reveal-state="in"]:not([data-reveal="loop"]) {
+    animation: landing-reveal var(--motion-reveal) var(--ease-out) backwards;
+    animation-delay: calc(var(--reveal-i, 0) * var(--reveal-step));
+  }
+  .page [data-reveal="stagger"] > [data-reveal-state="in"] {
+    animation-duration: var(--motion-reveal-card);
+  }
+}
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--reveal-rise);
   }
 }
 @keyframes landing-ping {
@@ -412,7 +464,7 @@
  * The menu folds into a button once its seven links no longer fit beside the two ways in. The
  * width is reckoned for the longest of the five languages (see the note at the menu above).
  */
-@media (max-width: 1240px) {
+@media (max-width: 1279px) {
   .headerRow {
     gap: 8px;
   }

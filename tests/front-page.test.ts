@@ -11,17 +11,22 @@ import {
   closedNotice,
   communityPage,
   ecosystemPage,
+  landingEnterprise,
   landingEntry,
+  landingInstall,
   landingMenu,
   landingPaths,
   landingQuestions,
   landingQuestionsFor,
   landingSections,
+  membershipInApp,
   reelsText,
 } from "../src/lib/landing";
 import { localNumber } from "../src/lib/number-format";
 import { openBeforeOpening } from "../src/lib/opening";
 import {
+  enterpriseOffer,
+  isPackageId,
   packageBusinessLimit,
   packageFreeMonths,
   packageIds,
@@ -94,8 +99,17 @@ test("while the app is closed the landing page does not say it works in the brow
   assert.doesNotMatch(JSON.stringify(closed), /radi u pregledniku|radi danas/);
   assert.equal(
     closed.at(-1)?.answer,
-    "Radimo na aplikaciji za Android i iPhone. Stiže nakon što otvorimo web.",
+    "Radimo na aplikacijama za Play Store i App Store. Već sada možeš instalirati AhiBizz iz preglednika; kad otvorimo, radi kao aplikacija s početnog ekrana.",
   );
+  assert.equal(
+    landingQuestions.at(-1)?.answer,
+    "Radimo na aplikacijama za Play Store i App Store. Do tada instaliraj AhiBizz iz preglednika: radi kao aplikacija, s početnog ekrana telefona ili računara.",
+  );
+  // The install card leads to a page that stays open while the app is closed, and names the
+  // stores only as coming.
+  assert.equal(openBeforeOpening(landingInstall.href), true);
+  assert.deepEqual(landingInstall.stores, ["Google Play", "App Store"]);
+  assert.equal(landingInstall.soon, "uskoro");
   // The ecosystem's lead is the owner's definition of AHI, true open or closed.
   assert.equal(ecosystemPage.closedLead, undefined);
   assert.doesNotMatch(ecosystemPage.lead, /radi u pregledniku|radi danas/);
@@ -187,7 +201,7 @@ test("the directory home's place picker stays in the directory home", () => {
     );
 });
 
-test("the package facts are the owner's terms of 2026-11-25", () => {
+test("the package facts are the owner's terms, priced anew on 2026-11-30", () => {
   assert.deepEqual(
     packageIds.map((id) => [
       packageName(id),
@@ -197,11 +211,22 @@ test("the package facts are the owner's terms of 2026-11-25", () => {
       packageReels(id),
     ]),
     [
-      ["Basic", 19.9, 12, 1, { count: 1, per: "week" }],
-      ["Startup", 39.9, 0, 3, { count: 3, per: "week" }],
-      ["Business", 79.9, 0, 10, { count: 1, per: "day" }],
+      ["Basic", 29.9, 12, 1, { count: 1, per: "week" }],
+      ["Startup", 49.9, 0, 3, { count: 3, per: "week" }],
+      ["Business", 89.9, 0, 10, { count: 1, per: "day" }],
     ],
   );
+});
+
+test("Enterprise is an offer by agreement, never a package an account holds", () => {
+  assert.equal(enterpriseOffer.name, "Enterprise");
+  assert.equal(isPackageId("enterprise"), false);
+  assert.equal((packageIds as readonly string[]).includes("enterprise"), false);
+  // "Javi nam se" opens the contact form, never a checkout.
+  assert.equal(enterpriseOffer.contactHref, "/pomoc#kontakt");
+  for (const line of [landingEnterprise.price, ...landingEnterprise.includes])
+    assert.doesNotMatch(line, /KM|Halal|verifik/i);
+  assert.match(translate("bs", landingEnterprise.frameNote), /nije oznaka provjere/);
 });
 
 test("a price is a number formatted for the reader, never part of a sentence", () => {
@@ -212,11 +237,11 @@ test("a price is a number formatted for the reader, never part of a sentence", (
         maximumFractionDigits: 2,
       }),
     });
-  assert.equal(price("bs"), "19,90 KM");
-  assert.equal(price("en"), "19.90 KM");
-  assert.equal(price("de"), "19,90 KM");
-  assert.equal(price("tr"), "19,90 KM");
-  assert.match(price("ar"), /^19[.,٫]90 KM$/);
+  assert.equal(price("bs"), "29,90 KM");
+  assert.equal(price("en"), "29.90 KM");
+  assert.equal(price("de"), "29,90 KM");
+  assert.equal(price("tr"), "29,90 KM");
+  assert.match(price("ar"), /^29[.,٫]90 KM$/);
 });
 
 test("limits and Reels read as drawn, with the number filled in", () => {
@@ -243,11 +268,49 @@ test("limits and Reels read as drawn, with the number filled in", () => {
 test("the landing page says charging is not switched on and promises no payment", () => {
   assert.equal(
     chargingNotice,
-    "Naplata još nije uključena. Paket ti do tada uključuje administracija.",
+    "Naplata još nije uključena. Članarinu ti do tada uključuje administracija.",
   );
-  const paying = landingQuestions.find((item) => item.question === "Gdje plaćam paket?");
-  assert.equal(paying?.answer, chargingNotice);
-  for (const item of landingQuestions) assert.doesNotMatch(item.answer, /na webu|odmah vidi/i);
+  assert.equal(membershipInApp, "Članarina se odmah vidi i u aplikaciji.");
+  const paying = landingQuestions.find((item) => item.question === "Gdje plaćam članarinu?");
+  assert.ok(paying?.answer.startsWith(chargingNotice.slice(0, -1)));
+  // Nothing says where to pay while charging is off, nor calls the membership a package.
+  for (const item of landingQuestions) {
+    assert.doesNotMatch(item.answer, /na webu|plaćanje je/i);
+    assert.doesNotMatch(`${item.question} ${item.answer}`, /paket/i);
+  }
+  const badge = landingQuestions.find((item) => /oznaku/.test(item.question));
+  assert.equal(badge?.question, "Da li članarina daje oznaku provjere ili Halal oznaku?");
+  assert.match(badge?.answer ?? "", /^Ne\. .*bez obzira na članarinu\.$/);
+});
+
+test("the landing menu and the page call the paid membership članarina, in the board's order", () => {
+  assert.equal(
+    landingMenu(true).find((item) => item.href === `#${landingSections.packages}`)?.label,
+    "Članarine",
+  );
+  const page = readFileSync(
+    new URL("../src/components/landing/LandingPage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(page, /paket/i);
+  for (const text of [
+    "Članarine",
+    "Jedna članarina za sve tvoje djelatnosti.",
+    "Članarina ne donosi značku verifikacije ni Halal oznaku.",
+  ])
+    assert.ok(page.includes(text), text);
+  // … Za sestre, Ahi bot, Članarine, AhiBizz set, the questions (WebPocetna, 2026-11-30).
+  const order = [
+    "<AhiBotSection />",
+    "id={landingSections.packages}",
+    "<BrandSetSection />",
+    "id={landingSections.questions}",
+  ].map((part) => page.indexOf(part));
+  assert.ok(order.every((at) => at > 0));
+  assert.deepEqual(
+    [...order].sort((a, b) => a - b),
+    order,
+  );
 });
 
 test("the two pages beside the landing page promise nothing that does not exist", () => {

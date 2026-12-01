@@ -1665,7 +1665,7 @@ function BookingWorkspace({
                 <p>{t("Ručni termin ili zauzeće možeš dodati iznad.")}</p>
               </div>
             )}
-            <div className={styles.entries}>
+            <div className={styles.entries} data-stagger="">
               {selectedEntries.map((entry) => (
                 <article
                   key={entry.id}

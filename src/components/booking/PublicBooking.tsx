@@ -22,6 +22,9 @@ import { createPublicBookingOffer } from "../../lib/public-booking-offer";
 import { useOtherClock } from "../../lib/viewer-clock";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useLeaving } from "../ui/presence";
+import { Spinner } from "../ui/Spinner";
+import { SuccessMark } from "../ui/SuccessMark";
 import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
 import styles from "./booking-panel.module.css";
@@ -357,6 +360,7 @@ function BookingWorkspace({
       if (live.current) setBusy(false);
     }
   }
+  const leaving = useLeaving(Boolean(done));
   if (!done && !busy && !uncertain && !canBook) return null;
   const zone = configuration?.timezone ?? "UTC";
   const clock = (value: string, timezone = zone) =>
@@ -372,52 +376,61 @@ function BookingWorkspace({
       className={styles.panel}
       aria-label={t("Zakazivanje termina")}
       data-design="booking-panel"
+      data-form-leaving={leaving || undefined}
+      inert={leaving || undefined}
     >
       <header className={styles.head}>
         <h2>{t("Zakaži termin")}</h2>
         {preview && <p>{t("Proba bez stvarnog zakazivanja")}</p>}
       </header>
-      {done ? (
-        <div role="status" className={styles.done}>
-          <span className={styles.doneMark} aria-hidden="true">
-            <Icon name="check" />
-          </span>
-          <h3>{preview ? t("Zahtjev je sačuvan u pregledu.") : t("Zahtjev je poslan.")}</h3>
-          <p className={styles.doneWhat} dir="auto">
-            {done.serviceName}
-          </p>
-          <p>
-            {bookingShortDate(dateKey(new Date(done.startsAt), done.timezone), locale)} ·{" "}
-            {clock(done.startsAt, done.timezone)}–{clock(done.endsAt, done.timezone)}
-          </p>
-          <p>
-            {done.durationMinutes} min · {bookingMoney(done.priceMinor)} ·{" "}
-            {t(bookingStatusLabels[done.status])}
-          </p>
-          {done.staffName && (
-            <p dir="auto">
-              {t("Radi: {name}", { name: done.staffName })}
-              {done.womenOnly && ` · ${t("Samo žensko osoblje")}`}
-            </p>
-          )}
-          <div className={styles.actions}>
-            <Link className={styles.send} href={mine}>
-              {t("Moji termini")}
-            </Link>
-            <button
-              type="button"
-              className={styles.minor}
-              onClick={() => {
-                setDone(null);
-                receipt.current = null;
-                applyLatest();
-                setRefresh((value) => value + 1);
-              }}
-            >
-              {t("Izaberi drugi termin")}
-            </button>
-          </div>
-        </div>
+      {done && !leaving ? (
+        <SuccessMark
+          status
+          focusTitle
+          as="h3"
+          className={styles.success}
+          title={preview ? t("Zahtjev je sačuvan u pregledu.") : t("Zahtjev je poslan.")}
+          summary={
+            <>
+              <p className={styles.doneWhat} dir="auto">
+                {done.serviceName}
+              </p>
+              <p>
+                {bookingShortDate(dateKey(new Date(done.startsAt), done.timezone), locale)} ·{" "}
+                {clock(done.startsAt, done.timezone)}–{clock(done.endsAt, done.timezone)}
+              </p>
+              <p>
+                {done.durationMinutes} min · {bookingMoney(done.priceMinor)} ·{" "}
+                {t(bookingStatusLabels[done.status])}
+              </p>
+              {done.staffName && (
+                <p dir="auto">
+                  {t("Radi: {name}", { name: done.staffName })}
+                  {done.womenOnly && ` · ${t("Samo žensko osoblje")}`}
+                </p>
+              )}
+            </>
+          }
+          actions={
+            <>
+              <Link className={styles.send} href={mine}>
+                {t("Moji termini")}
+              </Link>
+              <button
+                type="button"
+                className={styles.minor}
+                onClick={() => {
+                  setDone(null);
+                  receipt.current = null;
+                  applyLatest();
+                  setRefresh((value) => value + 1);
+                }}
+              >
+                {t("Izaberi drugi termin")}
+              </button>
+            </>
+          }
+        />
       ) : configuration && service ? (
         <>
           {changeNotice && (
@@ -681,6 +694,7 @@ function BookingWorkspace({
               disabled={busy || uncertain || loading || !selected || needsPerson}
               onClick={() => void submit()}
             >
+              {busy && <Spinner />}
               {busy
                 ? uncertain
                   ? t("Provjera…")

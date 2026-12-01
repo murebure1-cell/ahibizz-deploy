@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authReturnLinks } from "../../lib/auth-return";
 import { favoriteId } from "../../lib/favorites";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { useToast } from "../ui/Toast";
 import { useFavorites } from "./FavoritesProvider";
 import styles from "./favorites.module.css";
 
@@ -20,9 +21,24 @@ export function FavoriteButton({
   const t = useT();
   const context = useFavorites(),
     register = context?.register;
+  const toast = useToast();
+  // A save started from this button pops the heart and confirms once the server has it.
+  const pressed = useRef(false);
+  const [pop, setPop] = useState(0);
+  const saved = Boolean(context?.states.get(businessId)?.saved),
+    failed = Boolean(context?.errors.get(businessId));
   useEffect(() => {
     if (register && favoriteId(businessId)) return register(businessId);
   }, [register, businessId]);
+  useEffect(() => {
+    if (failed) pressed.current = false;
+  }, [failed]);
+  useEffect(() => {
+    if (!pressed.current || !saved) return;
+    pressed.current = false;
+    setPop((count) => count + 1);
+    toast(t("Sačuvano."));
+  }, [saved, toast, t]);
   if (!context || !favoriteId(businessId)) return null;
   const { states, status, errors, busy, refresh, toggle, retry } = context,
     state = states.get(businessId),
@@ -53,6 +69,8 @@ export function FavoriteButton({
         className={styles.button}
         data-compact={compact}
         data-saved={Boolean(state?.saved)}
+        data-press={compact ? "icon" : undefined}
+        data-pop={pop > 0 && state?.saved ? "true" : undefined}
         type="button"
         aria-label={`${label} — ${title}`}
         aria-pressed={Boolean(state?.saved)}
@@ -63,9 +81,15 @@ export function FavoriteButton({
           status === "denied" ||
           (status === "signed" && !state)
         }
-        onClick={() => (error || status === "unavailable" ? refresh() : toggle(businessId))}
+        onClick={() => {
+          if (error || status === "unavailable") return refresh();
+          pressed.current = !state?.saved;
+          toggle(businessId);
+        }}
       >
-        {icon}
+        <span key={pop} className={styles.icon}>
+          {icon}
+        </span>
         {!compact && (error ? t("Provjeri") : state?.saved ? t("Sačuvano") : t("Sačuvaj"))}
       </button>
       {error && (

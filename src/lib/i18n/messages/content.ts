@@ -1392,11 +1392,11 @@ export const content: Messages = {
     "إجابة قصيرة أو إرشاد خطوة بخطوة في مكان واحد.",
     "Kısa bir yanıt ya da adım adım rehber, tek bir yerde.",
   ],
-  "Npr. lozinka, termin, paket": [
-    "E.g. password, appointment, package",
-    "Z. B. Passwort, Termin, Paket",
-    "مثلًا: كلمة المرور، موعد، باقة",
-    "Örn. şifre, randevu, paket",
+  "Npr. lozinka, termin, članarina": [
+    "E.g. password, appointment, membership",
+    "Z. B. Passwort, Termin, Mitgliedschaft",
+    "مثلًا: كلمة المرور، موعد، عضوية",
+    "Örn. şifre, randevu, üyelik",
   ],
   Teme: ["Topics", "Themen", "المواضيع", "Konular"],
   "Česta pitanja": ["Common questions", "Häufige Fragen", "الأسئلة الشائعة", "Sık sorulan sorular"],
