@@ -461,6 +461,8 @@
 /* Wide screens: the photograph of the screen, darkened so the line over it stays readable. */
 .story {
   position: relative;
+  /* Its own layer, so the logo pattern (LogoPattern) sits above its background and overlay. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -474,6 +476,8 @@
   content: "";
   position: absolute;
   inset: 0;
+  /* Under the logo pattern (z-index -1), so the overlay does not wash the pattern out. */
+  z-index: -2;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--ui-ink) 25%, transparent) 0%,

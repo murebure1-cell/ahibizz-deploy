@@ -2,28 +2,24 @@
 
 import { localNumber } from "../../lib/number-format";
 import { useI18n } from "../i18n/LocaleProvider";
-import { CountUp } from "../ui/CountUp";
+import { RollingDigits } from "../ui/RollingDigits";
 
 /**
- * A package's monthly price that counts up once when the packages come into view (WebPocetna
- * "cijene se zarolaju"). The server and assistive technology get the final price; under reduced
- * motion it simply stands there.
+ * A package's monthly price whose digits roll up once when the packages come into view
+ * (AnimWebPaketi), started by LandingReveal. The server and assistive technology get the final
+ * price; under reduced motion it simply stands there.
  */
 export function PackagePrice({ amount, className }: { amount: number; className?: string }) {
   const { t, locale } = useI18n();
   return (
-    <CountUp
+    <RollingDigits
       className={className}
-      value={amount}
-      duration={900}
-      format={(value) =>
-        t("{amount} KM", {
-          amount: localNumber(locale, value, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          }),
-        })
-      }
+      text={t("{amount} KM", {
+        amount: localNumber(locale, amount, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
+      })}
     />
   );
 }

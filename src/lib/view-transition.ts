@@ -141,3 +141,238 @@ export function openWithSharedCover({
       }, sharedSettleMs);
     });
 }
+
+/** Marks the document while the cover shrinks back into its card (motion.css, card-back rules). */
+export const cardBackFlag = "card-back";
+
+/** Marks the document while an ordinary page change runs (motion.css, html[data-vt="page"]). */
+export const pageFlag = "page";
+
+/**
+ * A link, or anything around it, with this attribute runs its own motion and is left alone by
+ * the page change: a directory card, the profile's way back, the map card's "Uputstva".
+ */
+export const ownMotionAttribute = "data-vt-own";
+
+/** The selector of a business's card photo on a list (DirectoryResultCard). */
+export function cardSourceSelector(businessId: string): string {
+  return `[data-vt-source="${CSS.escape(businessId)}"]`;
+}
+
+type Box = { top: number; bottom: number; left: number; right: number };
+
+/** True when some of the box is inside the window; a picture far off screen is not worth moving. */
+export function isInView(box: Box, width: number, height: number): boolean {
+  return box.bottom > 0 && box.top < height && box.right > 0 && box.left < width;
+}
+
+function inView(element: Element): boolean {
+  return isInView(element.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+}
+
+/**
+ * Whether a click on a link changes the page in the app with the ordinary fade: a link to
+ * another page of this site, opened in place. A new tab, a download, a jump within the page, a
+ * change of filters on the same page and the app's own API are left alone.
+ */
+export function isPageChange(
+  link: { href: string; target?: string | null; download?: boolean; ownMotion?: boolean },
+  current: { origin: string; pathname: string },
+): boolean {
+  if (link.ownMotion || link.download) return false;
+  if (link.target && link.target !== "_self") return false;
+  let url: URL;
+  try {
+    url = new URL(link.href, `${current.origin}${current.pathname}`);
+  } catch {
+    return false;
+  }
+  if (url.origin !== current.origin) return false;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  if (url.pathname === current.pathname) return false;
+  return url.pathname !== "/api" && !url.pathname.startsWith("/api/");
+}
+
+/**
+ * Back from a business page to its card (AnimKartica, reversed): the cover shrinks into the
+ * card's photo while the profile fades and the list fades in under it. `update` changes the page
+ * (the router's push, or the browser's own step back); it runs inside the transition, after the
+ * profile has been captured. Returns false when nothing was started and `update` has not run.
+ */
+export function returnToCard({
+  businessId,
+  cover,
+  update,
+}: {
+  businessId: string;
+  cover: HTMLElement;
+  update: () => void;
+}): boolean {
+  if (!canShareTransition() || !inView(cover)) return false;
+  const root = document.documentElement;
+  const doc = document as TransitionDocument;
+  const leaving = cover.closest("#glavni-sadrzaj");
+  // The cover's buttons do not shrink with it: they fade with the profile.
+  const bar = cover.querySelector<HTMLElement>('[data-vt-part="cover-bar"]');
+  let card: HTMLElement | null = null;
+  root.dataset.vt = cardBackFlag;
+  cover.style.viewTransitionName = sharedCoverName;
+  if (bar) bar.style.viewTransitionName = "business-cover-bar";
+  const release = () => {
+    cover.style.viewTransitionName = "";
+    if (bar) bar.style.viewTransitionName = "";
+  };
+  let transition: { finished: Promise<void> };
+  try {
+    transition = (
+      doc.startViewTransition as NonNullable<TransitionDocument["startViewTransition"]>
+    ).call(doc, async () => {
+      release();
+      update();
+      // The page that comes is there once it has its own main element; the card may not be on it.
+      let page: Element | null = null;
+      const arrived = await waitForElement(() => {
+        const found = document.querySelector<HTMLElement>(cardSourceSelector(businessId));
+        card = found && !leaving?.contains(found) ? found : null;
+        page =
+          [...document.querySelectorAll("#glavni-sadrzaj")].find((main) => main !== leaving) ??
+          null;
+        return card !== null || page !== null;
+      }, sharedWaitMs);
+      if (!arrived) {
+        // A slow page arrives by itself later, with the ordinary page entry.
+        delete root.dataset.vt;
+        return;
+      }
+      const target = card as HTMLElement | null;
+      if (target && inView(target)) target.style.viewTransitionName = sharedCoverName;
+      // Clearing html[data-vt] afterwards must not start the page's entry again.
+      (target?.closest("#glavni-sadrzaj") ?? (page as Element | null))?.setAttribute(
+        sharedArrivedAttribute,
+        "",
+      );
+    });
+  } catch {
+    release();
+    delete root.dataset.vt;
+    update();
+    return true;
+  }
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      if (card) (card as HTMLElement).style.viewTransitionName = "";
+      if (root.dataset.vt === cardBackFlag) delete root.dataset.vt;
+    });
+  return true;
+}
+
+/**
+ * Runs `update` inside an ordinary page change (AnimRacunar): the old page fades out on top in
+ * --motion-fast while the new one rises beneath it with its usual entry. `arrived` says when the
+ * new page is there; after sharedWaitMs the frozen picture is let go either way.
+ */
+function fadePage(update: () => boolean, arrived: () => boolean) {
+  const root = document.documentElement;
+  const doc = document as TransitionDocument;
+  root.dataset.vt = pageFlag;
+  let transition: { finished: Promise<void> };
+  try {
+    transition = (
+      doc.startViewTransition as NonNullable<TransitionDocument["startViewTransition"]>
+    ).call(doc, async () => {
+      // A link nobody took over is followed by the browser: the whole document goes anyway.
+      if (!update()) return;
+      await waitForElement(arrived, sharedWaitMs);
+    });
+  } catch {
+    delete root.dataset.vt;
+    update();
+    return;
+  }
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      if (root.dataset.vt === pageFlag) delete root.dataset.vt;
+    });
+}
+
+type PopState = PopStateEvent & { hasUAVisualTransition?: boolean };
+
+/**
+ * Starts the page changes for the whole app (mounted once, by PageTransitions) and returns the
+ * way to stop them:
+ * - a plain click on a link to another page of the app fades the old page out (AnimRacunar);
+ * - stepping back from a business page to the list it came from shrinks the cover into its card
+ *   (AnimKartica). A browser that already draws its own step back (a swipe) is left alone.
+ * The click is held back in the capture phase and given again inside the transition, so Next's
+ * Link still does the navigation with all of its own options (replace, scroll, prefetch).
+ */
+export function installPageTransitions(): () => void {
+  let replaying = false;
+
+  function onClick(event: MouseEvent) {
+    if (replaying || !isPlainClick(event)) return;
+    const link = (event.target as Element | null)?.closest?.("a[href]");
+    if (!(link instanceof HTMLAnchorElement)) return;
+    if (document.documentElement.dataset.vt || !canShareTransition()) return;
+    const page = {
+      href: link.href,
+      target: link.getAttribute("target"),
+      download: link.hasAttribute("download"),
+      ownMotion: link.closest(`[${ownMotionAttribute}]`) !== null,
+    };
+    if (!isPageChange(page, window.location)) return;
+    // A redirect (a guarded page, /uskoro) ends elsewhere: any new address counts as arrived.
+    const from = window.location.pathname + window.location.search;
+    event.preventDefault();
+    event.stopPropagation();
+    fadePage(
+      () => {
+        const again = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
+        replaying = true;
+        try {
+          link.dispatchEvent(again);
+        } finally {
+          replaying = false;
+        }
+        // Next's Link cancels the click it navigates with; an ordinary link leaves the document.
+        return again.defaultPrevented;
+      },
+      () => window.location.pathname + window.location.search !== from,
+    );
+  }
+
+  function onPopState(event: PopState) {
+    if (replaying || event.hasUAVisualTransition) return;
+    if (document.documentElement.dataset.vt) return;
+    const cover = document.querySelector<HTMLElement>("[data-vt-cover]");
+    const businessId = cover?.dataset.vtCover;
+    if (!cover || !businessId) return;
+    // A step that stays on the profile (closing its gallery) is not a step back to the list.
+    if (event.state?.ahiGallery || window.location.pathname === cover.dataset.vtPath) return;
+    const state = event.state;
+    // The router hears the step back only once the profile has been captured.
+    const started = returnToCard({
+      businessId,
+      cover,
+      update: () => {
+        replaying = true;
+        try {
+          window.dispatchEvent(new PopStateEvent("popstate", { state }));
+        } finally {
+          replaying = false;
+        }
+      },
+    });
+    if (started) event.stopImmediatePropagation();
+  }
+
+  document.addEventListener("click", onClick, true);
+  // Capture on the window runs before the router's own listener.
+  window.addEventListener("popstate", onPopState, true);
+  return () => {
+    document.removeEventListener("click", onClick, true);
+    window.removeEventListener("popstate", onPopState, true);
+  };
+}

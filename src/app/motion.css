@@ -42,8 +42,6 @@
   --motion-dock: 250ms;
   /* The loading light runs once round the logo's symbol in this time (LogoAnimStanja). */
   --motion-logo-run: 1.8s;
-  /* The logo pattern (LogoPattern) moves one tile in this time (WebPocetna ah-drift, 75 s). */
-  --landing-drift-time: 75s;
   /*
    * Home opening (AnimOtvaranje): the greeting, then the search field, the categories and
    * "U blizini" 50, 90 and 120 ms after it, each rising 8 px in --motion-rise.
@@ -98,6 +96,66 @@
   --motion-seg: 600ms;
   --motion-pulse: 1600ms;
   --motion-float: 2400ms;
+
+  /*
+   * Animations drawn on the boards and built on 2026-12-01 (owner: "implement all animations
+   * that are drawn"). Skeleton shimmer; a label giving way to a spinner, Kreni/Zaustavi, a turn's
+   * text, the old day and a chip's colour crossfade in --motion-swap (AnimUspjeh, AnimKalendar,
+   * AnimPutanja); an empty block leaves while the list rises at --stagger-empty (AnimPraznoPuno).
+   */
+  --motion-shimmer: 1.4s;
+  --motion-swap: 150ms;
+  --stagger-empty: 60ms;
+  /* The map's place card rises in 400 ms (AnimMapaOznaka); the chosen pin grows to 1.15 in
+     240 ms while its accent fades in about 200 ms, as the boards do (AnimMapaOznaka, AnimSheet). */
+  --motion-card-in: 400ms;
+  --motion-pin: 240ms;
+  --motion-pin-fill: 200ms;
+  /* A card's hover lift and its shadow (AnimRacunar). */
+  --motion-lift: 200ms;
+  --pin-scale: 1.15;
+  /* The top banner keeps the toast's timing (AnimObavijest); the unread dot pops in once:
+     0.5 to 1.25 while it fades in (240 ms), then settles to 1 (140 ms). */
+  --motion-banner: var(--motion-toast);
+  --motion-dot-pop: 380ms;
+  /*
+   * Package prices (AnimWebPaketi): each digit column rolls 40 px a step in --motion-roll,
+   * 40 ms apart; "Po dogovoru" is wiped in; the Enterprise ring turns once in 3 s and stops.
+   */
+  --roll-step: 40ms;
+  --roll-digit: 40px;
+  /* A card's feature lines rise 6 px in 500 ms, 40 ms apart, from 420 ms after the card. */
+  --package-item-rise: 6px;
+  --motion-package-item: 500ms;
+  --package-items-delay: 420ms;
+  --package-item-step: 40ms;
+  --motion-wipe: 800ms;
+  --motion-ring-once: 3s;
+  --ease-in-out-sine: cubic-bezier(0.65, 0, 0.35, 1);
+  /* easeInQuad and easeOutQuad (easings.net): the logo hops fall faster and rise slower. */
+  --ease-in-quad: cubic-bezier(0.11, 0, 0.5, 0);
+  --ease-out-quad: cubic-bezier(0.5, 1, 0.89, 1);
+  --motion-frame-spin: 12s;
+  /* The landing header fades in after this (AnimWebUlaz). */
+  --landing-header-delay: 100ms;
+  /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */
+  --motion-cold-logo: 1s;
+  --opening-logo-step: 40ms;
+  /* LogoAnimSkok: the full stop hops over the letters; the symbol's dot hops once. */
+  --motion-hop: 860ms;
+  --motion-dot-hop: 1500ms;
+  /*
+   * The logo pattern moves one tile in this time; the value approved on the newer WebPocetna
+   * board (about 1.1 px a second), kept for the pattern on calm app screens too.
+   */
+  --pattern-drift-time: 75s;
+  /* A card lifting under the mouse (AnimRacunar) casts this shadow with --lift. */
+  --shadow-lift: 0 24px 48px -28px var(--ui-shadow);
+}
+
+/* A rolling digit column rests on its digit: --digit is set per column, the roll starts from 0. */
+[data-roll-digit] {
+  translate: 0 calc(var(--digit, 0) * -1 * var(--roll-digit));
 }
 
 /* Count-up digits keep their width while they change. */
@@ -132,7 +190,8 @@
   #glavni-sadrzaj[data-fullscreen] {
     animation: ahibizz-fade var(--motion-base) ease-out backwards;
   }
-  html[data-vt] #glavni-sadrzaj {
+  /* A page change (html[data-vt="page"]) keeps the ordinary entry under the outgoing page's fade. */
+  html[data-vt]:not([data-vt="page"]) #glavni-sadrzaj {
     animation: none;
   }
 
@@ -217,11 +276,6 @@
     background: var(--ui-surface-hover);
   }
 
-  /* Saving a favorite pops the heart once, when the save is confirmed (set by FavoriteButton). */
-  [data-pop="true"] svg {
-    animation: ahibizz-pop var(--motion-base) var(--ease-pop);
-  }
-
   /*
    * List stagger: children of [data-stagger] rise 8 px one after another, 50 ms apart and capped
    * at eight steps. A child's position sets --i; staggerStyle() in src/lib/motion.ts can override
@@ -255,6 +309,13 @@
   }
   :is([data-stagger] > *, [data-design="directory-card"]):nth-child(n + 9) {
     --i: 8;
+  }
+  /*
+   * A list that has risen once is settled: rows that a re-sort re-inserts keep still. Only rows
+   * that are really new (data-new, e.g. brought by a pull to refresh) still rise.
+   */
+  [data-stagger][data-settled] > :not([data-new]) {
+    animation: none;
   }
 
   /*
@@ -399,6 +460,99 @@
     animation-delay: var(--shared-actions);
   }
 
+  /* An empty block gives way to the list that fills it (AnimPraznoPuno, ui/EmptySwap). */
+  [data-empty-leaving] {
+    animation: ahibizz-fade-out-up var(--motion-base) var(--ease-out) forwards;
+  }
+
+  /* Incoming notification from the top of the screen (AnimObavijest), away the same way. */
+  [data-banner="shown"] {
+    animation: ahibizz-banner-in-top var(--motion-banner) var(--ease-out) backwards;
+  }
+  [data-banner="leaving"] {
+    animation: ahibizz-banner-out-top var(--motion-banner) var(--ease-out) forwards;
+  }
+
+  /* A new unread dot pops in once (the bell). */
+  [data-dot-pop] {
+    animation: ahibizz-dot-pop var(--motion-dot-pop) var(--ease-out) backwards;
+  }
+
+  /*
+   * Package prices (AnimWebPaketi): while a price waits below the screen its columns rest on 0
+   * unseen; once it runs, each column rolls to its digit, --i steps of --roll-step apart.
+   * "Po dogovoru" is wiped in along the reading direction (right to left in Arabic).
+   */
+  @media screen {
+    [data-roll="wait"] [data-roll-digit] {
+      translate: 0 0;
+      opacity: 0;
+    }
+    [data-wipe="wait"] {
+      clip-path: inset(0 100% 0 0);
+    }
+    [dir="rtl"] [data-wipe="wait"] {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  [data-roll="run"] [data-roll-digit] {
+    animation: ahibizz-roll var(--motion-roll) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * var(--roll-step));
+  }
+  [data-wipe="run"] {
+    animation: ahibizz-wipe-x var(--motion-wipe) var(--ease-out) backwards;
+    animation-delay: var(--wipe-delay, 0ms);
+  }
+  [dir="rtl"] [data-wipe="run"] {
+    animation-name: ahibizz-wipe-x-rtl;
+  }
+
+  /*
+   * Back from a business page to its card (AnimKartica), the forward transition in reverse:
+   * the cover shrinks into the card's photo while its corners round again, the profile fades
+   * out and the list fades in under it.
+   */
+  html[data-vt="card-back"]::view-transition-old(root),
+  html[data-vt="card-back"]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  html[data-vt="card-back"]::view-transition-old(root) {
+    animation: ahibizz-fade-out var(--motion-list-out) ease both;
+  }
+  html[data-vt="card-back"]::view-transition-new(root) {
+    animation: ahibizz-fade var(--motion-list-out) ease both;
+  }
+  html[data-vt="card-back"]::view-transition-group(business-cover) {
+    animation-duration: var(--motion-shared);
+    animation-timing-function: var(--ease-in-out);
+  }
+  html[data-vt="card-back"]::view-transition-image-pair(business-cover) {
+    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-in-out) reverse both;
+  }
+  html[data-vt="card-back"]::view-transition-old(business-cover),
+  html[data-vt="card-back"]::view-transition-new(business-cover) {
+    height: 100%;
+    object-fit: cover;
+    animation-duration: var(--motion-shared);
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /*
+   * An ordinary page change (AnimRacunar): the old page fades out on top while the new page
+   * arrives beneath it with its own entry (ahibizz-page-in on #glavni-sadrzaj).
+   */
+  html[data-vt="page"]::view-transition-old(root),
+  html[data-vt="page"]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  html[data-vt="page"]::view-transition-old(root) {
+    z-index: 1;
+    animation: ahibizz-fade-out var(--motion-fast) ease-out both;
+  }
+  html[data-vt="page"]::view-transition-new(root) {
+    animation: none;
+  }
+
   @keyframes ahibizz-page-in {
     from {
       opacity: 0;
@@ -441,17 +595,6 @@
   @keyframes ahibizz-fade {
     from {
       opacity: 0;
-    }
-  }
-  @keyframes ahibizz-pop {
-    0% {
-      scale: 1;
-    }
-    40% {
-      scale: 1.28;
-    }
-    100% {
-      scale: 1;
     }
   }
   @keyframes ahibizz-notice-in {
@@ -512,6 +655,54 @@
     }
     to {
       clip-path: inset(0 round 0);
+    }
+  }
+  @keyframes ahibizz-banner-in-top {
+    from {
+      opacity: 0;
+      translate: 0 -120%;
+    }
+  }
+  @keyframes ahibizz-banner-out-top {
+    to {
+      opacity: 0;
+      translate: 0 -120%;
+    }
+  }
+  @keyframes ahibizz-dot-pop {
+    0% {
+      opacity: 0;
+      scale: 0.5;
+    }
+    63% {
+      opacity: 1;
+      scale: 1.25;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes ahibizz-wipe-x {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes ahibizz-wipe-x-rtl {
+    from {
+      clip-path: inset(0 0 0 100%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  /* From 0 to the column's resting digit (the [data-roll-digit] rule above). */
+  @keyframes ahibizz-roll {
+    from {
+      opacity: 0;
+      translate: 0 0;
     }
   }
   @keyframes ahibizz-busy {
@@ -640,5 +831,25 @@
       scale: 2.6;
       opacity: 0;
     }
+  }
+}
+
+/*
+ * Less motion: the animations added on 2026-12-01 stop and show their end state. The global rule
+ * in globals.css already stops every animation; this keeps the end states explicit (prices on
+ * their digits, the wipe open, no view transition picture moving) where that rule is overridden.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :is([data-empty-leaving], [data-banner], [data-dot-pop], [data-roll-digit], [data-wipe]) {
+    animation: none;
+  }
+  [data-wipe] {
+    clip-path: none;
+  }
+  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-group(*),
+  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-image-pair(*),
+  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-old(*),
+  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-new(*) {
+    animation: none;
   }
 }

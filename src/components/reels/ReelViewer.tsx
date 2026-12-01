@@ -6,6 +6,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from "re
 import { businessMediaUrl } from "../../lib/business-media";
 import type { Translate } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
+import { easeDrawer, prefersReducedMotion, reelStepMs, tweenAt } from "../../lib/motion";
 import { bosnianFormatter } from "../../lib/number-format";
 import { reelPath } from "../../lib/reel-navigation";
 import {
@@ -423,6 +424,49 @@ function ReelSlide({
   );
 }
 
+type Glide = { frame: number; index: number; stop: () => void };
+
+/**
+ * The next reel comes up in 400 ms on the drawer curve (AnimReelsListanje), as the swipe's snap
+ * does on touch. Snapping is paused while the tween runs, so the browser does not pull each
+ * step to a reel; a touch or the wheel takes over at once. Reduced motion jumps.
+ */
+function glideTo(
+  glide: { current: Glide | null },
+  element: HTMLElement,
+  target: HTMLElement,
+  index: number,
+) {
+  glide.current?.stop();
+  const from = element.scrollTop,
+    to = target.offsetTop;
+  if (prefersReducedMotion() || from === to) {
+    element.scrollTop = to;
+    return;
+  }
+  const started = performance.now();
+  const snap = element.style.scrollSnapType;
+  const stop = () => {
+    if (!glide.current || glide.current.stop !== stop) return;
+    window.cancelAnimationFrame(glide.current.frame);
+    glide.current = null;
+    element.style.scrollSnapType = snap;
+    element.removeEventListener("wheel", stop);
+    element.removeEventListener("touchstart", stop);
+  };
+  element.style.scrollSnapType = "none";
+  element.addEventListener("wheel", stop, { passive: true });
+  element.addEventListener("touchstart", stop, { passive: true });
+  const step = (now: number) => {
+    if (!glide.current) return;
+    const elapsed = now - started;
+    element.scrollTop = tweenAt(from, to, elapsed, reelStepMs, easeDrawer);
+    if (elapsed >= reelStepMs) stop();
+    else glide.current.frame = window.requestAnimationFrame(step);
+  };
+  glide.current = { frame: window.requestAnimationFrame(step), index, stop };
+}
+
 export function ReelViewer({
   initialReels,
   initialCursor,
@@ -438,6 +482,8 @@ export function ReelViewer({
   const router = useRouter();
   const feed = useRef<HTMLElement | null>(null);
   const more = useRef<AbortController | null>(null);
+  // A keyboard step glides to its reel; the index it is heading for lets the next press go on from there.
+  const glide = useRef<Glide | null>(null);
   const [items, setItems] = useState<PublicReel[]>(initialReels);
   const [cursor, setCursor] = useState(initialCursor);
   const [activeId, setActiveId] = useState(initialReels[0].id);
@@ -507,14 +553,18 @@ export function ReelViewer({
             ? -1
             : 0;
       if (!delta) return;
-      const target = feed.current?.children[activeIndex + delta];
-      if (!target?.hasAttribute("data-reel-id")) return;
+      const element = feed.current;
+      const index = (glide.current?.index ?? activeIndex) + delta;
+      const target = element?.children[index];
+      if (!element || !(target instanceof HTMLElement) || !target.hasAttribute("data-reel-id"))
+        return;
       event.preventDefault();
-      target.scrollIntoView({ block: "start" });
+      glideTo(glide, element, target, index);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, closePath, router]);
+  useEffect(() => () => glide.current?.stop(), []);
 
   return (
     <main id="glavni-sadrzaj" className={styles.viewer} data-reel-feed>

@@ -1,0 +1,27 @@
+/* The unread mark on the bell; its pop lives in motion.css ([data-dot-pop]). */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 2px var(--ui-surface);
+}
+.dot[data-placement="inline"] {
+  margin-inline-start: 2px;
+}
+.dot[data-placement="corner"] {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

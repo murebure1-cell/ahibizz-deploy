@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { messageLink } from "../../lib/messaging";
 import {
@@ -14,6 +15,7 @@ import {
   safeBusinessImage,
 } from "../../lib/public-business";
 import { reportUrl } from "../../lib/support-requests";
+import { isPlainClick, returnToCard } from "../../lib/view-transition";
 import { AhiMark } from "../AhiMark";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Icon } from "../Icon";
@@ -59,6 +61,8 @@ export function PublicBusinessProfile({
   sponsor?: ReactNode;
 }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
+  const pathname = usePathname();
   const links = businessContactLinks(business);
   const point = publicBusinessPoint(business);
   const driving = businessDirections(business, "driving");
@@ -106,6 +110,7 @@ export function PublicBusinessProfile({
         data-design="business-cover"
         data-photo={Boolean(cover)}
         data-vt-cover={business.id}
+        data-vt-path={pathname}
       >
         {cover ? (
           <Image
@@ -126,6 +131,19 @@ export function PublicBusinessProfile({
             <Link
               className={styles.coverControl}
               href={backHref}
+              data-vt-own=""
+              onClick={(event) => {
+                // Back to the list: the cover shrinks into its card there (AnimKartica).
+                if (!isPlainClick(event, event.currentTarget.getAttribute("target"))) return;
+                const cover = event.currentTarget.closest<HTMLElement>("[data-vt-cover]");
+                if (!cover) return;
+                const started = returnToCard({
+                  businessId: business.id,
+                  cover,
+                  update: () => router.push(backHref),
+                });
+                if (started) event.preventDefault();
+              }}
               aria-label={
                 backHref.startsWith("/pretraga?") ? t("Nazad na rezultate") : t("Sve djelatnosti")
               }

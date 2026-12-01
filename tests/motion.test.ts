@@ -86,10 +86,18 @@ test("motion.css keeps the shared tokens and only hides content inside no-prefer
     "--motion-check: 300ms",
     "--motion-crossfade: 200ms",
     "--stagger: 50ms",
+    "--motion-dot-pop: 380ms",
   ])
     assert.ok(css.includes(token), token);
   const decorative = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.ok(decorative > 0);
-  for (const rule of ["[data-stagger] > *", "[data-toast=", "[data-success-ring]", "[data-pop="])
+  for (const rule of [
+    "[data-stagger] > *",
+    "[data-toast=",
+    "[data-success-ring]",
+    "[data-banner=",
+    "[data-dot-pop]",
+    '[data-roll="run"]',
+  ])
     assert.ok(css.indexOf(rule) > decorative, `${rule} animates only when motion is welcome`);
 });

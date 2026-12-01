@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  pulledIn,
+  showInboxThreads,
+  type UnreadSnapshot,
+  unreadArrival,
+  watchInbox,
+} from "../../lib/arrivals";
 import { localDate, recentDay } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -15,6 +22,7 @@ import {
   type MessageInbox,
   type MessageTarget,
   messageIdentifier,
+  messageLink,
   messageSearchLimit,
   normalizeMessageBody,
   normalizeMessageSearch,
@@ -43,10 +51,15 @@ import {
   type MessagingRecoveryStore,
   MessagingStorageError,
 } from "../../lib/messaging-recovery-storage";
-import { type PullRefreshDetail, pullRefreshEvent } from "../../lib/pull-to-refresh";
+import { riseMs } from "../../lib/motion";
+import { type PullRefreshDetail, pullRefreshEvent, pullSettleMs } from "../../lib/pull-to-refresh";
 import { reportUrl } from "../../lib/support-requests";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
+import { EmptySwap } from "../ui/EmptySwap";
+import { SkeletonSwap } from "../ui/SkeletonSwap";
+import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
 
 const messageZone = "Europe/Sarajevo";
@@ -261,6 +274,9 @@ export function MessagingInbox({
   const [authorityVerified, setAuthorityVerified] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState("");
+  // Conversations listed when a pull began: rows that arrive with it rise after the list settles.
+  const [pullBefore, setPullBefore] = useState<ReadonlySet<string> | null>(null);
+  const banner = useBanner();
   const store = useMemo(
     () =>
       recoveryStore ??
@@ -300,6 +316,13 @@ export function MessagingInbox({
   const previousLast = useRef<string | null>(null);
   // Bubbles that arrived while this conversation was open grow in; its history and older pages do not.
   const bubbles = useRef<{ thread: string; last: number; fresh: Set<string> } | null>(null);
+  // Unread counts at the last read of this list: what grew since is announced from the top.
+  const unreadSeen = useRef<UnreadSnapshot | null>(null);
+  const listedIds = useRef<string[]>([]);
+  // The rows rise once when a list first appears. After that rise the list is "settled": a poll
+  // that moves a conversation to the top re-inserts rows, and they must not rise again.
+  const threadList = useRef<HTMLDivElement>(null);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
   view.current = { inbox, page, ...filters };
   enabled.current = active;
   const usable = messageIdentifier(expectedAccountId) && !(preview && request === messagingRequest);
@@ -1053,21 +1076,79 @@ export function MessagingInbox({
       if (selection.current) void loadConversation(selection.current);
     };
     // Pulling the screen down reads the same two things at once and holds the light until they arrive.
+    let pullTimer = 0;
     const onPull = (event: Event) => {
       if (writing.current || pendingRef.current) return;
+      window.clearTimeout(pullTimer);
+      setPullBefore(new Set(listedIds.current));
       const work: Promise<unknown>[] = [loadList(view.current.inbox, view.current.page, true)];
       if (selection.current) work.push(loadConversation(selection.current));
-      (event as CustomEvent<PullRefreshDetail>).detail?.waitUntil(Promise.allSettled(work));
+      const settled = Promise.allSettled(work);
+      (event as CustomEvent<PullRefreshDetail>).detail?.waitUntil(settled);
+      void settled.then(() => {
+        pullTimer = window.setTimeout(() => setPullBefore(null), pullSettleMs + riseMs);
+      });
     };
     const timer = window.setInterval(refresh, 10000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener(pullRefreshEvent, onPull);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(pullTimer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener(pullRefreshEvent, onPull);
     };
   }, [active, loadConversation, loadList, usable]);
+  // While this screen is open it announces new messages in its list itself.
+  useEffect(() => (active ? watchInbox() : undefined), [active]);
+  // A conversation other than the open one that brings something unread drops in from the top
+  // (AnimObavijest). The first read of a list, another page or filter only sets the baseline.
+  useEffect(() => {
+    listedIds.current = threads.map((thread) => thread.id);
+    // The bell's watcher stays quiet only for what this list (and the open conversation) shows.
+    if (active)
+      showInboxThreads(
+        selection.current ? [...listedIds.current, selection.current] : listedIds.current,
+      );
+    if (!active || !listReady) {
+      unreadSeen.current = null;
+      return;
+    }
+    const { snapshot, arrived } = unreadArrival(
+      unreadSeen.current,
+      listKey(inbox, page, filters),
+      threads,
+      selection.current,
+    );
+    unreadSeen.current = snapshot;
+    if (arrived)
+      banner({
+        title: arrived.title,
+        text: arrived.lastMessage?.body ?? t("Nova poruka"),
+        // A customer's question to my business has no public link; the list shows it.
+        href:
+          arrived.inbox === "personal"
+            ? messageLink({ kind: arrived.kind, targetId: arrived.targetId })
+            : undefined,
+      });
+  }, [active, listReady, threads, inbox, page, filters, banner, t]);
+  const shownKey = listKey(inbox, page, filters);
+  const hasThreads = threads.length > 0;
+  useEffect(() => {
+    if (!hasThreads) {
+      setSettledKey(null);
+      return;
+    }
+    if (!listReady || settledKey === shownKey) return;
+    let alive = true;
+    const rising = threadList.current?.getAnimations?.({ subtree: true }) ?? [];
+    void Promise.allSettled(rising.map((animation) => animation.finished)).then(() => {
+      if (alive) setSettledKey(shownKey);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hasThreads, listReady, settledKey, shownKey]);
   useEffect(() => {
     const last = conversation?.items.at(-1)?.id ?? null;
     if (last && last !== previousLast.current)
@@ -1451,61 +1532,77 @@ export function MessagingInbox({
             </div>
           )}
           <div className={styles.threadList} aria-busy={loading}>
-            {threads.length > 0 && (
-              <div className={styles.threads} data-stagger="">
-                {threads.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`${styles.thread} ${selected === item.id ? styles.selected : ""} ${item.unreadCount ? styles.unreadThread : ""}`}
-                    aria-current={selected === item.id ? "true" : undefined}
-                    onClick={(event) => choose(item, event.currentTarget)}
-                    disabled={interactionLocked}
-                  >
-                    <ThreadAvatar thread={item} />
-                    <span className={styles.threadBody}>
-                      <strong dir="auto">{item.title}</strong>
-                      {item.kind === "business" && (
-                        <span className={styles.threadContext}>{t(threadContext(item))}</span>
-                      )}
-                      <span className={styles.threadPreview}>
-                        {item.lastMessage?.body ?? t("Započni razgovor")}
-                      </span>
-                    </span>
-                    <span className={styles.threadMeta}>
-                      {item.lastMessage && (
-                        <time
-                          dateTime={item.lastMessage.createdAt}
-                          title={messageDayLabel(new Date(item.lastMessage.createdAt), locale)}
-                        >
-                          {previewDate(new Date(item.lastMessage.createdAt), today, locale)}
-                        </time>
-                      )}
-                      {item.unreadCount > 0 && (
-                        <span className={styles.unread}>
-                          {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                          <span className={styles.srOnly}> {t("nepročitanih poruka")}</span>
+            <SkeletonSwap
+              loading={threads.length === 0 && !listReady && (loading || !error)}
+              skeleton={<LoadingSkeleton label={t("Otvaram poruke…")} rows={3} />}
+            >
+              <EmptySwap
+                empty={threads.length === 0}
+                emptyView={
+                  <div className={styles.listEmpty} role="status">
+                    <Icon name={filters.query ? "search" : "message"} />
+                    <strong>
+                      {filters.query
+                        ? t("Nema rezultata")
+                        : filters.unreadOnly
+                          ? t("Nema nepročitanih razgovora")
+                          : t("Još nema razgovora")}
+                    </strong>
+                  </div>
+                }
+              >
+                <div
+                  ref={threadList}
+                  className={styles.threads}
+                  data-stagger=""
+                  data-settled={settledKey === shownKey && hasThreads ? "" : undefined}
+                >
+                  {threads.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-new={pulledIn(pullBefore, item.id) ? "" : undefined}
+                      style={
+                        pulledIn(pullBefore, item.id)
+                          ? { animationDelay: `${pullSettleMs}ms` }
+                          : undefined
+                      }
+                      className={`${styles.thread} ${selected === item.id ? styles.selected : ""} ${item.unreadCount ? styles.unreadThread : ""}`}
+                      aria-current={selected === item.id ? "true" : undefined}
+                      onClick={(event) => choose(item, event.currentTarget)}
+                      disabled={interactionLocked}
+                    >
+                      <ThreadAvatar thread={item} />
+                      <span className={styles.threadBody}>
+                        <strong dir="auto">{item.title}</strong>
+                        {item.kind === "business" && (
+                          <span className={styles.threadContext}>{t(threadContext(item))}</span>
+                        )}
+                        <span className={styles.threadPreview}>
+                          {item.lastMessage?.body ?? t("Započni razgovor")}
                         </span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {threads.length === 0 && (
-              <div className={styles.listEmpty} role="status">
-                <Icon name={filters.query ? "search" : "message"} />
-                <strong>
-                  {!listReady && (loading || !error)
-                    ? t("Otvaram poruke…")
-                    : filters.query
-                      ? t("Nema rezultata")
-                      : filters.unreadOnly
-                        ? t("Nema nepročitanih razgovora")
-                        : t("Još nema razgovora")}
-                </strong>
-              </div>
-            )}
+                      </span>
+                      <span className={styles.threadMeta}>
+                        {item.lastMessage && (
+                          <time
+                            dateTime={item.lastMessage.createdAt}
+                            title={messageDayLabel(new Date(item.lastMessage.createdAt), locale)}
+                          >
+                            {previewDate(new Date(item.lastMessage.createdAt), today, locale)}
+                          </time>
+                        )}
+                        {item.unreadCount > 0 && (
+                          <span className={styles.unread}>
+                            {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                            <span className={styles.srOnly}> {t("nepročitanih poruka")}</span>
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </EmptySwap>
+            </SkeletonSwap>
           </div>
           {(page > 1 || hasMore) && (
             <nav className={styles.pagination} aria-label={t("Stranice razgovora")}>
