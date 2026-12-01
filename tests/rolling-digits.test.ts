@@ -40,5 +40,6 @@ test("the landing prices roll and the landing motion keeps to the tokens", () =>
   assert.doesNotMatch(page, /landing-spin 7s/);
   const shell = read("components/landing/landing.module.css");
   assert.match(shell, /var\(--landing-header-delay\)/);
-  assert.match(shell, /var\(--pattern-drift-time\)/);
+  // The logo pattern (landing, /uskoro, sign-in) lives in the shared brand stylesheet.
+  assert.match(read("components/brand/logo-pattern.module.css"), /var\(--pattern-drift-time\)/);
 });
