@@ -101,7 +101,12 @@ export function PublicBusinessProfile({
       data-preview={preview || undefined}
       data-embedded={backHref === null || undefined}
     >
-      <div className={styles.cover} data-design="business-cover" data-photo={Boolean(cover)}>
+      <div
+        className={styles.cover}
+        data-design="business-cover"
+        data-photo={Boolean(cover)}
+        data-vt-cover={business.id}
+      >
         {cover ? (
           <Image
             src={cover.src}
@@ -116,7 +121,7 @@ export function PublicBusinessProfile({
         ) : (
           <AhiMark size={57} className={styles.brandMark} />
         )}
-        <div className={styles.coverBar}>
+        <div className={styles.coverBar} data-vt-part="cover-bar">
           {backHref !== null && (
             <Link
               className={styles.coverControl}
@@ -169,8 +174,8 @@ export function PublicBusinessProfile({
         </div>
       </div>
 
-      <header className={styles.identity}>
-        <div className={styles.identityTop}>
+      <header className={styles.identity} data-vt-part="identity">
+        <div className={styles.identityTop} data-vt-part="title">
           {storyHref ? (
             <Link
               href={storyHref}
@@ -214,7 +219,7 @@ export function PublicBusinessProfile({
             )}
           </div>
         </div>
-        <div className={styles.facts}>
+        <div className={styles.facts} data-vt-part="facts">
           {business.details?.hours && <BusinessHoursSheet details={business.details} />}
           {Boolean(business.reviews?.count) &&
             (preview ? (
@@ -227,7 +232,7 @@ export function PublicBusinessProfile({
               </a>
             ))}
         </div>
-        <div className={styles.quickActions}>
+        <div className={styles.quickActions} data-vt-part="actions">
           {links.phone ? (
             <a
               className={styles.secondary}

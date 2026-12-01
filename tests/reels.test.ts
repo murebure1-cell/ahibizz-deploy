@@ -170,3 +170,31 @@ test("a published Reel shows how long it stays visible, never past 24 hours", ()
   assert.equal(reelTimeLeft(new Date(now + 20 * 60_000).toISOString(), now), "još 20 min");
   assert.equal(reelTimeLeft(new Date(now - 1000).toISOString(), now), "ističe sada");
 });
+
+test("a used-up reel allowance closes the form and speaks to nobody's gender", async () => {
+  const { reelAllowanceSpent, reelAllowanceSpentText, reelPackageLimitText } = await import(
+    "../src/lib/reel-allowance"
+  );
+  const { catalog } = await import("../src/lib/i18n/catalog");
+  const week = ["done", "today", "next", "next", "next", "next", "next"] as const;
+  const at = (limit: number | null, used: number) => ({
+    package: "basic" as const,
+    period: "week" as const,
+    limit,
+    used,
+    week: [...week],
+  });
+  assert.equal(reelAllowanceSpent(null), false);
+  assert.equal(reelAllowanceSpent(at(null, 9)), false);
+  assert.equal(reelAllowanceSpent(at(3, 2)), false);
+  assert.equal(reelAllowanceSpent(at(3, 3)), true);
+  assert.equal(reelAllowanceSpent(at(1, 4)), true);
+  for (const text of [
+    reelAllowanceSpentText("day"),
+    reelAllowanceSpentText("week"),
+    reelPackageLimitText,
+  ]) {
+    assert.doesNotMatch(text, /objavio|Iskoristio/);
+    assert.deepEqual(Object.keys(catalog[text] ?? {}).sort(), ["ar", "de", "en", "tr"]);
+  }
+});

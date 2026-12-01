@@ -200,7 +200,7 @@ test("no form promises a date, a price, a package, a badge or an investment", ()
       assert.match(subject, /AhiBizz$/);
       assert.doesNotMatch(
         text,
-        /BAM|KM\b|cijen|paket|Basic|Startup|besplat|verifik|Halal|investic|Investment|\d{1,2}\. ?\d{1,2}\. ?20\d\d|sutra|danas/i,
+        /BAM|KM\b|cijen|paket|članarin|Basic|Startup|besplat|verifik|Halal|investic|Investment|\d{1,2}\. ?\d{1,2}\. ?20\d\d|sutra|danas/i,
       );
     }
 });

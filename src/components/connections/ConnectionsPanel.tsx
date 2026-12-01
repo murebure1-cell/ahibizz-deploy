@@ -468,7 +468,7 @@ export function ConnectionsPanel({
       {view === "contacts" && incoming.length > 0 && (
         <>
           <h3 className={styles.groupTitle}>{t("Novi zahtjevi")}</h3>
-          <ul className={styles.connectionList} aria-busy={loading || busy}>
+          <ul className={styles.connectionList} aria-busy={loading || busy} data-stagger="">
             {incoming.map((item) => renderRow(item, "incoming"))}
           </ul>
           <h3 className={styles.groupTitle}>{t("Prijatelji")}</h3>
@@ -486,7 +486,7 @@ export function ConnectionsPanel({
         </div>
       )}
       {ready && items.length > 0 && (
-        <ul className={styles.connectionList} aria-busy={loading || busy}>
+        <ul className={styles.connectionList} aria-busy={loading || busy} data-stagger="">
           {items.map((item) => renderRow(item, view))}
         </ul>
       )}

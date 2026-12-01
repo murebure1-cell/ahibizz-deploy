@@ -59,6 +59,12 @@ export const booking: Messages = {
     "Randevu iptal edildi.",
   ],
   "Moji termini": ["My appointments", "Meine Termine", "مواعيدي", "Randevularım"],
+  "Prati najam u Mojim terminima": [
+    "Follow the rental in My appointments",
+    "Miete unter Meine Termine verfolgen",
+    "تابع الإيجار في مواعيدي",
+    "Kiralamayı Randevularım'da takip et",
+  ],
   Osvježi: ["Refresh", "Aktualisieren", "تحديث", "Yenile"],
   "Prikaz termina": ["Appointment view", "Terminansicht", "عرض المواعيد", "Randevu görünümü"],
   Aktuelni: ["Current", "Aktuell", "الحالية", "Güncel"],
@@ -186,12 +192,12 @@ export const booking: Messages = {
     "لدى السيارة إيجار أو حجب قادم. تحقق من تقويمها.",
     "Aracın yaklaşan bir kiralaması ya da blokajı var. Takvimini kontrol et.",
   ],
-  "Tvoj paket ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.":
+  "Tvoja članarina ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.":
     [
-      "Your package does not allow another car in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
-      "Dein Paket erlaubt in diesem Betrieb kein weiteres Auto. Basic erlaubt eines, Startup bis zu 3 und Business so viele, wie du willst.",
-      "باقتك لا تسمح بإضافة سيارة أخرى في هذا النشاط. Basic تسمح بسيارة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
-      "Paketin bu işletmede başka bir araca izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar araca izin verir.",
+      "Your membership does not allow another car in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
+      "Deine Mitgliedschaft erlaubt in diesem Betrieb kein weiteres Auto. Basic erlaubt eines, Startup bis zu 3 und Business so viele, wie du willst.",
+      "عضويتك لا تسمح بإضافة سيارة أخرى في هذا النشاط. Basic تسمح بسيارة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
+      "Üyeliğin bu işletmede başka bir araca izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar araca izin verir.",
     ],
   "Automobil je zauzet u tom periodu. Odaberi drugo vrijeme.": [
     "The car is taken in that period. Choose another time.",
@@ -479,6 +485,30 @@ export const booking: Messages = {
     "تم إلغاء الإيجار.",
     "Kiralama iptal edildi.",
   ],
+  "Boravak je potvrđen.": [
+    "The stay is confirmed.",
+    "Der Aufenthalt ist bestätigt.",
+    "تم تأكيد الإقامة.",
+    "Konaklama onaylandı.",
+  ],
+  "Boravak je otkazan.": [
+    "The stay was cancelled.",
+    "Der Aufenthalt wurde storniert.",
+    "تم إلغاء الإقامة.",
+    "Konaklama iptal edildi.",
+  ],
+  "Nema zahtjeva ni potvrđenih najmova.": [
+    "No requests or confirmed rentals.",
+    "Keine Anfragen und keine bestätigten Mieten.",
+    "لا توجد طلبات ولا إيجارات مؤكدة.",
+    "İstek veya onaylı kiralama yok.",
+  ],
+  "Nema zahtjeva ni potvrđenih boravaka.": [
+    "No requests or confirmed stays.",
+    "Keine Anfragen und keine bestätigten Aufenthalte.",
+    "لا توجد طلبات ولا إقامات مؤكدة.",
+    "İstek veya onaylı konaklama yok.",
+  ],
   "Ishod još nije potvrđen. Možeš ponovo provjeriti isti zahtjev.": [
     "The outcome is not confirmed yet. You can check the same request again.",
     "Das Ergebnis ist noch nicht bestätigt. Du kannst dieselbe Anfrage erneut prüfen.",
@@ -515,12 +545,12 @@ export const booking: Messages = {
     "لدى الوحدة إقامة أو حجب قادم. تحقق من التقويم.",
     "Birimin yaklaşan bir konaklaması ya da blokajı var. Takvimi kontrol et.",
   ],
-  "Tvoj paket ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.":
+  "Tvoja članarina ne dozvoljava još jednu jedinicu u ovoj djelatnosti. Basic dozvoljava jednu, Startup do 3, a Business koliko želiš.":
     [
-      "Your package does not allow another unit in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
-      "Dein Paket erlaubt in diesem Betrieb keine weitere Einheit. Basic erlaubt eine, Startup bis zu 3 und Business so viele, wie du willst.",
-      "باقتك لا تسمح بإضافة وحدة أخرى في هذا النشاط. Basic تسمح بوحدة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
-      "Paketin bu işletmede başka bir birime izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar birime izin verir.",
+      "Your membership does not allow another unit in this business. Basic allows one, Startup up to 3 and Business as many as you want.",
+      "Deine Mitgliedschaft erlaubt in diesem Betrieb keine weitere Einheit. Basic erlaubt eine, Startup bis zu 3 und Business so viele, wie du willst.",
+      "عضويتك لا تسمح بإضافة وحدة أخرى في هذا النشاط. Basic تسمح بوحدة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
+      "Üyeliğin bu işletmede başka bir birime izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar birime izin verir.",
     ],
   "Smještaj je zauzet u tom periodu. Odaberi drugi datum.": [
     "The accommodation is taken in that period. Choose another date.",

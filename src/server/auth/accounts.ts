@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import type { StatisticsPeriod } from "../../lib/admin-overview";
 import { readOwnerOverview } from "../account-overview";
+import { readAdminAlertItems } from "../admin-alerts";
+import { readAdminDecisionRows } from "../admin-decisions";
+import { readAdminMembershipRows } from "../admin-memberships";
+import { readAdminOverviewFacts } from "../admin-overview";
+import { readAdminStatisticsRows } from "../admin-statistics";
 import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { clearAttempts, countAttempt } from "./attempt-limit";
@@ -37,7 +43,7 @@ export class AccountAccessError extends Error {
 }
 const approvals: AccountApproval[] = ["pending", "approved", "suspended"];
 const profileColumns =
-  "u.id, u.name, u.email, u.\"emailVerified\", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, 'system') AS appearance";
+  "u.id, u.name, u.email, u.\"emailVerified\", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, 'dark') AS appearance";
 const profileJoin = "auth_user u LEFT JOIN auth_account_preferences p ON p.user_id = u.id";
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -250,6 +256,22 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
       return profile(client, user.id);
     });
   }
+  /**
+   * The web administration's reads. Each one is owner-only, like adminToday; a plain download
+   * link may come without the expected account header, the session still has to be the owner.
+   */
+  async function adminRead<T>(
+    headers: Headers,
+    body: (client: PoolClient) => Promise<T>,
+    requireExpected = true,
+  ): Promise<T> {
+    const current = await session(headers);
+    if (requireExpected && !current.expectedAccountId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    return accountTransaction(pool, async (client) => {
+      await authority(client, current, true, "read");
+      return body(client);
+    });
+  }
   return {
     read,
     async changePassword(headers: Headers, input: unknown): Promise<void> {
@@ -345,7 +367,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         }
         if (value.locale !== undefined || value.appearance !== undefined) {
           await client.query(
-            "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'system')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
+            "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'dark')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
             [user.id, value.locale ?? null, value.appearance ?? null],
           );
         }
@@ -358,6 +380,34 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
       return accountTransaction(pool, async (client) => {
         await authority(client, current, true, "read");
         return readAdminTodayQueues(client);
+      });
+    },
+    adminOverview(headers: Headers) {
+      return adminRead(headers, readAdminOverviewFacts);
+    },
+    adminDecisions(headers: Headers) {
+      return adminRead(headers, readAdminDecisionRows);
+    },
+    adminMemberships(headers: Headers, download = false) {
+      return adminRead(headers, readAdminMembershipRows, !download);
+    },
+    adminStatistics(headers: Headers, days: StatisticsPeriod, download = false) {
+      return adminRead(headers, (client) => readAdminStatisticsRows(client, days), !download);
+    },
+    adminAlerts(headers: Headers) {
+      return adminRead(headers, readAdminAlertItems);
+    },
+    /** Owner-only check before a prepared message: the business must be published and kept. */
+    adminMessageTarget(headers: Headers, businessId: string) {
+      return adminRead(headers, async (client) => {
+        const row = (
+          await client.query<{ owner_name: string }>(
+            "SELECT u.name AS owner_name FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL",
+            [businessId],
+          )
+        ).rows[0];
+        if (!row) fail(409, "BUSINESS_NOT_PUBLISHED");
+        return { ownerName: row.owner_name };
       });
     },
     async listPending(headers: Headers) {

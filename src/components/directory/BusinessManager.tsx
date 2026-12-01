@@ -119,7 +119,7 @@ function errorMessage(error: unknown) {
   const code = error instanceof RequestError ? error.code : "";
   if (code === "BUSINESS_LIMIT_REACHED") return packageFullText;
   if (code === "PACKAGE_PAYMENT_REQUIRED")
-    return msg("Nacrt je sačuvan. Za objavu je potreban aktivan paket.");
+    return msg("Nacrt je sačuvan. Za objavu je potrebna aktivna članarina.");
   if (code === "REVIEW_REQUIRED")
     return msg("Prvo pregledaj i odobri ili odbij predložene izmjene.");
   if (code === "MAP_POINT_REQUIRED") return msg("Označi mjesto na mapi.");
@@ -1957,18 +1957,19 @@ export function BusinessManager({
                   <section className={hub.group} aria-label={t("Stanje")}>
                     <h3>{t("Stanje")}</h3>
                     <div className={hub.rows}>
-                      {["draft", "pending"].includes(item.status) && !businessSuspended(item) && (
-                        <button
-                          type="button"
-                          className={hub.row}
-                          data-main
-                          disabled={locked || loading || (!isOwner && item.status === "pending")}
-                          onClick={() => move(item, "publish")}
-                        >
-                          <Icon name="check" aria-hidden="true" />
-                          <span>{isOwner ? t("Objavi") : t("Pošalji na pregled")}</span>
-                        </button>
-                      )}
+                      {(item.status === "draft" || (isOwner && item.status === "pending")) &&
+                        !businessSuspended(item) && (
+                          <button
+                            type="button"
+                            className={hub.row}
+                            data-main
+                            disabled={locked || loading}
+                            onClick={() => move(item, "publish")}
+                          >
+                            <Icon name="check" aria-hidden="true" />
+                            <span>{isOwner ? t("Objavi") : t("Pošalji na pregled")}</span>
+                          </button>
+                        )}
                       {isOwner && (item.editorialRevision || item.pendingMedia) && (
                         <>
                           <button

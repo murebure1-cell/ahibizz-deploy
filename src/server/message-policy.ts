@@ -16,6 +16,7 @@ import {
   readAuthConfiguration,
 } from "./auth/service";
 import { readFlatJson } from "./flat-json";
+import { markDeclinedRequest } from "./messaging/request-cooldown";
 
 type Query = Pick<PoolClient, "query">;
 type PersonRow = { id: string; name: string; since?: Date | string };
@@ -127,7 +128,7 @@ export function createMessagePolicyService(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current);
         await client.query(
-          `INSERT INTO auth_account_preferences(user_id,message_policy) VALUES ($1,$2)
+          `INSERT INTO auth_account_preferences(user_id,appearance,message_policy) VALUES ($1,'dark',$2)
            ON CONFLICT (user_id) DO UPDATE SET message_policy=excluded.message_policy,updated_at=clock_timestamp()`,
           [actor.id, policy],
         );
@@ -136,7 +137,8 @@ export function createMessagePolicyService(auth: AuthService, pool: Pool) {
     },
     /**
      * Answers a request, removes a person, or adds one of her friends. Declining and removing
-     * delete the row: the list is the whole truth, and a declined person may ask again.
+     * delete the row: the list is the whole truth. A declined person may ask again after a pause
+     * of a week, kept as a marker apart from the rows.
      */
     async person(headers: Headers, target: string, input: unknown): Promise<MessagePolicyView> {
       const action = readPolicyAction(input),
@@ -151,10 +153,12 @@ export function createMessagePolicyService(auth: AuthService, pool: Pool) {
         );
         const actor = await access.authority(client, current);
         if (action === "decline" || action === "remove") {
-          await client.query(
+          const deleted = await client.query(
             "DELETE FROM message_permission WHERE owner_id=$1 AND sender_id=$2 AND status=$3",
             [actor.id, target, action === "decline" ? "requested" : "allowed"],
           );
+          if (action === "decline" && deleted.rowCount)
+            await markDeclinedRequest(client, actor.id, target);
         } else if (action === "allow") {
           const answered = await client.query(
             `UPDATE message_permission SET status='allowed',updated_at=clock_timestamp()

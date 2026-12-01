@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   type AdminSection,
+  adminMenuItem,
   adminReturnPath,
   adminSection,
   adminSectionPath,
@@ -176,4 +177,28 @@ test("a pane selection produces a canonical address without old query values or 
   assert.equal(next, "/administracija?odjeljak=nalozi");
   for (const value of ["constructor", "__proto__", "//evil.invalid", "billing&role=owner"])
     assert.equal(adminSectionPath(value as AdminSection), "/administracija?odjeljak=danas");
+});
+
+test("the wider administration's sections have their own values and old links keep their meaning", () => {
+  const added = [
+    ["odluke", "decisions"],
+    ["sadrzaj", "content"],
+    ["clanarine", "memberships"],
+    ["statistika", "statistics"],
+    ["upozorenja", "alerts"],
+    ["sistem", "system"],
+  ] as const;
+  for (const [query, section] of added) {
+    const path = `/administracija?odjeljak=${query}`;
+    assert.equal(adminSection(query), section);
+    assert.equal(adminSectionPath(section), path);
+    assert.equal(adminReturnPath(path), path);
+  }
+  // "pregled" was the business review queue before the new menu and stays so.
+  assert.equal(adminSection("pregled"), "businessQueue");
+  assert.equal(adminMenuItem("businessQueue"), "people");
+  assert.equal(adminMenuItem("approvalQueue"), "people");
+  assert.equal(adminMenuItem("reviews"), "content");
+  assert.equal(adminMenuItem("today"), "today");
+  assert.equal(adminMenuItem("alerts"), "alerts");
 });

@@ -16,10 +16,19 @@ function LogoSymbol({ className, transform }: { className?: string; transform: s
 /**
  * The quiet pattern behind the landing pages' heading and the "Za sestre" card: the logo's
  * symbol repeated on a tilted grid, one in the text colour and one in the accent, drifting
- * slowly by exactly one tile so the loop has no seam. Purely decorative. The parent must be
- * `position: relative; overflow: hidden; isolation: isolate`.
+ * slowly (75 s) by exactly one tile so the loop has no seam; it stands still under reduced
+ * motion. Purely decorative. The parent must be `position: relative; overflow: hidden;
+ * isolation: isolate`. `soft` is the quieter one behind the top of a section.
  */
-export function LogoPattern({ tile = 84, className }: { tile?: number; className?: string }) {
+export function LogoPattern({
+  tile = 84,
+  className,
+  soft = false,
+}: {
+  tile?: number;
+  className?: string;
+  soft?: boolean;
+}) {
   const id = useId();
   const scale = tile / 394;
   const near = tile / 14;
@@ -31,7 +40,7 @@ export function LogoPattern({ tile = 84, className }: { tile?: number; className
   } as CSSProperties;
   return (
     <span
-      className={`${styles.pattern}${className ? ` ${className}` : ""}`}
+      className={`${styles.pattern}${soft ? ` ${styles.patternSoft}` : ""}${className ? ` ${className}` : ""}`}
       style={drift}
       aria-hidden="true"
     >

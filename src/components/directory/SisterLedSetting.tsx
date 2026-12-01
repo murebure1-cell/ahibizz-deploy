@@ -170,7 +170,7 @@ export function SisterLedSetting({
       {messages}
       <p className={styles.note}>
         {t(
-          "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s paketom. Administracija je može ukloniti ako nije tačna.",
+          "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može ukloniti ako nije tačna.",
         )}
       </p>
       {staff && onStaff && (

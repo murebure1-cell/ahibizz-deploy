@@ -2,52 +2,45 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { attentionCount, readAdminAlerts } from "../../lib/admin-alerts";
 import {
   type AdminSection,
-  adminMailPath,
+  adminMenuItem,
   adminSectionPath,
   businessImportPath,
   businessLocationBatchPath,
-  contentPaths,
   preregistrationsPath,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
+import { readAdminDecisions } from "../../lib/admin-overview";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
-import { AccountSwitch } from "../account/AccountSwitch";
 import { BusinessManager } from "../directory/BusinessManager";
-import { Icon, type IconName } from "../Icon";
-import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { AccountApprovals } from "./AccountApprovals";
-import { AdminHome } from "./AdminHome";
-import styles from "./admin.module.css";
+import { AdminAlerts } from "./AdminAlerts";
+import { AdminOverview } from "./AdminOverview";
+import { AdminBell, AdminShell } from "./AdminShell";
+import { AdminStatistics } from "./AdminStatistics";
+import { AdminContent, AdminSystem } from "./AdminSystem";
+import { useAdminResource } from "./admin-data";
+import styles from "./admin-web.module.css";
+import { DecisionBoard } from "./DecisionBoard";
+import { Memberships } from "./Memberships";
 
-const sections = [
-  { id: "today", label: "Početna", icon: "home", title: "Početna" },
-  {
-    id: "accounts",
-    label: "Nalozi",
-    icon: "user",
-    title: "Nalozi",
-  },
-  {
-    id: "businesses",
-    label: "Djelatnosti",
-    icon: "shop",
-    title: "Djelatnosti",
-  },
-  {
-    id: "reviews",
-    label: "Recenzije",
-    icon: "star",
-    title: "Recenzije",
-  },
-] as const satisfies readonly {
-  id: string;
-  label: string;
-  icon: IconName;
-  title: string;
-}[];
+const titles: Record<AdminSection, string> = {
+  today: "Pregled",
+  decisions: "Odluke",
+  approvalQueue: "Nalozi za odobrenje",
+  businessQueue: "Djelatnosti i izmjene za pregled",
+  accounts: "Ljudi i djelatnosti",
+  businesses: "Ljudi i djelatnosti",
+  content: "Sadržaj",
+  reviews: "Sadržaj",
+  memberships: "Članarine",
+  statistics: "Statistika",
+  alerts: "Upozorenja i poruke",
+  system: "Sistem",
+};
 
 /** The server page authorizes access; each endpoint independently checks the current owner. */
 export function AdminDashboard({
@@ -59,166 +52,163 @@ export function AdminDashboard({
 }) {
   const searchParams = useSearchParams();
   const query = searchParams?.toString();
-  const section = useMemo(() => {
-    const target =
-      query === undefined ? initialSection : readAdminNavigation(new URLSearchParams(query));
-    return target;
-  }, [query, initialSection]);
-  // Preserve mounted workspaces on unrelated tab changes; a focused queue explicitly starts a new filtered view.
-  const [lastQueue, setLastQueue] = useState({
-    accounts: false,
-    businesses: false,
-  });
-  const accountsActive = section === "accounts" || section === "approvalQueue";
-  const businessesActive = section === "businesses" || section === "businessQueue";
-  const accountsQueue = accountsActive ? section === "approvalQueue" : lastQueue.accounts;
-  const businessesQueue = businessesActive ? section === "businessQueue" : lastQueue.businesses;
+  const routed = useMemo(
+    () => (query === undefined ? initialSection : readAdminNavigation(new URLSearchParams(query))),
+    [query, initialSection],
+  );
+  const [section, setSection] = useState<AdminSection>(routed);
+  useEffect(() => setSection(routed), [routed]);
   useEffect(() => {
-    setLastQueue((last) =>
-      last.accounts === accountsQueue && last.businesses === businessesQueue
-        ? last
-        : { accounts: accountsQueue, businesses: businessesQueue },
-    );
-  }, [accountsQueue, businessesQueue]);
-  const navigationToggle = useRef<HTMLButtonElement>(null);
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [visited, setVisited] = useState({
-    today: section === "today",
-    approvalQueue: section === "approvalQueue",
-    businessQueue: section === "businessQueue",
-    accounts: section === "accounts",
-    businesses: section === "businesses",
-    reviews: section === "reviews",
+    const back = () => setSection(readAdminNavigation(new URLSearchParams(window.location.search)));
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  const menu = adminMenuItem(section);
+  const decisions = useAdminResource(
+    initial.id,
+    "/api/admin/decisions",
+    "decisions",
+    readAdminDecisions,
+  );
+  const alerts = useAdminResource(initial.id, "/api/admin/alerts", "alerts", readAdminAlerts);
+  const attention = alerts.data ? attentionCount(alerts.data) : null;
+  // Workspaces stay mounted once opened, as before, so a half-done decision survives a switch.
+  const [visited, setVisited] = useState<Partial<Record<AdminSection, boolean>>>({
+    [section]: true,
   });
   useEffect(() => {
     setVisited((previous) => (previous[section] ? previous : { ...previous, [section]: true }));
   }, [section]);
-  function changeSection(next: AdminSection) {
+  function navigate(next: AdminSection) {
     const href = adminSectionPath(next);
-    setVisited((previous) => (previous[next] ? previous : { ...previous, [next]: true }));
-    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href)
+    if (`${window.location.pathname}${window.location.search}` !== href)
       window.history.pushState(null, "", href);
-    if (navigationOpen && navigationToggle.current?.getClientRects().length) {
-      navigationToggle.current.focus({ preventScroll: true });
-    }
-    setNavigationOpen(false);
+    setSection(next);
+    window.scrollTo({ top: 0 });
   }
-  const queues = {
-    approvalQueue: { parent: "accounts", title: "Nalozi za odobrenje" },
-    businessQueue: { parent: "businesses", title: "Djelatnosti i izmjene za pregled" },
-  } as const;
-  const queue = Object.hasOwn(queues, section) ? queues[section as keyof typeof queues] : null;
-  const current = sections.find((item) => item.id === (queue?.parent ?? section)) ?? sections[0];
-  // The start is the drawn home (AdminPocetna); every other part keeps the working layout.
-  if (section === "today") return <AdminHome accountId={initial.id} name={initial.name} />;
+  function refresh() {
+    decisions.reload();
+    alerts.reload();
+  }
+  const accountsActive = section === "accounts" || section === "approvalQueue";
+  const businessesActive = section === "businesses" || section === "businessQueue";
+  // A focused queue is its own filtered view; switching away keeps the last one mounted as it was.
+  const [queue, setQueue] = useState({
+    accounts: section === "approvalQueue",
+    businesses: section === "businessQueue",
+  });
+  useEffect(() => {
+    setQueue((last) => {
+      const next = {
+        accounts: accountsActive ? section === "approvalQueue" : last.accounts,
+        businesses: businessesActive ? section === "businessQueue" : last.businesses,
+      };
+      return next.accounts === last.accounts && next.businesses === last.businesses ? last : next;
+    });
+  }, [section, accountsActive, businessesActive]);
+  const accountsQueue = accountsActive ? section === "approvalQueue" : queue.accounts;
+  const businessesQueue = businessesActive ? section === "businessQueue" : queue.businesses;
+  const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
-    <main id="glavni-sadrzaj" className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <div className={styles.identity}>
-          <span aria-hidden="true">
-            <Icon name="sliders" />
-          </span>
-          <div>
-            <strong>Administracija</strong>
-            <small>{initial.name}</small>
-          </div>
-        </div>
-        <button
-          className={styles.navigationToggle}
-          ref={navigationToggle}
-          type="button"
-          aria-expanded={navigationOpen}
-          aria-controls="admin-navigation"
-          onClick={() => setNavigationOpen(!navigationOpen)}
-        >
-          <Icon name="menu" /> Odjeljci
-        </button>
-        <nav
-          id="admin-navigation"
-          data-expanded={navigationOpen}
-          aria-label="Administratorski odjeljci"
-        >
-          {sections.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-admin-section={item.id}
-              aria-current={current.id === item.id ? "page" : undefined}
-              aria-controls="admin-content"
-              onClick={() => changeSection(item.id)}
-            >
-              <Icon name={item.icon} />
-              {item.label}
-              <Icon name="chevron" className={styles.chevron} />
-            </button>
-          ))}
-          <section aria-label="Alati" className={styles.toolsGroup}>
-            <span className={styles.toolsLabel} aria-hidden="true">
-              Alati
-            </span>
-            <Link href="/administracija/zahtjevi">
-              <Icon name="message" /> Zahtjevi i prijave
-            </Link>
-            <Link href="/administracija/reels">
-              <Icon name="play" /> Pregled Reelsa
-            </Link>
-            <Link href={contentPaths.home}>
-              <Icon name="info" /> Sadržaj: članci, izgled, kategorije
-            </Link>
-            <Link href={adminMailPath}>
-              <Icon name="mail" /> Email poruke
-            </Link>
-          </section>
-        </nav>
-        {/* Back to the personal account is a switch, never /nalog of the administration. */}
-        <AccountSwitch currentId={initial.id} buttonClassName={styles.accountLink} />
-      </aside>
-      <section id="admin-content" className={styles.content} data-design="admin-panel">
-        <header className={styles.pageHeading}>
-          <h1 data-design="admin-heading">{queue?.title ?? current.title}</h1>
-          {section === "businesses" && (
-            <div className={styles.headingActions}>
-              <Link href={businessImportPath}>Uvezi prijave</Link>
-              <Link href={preregistrationsPath}>Pretprijave</Link>
-              <Link href={businessLocationBatchPath}>Lokacije</Link>
-            </div>
-          )}
+    <main id="glavni-sadrzaj" className={styles.page}>
+      <AdminShell
+        accountId={initial.id}
+        name={initial.name}
+        current={menu}
+        decisions={decisions.data?.open ?? null}
+        alerts={attention}
+        onNavigate={navigate}
+      >
+        <header className={styles.heading}>
+          <h1 data-design="admin-heading">{titles[section]}</h1>
+          <AdminBell count={attention} onOpen={() => navigate("alerts")} />
         </header>
-        <div hidden={!accountsActive}>
-          {(visited.accounts || visited.approvalQueue || accountsActive) && (
-            <AccountApprovals
-              key={`${initial.id}:${accountsQueue}`}
-              expectedAccountId={initial.id}
-              readyOnly={accountsQueue}
-              active={accountsActive}
-              embedded
-            />
-          )}
-        </div>
-        <div hidden={!businessesActive}>
-          {(visited.businesses || visited.businessQueue || businessesActive) && (
-            <BusinessManager
-              key={`${initial.id}:${businessesQueue}`}
-              expectedAccountId={initial.id}
-              initialReview={businessesQueue}
-              active={businessesActive}
-              isOwner
-              initialAll
-              adminVerification
-              embedded
-            />
-          )}
-        </div>
-        <div hidden={section !== "reviews"}>
-          {(visited.reviews || section === "reviews") && (
-            <ReviewsAdmin
-              key={initial.id}
-              expectedAccountId={initial.id}
-              active={section === "reviews"}
-            />
-          )}
-        </div>
-      </section>
+
+        {section === "today" && (
+          <AdminOverview
+            accountId={initial.id}
+            decisions={decisions}
+            alerts={alerts}
+            onNavigate={navigate}
+            onDecided={refresh}
+          />
+        )}
+        {section === "decisions" && (
+          <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
+        )}
+
+        {(menu === "people" ||
+          seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
+          <div hidden={menu !== "people"}>
+            <nav className={styles.tabs} aria-label="Ljudi i djelatnosti">
+              {(
+                [
+                  ["accounts", "Nalozi"],
+                  ["approvalQueue", "Čekaju odobrenje"],
+                  ["businesses", "Djelatnosti"],
+                  ["businessQueue", "Za pregled"],
+                ] as const
+              ).map(([id, label]) => (
+                <a
+                  key={id}
+                  href={adminSectionPath(id)}
+                  aria-current={section === id ? "page" : undefined}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigate(id);
+                  }}
+                >
+                  {label}
+                </a>
+              ))}
+              {businessesActive && (
+                <span className={styles.tabLinks}>
+                  <Link href={businessImportPath}>Uvezi prijave</Link>
+                  <Link href={preregistrationsPath}>Pretprijave</Link>
+                  <Link href={businessLocationBatchPath}>Lokacije</Link>
+                </span>
+              )}
+            </nav>
+            <div hidden={!accountsActive}>
+              {seen("accounts", "approvalQueue") && (
+                <AccountApprovals
+                  key={`${initial.id}:${accountsQueue}`}
+                  expectedAccountId={initial.id}
+                  readyOnly={accountsQueue}
+                  active={accountsActive}
+                  embedded
+                />
+              )}
+            </div>
+            <div hidden={!businessesActive}>
+              {seen("businesses", "businessQueue") && (
+                <BusinessManager
+                  key={`${initial.id}:${businessesQueue}`}
+                  expectedAccountId={initial.id}
+                  initialReview={businessesQueue}
+                  active={businessesActive}
+                  isOwner
+                  initialAll
+                  adminVerification
+                  embedded
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {(menu === "content" || seen("content", "reviews")) && (
+          <div hidden={menu !== "content"}>
+            <AdminContent accountId={initial.id} active={menu === "content"} />
+          </div>
+        )}
+        {section === "memberships" && <Memberships accountId={initial.id} />}
+        {section === "statistics" && <AdminStatistics accountId={initial.id} />}
+        {section === "alerts" && (
+          <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
+        )}
+        {section === "system" && <AdminSystem />}
+      </AdminShell>
     </main>
   );
 }

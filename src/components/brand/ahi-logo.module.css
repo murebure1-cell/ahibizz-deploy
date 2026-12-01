@@ -1,0 +1,33 @@
+/*
+ * Loading (LogoAnimStanja): a short stroke of the accent runs along the symbol's own edge,
+ * 1.8 s a round, for as long as the wait lasts. Never a ring around the logo. Under reduced
+ * motion the stroke stands still, so the wait is still shown.
+ */
+.beam {
+  fill: none;
+  stroke: var(--logo-accent, var(--ui-accent));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.22 0.78;
+}
+.glow {
+  opacity: 0.75;
+  filter: blur(4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .beam {
+    animation:
+      logo-run var(--motion-logo-run) linear infinite,
+      logo-beam-in var(--motion-fast) ease backwards;
+  }
+}
+@keyframes logo-run {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes logo-beam-in {
+  from {
+    opacity: 0;
+  }
+}

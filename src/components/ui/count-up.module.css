@@ -1,0 +1,9 @@
+/* The final value, for assistive technology only. */
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}

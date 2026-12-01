@@ -203,11 +203,11 @@ export const preregistration: Messages = {
     "فئة جديدة: {name}",
     "Yeni kategori: {name}",
   ],
-  "Više djelatnosti nego što paket dozvoljava": [
-    "More businesses than the package allows",
-    "Mehr Betriebe, als das Paket erlaubt",
-    "أنشطة تجارية أكثر مما تسمح به الباقة",
-    "Paketin izin verdiğinden fazla işletme",
+  "Više djelatnosti nego što članarina dozvoljava": [
+    "More businesses than the membership allows",
+    "Mehr Betriebe, als die Mitgliedschaft erlaubt",
+    "أنشطة تجارية أكثر مما تسمح به العضوية",
+    "Üyeliğin izin verdiğinden fazla işletme",
   ],
   Problem: ["Problem", "Problem", "مشكلة", "Sorun"],
   "Preskače se": ["Skipped", "Wird übersprungen", "يُتخطى", "Atlanıyor"],

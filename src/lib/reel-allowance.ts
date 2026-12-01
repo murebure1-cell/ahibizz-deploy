@@ -1,3 +1,4 @@
+import { msg } from "./i18n/translate";
 import type { PackageId } from "./packages";
 
 /** How many reels each package may publish (owner's decision of 2026-11-25), per account. */
@@ -44,3 +45,17 @@ export function readReelAllowance(value: unknown): ReelAllowance | null {
 export function reelsLeft(allowance: ReelAllowance): number | null {
   return allowance.limit === null ? null : Math.max(0, allowance.limit - allowance.used);
 }
+
+/** Nothing is left for this period: the form to publish gives way to the limit text. */
+export function reelAllowanceSpent(allowance: ReelAllowance | null): boolean {
+  return allowance !== null && reelsLeft(allowance) === 0;
+}
+
+/** The used-up text, the same whoever the account belongs to. */
+export function reelAllowanceSpentText(period: ReelAllowance["period"]): string {
+  return period === "day"
+    ? msg("Današnji reel je objavljen. Sljedeći sutra.")
+    : msg("Reelsi za ovu sedmicu su iskorišteni.");
+}
+
+export const reelPackageLimitText = msg("Reelsi tvoje članarine za ovaj period su iskorišteni.");

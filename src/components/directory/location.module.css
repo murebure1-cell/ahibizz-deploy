@@ -97,6 +97,10 @@
   width: 100%;
   background: var(--ui-surface-soft);
 }
+/* Google's own error page stays out of sight; the app's line says the map is off. */
+.mapWrap[data-state="unavailable"] .map > * {
+  visibility: hidden;
+}
 /* The business's place on a public profile: the drawn pin in the accent, standing on the point. */
 .placePin {
   position: absolute;

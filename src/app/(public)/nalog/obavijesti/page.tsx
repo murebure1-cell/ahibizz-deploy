@@ -86,7 +86,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
             </form>
           )}
           {result.items.length ? (
-            <ul className={styles.list}>
+            <ul className={styles.list} data-stagger="">
               {result.items.map((item) => (
                 <li key={item.id} data-selected={item.id === selected || undefined}>
                   <form action={acknowledge.bind(null, result.accountId, item.id, item.version)}>

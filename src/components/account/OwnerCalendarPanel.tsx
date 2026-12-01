@@ -85,6 +85,7 @@ export function OwnerCalendarPanel({
           )}
           {target.kind === "rental" && (
             <RentalFleet
+              agenda
               businessId={business.id}
               actor={accountId}
               photos={business.media?.gallery}
@@ -93,6 +94,7 @@ export function OwnerCalendarPanel({
           )}
           {target.kind === "stay" && (
             <StayUnits
+              agenda
               businessId={business.id}
               businessTitle={business.title}
               actor={accountId}

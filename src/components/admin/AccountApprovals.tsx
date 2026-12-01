@@ -440,7 +440,7 @@ function ApprovalWorkspace({
           emaila za potvrdu.
         </p>
       )}
-      <div className={`${styles.queue} ${look.list}`} aria-busy={loading}>
+      <div className={`${styles.queue} ${look.list}`} aria-busy={loading} data-stagger="">
         {data?.accounts.map((account) => (
           <article key={account.id} className={look.item}>
             <div className={look.who}>

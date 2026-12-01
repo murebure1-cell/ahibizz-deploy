@@ -61,7 +61,7 @@ export default async function VerificationPage() {
       </RowGroup>
       <p className={styles.note}>
         {t(
-          "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s paketom.",
+          "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.",
         )}
       </p>
       {!verified && (

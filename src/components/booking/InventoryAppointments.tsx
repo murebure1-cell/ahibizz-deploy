@@ -64,7 +64,11 @@ function InventoryGroup<T>({
           </button>
         </div>
       )}
-      {data && <div className={styles.cards}>{data.entries.map(children)}</div>}
+      {data && (
+        <div className={styles.cards} data-stagger="">
+          {data.entries.map(children)}
+        </div>
+      )}
       {data && (data.hasMore || page > 1) && (
         <nav className={styles.pages} aria-label={`${t("Stranice termina")}: ${title}`}>
           <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>

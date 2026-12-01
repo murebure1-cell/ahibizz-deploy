@@ -210,6 +210,7 @@ const shell: Record<string, CatalogEntry> = {
   Uređaj: e("Device", "Gerät", "الجهاز", "Cihaz"),
   Svijetla: e("Light", "Hell", "فاتح", "Açık"),
   Tamna: e("Dark", "Dunkel", "داكن", "Koyu"),
+  "Promijeni temu": e("Change theme", "Design wechseln", "تغيير المظهر", "Temayı değiştir"),
   "Odjavi se": e("Sign out", "Abmelden", "تسجيل الخروج", "Çıkış yap"),
   "Odjava nije uspjela. Pokušaj ponovo.": e(
     "Sign-out failed. Please try again.",

@@ -4,6 +4,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { bookingMoney } from "../../lib/booking";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
+import { ownerAgendaEmpty, ownerDecisionNotice } from "../../lib/owner-decision";
 import { rentalPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
 import type { RentalIntent } from "../../lib/rental-submission";
 import {
@@ -270,6 +271,8 @@ type FleetProps = {
   mediaOnReview?: boolean;
   initialCatalog?: RentalCatalog;
   onPhotos?: () => void;
+  /** Opened from the owner's mail link: say so when no request or agreed rental is ahead. */
+  agenda?: boolean;
 };
 export function RentalFleet(props: FleetProps) {
   return (
@@ -289,6 +292,7 @@ function FleetContent({
   mediaOnReview,
   initialCatalog,
   onPhotos,
+  agenda,
   onUncertain,
 }: FleetProps & {
   onUncertain: (intent: RentalIntent) => void;
@@ -300,6 +304,7 @@ function FleetContent({
   const [archiveId, setArchiveId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const state = useRentalRead<RentalCatalog>(
     initialCatalog && !actor && revision === 0
       ? null
@@ -383,9 +388,26 @@ function FleetContent({
           holds={t("Zahtjev već drži to vrijeme. Odbijanje ga odmah oslobađa.")}
         >
           {(entry) => (
-            <RentalEntry key={entry.id} entry={entry} owner actor={actor} changed={refresh} />
+            <RentalEntry
+              key={entry.id}
+              entry={entry}
+              owner
+              actor={actor}
+              changed={(action) => {
+                setNotice(t(ownerDecisionNotice("rental", action)));
+                refresh();
+              }}
+            />
           )}
         </OwnerAgenda>
+      )}
+      {actor && editor === undefined && agenda && !data.upcoming?.length && (
+        <p className={styles.muted}>{t(ownerAgendaEmpty("rental"))}</p>
+      )}
+      {actor && editor === undefined && notice && (
+        <p role="status" className={styles.success}>
+          {notice}
+        </p>
       )}
       {actor && editor === undefined && data.eligible && (
         <div className={styles.actions}>

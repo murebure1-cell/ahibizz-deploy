@@ -28,6 +28,9 @@ import {
 import panel from "../booking/booking-panel.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useLeaving } from "../ui/presence";
+import { Spinner } from "../ui/Spinner";
+import { SuccessMark } from "../ui/SuccessMark";
 import { stayError, useStayRead, writeStay } from "./stay-client";
 import { bedsText, nightsText, unitKinds } from "./stay-labels";
 import styles from "./stay-request.module.css";
@@ -116,6 +119,7 @@ export function StayRequest({
     undefined,
     revision + catalogRevision,
   );
+  const leaving = useLeaving(Boolean(done));
   if (!unit) return null;
 
   const occupied =
@@ -216,38 +220,51 @@ export function StayRequest({
       : "";
 
   return (
-    <section className={panel.panel} aria-label={t("Rezerviši boravak")} data-design="stay-request">
+    <section
+      className={panel.panel}
+      aria-label={t("Rezerviši boravak")}
+      data-design="stay-request"
+      data-form-leaving={leaving || undefined}
+      inert={leaving || undefined}
+    >
       <header className={panel.head}>
         <h2>{t("Rezerviši boravak")}</h2>
       </header>
-      {done ? (
-        <div role="status" className={panel.done}>
-          <span className={panel.doneMark} aria-hidden="true">
-            <Icon name="check" />
-          </span>
-          <h3>{t("Zahtjev je poslan.")}</h3>
-          <p className={panel.doneWhat} dir="auto">
-            {done.name}
-          </p>
-          <p>
-            {appointmentDate(done.checkIn, locale, year)} –{" "}
-            {appointmentDate(done.checkOut, locale, year)} ·{" "}
-            {t(nightsText(stayNights(done.checkIn, done.checkOut)), {
-              count: stayNights(done.checkIn, done.checkOut),
-            })}
-          </p>
-          <p>
-            {bookingMoney(done.total)} · {t("Čeka potvrdu")}
-          </p>
-          <div className={panel.actions}>
-            <Link className={panel.send} href={accountSectionPath("appointments")}>
-              {t("Moji termini")}
-            </Link>
-            <button type="button" className={panel.minor} onClick={() => setDone(null)}>
-              {t("Novi zahtjev")}
-            </button>
-          </div>
-        </div>
+      {done && !leaving ? (
+        <SuccessMark
+          status
+          focusTitle
+          as="h3"
+          className={panel.success}
+          title={t("Zahtjev je poslan.")}
+          summary={
+            <>
+              <p className={panel.doneWhat} dir="auto">
+                {done.name}
+              </p>
+              <p>
+                {appointmentDate(done.checkIn, locale, year)} –{" "}
+                {appointmentDate(done.checkOut, locale, year)} ·{" "}
+                {t(nightsText(stayNights(done.checkIn, done.checkOut)), {
+                  count: stayNights(done.checkIn, done.checkOut),
+                })}
+              </p>
+              <p>
+                {bookingMoney(done.total)} · {t("Čeka potvrdu")}
+              </p>
+            </>
+          }
+          actions={
+            <>
+              <Link className={panel.send} href={accountSectionPath("appointments")}>
+                {t("Moji termini")}
+              </Link>
+              <button type="button" className={panel.minor} onClick={() => setDone(null)}>
+                {t("Novi zahtjev")}
+              </button>
+            </>
+          }
+        />
       ) : (
         <>
           <div className={panel.group}>
@@ -522,6 +539,7 @@ export function StayRequest({
               disabled={frozen || !ready || occupied || total === null}
               onClick={() => void submit()}
             >
+              {busy && <Spinner />}
               {busy ? t("Slanje…") : t("Pošalji zahtjev")}
             </button>
             <p className={panel.note}>

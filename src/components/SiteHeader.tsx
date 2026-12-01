@@ -21,6 +21,7 @@ import {
 import { msg } from "../lib/i18n/translate";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
+import { ThemeSwitch } from "./appearance/ThemeSwitch";
 import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
@@ -185,6 +186,7 @@ export function SiteHeader({
           <AhiLogo decorative />
         </Link>
         <div className="header-actions">
+          <ThemeSwitch account={account !== null} />
           {account && (
             <Link
               className="header-action"
