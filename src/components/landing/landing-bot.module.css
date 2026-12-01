@@ -77,11 +77,29 @@
   line-height: 1.6;
 }
 
-/* The picture of a conversation */
-.mock {
+/*
+ * The picture of a conversation, with Ahi (ahi-robot.module.css) standing 150px tall to its left,
+ * 14px off and 4px above its foot (WebPocetna am-greet). The steps keep to 520px and give way on
+ * a narrower screen, so the robot never covers them.
+ */
+.stage {
+  position: relative;
   display: flex;
   flex: none;
   width: 420px;
+  flex-direction: column;
+}
+.stage > .robot {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: calc(100% + 14px);
+  width: 150px;
+}
+.text .steps {
+  max-width: min(520px, 100% - 110px);
+}
+.mock {
+  display: flex;
   flex-direction: column;
   gap: 10px;
   margin: 0;
@@ -89,15 +107,6 @@
   border: 1px solid var(--landing-line-strong);
   border-radius: calc(var(--ui-radius-xl) + 4px);
   background: var(--ui-surface);
-}
-.face {
-  flex: none;
-}
-.face path {
-  fill: var(--ui-accent);
-}
-.face circle {
-  fill: var(--ui-on-accent);
 }
 .mockHead {
   display: flex;
@@ -359,7 +368,8 @@
   .arc {
     animation: bot-arc var(--bot-loop) linear infinite backwards;
   }
-  .mock[data-reveal-state="wait"] :is(.bubble, .ringValue, .arc) {
+  /* Ahi's moods wait with the conversation, so the two stay on one loop. */
+  .stage[data-reveal-state="wait"] * {
     animation-play-state: paused;
   }
 }
@@ -485,7 +495,8 @@
   .row {
     flex-direction: column;
     align-items: stretch;
-    gap: 24px;
+    /* The phone drawing's section gap between the steps and Ahi. */
+    gap: 18px;
   }
   .text {
     gap: 18px;
@@ -508,9 +519,23 @@
     font-size: 17px;
     line-height: 24px;
   }
-  .mock {
+  /* On a phone Ahi stands 110px tall above the conversation, centred (WebPocetnaMobilna). */
+  .stage {
     width: 100%;
     max-width: 480px;
+    gap: 18px;
+  }
+  .stage > .robot {
+    position: relative;
+    inset: auto;
+    align-self: center;
+    width: 110px;
+    margin-block-end: -7.5px;
+  }
+  .text .steps {
+    max-width: none;
+  }
+  .mock {
     padding: 16px;
   }
   .calm {
@@ -524,7 +549,7 @@
   }
 }
 @media (max-width: 640px) {
-  .mock {
+  .stage {
     max-width: none;
   }
   .ring {
