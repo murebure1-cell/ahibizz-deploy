@@ -9,6 +9,7 @@ import { AhiLogo } from "../brand/AhiLogo";
 import { logoSymbol, logoSymbolBody } from "../brand/logo-paths";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
+import { LogoPattern } from "../landing/LogoPattern";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import styles from "./under-construction.module.css";
 
@@ -151,7 +152,9 @@ function SignOut() {
  * opens. The logo, the symbol being prepared and a line of text; with a day set, the time left
  * in four tiles and the day; with none, no clock at all. A guest is asked to register or sign
  * in. A signed-in person is told that her account is made and that we write to her when we
- * open, and can sign out, choose the language and find how to delete the account.
+ * open, and can sign out, choose the language and find how to delete the account. The page is
+ * always drawn on the dark palette (pageTheme in lib/appearance.ts), over the landing hero's
+ * logo pattern.
  */
 export function UnderConstruction({
   opensAt,
@@ -174,47 +177,52 @@ export function UnderConstruction({
   const installed = useOptionalAppPwa()?.installed ?? false;
 
   return (
-    <div className={styles.screen}>
-      <AhiLogo className={styles.logo} />
-      <div className={styles.stage}>
-        <PreparingMark label={t("AhiBizz se priprema")} />
-      </div>
-      <span className={styles.pill}>{t("U izradi")}</span>
-      <h1>{t("Uskoro otvaramo")}</h1>
-      <p className={styles.lead}>
-        {signedIn
-          ? t("Nalog je napravljen. Javljamo ti emailom kad otvorimo.")
-          : t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")}
-      </p>
-      {opensAt !== null && <Countdown opensAt={opensAt} now={now} />}
-      {!signedIn && <p className={styles.invitation}>{t(closedInvitation)}</p>}
-      <div className={styles.actions}>
-        {signedIn ? (
-          <SignOut />
-        ) : (
-          <>
-            <Link className="button button-primary" href="/registracija" prefetch={false}>
-              {t("Registruj se")}
-            </Link>
-            <Link className={`button ${styles.second}`} href={signIn} prefetch={false}>
-              {t("Prijava")}
-            </Link>
-          </>
+    <div className={styles.backdrop}>
+      {/* The landing hero's drifting logo pattern; the column stands on the plain page colour. */}
+      <LogoPattern />
+      <span className={styles.fade} aria-hidden="true" />
+      <div className={styles.screen}>
+        <AhiLogo className={styles.logo} />
+        <div className={styles.stage}>
+          <PreparingMark label={t("AhiBizz se priprema")} />
+        </div>
+        <span className={styles.pill}>{t("U izradi")}</span>
+        <h1>{t("Uskoro otvaramo")}</h1>
+        <p className={styles.lead}>
+          {signedIn
+            ? t("Nalog je napravljen. Javljamo ti emailom kad otvorimo.")
+            : t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")}
+        </p>
+        {opensAt !== null && <Countdown opensAt={opensAt} now={now} />}
+        {!signedIn && <p className={styles.invitation}>{t(closedInvitation)}</p>}
+        <div className={styles.actions}>
+          {signedIn ? (
+            <SignOut />
+          ) : (
+            <>
+              <Link className="button button-primary" href="/registracija" prefetch={false}>
+                {t("Registruj se")}
+              </Link>
+              <Link className={`button ${styles.second}`} href={signIn} prefetch={false}>
+                {t("Prijava")}
+              </Link>
+            </>
+          )}
+        </div>
+        <span className={styles.space} />
+        <p className={styles.tagline}>{t("Naša mreža, naša snaga")}.</p>
+        <LanguagePicker className={styles.language} />
+        {!IS_PLAY_EDITION && !installed && (
+          <Link className={styles.quiet} href={landingInstall.href} prefetch={false}>
+            {t("Instaliraj aplikaciju")}
+          </Link>
+        )}
+        {signedIn && (
+          <Link className={styles.quiet} href="/brisanje-naloga" prefetch={false}>
+            {t("Brisanje naloga")}
+          </Link>
         )}
       </div>
-      <span className={styles.space} />
-      <p className={styles.tagline}>{t("Naša mreža, naša snaga")}.</p>
-      <LanguagePicker className={styles.language} />
-      {!IS_PLAY_EDITION && !installed && (
-        <Link className={styles.quiet} href={landingInstall.href} prefetch={false}>
-          {t("Instaliraj aplikaciju")}
-        </Link>
-      )}
-      {signedIn && (
-        <Link className={styles.quiet} href="/brisanje-naloga" prefetch={false}>
-          {t("Brisanje naloga")}
-        </Link>
-      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import {
   appearanceBootstrap,
   isAppearance,
+  pageTheme,
   resolveAppearance,
   themeColorFor,
   themeColors,
@@ -98,5 +99,32 @@ test("first-paint bootstrap puts the theme's colour in every theme-color tag", (
       tags.map((tag) => tag.content),
       [expected, expected],
     );
+  }
+});
+
+test("Uskoro otvaramo is drawn dark whatever the stored choice, and keeps that choice", () => {
+  assert.equal(pageTheme("light", "/uskoro"), "dark");
+  assert.equal(pageTheme("light", "/uskoro/"), "dark");
+  assert.equal(pageTheme("light", "/uskorox"), "light");
+  assert.equal(pageTheme("light", "/"), "light");
+  assert.equal(pageTheme("dark", "/pocetna"), "dark");
+  assert.equal(themeColorFor("light", "/uskoro"), themeColors.dark);
+  for (const [cached, systemDark] of [
+    ["light", false],
+    ["system", false],
+    ["dark", false],
+    [null, false],
+  ] as const) {
+    const dataset: Record<string, string> = {};
+    const tags = [{ content: "#000000" }];
+    runInNewContext(appearanceBootstrap, {
+      document: { documentElement: { dataset }, querySelectorAll: () => tags },
+      localStorage: { getItem: () => cached },
+      location: { pathname: "/uskoro" },
+      matchMedia: () => ({ matches: systemDark }),
+    });
+    assert.equal(dataset.theme, "dark");
+    assert.equal(dataset.appearance, cached ?? "dark");
+    assert.equal(tags[0]?.content, themeColors.dark);
   }
 });
