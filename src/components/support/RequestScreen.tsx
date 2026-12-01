@@ -5,6 +5,7 @@ import {
   reportUrl,
   type SupportTarget,
   supportEmail,
+  supportScreenTitle,
   supportSubjects,
 } from "../../lib/support-requests";
 import { getAccountService } from "../../server/auth/accounts";
@@ -26,7 +27,9 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
     .catch(() => undefined);
   const subject = deletion
     ? t("AhiBizz – zahtjev za trajno brisanje naloga")
-    : t("AhiBizz – prijava sadržaja");
+    : warning
+      ? t("AhiBizz – žalba na opomenu")
+      : t("AhiBizz – prijava sadržaja");
   const email =
     "mailto:" +
     supportEmail +
@@ -36,7 +39,7 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
       ? ""
       : "&body=" +
         encodeURIComponent(
-          `${t(supportSubjects[target.subject])} · ${target.reference}\n${t("Razlog prijave:")} `,
+          `${t(supportSubjects[target.subject])} · ${target.reference}\n${warning ? t("Razlog žalbe:") : t("Razlog prijave:")} `,
         ));
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
@@ -47,15 +50,7 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
       ) : (
         <Link href="/privatnost">{t("Privatnost i podrška")}</Link>
       )}
-      <h1>
-        {deletion
-          ? t("Brisanje AhiBizz naloga")
-          : reel
-            ? t("Prijavi Reel")
-            : warning
-              ? t("Piši podršci")
-              : t("Prijavi sadržaj")}
-      </h1>
+      <h1>{t(supportScreenTitle(target.subject))}</h1>
       {deletion ? (
         <>
           <p>
@@ -126,7 +121,7 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
       ) : warning ? (
         <p>
           {t(
-            "Napiši zašto misliš da opomena nije tačna i šta je u međuvremenu ispravljeno. Odgovor stiže na email.",
+            "Objasni zašto misliš da opomena nije tačna. Ništa drugo ne treba priložiti. Odgovor stiže na email.",
           )}
         </p>
       ) : !reel ? (
@@ -153,7 +148,9 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
             ? t(
                 "Piši s email adrese vezane za nalog. U naslov stavi „Brisanje AhiBizz naloga“. Zahtjev možeš poslati i nakon deinstalacije aplikacije.",
               )
-            : t("U poruci navedi sadržaj koji prijavljuješ i razlog prijave.")}
+            : warning
+              ? t("U poruci ostavi oznaku opomene i objasni zašto misliš da nije tačna.")
+              : t("U poruci navedi sadržaj koji prijavljuješ i razlog prijave.")}
         </p>
         <a href={email}>{supportEmail}</a>
       </section>

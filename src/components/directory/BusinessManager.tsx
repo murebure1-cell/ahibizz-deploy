@@ -235,6 +235,14 @@ export function BusinessManager({
   const t = useT();
   // The owner's warnings by business (screen 6); the administration's list has none of its own.
   const ownWarnings = useOwnWarnings(active && !isOwner && Boolean(expectedAccountId));
+  const ownerWarningsShown = (item: DirectoryBusiness) =>
+    !isOwner && item.ownerId === expectedAccountId;
+  // The box names the suspension and why; the card's status then stays out (decision 2026-12-01).
+  // Until the warnings are read, or if they cannot be, the status stays.
+  const suspensionInWarnings = (item: DirectoryBusiness) =>
+    businessSuspended(item) &&
+    ownerWarningsShown(item) &&
+    ownWarnings.get(item.id)?.suspended === true;
   const [items, setItems] = useState<DirectoryBusiness[] | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [editing, setEditing] = useState<DirectoryBusiness | null | undefined>(undefined);
@@ -1785,14 +1793,16 @@ export function BusinessManager({
                         </Link>
                       )}
                     </div>
-                    <span
-                      className={hub.state}
-                      data-status={businessSuspended(item) ? "suspended" : item.status}
-                    >
-                      {businessSuspended(item) ? t("Suspendovana") : t(statuses[item.status])}
-                    </span>
+                    {!suspensionInWarnings(item) && (
+                      <span
+                        className={hub.state}
+                        data-status={businessSuspended(item) ? "suspended" : item.status}
+                      >
+                        {businessSuspended(item) ? t("Suspendovana") : t(statuses[item.status])}
+                      </span>
+                    )}
                   </div>
-                  {!isOwner && item.ownerId === expectedAccountId && (
+                  {ownerWarningsShown(item) && (
                     <OwnerWarnings warnings={ownWarnings.get(item.id)} />
                   )}
                   {(item.moderationReturn ||

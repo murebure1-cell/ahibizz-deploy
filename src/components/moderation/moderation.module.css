@@ -480,6 +480,31 @@
   font-size: 13px;
   line-height: 18px;
 }
+/* Every warning of the business, newest first, each with its own way to support. */
+.ownerList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ownerList li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ownerList li + li {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--ui-border);
+}
+.ownerAppeal {
+  align-self: flex-start;
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
 .ownerLinks {
   display: flex;
   flex-wrap: wrap;
