@@ -96,6 +96,18 @@
   --motion-seg: 600ms;
   --motion-pulse: 1600ms;
   --motion-float: 2400ms;
+  /*
+   * Membership cards (board "Članske kartice"): a card on the landing page floats a few pixels
+   * and back in 7 s, the Enterprise ring turns once in 6 s, and on hover with a fine pointer the
+   * card tilts a little while a sheen passes over it. All of it is still under reduced motion.
+   */
+  --motion-card-float: 7s;
+  --motion-card-ring: 6s;
+  --motion-card-tilt: 600ms;
+  --motion-card-sheen: 900ms;
+  --motion-card-flip: 420ms;
+  --card-float: 6px;
+  --ease-card: cubic-bezier(0.45, 0, 0.55, 1);
 }
 
 /* Count-up digits keep their width while they change. */

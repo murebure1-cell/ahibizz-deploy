@@ -21,6 +21,7 @@ import {
   connectionRequest,
 } from "../../lib/connections-client";
 import { msg } from "../../lib/i18n/translate";
+import { memberCardTexts } from "../../lib/member-card";
 import { messageLink } from "../../lib/messaging";
 import { workStatusLabels } from "../../lib/people";
 import type { PersonBusinessesRequest } from "../../lib/person-businesses";
@@ -28,6 +29,7 @@ import { reportUrl } from "../../lib/support-requests";
 import { ShareButton } from "../directory/ShareButton";
 import { Icon, type IconName } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { MemberCard } from "../membership/MemberCard";
 import { personalProfileImage } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
 import { VerificationBadge } from "../VerificationBadge";
@@ -525,6 +527,20 @@ function PersonProfile({
                 </p>
               )}
             </div>
+          )}
+          {stats?.membership && (
+            // The membership card's front, still: name, package and year, never the number.
+            <section className={look.section} aria-labelledby={`${tabId}-card`}>
+              <h2 id={`${tabId}-card`}>{t(memberCardTexts.open)}</h2>
+              <MemberCard
+                className={look.memberCard}
+                tier={stats.membership}
+                name={person.name}
+                sinceYear={stats.joinedYear}
+                size="sm"
+                t={t}
+              />
+            </section>
           )}
           {medals.length > 0 && (
             <section className={look.section} aria-labelledby={`${tabId}-medals`}>

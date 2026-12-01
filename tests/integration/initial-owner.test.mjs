@@ -137,6 +137,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0070_unit_limits_by_package.sql",
           "0071_warnings_and_inspection.sql",
           "0072_review_trust.sql",
+          "0073_member_number.sql",
         ],
       );
 

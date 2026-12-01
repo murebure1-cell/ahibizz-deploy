@@ -375,10 +375,13 @@
 
 /* Packages */
 .packages {
+  --card-rise: 92px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 20px;
+  /* Room for the membership cards that stand out above the packages. */
+  padding-block-start: calc(var(--card-rise) + var(--card-float));
 }
 .package {
   position: relative;
@@ -396,10 +399,33 @@
 .package[data-chosen] {
   border: 2px solid var(--ui-accent);
 }
+/*
+ * The membership card of each package (board "Članske kartice"): it stands out --card-rise above
+ * the package and floats a few pixels; its own size is fixed by its width, so nothing shifts.
+ */
+.packageCard {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  inline-size: min(86%, 300px);
+  margin-block-start: calc(-28px - var(--card-rise));
+}
+.enterpriseCard {
+  --card-rise: 36px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: calc(-20px - var(--card-rise));
+  padding-inline-end: 40px;
+}
+.enterpriseCard .packageCard {
+  margin-block-start: 0;
+}
+/* Under the card the badge is part of the package's own column. */
 .packageBadge {
-  position: absolute;
-  inset-block-start: -13px;
-  inset-inline-start: 28px;
+  align-self: flex-start;
+  margin-block: -6px -8px;
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--ui-accent);
@@ -1172,10 +1198,18 @@
   }
   .packages {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: calc(24px + var(--card-rise) + var(--card-float));
   }
   .package {
     padding: 22px;
+  }
+  .packageCard {
+    margin-block-start: calc(-22px - var(--card-rise));
+  }
+  .enterpriseCard {
+    --card-rise: 4px;
+    justify-content: center;
+    padding-inline-end: 0;
   }
   .questions {
     grid-template-columns: minmax(0, 1fr);
@@ -1208,5 +1242,30 @@
     animation:
       landing-phone var(--motion-hero-phone) var(--ease-out) 260ms backwards,
       landing-float 7s ease-in-out 1160ms infinite alternate;
+  }
+}
+
+/* The cards float a few pixels and back, each a little after the one before it. */
+@media (prefers-reduced-motion: no-preference) {
+  .packageCard {
+    animation: landing-card-float var(--motion-card-float) var(--ease-card) infinite;
+  }
+  .package:nth-child(2) .packageCard {
+    animation-delay: -1.75s;
+  }
+  .package:nth-child(3) .packageCard {
+    animation-delay: -3.5s;
+  }
+  .enterpriseCard > .packageCard:only-child {
+    animation-delay: -5.25s;
+  }
+}
+@keyframes landing-card-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 calc(-1 * var(--card-float));
   }
 }

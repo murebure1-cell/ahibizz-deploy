@@ -1,0 +1,453 @@
+/*
+ * Membership card (board "Članske kartice", 2026-12-01). The board draws the card at 428 × 270,
+ * the CR80 shape; every measure here is written in those board pixels times --u, one board pixel
+ * at the card's current width, so the card looks the same at any size.
+ */
+.card {
+  container-type: inline-size;
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 85.6 / 53.98;
+  perspective: 900px;
+}
+.card[data-size="sm"] {
+  max-inline-size: 280px;
+}
+.card[data-size="md"] {
+  max-inline-size: 360px;
+}
+.card[data-size="lg"] {
+  max-inline-size: 428px;
+}
+
+.face {
+  --u: calc(100cqw / 428);
+  --card-ink: var(--member-basic-ink);
+  --card-muted: var(--member-basic-muted);
+  --card-name: var(--card-ink);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: calc(var(--u) * 16);
+  color: var(--card-ink);
+  font-family: var(--font-sans);
+  /* Card text is laid out left to right as printed, in every language. */
+  direction: ltr;
+  text-align: left;
+  transform-style: preserve-3d;
+  transition: transform var(--motion-card-tilt) var(--ease-out);
+}
+
+/* Materials */
+.card[data-tier="basic"] .face {
+  background: linear-gradient(
+    135deg,
+    var(--member-basic-a) 0%,
+    var(--member-basic-b) 58%,
+    var(--member-basic-c) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--member-basic-edge),
+    var(--member-shadow);
+}
+.card[data-tier="startup"] .face {
+  --card-ink: var(--member-startup-ink);
+  --card-muted: var(--member-startup-muted);
+  --card-name: var(--member-mint);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--member-mint-glow) 0%, transparent 55%),
+    linear-gradient(160deg, var(--member-startup-a) 0%, var(--member-startup-b) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--member-mint-edge),
+    inset 0 0 calc(var(--u) * 24) var(--member-mint-faint),
+    var(--member-shadow);
+}
+.card[data-tier="business"] .face {
+  --card-ink: var(--member-business-ink);
+  --card-muted: var(--member-business-muted);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--member-brush) 0px,
+      var(--member-brush) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 7px,
+      var(--member-brush-2) 7px,
+      var(--member-brush-2) 8px
+    ),
+    linear-gradient(
+      115deg,
+      var(--member-business-c) 0%,
+      var(--member-business-a) 35%,
+      var(--member-business-b) 70%,
+      var(--member-business-c) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px var(--member-business-edge),
+    var(--member-shadow);
+}
+.card[data-tier="enterprise"] .face {
+  --card-ink: var(--member-enterprise-ink);
+  --card-muted: var(--member-enterprise-muted);
+  --card-name: var(--member-mint);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--member-carbon) 0px,
+      var(--member-carbon) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      var(--member-carbon) 0px,
+      var(--member-carbon) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(150deg, var(--member-enterprise-a) 0%, var(--member-enterprise-b) 100%);
+  box-shadow:
+    inset 0 0 0 1px var(--member-enterprise-edge),
+    var(--member-shadow);
+}
+
+.card .pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.patternLo {
+  color: var(--member-basic-lo);
+}
+.patternHi {
+  color: var(--member-basic-hi);
+}
+.edgeLine {
+  position: absolute;
+  inset-inline: calc(var(--u) * 24);
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--member-mint), transparent);
+  opacity: 0.7;
+}
+.metalLight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 20%, var(--member-metal-hi) 42%, transparent 60%);
+}
+.holo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    118deg,
+    transparent 28%,
+    var(--member-holo-a) 44%,
+    var(--member-holo-b) 52%,
+    var(--member-holo-c) 58%,
+    transparent 72%
+  );
+}
+.card .ring {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 249.52);
+  inset-block-start: calc(var(--u) * 38.88);
+  inline-size: calc(var(--u) * 176.96);
+  block-size: calc(var(--u) * 176.96);
+  overflow: visible;
+  color: var(--member-mint);
+}
+.ringBase {
+  stroke: var(--member-ring-base);
+}
+.ringArc {
+  transform-origin: 88.48px 88.48px;
+}
+
+/* Front */
+.mint {
+  color: var(--member-mint);
+}
+/* Prefixed so a page's own icon rule (for example `.profile svg`) cannot shrink the card's drawings. */
+.card .wordmark {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.logo {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 24);
+  inline-size: calc(var(--u) * 112);
+}
+.tier {
+  color: var(--card-name);
+  font-size: calc(var(--u) * 17);
+  line-height: calc(var(--u) * 20);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+/* Gold is for the word Business alone. */
+.tier[data-gold] {
+  background: linear-gradient(
+    180deg,
+    var(--member-gold-light) 0%,
+    var(--member-gold) 48%,
+    var(--member-gold-deep) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tierSpot {
+  position: absolute;
+  inset-inline-end: calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 22);
+}
+.nfcGlyph {
+  display: block;
+  flex: none;
+}
+.nfc {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 22);
+  inset-block-start: calc(var(--u) * 92);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 10);
+  line-height: calc(var(--u) * 12);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.card .nfc .nfcGlyph {
+  inline-size: calc(var(--u) * 26);
+  block-size: calc(var(--u) * 26);
+}
+.emboss {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 272);
+  inset-block-start: calc(var(--u) * 64);
+  inline-size: calc(var(--u) * 132);
+  block-size: calc(var(--u) * 126.3);
+}
+.card .emboss svg {
+  position: absolute;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.embossHi {
+  inset-inline-start: calc(var(--u) * -1);
+  inset-block-start: calc(var(--u) * -1);
+  color: var(--member-emboss-hi);
+}
+.embossLo {
+  inset-inline-start: calc(var(--u) * 1);
+  inset-block-start: calc(var(--u) * 1.5);
+  color: var(--member-emboss-lo);
+}
+.embossBase {
+  inset: 0;
+  color: var(--member-emboss-base);
+}
+.holder {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 24);
+  inset-inline-end: calc(var(--u) * 110);
+  inset-block-end: calc(var(--u) * 22);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 6);
+}
+.number {
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 13);
+  line-height: calc(var(--u) * 16);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  overflow: hidden;
+  color: var(--card-ink);
+  font-size: calc(var(--u) * 22);
+  line-height: calc(var(--u) * 26);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.since {
+  position: absolute;
+  inset-inline-end: calc(var(--u) * 24);
+  inset-block-end: calc(var(--u) * 24);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 2);
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 9);
+  line-height: calc(var(--u) * 12);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.year {
+  color: var(--card-ink);
+  font-size: calc(var(--u) * 15);
+  line-height: calc(var(--u) * 18);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Back */
+.backLogo {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 22);
+  inline-size: calc(var(--u) * 84);
+}
+.backTier {
+  position: absolute;
+  inset-inline-end: calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 20);
+}
+.qr {
+  position: absolute;
+  inset-inline-start: calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 62);
+  inline-size: calc(var(--u) * 118);
+  block-size: calc(var(--u) * 118);
+  padding: calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 10);
+  background: var(--member-qr-paper);
+}
+.card .qr svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.qrPaper {
+  fill: var(--member-qr-paper);
+}
+.qrInk {
+  fill: var(--member-qr-ink);
+}
+.backText {
+  position: absolute;
+  inset-inline: calc(var(--u) * 158) calc(var(--u) * 24);
+  inset-block-start: calc(var(--u) * 64);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+}
+.backHint {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 8);
+  color: var(--card-ink);
+  font-size: calc(var(--u) * 13);
+  line-height: calc(var(--u) * 18);
+  font-weight: 700;
+}
+.backHint .nfcGlyph {
+  inline-size: calc(var(--u) * 20);
+  block-size: calc(var(--u) * 20);
+  margin-block-start: calc(var(--u) * 1);
+}
+.site {
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 13);
+  line-height: calc(var(--u) * 16);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.signature {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 9);
+  line-height: calc(var(--u) * 11);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.signatureStrip {
+  display: block;
+  block-size: calc(var(--u) * 26);
+  border-radius: calc(var(--u) * 4);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--member-signature-a) 0px,
+    var(--member-signature-a) 4px,
+    var(--member-signature-b) 4px,
+    var(--member-signature-b) 8px
+  );
+}
+.legal {
+  position: absolute;
+  inset-inline: calc(var(--u) * 24);
+  inset-block-end: calc(var(--u) * 16);
+  padding-block-start: calc(var(--u) * 10);
+  border-block-start: 1px solid var(--member-back-line);
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 10);
+  line-height: calc(var(--u) * 14);
+}
+
+/* The sheen that passes over a showcase card on hover; hidden at rest. */
+.sheen {
+  position: absolute;
+  inset-block: calc(var(--u) * -40);
+  inset-inline-start: 0;
+  inline-size: calc(var(--u) * 160);
+  background: linear-gradient(100deg, transparent 0%, var(--member-sheen) 50%, transparent 100%);
+  opacity: 0;
+  transform: translateX(calc(var(--u) * -200)) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ringArc[data-motion] {
+    animation: member-ring var(--motion-card-ring) linear infinite;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card[data-showcase]:hover .face,
+    :global([data-card-host]:hover) .card[data-showcase] .face {
+      transform: rotateX(4deg) rotateY(-7deg);
+    }
+    .card[data-showcase]:hover .sheen,
+    :global([data-card-host]:hover) .card[data-showcase] .sheen {
+      animation: member-sheen var(--motion-card-sheen) var(--ease-card) both;
+    }
+  }
+}
+@keyframes member-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes member-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--u) * -200)) skewX(-12deg);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--u) * 520)) skewX(-12deg);
+  }
+}

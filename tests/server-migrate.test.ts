@@ -200,6 +200,7 @@ test("bad input is rejected before any connection; real initial SQL has a fixed 
       "0070_unit_limits_by_package.sql",
       "0071_warnings_and_inspection.sql",
       "0072_review_trust.sql",
+      "0073_member_number.sql",
     ],
   );
   assert.equal(files[0].version, "0001_platform.sql");
