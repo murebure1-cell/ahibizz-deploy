@@ -43,7 +43,7 @@ export function AccountPackage(props: Props) {
         disabled={props.disabled}
         onClick={() => setOpen(true)}
       >
-        Paket
+        Članarina
       </button>
       {open && (
         <PackageDialog
@@ -106,7 +106,7 @@ function PackageDialog({
         if (adminAccessDenied(failure)) denied.current?.(failure);
         setError(
           failure instanceof AdminRequestError && failure.code === "TARGET_NOT_ELIGIBLE"
-            ? "Administratorski nalog nema paket ni ograničenje."
+            ? "Administratorski nalog nema članarinu ni ograničenje."
             : failure instanceof AdminRequestError
               ? errorMessage(failure)
               : "Podaci nisu učitani. Pokušaj ponovo.",
@@ -157,7 +157,7 @@ function PackageDialog({
       setSnapshot(next);
       setChoice(null);
       setReason("");
-      setNotice(`Nalog sada ima paket ${packageName(next.package)}.`);
+      setNotice(`Nalog sada ima članarinu ${packageName(next.package)}.`);
     } catch (failure) {
       if (serial.current !== generation) return;
       if (adminAccessDenied(failure)) denied.current?.(failure);
@@ -192,7 +192,7 @@ function PackageDialog({
       }}
     >
       <header>
-        <h2 id={heading}>Paket naloga</h2>
+        <h2 id={heading}>Članarina naloga</h2>
         <button
           type="button"
           onClick={close}
@@ -246,7 +246,7 @@ function PackageDialog({
           )}
           <form onSubmit={decide}>
             <fieldset className={styles.choices} disabled={saving}>
-              <legend>Novi paket</legend>
+              <legend>Nova članarina</legend>
               {packageIds.map((option) => (
                 <label key={option} className={styles.confirm}>
                   <input
@@ -278,7 +278,7 @@ function PackageDialog({
               className={shared.primary}
               disabled={saving || !choice || choice === snapshot.package || !reason.trim()}
             >
-              {saving ? "Spremanje…" : "Promijeni paket"}
+              {saving ? "Spremanje…" : "Promijeni članarinu"}
             </button>
           </form>
         </>

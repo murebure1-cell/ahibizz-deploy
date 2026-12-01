@@ -39,6 +39,13 @@
   overflow-wrap: anywhere;
   color: var(--ui-text-secondary);
 }
+.dialog .hint {
+  margin-top: 10px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: end;
+}
 .dialog .error {
   color: var(--ui-danger);
   margin-top: 12px;

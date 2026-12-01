@@ -196,7 +196,7 @@ export function HomeSurface({
   };
 
   return (
-    <main id="glavni-sadrzaj" className={styles.home}>
+    <main id="glavni-sadrzaj" className={styles.home} data-opening>
       <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
         <Image
           className={styles.heroPhoto}
@@ -207,7 +207,7 @@ export function HomeSurface({
           sizes="100vw"
           fetchPriority="high"
         />
-        <div className={`${styles.container} ${styles.heroContent}`}>
+        <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
           <h1 id="home-title" data-design="home-title">
             {heroTitle}
           </h1>

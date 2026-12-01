@@ -38,7 +38,7 @@
     min-width: 0;
     border-radius: var(--ui-radius-md);
     color: inherit;
-    transition: color 150ms ease;
+    transition: color var(--motion-fast) ease;
   }
   /* The name stays for screen readers and voice control; the bar itself shows icons only. */
   .link > span:last-child {
@@ -61,7 +61,7 @@
     height: 48px;
     place-items: center;
     border-radius: 50%;
-    transition: scale 160ms var(--ease-out);
+    transition: scale var(--motion-press) var(--ease-out);
   }
   .link:active .glyph {
     scale: 0.94;
@@ -69,7 +69,7 @@
   .glyph svg {
     width: 22px;
     height: 22px;
-    transition: translate 250ms var(--ease-in-out);
+    transition: translate var(--motion-dock) var(--ease-in-out);
   }
   .link[aria-current="page"] .glyph svg {
     translate: 0 -4px;
@@ -93,8 +93,8 @@
     pointer-events: none;
     translate: calc(var(--dock-index, 0) * 100%) 0;
     transition:
-      translate 250ms var(--ease-in-out),
-      opacity 150ms ease;
+      translate var(--motion-dock) var(--ease-in-out),
+      opacity var(--motion-fast) ease;
   }
   [dir="rtl"] .dot {
     translate: calc(var(--dock-index, 0) * -100%) 0;
@@ -108,5 +108,35 @@
     border-radius: 50%;
     background: var(--ui-accent-text);
     content: "";
+  }
+  /* Through a shared card transition the bar stays put instead of fading with the page. */
+  :global(html[data-vt]) .dock {
+    view-transition-name: ahibizz-dock;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:not([aria-current="page"], [data-publish]):hover {
+      color: var(--ui-text);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* On its way to the next destination the dot stretches and lands round again. */
+    .dot[data-move]::before {
+      animation: dock-stretch-a var(--motion-dock) var(--ease-in-out);
+    }
+    .dot[data-move="1"]::before {
+      animation-name: dock-stretch-b;
+    }
+  }
+}
+
+/* Two identical steps, so each move restarts the stretch by switching between them. */
+@keyframes dock-stretch-a {
+  45% {
+    scale: 2.5 0.75;
+  }
+}
+@keyframes dock-stretch-b {
+  45% {
+    scale: 2.5 0.75;
   }
 }

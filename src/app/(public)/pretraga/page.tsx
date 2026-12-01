@@ -250,7 +250,7 @@ export default async function SearchPage({
           {sisterLed && available && !invalidFilters && (
             <p className={styles.markNote}>
               {t(
-                "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s paketom.",
+                "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.",
               )}
             </p>
           )}

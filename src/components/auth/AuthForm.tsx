@@ -317,8 +317,13 @@ export function AuthForm({
     </>
   );
   const logo = (
-    <Link href={closed ? "/" : homePath} className={styles.logo} aria-label={t("Početna")}>
-      <AhiLogo decorative />
+    <Link
+      href={closed ? "/" : homePath}
+      className={styles.logo}
+      aria-label={t("Početna")}
+      data-press
+    >
+      <AhiLogo decorative loading={busy} />
     </Link>
   );
   const done = (

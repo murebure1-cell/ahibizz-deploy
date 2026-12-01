@@ -15,32 +15,121 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --motion-ease: var(--ease-out);
+  /* Overshoot for small marks that pop (dots, hearts). */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Press feedback; sheets in and out; toasts; list rise; success mark; count-up (src/lib/motion.ts). */
+  --motion-press: 160ms;
+  --motion-sheet: 500ms;
+  --motion-sheet-out: 250ms;
+  --motion-toast: 400ms;
+  --motion-rise: 300ms;
+  --motion-ring: 250ms;
+  --motion-check: 300ms;
+  --motion-crossfade: 200ms;
+  --stagger: 50ms;
+  --rise: 8px;
+  /* Success: the check starts as the ring settles; the words follow 40 ms apart. */
+  --success-check-delay: 120ms;
+  --success-text-delay: 200ms;
+  --success-step: 40ms;
+  --lift: 4px;
+  /* Message bubbles grow in; the send spinner turns; hold to delete fills, then rewinds (src/lib/motion.ts). */
+  --motion-bubble: 200ms;
+  --motion-spin: 900ms;
+  --motion-hold: 2000ms;
+  --motion-hold-release: 200ms;
+  /* The dock's dot travels between destinations; the icon above it lifts with it. */
+  --motion-dock: 250ms;
+  /* The loading light runs once round the logo's symbol in this time (LogoAnimStanja). */
+  --motion-logo-run: 1.8s;
+  /*
+   * Home opening (AnimOtvaranje): the greeting, then the search field, the categories and
+   * "U blizini" 50, 90 and 120 ms after it, each rising 8 px in --motion-rise.
+   */
+  --opening-search: 50ms;
+  --opening-categories: 90ms;
+  --opening-nearby: 120ms;
+  /*
+   * Card to business page (AnimKartica): the photo grows into the cover in 250 ms on
+   * --ease-in-out while the list fades in 150 ms; the cover's controls follow 130 ms later and
+   * the title, rating and actions rise 180, 230 and 270 ms after the tap.
+   */
+  --motion-shared: 250ms;
+  --motion-list-out: 150ms;
+  --shared-controls: 130ms;
+  --shared-title: 180ms;
+  --shared-facts: 230ms;
+  --shared-actions: 270ms;
+  /*
+   * Web landing page (WebPocetna, WebPocetnaMobilna). The heading's words, lead, buttons and
+   * note rise 14 px in 600 ms, 80 ms apart (60 ms on a phone), the words 40 ms apart; the picture
+   * of the app follows in 700 ms (on a phone 900 ms from 95 %). Sections rise 18 px in 720 ms as
+   * they scroll into view, cards in 620 ms 80 ms apart. The money motif beside the heading loops
+   * every 6.4 s; the main button's sheen crosses it every 5.2 s. The sign-up shown in the
+   * heading's phone (ap-phone, 2026-11-30) loops every 16 s.
+   */
+  --motion-hero: 600ms;
+  --motion-hero-mock: 700ms;
+  --motion-hero-phone: 900ms;
+  --hero-step: 80ms;
+  --hero-word-step: 40ms;
+  --hero-rise: 14px;
+  --motion-reveal: 720ms;
+  --motion-reveal-card: 620ms;
+  --reveal-step: 80ms;
+  --reveal-rise: 18px;
+  --motion-money: 6400ms;
+  --motion-signup: 16000ms;
+  --motion-sheen: 5200ms;
+  --sheen-delay: 1400ms;
+  /* The sheen's sweep: a plain standard ease, quicker in than out. */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Count-up digits keep their width while they change. */
+[data-count-up] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Press feedback eases in and out instead of snapping; zero specificity so module transitions win. */
+:where(button, [role="button"], summary, input:is([type="submit"], [type="button"]), [data-press]) {
+  transition: scale var(--motion-press) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Page transition: every page renders its own main element, so each navigation arrives softly. */
-  /* Full-screen pages are excluded: a moving parent would shift their fixed layer. */
-  #glavni-sadrzaj:not([data-fullscreen]) {
+  /* The home page arrives in its own order (below), and a card opening its business page runs
+     a shared transition instead (html[data-vt], set by src/lib/view-transition.ts). */
+  /* data-vt-arrived marks a business page that arrived through the shared transition: clearing
+     html[data-vt] afterwards must not start its entry again. */
+  #glavni-sadrzaj:not([data-fullscreen], [data-opening], [data-vt-arrived]) {
     animation: ahibizz-page-in var(--motion-base) var(--motion-ease) backwards;
   }
+  /* Full-screen pages only fade: a moving parent would shift their fixed layer. */
+  #glavni-sadrzaj[data-fullscreen] {
+    animation: ahibizz-fade var(--motion-base) ease-out backwards;
+  }
+  html[data-vt] #glavni-sadrzaj {
+    animation: none;
+  }
 
-  /* Home categories and account metrics follow one after another. */
-  :is([data-design="home-category"], [data-design="account-metric"]) {
+  /* Account metrics follow one after another. */
+  [data-design="account-metric"] {
     animation: ahibizz-rise var(--motion-base) var(--motion-ease) backwards;
   }
-  :is([data-design="home-category"], [data-design="account-metric"]):nth-child(2) {
+  [data-design="account-metric"]:nth-child(2) {
     animation-delay: 40ms;
   }
-  :is([data-design="home-category"], [data-design="account-metric"]):nth-child(3) {
+  [data-design="account-metric"]:nth-child(3) {
     animation-delay: 80ms;
   }
-  :is([data-design="home-category"], [data-design="account-metric"]):nth-child(4) {
+  [data-design="account-metric"]:nth-child(4) {
     animation-delay: 120ms;
   }
-  :is([data-design="home-category"], [data-design="account-metric"]):nth-child(5) {
+  [data-design="account-metric"]:nth-child(5) {
     animation-delay: 160ms;
   }
-  :is([data-design="home-category"], [data-design="account-metric"]):nth-child(n + 6) {
+  [data-design="account-metric"]:nth-child(n + 6) {
     animation-delay: 200ms;
   }
 
@@ -58,6 +147,17 @@
       animation-timeline: view();
       /* Finish soon after entering, so a section peeking above the dock is never left faded. */
       animation-range: entry 0% entry 56px;
+    }
+  }
+  /*
+   * Safari and Firefox have no scroll timeline: directory cards rise once as they mount instead,
+   * 50 ms apart like any list (the --i steps below). Only a starting keyframe, so a card is
+   * never left hidden.
+   */
+  @supports not (animation-timeline: view()) {
+    [data-design="directory-card"] {
+      animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
+      animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
     }
   }
 
@@ -83,20 +183,133 @@
   ):active {
     scale: 0.97;
   }
-  :where([data-design="home-category"], .header-access a):active {
+  :where([data-design="home-category"], .header-access a, a[data-press]):active {
     scale: 0.97;
+  }
+  /* Small round icon buttons press deeper, so the press reads on a 44 px target. */
+  :where([data-press="icon"]):not(:disabled, [aria-disabled="true"]):active {
+    scale: 0.9;
   }
   :where(.header-menu > a, .header-more a, .header-more summary):active {
     background: var(--ui-surface-hover);
   }
 
-  /* Saving a favorite pops the heart once, right after the press. */
-  button[data-saved="true"]:focus svg {
-    animation: ahibizz-pop var(--motion-base) var(--motion-ease);
+  /* Saving a favorite pops the heart once, when the save is confirmed (set by FavoriteButton). */
+  [data-pop="true"] svg {
+    animation: ahibizz-pop var(--motion-base) var(--ease-pop);
+  }
+
+  /*
+   * List stagger: children of [data-stagger] rise 8 px one after another, 50 ms apart and capped
+   * at eight steps. A child's position sets --i; staggerStyle() in src/lib/motion.ts can override
+   * it, for example to stagger only a newly appended page. Only a starting keyframe, so content
+   * stays visible wherever the animation does not run.
+   */
+  [data-stagger] > * {
+    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(2) {
+    --i: 1;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(3) {
+    --i: 2;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(4) {
+    --i: 3;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(5) {
+    --i: 4;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(6) {
+    --i: 5;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(7) {
+    --i: 6;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(8) {
+    --i: 7;
+  }
+  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(n + 9) {
+    --i: 8;
+  }
+
+  /*
+   * Home opening (AnimOtvaranje): the greeting, the search field, the categories and the first
+   * row of "U blizini" rise in that order. While the logo intro covers a first visit, they wait
+   * paused under it and start the moment it leaves (LogoIntro removes html[data-intro]). Only a
+   * starting keyframe, so nothing stays hidden where the animation does not run.
+   */
+  [data-opening]
+    :is(
+      [data-opening-part="greeting"],
+      [data-design="home-search"],
+      [data-design="home-categories"],
+      [data-design="home-nearby"] > *
+    ) {
+    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
+  }
+  [data-opening] [data-design="home-search"] {
+    animation-delay: var(--opening-search);
+  }
+  [data-opening] [data-design="home-categories"] {
+    animation-delay: var(--opening-categories);
+  }
+  [data-opening] [data-design="home-nearby"] > * {
+    animation-delay: var(--opening-nearby);
+  }
+  html[data-intro="play"]
+    [data-opening]
+    :is(
+      [data-opening-part="greeting"],
+      [data-design="home-search"],
+      [data-design="home-categories"],
+      [data-design="home-nearby"] > *
+    ) {
+    animation-play-state: paused;
+  }
+
+  /* Toast: up from the foot of the screen on the drawer curve, and away the same way. */
+  [data-toast="shown"] {
+    animation: ahibizz-toast-in-bottom var(--motion-toast) var(--ease-drawer) backwards;
+  }
+  [data-toast="leaving"] {
+    animation: ahibizz-toast-out-bottom var(--motion-toast) var(--ease-drawer) forwards;
+  }
+
+  /* Success (AnimUspjeh): ring 0.9 to 1, check drawn left to right, then the words rise in order. */
+  [data-success-ring] {
+    animation: ahibizz-scale-in var(--motion-ring) var(--ease-out) backwards;
+  }
+  [data-success-check] {
+    animation: ahibizz-check-draw var(--motion-check) var(--ease-out) var(--success-check-delay)
+      backwards;
+  }
+  [data-success-part] {
+    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
+    animation-delay: calc(var(--success-text-delay) + var(--i, 0) * var(--success-step));
+  }
+
+  /* Skeleton to content: the placeholder fades while the rows rise under it. */
+  [data-skeleton-leaving] {
+    animation: ahibizz-fade-out var(--motion-crossfade) ease-out forwards;
+  }
+
+  /*
+   * A sent form gives way to its success (AnimUspjeh u-form): for 200 ms everything under the
+   * panel's heading fades, then the success mark takes its place (useLeaving in ui/presence.ts).
+   */
+  [data-form-leaving] > :not(header) {
+    animation: ahibizz-fade-out var(--motion-crossfade) ease-out forwards;
+  }
+
+  /* The ring in a sending button turns (Ucitavanje ld-spin); without motion it stays still. */
+  [data-spinner] {
+    animation: ahibizz-spin var(--motion-spin) linear infinite;
   }
 
   /* Confirmations and errors slide in instead of appearing abruptly. */
-  #glavni-sadrzaj :is([role="status"], [role="alert"]):not(:empty) {
+  #glavni-sadrzaj :is([role="status"], [role="alert"]):not(:empty, [data-success]) {
     animation: ahibizz-notice-in var(--motion-base) var(--motion-ease) backwards;
   }
 
@@ -110,9 +323,62 @@
     animation: ahibizz-busy 1.1s ease-in-out 320ms infinite alternate;
   }
 
+  /*
+   * Card to business page (AnimKartica), started by src/lib/view-transition.ts. The card's photo
+   * and the profile's cover share one name: the photo grows into the cover in 250 ms while its
+   * rounded top corners straighten. The list fades in 150 ms, the cover's controls fade in after
+   * it, and the title, rating and actions rise 8 px one after another on the live page.
+   */
+  html[data-vt="card"] [data-vt-part="cover-bar"] {
+    view-transition-name: business-cover-bar;
+  }
+  html[data-vt="card"] [data-vt-part="identity"] {
+    view-transition-name: business-identity;
+  }
+  html[data-vt="card"]::view-transition-old(root),
+  html[data-vt="card"]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  html[data-vt="card"]::view-transition-old(root) {
+    animation: ahibizz-fade-out var(--motion-list-out) ease both;
+  }
+  html[data-vt="card"]::view-transition-new(root) {
+    animation: ahibizz-fade var(--motion-list-out) ease both;
+  }
+  html[data-vt="card"]::view-transition-group(business-cover) {
+    animation-duration: var(--motion-shared);
+    animation-timing-function: var(--ease-in-out);
+  }
+  html[data-vt="card"]::view-transition-image-pair(business-cover) {
+    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-in-out) both;
+  }
+  html[data-vt="card"]::view-transition-old(business-cover),
+  html[data-vt="card"]::view-transition-new(business-cover) {
+    height: 100%;
+    object-fit: cover;
+    animation-duration: var(--motion-shared);
+    animation-timing-function: var(--ease-in-out);
+  }
+  html[data-vt="card"]::view-transition-new(business-cover-bar) {
+    animation: ahibizz-fade var(--motion-list-out) ease var(--shared-controls) backwards;
+  }
+  html[data-vt="card"]::view-transition-new(business-identity) {
+    animation: ahibizz-fade var(--motion-list-out) ease var(--shared-controls) backwards;
+  }
+  html[data-vt="card"]
+    :is([data-vt-part="title"], [data-vt-part="facts"], [data-vt-part="actions"]) {
+    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) var(--shared-title) backwards;
+  }
+  html[data-vt="card"] [data-vt-part="facts"] {
+    animation-delay: var(--shared-facts);
+  }
+  html[data-vt="card"] [data-vt-part="actions"] {
+    animation-delay: var(--shared-actions);
+  }
+
   @keyframes ahibizz-page-in {
     from {
-      opacity: 0.4;
+      opacity: 0;
       translate: 0 8px;
     }
   }
@@ -169,6 +435,60 @@
     from {
       opacity: 0;
       translate: 0 -6px;
+    }
+  }
+  @keyframes ahibizz-fade-up {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise);
+    }
+  }
+  @keyframes ahibizz-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ahibizz-fade-out-up {
+    to {
+      opacity: 0;
+      translate: 0 calc(-1 * var(--rise));
+    }
+  }
+  @keyframes ahibizz-scale-in {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+  @keyframes ahibizz-check-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  @keyframes ahibizz-toast-in-bottom {
+    from {
+      opacity: 0;
+      translate: 0 100%;
+    }
+  }
+  @keyframes ahibizz-toast-out-bottom {
+    to {
+      opacity: 0;
+      translate: 0 100%;
+    }
+  }
+  @keyframes ahibizz-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+  /* The photo's rounded card corners (directory-card.module.css .cover) straighten into the cover. */
+  @keyframes ahibizz-vt-corners {
+    from {
+      clip-path: inset(0 round calc(var(--ui-radius-xl) - 1px) calc(var(--ui-radius-xl) - 1px) 0 0);
+    }
+    to {
+      clip-path: inset(0 round 0);
     }
   }
   @keyframes ahibizz-busy {

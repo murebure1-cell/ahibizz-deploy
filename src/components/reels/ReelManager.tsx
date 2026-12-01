@@ -536,14 +536,14 @@ function PackageReels({ current }: { current: ReelAllowance["package"] }) {
   };
   return (
     <section className={styles.packages}>
-      <h2>{t("Koliko reelsa po paketu")}</h2>
+      <h2>{t("Koliko reelsa po članarini")}</h2>
       <ul>
         {(Object.keys(packageReels) as (keyof typeof packageReels)[]).map((id) => {
           const rule = packageReels[id];
           return (
             <li key={id} data-current={id === current ? "" : undefined}>
               <span>{packageName(id)}</span>
-              {id === current && <em>{t("Tvoj paket")}</em>}
+              {id === current && <em>{t("Tvoja članarina")}</em>}
               <span>{text[rule.period](rule.limit)}</span>
             </li>
           );

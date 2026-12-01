@@ -13,3 +13,13 @@ export const heroMockCards = [
 ] as const;
 
 export const heroMockChips = [msg("Hrana"), msg("Smještaj"), msg("Vozila")] as const;
+
+/**
+ * The made-up person who joins in the heading's phone (SignUpDemo). Not a real account: the
+ * address is on an example domain and nothing is sent.
+ */
+export const signUpSample = {
+  name: "Amra Hodžić",
+  email: "amra@primjer.ba",
+  cover: "/preview/detail.webp",
+} as const;

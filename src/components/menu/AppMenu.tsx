@@ -89,7 +89,7 @@ export function AppMenu({
               </span>
             ) : packageId ? (
               <span className={styles.package} data-package={packageId}>
-                {t("Paket")} <b>{packageName(packageId)}</b>
+                {t("Članarina")} <b>{packageName(packageId)}</b>
               </span>
             ) : (
               account.owner && <span className={styles.role}>{t("Administrator")}</span>

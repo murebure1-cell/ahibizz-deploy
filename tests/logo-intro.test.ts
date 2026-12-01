@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { logoIntroBootstrap, logoIntroStorageKey } from "../src/lib/logo-intro";
+import { logoIntroBootstrap, logoIntroDuration, logoIntroStorageKey } from "../src/lib/logo-intro";
 
 function run({
   seen,
@@ -14,8 +14,13 @@ function run({
 }) {
   const dataset: Record<string, string> = {};
   const asked: string[] = [];
+  const timers: { run: () => void; ms: number }[] = [];
   runInNewContext(logoIntroBootstrap, {
     document: { documentElement: { dataset } },
+    setTimeout: (run: () => void, ms: number) => {
+      timers.push({ run, ms });
+      return timers.length;
+    },
     matchMedia: (query: string) => {
       asked.push(query);
       return { matches: lessMotion };
@@ -28,7 +33,7 @@ function run({
       },
     },
   });
-  return { dataset, asked };
+  return { dataset, asked, timers };
 }
 
 test("the opening animation is marked to play only on a device that has not seen it", () => {
@@ -47,4 +52,14 @@ test("the opening animation never plays for people who ask for less motion", () 
 test("blocked storage leaves the page alone instead of replaying on every visit", () => {
   assert.doesNotThrow(() => run({ seen: null, storage: false }));
   assert.deepEqual(run({ seen: null, storage: false }).dataset, {});
+});
+
+test("the bootstrap clears its own mark after the animation, so the page never waits under it", () => {
+  const { dataset, timers } = run({ seen: null });
+  const [timer] = timers;
+  assert.equal(timers.length, 1);
+  assert.ok(timer && timer.ms > logoIntroDuration);
+  timer.run();
+  assert.deepEqual(dataset, {});
+  assert.equal(run({ seen: "1" }).timers.length, 0);
 });

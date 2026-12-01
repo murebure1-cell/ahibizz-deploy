@@ -206,7 +206,7 @@ export function AccountSummary({
         <div className={styles.tags}>
           {facts?.package && (
             <span className={styles.package} data-package={facts.package}>
-              {t("Paket")} <strong>{packageName(facts.package)}</strong>
+              {t("Članarina")} <strong>{packageName(facts.package)}</strong>
             </span>
           )}
           {!profile && administrator && (

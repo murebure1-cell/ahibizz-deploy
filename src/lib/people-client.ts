@@ -44,7 +44,8 @@ export function profileError(error: unknown) {
   if (code === "ACCOUNT_IDENTITY_CHANGED") return msg("Prijavi se ponovo svojim nalogom.");
   if (code === "VERSION_CONFLICT")
     return msg("Profil je izmijenjen na drugom mjestu. Otvori sačuvani profil.");
-  if (code === "COVER_NOT_ALLOWED") return msg("Vlastita naslovnica nije uključena u tvoj paket.");
+  if (code === "COVER_NOT_ALLOWED")
+    return msg("Vlastita naslovnica nije uključena u tvoju članarinu.");
   if (["MEDIA_INVALID", "INVALID_CONTENT_TYPE"].includes(code))
     return msg("Izaberi ispravnu JPG, PNG ili WebP fotografiju.");
   if (["MEDIA_TOO_LARGE", "REQUEST_TOO_LARGE"].includes(code))

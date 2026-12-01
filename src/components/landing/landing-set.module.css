@@ -1,0 +1,680 @@
+/*
+ * "AhiBizz set" on the landing page (WebPocetna and its phone drawing, section ahibizz-set).
+ * Colours are the app's tokens; the photographs are dark in both themes, so what stands on them
+ * takes the ink tokens. The loops are the drawing's: 22 s for the slow zoom, 9 s for the slogan,
+ * 18 s for the planner's four pages and 11 s for the light across the bag.
+ */
+.stack {
+  --set-zoom-time: 22s;
+  --set-slogan-time: 9s;
+  --set-pages-time: 18s;
+  /* One page's turn: a quarter of the pages' loop. */
+  --set-page-turn: 4.5s;
+  --set-radius-panel: calc(var(--ui-radius-xl) + 8px);
+  --set-radius-picture: calc(var(--ui-radius-lg) + 2px);
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 48px;
+}
+.lead {
+  max-width: 440px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding-inline: 10px;
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
+  border-radius: 999px;
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The whole set, with the slogan */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 3 / 2;
+  margin: 0;
+  border-radius: var(--set-radius-panel);
+  background: var(--ui-surface);
+}
+.hero img,
+.cover img,
+.pages img,
+.itemPicture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.heroImage {
+  transform-origin: 60% 40%;
+}
+.scrim {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 180px;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ui-ink) 82%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+.slogan {
+  position: absolute;
+  inset-inline-start: 24px;
+  inset-block-end: 20px;
+  display: flex;
+  max-width: calc(100% - 48px);
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 22px 18px;
+  border: 1px solid var(--ui-ink-line);
+  border-radius: var(--ui-radius-lg);
+  background: color-mix(in srgb, var(--ui-ink) 76%, transparent);
+  color: var(--ui-on-ink);
+}
+.sloganEyebrow,
+.panelEyebrow {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sloganEyebrow {
+  color: var(--ui-ink-accent);
+}
+.sloganText {
+  font-size: 28px;
+  line-height: 1.14;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.sloganLine {
+  display: block;
+}
+:global([lang="ar"]) :is(.sloganEyebrow, .panelEyebrow, .sloganText) {
+  letter-spacing: 0;
+}
+
+/* The two panels: the planner and the bag */
+.panel {
+  padding: 40px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--set-radius-panel);
+  background: var(--ui-surface);
+}
+.panelText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panelEyebrow {
+  color: var(--ui-accent-text);
+}
+.panelText h3 {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.panelText p:not(.panelEyebrow) {
+  color: var(--ui-text-secondary);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.planner {
+  display: flex;
+  gap: 48px;
+}
+.plannerIntro {
+  display: flex;
+  flex: none;
+  width: 380px;
+  flex-direction: column;
+  gap: 28px;
+}
+.cover {
+  flex: 1;
+  overflow: hidden;
+  min-height: 253px;
+  border-radius: var(--set-radius-picture);
+  background: var(--ui-surface-soft);
+}
+.plannerPages {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+}
+.pages {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--set-radius-picture);
+  background: var(--ui-surface-soft);
+}
+.pages .page {
+  position: absolute;
+  inset: 0;
+}
+/* At rest the first open page shows; the loop below brings in the others. */
+.page:not(:first-child) {
+  opacity: 0;
+}
+.pageList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pageList li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pageList b {
+  margin-block-start: 4px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.pageText {
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.progress {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--landing-line-strong);
+}
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--ui-accent);
+  transform-origin: left center;
+}
+:global([dir="rtl"]) .progressFill {
+  transform-origin: right center;
+}
+.pageList li:not(:first-child) .progressFill {
+  transform: scaleX(0);
+}
+
+/* The leather bag, an illustration. Its leather is black in both themes. */
+.bag {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-areas:
+    "text stage"
+    "points stage";
+  align-content: center;
+  align-items: center;
+  gap: 26px 48px;
+}
+.bag > .panelText {
+  grid-area: text;
+  align-self: end;
+}
+.bagStage {
+  --bag-leather-0: #262a30;
+  --bag-leather-1: #14171b;
+  --bag-leather-2: #08090b;
+  --bag-gloss: rgb(255 255 255 / 0.12);
+  --bag-stitch: rgb(255 255 255 / 0.24);
+  --bag-sweep: rgb(255 255 255 / 0.18);
+  --bag-floor: rgb(14 18 24 / 0.34);
+  --bag-hardware: #4a525c;
+  --bag-hardware-hi: #b7bec7;
+  --bag-deboss-lo: rgb(0 0 0 / 0.62);
+  --bag-deboss-hi: rgb(255 255 255 / 0.1);
+  --bag-accent: var(--ui-ink-accent);
+  --bag-stage: var(--ui-surface-hover);
+  grid-area: stage;
+  overflow: hidden;
+  height: 400px;
+  padding: 12px 8px 4px;
+  border-radius: var(--set-radius-picture);
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 40%,
+    var(--bag-stage) 0%,
+    var(--ui-surface) 100%
+  );
+}
+:global(:root[data-theme="dark"]) .bagStage {
+  --bag-gloss: rgb(255 255 255 / 0.1);
+  --bag-stitch: rgb(255 255 255 / 0.22);
+  --bag-sweep: rgb(255 255 255 / 0.14);
+  --bag-floor: rgb(0 0 0 / 0.7);
+  --bag-hardware-hi: #9aa3ae;
+  --bag-deboss-hi: rgb(255 255 255 / 0.09);
+  --bag-stage: var(--ui-surface-raised);
+}
+.bagArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bagPoints {
+  display: flex;
+  grid-area: points;
+  align-self: start;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bagPoints li {
+  display: flex;
+  gap: 12px;
+}
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-block-start: 9px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.point {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.point b {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.pointText {
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The other pieces */
+.items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.item {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+.itemWide {
+  grid-column: span 2;
+  flex-direction: row;
+}
+.itemPicture {
+  flex: none;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  background: var(--ui-surface-soft);
+}
+.itemWide .itemPicture {
+  width: 50%;
+}
+.itemText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 20px;
+}
+.itemWide .itemText {
+  justify-content: center;
+}
+.itemText h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.itemText p {
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: -12px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .itemPicture img {
+    transition: transform var(--motion-slow) var(--ease-out);
+  }
+  .item:hover .itemPicture img {
+    transform: scale(1.04);
+  }
+}
+
+/*
+ * The loops. Only transform, opacity and clip-path move; each holds at its first frame while
+ * LandingReveal still waits to show its part, so it starts when it is seen.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .heroImage {
+    animation: set-zoom var(--set-zoom-time) var(--ease-in-out) infinite alternate;
+  }
+  .sloganLine {
+    animation: set-line var(--set-slogan-time) var(--ease-out) infinite backwards;
+  }
+  .sloganLine + .sloganLine {
+    animation-delay: 450ms;
+  }
+  :global([dir="rtl"]) .sloganLine {
+    animation-name: set-line-rtl;
+  }
+  .page {
+    animation: set-page var(--set-pages-time) var(--ease-out) infinite backwards;
+    animation-delay: calc(var(--page) * var(--set-page-turn));
+  }
+  :global([dir="rtl"]) .page {
+    animation-name: set-page-rtl;
+  }
+  .progressFill {
+    animation: set-progress var(--set-pages-time) linear infinite backwards;
+    animation-delay: calc(var(--page) * var(--set-page-turn));
+  }
+  .bagSheen {
+    animation: set-sheen 11s var(--ease-standard) 1.2s infinite;
+  }
+  .hero[data-reveal-state="wait"] :is(.heroImage, .sloganLine),
+  .planner[data-reveal-state="wait"] :is(.page, .progressFill),
+  .bag[data-reveal-state="wait"] .bagSheen {
+    animation-play-state: paused;
+  }
+}
+@keyframes set-zoom {
+  0%,
+  6% {
+    transform: none;
+  }
+  94%,
+  100% {
+    transform: scale(1.09) translate(-1.6%, -1.2%);
+  }
+}
+@keyframes set-line {
+  0%,
+  10% {
+    opacity: 1;
+    clip-path: inset(0 100% 0 0);
+  }
+  26%,
+  86% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  94% {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes set-line-rtl {
+  0%,
+  10% {
+    opacity: 1;
+    clip-path: inset(0 0 0 100%);
+  }
+  26%,
+  86% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  94% {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes set-page {
+  0% {
+    opacity: 0;
+    transform: translateX(36px) scale(0.98);
+  }
+  4%,
+  23% {
+    opacity: 1;
+    transform: none;
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.98);
+  }
+}
+@keyframes set-page-rtl {
+  0% {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.98);
+  }
+  4%,
+  23% {
+    opacity: 1;
+    transform: none;
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: translateX(36px) scale(0.98);
+  }
+}
+@keyframes set-progress {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  23% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+@keyframes set-sheen {
+  0% {
+    transform: translateX(0) skewX(-16deg);
+  }
+  34% {
+    transform: translateX(820px) skewX(-16deg);
+    animation-timing-function: linear;
+  }
+  100% {
+    transform: translateX(820px) skewX(-16deg);
+  }
+}
+
+@media (max-width: 960px) {
+  .stack {
+    gap: 18px;
+  }
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .lead {
+    max-width: none;
+  }
+  .panel {
+    margin-block-start: 6px;
+    padding: 18px;
+    border-radius: calc(var(--ui-radius-xl) + 2px);
+  }
+  .panelText {
+    gap: 8px;
+  }
+  .panelText h3 {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .panelText p:not(.panelEyebrow) {
+    font-size: 15px;
+  }
+  .planner,
+  .plannerIntro {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .plannerIntro {
+    width: auto;
+  }
+  .plannerPages {
+    gap: 18px;
+  }
+  .cover {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 3 / 2;
+  }
+  .bag {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "text"
+      "stage"
+      "points";
+    gap: 18px;
+  }
+  .bagStage {
+    height: auto;
+    aspect-ratio: 3 / 2;
+    max-height: 400px;
+  }
+  .items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-block-start: 6px;
+  }
+  .itemWide {
+    flex-direction: column;
+  }
+  .itemWide .itemPicture {
+    width: auto;
+  }
+  .note {
+    margin-block-start: 0;
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    aspect-ratio: auto;
+    height: 280px;
+    margin-block-start: 4px;
+    border-radius: calc(var(--ui-radius-xl) + 2px);
+  }
+  .scrim {
+    height: 170px;
+  }
+  .slogan {
+    inset-inline-start: 14px;
+    inset-block-end: 14px;
+    max-width: calc(100% - 28px);
+    padding: 12px 16px 14px;
+    border-radius: calc(var(--ui-radius-md) + 2px);
+  }
+  .sloganEyebrow {
+    display: none;
+  }
+  .sloganText {
+    font-size: 19px;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  .cover,
+  .pages,
+  .bagStage {
+    border-radius: calc(var(--ui-radius-md) + 2px);
+  }
+  .pageList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bagStage {
+    aspect-ratio: auto;
+    height: 224px;
+    padding: 10px 6px 2px;
+  }
+  .bagPoints {
+    gap: 12px;
+  }
+  .point b {
+    font-size: 15px;
+  }
+  .pointText {
+    font-size: 13px;
+  }
+  .item {
+    border-radius: calc(var(--ui-radius-lg) + 2px);
+  }
+  .itemText {
+    padding: 12px 14px 16px;
+  }
+  .itemText h3 {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .itemText p {
+    font-size: 13px;
+  }
+  .itemWide .itemPicture {
+    aspect-ratio: auto;
+    height: 200px;
+  }
+  .note {
+    gap: 8px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}

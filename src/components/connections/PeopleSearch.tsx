@@ -22,6 +22,8 @@ import { peopleRequest } from "../../lib/people-client";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
+import { SkeletonSwap } from "../ui/SkeletonSwap";
+import { useToast } from "../ui/Toast";
 import { VerificationBadge } from "../VerificationBadge";
 import styles from "./connections.module.css";
 
@@ -79,6 +81,7 @@ export function PeopleSearch({
   imageUrl?: PersonMediaUrl;
 }) {
   const { t, locale } = useI18n();
+  const toast = useToast();
   const [query, setQuery] = useState(""),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState<Filter>({ status: null, city: null }),
@@ -211,6 +214,9 @@ export function PeopleSearch({
       if (next.personId !== person.id || next.version <= before.version)
         throw new Error("unconfirmed_connection_action");
       setRelationships((known) => ({ ...known, [person.id]: next }));
+      if (next.status === "accepted") toast(t("Sada ste prijatelji."));
+      else if (next.status === "pending" && next.direction === "outgoing")
+        toast(t("Zahtjev je poslan."));
     } catch (failure) {
       setError(t(connectionError(failure)));
       setProfileRequired(
@@ -239,11 +245,7 @@ export function PeopleSearch({
         </Link>
       );
     if (relation.status === "pending" && relation.direction === "outgoing")
-      return (
-        <span className={styles.rowSent} role="status">
-          {t("Poslano")}
-        </span>
-      );
+      return <span className={styles.rowSent}>{t("Poslano")}</span>;
     const accept = relation.status === "pending" && relation.direction === "incoming";
     return (
       <button
@@ -343,61 +345,65 @@ export function PeopleSearch({
           )}
         </div>
       )}
-      {!ready && !error && (
-        <section className={styles.grid} aria-busy="true" aria-label={t("Pretraga ljudi")}>
-          {[0, 1].map((key) => (
-            <div className={styles.skeleton} key={key} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-          ))}
-        </section>
-      )}
-      {ready && items.length === 0 && !loading && (
-        <div className={styles.empty}>
-          <Icon name="user" />
-          <h3>
-            {search || filter.status || filter.city
-              ? t("Nema rezultata za ovu pretragu.")
-              : t("Još nema javnih profila.")}
-          </h3>
-          {search && <p>{t("Pokušaj s drugim imenom ili gradom.")}</p>}
-        </div>
-      )}
-      {ready && items.length > 0 && (
-        <ul className={styles.grid} aria-busy={loading}>
-          {items.map((person) => {
-            const line = [
-              person.city,
-              person.skills.length > 0
-                ? person.skills.slice(0, 2).join(", ")
-                : person.workStatus !== "not_specified"
-                  ? t(workStatusLabels[person.workStatus])
-                  : countryLabel(person.countryCode, locale),
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li key={person.id} className={styles.personCard}>
-                <div className={styles.personRow}>
-                  <Link className={styles.personLink} href={profileHref(person.id)}>
-                    <PersonAvatar person={person} imageUrl={imageUrl} />
-                    <div className={styles.personInfo}>
-                      <h3>
-                        <bdi>{person.name}</bdi>
-                        {person.verified && <VerificationBadge kind="person" />}
-                      </h3>
-                      {line && <p className={styles.location}>{line}</p>}
-                    </div>
-                  </Link>
-                  {rowAction(person)}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <SkeletonSwap
+        loading={!ready && !error}
+        skeleton={
+          <section className={styles.grid} aria-busy="true" aria-label={t("Pretraga ljudi")}>
+            {[0, 1].map((key) => (
+              <div className={styles.skeleton} key={key} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            ))}
+          </section>
+        }
+      >
+        {ready && items.length === 0 && !loading && (
+          <div className={styles.empty}>
+            <Icon name="user" />
+            <h3>
+              {search || filter.status || filter.city
+                ? t("Nema rezultata za ovu pretragu.")
+                : t("Još nema javnih profila.")}
+            </h3>
+            {search && <p>{t("Pokušaj s drugim imenom ili gradom.")}</p>}
+          </div>
+        )}
+        {ready && items.length > 0 && (
+          <ul className={styles.grid} aria-busy={loading} data-stagger="">
+            {items.map((person) => {
+              const line = [
+                person.city,
+                person.skills.length > 0
+                  ? person.skills.slice(0, 2).join(", ")
+                  : person.workStatus !== "not_specified"
+                    ? t(workStatusLabels[person.workStatus])
+                    : countryLabel(person.countryCode, locale),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <li key={person.id} className={styles.personCard}>
+                  <div className={styles.personRow}>
+                    <Link className={styles.personLink} href={profileHref(person.id)}>
+                      <PersonAvatar person={person} imageUrl={imageUrl} />
+                      <div className={styles.personInfo}>
+                        <h3>
+                          <bdi>{person.name}</bdi>
+                          {person.verified && <VerificationBadge kind="person" />}
+                        </h3>
+                        {line && <p className={styles.location}>{line}</p>}
+                      </div>
+                    </Link>
+                    {rowAction(person)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SkeletonSwap>
       {ready && (
         <p className={styles.publicNote}>
           {t("Vide se samo ljudi koji su svoj profil postavili kao javan.")}

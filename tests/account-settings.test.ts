@@ -6,6 +6,7 @@ import {
   accountSettingsRequest,
   appearanceUpdate,
   readAccountSettings,
+  saveAccountAppearance,
 } from "../src/lib/account-settings";
 import type { Appearance } from "../src/lib/appearance";
 import { AccountAccessError, createAccountService } from "../src/server/auth/accounts";
@@ -214,4 +215,52 @@ test("malformed expected account headers fail before authentication or database 
       (error) => error instanceof AccountAccessError && error.status === 400,
     );
   }
+});
+
+test("the header theme switch saves the choice on the signed-in account against the value it read", async () => {
+  const account = {
+    id: "user_1",
+    name: "Amra",
+    email: "amra@example.test",
+    emailVerified: true,
+    role: "member",
+    approval: "approved",
+    locale: "bs",
+    appearance: "system",
+  };
+  const calls: RequestInit[] = [];
+  const saved = await saveAccountAppearance("light", async (options = {}) => {
+    calls.push(options);
+    if (options.method === "PATCH") {
+      assert.equal(new Headers(options.headers).get("X-AhiBizz-Account-ID"), "user_1");
+      assert.deepEqual(JSON.parse(String(options.body)), {
+        appearance: "light",
+        expectedAppearance: "system",
+      });
+      return { account: { ...account, appearance: "light" } };
+    }
+    return { account };
+  });
+  assert.equal(saved, "light");
+  assert.equal(calls.length, 2);
+
+  // A guest keeps the choice on the device; nothing is written.
+  let writes = 0;
+  assert.equal(
+    await saveAccountAppearance("dark", async (options = {}) => {
+      if (options.method === "PATCH") writes += 1;
+      throw new AccountSettingsError(401, "UNAUTHENTICATED");
+    }),
+    null,
+  );
+  assert.equal(writes, 0);
+  // The same theme on the account needs no write.
+  assert.equal(
+    await saveAccountAppearance("system", async (options = {}) => {
+      if (options.method === "PATCH") writes += 1;
+      return { account };
+    }),
+    "system",
+  );
+  assert.equal(writes, 0);
 });

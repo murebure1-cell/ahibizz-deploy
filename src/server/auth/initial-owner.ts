@@ -103,7 +103,7 @@ export async function bootstrapInitialOwnerRecord(
     const profile = (
       await client.query<SafeAccountProfile>(
         `SELECT u.id,u.name,u.email,u."emailVerified",u.role,u.approval,
-         COALESCE(p.locale,'bs') AS locale, COALESCE(p.appearance,'system') AS appearance
+         COALESCE(p.locale,'bs') AS locale, COALESCE(p.appearance,'dark') AS appearance
          FROM auth_user u LEFT JOIN auth_account_preferences p ON p.user_id=u.id WHERE u.id=$1`,
         [target.id],
       )

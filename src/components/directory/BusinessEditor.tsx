@@ -296,14 +296,14 @@ export function BusinessEditor({
       {rentsCars && creating && (
         <p className={creating ? publishStyles.note : undefined}>
           {t(
-            "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoj paket, i uključuješ online najam.",
+            "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.",
           )}
         </p>
       )}
       {offersStays && creating && (
         <p className={creating ? publishStyles.note : undefined}>
           {t(
-            "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoj paket.",
+            "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.",
           )}
         </p>
       )}

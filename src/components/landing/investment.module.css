@@ -204,43 +204,12 @@
 }
 
 /* After sending the form gives way to this. */
+/* "Prijava je poslana." in its card: the success mark and its words (motion in motion.css). */
 .sent {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
+  padding: 26px 18px 22px;
   border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-accent-soft);
-}
-.sentMark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-}
-.sentMark svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.6;
-}
-.sentBody {
-  display: flex;
-  flex-direction: column;
-}
-.sent strong {
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 800;
-}
-.sentText {
-  color: var(--ui-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 /* A refused answer is outlined; its message stands under it. */

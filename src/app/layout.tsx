@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppProviders } from "../components/design/AppProviders";
 import { LocaleProvider } from "../components/i18n/LocaleProvider";
-import { appearanceBootstrap } from "../lib/appearance";
+import { appearanceBootstrap, themeColors } from "../lib/appearance";
 import { isRtl } from "../lib/i18n/locales";
 import { wwwAliasBootstrap } from "../lib/origin-alias";
 import { configuredOrigin } from "../server/auth-availability";
@@ -27,11 +27,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/**
+ * Dark is the default theme whatever the device prefers, so the browser's bar starts dark; the
+ * appearance bootstrap and AppAppearance set it to the theme on screen (lib/appearance.ts).
+ */
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
-  ],
+  themeColor: themeColors.dark,
   viewportFit: "cover",
 };
 
@@ -40,7 +41,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const t = await getTranslator();
   const aliasBootstrap = wwwAliasBootstrap(configuredOrigin());
   return (
-    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={isRtl(locale) ? "rtl" : "ltr"}
+      // Dark is the default; the bootstrap below puts a stored choice in its place before paint.
+      data-theme="dark"
+      data-appearance="dark"
+      suppressHydrationWarning
+    >
       <head>
         {aliasBootstrap && (
           <script

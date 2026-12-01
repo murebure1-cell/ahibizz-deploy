@@ -573,6 +573,29 @@
 .fromMe .bubble {
   align-items: flex-end;
 }
+/* A message that arrives while the conversation is open grows in from the corner it comes from
+   (AnimLista l-in / l-out): theirs from the lower left, mine from the lower right. */
+@media (prefers-reduced-motion: no-preference) {
+  .bubble[data-fresh] {
+    transform-origin: bottom left;
+    animation: bubble-in var(--motion-bubble) var(--ease-out) backwards;
+  }
+  .fromMe .bubble[data-fresh] {
+    transform-origin: bottom right;
+  }
+  :global([dir="rtl"]) .bubble[data-fresh] {
+    transform-origin: bottom right;
+  }
+  :global([dir="rtl"]) .fromMe .bubble[data-fresh] {
+    transform-origin: bottom left;
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
 .bubble p {
   max-width: 100%;
   padding: 10px 14px;
@@ -790,6 +813,9 @@
 .contactMark svg {
   width: 16px;
   height: 16px;
+}
+.contactCheck {
+  display: grid;
 }
 .contactClosed {
   padding: 12px 14px;

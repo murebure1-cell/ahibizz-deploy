@@ -1,0 +1,39 @@
+/*
+ * Hold to confirm (AnimDodiri): the danger colour runs across the button evenly while it is held
+ * and rewinds when it is let go. The fill repeats the label so the words stay readable on it.
+ */
+.hold {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.label {
+  display: block;
+}
+.fill {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--ui-danger);
+  /* The text colour that reads on a strong fill in either theme. */
+  color: var(--ui-on-accent);
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+}
+.hold[data-hold="holding"] .fill,
+.hold[data-hold="done"] .fill {
+  clip-path: inset(0 0 0 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hold[data-hold="holding"] .fill {
+    transition: clip-path var(--motion-hold) linear;
+  }
+  .hold[data-hold="releasing"] .fill {
+    transition: clip-path var(--motion-hold-release) var(--ease-out);
+  }
+}
