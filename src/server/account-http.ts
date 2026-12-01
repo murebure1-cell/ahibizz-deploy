@@ -1,4 +1,6 @@
 import { businessUuid } from "../lib/business-today";
+import { membershipsCsv } from "./admin-memberships";
+import { readStatisticsQuery, statisticsCsv } from "./admin-statistics";
 import { readAuthConfiguration } from "./auth";
 import {
   AccountAccessError,
@@ -12,6 +14,18 @@ function reply(body: unknown, status = 200) {
   return Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+  });
+}
+
+function csvReply(body: string, name: string) {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "no-store",
+      Pragma: "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
   });
 }
 
@@ -72,6 +86,28 @@ export function createAccountHttpHandler({
         }
         if (pathname === "/api/admin/today" && !url.search)
           return reply({ queues: await service.adminToday(request.headers) });
+        if (pathname === "/api/admin/overview" && !url.search)
+          return reply({ overview: await service.adminOverview(request.headers) });
+        if (pathname === "/api/admin/decisions" && !url.search)
+          return reply({ decisions: await service.adminDecisions(request.headers) });
+        if (pathname === "/api/admin/alerts" && !url.search)
+          return reply({ alerts: await service.adminAlerts(request.headers) });
+        if (pathname === "/api/admin/clanarine") {
+          const download = url.search === "?izvoz=csv";
+          if (url.search && !download) throw new AccountAccessError(400, "INVALID_ACCOUNT_QUERY");
+          const data = await service.adminMemberships(request.headers, download);
+          return download
+            ? csvReply(membershipsCsv(data), "ahibizz-clanarine.csv")
+            : reply({ memberships: data });
+        }
+        if (pathname === "/api/admin/statistics") {
+          const query = readStatisticsQuery(url.searchParams);
+          if (!query) throw new AccountAccessError(400, "INVALID_ACCOUNT_QUERY");
+          const data = await service.adminStatistics(request.headers, query.days, query.csv);
+          return query.csv
+            ? csvReply(statisticsCsv(data), `ahibizz-statistika-${query.days}-dana.csv`)
+            : reply({ statistics: data });
+        }
         if (pathname === "/api/admin/accounts" || pathname === "/api/admin/accounts/ready") {
           const readyOnly = pathname.endsWith("/ready");
           if (!url.search && !readyOnly) return reply(await service.listPending(request.headers));
