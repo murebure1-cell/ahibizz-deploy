@@ -94,6 +94,22 @@ export const investorApplicationsPath = "/administracija/investitori";
 export const preregistrationsPath = "/administracija/pretprijave";
 /** "AhiBizz je otvoren": the one e-mail to everyone who asked for an account, sent after opening. */
 export const openingMailPath = "/administracija/otvaranje";
+/** Warnings and inspection (docs/OPOMENE-I-RECENZIJE.md): the queue and the inspectors. */
+export const moderationQueuePath = "/administracija/opomene";
+export const inspectorsPath = "/administracija/inspektori";
+/** Reviews the owners of businesses reported as false (Recenzije, screen 4). */
+export const reviewReportsPath = "/administracija/prijavljene-recenzije";
+const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const account = "[A-Za-z0-9_-]{1,128}";
+/**
+ * The moderation screens of one account, warning, inspector or new warning, exactly as the
+ * screens build them (src/lib/moderation.ts); anything else is no destination.
+ */
+const moderationReturn = new RegExp(
+  `^(?:/administracija/opomene/nalog/${account}|/administracija/opomene/opomena/${uuid}` +
+    `|/administracija/inspektori/${account}` +
+    `|/administracija/opomene/nova\\?djelatnost=${uuid}(?:&(?:inspekcija|prijava)=${uuid})?)$`,
+);
 export function adminReturnPath(value: unknown): string | null {
   if (
     value === "/administracija" ||
@@ -108,10 +124,14 @@ export function adminReturnPath(value: unknown): string | null {
     value === adminMailPath ||
     value === investorApplicationsPath ||
     value === preregistrationsPath ||
-    value === openingMailPath
+    value === openingMailPath ||
+    value === moderationQueuePath ||
+    value === inspectorsPath ||
+    value === reviewReportsPath
   )
     return value;
   if (typeof value !== "string") return null;
+  if (moderationReturn.test(value)) return value;
   const match = /^\/administracija\?odjeljak=([a-z]+)$/.exec(value);
   return match?.[0] === value && match[1] && Object.hasOwn(adminSections, match[1]) ? value : null;
 }

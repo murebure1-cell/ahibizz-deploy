@@ -42,7 +42,10 @@ export function PublicBusinessProfile({
   offerSections,
   sponsor,
   storyHref,
+  ruleReportHref,
 }: {
+  /** "Prijavi kršenje pravila" for everyone but the business's owner. */
+  ruleReportHref?: string;
   /** Set when the business has live Reels: a ring on the logo opens them as a story. */
   storyHref?: string;
   business: PublicBusinessView;
@@ -154,9 +157,17 @@ export function PublicBusinessProfile({
                 <summary className={styles.coverControl} aria-label={t("Opcije djelatnosti")}>
                   <Icon name="more" />
                 </summary>
-                <Link className={styles.reportLink} href={reportUrl("business", business.id)}>
-                  <Icon name="shield" /> {t("Prijavi djelatnost")}
-                </Link>
+                {/* One report entry: a visitor reports a rule breach into the inspection
+                    queue; only the owner, who gets no rule report, keeps the support form. */}
+                {ruleReportHref ? (
+                  <Link className={styles.reportLink} href={ruleReportHref} prefetch={false}>
+                    <Icon name="shield" /> {t("Prijavi kršenje pravila")}
+                  </Link>
+                ) : (
+                  <Link className={styles.reportLink} href={reportUrl("business", business.id)}>
+                    <Icon name="shield" /> {t("Prijavi djelatnost")}
+                  </Link>
+                )}
               </details>
             </div>
           )}

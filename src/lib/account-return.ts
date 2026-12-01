@@ -100,6 +100,9 @@ export function accountReturnPath(value: unknown): string {
     ) ||
     value === blockedPeoplePath ||
     value === "/pomoc" ||
+    // The inspector's tasks (docs/OPOMENE-I-RECENZIJE.md, screen 5).
+    value === "/inspekcija" ||
+    /^\/inspekcija\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value) ||
     value === "/blog?sacuvano=1" ||
     (/^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 86)
   )

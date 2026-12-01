@@ -278,6 +278,86 @@ export const mailExamples: readonly MailExample[] = [
         mailId: demoId,
       }),
   },
+  // Warnings, suspensions and inspection (migration 0071). The business, finding and reason are
+  // made up; an inspection task never carries the report or who sent it.
+  ...(
+    [
+      ["warning", "Vlasnik · Opomena 1 od 3"],
+      ["warning-inspected", "Vlasnik · Opomena nakon provjere"],
+      ["business-suspension", "Vlasnik · Djelatnost je suspendovana"],
+      ["account-suspension", "Nalog je suspendovan"],
+      ["inspection-task", "Inspektor · Nenajavljena provjera"],
+      ["review-confirmation", "Gost · Potvrdi recenziju"],
+      ["review-removed", "Autor · Recenzija je uklonjena"],
+    ] as const
+  ).map(
+    ([id, label]): MailExample => ({
+      id: `moderation-${id}`,
+      label,
+      group: "Opomene i recenzije",
+      active: true,
+      render: (origin) => {
+        const common = { to: demoRecipient, mailId: demoId };
+        const businesses = new URL(accountSectionPath("businesses"), origin).href;
+        const finding = "U vitrini je bilo meso bez oznake porijekla i bez halal certifikata.";
+        switch (id) {
+          case "warning":
+          case "warning-inspected":
+            return emailContent({
+              kind: "warning",
+              ...common,
+              url: businesses,
+              business: "Studio Primjer",
+              sequence: id === "warning" ? 1 : 2,
+              rule: "Standard za meso",
+              finding,
+              checkedOn: id === "warning" ? null : "2026-12-03",
+            });
+          case "business-suspension":
+            return emailContent({
+              kind: "business-suspension",
+              ...common,
+              url: businesses,
+              business: "Studio Primjer",
+              rule: "Standard za meso",
+              finding,
+            });
+          case "account-suspension":
+            return emailContent({
+              kind: "account-suspension",
+              ...common,
+              url: new URL("/", origin).href,
+              reason: "Prekršaji pravila su se nastavili i nakon suspenzije djelatnosti.",
+            });
+          case "inspection-task":
+            return emailContent({
+              kind: "inspection-task",
+              ...common,
+              url: new URL(`/inspekcija/${demoId}`, origin).href,
+              business: "Studio Primjer",
+              city: "Sarajevo",
+              rule: "Standard za meso",
+            });
+          case "review-confirmation":
+            // A made-up token: a real one is made by the worker at sending and stored only hashed.
+            return emailContent({
+              kind: "review-confirmation",
+              ...common,
+              url: new URL(`/recenzija/potvrda#k=${"x".repeat(43)}`, origin).href,
+              business: "Salon Primjer",
+            });
+          case "review-removed":
+            return emailContent({
+              kind: "review-removed",
+              ...common,
+              url: new URL("/", origin).href,
+              business: "Salon Primjer",
+              reason: "Recenzija opisuje posjetu na dan kad je djelatnost bila zatvorena.",
+            });
+        }
+      },
+    }),
+  ),
   ...bookingFacts.flatMap(bookingExamples),
   preview(
     "business-submitted",

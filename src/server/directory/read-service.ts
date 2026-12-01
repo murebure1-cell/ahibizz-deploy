@@ -31,7 +31,7 @@ export type MapPinRow = {
 type PromotionFilter = boolean | "category" | "all";
 type ListOptions = { maximumPageSize?: number; newestFirst?: boolean };
 
-const publicBusinessWhere =
+export const publicBusinessWhere =
   "b.deleted_at IS NULL AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true";
 
 export const columnMap: Record<keyof BusinessFields, string> = {
@@ -71,6 +71,8 @@ const publicColumns = [
 ].join(", ");
 export const columns = [
   publicColumns,
+  // Owner and administration only (migration 0071); the public reads never see the mark.
+  "b.suspended_at IS NOT NULL AS suspended",
   'b.editorial_revision AS "editorialRevision"',
   `EXISTS (SELECT 1 FROM directory_business_image_proposal ip WHERE ip.business_id=b.id) AS "pendingMedia"`,
   `(SELECT a.action FROM directory_moderation_audit a WHERE a.business_id=b.id AND a.action IN ('approve-changes','reject-changes') AND a.next_version=b.version LIMIT 1) AS "revisionDecision"`,
@@ -81,16 +83,19 @@ export const columns = [
 ].join(", ");
 export type Row = Omit<
   DirectoryBusiness,
-  "createdAt" | "updatedAt" | "publishedAt" | "archivedAt"
+  "createdAt" | "updatedAt" | "publishedAt" | "archivedAt" | "suspended"
 > & {
+  suspended?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
   archivedAt: Date | null;
 };
 export function dto(row: Row): DirectoryBusiness {
+  const { suspended, ...rest } = row;
   return {
-    ...row,
+    ...rest,
+    ...(suspended ? { suspended: true as const } : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.publishedAt?.toISOString() ?? null,
@@ -117,6 +122,7 @@ export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
     moderationReturn: _moderationReturn,
     hasRentalVehicles: _hasRentalVehicles,
     hasStayUnits: _hasStayUnits,
+    suspended: _suspended,
     ...publicValue
   } = value;
   return publicValue;

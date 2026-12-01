@@ -86,6 +86,18 @@ export default async function PrivacyPage() {
             )}
           </li>
           <li>
+            <strong>{t("Recenzija bez naloga")}</strong>:{" "}
+            {t(
+              "ime i prezime, datum posjete, ocjena i opis postaju javni kad recenziju potvrdiš linkom iz emaila. Email adresu koristimo samo za taj link i za obavijest ako se recenzija ukloni; ne objavljuje se i ne vidi je djelatnost. Dokaz (račun ili slika), ako ga dodaš, vidi samo administracija, i kod recenzije člana.",
+            )}
+          </li>
+          <li>
+            <strong>{t("Prijave, inspekcija i opomene")}</strong>:{" "}
+            {t(
+              "prijavu kršenja pravila vidi samo administracija; kod člana je prijava vezana za nalog. Inspektor dobija samo zadatak koji napiše administracija i nikad ne vidi ko je prijavio. Nalaz inspektora i fotografije s posjete, na kojima mogu biti i ljudi, vidi samo administracija. Opomena ostaje uz djelatnost i ne ističe; vlasnik za svaku opomenu i suspenziju dobija email s pravilom i opisom. Oznaku Inspektor, s gradovima koje pokriva, daje samo administracija.",
+            )}
+          </li>
+          <li>
             <strong>{t("Termini i rezervacije")}</strong>:{" "}
             {t(
               "ime, email i telefon gosta te vrijeme termina vide gost i djelatnost kod koje je termin. Djelatnost može sama upisati gosta koji je termin zakazao telefonom; tada te podatke unosi djelatnost.",
@@ -149,6 +161,16 @@ export default async function PrivacyPage() {
           <li>{t("Nalog i sadržaj: dok ih ne obrišeš ili ne zatražiš brisanje naloga.")}</li>
           <li>{t("Reels: najviše 24 sata od objave, zatim se snimak i naslovnica brišu.")}</li>
           <li>{t("Približna lokacija na uređaju: najviše 24 sata.")}</li>
+          <li>
+            {t(
+              "Recenzija bez naloga koja nije potvrđena: briše se nakon 7 dana. Potvrđenu brišemo na tvoj zahtjev.",
+            )}
+          </li>
+          <li>
+            {t(
+              "Prijave, nalazi inspekcije s fotografijama i opomene: čuvamo ih kao evidenciju odluka, bez roka. Kad obrišeš nalog, tvoja prijava više nije vezana za tebe.",
+            )}
+          </li>
           <li>
             {t(
               "Nakon brisanja naloga ostaju samo anonimizirani identifikator, prošli termini bez tvog imena i kontakta, poruke drugih korisnika te evidencija uplata koju moramo čuvati zbog zakonskih obaveza.",

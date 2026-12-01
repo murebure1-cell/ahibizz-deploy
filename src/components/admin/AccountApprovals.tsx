@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type AdminAccountApproval,
@@ -10,8 +11,10 @@ import {
   readAdminAccountDecision,
   readAdminAccountPage,
 } from "../../lib/admin-accounts";
+import { accountWarningsPath } from "../../lib/moderation";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { AccountPackage } from "./AccountPackage";
 import look from "./account-approvals.module.css";
@@ -53,6 +56,7 @@ function ApprovalWorkspace({
   readyOnly = false,
   active = true,
 }: Props) {
+  const t = useT();
   const scopedRequest = useMemo(
     () => adminActorRequest(expectedAccountId, request),
     [expectedAccountId, request],
@@ -495,6 +499,13 @@ function ApprovalWorkspace({
                       onAccessDenied={clearPrivate}
                     />
                   )}
+                  <Link
+                    className={styles.secondary}
+                    href={accountWarningsPath(account.id)}
+                    prefetch={false}
+                  >
+                    {t("Opomene")}
+                  </Link>
                   {account.approval !== "approved" && (
                     <button
                       className={styles.primary}

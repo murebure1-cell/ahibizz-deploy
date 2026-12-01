@@ -8,6 +8,13 @@ export type DirectoryReply = {
   categories?: { id: string; name: string; parentId: string | null }[];
   hasMore?: boolean;
 };
+/**
+ * Whether the third warning suspended this business (migration 0071). Only the owner's and the
+ * administration's answers carry the mark; anything but `true` reads as not suspended.
+ */
+export function businessSuspended(business: Pick<DirectoryBusiness, "suspended">): boolean {
+  return (business as { suspended?: unknown }).suspended === true;
+}
 export type DirectoryRequest = (path: string, options?: RequestInit) => Promise<DirectoryReply>;
 
 function validDirectoryPath(path: string): boolean {

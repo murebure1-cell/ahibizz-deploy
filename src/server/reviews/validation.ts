@@ -1,3 +1,5 @@
+import { readVisitDate, reviewTextLength, reviewTextMin } from "../../lib/reviews";
+
 export class ReviewsAccessError extends Error {
   constructor(
     readonly status: number,
@@ -23,7 +25,7 @@ export function commandInput(input: unknown, action: "save" | "withdraw" | "mode
   const v = input as Record<string, unknown>,
     allowed =
       action === "save"
-        ? ["rating", "text", "expectedVersion", "idempotencyKey"]
+        ? ["rating", "text", "visitDate", "expectedVersion", "idempotencyKey"]
         : action === "moderate"
           ? ["hidden", "reason", "expectedVersion", "idempotencyKey"]
           : ["expectedVersion", "idempotencyKey"];
@@ -49,11 +51,17 @@ export function commandInput(input: unknown, action: "save" | "withdraw" | "mode
   if (action === "save") {
     if (!Number.isInteger(v.rating) || (v.rating as number) < 1 || (v.rating as number) > 5)
       fail(400, "INVALID_REVIEW_INPUT");
+    const text = clean(v.text, 2000);
+    // A concrete description and the day of the visit (the owner's decision of 2026-11-30).
+    if (reviewTextLength(text) < reviewTextMin) fail(400, "REVIEW_TOO_SHORT");
+    const visitDate = readVisitDate(v.visitDate);
+    if (!visitDate) fail(400, "VISIT_DATE_INVALID");
     return {
       idempotencyKey,
       expectedVersion,
       rating: v.rating as number,
-      text: clean(v.text, 2000),
+      text,
+      visitDate,
     };
   }
   if (action === "moderate") {

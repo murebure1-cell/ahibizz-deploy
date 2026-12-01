@@ -12,6 +12,7 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
     message: "",
   });
   const deletion = target.subject === "deletion";
+  const warning = target.subject === "warning";
   if (result.sent)
     return (
       <p className={styles.confirmed} role="status">
@@ -30,13 +31,19 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
         </label>
       ) : (
         <label>
-          {t("Razlog prijave")}
+          {warning ? t("Poruka") : t("Razlog prijave")}
           <textarea name="details" required rows={4} maxLength={800} />
         </label>
       )}
       {result.message && <p role="alert">{t(result.message)}</p>}
       <button disabled={pending} className="button button-primary" type="submit">
-        {pending ? t("Šaljem…") : deletion ? t("Zatraži brisanje") : t("Pošalji prijavu")}
+        {pending
+          ? t("Šaljem…")
+          : deletion
+            ? t("Zatraži brisanje")
+            : warning
+              ? t("Pošalji")
+              : t("Pošalji prijavu")}
       </button>
     </form>
   );

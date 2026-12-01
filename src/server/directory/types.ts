@@ -46,6 +46,11 @@ export type DirectoryBusiness = BusinessFields & {
   ownerPackage?: "startup" | "business" | null;
   /** "Vodi sestra": the owner's own statement. Never a verification and never part of a package. */
   sisterLed?: boolean;
+  /**
+   * The third warning suspended the business (migration 0071): it stays a draft, hidden from
+   * every public read. Owner and administration only; never in a public answer.
+   */
+  suspended?: true;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
@@ -65,6 +70,7 @@ export type PublicDirectoryBusiness = Omit<
   | "moderationReturn"
   | "hasRentalVehicles"
   | "hasStayUnits"
+  | "suspended"
 >;
 export class DirectoryAccessError extends Error {
   constructor(

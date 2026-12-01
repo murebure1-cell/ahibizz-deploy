@@ -5,9 +5,12 @@ import {
   businessImportPath,
   businessLocationBatchPath,
   contentPaths,
+  inspectorsPath,
   investorApplicationsPath,
+  moderationQueuePath,
   openingMailPath,
   preregistrationsPath,
+  reviewReportsPath,
 } from "../../lib/admin-navigation";
 import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { Row, RowGroup } from "../ui/Rows";
@@ -50,6 +53,16 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
 export function AdminSystem() {
   return (
     <div className={styles.rowsWide}>
+      <RowGroup title="Pravila i inspekcija">
+        <Row
+          icon="shield"
+          title="Opomene i inspekcija"
+          sub="Prijave, nalazi, opomene"
+          href={moderationQueuePath}
+        />
+        <Row icon="people" title="Inspektori" href={inspectorsPath} />
+        <Row icon="star" title="Prijavljene recenzije" href={reviewReportsPath} />
+      </RowGroup>
       <RowGroup title="Poruke i otvaranje">
         <Row
           icon="mail"
