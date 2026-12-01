@@ -1,0 +1,50 @@
+/* The one-line install help (InstallHelp): the sentence, then the taps as marks in a row. */
+.line {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+.tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.then {
+  color: var(--ui-text-secondary);
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.mark svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[dir="rtl"] .then {
+  scale: -1 1;
+}
