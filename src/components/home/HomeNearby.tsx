@@ -20,6 +20,7 @@ import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
+import { HomeNearbyPanel } from "./HomeNearbyPanel";
 import { HomeBusinessRail, HomeEmptyState } from "./HomeSurface";
 import homeStyles from "./home.module.css";
 import styles from "./nearby.module.css";
@@ -188,7 +189,7 @@ export function HomeNearbyProvider({
   ]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
-function useNearby() {
+export function useNearby() {
   const context = useContext(Context);
   if (!context) throw new Error("Nearby provider is missing");
   return context;
@@ -344,47 +345,53 @@ function NearbyCards({ exampleId }: { exampleId?: string }) {
   const selected = expanded ? ordered : ordered.slice(0, 6);
   return (
     <>
-      <HomeBusinessRail
-        label={t("Djelatnosti u blizini")}
-        cards={selected.map((business) => (
-          <DirectoryResultCard
-            key={business.id}
-            business={business}
-            compact
-            example={business.id === sample?.id}
-          />
-        ))}
-        expanded={expanded}
-      />
-      {!useGps && moreAvailable && (
-        <Link className={styles.more} href={`/pretraga?mjesto=${encodeURIComponent(place)}`}>
-          {t("Sve djelatnosti u ovom mjestu")}
-        </Link>
-      )}
-      {useGps && !expanded && moreAvailable && (
-        <button className={styles.more} onClick={() => setExpanded(true)} type="button">
-          {t("Sve u blizini")}
-        </button>
-      )}
-      {useGps && expanded && hasMore && refresh !== "failed" && (
-        <button
-          className={styles.more}
-          type="button"
-          disabled={refresh === "pending" || pagination === "pending"}
-          onClick={loadMore}
-        >
-          {pagination === "failed"
-            ? t("Pokušaj ponovo")
-            : pagination === "pending"
-              ? t("Učitavanje…")
-              : t("Prikaži još")}
-        </button>
-      )}
-      {refresh === "failed" && (
-        <button className={styles.more} type="button" onClick={retryRefresh}>
-          {t("Pokušaj ponovo")}
-        </button>
-      )}
+      {/* The wide home shows the panel instead of the rail (canvas Početna, 2026-12-01). */}
+      <div className={homeStyles.webOnly}>
+        <HomeNearbyPanel businesses={ordered} />
+      </div>
+      <div className={homeStyles.phoneOnly}>
+        <HomeBusinessRail
+          label={t("Djelatnosti u blizini")}
+          cards={selected.map((business) => (
+            <DirectoryResultCard
+              key={business.id}
+              business={business}
+              compact
+              example={business.id === sample?.id}
+            />
+          ))}
+          expanded={expanded}
+        />
+        {!useGps && moreAvailable && (
+          <Link className={styles.more} href={`/pretraga?mjesto=${encodeURIComponent(place)}`}>
+            {t("Sve djelatnosti u ovom mjestu")}
+          </Link>
+        )}
+        {useGps && !expanded && moreAvailable && (
+          <button className={styles.more} onClick={() => setExpanded(true)} type="button">
+            {t("Sve u blizini")}
+          </button>
+        )}
+        {useGps && expanded && hasMore && refresh !== "failed" && (
+          <button
+            className={styles.more}
+            type="button"
+            disabled={refresh === "pending" || pagination === "pending"}
+            onClick={loadMore}
+          >
+            {pagination === "failed"
+              ? t("Pokušaj ponovo")
+              : pagination === "pending"
+                ? t("Učitavanje…")
+                : t("Prikaži još")}
+          </button>
+        )}
+        {refresh === "failed" && (
+          <button className={styles.more} type="button" onClick={retryRefresh}>
+            {t("Pokušaj ponovo")}
+          </button>
+        )}
+      </div>
     </>
   );
 }

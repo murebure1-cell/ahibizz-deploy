@@ -5,6 +5,7 @@ import { business } from "./messages/business";
 import { content } from "./messages/content";
 import { directory } from "./messages/directory";
 import { homeBanner } from "./messages/home-banner";
+import { homeCards } from "./messages/home-cards";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
 import { membership } from "./messages/membership";
@@ -12,6 +13,8 @@ import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
 import type { Messages } from "./messages/types";
+import { webHome } from "./messages/web-home";
+import { webMenu } from "./messages/web-menu";
 
 export type CatalogEntry = Record<TargetLocale, string>;
 
@@ -1008,6 +1011,9 @@ export const catalogAreas: Record<string, Messages> = {
   moderation,
   membership,
   homeBanner,
+  webMenu,
+  webHome,
+  homeCards,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

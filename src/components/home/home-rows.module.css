@@ -122,15 +122,160 @@
   }
 }
 
-/* On the web the row spans the window: its seven cards share the full width instead of 170px tiles. */
+/*
+ * The web (from 1000px, canvas Početna web 2026-12-01): the phone rail gives way to four photo
+ * or compact cards on the home's four-column grid, and "Za žene" to a tinted band. The phone
+ * and tablet keep the rail above unchanged.
+ */
+.webOnly {
+  display: none;
+}
 @media (min-width: 1000px) {
-  .cards .card {
-    flex: 0 0 calc((100% - 6 * 10px) / 7);
-    width: auto;
-    height: auto;
+  .phoneOnly {
+    display: none;
   }
-  .cards .photo {
-    height: auto;
-    aspect-ratio: 16 / 10;
+  .webOnly {
+    display: block;
+  }
+}
+.webHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.webTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.webTitle h2,
+.bandText h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+}
+.webTitle p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.seeAll {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
+}
+.seeAll svg {
+  width: 14px;
+  height: 14px;
+}
+.seeAll[data-strong] {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 16px;
+  border-color: transparent;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-weight: 800;
+}
+.seeAll:active {
+  scale: 0.97;
+}
+.seeAll:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .seeAll:not([data-strong]):hover {
+    background: var(--ui-surface-hover);
+  }
+  .seeAll[data-strong]:hover {
+    opacity: 0.9;
+  }
+}
+.webGrid,
+.bandCards {
+  display: grid;
+  gap: var(--home-grid-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.webGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.webGrid > li,
+.bandCards > li {
+  min-width: 0;
+}
+
+/* "Za žene": the text column takes the first of the four columns, the cards the other three. */
+.band {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--home-grid-gap);
+  padding: 28px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-2xl);
+  background: var(--home-band);
+}
+.bandText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+}
+.bandText h2 {
+  font-size: 28px;
+  line-height: 34px;
+}
+.bandText p {
+  margin: 0 0 auto;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.bandIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.bandIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.bandCards {
+  grid-column: span 3;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.seeAll:dir(rtl) svg {
+  scale: -1 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seeAll {
+    transition: none;
   }
 }

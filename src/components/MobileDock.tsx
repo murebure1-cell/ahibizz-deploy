@@ -3,28 +3,14 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type CSSProperties, useState } from "react";
-import { accountSectionPath } from "../lib/account-return";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { homePath } from "../lib/front-page";
-import { headerCurrentDestination, type NavigationDestination } from "../lib/header-navigation";
-import { msg } from "../lib/i18n/translate";
+import { dockDestinations, headerCurrentDestination, navigation } from "../lib/header-navigation";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
 
-// "/" shows a guest the landing page, so the dock leads to the directory home's own address.
-const home = { href: homePath, label: msg("Početna"), icon: "home" } as const;
-const directory = { href: "/pretraga", label: msg("Pretraga"), icon: "search" } as const;
-const messages = {
-  href: accountSectionPath("messages"),
-  label: msg("Poruke"),
-  icon: "message",
-} as const;
-const publish = { href: accountShortcuts.newBusiness, label: msg("Objavi"), icon: "plus" } as const;
-const account = { href: "/nalog", label: msg("Moj nalog"), icon: "user" } as const;
-// Notifications open from the bell in the header; the dock carries search instead.
-const destinations: NavigationDestination[] = [home, directory, publish, messages, account];
-
+// The five destinations come from the one navigation model (lib/header-navigation.ts).
 const sectionRoots = ["/pretraga", "/djelatnosti", "/ljudi", "/reels", "/blog", "/pomoc"];
 
 export function MobileDock() {
@@ -39,7 +25,7 @@ export function MobileDock() {
   // The map covers the page; only its streets, the map side of search, keep the dock.
   const streetMap = pathname === "/mapa" && (query.has("grad") || query.has("djelatnost"));
   const hidden =
-    current === publish.href ||
+    current === navigation.publish ||
     (!atHome &&
       !accountPane &&
       !notificationsOpen &&
@@ -48,19 +34,19 @@ export function MobileDock() {
       pathname !== accountShortcuts.blocked &&
       !sectionRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`)));
   const active =
-    current === messages.href
-      ? messages.href
+    current === navigation.messages
+      ? navigation.messages
       : accountPane ||
           notificationsOpen ||
           pathname === accountShortcuts.savedSearches ||
           pathname === accountShortcuts.blocked
-        ? account.href
+        ? navigation.account
         : atHome
-          ? home.href
-          : current === directory.href || streetMap
-            ? directory.href
+          ? navigation.home
+          : current === navigation.search || streetMap
+            ? navigation.search
             : null;
-  const activeIndex = destinations.findIndex(({ href }) => href === active);
+  const activeIndex = dockDestinations.findIndex(({ href }) => href === active);
   // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
   // the first appearance and a fade out do not count as a move.
   const [move, setMove] = useState({ index: activeIndex, count: 0 });
@@ -72,14 +58,14 @@ export function MobileDock() {
   if (hidden) return null;
   return (
     <nav className={styles.dock} aria-label={t("Glavna mobilna navigacija")} data-mobile-dock>
-      {destinations.map(({ href, label, icon }) => (
+      {dockDestinations.map(({ href, label, icon }) => (
         <Link
           href={href}
           key={href}
           prefetch={false}
           aria-current={active === href ? "page" : undefined}
           className={styles.link}
-          data-publish={href === publish.href || undefined}
+          data-publish={href === navigation.publish || undefined}
         >
           <span className={styles.glyph}>
             <Icon name={icon} />

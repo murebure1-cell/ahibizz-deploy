@@ -1,0 +1,287 @@
+/*
+ * The web home's cards (canvas Početna web, 2026-12-01): the photo card, the compact card and
+ * the open-status pill. Tokens only; logical properties, so Arabic mirrors.
+ */
+
+/* Shared: the name's link covers the whole card; everything interactive sits above it. */
+.stretched {
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stretched::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.stretched:focus-visible {
+  outline: 0;
+}
+.photoCard:has(.stretched:focus-visible),
+.compactCard:has(.stretched:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.facts {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.rating small {
+  color: var(--ui-muted);
+  font-weight: 500;
+}
+
+/* Photo card: 200px photo, then the name, the facts and a line with rating and status. */
+.photoCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    translate var(--motion-fast) var(--ease-out);
+}
+.photoMedia {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 200px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+}
+.photoMedia img {
+  object-fit: cover;
+}
+.photoFavorite {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
+}
+/* The drawn heart over the photo: a dark see-through circle with a light heart. */
+.photoFavorite :is(a, button)[data-compact="true"]:not([data-saved="true"]) {
+  border-color: transparent;
+  background: var(--home-photo-button);
+  color: var(--ui-on-ink);
+}
+.photoBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+.photoBody .name {
+  font-size: 16px;
+  line-height: 22px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  margin-top: 2px;
+}
+
+/* Compact card: logo or initials, name and facts; a status line; two buttons. */
+.compactCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    translate var(--motion-fast) var(--ease-out);
+}
+.compactHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.compactLogo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+.compactLogo > * {
+  width: 100%;
+  height: 100%;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+.compactText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.compactText .name {
+  font-size: 15px;
+  line-height: 20px;
+}
+.compactStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+}
+.distance {
+  color: var(--ui-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.distance:empty {
+  display: none;
+}
+.spacer {
+  flex: 1;
+}
+.actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.action {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-glass);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
+}
+.action svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.action:not([data-kind="message"]) {
+  border-color: transparent;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-weight: 800;
+}
+.action:active {
+  scale: 0.97;
+}
+.action:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photoCard:hover,
+  .compactCard:hover {
+    border-color: var(--ui-border-strong);
+    translate: 0 -2px;
+  }
+  .action[data-kind="message"]:hover {
+    background: var(--ui-surface-hover);
+  }
+  .action:not([data-kind="message"]):hover {
+    opacity: 0.9;
+  }
+}
+
+/* The open status: accent while open, an outline while closed. */
+.openPill {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: var(--ui-radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.openPill[data-open="true"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.openPill[data-open="false"] {
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-muted);
+}
+/* Over a dark photo the light text stays in both themes. */
+.openPill[data-tone="photo"][data-open="true"] {
+  background: var(--home-photo-chip);
+  color: var(--ui-ink-accent);
+}
+.openPill[data-tone="photo"][data-open="false"] {
+  background: var(--home-photo-chip);
+  box-shadow: none;
+  color: var(--ui-on-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photoCard,
+  .compactCard,
+  .action {
+    transition: none;
+  }
+  .photoCard:hover,
+  .compactCard:hover {
+    translate: none;
+  }
+}
