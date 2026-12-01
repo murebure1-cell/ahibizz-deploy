@@ -35,3 +35,14 @@ export function reportUrl(
 ) {
   return `/prijavi-sadrzaj?${new URLSearchParams({ vrsta: subject, oznaka: reference })}`;
 }
+
+/**
+ * The title of the support request screen: a warning's "Piši podršci" is an appeal against that
+ * warning (the owner's decision of 2026-12-01), not a report of content.
+ */
+export function supportScreenTitle(subject: SupportSubject): string {
+  if (subject === "deletion") return msg("Brisanje AhiBizz naloga");
+  if (subject === "reel") return msg("Prijavi Reel");
+  if (subject === "warning") return msg("Žalba na opomenu");
+  return msg("Prijavi sadržaj");
+}

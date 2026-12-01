@@ -36,6 +36,8 @@ export async function readBusinessAllowance(
     )
   ).rows[0];
   if (!row || !isPackageId(row.package)) throw new Error("Account package unavailable");
+  // A business suspended after its third warning still counts here (owner's decision of
+  // 2026-12-01): suspension hides it, it does not free a place in the membership.
   // The founder keeps as many businesses as he wants (owner's decision of 2026-11-26).
   const limit = row.founder ? Number.MAX_SAFE_INTEGER : packageBusinessLimit(row.package);
   return { package: row.package, limit, used: row.used };

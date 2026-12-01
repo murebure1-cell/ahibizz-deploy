@@ -1,15 +1,26 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { RequestScreen } from "../../../components/support/RequestScreen";
 import { reportHelpPath } from "../../../lib/help-center";
-import { supportTarget } from "../../../lib/support-requests";
-import { titled } from "../../../server/i18n";
+import { supportScreenTitle, supportTarget } from "../../../lib/support-requests";
+import { getTranslator } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
-export const generateMetadata = titled("Prijavi sadržaj");
-export default async function ReportPage({
+
+type Params = { vrsta?: string | string[]; oznaka?: string | string[] };
+
+// The browser title matches the heading: an appeal for a warning, "Prijavi Reel" for a Reel, a
+// report otherwise (also for an invalid reference, which the page answers with 404).
+export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ vrsta?: string | string[]; oznaka?: string | string[] }>;
-}) {
+  searchParams: Promise<Params>;
+}): Promise<Metadata> {
+  const t = await getTranslator();
+  const { vrsta, oznaka } = await searchParams;
+  const target = supportTarget(vrsta, oznaka);
+  return { title: t(supportScreenTitle(target?.subject ?? "business")) };
+}
+export default async function ReportPage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireOpen();
   const params = await searchParams;
   if (params.vrsta === undefined && params.oznaka === undefined) redirect(reportHelpPath);
