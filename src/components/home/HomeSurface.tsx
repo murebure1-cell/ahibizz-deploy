@@ -58,6 +58,7 @@ export function HomeListingsSection({
   title,
   href,
   kind,
+  sub,
   children,
   t = translator("bs"),
 }: {
@@ -65,6 +66,8 @@ export function HomeListingsSection({
   title: string;
   href?: string;
   kind: "featured" | "newest";
+  /** A quiet line under the heading, on the wide web home only. */
+  sub?: string;
   children: ReactNode;
 }) {
   const id = `home-${kind}-heading`;
@@ -75,7 +78,14 @@ export function HomeListingsSection({
       aria-labelledby={id}
     >
       <div className={styles.sectionHeading}>
-        <h2 id={id}>{title}</h2>
+        {sub ? (
+          <div>
+            <h2 id={id}>{title}</h2>
+            <p className={`${styles.sectionSub} ${styles.webOnly}`}>{sub}</p>
+          </div>
+        ) : (
+          <h2 id={id}>{title}</h2>
+        )}
         {href && (
           <>
             <span className={styles.phoneOnly}>

@@ -9,6 +9,7 @@ import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testHomeBanner } from "./home-banner-cases.mjs";
+import { testHomeFeatured } from "./home-featured-cases.mjs";
 import { testInvestorApplications } from "./investment-cases.mjs";
 import { testMemberNumbers } from "./member-number-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
@@ -168,6 +169,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0072_review_trust.sql",
           "0073_member_number.sql",
           "0074_home_rows.sql",
+          "0075_home_featured.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1919,6 +1921,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         member,
         categoryId: root.id,
       });
+      // Before the administration is separated: `owner` still holds the administrator's role.
+      await testHomeFeatured(t, { auth, pool, owner, member, other, categoryId: root.id });
       await testAccountPackages(t, {
         auth,
         accounts,
