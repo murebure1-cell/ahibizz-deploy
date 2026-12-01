@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -16,6 +17,7 @@ import {
   applyThemeColor,
   defaultAppearance,
   isAppearance,
+  pageTheme,
   type ResolvedAppearance,
   resolveAppearance,
 } from "../../lib/appearance";
@@ -34,13 +36,14 @@ export function AppAppearance({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ResolvedAppearance>("dark");
   const current = useRef<Appearance>(defaultAppearance);
   const pathname = usePathname();
-  const apply = useCallback((value: Appearance) => {
+  const apply = useCallback((value: Appearance, path: string = window.location.pathname) => {
     current.current = value;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const resolved = resolveAppearance(value, systemDark);
+    // An always-dark page ("Uskoro otvaramo") is drawn dark; the stored choice is kept.
+    const resolved = pageTheme(resolveAppearance(value, systemDark), path);
     document.documentElement.dataset.appearance = value;
     document.documentElement.dataset.theme = resolved;
-    applyThemeColor(resolved, window.location.pathname);
+    applyThemeColor(resolved, path);
     setState(value);
     setTheme(resolved);
   }, []);
@@ -88,15 +91,14 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
-  // A page change can redraw the browser bar's tag with the dark default; theme changes set it
-  // in apply(). Read the theme on screen, not the state: on first load the state still holds its
-  // "dark" start value after the effect above has applied a light theme, and the bar would flick.
-  useEffect(() => {
-    applyThemeColor(
-      document.documentElement.dataset.theme === "light" ? "light" : "dark",
-      pathname ?? window.location.pathname,
-    );
-  }, [pathname]);
+  // A page change can redraw the browser bar's tag with the dark default, and a page may be
+  // always dark ("Uskoro otvaramo"): the current choice is drawn again for each page. A layout
+  // effect, so entering or leaving such a page switches the theme before the new page is painted.
+  // On first load the stored choice is not read yet; the first-paint script has already drawn it
+  // and the effect above repeats it, so nothing flicks.
+  useLayoutEffect(() => {
+    apply(current.current, pathname ?? window.location.pathname);
+  }, [apply, pathname]);
 
   return (
     <AppearanceContext.Provider value={{ appearance, theme, setAppearance, resetAppearance }}>

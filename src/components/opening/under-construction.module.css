@@ -3,7 +3,46 @@
  * screen. The motion is the logo's own: the approved light along the symbol's edge and the gold
  * coin from the opening story. The gold is the coin's alone, as everywhere else.
  */
+/*
+ * The whole screen, on the dark palette always (lib/appearance.ts): the landing hero's drifting
+ * logo pattern behind it, faded out under the column. On a wide screen the column stands on the
+ * plain page colour from top to bottom; on a phone the faint pattern shows at the top and bottom
+ * edges, behind the logo and the last links.
+ */
+.backdrop {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--ui-page);
+}
+.fade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent 0,
+    var(--ui-page) calc(50% - 240px),
+    var(--ui-page) calc(50% + 240px),
+    transparent 100%
+  );
+}
+/* On a phone the column fills the width: the pattern shows faintly at the top and the bottom. */
+@media (max-width: 600px) {
+  .fade {
+    background: linear-gradient(
+      to bottom,
+      transparent 0,
+      var(--ui-page) 150px,
+      var(--ui-page) calc(100% - 120px),
+      transparent 100%
+    );
+  }
+}
 .screen {
+  position: relative;
   --hairline: color-mix(in srgb, var(--ui-text) 10%, transparent);
   --hairline-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
   display: flex;
