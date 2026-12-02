@@ -18,27 +18,21 @@ function InstallMark() {
 }
 
 /**
- * "Instaliraj AhiBizz već sada" on the landing page (WebPocetna, WebPocetnaMobilna; approved on
- * 2026-11-30). The two stores are named as coming, in plain text: no store is live and no
+ * "Instaliraj AhiBizz već sada" in the landing page's closing call (WebPocetna,
+ * WebPocetnaMobilna; approved on 2026-11-30, placed there on 2026-12-02). The two stores are named as coming, in plain text: no store is live and no
  * store's mark is used. "Instaliraj" opens the browser's own install dialog where it has one
  * (AppPwa); elsewhere it shows the one line with the taps (InstallHelp). Without JavaScript it
  * leads to /instaliraj.
  *
  * Nothing shows in the installed app, nor in the Play edition, which is itself the app.
  */
-export function InstallCard({
-  placement,
-  className,
-}: {
-  placement: "hero" | "below";
-  className?: string;
-}) {
+export function InstallCard({ className }: { className?: string }) {
   const t = useT();
   const pwa = useOptionalAppPwa();
   if (IS_PLAY_EDITION || pwa?.installed) return null;
   const stage = pwa?.stage ?? "idle";
   return (
-    <div className={`${styles.card}${className ? ` ${className}` : ""}`} data-placement={placement}>
+    <div className={`${styles.card}${className ? ` ${className}` : ""}`}>
       <div className={styles.head}>
         <span className={styles.mark}>
           <InstallMark />

@@ -1,10 +1,16 @@
 /*
- * "Ahi bot" on the landing page (WebPocetna and its phone drawing, section ahi-bot). Colours are
- * the app's tokens; the loop's length is the drawing's 11 s. Logical properties, so Arabic
- * mirrors.
+ * "Ahi bot" on the landing page (WebPocetna and its phone drawing, section ahi-bot, approved
+ * 2026-12-02). Colours and the loop's length (--motion-bot, the drawing's 11 s) are tokens.
+ * Logical properties, so Arabic mirrors.
  */
+section.band {
+  padding-block: 128px;
+}
+.band > div {
+  gap: 40px;
+}
 .row {
-  --bot-loop: 11s;
+  --bot-loop: var(--motion-bot);
   /* The ring's grey part: what the person already has. */
   --bot-own: var(--ui-border-strong);
   /* The quiet note under the estimate (WebPocetna calmBg, calmLine). */
@@ -21,9 +27,10 @@
   flex-direction: column;
   gap: 32px;
 }
-/* "Uskoro" beside an eyebrow, in the accent's outline (WebPocetna accentLine). */
+/* "Uskoro" above the heading, in the accent's outline (WebPocetna accentLine). */
 .chip {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   height: 26px;
   padding-inline: 10px;
@@ -127,8 +134,7 @@
 }
 .mockHead small,
 .estimateHead small,
-.legend small,
-.suggestion {
+.legend small {
   color: var(--ui-muted);
   font-size: 12px;
   line-height: 16px;
@@ -293,10 +299,6 @@
 .keyNeeded {
   background: var(--ui-accent);
 }
-.suggestion {
-  line-height: 17px;
-}
-
 /* The calm note under it */
 .calm {
   display: flex;
@@ -337,8 +339,8 @@
 /*
  * The loop (WebPocetna bp-b1 to bp-b5, bp-arc, bp-val): the four bubbles and the estimate come
  * in turn, the accent arc sweeps round the ring, its value fades in, all of it stays a while and
- * fades out together. Only transform, opacity and clip-path move. It holds at its first frame
- * while LandingReveal still waits to show the picture, so it starts when it is seen.
+ * fades out together. Only transform, opacity and clip-path move. It runs only while the picture
+ * is on the screen (data-loop="run", set by LandingLoops) and holds still otherwise.
  */
 @media (prefers-reduced-motion: no-preference) {
   .bubble,
@@ -368,9 +370,13 @@
   .arc {
     animation: bot-arc var(--bot-loop) linear infinite backwards;
   }
-  /* Ahi's moods wait with the conversation, so the two stay on one loop. */
-  .stage[data-reveal-state="wait"] * {
-    animation-play-state: paused;
+}
+/* Under reduced motion the whole conversation and the full ring stand still. */
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .ringValue,
+  .arc {
+    animation: none;
   }
 }
 @keyframes bot-bubble-1 {
@@ -492,6 +498,12 @@
 }
 
 @media (max-width: 960px) {
+  section.band {
+    padding-block: 64px;
+  }
+  .band > div {
+    gap: 18px;
+  }
   .row {
     flex-direction: column;
     align-items: stretch;

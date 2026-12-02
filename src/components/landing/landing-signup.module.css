@@ -551,7 +551,7 @@
 
 /*
  * The loop. Every part runs on the same 16-second clock; a typed letter waits for its own turn.
- * While the phone is still below the screen the loop waits (LandingReveal, data-reveal="loop").
+ * While the phone is off the screen the loop waits (LandingLoops, data-loop; landing.module.css).
  */
 @media (prefers-reduced-motion: no-preference) {
   .screen
@@ -651,9 +651,6 @@
   .tile {
     animation-name: signup-tile;
     animation-delay: calc(var(--tile, 0) * 70ms);
-  }
-  .screen[data-reveal-state="wait"] * {
-    animation-play-state: paused;
   }
 }
 
