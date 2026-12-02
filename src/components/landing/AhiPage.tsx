@@ -10,7 +10,7 @@ import styles from "./ahi-page.module.css";
 import { LandingFooter } from "./LandingFooter";
 import { LandingHeader } from "./LandingHeader";
 import shared from "./landing.module.css";
-import page from "./landing-page.module.css";
+import page from "./landing-hero.module.css";
 
 /**
  * One of the two pages beside the landing page, "AHI ekosistem" and "AHI zajednica", as drawn on

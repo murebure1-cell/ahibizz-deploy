@@ -66,13 +66,13 @@ function Tap({ className }: { className: string | undefined }) {
  * rise. Only opacity, transform and clip-path move, all in CSS.
  *
  * A picture, not a form: nothing here can be pressed, and the whole phone is hidden from
- * assistive technology. At rest, under reduced motion and while the loop waits off screen
- * (LandingReveal, `data-reveal="loop"`) the home screen stands alone.
+ * assistive technology. At rest and under reduced motion the home screen stands alone; off the
+ * screen the loop is paused (LandingLoops, `data-loop`).
  */
 export async function SignUpDemo() {
   const t = await getTranslator();
   return (
-    <div className={styles.screen} data-reveal="loop">
+    <div className={styles.screen} data-loop="">
       <div className={`${styles.layer} ${styles.join}`}>
         <div className={styles.cover}>
           <Image src={signUpSample.cover} alt="" width={280} height={104} unoptimized />

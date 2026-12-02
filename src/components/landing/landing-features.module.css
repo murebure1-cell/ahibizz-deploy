@@ -1,0 +1,442 @@
+/*
+ * "Šta sve možeš" (WebPocetna mogucnosti, WebPocetnaMobilna; approved 2026-12-02). At 1280 the
+ * heading, lead and a still phone stand in a 420 px column that stays in view while the four
+ * groups pass beside it, two items to a row. At 960 and below each group folds and the phone is
+ * left out. Colours, radii and curves are tokens; the only movement is the colour of a link's
+ * underline.
+ */
+.section {
+  padding-block: 136px 96px;
+  border-block-start: 1px solid var(--landing-line);
+}
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 80px;
+}
+.aside {
+  display: flex;
+  flex: 0 0 420px;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 18px;
+}
+.lead {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.phoneSlot {
+  position: sticky;
+  inset-block-start: 112px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding-block-start: 24px;
+}
+
+/* The groups, open, at 1280 */
+.groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-block-start: 6px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-block: 36px;
+  border-block-start: 1px solid var(--landing-line);
+}
+.group:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.groupHead h3 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.groupHead p,
+.groupHead > span {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 36px;
+}
+.item,
+.itemLink {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.itemLink {
+  color: inherit;
+  text-decoration: none;
+}
+.icon {
+  display: grid;
+  flex: none;
+  margin-block-start: 1px;
+  color: var(--ui-accent-text);
+}
+.itemText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.itemName {
+  color: var(--ui-text);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.itemBody {
+  color: var(--ui-text-secondary);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+/* An item that leads further down the page: its name underlines in the accent on hover. */
+.itemLink .itemName {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--motion-crossfade) var(--ease-out);
+}
+.itemLink:hover .itemName,
+.itemLink:focus-visible .itemName {
+  text-decoration-color: var(--ui-accent);
+}
+:global([lang="ar"]) .groupHead h3 {
+  letter-spacing: 0;
+}
+
+/* The still phone: a profile of a made-up beauty studio. */
+.phone {
+  flex: none;
+  width: 290px;
+  height: 590px;
+  padding: 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--landing-radius-device);
+  background: var(--ui-surface);
+  box-shadow: 0 40px 80px -40px var(--ui-shadow);
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  width: 268px;
+  height: 568px;
+  overflow: hidden;
+  border-radius: calc(var(--landing-radius-device) - 10px);
+  background: var(--ui-page);
+  color: var(--ui-text);
+}
+.cover {
+  position: relative;
+  flex: none;
+  height: 168px;
+}
+.cover img {
+  display: block;
+  width: 268px;
+  height: 168px;
+  object-fit: cover;
+}
+.cover::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, var(--ui-page) 100%);
+  content: "";
+}
+.profileHead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-start: -22px;
+  padding-inline: 18px;
+}
+.profileHead > b {
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.profileLine {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.profileFacts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+.openChip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.openChip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--ui-accent);
+}
+.stars svg {
+  fill: currentColor;
+}
+.reviews {
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin: 16px 18px 0;
+}
+.primary,
+.secondary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  border-radius: var(--ui-radius-md);
+  font-size: 13px;
+  font-weight: 800;
+}
+.primary {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.secondary {
+  border: 1px solid var(--landing-line-strong);
+}
+.offers {
+  display: flex;
+  flex-direction: column;
+  margin: 18px 18px 0;
+}
+.caption {
+  padding-block-end: 6px;
+  color: var(--ui-muted);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--landing-line);
+}
+.offer > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.offer b {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 800;
+}
+.offer > b {
+  flex: none;
+}
+.offer small {
+  color: var(--ui-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+.hours {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 18px 0;
+  padding: 12px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.hoursTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.hoursRow {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ui-text-secondary);
+  font-size: 11.5px;
+}
+:global([lang="ar"]) :is(.profileHead > b, .caption) {
+  letter-spacing: 0;
+}
+
+/* The folds, on a phone */
+.folds {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .section {
+    padding-block: 64px;
+  }
+  .layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+  }
+  .aside {
+    flex: none;
+    gap: 14px;
+  }
+  .phoneSlot,
+  .groups {
+    display: none;
+  }
+  .folds {
+    display: flex;
+    flex-direction: column;
+    border-block-start: 1px solid var(--landing-line-strong);
+  }
+  .fold {
+    border-block-end: 1px solid var(--landing-line-strong);
+  }
+  .fold summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 20px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold .groupHead {
+    gap: 4px;
+  }
+  .fold .groupHead h3 {
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+  }
+  .fold .groupHead > span {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--landing-line-strong);
+    border-radius: 50%;
+    color: var(--ui-muted);
+    transition: rotate var(--motion-base) var(--ease-out);
+  }
+  .fold[open] .chevron {
+    rotate: 180deg;
+  }
+  .foldItems {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-block-end: 24px;
+  }
+  .tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-text);
+  }
+  .foldItems .itemText {
+    gap: 2px;
+    padding-block-start: 1px;
+  }
+  .foldItems .itemBody {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* On a phone the names that lead further down are underlined at rest. */
+  .foldItems .itemLink .itemName {
+    text-decoration-color: var(--ui-accent-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .itemLink .itemName,
+  .chevron {
+    transition: none;
+  }
+}
+
+/* "Poveži se" carries the page's second colour on its marks; the links stay mint. */
+.warm .icon,
+.warm .tile {
+  color: var(--ui-warm-text);
+}
+.warm .tile {
+  background: var(--ui-warm-soft);
+}

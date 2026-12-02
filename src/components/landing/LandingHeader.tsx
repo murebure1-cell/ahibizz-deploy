@@ -14,23 +14,27 @@ import styles from "./landing.module.css";
  * for the pages beside it, which a signed-in visitor can open: they get neither "Prijava"
  * nor the links to parts of the landing page, which they cannot see. `closed` says the app is
  * closed for this visitor: the main button then leads to registration, never into the app.
- * It fades in a moment after the page, on the first load only (AnimWebUlaz,
- * LandingHeaderArrival); the logo presses and rings when tapped.
+ * On the pages beside the landing page it fades in a moment after the page, on the first load
+ * only (AnimWebUlaz, LandingHeaderArrival); on the landing page itself it stands still
+ * (`arrive={false}`), as the drawing of 2026-12-02 moves only four places there. The logo
+ * presses and rings when tapped.
  */
 export async function LandingHeader({
   onLanding = false,
   signedIn = false,
   closed = false,
+  arrive = true,
 }: {
   onLanding?: boolean;
   signedIn?: boolean;
   closed?: boolean;
+  arrive?: boolean;
 }) {
   const t = await getTranslator();
   const entry = landingEntry(closed, signedIn);
   return (
-    <header className={styles.header} data-landing-header="">
-      <LandingHeaderArrival />
+    <header className={styles.header} data-landing-header="" data-arrive={arrive || undefined}>
+      {arrive && <LandingHeaderArrival />}
       <div className={`${styles.wrap} ${styles.headerRow}`}>
         <Link
           className={styles.brand}
@@ -40,11 +44,11 @@ export async function LandingHeader({
         >
           <AhiLogo decorative />
         </Link>
-        <LandingMenu onLanding={onLanding} signedIn={signedIn} entry={entry} />
+        <LandingMenu onLanding={onLanding} signedIn={signedIn} />
         <div className={styles.headerActions}>
           <ThemeSwitch account={signedIn} />
           {!signedIn && (
-            <Link className={`button ${styles.ghost}`} href={landingPaths.signIn}>
+            <Link className={`button ${styles.signIn}`} href={landingPaths.signIn}>
               {t("Prijava")}
             </Link>
           )}

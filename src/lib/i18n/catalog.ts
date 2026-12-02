@@ -9,6 +9,8 @@ import { homeCards } from "./messages/home-cards";
 import { homeFeatured } from "./messages/home-featured";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
+import { landingMembers } from "./messages/landing-members";
+import { landingTour } from "./messages/landing-tour";
 import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
@@ -1006,6 +1008,8 @@ export const catalogAreas: Record<string, Messages> = {
   business,
   content,
   landing,
+  landingTour,
+  landingMembers,
   investment,
   preregistration,
   opening,

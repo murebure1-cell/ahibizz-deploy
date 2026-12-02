@@ -1,4 +1,3 @@
-import type { IconName } from "../components/Icon";
 import { ahiDefinition } from "./about-ahi";
 import { IS_PLAY_EDITION } from "./distribution";
 import { homePath } from "./front-page";
@@ -8,9 +7,16 @@ import { openingPath } from "./opening";
 import { type PackageReels, unitCeiling } from "./packages";
 
 /**
- * What the landing page says, as drawn on the board "Web početna" and approved on 2026-11-29.
- * The texts are Bosnian and are translated where they are shown. Prices and limits are not
- * here: they come from lib/packages.ts.
+ * What the landing page says, as drawn on the boards "Web početna" and "Web početna mobilna"
+ * and approved by the owner on 2026-12-02 ("Sviđa mi se"). The texts are Bosnian and are
+ * translated where they are shown. Prices and limits are not here: they come from
+ * lib/packages.ts.
+ *
+ * "Šta sve možeš", "Zašto AhiBizz" and the five steps say what lib/landing-tour.ts holds.
+ *
+ * The fixed positioning (owner): AhiBizz isključivo promoviše djelatnosti muslimana i
+ * muslimanki, praktičara; koristiti ga može svako. Nothing here says that anyone's faith or
+ * practice is checked: the administration reviews a business, never a person's faith.
  */
 export const landingPaths = {
   front: "/",
@@ -39,27 +45,43 @@ export function landingEntry(closed: boolean, signedIn = false): LandingMenuItem
 export const closedNotice = msg(
   "Otvaramo uskoro. Registruj se i javljamo ti emailom kad otvorimo.",
 );
-/** The same promise where "Uskoro otvaramo" already stands above it. */
+/** The same promise where "Otvaramo uskoro." already stands above it. */
 export const closedInvitation = msg("Registruj se i javljamo ti emailom kad otvorimo.");
 
-/** The parts of the landing page the menu jumps to. */
+/** The parts of the landing page the menu jumps to, in the menu's order. */
 export const landingSections = {
   about: "sta-je-ahibizz",
+  features: "mogucnosti",
   owners: "za-vlasnike",
-  packages: "paketi",
+  packages: "clanarine",
   questions: "pitanja",
 } as const;
 
-export type LandingMenuItem = { href: string; label: string };
+/** The other parts of the landing page that a link on it jumps to; the menu does not name them. */
+export const landingAnchors = {
+  why: "zasto-ahibizz",
+  sisters: "za-sestre",
+  bot: "ahi-bot",
+  community: "ahi-zajednica",
+} as const;
 
 /**
- * The landing pages' own menu. On the landing page itself the first four jump within the page;
- * from the pages beside it they lead back to it. A signed-in visitor on those pages does not
- * get the four: the front address shows them the directory home, which has no such parts.
+ * One link of the landing pages' menu. `group: "ahi"` gathers the three AHI pages under one
+ * "AHI" button on a wide screen and under one heading in the phone's panel.
+ */
+export type LandingMenuItem = { href: string; label: string; group?: "ahi" };
+
+/** The heading of the menu's AHI group; a name, the same in every language. */
+export const landingMenuGroup = "AHI";
+
+/**
+ * The landing pages' own menu. On the landing page itself the five anchors jump within the
+ * page; from the pages beside it they lead back to it. A signed-in visitor on those pages does
+ * not get the anchors: the front address shows them the directory home, which has no such parts.
  *
- * The three pages beside the landing page do not exist in the Play edition (next.config.ts
- * closes them), so its menu does not name them: there the header still stands over the open
- * pages while the app is closed, and nothing in it may lead to a closed address.
+ * The three AHI pages do not exist in the Play edition (next.config.ts closes them), so its menu
+ * does not name them: there the header still stands over the open pages while the app is
+ * closed, and nothing in it may lead to a closed address.
  */
 export function landingMenu(
   onLanding: boolean,
@@ -67,16 +89,17 @@ export function landingMenu(
   playEdition: boolean = IS_PLAY_EDITION,
 ): LandingMenuItem[] {
   const anchor = (id: string) => `${onLanding ? "" : landingPaths.front}#${id}`;
-  const pages = playEdition
+  const pages: LandingMenuItem[] = playEdition
     ? []
     : [
-        { href: landingPaths.ecosystem, label: msg("AHI ekosistem") },
-        { href: landingPaths.community, label: msg("AHI zajednica") },
-        { href: landingPaths.investment, label: msg("AHI Investment") },
+        { href: landingPaths.ecosystem, label: msg("AHI ekosistem"), group: "ahi" },
+        { href: landingPaths.community, label: msg("AHI zajednica"), group: "ahi" },
+        { href: landingPaths.investment, label: msg("AHI Investment"), group: "ahi" },
       ];
   if (signedIn && !onLanding) return pages;
   return [
     { href: anchor(landingSections.about), label: msg("Šta je AhiBizz") },
+    { href: anchor(landingSections.features), label: msg("Mogućnosti") },
     { href: anchor(landingSections.owners), label: msg("Za vlasnike") },
     { href: anchor(landingSections.packages), label: msg("Članarine") },
     { href: anchor(landingSections.questions), label: msg("Pitanja") },
@@ -84,87 +107,146 @@ export function landingMenu(
   ];
 }
 
-type Card = { icon: IconName; title: string; text: string };
+/**
+ * The heading. The two labels beside the phone are part of the picture (aria-hidden): a
+ * made-up craftsman and a confirmed appointment. Names of businesses are not translated.
+ */
+export const landingHero = {
+  eyebrow: msg("Bosna i Hercegovina i dijaspora"),
+  title: msg("Djelatnosti muslimana i muslimanki, na jednom mjestu."),
+  /** The page's title in the browser and in search results. */
+  metaTitle: msg("Djelatnosti muslimana i muslimanki, na jednom mjestu"),
+  lead: msg(
+    "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara. Pronađi restoran, majstora, smještaj ili vozilo, zakaži termin i piši vlasniku. Koristiti ga može svako.",
+  ),
+  /** The second button while the app is open. */
+  publish: msg("Objavi djelatnost"),
+  worker: {
+    name: "Majstor Edin",
+    place: "Zenica",
+    state: msg("otvoreno sada"),
+    photo: "/preview/service.webp",
+  },
+  booking: { title: msg("Termin potvrđen"), when: msg("sutra 10:00") },
+} as const;
 
-export const landingFeatures: readonly Card[] = [
-  {
-    icon: "search",
-    title: msg("Pretraga i mapa"),
-    text: msg(
-      "Traži po kategoriji, gradu ili imenu i vidi šta je otvoreno sada, na listi ili na mapi.",
-    ),
-  },
-  {
-    icon: "shop",
-    title: msg("Profil djelatnosti"),
-    text: msg(
-      "Radno vrijeme, fotografije, jelovnik i porijeklo mesa, uputstva do vrata i vlasnik iza posla.",
-    ),
-  },
-  {
-    icon: "calendar",
-    title: msg("Termini i rezervacije"),
-    text: msg(
-      "Zakaži uslugu, rezerviši noćenje ili vozilo. Vlasnik potvrđuje, plaćaš kod djelatnosti.",
-    ),
-  },
-  {
-    icon: "message",
-    title: msg("Poruke"),
-    text: msg("Piši djelatnosti direktno i dogovori sve bez dijeljenja broja telefona."),
-  },
-  {
-    icon: "play",
-    title: msg("Reels"),
-    text: msg("Kratki video iz djelatnosti: nova ponuda, prostor ili posao koji radiš."),
-  },
-  {
-    icon: "shield",
-    title: msg("Ručna provjera"),
-    text: msg(
-      "Nalozi se odobravaju ručno. Oznaka provjere i Halal oznaka ne kupuju se članarinom.",
-    ),
-  },
-];
+/** One scene of the Ahi clip: its mark, a headline and one sentence under it. */
+export type LandingClipScene = { pill: string; title: string; text: string };
 
-export const landingSteps: readonly { title: string; text: string }[] = [
-  {
-    title: msg("Napravi nalog"),
-    text: msg("Emailom ili Google nalogom. Administracija ga pregleda i odobrava ručno."),
+/**
+ * "Šta je AhiBizz?" and the Ahi clip under it (16 s, one of the page's four moving places). The
+ * clip is a picture (aria-hidden); what it says is on the page as text as well. Ahi introduces
+ * himself, the phone shows a made-up restaurant visible everywhere, a partnership and the map,
+ * and the clip ends on its last card.
+ */
+export const landingAbout = {
+  title: msg("Šta je AhiBizz?"),
+  lead: msg(
+    "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.",
+  ),
+  intro: {
+    title: msg("Ja sam Ahi."),
+    text: msg("AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara."),
   },
-  {
-    title: msg("Objavi djelatnost"),
-    text: msg("Naziv, lokacija, fotografije i radno vrijeme. Prije objave je kratki pregled."),
+  scenes: [
+    {
+      pill: msg("Vidljiva svugdje"),
+      title: msg("Tvoja djelatnost je vidljiva svugdje u svijetu."),
+      text: msg("Ponuda, slike, radno vrijeme i Reels na jednom profilu."),
+    },
+    {
+      pill: msg("Umreži se · Partnerstva"),
+      title: msg("Umreži se i nađi partnere."),
+      text: msg("Upoznaj druge vlasnike, dobavljače i saradnike."),
+    },
+    {
+      pill: msg("Na mapi svijeta"),
+      title: msg("Nađu te na mapi, bilo gdje u svijetu."),
+      text: msg("U tvom gradu ili dok su na putu."),
+    },
+  ] satisfies LandingClipScene[],
+  end: { title: msg("Od vlasnika do kupca."), text: msg("Vidimo se na AhiBizzu.") },
+  phone: {
+    business: "Restoran Sofra",
+    line: msg("Restoran · Sarajevo"),
+    open: msg("Otvoreno do 22:00"),
+    message: msg("Poruka"),
+    book: msg("Zakaži"),
+    offer: msg("Ponuda"),
+    offers: [
+      { name: msg("Domaći doručak"), note: msg("Svaki dan od 8:00") },
+      { name: msg("Ketering za skupove"), note: msg("Na upit") },
+    ],
+    network: msg("Umrežavanje"),
+    networkLead: msg("Vlasnici s kojima radiš"),
+    partner: "Majstor Edin",
+    partnerLine: msg("Majstori · Zenica"),
+    partners: msg("Partneri ste"),
+    nearby: msg("Restorani u blizini"),
+    nearbyLine: msg("Otvoreno · 450 m"),
+    world: msg("Cijeli svijet"),
+    cities: ["London", "Toronto", "Istanbul"],
   },
-  {
-    title: msg("Primaj upite"),
-    text: msg("Poruke, termini i rezervacije stižu na jedno mjesto, s obavijesti na telefon."),
-  },
-];
+  origin: msg(
+    "Ime dolazi od ahija – bratstava zanatlija i trgovaca koja su stoljećima čuvala pošten rad.",
+  ),
+} as const;
 
-/** Drawn for sisters. None of the three exists yet, so each card says "Uskoro". */
-export const landingSisters: readonly Card[] = [
-  {
-    icon: "search",
-    title: msg("Djelatnosti koje vode sestre"),
-    text: msg("Posebna oznaka na profilu i filter u pretrazi, da ih nađeš u jednom koraku."),
+/**
+ * "Od mesnice do hadža.": some of the main categories as a flowing index. The categories live
+ * in the database; these names are text only, with no links, while the app is closed.
+ */
+export const landingCategories = {
+  title: msg("Od mesnice do hadža."),
+  lead: msg("Ovdje su neke od glavnih kategorija."),
+  label: msg("Neke od glavnih kategorija"),
+  names: [
+    { name: msg("Zdravlje i ljepota") },
+    { name: msg("Ugostiteljstvo") },
+    { name: msg("Namirnice") },
+    { name: msg("Mesnice") },
+    { name: msg("Majstori i zanati") },
+    { name: msg("Auto-moto servisi") },
+    { name: msg("Smještaj") },
+    { name: msg("Rent a car") },
+    { name: msg("Obrazovanje i djeca") },
+    { name: msg("Poslovne usluge") },
+    { name: msg("Islamske potrebe"), note: msg("hadž i umra · kurban · dženaza · knjižara") },
+    { name: msg("Vjenčanja i događaji") },
+    { name: msg("Poljoprivreda") },
+    { name: msg("Turizam") },
+    { name: msg("Transport") },
+    { name: msg("Sport") },
+    { name: msg("Ljubimci") },
+  ],
+} as const;
+
+/**
+ * "Za sestre". The women-only mark works today: the owner sets it herself (SisterLedSetting)
+ * and the administration can remove it. The benefits do not exist yet and say "Uskoro".
+ */
+export const landingSisters = {
+  title: msg("Za sestre."),
+  lead: msg("Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode posao."),
+  womenOnly: {
+    title: msg("Usluga samo za žene"),
+    text: msg(
+      "Vlasnica sama označi da njena usluga prima samo žene. Oznaka se vidi na profilu prije nego zakažeš; administracija je može ukloniti ako nije tačna.",
+    ),
   },
-  {
-    icon: "calendar",
-    title: msg("Termini kod žena, za žene"),
-    text: msg("Saloni, studiji i usluge sa ženskim osobljem jasno su označeni prije nego zakažeš."),
+  benefits: {
+    title: msg("Pogodnosti za sestre"),
+    pill: msg("Uskoro"),
+    text: msg("Posebne pogodnosti uključujemo redom."),
   },
-  {
-    icon: "shield",
-    title: msg("Ti biraš ko ti piše"),
-    text: msg("Poruke primaš samo od onih kojima dozvoliš. Blokiranje je jedan dodir."),
-  },
-];
+  action: msg("Registruj se"),
+  actionNote: msg("Nalog je isti za sve."),
+} as const;
 
 /**
  * Charging is not switched on; this stands wherever the drawing spoke of paying. The paid
  * membership is called "članarina" on every screen (the owner's decision of 2026-11-30: the
- * business is registered as an association); the package names stay Basic, Startup, Business.
+ * business is registered as an association); the names stay Basic, Startup, Business.
  */
 export const chargingNotice = msg(
   "Naplata još nije uključena. Članarinu ti do tada uključuje administracija.",
@@ -172,6 +254,32 @@ export const chargingNotice = msg(
 
 /** Beside the charging notice: whatever membership an account holds, the app shows it too. */
 export const membershipInApp = msg("Članarina se odmah vidi i u aplikaciji.");
+
+/**
+ * "Članarine": one column per membership of lib/packages.ts with its member card, Enterprise
+ * beside them, the note under them and the back of the card. A membership never grants a mark
+ * of verification or the Halal mark. Charging is off, so every column leads to registration.
+ */
+export const landingMemberships = {
+  title: msg("Jedna članarina za sve tvoje djelatnosti."),
+  perMonth: msg("mjesečno"),
+  popular: msg("Preporučujemo"),
+  messaging: msg("Poruke, termini i rezervacije"),
+  action: msg("Registruj se"),
+  note: msg(
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
+  ),
+  back: {
+    title: msg("Na poleđini je QR kod"),
+    text: msg("Vodi do tvog profila na AhiBizzu. Ispred su ime, članarina, Član od i broj člana."),
+  },
+} as const;
+
+/**
+ * Where the QR code on the sample card's back leads. A fixed public address, never built from
+ * the request (behind the ingress guard Next sees its own address differently).
+ */
+export const landingCardSampleUrl = "https://ahibizz.com/";
 
 /** The install card on the landing page (WebPocetna, 2026-11-30). The stores are not live. */
 export const landingInstall = {
@@ -183,6 +291,29 @@ export const landingInstall = {
   soon: msg("uskoro"),
   action: msg("Instaliraj"),
   href: "/instaliraj",
+} as const;
+
+/**
+ * "AHI zajednica" on the landing page (web only): what is planned, with no fees, memberships
+ * or financing named, and the ways to its page and to the ecosystem.
+ */
+export const landingCommunity = {
+  title: msg("AHI zajednica"),
+  text: msg(
+    "Naša vizija: udruženje članova AhiBizza i zajedničko sjedište – mjesto gdje se upoznajemo, učimo i pokrećemo stvari zajedno. Otvaramo je kad bude spremna.",
+  ),
+  links: [
+    { href: landingPaths.community, label: msg("Saznaj više o AHI zajednici") },
+    { href: landingPaths.ecosystem, label: msg("AHI ekosistem") },
+  ],
+} as const;
+
+/** The questions' heading, beside them. */
+export const landingQuestionsIntro = {
+  title: msg("Često pitate"),
+  lead: msg("Nisi našao odgovor? Piši nam preko kontakt forme."),
+  contact: msg("Kontakt"),
+  contactHref: "/pomoc#kontakt",
 } as const;
 
 /**
@@ -210,6 +341,16 @@ const phoneAppQuestion = msg("Kad stiže aplikacija za telefon?");
 
 export const landingQuestions: readonly { question: string; answer: string }[] = [
   {
+    question: msg("Ko može objaviti djelatnost?"),
+    answer: msg(
+      "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara. Administracija prije objave pregleda podatke o djelatnosti.",
+    ),
+  },
+  {
+    question: msg("Mogu li koristiti AhiBizz ako nemam djelatnost?"),
+    answer: msg("Da. Pretraga, mapa, poruke, termini i rezervacije su za svakoga."),
+  },
+  {
     question: msg("Ko odobrava naloge?"),
     answer: msg(
       "Svaki nalog i svaku djelatnost pregleda čovjek iz administracije prije objave. Tako se zna ko stoji iza svakog profila.",
@@ -223,7 +364,7 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
   },
   {
     question: msg("Da li članarina daje oznaku provjere ili Halal oznaku?"),
-    answer: msg("Ne. Te oznake dobija se samo nakon posebne provjere, bez obzira na članarinu."),
+    answer: msg("Ne. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku."),
   },
   {
     question: phoneAppQuestion,
@@ -232,6 +373,14 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
     ),
   },
 ];
+
+/** The closing call, closed and open. */
+export const landingClosing = {
+  closedTitle: msg("Otvaramo uskoro."),
+  openTitle: msg("Spreman? Uđi u AhiBizz."),
+  openText: msg("Pretraga je otvorena svima. Za objavu djelatnosti treba nalog."),
+  openSecond: msg("Napravi nalog"),
+} as const;
 
 /** "1 djelatnost" for one, "Do 3 djelatnosti" for more; the number is filled in as {count}. */
 export function businessLimitText(limit: number): string {
@@ -250,28 +399,25 @@ export function unitLimitText(limit: number): string {
 export const freeThenPriceText = msg("Prvih {count} mjeseci besplatno, zatim {price}");
 
 /**
- * The Enterprise offer as drawn on "Web početna" (2026-11-30): terms by agreement, a way to
- * write to us and no checkout. Its frame is a decoration of the profile, never a badge.
+ * The Enterprise offer as drawn on "Web početna" (2026-12-02): terms by agreement, what it
+ * includes behind "Šta uključuje", a way to write to us and no checkout. Its frame is a
+ * decoration of the profile, never a badge.
  */
 export const landingEnterprise = {
   pill: msg("Za veće poslovanje"),
   price: msg("Po dogovoru"),
-  text: msg(
-    "Za one koji vode više djelatnosti. Uslove dogovaramo zajedno, prema tvojim djelatnostima.",
-  ),
+  text: msg("Za one koji vode više djelatnosti. Uslove dogovaramo zajedno."),
   action: msg("Javi nam se"),
+  details: msg("Šta uključuje"),
   includesLead: msg("Sve iz Businessa, plus:"),
   includes: [
     msg("Djelatnosti bez ograničenja"),
     msg("Napredna analitika: konkurencija u gradu, mjesečni izvještaj i izvoz"),
     msg("Poseban okvir profilne slike"),
-    msg("Isticanje na vrhu kategorije i na naslovnoj"),
     msg("Profesionalno snimanje fotografija i videa za reels, npr. jednom mjesečno"),
     msg("Lični savjetnik i prioritetna podrška"),
   ],
   frameNote: msg("Okvir je ukras profila, nije oznaka provjere."),
-  /** A made-up business, the same in every language, that shows the frame. */
-  frameSample: { initials: "PD", name: "Pekara Dženana" },
 } as const;
 
 /** The Bosnian sentence for a package's Reels; the number is filled in as {count}. */
@@ -424,14 +570,9 @@ export const communityPage: AhiPageContent = {
 };
 
 /**
- * The two parts drawn on "Web početna" on 2026-11-30 between "Za sestre" and the packages. The
- * menu does not name them: its seven links already fill the header at the drawing's width.
- */
-export const landingShowcase = { bot: "ahi-bot", set: "ahibizz-set" } as const;
-
-/**
  * "Ahi bot" (Uskoro): a made-up conversation about a small bakery and its estimate. Nothing of
- * it works yet, it is no offer of financing, and the figures are an example only.
+ * it works yet, it names no way of financing and no investor, and the figures are an example
+ * only: what the owner has and what is still missing to start.
  */
 export const landingBot = {
   title: msg("Ne znaš napisati biznis plan? Ahi bot ti pomaže."),
@@ -448,14 +589,12 @@ export const landingBot = {
       text: msg("Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš."),
     },
     {
-      title: msg("Dobiješ procjenu ulaganja i biznis plan"),
-      text: msg(
-        "Koliko imaš, koliko treba i prijedlog AHI modela finansiranja. Plan preuzmeš kao PDF. Slanje investitorima stiže uskoro.",
-      ),
+      title: msg("Dobiješ okvirni proračun i biznis plan"),
+      text: msg("Koliko imaš i koliko ti još treba za početak. Plan preuzmeš kao PDF."),
     },
   ],
   mockLabel: msg(
-    "Primjer razgovora s Ahi botom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, potrebno ulaganje 65 posto",
+    "Primjer razgovora s Ahi botom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto",
   ),
   mockTopic: msg("Biznis plan · mala pekara"),
   chat: [
@@ -466,10 +605,9 @@ export const landingBot = {
   ],
   total: msg("Ukupno za početak"),
   estimate: msg("procjena"),
-  ringLabel: msg("ulaganje"),
+  ringLabel: msg("nedostaje"),
   own: msg("Tvoja sredstva"),
-  needed: msg("Potrebno ulaganje"),
-  suggestion: msg("Prijedlog: Murabaha za opremu, Mudaraba ili Mušaraka za ostalo."),
+  needed: msg("Nedostaje"),
   noteLabel: msg("Napomena o procjeni"),
   note: msg(
     "Ovo je samo procjena, izračunata na osnovu podneblja i trenutnih cijena. Svaki uspjeh je od Allaha.",
@@ -477,140 +615,4 @@ export const landingBot = {
   noteSmall: msg("Proračuni su okvirni i mijenjaju se s cijenama."),
   /** The example's figures in KM; the two shares are 35 and 65 per cent of the total. */
   sample: { total: 38_000, own: 13_300, needed: 24_700, ownShare: 35 },
-} as const;
-
-/** Where the pictures of the AhiBizz set are, each as 1536 by 1024 and as 768 by 512 WebP. */
-export const brandSetPath = "/brand/set";
-
-/** The small picture as `src` and both sizes as `srcSet`, for one picture of the set. */
-export function brandSetImage(name: string): { src: string; srcSet: string } {
-  const base = `${brandSetPath}/${name}`;
-  return { src: `${base}-768.webp`, srcSet: `${base}-768.webp 768w, ${base}.webp 1536w` };
-}
-
-type SetPicture = { image: string; alt: string };
-
-/**
- * "AhiBizz set" (Uskoro): clothes, a planner, a leather bag and small things with our mark. The
- * pictures are illustrations; the set is not on sale, so it has no price and nothing to buy.
- */
-export const landingSet = {
-  title: msg("Brend koji se nosi i koristi."),
-  lead: msg(
-    "Iza aplikacije su ljudi koji rade svaki dan. Za njih smo pripremili odjeću, rokovnik, kožne torbe i sitnice s našim znakom.",
-  ),
-  hero: {
-    image: "kompletan-set",
-    alt: msg(
-      "Kompletan AhiBizz set u grafitu i mintu: polo majica, majica, rokovnik, hemijska, šolja, privjesak, kačket i torba",
-    ),
-  } satisfies SetPicture,
-  sloganEyebrow: msg("Na svakom komadu"),
-  slogan: [msg("Pronađimo jedne druge,"), msg("jačajmo jedne druge.")],
-  planner: {
-    eyebrow: msg("Rokovnik"),
-    title: msg("Rokovnik za tvoj posao, ne za policu."),
-    text: msg(
-      "Stranice su složene za malu djelatnost. Upišeš rukom, a na kraju mjeseca vidiš cijelu sliku.",
-    ),
-    cover: {
-      image: "rokovnik-i-hemijska",
-      alt: msg(
-        "Grafitni AhiBizz rokovnik s mint gumicom, uzorkom, logom i sloganom, uz grafitnu hemijsku",
-      ),
-    } satisfies SetPicture,
-    pagesLabel: msg("Stranice rokovnika"),
-    pages: [
-      {
-        image: "rokovnik-prihodi-rashodi",
-        alt: msg("Otvoren rokovnik: stranice Prihodi i Rashodi"),
-        title: msg("Prihodi i rashodi"),
-        text: msg("Šta je ušlo, šta je izašlo i razlika na kraju mjeseca."),
-      },
-      {
-        image: "rokovnik-dugovi-povrat",
-        alt: msg("Otvoren rokovnik: stranice Ko duguje meni i Povrat dugova po ratama"),
-        title: msg("Ko duguje meni"),
-        text: msg("Ko ti duguje i koliko, pa povrat rata po rata, s datumom svake."),
-      },
-      {
-        image: "rokovnik-clanarine-obracun",
-        alt: msg("Otvoren rokovnik: stranice Uplata članarina i Kraj mjeseca"),
-        title: msg("Članarine i kraj mjeseca"),
-        text: msg("Ko je platio koji mjesec i stanje kad se mjesec zatvori."),
-      },
-      {
-        image: "rokovnik-pripada-godina",
-        alt: msg("Otvoren rokovnik: stranice Ovaj rokovnik pripada i Godina na jednom mjestu"),
-        title: msg("Godina na jednom mjestu"),
-        text: msg("Svaki mjesec u jednom redu i cilj za ovu godinu."),
-      },
-    ],
-  },
-  bag: {
-    eyebrow: msg("Kožna poslovna torba"),
-    title: msg("Za one koji posao nose sa stilom."),
-    text: msg("Crna zrnata koža, patent i prednji džep. Logo utisnut, diskretno, uz mint detalj."),
-    label: msg(
-      "Ilustracija: crna kožna torba za laptop i dokumente, viđena sprijeda, viša, sa dvije ručke, patentom po vrhu, dugim prednjim džepom i utisnutom riječi ahibizz",
-    ),
-    points: [
-      {
-        title: msg("Za laptop i dokumente"),
-        text: msg("Viša, da stanu laptop i fascikle; patent po vrhu i dugi prednji džep."),
-      },
-      { title: msg("Ručke i karike"), text: msg("Dvije ručke i karike za remen preko ramena.") },
-    ],
-  },
-  items: [
-    {
-      image: "polo-majice",
-      alt: msg("Polo majice s kragnom u grafitu i mintu s AhiBizz logom"),
-      title: msg("Polo majice"),
-      text: msg("S kragnom, u grafitu i mintu. Za radnju, sajam ili sastanak."),
-    },
-    {
-      image: "majice",
-      alt: msg("Majice bez kragne: mint s logom i grafitna sa znakom i sloganom"),
-      title: msg("Majice"),
-      text: msg("Mint s logom i grafitna sa sloganom. Za svaki dan."),
-    },
-    {
-      image: "duks-i-jakna",
-      alt: msg(
-        "Grafitni duks s mint vezicama i grafitna jakna s mint patentom, oboje s AhiBizz logom",
-      ),
-      title: msg("Duks i jakna"),
-      text: msg("Grafit s mint detaljima, za hladnije dane i teren."),
-    },
-    {
-      image: "solje",
-      alt: msg("Šolje u grafitu i mintu s AhiBizz logom"),
-      title: msg("Šolje"),
-      text: msg("Za prvu kafu u radnji ili kancelariji."),
-    },
-    {
-      image: "privjesci",
-      alt: msg("Privjesci: grafitna koža, mint koža i metal s AhiBizz znakom i logom"),
-      title: msg("Privjesci"),
-      text: msg("Koža ili metal, sa znakom AhiBizza. Za ključeve radnje."),
-    },
-    {
-      image: "torba-boca-kacket",
-      alt: msg("Platnena torba sa sloganom, termos boca i kačket s AhiBizz znakom"),
-      title: msg("Torba, boca i kačket"),
-      text: msg("Platnena torba sa sloganom, termos boca i kačket za teren."),
-    },
-    {
-      image: "poklon-kutija",
-      alt: msg(
-        "Grafitna poklon kutija s AhiBizz uzorkom, logom i sloganom, u njoj rokovnik, hemijska, šolja i privjesak",
-      ),
-      title: msg("Poklon kutija"),
-      text: msg(
-        "Rokovnik, hemijska, šolja i privjesak u jednoj kutiji. Za poslovnog prijatelja ili novog člana.",
-      ),
-    },
-  ],
-  note: msg("Prikazi proizvoda su ilustracije. Set još nije u prodaji."),
 } as const;

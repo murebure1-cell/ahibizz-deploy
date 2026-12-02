@@ -1,11 +1,11 @@
-import { landingBot, landingShowcase } from "../../lib/landing";
+import { landingAnchors, landingBot } from "../../lib/landing";
 import { localNumber } from "../../lib/number-format";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { AhiHead, AhiRobot } from "./AhiRobot";
 import shared from "./landing.module.css";
 import styles from "./landing-bot.module.css";
 
-/** The ring's circumference (r = 38) and the accent arc, the share still to be invested. */
+/** The ring's circumference (r = 38) and the accent arc, the share that is still missing. */
 const ringLength = 2 * Math.PI * 38;
 const neededShare = 100 - landingBot.sample.ownShare;
 const arc = {
@@ -13,31 +13,29 @@ const arc = {
 };
 
 /**
- * "Ahi bot" on the landing page, as drawn on "Web početna" (2026-11-30): three steps and a
- * made-up conversation whose bubbles appear in turn, then an estimate whose ring draws itself
- * (WebPocetna bp-b1 to bp-b5, bp-arc, bp-val). It is marked "Uskoro": nothing of it works yet.
- * At rest, under reduced motion and without script the whole conversation and the full ring
- * stand on the page; the loop waits until the picture is on the screen. Ahi, the mascot (variant 1,
- * 2026-12-01), stands beside the conversation (above it on a phone) and follows the same loop.
+ * "Ahi bot" on the landing page, as drawn on "Web početna" (approved 2026-12-02): the "Uskoro"
+ * mark, three steps and a made-up conversation whose bubbles appear in turn, then an estimate
+ * whose ring draws itself (WebPocetna bp-b1 to bp-b5, bp-arc, bp-val). Nothing of it works yet,
+ * and it names no investors and no way of financing. Under reduced motion the whole conversation
+ * and the full ring stand on the page; the loop runs only while the picture is on the screen
+ * (data-loop, LandingLoops). Ahi, the mascot (variant 1, 2026-12-01), stands beside the
+ * conversation (above it on a phone) and follows the same loop.
  */
 export async function AhiBotSection() {
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const km = (amount: number) => t("{amount} KM", { amount: localNumber(locale, amount) });
   const { sample } = landingBot;
   return (
-    <section className={shared.band} id={landingShowcase.bot}>
+    <section className={`${shared.band} ${styles.band}`} id={landingAnchors.bot}>
       <div className={`${shared.wrap} ${shared.stack}`}>
         <div className={styles.row}>
           <div className={styles.text}>
-            <div className={shared.intro} data-reveal>
-              <p className={shared.eyebrow}>
-                {t("Ahi bot")}
-                <span className={styles.chip}>{t("Uskoro")}</span>
-              </p>
+            <div className={shared.intro}>
+              <p className={styles.chip}>{t("Uskoro")}</p>
               <h2 className={shared.title}>{t(landingBot.title)}</h2>
               <p className={shared.lead}>{t(landingBot.lead)}</p>
             </div>
-            <ol className={styles.steps} data-reveal="stagger">
+            <ol className={styles.steps}>
               {landingBot.steps.map((step, index) => (
                 <li key={step.title}>
                   <span className={styles.stepNumber} aria-hidden="true">
@@ -51,7 +49,7 @@ export async function AhiBotSection() {
               ))}
             </ol>
           </div>
-          <div className={styles.stage} data-reveal>
+          <div className={styles.stage} data-loop="">
             <AhiRobot className={styles.robot} />
             {/* A picture of a conversation, not a chat: made-up words and figures, nothing to press. */}
             <figure className={styles.mock} aria-label={t(landingBot.mockLabel)}>
@@ -128,13 +126,12 @@ export async function AhiBotSection() {
                       </span>
                     </span>
                   </div>
-                  <small className={styles.suggestion}>{t(landingBot.suggestion)}</small>
                 </div>
               </div>
             </figure>
           </div>
         </div>
-        <aside className={styles.calm} aria-label={t(landingBot.noteLabel)} data-reveal>
+        <aside className={styles.calm} aria-label={t(landingBot.noteLabel)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14Z" />
             <path d="M5 19 13 11" />
