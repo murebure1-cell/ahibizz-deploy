@@ -6,7 +6,7 @@ import { DirectoryHome } from "../../components/home/DirectoryHome";
 import { LandingPage } from "../../components/landing/LandingPage";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { type FrontPage, fromInstalledApp, frontPage } from "../../lib/front-page";
-import { msg } from "../../lib/i18n/translate";
+import { landingHero } from "../../lib/landing";
 import { openingPath } from "../../lib/opening";
 import { visitorSignedIn } from "../../server/front-visitor";
 import { titled } from "../../server/i18n";
@@ -43,11 +43,7 @@ const decide = cache(async (installedApp: boolean): Promise<FrontPage> => {
   });
 });
 
-const landingMetadata = titled("Lokalne djelatnosti i ljudi, na jednom mjestu", {
-  description: msg(
-    "Pronađi restoran, majstora, smještaj ili vozilo u svom gradu. Ako imaš posao, objavi ga i primaj poruke, termine i rezervacije.",
-  ),
-});
+const landingMetadata = titled(landingHero.metaTitle, { description: landingHero.lead });
 
 export async function generateMetadata({
   searchParams,

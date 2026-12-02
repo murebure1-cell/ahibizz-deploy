@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fromInstalledApp, frontPage, homePath, homePlacePath } from "../src/lib/front-page";
 import { headerDestinations } from "../src/lib/header-navigation";
@@ -11,14 +11,22 @@ import {
   closedNotice,
   communityPage,
   ecosystemPage,
+  landingAbout,
+  landingBot,
+  landingCategories,
+  landingClosing,
+  landingCommunity,
   landingEnterprise,
   landingEntry,
+  landingHero,
   landingInstall,
+  landingMemberships,
   landingMenu,
   landingPaths,
   landingQuestions,
   landingQuestionsFor,
   landingSections,
+  landingSisters,
   membershipInApp,
   reelsText,
 } from "../src/lib/landing";
@@ -79,7 +87,12 @@ test("while the app is closed the landing pages lead to registration, never into
   // No landing component names a page of the app except where it is drawn only when open.
   const source = (file: string) =>
     readFileSync(new URL(`../src/components/landing/${file}`, import.meta.url), "utf8");
-  for (const file of ["LandingPage.tsx", "LandingHeader.tsx", "LandingMenu.tsx", "AhiPage.tsx"]) {
+  const parts = readdirSync(new URL("../src/components/landing/", import.meta.url)).filter((file) =>
+    // The footer has its own rule below: its one link into the app stands only when open.
+    /^(Landing(?!Footer)\w+|AhiPage|AhiBotSection)\.tsx$/.test(file),
+  );
+  assert.ok(parts.length >= 10, parts.join());
+  for (const file of parts) {
     assert.doesNotMatch(source(file), /landingPaths\.enter/, file);
     for (const [, href] of source(file).matchAll(/href="(\/[^"#]*)/g))
       assert.equal(openBeforeOpening(href ?? ""), true, `${file}: ${href}`);
@@ -87,6 +100,19 @@ test("while the app is closed the landing pages lead to registration, never into
   const footer = source("LandingFooter.tsx");
   for (const [line, href] of footer.matchAll(/^.*href="(\/[^"#]*).*$/gm))
     assert.ok(openBeforeOpening(href ?? "") || line.includes("!closed &&"), line);
+  // The AHI pages in the footer are web only: the Play edition closes them.
+  for (const line of footer
+    .split("\n")
+    .filter((text) => /landingPaths\.(ecosystem|community|investment)/.test(text)))
+    assert.ok(line.includes("!IS_PLAY_EDITION"), line);
+  // The heading, the closing call and the pages' links lead only to open addresses.
+  for (const href of [
+    ...landingCommunity.links.map((link) => link.href),
+    landingPaths.signIn,
+    landingPaths.register,
+  ])
+    assert.equal(openBeforeOpening(href), true, href);
+  assert.equal(landingClosing.closedTitle, "Otvaramo uskoro.");
 });
 
 test("while the app is closed the landing page does not say it works in the browser", () => {
@@ -146,9 +172,15 @@ test("the way into the app from the landing page, and the app's own Početna, is
 
 test("the landing menu jumps within the landing page and leads back to it from the other pages", () => {
   const ids = Object.values(landingSections);
+  assert.deepEqual(ids, ["sta-je-ahibizz", "mogucnosti", "za-vlasnike", "clanarine", "pitanja"]);
   assert.deepEqual(
     landingMenu(true).map((item) => item.href),
     [...ids.map((id) => `#${id}`), "/ekosistem", "/zajednica", "/investment"],
+  );
+  // The three AHI pages stand together under one "AHI" button.
+  assert.deepEqual(
+    landingMenu(true).map((item) => item.group ?? ""),
+    ["", "", "", "", "", "ahi", "ahi", "ahi"],
   );
   assert.deepEqual(
     landingMenu(false).map((item) => item.href),
@@ -181,7 +213,7 @@ test("a signed-in visitor on the pages beside the landing page gets no links int
     ["/ekosistem", "/zajednica", "/investment"],
   );
   // The landing page itself is only ever shown to a guest; its menu stays whole.
-  assert.equal(landingMenu(true, true).length, 7);
+  assert.equal(landingMenu(true, true).length, 8);
 });
 
 test("the directory home's place picker stays in the directory home", () => {
@@ -280,7 +312,12 @@ test("the landing page says charging is not switched on and promises no payment"
   }
   const badge = landingQuestions.find((item) => /oznaku/.test(item.question));
   assert.equal(badge?.question, "Da li članarina daje oznaku provjere ili Halal oznaku?");
-  assert.match(badge?.answer ?? "", /^Ne\. .*bez obzira na članarinu\.$/);
+  assert.match(
+    badge?.answer ?? "",
+    /^Ne\. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku\.$/,
+  );
+  assert.equal(landingQuestions.length, 6);
+  assert.equal(landingQuestions.at(-1)?.question, "Kad stiže aplikacija za telefon?");
 });
 
 test("the landing menu and the page call the paid membership članarina, in the board's order", () => {
@@ -288,29 +325,76 @@ test("the landing menu and the page call the paid membership članarina, in the 
     landingMenu(true).find((item) => item.href === `#${landingSections.packages}`)?.label,
     "Članarine",
   );
-  const page = readFileSync(
-    new URL("../src/components/landing/LandingPage.tsx", import.meta.url),
-    "utf8",
+  assert.equal(landingMemberships.title, "Jedna članarina za sve tvoje djelatnosti.");
+  assert.equal(
+    landingMemberships.note,
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
   );
-  assert.doesNotMatch(page, /paket/i);
-  for (const text of [
-    "Članarine",
-    "Jedna članarina za sve tvoje djelatnosti.",
-    "Članarina ne donosi značku verifikacije ni Halal oznaku.",
-  ])
-    assert.ok(page.includes(text), text);
-  // … Za sestre, Ahi bot, Članarine, AhiBizz set, the questions (WebPocetna, 2026-11-30).
+  const dir = new URL("../src/components/landing/", import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => /\.tsx?$/.test(name)))
+    assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /paket/i, file);
+  const page = readFileSync(new URL("LandingPage.tsx", dir), "utf8");
+  // The approved drawing of 2026-12-02, top to bottom.
   const order = [
-    "<AhiBotSection />",
-    "id={landingSections.packages}",
-    "<BrandSetSection />",
-    "id={landingSections.questions}",
+    "<LandingHero",
+    "<LandingAbout",
+    "<LandingFeatures",
+    "<LandingCategories",
+    "<LandingWhy",
+    "<LandingSteps",
+    "<LandingSisters",
+    "<AhiBotSection",
+    "<LandingMemberships",
+    "<LandingCommunity",
+    "<LandingFaq",
+    "<LandingClosing",
   ].map((part) => page.indexOf(part));
-  assert.ok(order.every((at) => at > 0));
+  assert.ok(
+    order.every((at) => at > 0),
+    String(order),
+  );
   assert.deepEqual(
     [...order].sort((a, b) => a - b),
     order,
   );
+  // AHI zajednica is not on the Play edition's page.
+  assert.match(page, /!IS_PLAY_EDITION && <LandingCommunity/);
+});
+
+test("the landing page says what AhiBizz promotes, that anyone can use it, and nothing more", () => {
+  const positioning =
+    "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.";
+  assert.ok(landingHero.lead.startsWith(positioning));
+  assert.ok(landingHero.lead.endsWith("Koristiti ga može svako."));
+  assert.equal(landingAbout.intro.text, positioning);
+  assert.ok(landingQuestions[0]?.answer.startsWith(positioning));
+  const said = JSON.stringify([
+    landingHero,
+    landingAbout,
+    landingCategories,
+    landingSisters,
+    landingMemberships,
+    landingCommunity,
+    landingQuestions,
+    landingClosing,
+    landingEnterprise,
+    landingBot,
+  ]);
+  // No money, profit or investment is promised; Ahi bot names no financing or investor.
+  assert.doesNotMatch(said, /profit|dobit|kamat|ulaganj|investitor|zarad|prinos|garan/i);
+  assert.doesNotMatch(
+    JSON.stringify(landingBot),
+    /ulaganj|investitor|Murabaha|Mudaraba|Mušaraka|finansiranj/i,
+  );
+  // AHI zajednica names no fees, memberships or financing.
+  assert.doesNotMatch(JSON.stringify(landingCommunity), /članarin|paket|finansir|novac|uplat/i);
+  // The administration reviews a business; nothing says anyone's faith or practice is checked.
+  assert.doesNotMatch(said, /provjer\w* (vjer|praktič)|(vjer|praktič)\w* (se )?provjer/i);
+  // The card's back promises no chip: it is a QR code.
+  assert.doesNotMatch(said, /Prisloni/i);
+  // The AhiBizz set is gone from the landing page.
+  const landing = readFileSync(new URL("../src/lib/landing.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(landing, /brand\/set|AhiBizz set/);
 });
 
 test("the two pages beside the landing page promise nothing that does not exist", () => {

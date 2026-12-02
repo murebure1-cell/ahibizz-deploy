@@ -1,30 +1,17 @@
 /*
- * Ahi bot's mascot, variant 1 (WebPocetna am-*). Its own colours are set here once for each
- * theme, from the drawing's shell, shellHi, shellLo, visor, eye and mShadow; the antenna's dot, the
- * cheeks and the chest light are the accent. The eyes stay mint on the dark visor in both themes.
- * Only transform and opacity move.
+ * Ahi bot's mascot, variant 1 (WebPocetna am-*). Its colours are the --ahi-* tokens in
+ * globals.css (the drawing's shell, shellHi, shellLo, visor, eye and mShadow, one set for each
+ * theme); the antenna's dot, the cheeks and the chest light are the accent. The eyes stay mint on
+ * the dark visor in both themes. Only transform and opacity move, on the --motion-ahi-* tokens.
  */
 .robot,
 .head {
-  --ahi-shell: #2a313b;
-  --ahi-shell-hi: #46505c;
-  --ahi-shell-lo: #1b2129;
-  --ahi-visor: #0e1218;
-  --ahi-eye: #7be3b7;
-  --ahi-shadow: rgb(14 18 24 / 14%);
-  /* The mood loop is the conversation's (landing-bot.module.css --bot-loop). */
-  --ahi-loop: var(--bot-loop, 11s);
+  /* The mood loop is the conversation's (landing-bot.module.css --bot-loop), or a wrapper's. */
+  --ahi-loop: var(--bot-loop, var(--motion-bot));
   position: relative;
   display: block;
   flex: none;
   pointer-events: none;
-}
-:global(:root[data-theme="dark"]) :is(.robot, .head) {
-  --ahi-shell: #3a424d;
-  --ahi-shell-hi: #56606c;
-  --ahi-shell-lo: #2a313b;
-  --ahi-visor: #0b0d10;
-  --ahi-shadow: rgb(0 0 0 / 35%);
 }
 .robot {
   aspect-ratio: 120 / 150;
@@ -111,34 +98,34 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   .blink {
-    animation: ahi-blink 4.8s ease-in-out infinite;
+    animation: ahi-blink var(--motion-ahi-blink) ease-in-out infinite;
   }
   .antenna {
-    animation: ahi-antenna 2.4s ease-in-out infinite;
+    animation: ahi-antenna var(--motion-ahi-antenna) ease-in-out infinite;
   }
   .wave {
-    animation: ahi-wave 1.5s ease-in-out 300ms 1 both;
+    animation: ahi-wave var(--motion-ahi-wave) ease-in-out var(--ahi-wave-delay) 1 both;
   }
   .look {
-    animation: ahi-look 3s ease-in-out infinite;
+    animation: ahi-look var(--motion-ahi-look) ease-in-out infinite;
   }
   .dot {
-    animation: ahi-dot 1.2s ease-in-out infinite;
+    animation: ahi-dot var(--motion-ahi-dot) ease-in-out infinite;
   }
   .dot2 {
-    animation-delay: 0.18s;
+    animation-delay: var(--ahi-dot-step);
   }
   .dot3 {
-    animation-delay: 0.36s;
+    animation-delay: calc(2 * var(--ahi-dot-step));
   }
   .tilt {
-    animation: ahi-tilt 3.6s ease-in-out infinite;
+    animation: ahi-tilt var(--motion-ahi-tilt) ease-in-out infinite;
   }
   .greet {
-    animation: ahi-greet 2s linear both;
+    animation: ahi-greet var(--motion-ahi-greet) linear both;
   }
   .after {
-    animation: ahi-after 240ms ease-out 1.8s backwards;
+    animation: ahi-after var(--motion-ahi-after) ease-out var(--ahi-after-delay) backwards;
   }
   .idle {
     animation: ahi-idle var(--ahi-loop) linear infinite;
@@ -156,17 +143,17 @@
     animation: ahi-hop-shadow var(--ahi-loop) var(--ease-out) infinite;
   }
   /*
-   * A section LandingReveal held until it is seen greets again when it comes into view: on a
-   * slow phone the first greeting can be over before the page hydrates and pauses it. A new
-   * animation name starts it afresh; the moods keep their place on the loop.
+   * A picture LandingLoops runs while it is seen greets again when it comes into view: by then
+   * the first greeting is long over. A new animation name starts it afresh; the moods keep their
+   * place on the loop.
    */
-  :global([data-reveal-state="in"]) .wave {
+  :global([data-loop="run"]) .wave {
     animation-name: ahi-wave-seen;
   }
-  :global([data-reveal-state="in"]) .greet {
+  :global([data-loop="run"]) .greet {
     animation-name: ahi-greet-seen;
   }
-  :global([data-reveal-state="in"]) .after {
+  :global([data-loop="run"]) .after {
     animation-name: ahi-after-seen;
   }
 }
@@ -362,5 +349,12 @@
 @keyframes ahi-after-seen {
   from {
     opacity: 0;
+  }
+}
+/* Under reduced motion Ahi stands idle: nothing turns, blinks or hops. */
+@media (prefers-reduced-motion: reduce) {
+  .robot *,
+  .head * {
+    animation: none;
   }
 }

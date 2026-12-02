@@ -1,0 +1,646 @@
+/*
+ * The landing page's own parts that are not a tour, people or memberships (approved drawing of
+ * 2026-12-02): the heading with the phone, "AHI zajednica", the questions and the closing call.
+ * The heading and the closing call also stand on "AHI ekosistem", "AHI zajednica" and
+ * "AHI Investment" (AhiPage, InvestmentPage). The shared pieces are in landing.module.css.
+ * Colours, radii and motion are the app's tokens; sizes are the drawing's at 1280 and at 390.
+ */
+
+/* Heading */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding-block: 96px 104px;
+}
+/* The pattern shows on the far side only; the text stands on the plain page colour. */
+.heroFade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to right, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+  pointer-events: none;
+}
+:global([dir="rtl"]) .heroFade {
+  background: linear-gradient(to left, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+}
+.heroRow {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+/* The text stands above the phone's glow, which reaches out under it. */
+.heroText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 26px;
+}
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-accent-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.heading {
+  max-width: 720px;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  /* A long word (German) breaks rather than widen a phone's page. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.word {
+  display: inline-block;
+}
+/* Arabic letters join: spacing them together breaks the words. */
+:global([lang="ar"]) :is(.heading, .heroEyebrow) {
+  letter-spacing: 0;
+}
+.heroLead {
+  max-width: 560px;
+  color: var(--ui-text-secondary);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.6;
+}
+.heroActions {
+  padding-block-start: 8px;
+}
+.heroNote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 4px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.heroNoteMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.heroNoteMark svg {
+  width: 18px;
+  height: 18px;
+}
+/* The soft ring around the main button. At rest it is not there. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ui-accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+/* The main button's sheen: a soft band of light crossing it now and then. At rest it waits
+   outside the button, so without motion the button is plain. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sheen span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, var(--landing-sheen), transparent);
+  translate: -160% 0;
+  transform: skewX(-18deg);
+}
+
+/* The picture of the app */
+.mock {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 360px;
+  max-width: 100%;
+}
+/* The glow behind the phone: mint at the top, coral lower, reaching out towards the text. */
+.mockGlow {
+  position: absolute;
+  inset-block: -60px -40px;
+  inset-inline: -260px -60px;
+  background:
+    radial-gradient(38% 30% at 64% 16%, var(--landing-glow-cool), transparent 72%),
+    radial-gradient(42% 40% at 32% 60%, var(--landing-glow-warm), transparent 74%);
+  filter: blur(40px);
+}
+:global([dir="rtl"]) .mockGlow {
+  background:
+    radial-gradient(38% 30% at 36% 16%, var(--landing-glow-cool), transparent 72%),
+    radial-gradient(42% 40% at 68% 60%, var(--landing-glow-warm), transparent 74%);
+}
+/* The phone; the screen inside is SignUpDemo (landing-signup.module.css). */
+.device {
+  position: relative;
+  flex: none;
+  width: 300px;
+  height: 610px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--landing-radius-device);
+  background: var(--ui-surface);
+  box-shadow: 0 40px 80px -40px var(--ui-shadow);
+}
+/* The two labels beside the phone: a craftsman open now, and a confirmed appointment. */
+.label {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  padding-inline: 12px 16px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: 0 24px 48px -22px var(--ui-shadow);
+  white-space: nowrap;
+}
+.labelWorker {
+  inset-block-end: -30px;
+  inset-inline-start: -44px;
+}
+.labelBooking {
+  inset-block-start: 232px;
+  inset-inline-end: -40px;
+}
+.labelPhoto {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ui-radius-sm);
+  object-fit: cover;
+}
+.labelIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-warm-soft);
+  color: var(--ui-warm-text);
+}
+.labelIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.labelWords {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.labelWords b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 800;
+}
+.labelWords small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.labelDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ui-muted);
+}
+.labelOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ui-accent-text);
+  font-weight: 700;
+}
+.labelOpenDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.labelCheck {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ui-warm);
+  color: var(--ui-on-warm);
+}
+.labelCheck svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+/* AHI zajednica (web only): a calm card with a still, faint pattern. */
+.community {
+  padding-block: 32px 104px;
+}
+.communityCard {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  max-width: 880px;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-inline: auto;
+  padding: 72px 64px;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--landing-radius-panel);
+  text-align: center;
+}
+.communityPattern {
+  opacity: 0.6;
+}
+/* The pattern stands still here: only four places of the page move. */
+.communityPattern.communityPattern > * {
+  animation: none;
+}
+.communityText {
+  max-width: 640px;
+  text-wrap: balance;
+}
+.communityLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 32px;
+  padding-block-start: 6px;
+}
+.communityLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ui-accent-text);
+  font-size: 16px;
+  font-weight: 800;
+}
+.communityLinks svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Questions */
+.questionsBand {
+  padding-block: 128px;
+}
+.questions {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 80px;
+}
+.questionsIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.question {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--landing-line);
+}
+.question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding-block: 12px;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.question summary::-webkit-details-marker {
+  display: none;
+}
+/* The app's chevron points along the line; here it points down, and up when open. */
+.question summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+  rotate: 90deg;
+  transition: rotate var(--motion-base) var(--ease-out);
+}
+.question[open] summary svg {
+  rotate: -90deg;
+}
+/* Up and down are the same in Arabic; the app's mirroring of this icon would turn it over. */
+:global([dir="rtl"]) .question summary svg {
+  scale: 1;
+}
+.question p {
+  max-width: 620px;
+  padding-block-end: 12px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Closing call */
+.closingBand {
+  padding-block: 32px 120px;
+}
+.closing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 56px;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 56px;
+  border-radius: var(--landing-radius-panel);
+  background: var(--ui-accent-soft);
+}
+.closing > div:first-of-type {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+.closingActions {
+  padding-block-start: 10px;
+}
+.closingInstall {
+  flex: 0 0 440px;
+}
+.closingMark {
+  position: absolute;
+  inset-block-start: -50px;
+  inset-inline-end: 300px;
+  z-index: -1;
+  max-width: none;
+}
+
+/*
+ * The heading moves (the first of the page's four moving places): the eyebrow, the heading's
+ * words one after another, then the lead, the buttons and the note rise; the phone rises after
+ * them and floats; the button's ring breathes and its sheen passes. Every animation only starts
+ * from a keyframe, so the page is complete without it.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .heroEyebrow,
+  .heroLead,
+  .heroActions,
+  .heroNote {
+    animation: hero-rise var(--motion-hero) var(--ease-out) backwards;
+  }
+  .heroLead {
+    animation-delay: var(--hero-step);
+  }
+  .heroActions {
+    animation-delay: calc(2 * var(--hero-step));
+  }
+  .heroNote {
+    animation-delay: calc(3 * var(--hero-step));
+  }
+  .word {
+    animation: hero-rise var(--motion-hero) var(--ease-out) backwards;
+    animation-delay: calc(var(--word, 0) * var(--hero-word-step));
+  }
+  .mock {
+    animation:
+      hero-rise var(--motion-hero-mock) var(--ease-out) var(--hero-mock-delay) backwards,
+      hero-float var(--motion-phone-float) var(--ease-card) var(--hero-float-delay) infinite
+      alternate;
+  }
+  .ring {
+    animation: hero-ring var(--motion-cta-ring) var(--ease-out) var(--cta-ring-delay) infinite;
+  }
+  .sheen span {
+    animation: hero-sheen var(--motion-sheen) var(--ease-standard) var(--sheen-delay) infinite;
+  }
+}
+/* For people who ask for less motion the entrance is a plain fade and nothing else moves. The
+   app stops every animation for them with !important, so this one exception needs it too. */
+@media (prefers-reduced-motion: reduce) {
+  .heroEyebrow,
+  .heading,
+  .heroLead,
+  .heroActions,
+  .heroNote,
+  .mock {
+    /* biome-ignore lint/complexity/noImportantStyles: The one entrance kept under reduced motion must outrank the global stop in globals.css. */
+    animation: hero-fade var(--motion-rise) ease-out backwards !important;
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--hero-rise);
+  }
+}
+@keyframes hero-phone {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+    scale: 0.95;
+  }
+}
+@keyframes hero-float {
+  to {
+    translate: 0 -10px;
+  }
+}
+@keyframes hero-ring {
+  0% {
+    opacity: 0.6;
+    scale: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    scale: 1.07 1.32;
+  }
+}
+@keyframes hero-sheen {
+  0% {
+    translate: -160% 0;
+  }
+  22% {
+    translate: 360% 0;
+    animation-timing-function: linear;
+  }
+  100% {
+    translate: 360% 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .labelBooking {
+    inset-inline-end: -16px;
+  }
+  .labelWorker {
+    inset-inline-start: -16px;
+  }
+}
+@media (max-width: 960px) {
+  /* Stacked as on the phone drawing: the text, then the picture of the app. */
+  .hero {
+    padding-block: 28px 32px;
+  }
+  .heroRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 36px;
+  }
+  .heroText {
+    gap: 18px;
+  }
+  /* The pattern fades out behind the text only, by a fixed length. */
+  .heroFade,
+  :global([dir="rtl"]) .heroFade {
+    background: linear-gradient(to bottom, transparent 0, var(--ui-page) 270px);
+  }
+  .mock {
+    align-self: center;
+    width: auto;
+    padding-block: 8px 0;
+  }
+  .mockGlow,
+  :global([dir="rtl"]) .mockGlow {
+    inset-block: 0 auto;
+    inset-inline: 50% auto;
+    width: 380px;
+    height: 560px;
+    margin-inline-start: -190px;
+    border-radius: 50%;
+    background:
+      radial-gradient(50% 40% at 36% 28%, var(--landing-glow-cool), transparent 72%),
+      radial-gradient(58% 46% at 62% 68%, var(--landing-glow-warm), transparent 74%);
+    filter: blur(52px);
+  }
+  /* A coral wash at the far edge, under the heading. */
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 200px;
+    inset-inline-end: -170px;
+    z-index: -1;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--landing-glow-wash), transparent);
+    filter: blur(36px);
+    pointer-events: none;
+  }
+  .device {
+    width: 258px;
+    height: 524.6px;
+    border-radius: calc(var(--landing-radius-device) * 0.86);
+  }
+  /* On the phone drawing only the appointment stands beside the phone, at its foot. */
+  .labelWorker {
+    display: none;
+  }
+  .labelBooking {
+    inset-block: auto 8px;
+    inset-inline: -40px auto;
+  }
+  .community {
+    padding-block: 8px 56px;
+  }
+  .communityCard {
+    padding: 40px 20px;
+  }
+  .questionsBand {
+    padding-block: 56px;
+  }
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .question summary {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .closingBand {
+    padding-block: 8px 48px;
+  }
+  .closing {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+    padding: 28px 20px;
+  }
+  .closingInstall {
+    flex: none;
+  }
+  .closingMark {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .heroEyebrow {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .heroNote {
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+  }
+  /* On a phone the mail mark stands bare, in coral. */
+  .heroNoteMark {
+    width: auto;
+    height: 20px;
+    background: transparent;
+    color: var(--ui-warm-text);
+  }
+  .labelBooking {
+    inset-inline-start: -28px;
+  }
+}
+/* On a phone the text follows 60 ms apart and the picture rises from 95 %. */
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .hero {
+    --hero-step: var(--hero-word-step);
+  }
+  .mock {
+    animation:
+      hero-phone var(--motion-hero-phone) var(--ease-out) var(--hero-phone-delay) backwards,
+      hero-float var(--motion-phone-float) var(--ease-card) var(--hero-phone-float-delay) infinite
+      alternate;
+  }
+}

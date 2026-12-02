@@ -80,12 +80,12 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 12px;
+  gap: 24px;
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
 }
-.menu a:not(.menuEnter) {
+.menu a:not(.menuSignIn) {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -93,21 +93,85 @@
   white-space: nowrap;
   transition: color var(--motion-fast) var(--ease-out);
 }
-/*
- * With the seventh link (AHI Investment) and the theme button the menu no longer fits beside the
- * buttons at the drawing's gaps, so the links stand 12px apart, and the English and the German
- * menu a little smaller as well. Measured with the page's own typeface on 2026-12-01: Bosnian,
- * Turkish, Arabic and English fit from 1280px; German is still wider than the row.
- */
-@media (min-width: 1280px) {
-  :global(:is([lang="en"], [lang="de"])) .menu {
+/* The longer English and German menus stand a little closer and smaller beside the buttons. */
+@media (min-width: 1180px) {
+  :global(:is([lang="en"], [lang="de"], [lang="tr"])) .menu {
+    gap: 16px;
     font-size: 14px;
   }
 }
-.menu a:not(.menuEnter)[aria-current="page"] {
+/*
+ * The three AHI pages under one "AHI" button (approved drawing of 2026-12-02). On a wide screen
+ * they open as a small list under it; in the phone's panel they stand under their own heading.
+ */
+.menuGroup {
+  position: relative;
+}
+.menuGroupToggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-secondary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out);
+}
+.menuGroupToggle svg {
+  width: 16px;
+  height: 16px;
+  rotate: 90deg;
+  transition: rotate var(--motion-base) var(--ease-out);
+}
+.menuGroup[data-open] .menuGroupToggle svg {
+  rotate: -90deg;
+}
+/* Up and down are the same in Arabic; the app's mirroring of this icon would turn it over. */
+:global([dir="rtl"]) .menuGroupToggle svg {
+  scale: 1;
+}
+.menuGroupHeading {
+  display: none;
+}
+.menuGroupList {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: -16px;
+  display: none;
+  min-width: 220px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: 0 24px 48px -22px var(--ui-shadow);
+  list-style: none;
+}
+.menuGroup[data-open] .menuGroupList {
+  display: block;
+}
+.menuGroupList a:not(.menuSignIn) {
+  padding-inline: 12px;
+  border-radius: var(--ui-radius-sm);
+}
+/*
+ * Paused loops (LandingLoops): an element marked data-loop holds its animations while it is off
+ * the screen (data-loop="wait") and runs them while it is on it (data-loop="run").
+ */
+.page :global([data-loop="wait"]),
+.page :global([data-loop="wait"] *),
+.page :global([data-loop="wait"] *::before),
+.page :global([data-loop="wait"] *::after) {
+  animation-play-state: paused;
+}
+.menu a:not(.menuSignIn)[aria-current="page"] {
   color: var(--ui-accent-text);
 }
-.menu .menuEnter,
+.menu .menuSignIn,
 .menuToggle {
   display: none;
 }
@@ -124,6 +188,14 @@
 }
 .headerEnter {
   font-weight: 800;
+}
+/* "Prijava" in the header is a plain word beside the main button, as drawn. */
+.headerActions .signIn {
+  padding-inline: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-text);
+  font-weight: 700;
 }
 .ghost {
   border-color: var(--landing-line-strong);
@@ -376,7 +448,8 @@
   .card:hover {
     box-shadow: var(--shadow-lift);
   }
-  .menu a:not(.menuEnter):hover,
+  .menu a:not(.menuSignIn):hover,
+  .menuGroupToggle:hover,
   .footerNav a:hover {
     color: var(--ui-text);
   }
@@ -393,11 +466,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /*
-   * The header fades in a moment after the page (AnimWebUlaz wu-head: 240 ms after 100 ms), on
-   * the first load only: LandingHeaderArrival marks <html> once it has, so moving between the
-   * landing pages, which draws the header again, keeps it standing.
+   * On the pages beside the landing page the header fades in a moment after the page
+   * (AnimWebUlaz wu-head: 240 ms after 100 ms), on the first load only: LandingHeaderArrival
+   * marks <html> once it has, so moving between them, which draws the header again, keeps it
+   * standing. On the landing page itself it stands still (data-arrive is not set).
    */
-  :global(html:not([data-landing-header="shown"])) .header {
+  :global(html:not([data-landing-header="shown"])) .header[data-arrive] {
     animation: ahibizz-fade var(--motion-base) var(--ease-out) var(--landing-header-delay) backwards;
   }
   .brand::after {
@@ -411,35 +485,10 @@
     transition-duration: 0s;
   }
   .ping span {
-    animation: landing-ping 2.2s var(--ease-out) infinite;
+    animation: landing-ping var(--motion-ping) var(--ease-out) infinite;
   }
   .menu[data-open] {
     animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;
-  }
-  /*
-   * Sections rise once as they scroll into view (WebPocetna wp-sec 720 ms, cards wp-card 620 ms
-   * 80 ms apart). LandingReveal sets the state after hydration, only on what is still below the
-   * screen; without it, or under reduced motion, nothing here applies and all stays visible.
-   */
-  /* Only on the screen: a printed page shows every section. */
-  @media screen {
-    /* A loop marked data-reveal="loop" is never hidden: it only waits, paused by its own CSS. */
-    .page [data-reveal-state="wait"]:not([data-reveal="loop"]) {
-      opacity: 0;
-    }
-  }
-  .page [data-reveal-state="in"]:not([data-reveal="loop"]) {
-    animation: landing-reveal var(--motion-reveal) var(--ease-out) backwards;
-    animation-delay: calc(var(--reveal-i, 0) * var(--reveal-step));
-  }
-  .page [data-reveal="stagger"] > [data-reveal-state="in"] {
-    animation-duration: var(--motion-reveal-card);
-  }
-}
-@keyframes landing-reveal {
-  from {
-    opacity: 0;
-    translate: 0 var(--reveal-rise);
   }
 }
 @keyframes landing-ping {
@@ -461,10 +510,10 @@
 }
 
 /*
- * The menu folds into a button once its seven links no longer fit beside the two ways in. The
- * width is reckoned for the longest of the five languages (see the note at the menu above).
+ * The menu folds into a button once its five anchors and the AHI button no longer fit beside the
+ * two ways in, reckoned for the longest of the five languages.
  */
-@media (max-width: 1279px) {
+@media (max-width: 1179px) {
   .headerRow {
     gap: 8px;
   }
@@ -494,9 +543,35 @@
   .menu[data-open] {
     display: flex;
   }
-  .menu a:not(.menuEnter) {
+  .menu a:not(.menuSignIn) {
     min-height: 48px;
     border-block-end: 1px solid var(--landing-line);
+  }
+  .menuGroupToggle {
+    display: none;
+  }
+  .menuGroupHeading {
+    display: block;
+    padding-block: 18px 4px;
+    color: var(--ui-muted);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .menuGroupList {
+    position: static;
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .menuGroupList a:not(.menuSignIn) {
+    padding-inline: 0;
+    border-radius: 0;
   }
 }
 @media (max-width: 960px) {
@@ -518,15 +593,15 @@
   .brand svg {
     height: 24px;
   }
-  /*
-   * On a phone the header keeps "Prijava" and the menu button; the way in moves to the menu.
-   * Scoped to the row's actions so the global .button, which a production build can load after
-   * this file, does not show it again and widen the page past the screen.
-   */
-  .headerActions .headerEnter {
+  /* On a phone the header keeps the main button and the menu button; "Prijava" moves to the
+     menu's panel (and stands in the heading). */
+  .headerActions .signIn {
     display: none;
   }
-  .menu .menuEnter {
+  .headerActions :global(.button) {
+    padding-inline: 14px;
+  }
+  .menu .menuSignIn {
     display: inline-flex;
     margin-block-start: 16px;
   }
