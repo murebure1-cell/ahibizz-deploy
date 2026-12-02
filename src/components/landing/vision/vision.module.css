@@ -1,0 +1,380 @@
+/*
+ * "Naša vizija" on /zajednica: the still picture of the headquarters, the list of planned rooms
+ * and the 3D viewer over the whole screen. The viewer is always dark, like the model's dusk, so
+ * it uses the ink tokens in both themes.
+ */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* The still picture */
+.model {
+  display: block;
+}
+.posterFrame {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--landing-radius-panel);
+  background: var(--ui-ink);
+}
+.poster {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.posterAction {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: clamp(16px, 3vw, 28px);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ui-ink) 82%, transparent),
+    transparent
+  );
+}
+.openButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding-inline: 22px;
+  border-radius: var(--ui-radius-lg);
+  font-weight: 800;
+}
+.openButton svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.openHint {
+  color: var(--ui-on-ink-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  /* On a phone the button stands under the picture, where a thumb finds it. */
+  .posterFrame {
+    border-radius: var(--ui-radius-xl);
+  }
+  .posterAction {
+    position: static;
+    background: var(--ui-ink);
+  }
+  .openButton {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* The planned rooms */
+.spaces {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.spacesTitle {
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.spaceList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.space {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--landing-line);
+}
+.spaceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.spaceIcon svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.space h4 {
+  margin: 0;
+  /* The first line stands level with the middle of the 40px icon. */
+  padding-block-start: 9px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+}
+.space p {
+  margin-block-start: 2px;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 960px) {
+  .spaceList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .spaceList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.note {
+  max-inline-size: 620px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* The 3D viewer, over the whole screen */
+.dialog {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
+  font-family: var(--font-sans);
+}
+.dialog::backdrop {
+  background: var(--ui-ink);
+}
+.viewer {
+  --viewer-panel: color-mix(in srgb, var(--ui-ink) 78%, transparent);
+  --viewer-line: color-mix(in srgb, var(--ui-ink-accent) 22%, transparent);
+  --viewer-hover: color-mix(in srgb, var(--ui-ink-accent) 12%, transparent);
+  position: absolute;
+  inset: 0;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.stage canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}
+.stage canvas:focus-visible {
+  outline: 2px solid var(--ui-ink-accent);
+  outline-offset: -4px;
+}
+.top {
+  position: absolute;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 14px);
+  inset-inline: max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+  /* Above the loading cover, so the close button can be reached while the model loads or fails. */
+  z-index: 1;
+}
+.chip,
+.hint,
+.segment,
+.close,
+.dock {
+  border: 1px solid var(--viewer-line);
+  background: var(--viewer-panel);
+  backdrop-filter: blur(10px);
+}
+.chip {
+  padding: 9px 14px;
+  border-radius: var(--ui-radius-sm);
+  font-size: 13px;
+  font-weight: 800;
+}
+.hint {
+  padding: 9px 12px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-on-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.topRight {
+  display: flex;
+  margin-inline-start: auto;
+  gap: 8px;
+  pointer-events: auto;
+}
+.segment {
+  margin: 0;
+  min-inline-size: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--ui-radius-md);
+}
+.segment button,
+.dock button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-on-ink);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.segment button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--ui-radius-xs);
+  font-size: 12px;
+}
+.segment svg,
+.dock svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+.segment button:hover,
+.dock button:hover {
+  background: var(--viewer-hover);
+}
+.segment button[aria-pressed="true"],
+.dock button[aria-pressed="true"] {
+  background: var(--ui-ink-accent);
+  color: var(--ui-ink);
+}
+.segment button:focus-visible,
+.dock button:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--ui-ink-accent);
+  outline-offset: 1px;
+}
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: 46px;
+  block-size: 46px;
+  padding: 0;
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-on-ink);
+  cursor: pointer;
+}
+.close svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.dock {
+  position: absolute;
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  min-inline-size: 0;
+  max-inline-size: calc(100% - 32px);
+  overflow-x: auto;
+  padding: 5px;
+  border-radius: var(--ui-radius-lg);
+}
+:global([dir="rtl"]) .dock {
+  translate: 50% 0;
+}
+.dock button {
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-md);
+  font-size: 13px;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ui-ink);
+}
+.unavailablePoster {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--ui-radius-md);
+}
+.loadingBox {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  inline-size: min(320px, 80vw);
+  color: var(--ui-on-ink-muted);
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.loadingTitle {
+  color: var(--ui-on-ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+.bar {
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 4px;
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--ui-ink-accent) 15%, transparent);
+}
+.bar i {
+  display: block;
+  block-size: 100%;
+  background: var(--ui-ink-accent);
+  transition: inline-size var(--motion-base) var(--ease-out);
+}
+@media (max-width: 760px) {
+  .hint {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .chip,
+  .segment span {
+    display: none;
+  }
+  .dock button {
+    padding: 10px 11px;
+    font-size: 12px;
+  }
+}
