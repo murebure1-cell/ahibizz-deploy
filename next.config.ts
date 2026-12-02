@@ -68,6 +68,12 @@ export function createNextConfig(distribution: string): NextConfig {
           headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
         },
         {
+          // The 3D model of the headquarters on /zajednica (about 6 MB) and its posters: kept a
+          // week, not forever, because the owner may replace the model under the same name.
+          source: "/3d/:file*",
+          headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+        },
+        {
           source: "/app.webmanifest",
           headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
         },
