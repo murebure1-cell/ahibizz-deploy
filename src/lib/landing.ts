@@ -322,6 +322,8 @@ export type AhiPageContent = {
    * sentence. The list itself is not repeated here.
    */
   models?: { eyebrow: string; title: string; text: string; link: { href: string; label: string } };
+  /** "Naša vizija": the plan of one association and its headquarters, with the owner's 3D model. */
+  vision?: CommunityVision;
   closingTitle: string;
   closingText: string;
   signInLabel: string;
@@ -384,6 +386,163 @@ export const ecosystemPage: AhiPageContent = {
   signInLabel: msg("Prijavi se"),
 };
 
+/** One room planned in the headquarters. */
+export type PlannedSpace = { icon: IconName; title: string; text: string };
+
+/**
+ * "Naša vizija" on /zajednica, asked for by the owner on 2026-12-02: one big association whose
+ * members help each other, and the headquarters that brings it together, shown as his 3D model.
+ * It is a plan. The note says the picture is a concept and that no money is collected for it;
+ * no source of money is named, and never fees or packages (AGENTS.md).
+ */
+export type CommunityVision = {
+  eyebrow: string;
+  title: string;
+  text: string;
+  model: HeadquartersModelContent;
+  spacesTitle: string;
+  spaces: readonly PlannedSpace[];
+  note: string;
+  cta: string;
+};
+
+/** The still picture of the model and the 3D viewer that opens from it. */
+export type HeadquartersModelContent = {
+  poster: { src: string; phoneSrc: string; width: number; height: number; alt: string };
+  open: string;
+  openHint: string;
+  dialogTitle: string;
+  close: string;
+  loading: string;
+  /** {loaded} and {total} are megabytes, written by the viewer. */
+  progress: string;
+  assembling: string;
+  failed: string;
+  /** WebGL is missing or the viewer could not be started on this device. */
+  unsupported: string;
+  retry: string;
+  hint: string;
+  viewsLabel: string;
+  tour: string;
+  views: { ugao: string; ulaz: string; kafeterija: string; ptica: string };
+  timeLabel: string;
+  times: { dan: string; sumrak: string; noc: string };
+  canvasLabel: string;
+};
+
+/** Where the model and its decoder are served from (public/3d). */
+export const headquartersAssets = {
+  model: "/3d/sjediste.glb",
+  decoder: "/3d/draco/",
+  poster: "/3d/sjediste-poster.webp",
+  posterPhone: "/3d/sjediste-poster-mala.webp",
+  /** The model's size in bytes, for the loading bar when the server does not say it. */
+  modelBytes: 6035712,
+} as const;
+
+export const communityVision: CommunityVision = {
+  eyebrow: msg("Naši planovi"),
+  title: msg("Naša vizija"),
+  text: msg(
+    "Želimo izgraditi jedno veliko udruženje čiji se članovi međusobno pomažu, i sjedište koje nas okuplja, kao na prikazu ispod. Allahovom dozvolom, jednog dana će se to ostvariti. Ovo su naši planovi, a ti možeš biti dio njih.",
+  ),
+  model: {
+    poster: {
+      src: headquartersAssets.poster,
+      phoneSrc: headquartersAssets.posterPhone,
+      width: 1600,
+      height: 900,
+      alt: msg(
+        "Idejni prikaz sjedišta AhiBizza u sumrak: staklena zgrada na tri sprata s osvijetljenim natpisom ahibizz, drveće i ljudi ispred ulaza.",
+      ),
+    },
+    open: msg("Pogledaj 3D model"),
+    openHint: msg("Oko 6 MB. Okreći zgradu i biraj pogled."),
+    dialogTitle: msg("Sjedište u 3D"),
+    close: msg("Zatvori"),
+    loading: msg("Učitavam 3D model…"),
+    progress: msg("Učitavam 3D model… {loaded} od {total} MB"),
+    assembling: msg("Slažem zgradu…"),
+    failed: msg("Model se nije učitao."),
+    unsupported: msg("Tvoj uređaj ne može prikazati 3D model."),
+    retry: msg("Pokušaj ponovo"),
+    hint: msg("Prevuci za okretanje · točkić ili dva prsta za zum"),
+    viewsLabel: msg("Pogled"),
+    tour: msg("Vožnja oko zgrade"),
+    views: {
+      ugao: msg("Preko ugla"),
+      ulaz: msg("Ulaz i parking"),
+      kafeterija: msg("Kafeterija"),
+      ptica: msg("Odozgo"),
+    },
+    timeLabel: msg("Doba dana"),
+    times: { dan: msg("Dan"), sumrak: msg("Sumrak"), noc: msg("Noć") },
+    canvasLabel: msg("3D model sjedišta. Prevuci ili koristi strelice za pomjeranje pogleda."),
+  },
+  spacesTitle: msg("Šta planiramo u sjedištu"),
+  spaces: [
+    {
+      icon: "message",
+      title: msg("Kancelarije za pregovore"),
+      text: msg("Mirno mjesto za dogovore između članova i partnera."),
+    },
+    {
+      icon: "people",
+      title: msg("Kancelarije za članove"),
+      text: msg("Prostor u kojem članovi rade i primaju ljude."),
+    },
+    {
+      icon: "board",
+      title: msg("Konferencijske sale"),
+      text: msg("Za sastanke, prezentacije i okupljanja zajednice."),
+    },
+    {
+      icon: "help",
+      title: msg("Prostorije za savjetodavne i poslovne razgovore"),
+      text: msg("Savjet od iskusnijih članova, licem u lice."),
+    },
+    {
+      icon: "grid",
+      title: msg("Coworking prostor"),
+      text: msg("Zajednički radni stolovi za članove koji rade sami."),
+    },
+    {
+      icon: "book",
+      title: msg("Sala za edukacije i radionice"),
+      text: msg("Predavanja, kursevi i radionice za članove."),
+    },
+    {
+      icon: "moon",
+      title: msg("Prostor za namaz"),
+      text: msg("Mirna prostorija za namaz tokom radnog dana."),
+    },
+    {
+      icon: "coffee",
+      title: msg("Kafeterija i snack bar"),
+      text: msg("Kafa, nešto za pojesti i razgovor između sastanaka."),
+    },
+    {
+      icon: "ball",
+      title: msg("Teniski teren"),
+      text: msg("Sport i druženje na otvorenom."),
+    },
+    {
+      icon: "paddle",
+      title: msg("Stolni tenis"),
+      text: msg("Kratka pauza i igra s kolegama."),
+    },
+    {
+      icon: "car",
+      title: msg("Parking"),
+      text: msg("Mjesta za članove i goste."),
+    },
+  ],
+  note: msg(
+    "Prikaz je idejno rješenje, a ne projekat u izgradnji. Za sjedište sada ne prikupljamo novac.",
+  ),
+  cta: msg("Budi dio zajednice"),
+};
+
 /**
  * "AHI zajednica" at /zajednica. Nothing of it exists yet; the page says so at the top. The
  * section on the models says what is planned and that the way of financing is published once
@@ -418,6 +577,7 @@ export const communityPage: AhiPageContent = {
     ),
     link: { href: landingPaths.investment, label: msg("Pogledaj AHI Investment") },
   },
+  vision: communityVision,
   closingTitle: msg("Javimo ti kad krene."),
   closingText: msg("Za zajednicu treba nalog na AhiBizzu. Ko ga ima, dobije obavijest prvi."),
   signInLabel: msg("Imam nalog"),

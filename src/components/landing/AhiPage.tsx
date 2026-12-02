@@ -11,12 +11,14 @@ import { LandingFooter } from "./LandingFooter";
 import { LandingHeader } from "./LandingHeader";
 import shared from "./landing.module.css";
 import page from "./landing-page.module.css";
+import { CommunityVisionSection } from "./vision/CommunityVisionSection";
 
 /**
  * One of the two pages beside the landing page, "AHI ekosistem" and "AHI zajednica", as drawn on
  * "Web AHI": the heading, the cards (the one that works today says "Radi" with a live dot, the
  * ones that do not exist yet say "Uskoro", and the one with a part that is open names it), on
- * "AHI zajednica" the seven models, and a closing call, between the landing pages' own header
+ * "AHI zajednica" the vision with the 3D model of the headquarters and the seven models, and a
+ * closing call, between the landing pages' own header
  * and footer. The header marks the current page by its address. A signed-in visitor is
  * not asked to make an account or sign in: the buttons lead into the app instead. While the app
  * is closed for the visitor no button leads into it, and the card that says "Radi" says
@@ -96,6 +98,14 @@ export async function AhiPage({ content }: { content: AhiPageContent }) {
             </div>
           </div>
         </section>
+
+        {content.vision && (
+          <CommunityVisionSection
+            vision={content.vision}
+            t={t}
+            joinHref={signedIn ? null : landingPaths.register}
+          />
+        )}
 
         {content.models && (
           <section className={shared.band}>

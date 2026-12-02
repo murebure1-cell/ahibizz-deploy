@@ -518,8 +518,12 @@
   .brand svg {
     height: 24px;
   }
-  /* On a phone the header keeps "Prijava" and the menu button; the way in moves to the menu. */
-  .headerEnter {
+  /*
+   * On a phone the header keeps "Prijava" and the menu button; the way in moves to the menu.
+   * Scoped to the row's actions so the global .button, which a production build can load after
+   * this file, does not show it again and widen the page past the screen.
+   */
+  .headerActions .headerEnter {
     display: none;
   }
   .menu .menuEnter {
