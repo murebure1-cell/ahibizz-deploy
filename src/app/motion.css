@@ -63,22 +63,16 @@
   /*
    * Web landing page (WebPocetna, WebPocetnaMobilna). The heading's words, lead, buttons and
    * note rise 14 px in 600 ms, 80 ms apart (60 ms on a phone), the words 40 ms apart; the picture
-   * of the app follows in 700 ms (on a phone 900 ms from 95 %). Sections rise 18 px in 720 ms as
-   * they scroll into view, cards in 620 ms 80 ms apart. The money motif beside the heading loops
-   * every 6.4 s; the main button's sheen crosses it every 5.2 s. The sign-up shown in the
-   * heading's phone (ap-phone, 2026-11-30) loops every 16 s.
+   * of the app follows in 700 ms (on a phone 900 ms from 95 %). The main button's sheen crosses
+   * it every 5.2 s. The sign-up shown in the heading's phone (ap-phone, 2026-11-30) loops every
+   * 16 s.
    */
   --motion-hero: 600ms;
   --motion-hero-mock: 700ms;
   --motion-hero-phone: 900ms;
   --hero-step: 80ms;
-  --hero-word-step: 40ms;
+  --hero-word-step: 60ms;
   --hero-rise: 14px;
-  --motion-reveal: 720ms;
-  --motion-reveal-card: 620ms;
-  --reveal-step: 80ms;
-  --reveal-rise: 18px;
-  --motion-money: 6400ms;
   --motion-signup: 16000ms;
   --motion-sheen: 5200ms;
   --sheen-delay: 1400ms;
@@ -149,6 +143,27 @@
   --ease-in-quad: cubic-bezier(0.11, 0, 0.5, 0);
   --ease-out-quad: cubic-bezier(0.5, 1, 0.89, 1);
   --motion-frame-spin: 12s;
+  /*
+   * The landing page approved on 2026-12-02 moves in four places only: the heading (its phone
+   * floats every --motion-phone-float), the Ahi clip (one loop in --motion-clip), the five steps
+   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Ahi bot. The membership
+   * cards rest tilted by --card-rest-tilt (each column turns it its own way) and straighten
+   * under the pointer in --motion-card-tilt.
+   */
+  --motion-clip: 16000ms;
+  --motion-step: 4000ms;
+  --motion-phone-float: 7s;
+  --card-rest-tilt: 2deg;
+  /* The heading's live dot pings every --motion-ping; the main button's ring breathes every
+     --motion-cta-ring from --cta-ring-delay; the phone rises after --hero-mock-delay and floats
+     from --hero-float-delay (on a phone --hero-phone-delay and --hero-phone-float-delay). */
+  --motion-ping: 2.2s;
+  --motion-cta-ring: 3.6s;
+  --cta-ring-delay: 1.2s;
+  --hero-mock-delay: 150ms;
+  --hero-float-delay: 850ms;
+  --hero-phone-delay: 260ms;
+  --hero-phone-float-delay: 1160ms;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */
@@ -865,4 +880,25 @@
   html:is([data-vt="card-back"], [data-vt="page"])::view-transition-new(*) {
     animation: none;
   }
+}
+
+/*
+ * Ahi bot on the landing page (WebPocetna am-*, bp-*): the conversation loops every 11 s, and
+ * Ahi's moods follow it. Ahi blinks, the antenna glows, an eye looks round, the thinking dots
+ * follow one another, the head tilts, and Ahi greets once and waves as the picture comes into
+ * view. All of it stands still under reduced motion.
+ */
+:root {
+  --motion-bot: 11s;
+  --motion-ahi-blink: 4.8s;
+  --motion-ahi-antenna: 2.4s;
+  --motion-ahi-wave: 1.5s;
+  --ahi-wave-delay: 300ms;
+  --motion-ahi-look: 3s;
+  --motion-ahi-dot: 1.2s;
+  --ahi-dot-step: 180ms;
+  --motion-ahi-tilt: 3.6s;
+  --motion-ahi-greet: 2s;
+  --motion-ahi-after: 240ms;
+  --ahi-after-delay: 1.8s;
 }

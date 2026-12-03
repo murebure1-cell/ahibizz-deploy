@@ -26,7 +26,7 @@ const live: SuggestionCategory[] = [
   { id: "car-electric", name: "Autoelektričar", slug: "servisi-autoelektricar", parentId: "auto" },
   { id: "trades", name: "Servisi", slug: "servisi", parentId: null },
   { id: "plumber", name: "Vodoinstalater", slug: "servisi-vodoinstalater", parentId: "trades" },
-  { id: "beauty", name: "Zdravlje i ljepota", slug: "ljepota-i-zdravlje", parentId: null },
+  { id: "beauty", name: "Ljepota i njega", slug: "ljepota-i-zdravlje", parentId: null },
   {
     id: "hair",
     name: "Frizerski salon",

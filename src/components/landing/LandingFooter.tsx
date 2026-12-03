@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { landingPaths } from "../../lib/landing";
 import { getSupportConfig } from "../../lib/support";
 import { getTranslator } from "../../server/i18n";
@@ -8,7 +9,8 @@ import styles from "./landing.module.css";
 
 /**
  * The footer of the landing pages, as drawn, with the choice of language the app's footer has.
- * While the app is closed for the visitor it leaves out the link that leads into the app.
+ * While the app is closed for the visitor it leaves out the link that leads into the app. The
+ * three AHI pages do not exist in the Play edition, so its footer does not name them.
  */
 export async function LandingFooter({ closed = false }: { closed?: boolean }) {
   const t = await getTranslator();
@@ -29,6 +31,9 @@ export async function LandingFooter({ closed = false }: { closed?: boolean }) {
           <Link href="/privatnost">{t("Privatnost")}</Link>
           <Link href="/pomoc#kontakt">{t("Kontakt")}</Link>
           {!closed && getSupportConfig() && <Link href="/podrzi">{t("Podrži AhiBizz")}</Link>}
+          {!IS_PLAY_EDITION && <Link href={landingPaths.ecosystem}>{t("AHI ekosistem")}</Link>}
+          {!IS_PLAY_EDITION && <Link href={landingPaths.community}>{t("AHI zajednica")}</Link>}
+          {!IS_PLAY_EDITION && <Link href={landingPaths.investment}>{t("AHI Investment")}</Link>}
         </nav>
         <LanguagePicker className={styles.language} />
       </div>

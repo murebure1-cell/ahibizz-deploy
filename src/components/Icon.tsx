@@ -65,12 +65,30 @@ export type IconName =
   | "wrench"
   | "medical"
   | "paw"
-  | "grid";
+  | "grid"
+  | "ball"
+  | "paddle"
+  | "board";
 
 const paths: Record<IconName, ReactNode> = {
+  // A tennis ball, a table-tennis paddle and a board for talks (the headquarters on /zajednica).
+  ball: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8" />
+    </>
+  ),
+  paddle: (
+    <>
+      <circle cx="10" cy="10" r="6.5" />
+      <path d="m14.6 14.6 5.4 5.4" />
+      <circle cx="19" cy="6" r="1.5" />
+    </>
+  ),
+  board: <path d="M3 4h18M4.5 4v10.5h15V4M12 14.5V18m-4 3 4-3 4 3" />,
   knife: <path d="M4 20 15 9l3 3-6 6H6Zm11-11 3-5 2 2-2 6" />,
   wrench: <path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3Zm0 0L17 4l3 3-2.3 2.3" />,
-  // Zdravstvo: a medical cross, so it differs from the heart of Zdravlje i ljepota.
+  // Zdravstvo: a medical cross, so it differs from the heart of Ljepota i njega.
   medical: <path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6Z" />,
   // Ljubimci i veterina: a paw.
   paw: (

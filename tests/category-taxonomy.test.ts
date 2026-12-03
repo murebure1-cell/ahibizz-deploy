@@ -153,10 +153,17 @@ test("existing rows keep their ids and slugs: they are only moved or renamed, ne
   const updates = [
     ...code.matchAll(/UPDATE\s+directory_\w+(?:\s+\w+)?\s+SET\s+([^;]*?)\s+(?:FROM|WHERE)\b/gi),
   ];
-  assert.equal(updates.length, 3);
+  assert.equal(updates.length, 4);
   for (const [, set] of updates)
     assert.doesNotMatch(set as string, /(^|[\s,])(\w+\.)?(id|slug)\s*=/i);
   assert.doesNotMatch(code, /DROP TABLE (?!IF EXISTS pg_temp\.category_move|category_move)/);
+});
+
+test("Zdravlje i ljepota becomes Ljepota i njega by its slug, keeping its id and slug", () => {
+  assert.match(
+    code,
+    /UPDATE directory_category SET name='Ljepota i njega'\s+WHERE parent_id IS NULL AND slug='ljepota-i-zdravlje'/,
+  );
 });
 
 test("the move switches the removal guard and the category pair off and on again in one place", () => {

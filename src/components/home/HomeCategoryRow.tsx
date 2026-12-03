@@ -18,7 +18,7 @@ import styles from "./home-rows.module.css";
 const photoRows = new Set(["restaurants", "health", "forHome"]);
 
 /**
- * One home row (Restorani, Autoservisi, Zdravlje i ljepota, Za žene, Mesnice, Sve za dom):
+ * One home row (Restorani, Autoservisi, Ljepota i njega, Za žene, Mesnice, Sve za dom):
  * up to seven small cards and "Pogledaj sve" to the search with the same filter. An empty
  * row is not drawn at all. From 1000px the web layout of the canvas (Početna web, 2026-12-01)
  * takes over: four photo or compact cards, and "Za žene" as a tinted band with three.

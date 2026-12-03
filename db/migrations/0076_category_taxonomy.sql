@@ -1,5 +1,6 @@
--- Category tree of 2026-12-02 (owner decisions 1-3): every kind of business in Bosnia and
--- Herzegovina finds its place, still two levels (a main category, then its subcategories).
+-- Category tree of 2026-12-02 (owner decisions 1-3, a rename of 2026-12-03): every kind of
+-- business in Bosnia and Herzegovina finds its place, still two levels (a main category,
+-- then its subcategories).
 -- Nothing is deleted and no id or slug changes. Most live main categories were made by the
 -- owner in the app, so they are found by slug; on a database that lacks one, its new
 -- subcategories are left out. The file can run again: inserts skip a slug that exists and a
@@ -342,3 +343,8 @@ ALTER TABLE directory_business ADD CONSTRAINT directory_business_subcategory_id_
     FOREIGN KEY (subcategory_id, category_id) REFERENCES directory_category(id, parent_id) ON DELETE RESTRICT;
 ALTER TABLE directory_business ENABLE TRIGGER protect_removed_directory_business;
 DROP TABLE category_move;
+
+-- 5. Zdravlje i ljepota becomes Ljepota i njega (owner, 2026-12-03), next to the separate
+-- Zdravstvo. Only the name changes; its id and the slug ljepota-i-zdravlje stay.
+UPDATE directory_category SET name='Ljepota i njega'
+ WHERE parent_id IS NULL AND slug='ljepota-i-zdravlje' AND name<>'Ljepota i njega';

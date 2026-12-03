@@ -19,31 +19,12 @@ export const landing: Messages = {
   ],
 
   // Heading
-  "Lokalne djelatnosti i ljudi, na jednom mjestu": [
-    "Local businesses and people, in one place",
-    "Lokale Betriebe und Menschen an einem Ort",
-    "الأنشطة المحلية والناس في مكان واحد",
-    "Yerel işletmeler ve insanlar tek bir yerde",
-  ],
   "Bosna i Hercegovina i dijaspora": [
     "Bosnia and Herzegovina and the diaspora",
     "Bosnien und Herzegowina und die Diaspora",
     "البوسنة والهرسك والمهجر",
     "Bosna Hersek ve diaspora",
   ],
-  "Lokalne djelatnosti i ljudi, na jednom mjestu.": [
-    "Local businesses and people, in one place.",
-    "Lokale Betriebe und Menschen an einem Ort.",
-    "الأنشطة المحلية والناس في مكان واحد.",
-    "Yerel işletmeler ve insanlar tek bir yerde.",
-  ],
-  "Pronađi restoran, majstora, smještaj ili vozilo u svom gradu. Ako imaš posao, objavi ga i primaj poruke, termine i rezervacije.":
-    [
-      "Find a restaurant, a tradesman, a place to stay or a vehicle in your town. If you run a business, list it and receive messages, appointments and bookings.",
-      "Finde ein Restaurant, einen Handwerker, eine Unterkunft oder ein Fahrzeug in deiner Stadt. Wenn du ein Geschäft hast, veröffentliche es und erhalte Nachrichten, Termine und Buchungen.",
-      "اعثر على مطعم أو حِرفي أو مكان إقامة أو مركبة في مدينتك. وإن كان لديك عمل فانشره واستقبل الرسائل والمواعيد والحجوزات.",
-      "Şehrinde restoran, usta, konaklama veya araç bul. Bir işin varsa yayınla; mesaj, randevu ve rezervasyon al.",
-    ],
   "Članarina se odmah vidi i u aplikaciji.": [
     "Your membership shows in the app right away too.",
     "Die Mitgliedschaft ist sofort auch in der App zu sehen.",
@@ -64,15 +45,7 @@ export const landing: Messages = {
     "Kayıt ol, açıldığımızda sana e-postayla haber verelim.",
   ],
 
-  // The picture of the app beside the heading
-  // The money motif beside the picture of the app: a booking confirmed, its takings, the month.
-  "Nova rezervacija": ["New booking", "Neue Reservierung", "حجز جديد", "Yeni rezervasyon"],
-  "Rezervacije · novembar": [
-    "Bookings · November",
-    "Reservierungen · November",
-    "الحجوزات · نوفمبر",
-    "Rezervasyonlar · Kasım",
-  ],
+  // The sign-up loop in the heading's phone
   "Šta tražiš danas?": [
     "What are you looking for today?",
     "Was suchst du heute?",
@@ -92,148 +65,15 @@ export const landing: Messages = {
   otvoreno: ["open", "geöffnet", "مفتوح", "açık"],
 
   // What AhiBizz is
-  "Imenik djelatnosti koji je provjerio čovjek, a ne algoritam.": [
-    "A business directory checked by a person, not an algorithm.",
-    "Ein Branchenverzeichnis, das ein Mensch geprüft hat, kein Algorithmus.",
-    "دليل أعمال راجعه إنسان لا خوارزمية.",
-    "Algoritmanın değil, bir insanın kontrol ettiği işletme rehberi.",
-  ],
-  "Svaki nalog i svaka djelatnost prolaze ručni pregled prije objave. Vidiš ko stoji iza posla, kad radi i kako doći do njega.":
-    [
-      "Every account and every business is reviewed by hand before it is published. You see who is behind the business, when it is open and how to get there.",
-      "Jedes Konto und jeder Betrieb wird vor der Veröffentlichung von Hand geprüft. Du siehst, wer hinter dem Geschäft steht, wann es geöffnet hat und wie du hinkommst.",
-      "كل حساب وكل نشاط يُراجَع يدويًا قبل النشر. ترى من يقف وراء العمل، ومتى يعمل، وكيف تصل إليه.",
-      "Her hesap ve her işletme yayınlanmadan önce elle incelenir. İşin arkasında kimin olduğunu, ne zaman açık olduğunu ve nasıl gidileceğini görürsün.",
-    ],
-  "Pretraga i mapa": ["Search and map", "Suche und Karte", "البحث والخريطة", "Arama ve harita"],
-  "Traži po kategoriji, gradu ili imenu i vidi šta je otvoreno sada, na listi ili na mapi.": [
-    "Search by category, town or name and see what is open now, in a list or on the map.",
-    "Suche nach Kategorie, Stadt oder Namen und sieh, was jetzt geöffnet ist, als Liste oder auf der Karte.",
-    "ابحث حسب الفئة أو المدينة أو الاسم، وشاهد ما هو مفتوح الآن في قائمة أو على الخريطة.",
-    "Kategoriye, şehre veya ada göre ara; şu an açık olanları listede ya da haritada gör.",
-  ],
   "Profil djelatnosti": [
     "Business profile",
     "Betriebsprofil",
     "ملف النشاط التجاري",
     "İşletme profili",
   ],
-  "Radno vrijeme, fotografije, jelovnik i porijeklo mesa, uputstva do vrata i vlasnik iza posla.": [
-    "Opening hours, photos, the menu and where the meat comes from, directions to the door and the owner behind the business.",
-    "Öffnungszeiten, Fotos, Speisekarte und Herkunft des Fleisches, der Weg bis zur Tür und der Inhaber hinter dem Geschäft.",
-    "ساعات العمل، والصور، وقائمة الطعام ومصدر اللحوم، والاتجاهات حتى الباب، وصاحب العمل.",
-    "Çalışma saatleri, fotoğraflar, menü ve etin kaynağı, kapıya kadar yol tarifi ve işin arkasındaki sahip.",
-  ],
-  "Zakaži uslugu, rezerviši noćenje ili vozilo. Vlasnik potvrđuje, plaćaš kod djelatnosti.": [
-    "Book a service, a night's stay or a vehicle. The owner confirms, and you pay at the business.",
-    "Buche eine Leistung, eine Übernachtung oder ein Fahrzeug. Der Inhaber bestätigt, bezahlt wird vor Ort.",
-    "احجز خدمة أو مبيتًا أو مركبة. يؤكد صاحب العمل الحجز، وتدفع لدى النشاط نفسه.",
-    "Hizmet, konaklama veya araç ayırt. Sahibi onaylar, ödemeyi işletmede yaparsın.",
-  ],
-  "Piši djelatnosti direktno i dogovori sve bez dijeljenja broja telefona.": [
-    "Write to the business directly and arrange everything without sharing your phone number.",
-    "Schreib dem Betrieb direkt und kläre alles, ohne deine Telefonnummer weiterzugeben.",
-    "راسل النشاط مباشرة ورتّب كل شيء دون مشاركة رقم هاتفك.",
-    "İşletmeye doğrudan yaz, telefon numaranı paylaşmadan her şeyi ayarla.",
-  ],
-  "Kratki video iz djelatnosti: nova ponuda, prostor ili posao koji radiš.": [
-    "Short video from the business: a new offer, the premises or the work you do.",
-    "Kurze Videos aus dem Betrieb: ein neues Angebot, die Räume oder deine Arbeit.",
-    "فيديو قصير من النشاط: عرض جديد، أو المكان، أو العمل الذي تقوم به.",
-    "İşletmeden kısa video: yeni bir teklif, mekân ya da yaptığın iş.",
-  ],
-  "Ručna provjera": ["Checked by hand", "Prüfung von Hand", "مراجعة يدوية", "Elle inceleme"],
-  "Nalozi se odobravaju ručno. Oznaka provjere i Halal oznaka ne kupuju se članarinom.": [
-    "Accounts are approved by hand. The verification badge and the Halal badge cannot be bought with a membership.",
-    "Konten werden von Hand freigegeben. Das Prüfzeichen und das Halal-Zeichen lassen sich nicht mit einer Mitgliedschaft kaufen.",
-    "تُعتمَد الحسابات يدويًا. شارة التحقق وشارة الحلال لا تُشترى بالعضوية.",
-    "Hesaplar elle onaylanır. Doğrulama rozeti ve Helal rozeti üyelikle satın alınmaz.",
-  ],
-
-  // For owners
-  "Tvoja djelatnost na AhiBizzu u tri koraka.": [
-    "Your business on AhiBizz in three steps.",
-    "Dein Betrieb auf AhiBizz in drei Schritten.",
-    "نشاطك التجاري على AhiBizz في ثلاث خطوات.",
-    "İşletmen üç adımda AhiBizz'de.",
-  ],
-  "Emailom ili Google nalogom. Administracija ga pregleda i odobrava ručno.": [
-    "With email or a Google account. Administration reviews and approves it by hand.",
-    "Mit E-Mail oder Google-Konto. Die Verwaltung prüft es und gibt es von Hand frei.",
-    "بالبريد الإلكتروني أو بحساب Google. تراجعه الإدارة وتعتمده يدويًا.",
-    "E-posta veya Google hesabıyla. Yönetim hesabı inceler ve elle onaylar.",
-  ],
-  "Naziv, lokacija, fotografije i radno vrijeme. Prije objave je kratki pregled.": [
-    "Name, location, photos and opening hours. A short review comes before publishing.",
-    "Name, Standort, Fotos und Öffnungszeiten. Vor der Veröffentlichung gibt es eine kurze Prüfung.",
-    "الاسم والموقع والصور وساعات العمل. تسبق النشرَ مراجعةٌ قصيرة.",
-    "Ad, konum, fotoğraflar ve çalışma saatleri. Yayından önce kısa bir inceleme yapılır.",
-  ],
-  "Primaj upite": ["Receive enquiries", "Anfragen erhalten", "استقبل الطلبات", "Talepleri al"],
-  "Poruke, termini i rezervacije stižu na jedno mjesto, s obavijesti na telefon.": [
-    "Messages, appointments and bookings arrive in one place, with a notification on your phone.",
-    "Nachrichten, Termine und Buchungen kommen an einem Ort an, mit Mitteilung aufs Handy.",
-    "تصل الرسائل والمواعيد والحجوزات إلى مكان واحد، مع إشعار على هاتفك.",
-    "Mesajlar, randevular ve rezervasyonlar tek bir yere gelir; telefonuna bildirim düşer.",
-  ],
 
   // For sisters
   "Za sestre": ["For sisters", "Für Schwestern", "للأخوات", "Kız kardeşler için"],
-  "Mjesto gdje sestre lako nađu jedna drugu.": [
-    "A place where sisters easily find one another.",
-    "Ein Ort, an dem Schwestern einander leicht finden.",
-    "مكان تجد فيه الأخوات بعضهن بسهولة.",
-    "Kız kardeşlerin birbirini kolayca bulduğu yer.",
-  ],
-  "Za sestre koje traže uslugu i za sestre koje vode posao. Posebne pogodnosti uključujemo redom.":
-    [
-      "For sisters looking for a service and for sisters who run a business. We are switching on the special features one by one.",
-      "Für Schwestern, die eine Leistung suchen, und für Schwestern, die ein Geschäft führen. Die besonderen Funktionen schalten wir nach und nach frei.",
-      "للأخوات الباحثات عن خدمة وللأخوات اللواتي يُدِرن عملًا. نفعّل المزايا الخاصة واحدة تلو الأخرى.",
-      "Hizmet arayan ve iş yürüten kız kardeşler için. Özel olanakları sırayla açıyoruz.",
-    ],
-  "Djelatnosti koje vode sestre": [
-    "Businesses run by sisters",
-    "Betriebe, die Schwestern führen",
-    "أنشطة تجارية تديرها الأخوات",
-    "Kız kardeşlerin yürüttüğü işletmeler",
-  ],
-  "Posebna oznaka na profilu i filter u pretrazi, da ih nađeš u jednom koraku.": [
-    "A special mark on the profile and a filter in search, so you find them in one step.",
-    "Ein eigenes Zeichen im Profil und ein Filter in der Suche, damit du sie in einem Schritt findest.",
-    "علامة خاصة على الملف وفلتر في البحث، لتجديها في خطوة واحدة.",
-    "Profilde özel bir işaret ve aramada bir filtre; tek adımda bulursun.",
-  ],
-  "Termini kod žena, za žene": [
-    "Appointments with women, for women",
-    "Termine bei Frauen, für Frauen",
-    "مواعيد لدى النساء، للنساء",
-    "Kadınlardan kadınlara randevu",
-  ],
-  "Saloni, studiji i usluge sa ženskim osobljem jasno su označeni prije nego zakažeš.": [
-    "Salons, studios and services with female staff are clearly marked before you book.",
-    "Salons, Studios und Leistungen mit weiblichem Personal sind klar gekennzeichnet, bevor du buchst.",
-    "الصالونات والاستوديوهات والخدمات ذات الطاقم النسائي موضَّحة بوضوح قبل أن تحجزي.",
-    "Kadın personelli salonlar, stüdyolar ve hizmetler randevu almadan önce açıkça belirtilir.",
-  ],
-  "Ti biraš ko ti piše": [
-    "You choose who writes to you",
-    "Du bestimmst, wer dir schreibt",
-    "أنتِ تختارين من يراسلك",
-    "Sana kimin yazacağını sen seçersin",
-  ],
-  "Poruke primaš samo od onih kojima dozvoliš. Blokiranje je jedan dodir.": [
-    "You receive messages only from those you allow. Blocking takes one tap.",
-    "Du erhältst Nachrichten nur von denen, die du zulässt. Blockieren geht mit einem Tipp.",
-    "تصلك الرسائل فقط ممن تسمحين لهم. والحظر بلمسة واحدة.",
-    "Yalnızca izin verdiklerinden mesaj alırsın. Engellemek tek dokunuş.",
-  ],
-  "Nalog je isti za sve. Pogodnosti za sestre biraš u postavkama.": [
-    "The account is the same for everyone. You choose the features for sisters in settings.",
-    "Das Konto ist für alle gleich. Die Funktionen für Schwestern wählst du in den Einstellungen.",
-    "الحساب واحد للجميع. تختارين مزايا الأخوات من الإعدادات.",
-    "Hesap herkes için aynıdır. Kız kardeşlere özel olanakları ayarlardan seçersin.",
-  ],
 
   // Packages
   "Jedna članarina za sve tvoje djelatnosti.": [
@@ -250,12 +90,6 @@ export const landing: Messages = {
   ],
   "{amount} KM": ["{amount} KM", "{amount} KM", "{amount} KM", "{amount} KM"],
   mjesečno: ["a month", "pro Monat", "شهريًا", "aylık"],
-  "Prvih {count} mjeseci besplatno": [
-    "First {count} months free",
-    "Die ersten {count} Monate kostenlos",
-    "أول {count} شهرًا مجانًا",
-    "İlk {count} ay ücretsiz",
-  ],
   "Prvih {count} mjeseci besplatno, zatim {price}": [
     "First {count} months free, then {price}",
     "Die ersten {count} Monate kostenlos, danach {price}",
@@ -287,12 +121,6 @@ export const landing: Messages = {
     "Daha büyük işletmeler için",
   ],
   "Po dogovoru": ["By agreement", "Nach Vereinbarung", "بالاتفاق", "Anlaşmaya göre"],
-  "Za one koji vode više djelatnosti. Uslove dogovaramo zajedno, prema tvojim djelatnostima.": [
-    "For those who run several businesses. We agree the terms together, based on your businesses.",
-    "Für alle, die mehrere Betriebe führen. Die Bedingungen vereinbaren wir gemeinsam, passend zu deinen Betrieben.",
-    "لمن يدير عدة أنشطة. نتفق على الشروط معًا حسب أنشطتك.",
-    "Birden fazla işletme yürütenler için. Koşulları işletmelerine göre birlikte belirleriz.",
-  ],
   "Javi nam se": ["Get in touch", "Schreib uns", "تواصل معنا", "Bize yaz"],
   "Sve iz Businessa, plus:": [
     "Everything in Business, plus:",
@@ -318,12 +146,6 @@ export const landing: Messages = {
     "إطار خاص لصورة الملف الشخصي",
     "Profil fotoğrafı için özel çerçeve",
   ],
-  "Isticanje na vrhu kategorije i na naslovnoj": [
-    "Featured at the top of the category and on the home page",
-    "Hervorgehoben oben in der Kategorie und auf der Startseite",
-    "إبراز في أعلى الفئة وعلى الصفحة الرئيسية",
-    "Kategorinin en üstünde ve ana sayfada öne çıkarma",
-  ],
   "Profesionalno snimanje fotografija i videa za reels, npr. jednom mjesečno": [
     "Professional photo and video shoots for reels, e.g. once a month",
     "Professionelle Foto- und Videoaufnahmen für Reels, z. B. einmal im Monat",
@@ -342,7 +164,7 @@ export const landing: Messages = {
     "الإطار زينة للملف وليس علامة تحقق.",
     "Çerçeve profili süsler, doğrulama işareti değildir.",
   ],
-  "Najčešći izbor": ["Most popular", "Am häufigsten gewählt", "الأكثر اختيارًا", "En çok seçilen"],
+  Preporučujemo: ["Recommended", "Empfohlen", "نوصي به", "Önerilen"],
   "Do {count} djelatnosti": [
     "Up to {count} businesses",
     "Bis zu {count} Betriebe",
@@ -391,14 +213,6 @@ export const landing: Messages = {
     "الرسائل والمواعيد والحجوزات",
     "Mesajlar, randevular ve rezervasyonlar",
   ],
-  "Odaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
-  "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi značku verifikacije ni Halal oznaku.":
-    [
-      "Prices are in convertible marks (KM), per month. A membership does not bring the verification badge or the Halal badge.",
-      "Die Preise sind in Konvertiblen Mark (KM), pro Monat. Eine Mitgliedschaft bringt weder das Prüfzeichen noch das Halal-Zeichen.",
-      "الأسعار بالمارك القابل للتحويل (KM) شهريًا. لا تمنح العضوية شارة التحقق ولا شارة الحلال.",
-      "Fiyatlar konvertibl mark (KM) cinsinden ve aylıktır. Üyelik ne doğrulama rozeti ne de Helal rozeti getirir.",
-    ],
 
   // Questions
   "Često pitate": ["Frequently asked", "Häufige Fragen", "أسئلة متكررة", "Sık sorulanlar"],
@@ -432,12 +246,6 @@ export const landing: Messages = {
     "Gibt eine Mitgliedschaft das Prüfzeichen oder das Halal-Zeichen?",
     "هل تمنح العضوية شارة التحقق أو شارة الحلال؟",
     "Üyelik doğrulama rozeti veya Helal rozeti verir mi?",
-  ],
-  "Ne. Te oznake dobija se samo nakon posebne provjere, bez obzira na članarinu.": [
-    "No. Those badges are given only after a separate check, whatever the membership.",
-    "Nein. Diese Zeichen gibt es nur nach einer eigenen Prüfung, unabhängig von der Mitgliedschaft.",
-    "لا. تُمنَح هاتان الشارتان فقط بعد تحقق خاص، أيًّا كانت العضوية.",
-    "Hayır. Bu rozetler üyelikten bağımsız olarak yalnızca ayrı bir incelemeden sonra verilir.",
   ],
   "Kad stiže aplikacija za telefon?": [
     "When is the phone app coming?",
@@ -635,26 +443,6 @@ export const landing: Messages = {
     "المنافسة القريبة من AhiBizz، وحركة المارّة، والإيجار، والتصاريح التي تحتاجها.",
     "AhiBizz'den yakındaki rakipler, yaya trafiği, kira ve gereken izinler.",
   ],
-  "Dobiješ procjenu ulaganja i biznis plan": [
-    "You get an investment estimate and a business plan",
-    "Du bekommst eine Schätzung der Investition und einen Businessplan",
-    "تحصل على تقدير للاستثمار وخطة عمل",
-    "Yatırım tahmini ve iş planı alırsın",
-  ],
-  "Koliko imaš, koliko treba i prijedlog AHI modela finansiranja. Plan preuzmeš kao PDF. Slanje investitorima stiže uskoro.":
-    [
-      "What you have, what is needed and a suggested AHI financing model. You download the plan as a PDF. Sending it to investors is coming soon.",
-      "Was du hast, was nötig ist und ein Vorschlag für ein AHI-Finanzierungsmodell. Den Plan lädst du als PDF herunter. Das Senden an Investoren kommt bald.",
-      "ما لديك، وما تحتاجه، واقتراح لنموذج تمويل من AHI. تنزّل الخطة بصيغة PDF. الإرسال إلى المستثمرين قريبًا.",
-      "Ne kadar paran olduğu, ne kadar gerektiği ve bir AHI finansman modeli önerisi. Planı PDF olarak indirirsin. Yatırımcılara gönderme yakında geliyor.",
-    ],
-  "Primjer razgovora s Ahi botom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, potrebno ulaganje 65 posto":
-    [
-      "An example conversation with Ahi bot and an estimate: about 38,000 KM in total, your own funds 35 percent, investment needed 65 percent",
-      "Beispielgespräch mit Ahi Bot und Schätzung: insgesamt etwa 38.000 KM, deine Mittel 35 Prozent, benötigte Investition 65 Prozent",
-      "مثال على محادثة مع Ahi bot وتقدير: المجموع نحو 38.000 مارك، أموالك 35 بالمئة، الاستثمار المطلوب 65 بالمئة",
-      "Ahi bot ile örnek bir konuşma ve tahmin: toplam yaklaşık 38.000 KM, kendi paran yüzde 35, gereken yatırım yüzde 65",
-    ],
   "Biznis plan · mala pekara": [
     "Business plan · small bakery",
     "Businessplan · kleine Bäckerei",
@@ -692,20 +480,7 @@ export const landing: Messages = {
     "Başlangıç için toplam",
   ],
   procjena: ["estimate", "Schätzung", "تقدير", "tahmin"],
-  ulaganje: ["investment", "Investition", "استثمار", "yatırım"],
   "Tvoja sredstva": ["Your own funds", "Deine Mittel", "أموالك", "Kendi paran"],
-  "Potrebno ulaganje": [
-    "Investment needed",
-    "Benötigte Investition",
-    "الاستثمار المطلوب",
-    "Gereken yatırım",
-  ],
-  "Prijedlog: Murabaha za opremu, Mudaraba ili Mušaraka za ostalo.": [
-    "Suggestion: Murabahah for the equipment, Mudarabah or Musharakah for the rest.",
-    "Vorschlag: Murabaha für die Ausstattung, Mudaraba oder Muscharaka für den Rest.",
-    "اقتراح: المرابحة للمعدات، والمضاربة أو المشاركة للباقي.",
-    "Öneri: ekipman için Murabaha, geri kalanı için Mudaraba veya Müşaraka.",
-  ],
   "Napomena o procjeni": [
     "A note on the estimate",
     "Hinweis zur Schätzung",
@@ -726,29 +501,7 @@ export const landing: Messages = {
     "Hesaplar yaklaşıktır ve fiyatlarla değişir.",
   ],
 
-  // AhiBizz set (Uskoro): pictures are illustrations, nothing is on sale
-  "AhiBizz set": ["AhiBizz set", "AhiBizz-Set", "طقم AhiBizz", "AhiBizz seti"],
-  "Brend koji se nosi i koristi.": [
-    "A brand you wear and use.",
-    "Eine Marke zum Tragen und Benutzen.",
-    "علامة تُلبس وتُستعمل.",
-    "Giyilen ve kullanılan bir marka.",
-  ],
-  "Iza aplikacije su ljudi koji rade svaki dan. Za njih smo pripremili odjeću, rokovnik, kožne torbe i sitnice s našim znakom.":
-    [
-      "Behind the app are people who work every day. For them we have prepared clothes, a planner, leather bags and small things with our mark.",
-      "Hinter der App stehen Menschen, die jeden Tag arbeiten. Für sie haben wir Kleidung, einen Kalender, Ledertaschen und Kleinigkeiten mit unserem Zeichen vorbereitet.",
-      "خلف التطبيق أناس يعملون كل يوم. لهم جهّزنا ملابس ومفكرة وحقائب جلدية وأشياء صغيرة تحمل شعارنا.",
-      "Uygulamanın arkasında her gün çalışan insanlar var. Onlar için giysiler, ajanda, deri çantalar ve işaretimizi taşıyan küçük şeyler hazırladık.",
-    ],
-  "Kompletan AhiBizz set u grafitu i mintu: polo majica, majica, rokovnik, hemijska, šolja, privjesak, kačket i torba":
-    [
-      "The complete AhiBizz set in graphite and mint: polo shirt, T-shirt, planner, pen, mug, key ring, cap and bag",
-      "Das komplette AhiBizz-Set in Graphit und Mint: Poloshirt, T-Shirt, Kalender, Kugelschreiber, Tasse, Schlüsselanhänger, Kappe und Tasche",
-      "طقم AhiBizz الكامل بلونَي الغرافيت والنعناعي: قميص بولو، قميص، مفكرة، قلم، كوب، ميدالية، قبعة وحقيبة",
-      "Grafit ve nane renginde eksiksiz AhiBizz seti: polo tişört, tişört, ajanda, tükenmez kalem, kupa, anahtarlık, şapka ve çanta",
-    ],
-  "Na svakom komadu": ["On every piece", "Auf jedem Stück", "على كل قطعة", "Her parçada"],
+  // "Zašto AhiBizz": the slogan
   "Pronađimo jedne druge,": [
     "Let us find one another,",
     "Lasst uns einander finden,",
@@ -760,251 +513,6 @@ export const landing: Messages = {
     "lasst uns einander stärken.",
     "ولنقوِّ بعضنا بعضًا.",
     "birbirimizi güçlendirelim.",
-  ],
-  Rokovnik: ["Planner", "Kalender", "المفكرة", "Ajanda"],
-  "Rokovnik za tvoj posao, ne za policu.": [
-    "A planner for your business, not for the shelf.",
-    "Ein Kalender für dein Geschäft, nicht fürs Regal.",
-    "مفكرة لعملك، لا للرفّ.",
-    "Raf için değil, işin için bir ajanda.",
-  ],
-  "Stranice su složene za malu djelatnost. Upišeš rukom, a na kraju mjeseca vidiš cijelu sliku.": [
-    "The pages are laid out for a small business. You write by hand, and at the end of the month you see the whole picture.",
-    "Die Seiten sind für einen kleinen Betrieb angelegt. Du schreibst von Hand und siehst am Monatsende das ganze Bild.",
-    "الصفحات مرتّبة لنشاط صغير. تكتب بيدك، وفي نهاية الشهر ترى الصورة كاملة.",
-    "Sayfalar küçük bir işletme için düzenlendi. Elle yazarsın, ay sonunda resmin tamamını görürsün.",
-  ],
-  "Grafitni AhiBizz rokovnik s mint gumicom, uzorkom, logom i sloganom, uz grafitnu hemijsku": [
-    "A graphite AhiBizz planner with a mint elastic band, the pattern, the logo and the slogan, beside a graphite pen",
-    "Ein graphitfarbener AhiBizz-Kalender mit mintfarbenem Gummiband, Muster, Logo und Slogan, daneben ein graphitfarbener Kugelschreiber",
-    "مفكرة AhiBizz بلون الغرافيت مع شريط مطاطي نعناعي ونقش وشعار وعبارة، بجانب قلم بلون الغرافيت",
-    "Nane renkli lastikli, desenli, logolu ve sloganlı grafit AhiBizz ajandası, yanında grafit bir kalem",
-  ],
-  "Stranice rokovnika": [
-    "Pages of the planner",
-    "Seiten des Kalenders",
-    "صفحات المفكرة",
-    "Ajandanın sayfaları",
-  ],
-  "Otvoren rokovnik: stranice Prihodi i Rashodi": [
-    "Open planner: the pages Income and Expenses",
-    "Aufgeschlagener Kalender: die Seiten Einnahmen und Ausgaben",
-    "مفكرة مفتوحة: صفحتا الإيرادات والمصروفات",
-    "Açık ajanda: Gelirler ve Giderler sayfaları",
-  ],
-  "Prihodi i rashodi": [
-    "Income and expenses",
-    "Einnahmen und Ausgaben",
-    "الإيرادات والمصروفات",
-    "Gelirler ve giderler",
-  ],
-  "Šta je ušlo, šta je izašlo i razlika na kraju mjeseca.": [
-    "What came in, what went out and the difference at the end of the month.",
-    "Was hereinkam, was hinausging und die Differenz am Monatsende.",
-    "ما دخل وما خرج والفرق في نهاية الشهر.",
-    "Ne girdi, ne çıktı ve ay sonundaki fark.",
-  ],
-  "Otvoren rokovnik: stranice Ko duguje meni i Povrat dugova po ratama": [
-    "Open planner: the pages Who owes me and Repayment of debts in instalments",
-    "Aufgeschlagener Kalender: die Seiten Wer mir schuldet und Rückzahlung von Schulden in Raten",
-    "مفكرة مفتوحة: صفحتا من يدين لي وسداد الديون على أقساط",
-    "Açık ajanda: Bana kim borçlu ve Borçların taksitle geri ödenmesi sayfaları",
-  ],
-  "Ko duguje meni": ["Who owes me", "Wer mir schuldet", "من يدين لي", "Bana kim borçlu"],
-  "Ko ti duguje i koliko, pa povrat rata po rata, s datumom svake.": [
-    "Who owes you and how much, then the repayment instalment by instalment, each with its date.",
-    "Wer dir was schuldet, dann die Rückzahlung Rate für Rate, jede mit Datum.",
-    "من يدين لك وبكم، ثم السداد قسطًا بقسط، مع تاريخ كل قسط.",
-    "Sana kim ne kadar borçlu, sonra taksit taksit geri ödeme, her birinin tarihiyle.",
-  ],
-  "Otvoren rokovnik: stranice Uplata članarina i Kraj mjeseca": [
-    "Open planner: the pages Membership payments and End of the month",
-    "Aufgeschlagener Kalender: die Seiten Mitgliedsbeiträge und Monatsende",
-    "مفكرة مفتوحة: صفحتا دفع الاشتراكات ونهاية الشهر",
-    "Açık ajanda: Aidat ödemeleri ve Ay sonu sayfaları",
-  ],
-  "Članarine i kraj mjeseca": [
-    "Memberships and month end",
-    "Mitgliedsbeiträge und Monatsende",
-    "الاشتراكات ونهاية الشهر",
-    "Aidatlar ve ay sonu",
-  ],
-  "Ko je platio koji mjesec i stanje kad se mjesec zatvori.": [
-    "Who paid for which month and the balance when the month closes.",
-    "Wer welchen Monat bezahlt hat und der Stand, wenn der Monat abgeschlossen ist.",
-    "من دفع عن أي شهر، والرصيد عند إغلاق الشهر.",
-    "Kim hangi ayı ödedi ve ay kapandığında durum.",
-  ],
-  "Otvoren rokovnik: stranice Ovaj rokovnik pripada i Godina na jednom mjestu": [
-    "Open planner: the pages This planner belongs to and The year in one place",
-    "Aufgeschlagener Kalender: die Seiten Dieser Kalender gehört und Das Jahr auf einen Blick",
-    "مفكرة مفتوحة: صفحتا هذه المفكرة تخصّ والسنة في مكان واحد",
-    "Açık ajanda: Bu ajanda şuna ait ve Yıl tek bir yerde sayfaları",
-  ],
-  "Godina na jednom mjestu": [
-    "The year in one place",
-    "Das Jahr auf einen Blick",
-    "السنة في مكان واحد",
-    "Yıl tek bir yerde",
-  ],
-  "Svaki mjesec u jednom redu i cilj za ovu godinu.": [
-    "Every month in one row and the goal for this year.",
-    "Jeder Monat in einer Zeile und das Ziel für dieses Jahr.",
-    "كل شهر في سطر واحد، وهدف هذه السنة.",
-    "Her ay tek satırda ve bu yılın hedefi.",
-  ],
-  "Kožna poslovna torba": [
-    "Leather business bag",
-    "Lederne Geschäftstasche",
-    "حقيبة عمل جلدية",
-    "Deri iş çantası",
-  ],
-  "Za one koji posao nose sa stilom.": [
-    "For those who carry their business with style.",
-    "Für alle, die ihr Geschäft mit Stil tragen.",
-    "لمن يحمل عمله بأناقة.",
-    "İşini şıklıkla taşıyanlar için.",
-  ],
-  "Crna zrnata koža, patent i prednji džep. Logo utisnut, diskretno, uz mint detalj.": [
-    "Black grained leather, a zip and a front pocket. The logo is embossed, discreetly, with a mint detail.",
-    "Schwarzes genarbtes Leder, Reißverschluss und Vordertasche. Das Logo ist dezent eingeprägt, mit einem mintfarbenen Detail.",
-    "جلد أسود محبّب، وسحّاب وجيب أمامي. الشعار محفور بهدوء، مع لمسة نعناعية.",
-    "Siyah greli deri, fermuar ve ön cep. Logo kabartmalı ve sade, nane renkli bir ayrıntıyla.",
-  ],
-  "Ilustracija: crna kožna torba za laptop i dokumente, viđena sprijeda, viša, sa dvije ručke, patentom po vrhu, dugim prednjim džepom i utisnutom riječi ahibizz":
-    [
-      "Illustration: a black leather bag for a laptop and documents, seen from the front, tall, with two handles, a zip along the top, a long front pocket and the embossed word ahibizz",
-      "Illustration: eine schwarze Ledertasche für Laptop und Dokumente, von vorne gesehen, hoch, mit zwei Griffen, Reißverschluss oben, langer Vordertasche und dem eingeprägten Wort ahibizz",
-      "رسم توضيحي: حقيبة جلدية سوداء للحاسوب المحمول والوثائق، تظهر من الأمام، عالية، بمقبضين وسحّاب في الأعلى وجيب أمامي طويل وكلمة ahibizz محفورة",
-      "Çizim: dizüstü bilgisayar ve belgeler için siyah deri çanta; önden görünüyor, yüksek, iki saplı, üstü fermuarlı, uzun ön cepli ve üzerinde kabartma ahibizz yazısıyla",
-    ],
-  "Za laptop i dokumente": [
-    "For a laptop and documents",
-    "Für Laptop und Dokumente",
-    "للحاسوب المحمول والوثائق",
-    "Dizüstü bilgisayar ve belgeler için",
-  ],
-  "Viša, da stanu laptop i fascikle; patent po vrhu i dugi prednji džep.": [
-    "Tall enough for a laptop and folders; a zip along the top and a long front pocket.",
-    "Hoch genug für Laptop und Mappen; Reißverschluss oben und lange Vordertasche.",
-    "عالية لتتسع للحاسوب المحمول والملفات؛ سحّاب في الأعلى وجيب أمامي طويل.",
-    "Dizüstü bilgisayar ve dosyalar sığsın diye yüksek; üstü fermuarlı, uzun ön cepli.",
-  ],
-  "Ručke i karike": ["Handles and rings", "Griffe und Ringe", "مقابض وحلقات", "Saplar ve halkalar"],
-  "Dvije ručke i karike za remen preko ramena.": [
-    "Two handles and rings for a shoulder strap.",
-    "Zwei Griffe und Ringe für einen Schultergurt.",
-    "مقبضان وحلقات لحزام الكتف.",
-    "İki sap ve omuz askısı için halkalar.",
-  ],
-  "Polo majice s kragnom u grafitu i mintu s AhiBizz logom": [
-    "Collared polo shirts in graphite and mint with the AhiBizz logo",
-    "Poloshirts mit Kragen in Graphit und Mint mit dem AhiBizz-Logo",
-    "قمصان بولو بياقة بلونَي الغرافيت والنعناعي مع شعار AhiBizz",
-    "Grafit ve nane renginde, AhiBizz logolu yakalı polo tişörtler",
-  ],
-  "Polo majice": ["Polo shirts", "Poloshirts", "قمصان بولو", "Polo tişörtler"],
-  "S kragnom, u grafitu i mintu. Za radnju, sajam ili sastanak.": [
-    "With a collar, in graphite and mint. For the shop, a fair or a meeting.",
-    "Mit Kragen, in Graphit und Mint. Für den Laden, die Messe oder ein Treffen.",
-    "بياقة، بلونَي الغرافيت والنعناعي. للمحل أو المعرض أو الاجتماع.",
-    "Yakalı, grafit ve nane renginde. Dükkân, fuar ya da toplantı için.",
-  ],
-  "Majice bez kragne: mint s logom i grafitna sa znakom i sloganom": [
-    "T-shirts without a collar: a mint one with the logo and a graphite one with the mark and the slogan",
-    "T-Shirts ohne Kragen: Mint mit Logo und Graphit mit Zeichen und Slogan",
-    "قمصان بلا ياقة: نعناعي مع الشعار وغرافيت مع الرمز والعبارة",
-    "Yakasız tişörtler: logolu nane rengi ve işaretli, sloganlı grafit",
-  ],
-  Majice: ["T-shirts", "T-Shirts", "قمصان", "Tişörtler"],
-  "Mint s logom i grafitna sa sloganom. Za svaki dan.": [
-    "Mint with the logo and graphite with the slogan. For every day.",
-    "Mint mit Logo und Graphit mit Slogan. Für jeden Tag.",
-    "نعناعي مع الشعار وغرافيت مع العبارة. لكل يوم.",
-    "Logolu nane rengi ve sloganlı grafit. Her gün için.",
-  ],
-  "Grafitni duks s mint vezicama i grafitna jakna s mint patentom, oboje s AhiBizz logom": [
-    "A graphite hoodie with mint drawstrings and a graphite jacket with a mint zip, both with the AhiBizz logo",
-    "Ein graphitfarbener Hoodie mit mintfarbenen Kordeln und eine graphitfarbene Jacke mit mintfarbenem Reißverschluss, beide mit dem AhiBizz-Logo",
-    "سترة بقلنسوة بلون الغرافيت بأربطة نعناعية وجاكيت بلون الغرافيت بسحّاب نعناعي، وكلاهما بشعار AhiBizz",
-    "Nane renkli bağcıklı grafit kapüşonlu ve nane renkli fermuarlı grafit ceket, ikisi de AhiBizz logolu",
-  ],
-  "Duks i jakna": [
-    "Hoodie and jacket",
-    "Hoodie und Jacke",
-    "سترة بقلنسوة وجاكيت",
-    "Kapüşonlu ve ceket",
-  ],
-  "Grafit s mint detaljima, za hladnije dane i teren.": [
-    "Graphite with mint details, for colder days and the field.",
-    "Graphit mit Mint-Details, für kältere Tage und unterwegs.",
-    "غرافيت بتفاصيل نعناعية، للأيام الباردة والعمل الميداني.",
-    "Nane renkli ayrıntılarla grafit; soğuk günler ve saha için.",
-  ],
-  "Šolje u grafitu i mintu s AhiBizz logom": [
-    "Mugs in graphite and mint with the AhiBizz logo",
-    "Tassen in Graphit und Mint mit dem AhiBizz-Logo",
-    "أكواب بلونَي الغرافيت والنعناعي مع شعار AhiBizz",
-    "Grafit ve nane renginde AhiBizz logolu kupalar",
-  ],
-  Šolje: ["Mugs", "Tassen", "أكواب", "Kupalar"],
-  "Za prvu kafu u radnji ili kancelariji.": [
-    "For the first coffee in the shop or the office.",
-    "Für den ersten Kaffee im Laden oder im Büro.",
-    "لأول قهوة في المحل أو المكتب.",
-    "Dükkânda ya da ofiste ilk kahve için.",
-  ],
-  "Privjesci: grafitna koža, mint koža i metal s AhiBizz znakom i logom": [
-    "Key rings: graphite leather, mint leather and metal with the AhiBizz mark and logo",
-    "Schlüsselanhänger: Graphit-Leder, Mint-Leder und Metall mit AhiBizz-Zeichen und -Logo",
-    "ميداليات مفاتيح: جلد غرافيت وجلد نعناعي ومعدن مع رمز AhiBizz وشعاره",
-    "Anahtarlıklar: grafit deri, nane rengi deri ve AhiBizz işaretli ve logolu metal",
-  ],
-  Privjesci: ["Key rings", "Schlüsselanhänger", "ميداليات مفاتيح", "Anahtarlıklar"],
-  "Koža ili metal, sa znakom AhiBizza. Za ključeve radnje.": [
-    "Leather or metal, with the AhiBizz mark. For the keys to the shop.",
-    "Leder oder Metall, mit dem AhiBizz-Zeichen. Für die Ladenschlüssel.",
-    "جلد أو معدن، برمز AhiBizz. لمفاتيح المحل.",
-    "Deri ya da metal, AhiBizz işaretli. Dükkânın anahtarları için.",
-  ],
-  "Platnena torba sa sloganom, termos boca i kačket s AhiBizz znakom": [
-    "A canvas tote with the slogan, a thermos bottle and a cap with the AhiBizz mark",
-    "Eine Stofftasche mit Slogan, eine Thermosflasche und eine Kappe mit dem AhiBizz-Zeichen",
-    "حقيبة قماشية بالعبارة، وقارورة حافظة للحرارة، وقبعة برمز AhiBizz",
-    "Sloganlı bez çanta, termos ve AhiBizz işaretli şapka",
-  ],
-  "Torba, boca i kačket": [
-    "Tote, bottle and cap",
-    "Tasche, Flasche und Kappe",
-    "حقيبة وقارورة وقبعة",
-    "Çanta, termos ve şapka",
-  ],
-  "Platnena torba sa sloganom, termos boca i kačket za teren.": [
-    "A canvas tote with the slogan, a thermos bottle and a cap for the field.",
-    "Stofftasche mit Slogan, Thermosflasche und Kappe für unterwegs.",
-    "حقيبة قماشية بالعبارة وقارورة حافظة للحرارة وقبعة للعمل الميداني.",
-    "Saha için sloganlı bez çanta, termos ve şapka.",
-  ],
-  "Grafitna poklon kutija s AhiBizz uzorkom, logom i sloganom, u njoj rokovnik, hemijska, šolja i privjesak":
-    [
-      "A graphite gift box with the AhiBizz pattern, logo and slogan, holding a planner, a pen, a mug and a key ring",
-      "Eine graphitfarbene Geschenkbox mit AhiBizz-Muster, Logo und Slogan, darin Kalender, Kugelschreiber, Tasse und Schlüsselanhänger",
-      "علبة هدايا بلون الغرافيت بنقش AhiBizz وشعاره وعبارته، وفيها مفكرة وقلم وكوب وميدالية",
-      "AhiBizz desenli, logolu ve sloganlı grafit hediye kutusu; içinde ajanda, kalem, kupa ve anahtarlık",
-    ],
-  "Poklon kutija": ["Gift box", "Geschenkbox", "علبة هدايا", "Hediye kutusu"],
-  "Rokovnik, hemijska, šolja i privjesak u jednoj kutiji. Za poslovnog prijatelja ili novog člana.":
-    [
-      "A planner, a pen, a mug and a key ring in one box. For a business friend or a new member.",
-      "Kalender, Kugelschreiber, Tasse und Schlüsselanhänger in einer Box. Für einen Geschäftsfreund oder ein neues Mitglied.",
-      "مفكرة وقلم وكوب وميدالية في علبة واحدة. لصديق في العمل أو لعضو جديد.",
-      "Ajanda, kalem, kupa ve anahtarlık tek kutuda. Bir iş arkadaşı ya da yeni bir üye için.",
-    ],
-  "Prikazi proizvoda su ilustracije. Set još nije u prodaji.": [
-    "The product pictures are illustrations. The set is not on sale yet.",
-    "Die Produktbilder sind Illustrationen. Das Set ist noch nicht im Verkauf.",
-    "صور المنتجات رسوم توضيحية. الطقم غير معروض للبيع بعد.",
-    "Ürün görselleri çizimdir. Set henüz satışta değil.",
   ],
 
   // The install card and the sign-up demo in the heading's phone (2026-11-30)
@@ -1078,5 +586,434 @@ export const landing: Messages = {
     "Ich akzeptiere die {rules} und die {privacy}.",
     "أوافق على {rules} و{privacy}.",
     "{rules} ve {privacy} metinlerini kabul ediyorum.",
+  ],
+
+  // The landing page approved on 2026-12-02: menu, heading, the Ahi clip, AHI zajednica, the
+  // questions and the closing call
+  Mogućnosti: ["Features", "Funktionen", "المزايا", "Özellikler"],
+  "Djelatnosti muslimana i muslimanki, na jednom mjestu.": [
+    "Businesses of Muslim men and women, in one place.",
+    "Betriebe von Musliminnen und Muslimen an einem Ort.",
+    "أعمال المسلمين والمسلمات في مكان واحد.",
+    "Müslüman erkek ve kadınların işletmeleri tek bir yerde.",
+  ],
+  "Djelatnosti muslimana i muslimanki, na jednom mjestu": [
+    "Businesses of Muslim men and women, in one place",
+    "Betriebe von Musliminnen und Muslimen an einem Ort",
+    "أعمال المسلمين والمسلمات في مكان واحد",
+    "Müslüman erkek ve kadınların işletmeleri tek bir yerde",
+  ],
+  "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara. Pronađi restoran, majstora, smještaj ili vozilo, zakaži termin i piši vlasniku. Koristiti ga može svako.":
+    [
+      "AhiBizz promotes only the businesses of practising Muslim men and women. Find a restaurant, a craftsman, a place to stay or a vehicle, book an appointment and write to the owner. Anyone can use it.",
+      "AhiBizz bewirbt ausschließlich Betriebe praktizierender Musliminnen und Muslime. Finde ein Restaurant, einen Handwerker, eine Unterkunft oder ein Fahrzeug, buche einen Termin und schreib dem Inhaber. Nutzen kann es jeder.",
+      "يروّج AhiBizz حصريًا لأعمال المسلمين والمسلمات الملتزمين. ابحث عن مطعم أو حِرفي أو مكان إقامة أو مركبة، واحجز موعدًا وراسل صاحب العمل. يمكن لأي شخص استخدامه.",
+      "AhiBizz yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmelerini tanıtır. Restoran, usta, konaklama ya da araç bul, randevu al ve işletme sahibine yaz. Herkes kullanabilir.",
+    ],
+  "otvoreno sada": ["open now", "jetzt geöffnet", "مفتوح الآن", "şimdi açık"],
+  "Termin potvrđen": [
+    "Appointment confirmed",
+    "Termin bestätigt",
+    "تم تأكيد الموعد",
+    "Randevu onaylandı",
+  ],
+  "sutra 10:00": ["tomorrow 10:00", "morgen 10:00", "غدًا 10:00", "yarın 10:00"],
+  "Šta je AhiBizz?": ["What is AhiBizz?", "Was ist AhiBizz?", "ما هو AhiBizz؟", "AhiBizz nedir?"],
+  "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.":
+    [
+      "A marketing platform only for the businesses of practising Muslim men and women, from owner to customer. Anyone can use it.",
+      "Eine Marketingplattform ausschließlich für Betriebe praktizierender Musliminnen und Muslime, vom Inhaber bis zum Kunden. Nutzen kann sie jeder.",
+      "منصة تسويقية حصرية لأعمال المسلمين والمسلمات الملتزمين، من صاحب العمل إلى الزبون. يمكن لأي شخص استخدامها.",
+      "Yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmeleri için, işletme sahibinden müşteriye bir pazarlama platformu. Herkes kullanabilir.",
+    ],
+  "Ja sam Ahi.": ["I am Ahi.", "Ich bin Ahi.", "أنا Ahi.", "Ben Ahi'yim."],
+  "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.": [
+    "AhiBizz promotes only the businesses of practising Muslim men and women.",
+    "AhiBizz bewirbt ausschließlich Betriebe praktizierender Musliminnen und Muslime.",
+    "يروّج AhiBizz حصريًا لأعمال المسلمين والمسلمات الملتزمين.",
+    "AhiBizz yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmelerini tanıtır.",
+  ],
+  "Vidljiva svugdje": [
+    "Visible everywhere",
+    "Überall sichtbar",
+    "ظاهر في كل مكان",
+    "Her yerde görünür",
+  ],
+  "Tvoja djelatnost je vidljiva svugdje u svijetu.": [
+    "Your business is visible all over the world.",
+    "Dein Betrieb ist überall auf der Welt sichtbar.",
+    "عملك ظاهر في كل مكان في العالم.",
+    "İşletmen dünyanın her yerinde görünür.",
+  ],
+  "Ponuda, slike, radno vrijeme i Reels na jednom profilu.": [
+    "Offer, photos, opening hours and Reels on one profile.",
+    "Angebot, Bilder, Öffnungszeiten und Reels in einem Profil.",
+    "العروض والصور وساعات العمل والـ Reels في ملف واحد.",
+    "Teklif, fotoğraflar, çalışma saatleri ve Reels tek bir profilde.",
+  ],
+  "Umreži se · Partnerstva": [
+    "Network · Partnerships",
+    "Vernetzen · Partnerschaften",
+    "تواصل · شراكات",
+    "Ağ kur · Ortaklıklar",
+  ],
+  "Umreži se i nađi partnere.": [
+    "Network and find partners.",
+    "Vernetze dich und finde Partner.",
+    "تواصل وابحث عن شركاء.",
+    "Ağ kur ve ortak bul.",
+  ],
+  "Upoznaj druge vlasnike, dobavljače i saradnike.": [
+    "Meet other owners, suppliers and collaborators.",
+    "Lerne andere Inhaber, Lieferanten und Mitarbeiter kennen.",
+    "تعرّف على أصحاب أعمال آخرين وموردين ومتعاونين.",
+    "Diğer işletme sahipleri, tedarikçiler ve iş ortaklarıyla tanış.",
+  ],
+  "Na mapi svijeta": [
+    "On the world map",
+    "Auf der Weltkarte",
+    "على خريطة العالم",
+    "Dünya haritasında",
+  ],
+  "Nađu te na mapi, bilo gdje u svijetu.": [
+    "People find you on the map, anywhere in the world.",
+    "Man findet dich auf der Karte, überall auf der Welt.",
+    "يجدك الناس على الخريطة، في أي مكان في العالم.",
+    "Seni haritada bulurlar, dünyanın her yerinde.",
+  ],
+  "U tvom gradu ili dok su na putu.": [
+    "In your city or while they travel.",
+    "In deiner Stadt oder unterwegs.",
+    "في مدينتك أو أثناء سفرهم.",
+    "Şehrinde ya da yoldayken.",
+  ],
+  "Od vlasnika do kupca.": [
+    "From owner to customer.",
+    "Vom Inhaber zum Kunden.",
+    "من صاحب العمل إلى الزبون.",
+    "İşletme sahibinden müşteriye.",
+  ],
+  "Vidimo se na AhiBizzu.": [
+    "See you on AhiBizz.",
+    "Wir sehen uns auf AhiBizz.",
+    "نراك على AhiBizz.",
+    "AhiBizz'de görüşürüz.",
+  ],
+  "Restoran · Sarajevo": [
+    "Restaurant · Sarajevo",
+    "Restaurant · Sarajevo",
+    "مطعم · سراييفو",
+    "Restoran · Saraybosna",
+  ],
+  "Otvoreno do 22:00": [
+    "Open until 22:00",
+    "Geöffnet bis 22:00",
+    "مفتوح حتى 22:00",
+    "22:00'ye kadar açık",
+  ],
+  Ponuda: ["Offer", "Angebot", "العروض", "Teklif"],
+  "Domaći doručak": [
+    "Home-style breakfast",
+    "Hausgemachtes Frühstück",
+    "فطور منزلي",
+    "Ev usulü kahvaltı",
+  ],
+  "Svaki dan od 8:00": [
+    "Every day from 8:00",
+    "Täglich ab 8:00",
+    "كل يوم من 8:00",
+    "Her gün 8:00'den itibaren",
+  ],
+  "Ketering za skupove": [
+    "Catering for events",
+    "Catering für Veranstaltungen",
+    "تموين للمناسبات",
+    "Toplantılar için catering",
+  ],
+  "Na upit": ["On request", "Auf Anfrage", "عند الطلب", "Talep üzerine"],
+  Umrežavanje: ["Networking", "Vernetzung", "التواصل", "Ağ kurma"],
+  "Vlasnici s kojima radiš": [
+    "Owners you work with",
+    "Inhaber, mit denen du arbeitest",
+    "أصحاب أعمال تعمل معهم",
+    "Birlikte çalıştığın işletme sahipleri",
+  ],
+  "Majstori · Zenica": [
+    "Craftsmen · Zenica",
+    "Handwerker · Zenica",
+    "حِرفيون · زينيتسا",
+    "Ustalar · Zenica",
+  ],
+  "Partneri ste": ["You are partners", "Ihr seid Partner", "أنتما شريكان", "Ortaksınız"],
+  "Restorani u blizini": [
+    "Restaurants nearby",
+    "Restaurants in der Nähe",
+    "مطاعم قريبة",
+    "Yakındaki restoranlar",
+  ],
+  "Otvoreno · 450 m": ["Open · 450 m", "Geöffnet · 450 m", "مفتوح · 450 م", "Açık · 450 m"],
+  "Ime dolazi od ahija – bratstava zanatlija i trgovaca koja su stoljećima čuvala pošten rad.": [
+    "The name comes from the ahis – brotherhoods of craftsmen and merchants who kept honest work alive for centuries.",
+    "Der Name kommt von den Ahis – Bruderschaften von Handwerkern und Händlern, die über Jahrhunderte ehrliche Arbeit bewahrten.",
+    "يأتي الاسم من الأخيّة – أخويّات الحِرفيين والتجار التي حافظت على العمل الشريف لقرون.",
+    "Ad, yüzyıllar boyunca dürüst çalışmayı koruyan esnaf ve tüccar kardeşlikleri olan Ahilerden gelir.",
+  ],
+  "Naša vizija: udruženje članova AhiBizza i zajedničko sjedište – mjesto gdje se upoznajemo, učimo i pokrećemo stvari zajedno. Otvaramo je kad bude spremna.":
+    [
+      "Our vision: an association of AhiBizz members and a shared home – a place where we meet, learn and start things together. We open it when it is ready.",
+      "Unsere Vision: ein Verein der AhiBizz-Mitglieder und ein gemeinsamer Sitz – ein Ort, an dem wir uns kennenlernen, lernen und gemeinsam etwas anstoßen. Wir eröffnen ihn, wenn er bereit ist.",
+      "رؤيتنا: جمعية لأعضاء AhiBizz ومقرّ مشترك – مكان نتعارف فيه ونتعلّم ونطلق المبادرات معًا. نفتحه حين يكون جاهزًا.",
+      "Vizyonumuz: AhiBizz üyelerinin bir derneği ve ortak bir merkez – tanıştığımız, öğrendiğimiz ve birlikte işler başlattığımız bir yer. Hazır olduğunda açacağız.",
+    ],
+  "Ko može objaviti djelatnost?": [
+    "Who can publish a business?",
+    "Wer kann einen Betrieb veröffentlichen?",
+    "من يمكنه نشر نشاط تجاري؟",
+    "Kim işletme yayınlayabilir?",
+  ],
+  "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara. Administracija prije objave pregleda podatke o djelatnosti.":
+    [
+      "AhiBizz promotes only the businesses of practising Muslim men and women. Before publication, the administration reviews the business details.",
+      "AhiBizz bewirbt ausschließlich Betriebe praktizierender Musliminnen und Muslime. Vor der Veröffentlichung prüft die Verwaltung die Angaben zum Betrieb.",
+      "يروّج AhiBizz حصريًا لأعمال المسلمين والمسلمات الملتزمين. تراجع الإدارة بيانات النشاط التجاري قبل نشره.",
+      "AhiBizz yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmelerini tanıtır. Yönetim yayından önce işletme bilgilerini inceler.",
+    ],
+  "Mogu li koristiti AhiBizz ako nemam djelatnost?": [
+    "Can I use AhiBizz if I have no business?",
+    "Kann ich AhiBizz ohne eigenen Betrieb nutzen?",
+    "هل يمكنني استخدام AhiBizz إن لم يكن لدي نشاط تجاري؟",
+    "İşletmem yoksa AhiBizz'i kullanabilir miyim?",
+  ],
+  "Da. Pretraga, mapa, poruke, termini i rezervacije su za svakoga.": [
+    "Yes. Search, the map, messages, appointments and bookings are for everyone.",
+    "Ja. Suche, Karte, Nachrichten, Termine und Buchungen sind für alle da.",
+    "نعم. البحث والخريطة والرسائل والمواعيد والحجوزات متاحة للجميع.",
+    "Evet. Arama, harita, mesajlar, randevular ve rezervasyonlar herkes içindir.",
+  ],
+  "Ne. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku.": [
+    "No. A membership gives no verification mark and no Halal mark.",
+    "Nein. Eine Mitgliedschaft gibt weder ein Prüfzeichen noch ein Halal-Zeichen.",
+    "لا. العضوية لا تمنح أي شارة تحقق ولا شارة حلال.",
+    "Hayır. Üyelik hiçbir doğrulama işareti ya da Helal işareti vermez.",
+  ],
+  "Otvaramo uskoro.": ["Opening soon.", "Wir öffnen bald.", "نفتتح قريبًا.", "Yakında açılıyoruz."],
+  // "Naša vizija" on /zajednica and the 3D model of the headquarters
+  "Naši planovi": ["Our plans", "Unsere Pläne", "خططنا", "Planlarımız"],
+  "Naša vizija": ["Our vision", "Unsere Vision", "رؤيتنا", "Vizyonumuz"],
+  "Želimo izgraditi jedno veliko udruženje čiji se članovi međusobno pomažu, i sjedište koje nas okuplja, kao na prikazu ispod. Allahovom dozvolom, jednog dana će se to ostvariti. Ovo su naši planovi, a ti možeš biti dio njih.":
+    [
+      "We want to build one large association whose members help one another, and a headquarters that brings us together, as in the picture below. With Allah's permission, one day it will come true. These are our plans, and you can be part of them.",
+      "Wir möchten einen großen Verein aufbauen, dessen Mitglieder einander helfen, und einen Sitz, der uns zusammenbringt, wie auf dem Bild unten. Mit Allahs Erlaubnis wird das eines Tages wahr. Das sind unsere Pläne, und du kannst ein Teil davon sein.",
+      "نريد أن نبني جمعية كبيرة يساعد أعضاؤها بعضهم بعضًا، ومقرًا يجمعنا، كما في الصورة أدناه. بإذن الله سيتحقق ذلك يومًا ما. هذه خططنا، ويمكنك أن تكون جزءًا منها.",
+      "Üyelerinin birbirine yardım ettiği büyük bir dernek ve bizi bir araya getiren, aşağıdaki görseldeki gibi bir merkez kurmak istiyoruz. Allah'ın izniyle bir gün bu gerçekleşecek. Bunlar bizim planlarımız ve sen de bunların bir parçası olabilirsin.",
+    ],
+  "Idejni prikaz sjedišta AhiBizza u sumrak: staklena zgrada na tri sprata s osvijetljenim natpisom ahibizz, drveće i ljudi ispred ulaza.":
+    [
+      "Concept view of the AhiBizz headquarters at dusk: a three-storey glass building with a lit ahibizz sign, trees and people in front of the entrance.",
+      "Entwurfsansicht des AhiBizz-Sitzes in der Dämmerung: ein dreistöckiges Glasgebäude mit beleuchtetem ahibizz-Schriftzug, Bäume und Menschen vor dem Eingang.",
+      "تصور مبدئي لمقر AhiBizz عند الغسق: مبنى زجاجي من ثلاثة طوابق بلافتة ahibizz مضيئة، وأشجار وأشخاص أمام المدخل.",
+      "AhiBizz merkezinin alacakaranlıkta konsept görünümü: ışıklı ahibizz yazılı üç katlı cam bina, girişin önünde ağaçlar ve insanlar.",
+    ],
+  "Pogledaj 3D model": [
+    "View the 3D model",
+    "3D-Modell ansehen",
+    "شاهد النموذج ثلاثي الأبعاد",
+    "3D modeli gör",
+  ],
+  "Oko 6 MB. Okreći zgradu i biraj pogled.": [
+    "About 6 MB. Turn the building and pick a view.",
+    "Etwa 6 MB. Dreh das Gebäude und wähle eine Ansicht.",
+    "نحو 6 ميغابايت. أدر المبنى واختر زاوية العرض.",
+    "Yaklaşık 6 MB. Binayı döndür ve bir görünüm seç.",
+  ],
+  "Sjedište u 3D": ["Headquarters in 3D", "Sitz in 3D", "المقر بتقنية ثلاثية الأبعاد", "3D merkez"],
+  "Učitavam 3D model…": [
+    "Loading the 3D model…",
+    "3D-Modell wird geladen…",
+    "جارٍ تحميل النموذج ثلاثي الأبعاد…",
+    "3D model yükleniyor…",
+  ],
+  "Učitavam 3D model… {loaded} od {total} MB": [
+    "Loading the 3D model… {loaded} of {total} MB",
+    "3D-Modell wird geladen… {loaded} von {total} MB",
+    "جارٍ تحميل النموذج ثلاثي الأبعاد… {loaded} من {total} ميغابايت",
+    "3D model yükleniyor… {loaded} / {total} MB",
+  ],
+  "Slažem zgradu…": [
+    "Putting the building together…",
+    "Das Gebäude wird aufgebaut…",
+    "جارٍ تركيب المبنى…",
+    "Bina hazırlanıyor…",
+  ],
+  "Model se nije učitao.": [
+    "The model did not load.",
+    "Das Modell wurde nicht geladen.",
+    "لم يتم تحميل النموذج.",
+    "Model yüklenemedi.",
+  ],
+  "Tvoj uređaj ne može prikazati 3D model.": [
+    "Your device cannot show the 3D model.",
+    "Dein Gerät kann das 3D-Modell nicht anzeigen.",
+    "لا يستطيع جهازك عرض النموذج ثلاثي الأبعاد.",
+    "Cihazın 3D modeli gösteremiyor.",
+  ],
+  "Prevuci za okretanje · točkić ili dva prsta za zum": [
+    "Drag to turn · wheel or two fingers to zoom",
+    "Ziehen zum Drehen · Mausrad oder zwei Finger zum Zoomen",
+    "اسحب للتدوير · العجلة أو إصبعان للتكبير",
+    "Döndürmek için sürükle · yakınlaştırmak için tekerlek veya iki parmak",
+  ],
+  Pogled: ["View", "Ansicht", "العرض", "Görünüm"],
+  "Vožnja oko zgrade": [
+    "Drive around the building",
+    "Fahrt um das Gebäude",
+    "جولة حول المبنى",
+    "Bina çevresinde tur",
+  ],
+  "Preko ugla": ["Across the corner", "Über die Ecke", "من الزاوية", "Köşeden"],
+  "Ulaz i parking": [
+    "Entrance and parking",
+    "Eingang und Parkplatz",
+    "المدخل والموقف",
+    "Giriş ve otopark",
+  ],
+  Odozgo: ["From above", "Von oben", "من الأعلى", "Yukarıdan"],
+  "Doba dana": ["Time of day", "Tageszeit", "وقت اليوم", "Günün saati"],
+  Sumrak: ["Dusk", "Dämmerung", "الغسق", "Alacakaranlık"],
+  Noć: ["Night", "Nacht", "الليل", "Gece"],
+  "3D model sjedišta. Prevuci ili koristi strelice za pomjeranje pogleda.": [
+    "3D model of the headquarters. Drag or use the arrow keys to move the view.",
+    "3D-Modell des Sitzes. Ziehen oder die Pfeiltasten nutzen, um die Ansicht zu bewegen.",
+    "نموذج ثلاثي الأبعاد للمقر. اسحب أو استخدم مفاتيح الأسهم لتحريك العرض.",
+    "Merkezin 3D modeli. Görünümü hareket ettirmek için sürükle veya ok tuşlarını kullan.",
+  ],
+  "Šta planiramo u sjedištu": [
+    "What we plan in the headquarters",
+    "Was wir im Sitz planen",
+    "ما نخطط له في المقر",
+    "Merkezde neler planlıyoruz",
+  ],
+  "Kancelarije za pregovore": [
+    "Negotiation offices",
+    "Büros für Verhandlungen",
+    "مكاتب للمفاوضات",
+    "Görüşme ofisleri",
+  ],
+  "Mirno mjesto za dogovore između članova i partnera.": [
+    "A quiet place for agreements between members and partners.",
+    "Ein ruhiger Ort für Absprachen zwischen Mitgliedern und Partnern.",
+    "مكان هادئ للاتفاقات بين الأعضاء والشركاء.",
+    "Üyeler ve ortaklar arasındaki anlaşmalar için sakin bir yer.",
+  ],
+  "Kancelarije za članove": [
+    "Offices for members",
+    "Büros für Mitglieder",
+    "مكاتب للأعضاء",
+    "Üyeler için ofisler",
+  ],
+  "Prostor u kojem članovi rade i primaju ljude.": [
+    "A space where members work and receive people.",
+    "Ein Raum, in dem Mitglieder arbeiten und Besuch empfangen.",
+    "مساحة يعمل فيها الأعضاء ويستقبلون الناس.",
+    "Üyelerin çalıştığı ve insanları ağırladığı bir alan.",
+  ],
+  "Konferencijske sale": [
+    "Conference halls",
+    "Konferenzsäle",
+    "قاعات مؤتمرات",
+    "Konferans salonları",
+  ],
+  "Za sastanke, prezentacije i okupljanja zajednice.": [
+    "For meetings, presentations and community gatherings.",
+    "Für Besprechungen, Präsentationen und Treffen der Gemeinschaft.",
+    "للاجتماعات والعروض ولقاءات المجتمع.",
+    "Toplantılar, sunumlar ve topluluk buluşmaları için.",
+  ],
+  "Prostorije za savjetodavne i poslovne razgovore": [
+    "Rooms for advisory and business talks",
+    "Räume für Beratungs- und Geschäftsgespräche",
+    "غرف للاستشارات والمحادثات التجارية",
+    "Danışma ve iş görüşmeleri için odalar",
+  ],
+  "Savjet od iskusnijih članova, licem u lice.": [
+    "Advice from more experienced members, face to face.",
+    "Rat von erfahreneren Mitgliedern, von Angesicht zu Angesicht.",
+    "نصيحة من أعضاء أكثر خبرة، وجهًا لوجه.",
+    "Daha deneyimli üyelerden yüz yüze tavsiye.",
+  ],
+  "Coworking prostor": [
+    "Coworking space",
+    "Coworking-Bereich",
+    "مساحة عمل مشتركة",
+    "Ortak çalışma alanı",
+  ],
+  "Zajednički radni stolovi za članove koji rade sami.": [
+    "Shared desks for members who work on their own.",
+    "Gemeinsame Arbeitstische für Mitglieder, die allein arbeiten.",
+    "مكاتب مشتركة للأعضاء الذين يعملون بمفردهم.",
+    "Tek başına çalışan üyeler için ortak masalar.",
+  ],
+  "Sala za edukacije i radionice": [
+    "Hall for training and workshops",
+    "Saal für Schulungen und Workshops",
+    "قاعة للتدريب وورش العمل",
+    "Eğitim ve atölye salonu",
+  ],
+  "Predavanja, kursevi i radionice za članove.": [
+    "Talks, courses and workshops for members.",
+    "Vorträge, Kurse und Workshops für Mitglieder.",
+    "محاضرات ودورات وورش عمل للأعضاء.",
+    "Üyeler için konuşmalar, kurslar ve atölyeler.",
+  ],
+  "Prostor za namaz": ["Prayer room", "Gebetsraum", "مصلى", "Mescit"],
+  "Mirna prostorija za namaz tokom radnog dana.": [
+    "A quiet room for prayer during the working day.",
+    "Ein ruhiger Raum für das Gebet während des Arbeitstages.",
+    "غرفة هادئة للصلاة خلال يوم العمل.",
+    "İş günü boyunca namaz için sakin bir oda.",
+  ],
+  "Kafeterija i snack bar": [
+    "Café and snack bar",
+    "Café und Snackbar",
+    "مقهى ومطعم وجبات خفيفة",
+    "Kafeterya ve snack bar",
+  ],
+  "Kafa, nešto za pojesti i razgovor između sastanaka.": [
+    "Coffee, something to eat and a chat between meetings.",
+    "Kaffee, etwas zu essen und ein Gespräch zwischen den Terminen.",
+    "قهوة وشيء للأكل وحديث بين الاجتماعات.",
+    "Toplantılar arasında kahve, bir şeyler yemek ve sohbet.",
+  ],
+  "Teniski teren": ["Tennis court", "Tennisplatz", "ملعب تنس", "Tenis kortu"],
+  "Sport i druženje na otvorenom.": [
+    "Sport and time together outdoors.",
+    "Sport und Geselligkeit im Freien.",
+    "رياضة ولقاءات في الهواء الطلق.",
+    "Açık havada spor ve buluşma.",
+  ],
+  "Stolni tenis": ["Table tennis", "Tischtennis", "تنس الطاولة", "Masa tenisi"],
+  "Kratka pauza i igra s kolegama.": [
+    "A short break and a game with colleagues.",
+    "Eine kurze Pause und ein Spiel mit Kollegen.",
+    "استراحة قصيرة ولعبة مع الزملاء.",
+    "Kısa bir mola ve arkadaşlarla bir oyun.",
+  ],
+  "Mjesta za članove i goste.": [
+    "Spaces for members and guests.",
+    "Plätze für Mitglieder und Gäste.",
+    "أماكن للأعضاء والضيوف.",
+    "Üyeler ve misafirler için yerler.",
+  ],
+  "Prikaz je idejno rješenje, a ne projekat u izgradnji. Za sjedište sada ne prikupljamo novac.": [
+    "The picture is a concept, not a project under construction. We are not collecting money for the headquarters now.",
+    "Das Bild ist ein Entwurf, kein Bauprojekt. Für den Sitz sammeln wir derzeit kein Geld.",
+    "الصورة تصور مبدئي وليست مشروعًا قيد البناء. لا نجمع الآن أي أموال للمقر.",
+    "Görsel bir konsepttir, yapım aşamasında bir proje değildir. Merkez için şu anda para toplamıyoruz.",
+  ],
+  "Budi dio zajednice": [
+    "Be part of the community",
+    "Werde Teil der Gemeinschaft",
+    "كن جزءًا من المجتمع",
+    "Topluluğun parçası ol",
   ],
 };

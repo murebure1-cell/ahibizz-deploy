@@ -99,7 +99,7 @@ async function HomeWebAside({
 const rowTitles: Record<HomeRowKey, string> = {
   restaurants: msg("Restorani"),
   autoServices: msg("Autoservisi"),
-  health: msg("Zdravlje i ljepota"),
+  health: msg("Ljepota i njega"),
   women: msg("Za žene"),
   butchers: msg("Mesnice"),
   forHome: msg("Sve za dom"),

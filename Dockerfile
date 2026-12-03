@@ -22,6 +22,7 @@ ENV NODE_ENV=production \
 # Package managers are build tools. The server starts with Node directly and does
 # not need npm's vulnerable transitive packages or the bundled Yarn distribution.
 RUN apk add --no-cache --upgrade 'zlib>=1.4-r0' 'libssl3>=3.5.9-r2' 'libcrypto3>=3.5.9-r2' \
+    'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     && rm -rf /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
     && test ! -e /usr/local/lib/node_modules/npm && test ! -e /opt/yarn-v1.22.22 \

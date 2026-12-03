@@ -62,7 +62,7 @@ const rowSlugs: Record<
       "auto-moto-servisi-servis-kamiona",
     ],
   },
-  // Renamed to "Zdravlje i ljepota" in 0074; the slug stayed.
+  // Renamed to "Zdravlje i ljepota" in 0074 and "Ljepota i njega" in 0076; the slug stayed.
   health: { categories: ["ljepota-i-zdravlje"], subcategories: [] },
   butchers: { categories: ["mesnice"], subcategories: [] },
   forHome: { categories: ["sve-za-dom"], subcategories: [] },

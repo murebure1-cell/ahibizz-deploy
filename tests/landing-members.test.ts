@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+  landingBot,
+  landingCardSampleUrl,
+  landingEnterprise,
+  landingMemberships,
+  landingSections,
+  landingSisters,
+} from "../src/lib/landing";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const members = read("src/components/landing/LandingMemberships.tsx");
+const sisters = read("src/components/landing/LandingSisters.tsx");
+const bot = read("src/components/landing/AhiBotSection.tsx");
+const texts = (value: unknown): string[] =>
+  typeof value === "string"
+    ? [value]
+    : Array.isArray(value)
+      ? value.flatMap(texts)
+      : value && typeof value === "object"
+        ? Object.values(value).flatMap(texts)
+        : [];
+
+test("the membership columns come from lib/packages.ts, not from numbers in the page", () => {
+  assert.match(members, /packageIds\.map\(/);
+  assert.match(members, /packageMonthlyPrice\(id\)/);
+  assert.match(members, /packageBusinessLimit\(id\)/);
+  assert.match(members, /packageReels\(id\)/);
+  assert.match(members, /packageUnitLimit\(id\)/);
+  assert.match(members, /packageFreeMonths\(id\)/);
+  assert.doesNotMatch(members, /\d+[.,]\d0/, "no price is written into the page");
+  assert.match(members, /id=\{landingSections\.packages\}/);
+  assert.equal(landingSections.packages, "clanarine");
+});
+
+test("Enterprise has no price and no checkout: terms by agreement and the contact form", () => {
+  for (const text of texts(landingEnterprise)) assert.doesNotMatch(text, /\d+\s*KM|\d+[.,]\d\d/);
+  assert.equal(landingEnterprise.price, "Po dogovoru");
+  assert.match(members, /href=\{enterpriseOffer\.contactHref\}/);
+  assert.equal((members.match(/price\(packageMonthlyPrice\(id\)\)/g) ?? []).length, 2);
+  assert.equal("frameSample" in landingEnterprise, false);
+});
+
+test("every membership leads to registration while charging is off", () => {
+  assert.equal(landingMemberships.action, "Registruj se");
+  assert.match(members, /href=\{landingPaths\.register\}/);
+  const hrefs = [...members.matchAll(/href=\{([^}]+)\}/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(hrefs)].sort(), [
+    "enterpriseOffer.contactHref",
+    "landingPaths.register",
+  ]);
+});
+
+test("the cards on the landing page stand still and the sample's QR code has a fixed address", () => {
+  assert.match(members, /motion: false/);
+  assert.doesNotMatch(members, /\bmotion\s*(?:=\{?\s*true|\n|\s*\/>)/);
+  assert.match(members, /side="back"/);
+  assert.match(members, /profileUrl=\{landingCardSampleUrl\}/);
+  assert.equal(landingCardSampleUrl, "https://ahibizz.com/");
+  assert.doesNotMatch(members, /headers\(\)|x-forwarded/i);
+});
+
+test("a membership never grants a mark and is never called a package", () => {
+  assert.equal(
+    landingMemberships.note,
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
+  );
+  for (const text of [...texts(landingMemberships), ...texts(landingEnterprise)])
+    assert.doesNotMatch(text, /paket/i);
+  for (const source of [members, sisters, bot]) assert.doesNotMatch(source, /paket/i);
+});
+
+test("the back of the card promises no tap: it is scanned", () => {
+  for (const text of [...texts(landingMemberships), members])
+    assert.doesNotMatch(text, /Prisloni/i);
+  assert.match(landingMemberships.back.title, /QR/);
+});
+
+test("only the sisters' benefits say Uskoro; the women-only mark works today", () => {
+  assert.equal(landingSisters.benefits.pill, "Uskoro");
+  assert.equal("pill" in landingSisters.womenOnly, false);
+  for (const text of [
+    landingSisters.title,
+    landingSisters.lead,
+    landingSisters.womenOnly.title,
+    landingSisters.womenOnly.text,
+    landingSisters.benefits.text,
+  ])
+    assert.doesNotMatch(text, /uskoro/i);
+  assert.match(sisters, /id=\{landingAnchors\.sisters\}/);
+});
+
+test("nothing here says that anyone's faith or practice is checked", () => {
+  for (const text of [...texts(landingSisters), ...texts(landingMemberships), ...texts(landingBot)])
+    assert.doesNotMatch(text, /provjer\w* (vjer|praktič)|vjer\w* provjer/i);
+});
+
+test("Ahi bot names no investors, no investment and no way of financing", () => {
+  for (const text of texts(landingBot))
+    assert.doesNotMatch(text, /ulaganj|investitor|Murabaha|Mudaraba|Mušaraka|finansiranj/i);
+  assert.equal("suggestion" in landingBot, false);
+  assert.match(bot, /id=\{landingAnchors\.bot\}/);
+  assert.match(bot, /data-loop=""/);
+  assert.doesNotMatch(bot, /data-reveal/);
+});
+
+test("these parts move only through tokens, and stand still under reduced motion", () => {
+  for (const name of ["landing-members", "landing-sisters", "landing-bot", "ahi-robot"]) {
+    const css = read(`src/components/landing/${name}.module.css`).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(css, /(?<![\w-])\d*\.?\d+m?s\b/, `${name}: a literal duration`);
+    assert.doesNotMatch(css, /cubic-bezier|#[0-9a-f]{3,8}\b|rgb\(/i, `${name}: a literal value`);
+    if (/animation|transition/.test(css))
+      assert.match(css, /prefers-reduced-motion: reduce/, `${name}: no reduced-motion block`);
+  }
+  assert.doesNotMatch(read("src/components/landing/landing-sisters.module.css"), /animation/);
+  // Ahi bot's loop waits while LandingLoops has it off the screen, and plays without script.
+  // The shared [data-loop="wait"] rule pauses it; with data-loop="" (no script) it plays.
+  assert.doesNotMatch(read("src/components/landing/landing-bot.module.css"), /data-loop=""/);
+  assert.match(
+    read("src/components/landing/landing.module.css"),
+    /\[data-loop="wait"\][\s\S]*animation-play-state: paused/,
+  );
+});

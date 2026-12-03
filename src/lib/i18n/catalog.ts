@@ -10,6 +10,8 @@ import { homeCards } from "./messages/home-cards";
 import { homeFeatured } from "./messages/home-featured";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
+import { landingMembers } from "./messages/landing-members";
+import { landingTour } from "./messages/landing-tour";
 import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
@@ -876,11 +878,11 @@ const shell: Record<string, CatalogEntry> = {
 
   // Directory categories as they exist in the live database. A category added later stays in
   // Bosnian until it is added here.
-  "Zdravlje i ljepota": e(
-    "Health and beauty",
-    "Gesundheit und Schönheit",
-    "الصحة والجمال",
-    "Sağlık ve güzellik",
+  "Ljepota i njega": e(
+    "Beauty and care",
+    "Schönheit und Pflege",
+    "الجمال والعناية",
+    "Güzellik ve bakım",
   ),
   "Auto-moto servisi": e(
     "Auto and motorcycle services",
@@ -1007,6 +1009,8 @@ export const catalogAreas: Record<string, Messages> = {
   business,
   content,
   landing,
+  landingTour,
+  landingMembers,
   investment,
   preregistration,
   opening,

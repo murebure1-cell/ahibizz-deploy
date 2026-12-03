@@ -84,7 +84,7 @@ test("home shortcuts distinguish hospitality and services without changing categ
 test("the categories of 2026-12-01 get their icons: auto services a car, the renamed one a heart", () => {
   assert.equal(categoryIcon("Auto-moto servisi"), "car");
   assert.equal(categoryIcon("Automehaničar"), "car");
-  assert.equal(categoryIcon("Zdravlje i ljepota"), "heart");
+  assert.equal(categoryIcon("Ljepota i njega"), "heart");
   assert.equal(categoryIcon("Mesnice"), "knife");
   assert.equal(categoryIcon("Servisi"), "wrench");
   assert.equal(categoryIcon("Auto-moto servisi"), "car");
