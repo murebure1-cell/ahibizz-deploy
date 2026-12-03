@@ -194,8 +194,9 @@ export const landingAbout = {
 } as const;
 
 /**
- * "Od mesnice do hadža.": some of the main categories as a flowing index. The categories live
- * in the database; these names are text only, with no links, while the app is closed.
+ * "Od mesnice do hadža.": some of the main categories as a flowing index, named as in the
+ * category tree of 0076. The categories live in the database; these names are text only, with
+ * no links, while the app is closed.
  */
 export const landingCategories = {
   title: msg("Od mesnice do hadža."),
@@ -204,22 +205,22 @@ export const landingCategories = {
   names: [
     { name: msg("Ljepota i njega") },
     { name: msg("Zdravstvo") },
-    { name: msg("Ugostiteljstvo") },
+    { name: msg("Ugostiteljski objekti") },
     { name: msg("Namirnice") },
     { name: msg("Mesnice") },
-    { name: msg("Majstori i zanati") },
+    { name: msg("Popravke i lične usluge") },
     { name: msg("Auto-moto servisi") },
     { name: msg("Smještaj") },
-    { name: msg("Rent a car") },
+    { name: msg("IT i marketing") },
     { name: msg("Obrazovanje i djeca") },
     { name: msg("Poslovne usluge") },
     { name: msg("Islamske potrebe"), note: msg("hadž i umra · kurban · dženaza · knjižara") },
     { name: msg("Vjenčanja i događaji") },
     { name: msg("Poljoprivreda") },
-    { name: msg("Turizam") },
-    { name: msg("Transport") },
-    { name: msg("Sport") },
-    { name: msg("Ljubimci") },
+    { name: msg("Turizam i putovanja") },
+    { name: msg("Transport i logistika") },
+    { name: msg("Sport i rekreacija") },
+    { name: msg("Ljubimci i veterina") },
   ],
 } as const;
 
