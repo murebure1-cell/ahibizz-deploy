@@ -1,7 +1,7 @@
 /*
- * "Naša vizija" on /zajednica: the still picture of the headquarters, the list of planned rooms
- * and the 3D viewer over the whole screen. The viewer is always dark, like the model's dusk, so
- * it uses the ink tokens in both themes.
+ * "Naša vizija" on /zajednica: the headquarters in one rounded frame (its still picture, then the
+ * 3D model in the same place) and the list of planned rooms. The frame is always dark, like the
+ * model's dusk, so it uses the ink tokens in both themes.
  */
 .section {
   display: flex;
@@ -9,70 +9,40 @@
   gap: 40px;
 }
 
-/* The still picture */
-.model {
-  display: block;
-}
-.posterFrame {
+/* The headquarters: the picture, and the 3D model over it once it has loaded */
+.frame {
+  --viewer-panel: color-mix(in srgb, var(--ui-ink) 72%, transparent);
+  --viewer-line: color-mix(in srgb, var(--ui-ink-accent) 22%, transparent);
+  --viewer-hover: color-mix(in srgb, var(--ui-ink-accent) 12%, transparent);
   position: relative;
   overflow: hidden;
   margin: 0;
+  aspect-ratio: 16 / 9;
   border: 1px solid var(--landing-line);
   border-radius: var(--landing-radius-panel);
   background: var(--ui-ink);
+  color: var(--ui-on-ink);
 }
 .poster {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 16 / 9;
+  block-size: 100%;
   object-fit: cover;
 }
-.posterAction {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: clamp(16px, 3vw, 28px);
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--ui-ink) 82%, transparent),
-    transparent
-  );
-}
-.openButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding-inline: 22px;
-  border-radius: var(--ui-radius-lg);
-  font-weight: 800;
-}
-.openButton svg {
-  inline-size: 18px;
-  block-size: 18px;
-}
-.openHint {
-  color: var(--ui-on-ink-muted);
-  font-size: 14px;
-  font-weight: 600;
+.frame:fullscreen {
+  aspect-ratio: auto;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  border-radius: 0;
 }
 @media (max-width: 640px) {
-  /* On a phone the button stands under the picture, where a thumb finds it. */
-  .posterFrame {
+  /* Taller on a phone, so the building and the controls both have room. */
+  .frame {
+    aspect-ratio: 4 / 5;
     border-radius: var(--ui-radius-xl);
-  }
-  .posterAction {
-    position: static;
-    background: var(--ui-ink);
-  }
-  .openButton {
-    flex: 1;
-    justify-content: center;
   }
 }
 
@@ -156,120 +126,110 @@
   line-height: 1.6;
 }
 
-/* The 3D viewer, over the whole screen */
-.dialog {
-  position: fixed;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  max-inline-size: none;
-  max-block-size: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background: var(--ui-ink);
-  color: var(--ui-on-ink);
-  font-family: var(--font-sans);
-}
-.dialog::backdrop {
-  background: var(--ui-ink);
-}
-.viewer {
-  --viewer-panel: color-mix(in srgb, var(--ui-ink) 78%, transparent);
-  --viewer-line: color-mix(in srgb, var(--ui-ink-accent) 22%, transparent);
-  --viewer-hover: color-mix(in srgb, var(--ui-ink-accent) 12%, transparent);
-  position: absolute;
-  inset: 0;
-}
+/* The 3D model in the frame */
 .stage {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-sheet) var(--ease-out);
+}
+.stage[data-ready] {
+  opacity: 1;
+  pointer-events: auto;
 }
 .stage canvas {
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  touch-action: none;
+  cursor: grab;
+}
+.stage canvas:active {
+  cursor: grabbing;
 }
 .stage canvas:focus-visible {
   outline: 2px solid var(--ui-ink-accent);
   outline-offset: -4px;
 }
-.top {
+
+/* The small bar of views and times, low in the frame */
+.controls {
   position: absolute;
-  inset-block-start: calc(env(safe-area-inset-top, 0px) + 14px);
-  inset-inline: max(16px, env(safe-area-inset-left, 0px));
+  inset-inline: 12px;
+  inset-block-end: 12px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
   pointer-events: none;
-  /* Above the loading cover, so the close button can be reached while the model loads or fails. */
-  z-index: 1;
+  animation: controlsIn var(--motion-sheet) var(--ease-out) both;
 }
-.chip,
-.hint,
+@keyframes controlsIn {
+  from {
+    opacity: 0;
+  }
+}
+.dock,
 .segment,
-.close,
-.dock {
+.fullscreen,
+.notice {
   border: 1px solid var(--viewer-line);
   background: var(--viewer-panel);
   backdrop-filter: blur(10px);
 }
-.chip {
-  padding: 9px 14px;
-  border-radius: var(--ui-radius-sm);
-  font-size: 13px;
-  font-weight: 800;
-}
-.hint {
-  padding: 9px 12px;
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-on-ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-.topRight {
-  display: flex;
-  margin-inline-start: auto;
-  gap: 8px;
-  pointer-events: auto;
-}
+.dock,
 .segment {
-  margin: 0;
-  min-inline-size: 0;
   display: flex;
   gap: 2px;
-  padding: 4px;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 3px;
   border-radius: var(--ui-radius-md);
+  pointer-events: auto;
+}
+.dock {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dock::-webkit-scrollbar {
+  display: none;
 }
 .segment button,
 .dock button {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  min-height: 34px;
   border: 0;
+  border-radius: var(--ui-radius-xs);
   background: transparent;
   color: var(--ui-on-ink);
   font: inherit;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
-.segment button {
-  min-height: 36px;
+.dock button {
   padding: 6px 10px;
-  border-radius: var(--ui-radius-xs);
-  font-size: 12px;
+}
+.segment button {
+  justify-content: center;
+  inline-size: 34px;
+  padding: 0;
 }
 .segment svg,
-.dock svg {
+.dock svg,
+.fullscreen svg {
   inline-size: 15px;
   block-size: 15px;
 }
 .segment button:hover,
-.dock button:hover {
+.dock button:hover,
+.fullscreen:hover {
   background: var(--viewer-hover);
 }
 .segment button[aria-pressed="true"],
@@ -279,102 +239,77 @@
 }
 .segment button:focus-visible,
 .dock button:focus-visible,
-.close:focus-visible {
+.fullscreen:focus-visible,
+.notice button:focus-visible {
   outline: 2px solid var(--ui-ink-accent);
   outline-offset: 1px;
 }
-.close {
+
+/* Over the whole screen, a small corner button */
+.fullscreen {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
   display: grid;
   place-items: center;
-  inline-size: 46px;
-  block-size: 46px;
+  inline-size: 36px;
+  block-size: 36px;
   padding: 0;
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-on-ink);
   cursor: pointer;
+  animation: controlsIn var(--motion-sheet) var(--ease-out) both;
 }
-.close svg {
-  inline-size: 20px;
-  block-size: 20px;
-}
-.dock {
+
+/* The thin loading line along the bottom of the frame */
+.progress {
   position: absolute;
-  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 16px);
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  min-inline-size: 0;
-  max-inline-size: calc(100% - 32px);
-  overflow-x: auto;
-  padding: 5px;
-  border-radius: var(--ui-radius-lg);
-}
-:global([dir="rtl"]) .dock {
-  translate: 50% 0;
-}
-.dock button {
-  min-height: 42px;
-  padding: 10px 14px;
-  border-radius: var(--ui-radius-md);
-  font-size: 13px;
-}
-.loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--ui-ink);
-}
-.unavailablePoster {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: var(--ui-radius-md);
-}
-.loadingBox {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  inline-size: min(320px, 80vw);
-  color: var(--ui-on-ink-muted);
-  font-size: 13px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.loadingTitle {
-  color: var(--ui-on-ink);
-  font-size: 18px;
-  font-weight: 800;
-}
-.bar {
-  overflow: hidden;
-  inline-size: 100%;
-  block-size: 4px;
-  border-radius: var(--ui-radius-pill);
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
   background: color-mix(in srgb, var(--ui-ink-accent) 15%, transparent);
 }
-.bar i {
+.progress i {
   display: block;
   block-size: 100%;
   background: var(--ui-ink-accent);
   transition: inline-size var(--motion-base) var(--ease-out);
 }
-@media (max-width: 760px) {
-  .hint {
-    display: none;
-  }
+
+/* When the model cannot be shown the picture stays, with a short note */
+.notice {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-end: 12px;
+  max-inline-size: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 8px 7px 12px;
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-on-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
-@media (max-width: 560px) {
-  .chip,
-  .segment span {
-    display: none;
+.notice button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: var(--viewer-hover);
+  color: var(--ui-on-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .controls {
+    inset-inline: 8px;
+    inset-block-end: 8px;
   }
-  .dock button {
-    padding: 10px 11px;
-    font-size: 12px;
+  .fullscreen {
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
   }
 }
