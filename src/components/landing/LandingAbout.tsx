@@ -6,7 +6,7 @@ import styles from "./landing-clip.module.css";
 
 /**
  * "Šta je AhiBizz?" (approved drawing of 2026-12-02): the question, the positioning in one
- * sentence, the Ahi clip and where the name comes from. The clip is a picture; what it says is
+ * sentence, the Dot clip and where the name comes from. The clip is a picture; what it says is
  * also here as text for assistive technology.
  */
 export async function LandingAbout() {

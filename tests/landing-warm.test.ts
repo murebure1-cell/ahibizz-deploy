@@ -139,10 +139,9 @@ test("coral is not gold and stays off what can be pressed", () => {
     "landing-categories.module.css",
     "landing-sisters.module.css",
     "landing-members.module.css",
-    "landing-bot.module.css",
+    "landing-dot.module.css",
     "landing-signup.module.css",
     "landing-install.module.css",
-    "ahi-robot.module.css",
   ];
   for (const name of landing) {
     const css = read(`components/landing/${name}`);
