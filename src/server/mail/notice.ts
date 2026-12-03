@@ -231,8 +231,10 @@ export function noticeMailContent(message: NoticeEmail) {
       return renderAhiEmail({
         subject: `Nova recenzija za ${message.business} — AhiBizz`,
         title: `Nova recenzija za ${message.business}`,
-        intro: `Stigla je nova ocjena tvoje djelatnosti. Autor: ${message.author}.`,
+        intro: "Stigla je nova ocjena tvoje djelatnosti.",
         details: [
+          // A short name already ends with a full stop ("Lejla H."), so it stands as a detail.
+          { label: "Autor", value: message.author },
           { label: "Ocjena", value: `${message.rating} od 5` },
           { label: "Recenzija", value: shortText(message.text) },
         ],

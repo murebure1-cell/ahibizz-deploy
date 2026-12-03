@@ -15,7 +15,7 @@ import {
   type BusinessDetailsRequest,
   businessDetailsRequest,
 } from "../../lib/business-details-client";
-import { hasMapPoint } from "../../lib/business-location";
+import { hasMapPoint, hasTypedAddress } from "../../lib/business-location";
 import {
   type BusinessMediaAsset,
   type BusinessMediaManifest,
@@ -1011,8 +1011,12 @@ export function BusinessManager({
     const rejecting = action === "reject-changes";
     const reviewing = returningToDraft || rejecting || action === "approve-changes";
     const trimmedReason = reason?.trim() ?? "";
-    if (action === "publish" && !hasMapPoint(item)) {
-      setError(t("Označi mjesto na mapi."));
+    // A member's "Pošalji na pregled" may go without a point when the address is typed (the
+    // administration sets the point before publishing); publishing itself needs the point.
+    if (action === "publish" && !hasMapPoint(item) && (isOwner || !hasTypedAddress(item))) {
+      setError(
+        isOwner ? t("Označi mjesto na mapi.") : t("Označi mjesto na mapi ili upiši adresu."),
+      );
       return;
     }
     if (

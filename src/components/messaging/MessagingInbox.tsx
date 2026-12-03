@@ -429,6 +429,9 @@ export function MessagingInbox({
         setError(t("Pregled poruka trenutno nije dostupan."));
         return;
       }
+      // A background refresh leaves a read in flight alone: aborting it every 10 s would keep a
+      // hanging read from ever reaching its time limit and "Pokušaj ponovo".
+      if (quiet && listController.current) return;
       const generation = scope.current,
         ticket = ++listRevision.current;
       const key = listKey(selectedInbox, selectedPage, criteria),
@@ -1566,7 +1569,7 @@ export function MessagingInbox({
               skeleton={<LoadingSkeleton label={t("Otvaram poruke…")} rows={3} />}
             >
               <EmptySwap
-                empty={threads.length === 0}
+                empty={threads.length === 0 && !listFailed}
                 emptyView={
                   <div className={styles.listEmpty} role="status">
                     <Icon name={filters.query ? "search" : "message"} />
