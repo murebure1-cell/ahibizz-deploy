@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { type GuestReviewSent, readGuestReview } from "../../lib/reviews";
 import { type AttemptRule, countAttempt } from "../auth/attempt-limit";
 import { queueModerationMail, reviewTokenHash } from "../moderation/mail";
+import { queueReviewNotice } from "../notice-mail";
 import { reviewBusinessEligibility } from "./projection";
 import { deleteGuestReviews, normalizedProof, storeProof, transaction } from "./service";
 import { fail } from "./validation";
@@ -212,6 +213,8 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
         await client.query("DELETE FROM business_review_guest_link WHERE review_id=$1", [
           link.review_id,
         ]);
+        // Published now: the owner is told (migration 0077).
+        await queueReviewNotice(client, link.review_id);
         return { confirmed: true as const, businessId: link.business_id };
       });
     },

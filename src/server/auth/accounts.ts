@@ -9,6 +9,7 @@ import { readAdminOverviewFacts } from "../admin-overview";
 import { readAdminStatisticsRows } from "../admin-statistics";
 import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
+import { deviceLabel, queueNotice } from "../notice-mail";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
 import {
@@ -326,6 +327,9 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
           [user.id],
         );
         await clearAttempts(client, limitKey);
+        await queueNotice(client, "password-changed", user.id, {
+          deviceLabel: deviceLabel(headers.get("user-agent")),
+        });
       });
     },
     async overview(headers: Headers) {
@@ -471,7 +475,13 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         if (target.approval !== value.expected) fail(409, "APPROVAL_CONFLICT");
         if (target.approval === value.approval) return profile(client, target.id);
         if (value.approval === "suspended") {
-          await suspendAccountInTransaction(client, actor, target);
+          const decisionId = await suspendAccountInTransaction(client, actor, target);
+          // A registration that is turned down is told, at its confirmed address only. Suspending
+          // an approved account is the administration's own step with its own message (0071).
+          if (target.approval === "pending" && target.emailVerified)
+            await queueNotice(client, "account-rejected", target.id, {
+              accountAuditId: decisionId,
+            });
           return profile(client, target.id);
         }
         if (!target.emailVerified) fail(409, "EMAIL_NOT_VERIFIED");

@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { type SupportSubject, supportTarget } from "../lib/support-requests";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { queueNotice } from "./notice-mail";
 import { publicReelForViewer } from "./reels/service";
 import { reviewBusinessEligibility, reviewVisibility } from "./reviews/projection";
 
@@ -93,16 +94,13 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           );
           if (!visible.rowCount) throw new AccountAccessError(404, "REPORT_TARGET_UNAVAILABLE");
         }
+        const requestId = randomUUID();
         await client.query(
           "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,$3,$4,$5)",
-          [
-            randomUUID(),
-            actor.id,
-            subject,
-            reference,
-            subject === "deletion" ? "" : details.trim(),
-          ],
+          [requestId, actor.id, subject, reference, subject === "deletion" ? "" : details.trim()],
         );
+        // "Primili smo tvoj zahtjev" to the person who wrote (migration 0077).
+        await queueNotice(client, "support-received", actor.id, { supportRequestId: requestId });
       });
     },
     async pending(headers: Headers, page: number) {

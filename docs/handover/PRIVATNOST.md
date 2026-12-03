@@ -83,6 +83,16 @@ U dio „Koliko dugo čuvamo podatke” dodati: „Prijava investitora: dok ne z
 
 **Tekst na `/privatnost` (od 30. 11. 2026., slice 3).** Pod „Opcionalni podaci” stoji „Recenzija bez naloga” (šta je javno, za šta služi email, ko vidi dokaz), a pod „Koliko dugo čuvamo podatke” rok od 7 dana za nepotvrđenu i brisanje potvrđene na zahtjev. Tekst čeka pregled Ajdina ili pravnika kao i ostale dopune; Data safety treba dopuniti stavkom „email adresa (gost recenzije), samo za potvrdu, ne dijeli se” ako se gostove recenzije uključe i u Play izdanju (sada je obrazac za goste u Play izdanju isključen).
 
+## Obavijesti emailom i poznati uređaji (migracija 0077): prijedlog teksta
+
+**Šta kod radi.** Red u `account_notice_mail` čuva samo vezu na događaj (djelatnost i njenu verziju, odluku o verifikaciji, odluku o registraciji, zahtjev podršci, razgovor i broj poruke, recenziju), nikad tekst; sadržaj se čita tek pri slanju. Mail „Nova poruka” nikad ne nosi tekst poruke, ide tek 10 minuta nakon poruke i samo ako je osoba nije pročitala, najviše jednom dok ne pročita razgovor. „Nova poruka” i „Nova recenzija” se isključuju u Postavke → Obavijesti; mailovi o nalogu, sigurnosti, djelatnostima i verifikaciji stižu uvijek. Za „Prijava s novog uređaja” čuva se `account_known_device`: SHA-256 od naloga, vrste uređaja i preglednika („Windows · Edge”) i kada je uređaj prvi i zadnji put viđen; IP adresa i mjesto se ne čuvaju. Kratki naziv uređaja stoji u redu maila samo dok mail ne ode. Mail „Profil je obrisan” je jedini koji ide na sačuvanu adresu bez naloga: adresa se briše iz reda čim je mail poslan ili odustano od slanja. Brisanje naloga briše njegove redove obavijesti i poznate uređaje. Izvoz podataka sadrži izbore za mail i datume poznatih uređaja.
+
+**Prijedlog dopune za `/privatnost` (nije unesen u tekst, čeka Ajdina i pravnika).** U dio „Šta prikupljamo” dodati:
+
+> **Sigurnost naloga**: kad se prijaviš, pamtimo vrstu uređaja i preglednika (na primjer „Android · Chrome”) u obliku koji sam po sebi ništa ne otkriva, da bismo te emailom upozorili na prijavu s uređaja koji ranije nismo vidjeli. Ne pamtimo IP adresu ni mjesto prijave.
+
+U dio „Emailovi” dodati: „Šaljemo ti email kad se nešto važno desi s tvojim nalogom ili djelatnošću (odobrenje, pregled i objava djelatnosti, verifikacija, promjena lozinke, nova prijava, primljen zahtjev podršci, brisanje profila). Email o novoj poruci i novoj recenziji možeš isključiti u Postavkama; tekst poruke nikad nije u emailu.” U dio „Koliko dugo čuvamo podatke”: „Poznati uređaji: dok postoji nalog.”
+
 ## Data safety radni popis (prema kodu)
 
 - Prikuplja se: ime, email, korisnički ID (Personal info); fotografije i video (Photos and videos, opcionalno); poruke (Messages, opcionalno); precizna lokacija (Location, opcionalno, obrada za funkcionalnost); aktivnost u aplikaciji (favoriti, pretrage, sviđanja); identifikatori uređaja/sesije za sigurnost i push.

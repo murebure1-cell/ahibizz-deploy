@@ -19,6 +19,7 @@ import {
 } from "../auth";
 import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
+import { messageNoticeDelayMinutes, queueNotice } from "../notice-mail";
 import { requestCoolingDown } from "./request-cooldown";
 import {
   blockInput,
@@ -569,6 +570,15 @@ export function createMessagingService({
         await client.query(
           "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body) VALUES($1,$2,$3,$4,$5)",
           [messageId, id, actor.id, next.latest_sequence, value.body],
+        );
+        // "Nova poruka" by e-mail if it is still unread after a while; a conversation already
+        // waiting for its mail keeps the one row (migration 0077), and the text never goes.
+        await queueNotice(
+          client,
+          "new-message",
+          thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id,
+          { threadId: id, messageSequence: next.latest_sequence },
+          messageNoticeDelayMinutes,
         );
         // Whoever she writes to while she limits who may write is put among the allowed, so the
         // answer can reach her and "Ukloni" on that list stays the whole truth.

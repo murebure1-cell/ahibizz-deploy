@@ -14,6 +14,7 @@ import {
   applyBusinessImageProposals,
   clearBusinessImageProposals,
 } from "../business-media/proposals";
+import { queueNotice } from "../notice-mail";
 import {
   columnMap,
   columns,
@@ -627,6 +628,18 @@ export function createDirectoryService({
         const after = await save(client, before, fields(before), status);
         if (currentActor.role === "owner")
           await audit(client, currentActor.id, before, after, "publish");
+        // "Poslana na pregled" to the owner; the administration publishing someone's business
+        // directly tells its owner it is out.
+        if (status === "pending")
+          await queueNotice(client, "business-submitted", after.ownerId, {
+            businessId: after.id,
+            businessVersion: after.version,
+          });
+        else if (after.ownerId !== currentActor.id)
+          await queueNotice(client, "business-published", after.ownerId, {
+            businessId: after.id,
+            businessVersion: after.version,
+          });
         return after;
       });
     },
@@ -749,6 +762,15 @@ export function createDirectoryService({
           value.status as "published" | "draft",
         );
         await audit(client, currentActor.id, before, after, "moderate", reason);
+        // Published, or returned to a draft from the queue or from publication, told to the
+        // owner; the administration's own business needs no mail about its own decision.
+        if (after.ownerId !== currentActor.id)
+          await queueNotice(
+            client,
+            value.status === "published" ? "business-published" : "business-returned",
+            after.ownerId,
+            { businessId: after.id, businessVersion: after.version },
+          );
         return business(client, after.id);
       });
     },

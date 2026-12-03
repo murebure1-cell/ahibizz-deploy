@@ -1,0 +1,244 @@
+import { accountDate, bosnianDateTime } from "../../lib/display-date";
+import { supportEmail } from "../../lib/support-requests";
+import { renderAhiEmail } from "./layout";
+
+/**
+ * Notices to a member about her own account and businesses (migration 0077, the Mail boards of
+ * 2026-11-27). Bosnian only, like every message the app sends (docs/I18N.md). `mailId` is the
+ * account_notice_mail row: the same on every attempt to send it. Nothing here carries the text
+ * of a message, an IP address or a place.
+ */
+type Common = Readonly<{ to: string; url: string; mailId: string }>;
+export type BusinessSubmittedEmail = Common &
+  Readonly<{ kind: "business-submitted"; business: string; at: string }>;
+export type BusinessPublishedEmail = Common &
+  Readonly<{ kind: "business-published"; business: string; at: string }>;
+export type BusinessReturnedEmail = Common &
+  Readonly<{ kind: "business-returned"; business: string; reason: string | null }>;
+export type VerificationResultEmail = Common &
+  Readonly<{
+    kind: "verification-result";
+    subject: "person" | "business";
+    /** The person's name or the business title. */
+    label: string;
+    verified: boolean;
+    reason: string | null;
+    at: string;
+  }>;
+export type AccountRejectedEmail = Common & Readonly<{ kind: "account-rejected" }>;
+export type SupportReceivedEmail = Common &
+  Readonly<{
+    kind: "support-received";
+    topic: string;
+    /** The person's own question, only for a help request; never a report's details. */
+    question: string | null;
+  }>;
+export type ProfileDeletedEmail = Common & Readonly<{ kind: "profile-deleted"; at: string }>;
+export type PasswordChangedEmail = Common &
+  Readonly<{ kind: "password-changed"; at: string; device: string | null }>;
+export type NewSignInEmail = Common &
+  Readonly<{ kind: "new-sign-in"; at: string; device: string | null }>;
+export type NewMessageEmail = Common &
+  Readonly<{
+    kind: "new-message";
+    /** The conversation's name as the recipient sees it in the app. */
+    from: string;
+    at: string;
+  }>;
+export type NewReviewEmail = Common &
+  Readonly<{
+    kind: "new-review";
+    business: string;
+    author: string;
+    rating: number;
+    text: string;
+  }>;
+export type NoticeEmail =
+  | BusinessSubmittedEmail
+  | BusinessPublishedEmail
+  | BusinessReturnedEmail
+  | VerificationResultEmail
+  | AccountRejectedEmail
+  | SupportReceivedEmail
+  | ProfileDeletedEmail
+  | PasswordChangedEmail
+  | NewSignInEmail
+  | NewMessageEmail
+  | NewReviewEmail;
+export type NoticeEmailKind = NoticeEmail["kind"];
+export type NoticeEmailSender = (message: NoticeEmail) => Promise<void>;
+export const noticeEmailKinds = [
+  "business-submitted",
+  "business-published",
+  "business-returned",
+  "verification-result",
+  "account-rejected",
+  "support-received",
+  "profile-deleted",
+  "password-changed",
+  "new-sign-in",
+  "new-message",
+  "new-review",
+] as const satisfies readonly NoticeEmailKind[];
+
+const choiceNote = "Ove mailove možeš isključiti u Postavkama, pod Obavijesti.";
+const notMe = `Ako promjena nije tvoja, odmah postavi novu lozinku i piši na ${supportEmail}.`;
+
+/** At most `limit` characters, cut at a word where one is near. */
+export function shortText(text: string, limit = 280): string {
+  const plain = text.replace(/\s+/gu, " ").trim();
+  if (plain.length <= limit) return plain;
+  const cut = plain.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > limit * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+export function noticeMailContent(message: NoticeEmail) {
+  switch (message.kind) {
+    case "business-submitted":
+      return renderAhiEmail({
+        subject: `${message.business} je poslana na pregled — AhiBizz`,
+        title: "Djelatnost je poslana na pregled",
+        intro: `„${message.business}“ čeka kratki pregled administracije. Javimo ti čim bude odluka.`,
+        details: [
+          { label: "Djelatnost", value: message.business },
+          { label: "Poslano", value: accountDate(message.at) },
+        ],
+        actionLabel: "Moje djelatnosti",
+        url: message.url,
+      });
+    case "business-published":
+      return renderAhiEmail({
+        subject: `${message.business} je objavljena — AhiBizz`,
+        title: "Djelatnost je objavljena",
+        intro: `„${message.business}“ se sada vidi u pretrazi i na mapi. Podijeli link s mušterijama.`,
+        details: [
+          { label: "Djelatnost", value: message.business },
+          { label: "Objavljeno", value: accountDate(message.at) },
+        ],
+        actionLabel: "Otvori djelatnost",
+        url: message.url,
+      });
+    case "business-returned":
+      return renderAhiEmail({
+        subject: `${message.business} je vraćena na doradu — AhiBizz`,
+        title: "Djelatnost je vraćena na doradu",
+        intro: `Pregledali smo „${message.business}“. Prije objave treba nešto dopuniti.`,
+        details: message.reason ? [{ label: "Poruka administracije", value: message.reason }] : [],
+        actionLabel: "Dopuni djelatnost",
+        url: message.url,
+      });
+    case "verification-result": {
+      const person = message.subject === "person";
+      if (message.verified)
+        return renderAhiEmail({
+          subject: `${person ? "Profil je verifikovan" : `${message.label} je verifikovana`} — AhiBizz`,
+          title: person ? "Profil je verifikovan" : "Djelatnost je verifikovana",
+          intro: person
+            ? "Provjerili smo ko vodi profil. Značka je sada vidljiva uz tvoje ime."
+            : `Provjerili smo djelatnost „${message.label}“. Značka je sada vidljiva na njenom profilu.`,
+          details: [
+            { label: person ? "Profil" : "Djelatnost", value: message.label },
+            { label: "Verifikovano", value: accountDate(message.at) },
+          ],
+          actionLabel: person ? "Pogledaj profil" : "Moje djelatnosti",
+          url: message.url,
+          note: "Značka se ne kupuje i ne zavisi od paketa. Ako se podaci promijene, možemo tražiti novu provjeru.",
+        });
+      return renderAhiEmail({
+        subject: "Oznaka verifikacije je povučena — AhiBizz",
+        title: "Oznaka verifikacije je povučena",
+        intro: person
+          ? "Administracija je povukla oznaku verifikacije s tvog profila."
+          : `Administracija je povukla oznaku verifikacije s djelatnosti „${message.label}“.`,
+        details: message.reason ? [{ label: "Razlog", value: message.reason }] : [],
+        actionLabel: "Zatraži ponovo",
+        url: message.url,
+        note: `Pitanja: ${supportEmail}`,
+      });
+    }
+    case "account-rejected":
+      return renderAhiEmail({
+        subject: "Nalog nije odobren — AhiBizz",
+        title: "Nalog nije odobren",
+        intro: "Pregledali smo registraciju i ovaj put je nismo mogli odobriti.",
+        paragraphs: ["Prijava na ovaj nalog nije moguća."],
+        url: message.url,
+        note: `Misliš da je greška? Odgovori na ovu poruku ili piši na ${supportEmail}.`,
+      });
+    case "support-received":
+      return renderAhiEmail({
+        subject: "Primili smo tvoj zahtjev — AhiBizz",
+        title: "Primili smo tvoj zahtjev",
+        intro: "Hvala. Odgovor stiže na ovaj email.",
+        details: [
+          { label: "Tema", value: message.topic },
+          ...(message.question ? [{ label: "Tvoje pitanje", value: message.question }] : []),
+        ],
+        actionLabel: "Česta pitanja",
+        url: message.url,
+      });
+    case "profile-deleted":
+      // No button into the app: the account is gone. The site's address stays in the footer.
+      return renderAhiEmail({
+        subject: "Profil je obrisan — AhiBizz",
+        title: "Profil je obrisan",
+        intro:
+          "Tvoj AhiBizz nalog i njegov sadržaj su obrisani na tvoj zahtjev. Hvala na povjerenju.",
+        details: [{ label: "Obrisano", value: accountDate(message.at) }],
+        url: message.url,
+        note: `Ako brisanje nije tvoj zahtjev, odmah piši na ${supportEmail}.`,
+      });
+    case "password-changed":
+      return renderAhiEmail({
+        subject: "Lozinka je promijenjena — AhiBizz",
+        title: "Lozinka je promijenjena",
+        intro: "Lozinka za tvoj AhiBizz nalog je upravo promijenjena.",
+        details: [
+          { label: "Kada", value: bosnianDateTime(message.at) },
+          ...(message.device ? [{ label: "Uređaj", value: message.device }] : []),
+        ],
+        paragraphs: ["Ako je promjena tvoja, ne trebaš ništa raditi."],
+        actionLabel: "Nisam ja",
+        url: message.url,
+        note: notMe,
+      });
+    case "new-sign-in":
+      return renderAhiEmail({
+        subject: "Prijava s novog uređaja — AhiBizz",
+        title: "Prijava s novog uređaja",
+        intro: "Neko se prijavio na tvoj nalog s uređaja koji ranije nismo vidjeli.",
+        details: [
+          { label: "Kada", value: bosnianDateTime(message.at) },
+          ...(message.device ? [{ label: "Uređaj", value: message.device }] : []),
+        ],
+        actionLabel: "Pogledaj aktivne prijave",
+        url: message.url,
+        note: "Ne prepoznaješ prijavu? Odjavi taj uređaj i promijeni lozinku.",
+      });
+    case "new-message":
+      // The text stays in the app: a mail box is read on more devices than the app.
+      return renderAhiEmail({
+        subject: `Nova poruka od ${message.from} — AhiBizz`,
+        title: "Nova poruka",
+        intro: `Imaš novu poruku: ${message.from}.`,
+        details: [{ label: "Stigla", value: bosnianDateTime(message.at) }],
+        actionLabel: "Odgovori",
+        url: message.url,
+        note: `Ovaj mail stiže samo kad poruku ne pročitaš u aplikaciji. ${choiceNote}`,
+      });
+    case "new-review":
+      return renderAhiEmail({
+        subject: `Nova recenzija za ${message.business} — AhiBizz`,
+        title: `Nova recenzija za ${message.business}`,
+        intro: `Stigla je nova ocjena tvoje djelatnosti. Autor: ${message.author}.`,
+        details: [
+          { label: "Ocjena", value: `${message.rating} od 5` },
+          { label: "Recenzija", value: shortText(message.text) },
+        ],
+        actionLabel: "Odgovori na recenziju",
+        url: message.url,
+        note: choiceNote,
+      });
+  }
+}
