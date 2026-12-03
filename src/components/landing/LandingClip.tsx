@@ -3,8 +3,8 @@ import type { CSSProperties } from "react";
 import { landingAbout } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
 import { AhiLogo } from "../brand/AhiLogo";
+import { DotLoop } from "../brand/DotCharacter";
 import { Icon } from "../Icon";
-import { AhiRobot } from "./AhiRobot";
 import styles from "./landing-clip.module.css";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -48,8 +48,8 @@ const pins = [
 const at = (x: number, y: number) => ({ "--x": x, "--y": y }) as CSSProperties;
 
 /**
- * The Ahi clip of "Šta je AhiBizz?" (approved drawing of 2026-12-02), one of the page's four
- * moving places: a 16-second loop (--motion-clip) in which Ahi introduces himself in a typed
+ * The Dot clip of "Šta je AhiBizz?" (approved drawing of 2026-12-02), one of the page's four
+ * moving places: a 16-second loop (--motion-clip) in which Dot introduces itself in a typed
  * bubble, then the phone shows a made-up restaurant visible all over the globe, a partnership
  * and the map, while the captions beside it change, and the clip ends on its last card. It runs
  * only while on the screen (data-loop, LandingLoops). At rest and under reduced motion it stands
@@ -115,8 +115,8 @@ export async function LandingClip() {
               <span className={styles.cityName}>{city.name}</span>
             </span>
           ))}
-          <span className={styles.robot}>
-            <AhiRobot className={styles.robotDraw} />
+          <span className={styles.dot}>
+            <DotLoop className={styles.dotDraw} />
           </span>
           <div className={styles.phone}>
             <div className={styles.screen}>

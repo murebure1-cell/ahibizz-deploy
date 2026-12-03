@@ -15,8 +15,7 @@ const modules = [
   "landing-categories.module.css",
   "landing-sisters.module.css",
   "landing-members.module.css",
-  "landing-bot.module.css",
-  "ahi-robot.module.css",
+  "landing-dot.module.css",
 ];
 
 test("the landing page's motion keeps to the tokens", () => {

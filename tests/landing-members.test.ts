@@ -13,7 +13,7 @@ import {
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const members = read("src/components/landing/LandingMemberships.tsx");
 const sisters = read("src/components/landing/LandingSisters.tsx");
-const bot = read("src/components/landing/AhiBotSection.tsx");
+const bot = read("src/components/landing/LandingDot.tsx");
 const texts = (value: unknown): string[] =>
   typeof value === "string"
     ? [value]
@@ -97,7 +97,7 @@ test("nothing here says that anyone's faith or practice is checked", () => {
     assert.doesNotMatch(text, /provjer\w* (vjer|praktič)|vjer\w* provjer/i);
 });
 
-test("Ahi bot names no investors, no investment and no way of financing", () => {
+test("Dot names no investors, no investment and no way of financing", () => {
   for (const text of texts(landingBot))
     assert.doesNotMatch(text, /ulaganj|investitor|Murabaha|Mudaraba|Mušaraka|finansiranj/i);
   assert.equal("suggestion" in landingBot, false);
@@ -107,17 +107,22 @@ test("Ahi bot names no investors, no investment and no way of financing", () => 
 });
 
 test("these parts move only through tokens, and stand still under reduced motion", () => {
-  for (const name of ["landing-members", "landing-sisters", "landing-bot", "ahi-robot"]) {
-    const css = read(`src/components/landing/${name}.module.css`).replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const name of [
+    "landing/landing-members",
+    "landing/landing-sisters",
+    "landing/landing-dot",
+    "brand/dot-character",
+  ]) {
+    const css = read(`src/components/${name}.module.css`).replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(css, /(?<![\w-])\d*\.?\d+m?s\b/, `${name}: a literal duration`);
     assert.doesNotMatch(css, /cubic-bezier|#[0-9a-f]{3,8}\b|rgb\(/i, `${name}: a literal value`);
     if (/animation|transition/.test(css))
       assert.match(css, /prefers-reduced-motion: reduce/, `${name}: no reduced-motion block`);
   }
   assert.doesNotMatch(read("src/components/landing/landing-sisters.module.css"), /animation/);
-  // Ahi bot's loop waits while LandingLoops has it off the screen, and plays without script.
+  // Dot's loop waits while LandingLoops has it off the screen, and plays without script.
   // The shared [data-loop="wait"] rule pauses it; with data-loop="" (no script) it plays.
-  assert.doesNotMatch(read("src/components/landing/landing-bot.module.css"), /data-loop=""/);
+  assert.doesNotMatch(read("src/components/landing/landing-dot.module.css"), /data-loop=""/);
   assert.match(
     read("src/components/landing/landing.module.css"),
     /\[data-loop="wait"\][\s\S]*animation-play-state: paused/,

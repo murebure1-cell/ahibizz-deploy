@@ -163,8 +163,18 @@
   background: var(--ui-surface);
   box-shadow: 0 40px 80px -40px var(--ui-shadow);
 }
-/* The two labels beside the phone: a craftsman open now, and a confirmed appointment. */
+/*
+ * The two labels beside the phone: a confirmed appointment and a craftsman open now. They are
+ * placed from the phone's own edge (they sit inside .device) and overlap only its frame by
+ * --hero-label-overlap, which is less than the screen's inner margin, so they never cover what
+ * the phone shows. On a computer they hang off its outer side (towards the text, where there is
+ * room above the heading and below the buttons); on a phone the appointment straddles the
+ * phone's foot, centred, below the screen's content.
+ */
 .label {
+  --hero-label-overlap: 12px;
+  /* Where it slides out from: behind the phone's edge. */
+  --hero-label-from: 16px;
   position: absolute;
   z-index: 2;
   display: flex;
@@ -178,13 +188,16 @@
   box-shadow: 0 24px 48px -22px var(--ui-shadow);
   white-space: nowrap;
 }
-.labelWorker {
-  inset-block-end: -30px;
-  inset-inline-start: -44px;
+:global([dir="rtl"]) .label {
+  --hero-label-from: -16px;
 }
 .labelBooking {
-  inset-block-start: 232px;
-  inset-inline-end: -40px;
+  inset-block-start: 28px;
+  inset-inline-end: calc(100% - var(--hero-label-overlap));
+}
+.labelWorker {
+  inset-block-end: 56px;
+  inset-inline-end: calc(100% - var(--hero-label-overlap));
 }
 .labelPhoto {
   flex: none;
@@ -440,6 +453,19 @@
       hero-float var(--motion-phone-float) var(--ease-card) var(--hero-float-delay) infinite
       alternate;
   }
+  /* The labels slide out from behind the phone's edge after it has risen, then float a little
+     on their own, against the phone's float. */
+  .label {
+    animation:
+      hero-label-in var(--motion-hero) var(--ease-out) var(--hero-label-delay) backwards,
+      hero-label-float var(--motion-label-float) var(--ease-card)
+      calc(var(--hero-label-delay) + var(--motion-hero)) infinite alternate;
+  }
+  .labelWorker {
+    animation-delay:
+      calc(var(--hero-label-delay) + var(--hero-label-step)),
+      calc(var(--hero-label-delay) + var(--hero-label-step) + var(--motion-hero));
+  }
   .ring {
     animation: hero-ring var(--motion-cta-ring) var(--ease-out) var(--cta-ring-delay) infinite;
   }
@@ -469,6 +495,18 @@
   from {
     opacity: 0;
     translate: 0 var(--hero-rise);
+  }
+}
+@keyframes hero-label-in {
+  from {
+    opacity: 0;
+    translate: var(--hero-label-from) 0;
+    scale: 0.96;
+  }
+}
+@keyframes hero-label-float {
+  to {
+    translate: 0 6px;
   }
 }
 @keyframes hero-phone {
@@ -507,12 +545,10 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .labelBooking {
-    inset-inline-end: -16px;
-  }
+/* Where the text column is narrow, the buttons reach the phone: the craftsman goes to its foot. */
+@media (max-width: 1180px) {
   .labelWorker {
-    inset-inline-start: -16px;
+    inset-block-end: -24px;
   }
 }
 @media (max-width: 960px) {
@@ -570,13 +606,20 @@
     height: 524.6px;
     border-radius: calc(var(--landing-radius-device) * 0.86);
   }
-  /* On the phone drawing only the appointment stands beside the phone, at its foot. */
+  /* On the phone drawing only the appointment stands at the phone's foot: centred, half below
+     it, over the empty foot of the screen. The picture leaves room for it. */
+  .mock {
+    padding-block-end: 36px;
+  }
   .labelWorker {
     display: none;
   }
-  .labelBooking {
-    inset-block: auto 8px;
-    inset-inline: -40px auto;
+  .device .labelBooking {
+    --hero-label-from: 0;
+    inset-block: auto -30px;
+    inset-inline: 0;
+    width: max-content;
+    margin-inline: auto;
   }
   .community {
     padding-block: 8px 56px;
@@ -627,9 +670,6 @@
     height: 20px;
     background: transparent;
     color: var(--ui-warm-text);
-  }
-  .labelBooking {
-    inset-inline-start: -28px;
   }
 }
 /* On a phone the text follows 60 ms apart and the picture rises from 95 %. */

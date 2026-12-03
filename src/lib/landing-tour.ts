@@ -24,7 +24,7 @@ export type FeatureIcon =
   | "play"
   | "bookmark"
   | "heart"
-  | "bot"
+  | "dot"
   | "card"
   | "home";
 
@@ -113,8 +113,8 @@ export const landingFeatureGroups = {
           anchor: landingAnchors.sisters,
         },
         {
-          icon: "bot",
-          title: msg("Ahi bot"),
+          icon: "dot",
+          title: msg("Dot"),
           text: msg("Pomoć oko opisa i biznis plana."),
           anchor: landingAnchors.bot,
         },
