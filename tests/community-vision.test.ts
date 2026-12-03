@@ -52,7 +52,7 @@ test("the vision says it is a concept, that no money is collected, and names no 
   assert.doesNotMatch(communityVision.note, /članarin|paket|uplat|donacij|fond/i);
 });
 
-test("three.js is reached only through the viewer, which loads on demand", () => {
+test("three.js is reached only through the viewer, which loads when the picture is near", () => {
   const importsThree = /from\s+["']three(?:\/[^"']*)?["']|import\(\s*["']three/;
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -81,6 +81,10 @@ test("three.js is reached only through the viewer, which loads on demand", () =>
     model,
     /dynamic<ViewerProps>\(\s*\(\) => import\("\.\/HeadquartersViewer"\)\.catch\(\(\) => \(\{ default: ViewerUnavailable \}\)\),\s*\{ ssr: false/,
   );
+  // The viewer is rendered only once the frame is within 400px of the screen.
+  assert.match(model, /rootMargin: NEAR/);
+  assert.match(model, /const NEAR = "400px 0px"/);
+  assert.match(model, /\{near && <HeadquartersViewer /);
   // The page and the landing component stay free of it.
   for (const path of [
     "src/app/(front)/zajednica/page.tsx",
@@ -110,11 +114,35 @@ test("the model, its decoder and the two posters are served from public/3d", () 
   assert.ok(communityVision.model.poster.alt.length > 40);
 });
 
+test("the model starts by itself, with no button and no size written", () => {
+  const model = source("src/components/landing/vision/HeadquartersModel.tsx");
+  const viewer = source("src/components/landing/vision/HeadquartersViewer.tsx");
+  assert.doesNotMatch(model, /<dialog|showModal|onClick/);
+  const labels = JSON.stringify(communityVision.model);
+  assert.doesNotMatch(labels, /\bMB\b|megabajt|Pogledaj 3D/i);
+  assert.doesNotMatch(viewer, /megabytes|labels\.progress/);
+  // The drive runs at once unless the visitor asked for less motion.
+  assert.match(viewer, /start: still \? "ugao" : "tour"/);
+  // Off the screen or in a hidden tab nothing is drawn.
+  assert.match(viewer, /made\.setPaused\(!onScreen \|\| document\.hidden\)/);
+  assert.match(viewer, /addEventListener\("visibilitychange", pause\)/);
+  assert.match(viewer, /removeEventListener\("visibilitychange", pause\)/);
+  // In the page the wheel scrolls the page and a vertical swipe scrolls it on a phone.
+  const scene = source("src/components/landing/vision/headquarters-scene.ts");
+  assert.match(scene, /controls\.enableZoom = false;/);
+  assert.match(scene, /controls\.enableZoom = freeZoom \|\| event\.ctrlKey \|\| event\.metaKey;/);
+  assert.match(scene, /canvas\.style\.touchAction = "pan-y";/);
+  // A swipe the page takes leaves the drive running: only a clear sideways drag stops it.
+  assert.match(scene, /if \(dx < 10 \|\| dx <= dy\) return;/);
+});
+
 test("a device without WebGL or a lost viewer chunk gets a message, never a broken page", () => {
   const viewer = source("src/components/landing/vision/HeadquartersViewer.tsx");
   assert.match(viewer, /try \{\s*made = createHeadquartersScene\(/);
   assert.match(viewer, /setStatus\("unsupported"\)/);
   assert.match(viewer, /labels\.unsupported/);
+  // The picture stays under the note: the viewer never removes it.
+  assert.doesNotMatch(viewer, /poster/);
   assert.equal(communityVision.model.unsupported, "Tvoj uređaj ne može prikazati 3D model.");
   // Live announcements only for a message that changes once, not for each progress tick.
   assert.doesNotMatch(viewer, /className=\{styles\.loading\} role="status"/);
