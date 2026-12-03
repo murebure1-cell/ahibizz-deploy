@@ -137,20 +137,21 @@
   width: 360px;
   max-width: 100%;
 }
-/* The glow behind the phone: mint at the top, coral lower, reaching out towards the text. */
+/* The glow behind the phone: mint at the top, coral lower, both behind the phone itself; the
+   coral no longer reaches out over the page towards the text (the owner, 2026-12-03). */
 .mockGlow {
   position: absolute;
   inset-block: -60px -40px;
-  inset-inline: -260px -60px;
+  inset-inline: -60px;
   background:
-    radial-gradient(38% 30% at 64% 16%, var(--landing-glow-cool), transparent 72%),
-    radial-gradient(42% 40% at 32% 60%, var(--landing-glow-warm), transparent 74%);
+    radial-gradient(44% 28% at 58% 16%, var(--landing-glow-cool), transparent 72%),
+    radial-gradient(40% 30% at 46% 70%, var(--landing-glow-warm), transparent 74%);
   filter: blur(40px);
 }
 :global([dir="rtl"]) .mockGlow {
   background:
-    radial-gradient(38% 30% at 36% 16%, var(--landing-glow-cool), transparent 72%),
-    radial-gradient(42% 40% at 68% 60%, var(--landing-glow-warm), transparent 74%);
+    radial-gradient(44% 28% at 42% 16%, var(--landing-glow-cool), transparent 72%),
+    radial-gradient(40% 30% at 54% 70%, var(--landing-glow-warm), transparent 74%);
 }
 /* The phone; the screen inside is SignUpDemo (landing-signup.module.css). */
 .device {
@@ -165,16 +166,23 @@
 }
 /*
  * The two labels beside the phone: a confirmed appointment and a craftsman open now. They are
- * placed from the phone's own edge (they sit inside .device) and overlap only its frame by
- * --hero-label-overlap, which is less than the screen's inner margin, so they never cover what
- * the phone shows. On a computer they hang off its outer side (towards the text, where there is
- * room above the heading and below the buttons); on a phone the appointment straddles the
- * phone's foot, centred, below the screen's content.
+ * placed from the phone's own edge (they sit inside .device) and never cover what the phone
+ * shows or the text beside it, in any language and whether the app is open or closed:
+ * - the appointment rests on the phone's top corner on the far side, overlapping only its frame
+ *   by --hero-label-overlap (less than the screen's inner margin);
+ * - the craftsman stands across the phone's foot on the near side, over the empty end of the
+ *   screen (every screen of the loop ends well above it);
+ * - neither reaches further out than --hero-label-reach, less than the room between the phone
+ *   and the text (the picture's own margin and the row's gap) and the page's edge.
+ * On a phone only the appointment shows, centred across the phone's foot.
  */
 .label {
   --hero-label-overlap: 12px;
-  /* Where it slides out from: behind the phone's edge. */
-  --hero-label-from: 16px;
+  --hero-label-reach: 56px;
+  --hero-label-below: 28px;
+  /* Where it comes out from: from behind the phone, along its edge. */
+  --hero-label-from-x: 0px;
+  --hero-label-from-y: 0px;
   position: absolute;
   z-index: 2;
   display: flex;
@@ -188,16 +196,19 @@
   box-shadow: 0 24px 48px -22px var(--ui-shadow);
   white-space: nowrap;
 }
-:global([dir="rtl"]) .label {
-  --hero-label-from: -16px;
-}
+/* The appointment rises out of the phone's top edge; the craftsman slides out from under it. */
 .labelBooking {
-  inset-block-start: 28px;
-  inset-inline-end: calc(100% - var(--hero-label-overlap));
+  --hero-label-from-y: 14px;
+  inset-block-end: calc(100% - var(--hero-label-overlap));
+  inset-inline-end: calc(-1 * var(--hero-label-reach));
 }
 .labelWorker {
-  inset-block-end: 56px;
-  inset-inline-end: calc(100% - var(--hero-label-overlap));
+  --hero-label-from-x: 16px;
+  inset-block-end: calc(-1 * var(--hero-label-below));
+  inset-inline-start: calc(-1 * var(--hero-label-reach));
+}
+:global([dir="rtl"]) .labelWorker {
+  --hero-label-from-x: -16px;
 }
 .labelPhoto {
   flex: none;
@@ -500,7 +511,7 @@
 @keyframes hero-label-in {
   from {
     opacity: 0;
-    translate: var(--hero-label-from) 0;
+    translate: var(--hero-label-from-x) var(--hero-label-from-y);
     scale: 0.96;
   }
 }
@@ -545,12 +556,6 @@
   }
 }
 
-/* Where the text column is narrow, the buttons reach the phone: the craftsman goes to its foot. */
-@media (max-width: 1180px) {
-  .labelWorker {
-    inset-block-end: -24px;
-  }
-}
 @media (max-width: 960px) {
   /* Stacked as on the phone drawing: the text, then the picture of the app. */
   .hero {
@@ -615,7 +620,7 @@
     display: none;
   }
   .device .labelBooking {
-    --hero-label-from: 0;
+    --hero-label-from-y: 10px;
     inset-block: auto -30px;
     inset-inline: 0;
     width: max-content;
