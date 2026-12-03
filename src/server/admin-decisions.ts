@@ -150,7 +150,16 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
   }>(
     `SELECT b.id, b.title, b.status, b.editorial_revision IS NOT NULL AS revision,
             images.business_id IS NOT NULL AS images,
-            least(CASE WHEN b.status='pending' OR b.editorial_revision IS NOT NULL THEN b.updated_at END, images.oldest) AS at
+            -- A new listing waits since it was sent: the latest move into "pending" in the
+            -- audit (created as pending: its creation). updated_at moves with any later change
+            -- (hours, location, a mark) and made an old request read "upravo".
+            least(CASE WHEN b.status='pending'
+                         THEN COALESCE((SELECT max(a.created_at) FROM directory_moderation_audit a
+                                         WHERE a.business_id=b.id AND a.next_status='pending'
+                                           AND a.previous_status IS DISTINCT FROM 'pending'),
+                                       b.created_at)
+                       WHEN b.editorial_revision IS NOT NULL THEN b.updated_at END,
+                  images.oldest) AS at
      FROM directory_business b
      LEFT JOIN (SELECT business_id, min(updated_at) AS oldest FROM directory_business_image_proposal GROUP BY business_id) images
        ON images.business_id=b.id

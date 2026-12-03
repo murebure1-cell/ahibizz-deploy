@@ -885,6 +885,17 @@
   color: var(--ink);
   font-weight: 700;
 }
+.error .retry {
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 3px 12px;
+  border: 1px solid var(--ui-danger-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-danger);
+  font: inherit;
+  font-weight: 700;
+}
 .error a {
   text-decoration: underline;
   text-underline-offset: 2px;

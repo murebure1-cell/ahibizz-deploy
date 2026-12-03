@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addressAfterLocate,
   hasMapPoint,
   initialLocationPoint,
   isLocationPoint,
@@ -266,4 +267,58 @@ test("review and publishing need a point; drafts and old published businesses do
     // One published before the rule without a point stays as it is.
     assert.equal(mapPointRefused({ from: status, to: status, before: none, next: none }), false);
   }
+});
+
+test("a typed address sends a business to review without a point; publishing still needs one", () => {
+  const none = { latitude: null, longitude: null };
+  const typed = { ...none, addressLine: "Ferhadija 10" };
+  // The map did not load: the owner goes on with the typed address.
+  assert.equal(mapPointRefused({ from: "draft", to: "pending", before: none, next: typed }), false);
+  // Blanks are no address.
+  assert.equal(
+    mapPointRefused({
+      from: "draft",
+      to: "pending",
+      before: none,
+      next: { ...none, addressLine: "  " },
+    }),
+    true,
+  );
+  // The administration publishes only with a point, whatever the address.
+  for (const from of ["draft", "pending"] as const)
+    assert.equal(
+      mapPointRefused({ from, to: "published", before: typed, next: typed }),
+      true,
+      from,
+    );
+  // One in review keeps a point it has, address or not.
+  assert.equal(
+    mapPointRefused({
+      from: "pending",
+      to: "pending",
+      before: { latitude: 44.5, longitude: 18.6 },
+      next: typed,
+    }),
+    true,
+  );
+});
+
+test("using the device's position never overwrites a typed address", () => {
+  assert.deepEqual(addressAfterLocate("", "Ferhadija 12"), {
+    address: "Ferhadija 12",
+    offer: null,
+  });
+  assert.deepEqual(addressAfterLocate("  ", null), { address: "", offer: null });
+  assert.deepEqual(addressAfterLocate("Ferhadija 10", "Ferhadija 12"), {
+    address: "Ferhadija 10",
+    offer: "Ferhadija 12",
+  });
+  assert.deepEqual(addressAfterLocate("Ferhadija 10", "Ferhadija 10"), {
+    address: "Ferhadija 10",
+    offer: null,
+  });
+  assert.deepEqual(addressAfterLocate("Ferhadija 10", null), {
+    address: "Ferhadija 10",
+    offer: null,
+  });
 });

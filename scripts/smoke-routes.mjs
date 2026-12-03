@@ -190,6 +190,12 @@ if (mode === "open") {
   await leadsTo("/pretraga?q=burek", "/uskoro?od=%2Fpretraga%3Fq%3Dburek");
   // The installed app's front address is the directory home, so it is closed too.
   await leadsTo("/?source=pwa", "/uskoro");
+  // An address that is no page at all answers "not found" with a real 404, also behind the
+  // guard; it is never sent to the page (src/lib/opening.ts, isAppPath).
+  for (const path of ["/nepostojeca-xyz", ...retiredPages]) {
+    const missing = await open(path);
+    if (missing.status !== 404) failures.push(`${path}: expected 404, got ${missing.status}`);
+  }
   const page = await rendered("/uskoro?od=%2Fpretraga");
   if (page && mode === "before-opening" && !countdown.test(page))
     failures.push("/uskoro: countdown missing");

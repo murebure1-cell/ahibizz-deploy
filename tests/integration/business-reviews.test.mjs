@@ -252,7 +252,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.deepEqual((await service.list(business)).items[0].author, {
             id: null,
-            name: "Korisnik AhiBizza",
+            name: `Review ${alice.user.name.split(" ").at(-1)[0]}.`,
             photoVersion: null,
           });
         },
@@ -330,7 +330,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           ]);
           assert.deepEqual((await service.list(business)).items.find((r) => r.id === b.id).author, {
             id: null,
-            name: "Korisnik AhiBizza",
+            name: `Review ${bob.user.name.split(" ").at(-1)[0]}.`,
             photoVersion: null,
           });
         },

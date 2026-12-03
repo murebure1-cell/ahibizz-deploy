@@ -8,6 +8,7 @@ import {
   type PreregistrationProblem,
   preregistrationLimits,
 } from "../../lib/preregistration-import";
+import { timeoutSignal } from "../../lib/timeout-signal";
 import type {
   NoticeSending,
   NoticeStatus,
@@ -46,6 +47,28 @@ const resultText: Record<RunLine["result"], string> = {
   failed: msg("Nije upisano"),
   skipped: msg("Nije obrađeno"),
 };
+
+/** How long the server may take to check a file before the check is offered again. */
+const checkTimeoutMs = 30_000;
+
+/** "1 novi nalog", "3 nova naloga", "5 novih naloga". */
+function newAccounts(count: number) {
+  return bosnianForm(
+    count,
+    msg("{count} novi nalog"),
+    msg("{count} nova naloga"),
+    msg("{count} novih naloga"),
+  );
+}
+/** "1 nacrt djelatnosti", "3 nacrta djelatnosti". */
+function businessDrafts(count: number) {
+  return bosnianForm(
+    count,
+    msg("{count} nacrt djelatnosti"),
+    msg("{count} nacrta djelatnosti"),
+    msg("{count} nacrta djelatnosti"),
+  );
+}
 
 function failure(error: unknown): string {
   const code = error instanceof AdminRequestError ? error.code : "";
@@ -110,12 +133,15 @@ export function PreregistrationImport({
   const [eraseAgreed, setEraseAgreed] = useState(false);
   const [eraseNote, setEraseNote] = useState<{ text: string; bad: boolean } | null>(null);
 
-  const post = async (action: string, body: BodyInit) =>
+  // The file whose check failed, for "Pokušaj ponovo"; a check changes nothing, so it repeats.
+  const [checkAgain, setCheckAgain] = useState<File | null>(null);
+  const post = async (action: string, body: BodyInit, signal?: AbortSignal) =>
     responseData(
       await request(`/api/admin/preregistrations/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
+        signal,
       }),
     );
   async function refreshNotices() {
@@ -135,6 +161,7 @@ export function PreregistrationImport({
     setRun(null);
     setAgreed(false);
     setError("");
+    setCheckAgain(null);
     if (!selected || fixture) return;
     setFileName(selected.name);
     if (selected.size > preregistrationLimits.file) {
@@ -145,12 +172,16 @@ export function PreregistrationImport({
       return;
     }
     setBusy("check");
+    // A check that hangs ends as a failure with "Pokušaj ponovo", never as endless waiting.
+    const timed = timeoutSignal(new AbortController().signal, checkTimeoutMs);
     try {
-      setCheck((await post("check", selected)) as unknown as PreregistrationCheck);
+      setCheck((await post("check", selected, timed.signal)) as unknown as PreregistrationCheck);
       setFile(selected);
     } catch (problem) {
       setError(failure(problem));
+      setCheckAgain(selected);
     } finally {
+      timed.clear();
       setBusy("");
     }
   }
@@ -244,9 +275,19 @@ export function PreregistrationImport({
         {busy === "check" && <p role="status">{t("Provjeravamo datoteku…")}</p>}
       </section>
       {error && (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t(error)}
-        </p>
+        <div className={styles.notice} data-bad="" role="alert">
+          <p>{t(error)}</p>
+          {checkAgain && (
+            <button
+              type="button"
+              className={styles.retry}
+              disabled={busy !== ""}
+              onClick={() => void choose(checkAgain)}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
+        </div>
       )}
 
       {problems.length > 0 && (
@@ -335,13 +376,14 @@ export function PreregistrationImport({
                   onChange={(event) => setAgreed(event.target.checked)}
                 />
                 <span>
-                  {t(
-                    "Potvrđujem uvoz: {accounts} novih naloga i {businesses} nacrta djelatnosti.",
-                    {
-                      accounts: plan.counts.accounts,
-                      businesses: plan.counts.businesses,
-                    },
-                  )}
+                  {t("Potvrđujem uvoz: {accounts} i {businesses}.", {
+                    accounts: t(newAccounts(plan.counts.accounts), {
+                      count: plan.counts.accounts,
+                    }),
+                    businesses: t(businessDrafts(plan.counts.businesses), {
+                      count: plan.counts.businesses,
+                    }),
+                  })}
                 </span>
               </label>
               <div className={styles.actions}>

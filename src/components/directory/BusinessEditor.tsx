@@ -1,7 +1,12 @@
 "use client";
 
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { initialLocationPoint, mapPointRefused } from "../../lib/business-location";
+import {
+  addressAfterLocate,
+  hasTypedAddress,
+  initialLocationPoint,
+  mapPointRefused,
+} from "../../lib/business-location";
 import {
   acceptSuggestion,
   type CategorySuggestion,
@@ -14,7 +19,13 @@ import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./directory.module.css";
 import { LocationPicker } from "./LocationPicker";
-import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
+import {
+  PublishBar,
+  PublishHead,
+  PublishIntro,
+  PublishMapNote,
+  publishStyles,
+} from "./PublishSteps";
 
 export type CategoryOption = {
   id: string;
@@ -89,6 +100,14 @@ export function BusinessEditor({
   const [address, setAddress] = useState(initial?.addressLine ?? "");
   const [city, setCity] = useState(initial?.city ?? "");
   const [country, setCountry] = useState(initial?.countryCode ?? "");
+  // The address found for the device's position while one was already typed: only offered.
+  const [addressOffer, setAddressOffer] = useState<{
+    addressLine: string;
+    city: string | null;
+    countryCode: string | null;
+  } | null>(null);
+  // The map did not load: the location step goes on with the typed address.
+  const [mapDown, setMapDown] = useState(false);
   const knownBooking = bookingEnabled;
   const rentsCars = hasRentalCategory(categories, category, subcategory);
   const offersStays = hasStayCategory(categories, category, subcategory);
@@ -183,10 +202,16 @@ export function BusinessEditor({
         from,
         to: creating ? "pending" : publishing ? "published" : from,
         before: { latitude: initial?.latitude ?? null, longitude: initial?.longitude ?? null },
-        next: { latitude: point?.latitude ?? null, longitude: point?.longitude ?? null },
+        next: {
+          latitude: point?.latitude ?? null,
+          longitude: point?.longitude ?? null,
+          addressLine: address,
+        },
       })
     ) {
-      setProblem(t("Označi mjesto na mapi."));
+      setProblem(
+        creating ? t("Označi mjesto na mapi ili upiši adresu.") : t("Označi mjesto na mapi."),
+      );
       return;
     }
     setProblem("");
@@ -288,15 +313,30 @@ export function BusinessEditor({
         value={point}
         disabled={busy}
         onPending={setLocationPending}
+        onMapUnavailable={setMapDown}
         onChange={(selection) => {
           onDirty?.();
           setPoint(selection.point);
           if (selection.point) setProblem("");
-          if (selection.address) {
-            setAddress(selection.address.addressLine ?? "");
-            setCity(selection.address.city ?? "");
-            setCountry(selection.address.countryCode ?? "");
+          setAddressOffer(null);
+          if (!selection.address) return;
+          // A position never overwrites a typed address; the found one is offered instead.
+          const placed = addressAfterLocate(
+            selection.source === "point" ? address : "",
+            selection.address.addressLine,
+          );
+          if (selection.source === "point" && address.trim()) {
+            if (placed.offer)
+              setAddressOffer({
+                addressLine: placed.offer,
+                city: selection.address.city,
+                countryCode: selection.address.countryCode,
+              });
+            return;
           }
+          setAddress(placed.address);
+          setCity(selection.address.city ?? "");
+          setCountry(selection.address.countryCode ?? "");
         }}
       />
       <fieldset disabled={locationPending} className={creating ? publishStyles.fields : undefined}>
@@ -311,6 +351,21 @@ export function BusinessEditor({
             maxLength={200}
           />
         </label>
+        {addressOffer && (
+          <button
+            type="button"
+            className={publishStyles.offer}
+            onClick={() => {
+              setAddress(addressOffer.addressLine);
+              if (addressOffer.city) setCity(addressOffer.city);
+              if (addressOffer.countryCode) setCountry(addressOffer.countryCode);
+              setAddressOffer(null);
+              onDirty?.();
+            }}
+          >
+            {t("Zamijeni adresu: {address}", { address: addressOffer.addressLine })}
+          </button>
+        )}
         <div className={pair}>
           <label htmlFor={`${prefix}-city`}>
             {t("Grad")}
@@ -498,6 +553,7 @@ export function BusinessEditor({
               text={t("Upiši adresu, pa provjeri mjesto na mapi.")}
             />
             {placeFields}
+            {mapDown && !point && <PublishMapNote />}
             {afterSaving}
             {bookingToggle}
           </div>
@@ -530,7 +586,11 @@ export function BusinessEditor({
                   </button>
                 )}
                 <button type="submit" name="intent" value="draft" disabled={locationPending}>
-                  {busy ? t("Spremanje…") : t("Dalje")}
+                  {busy
+                    ? t("Spremanje…")
+                    : mapDown && !point && hasTypedAddress({ addressLine: address })
+                      ? t("Nastavi s upisanom adresom")
+                      : t("Dalje")}
                 </button>
               </>
             )}

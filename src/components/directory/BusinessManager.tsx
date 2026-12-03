@@ -49,6 +49,7 @@ import {
   uncertainDirectoryMutation,
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
+import { hasMenuCategory } from "../../lib/menu-categories";
 import { businessLimitReached, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
 import { timeoutSignal } from "../../lib/timeout-signal";
@@ -217,6 +218,7 @@ export function BusinessManager({
   ownershipApi = businessOwnershipApi,
   adminVerification = false,
   mediaImageUrl = businessMediaUrl,
+  focusBusinessId = null,
 }: {
   active: boolean;
   isOwner: boolean;
@@ -232,6 +234,8 @@ export function BusinessManager({
   ownershipApi?: BusinessOwnershipApi;
   adminVerification?: boolean;
   mediaImageUrl?: (id: string, asset: BusinessMediaAsset, area: "mine" | "public") => string | null;
+  /** A business to bring into view once the list holds it ("Otvori" in Odluke). */
+  focusBusinessId?: string | null;
 }) {
   const t = useT();
   // The owner's warnings by business (screen 6); the administration's list has none of its own.
@@ -247,6 +251,18 @@ export function BusinessManager({
   const [items, setItems] = useState<DirectoryBusiness[] | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [editing, setEditing] = useState<DirectoryBusiness | null | undefined>(undefined);
+  // The named business is brought into view once, when the list first holds it.
+  const focused = useRef<string | null>(null);
+  useEffect(() => {
+    if (!active || !focusBusinessId || focused.current === focusBusinessId) return;
+    if (!items?.some((item) => item.id === focusBusinessId)) return;
+    const card = document.getElementById(`djelatnost-${focusBusinessId}`);
+    if (!card) return;
+    focused.current = focusBusinessId;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    card.focus({ preventScroll: true });
+  }, [active, focusBusinessId, items]);
   const [detailsBusiness, setDetailsBusiness] = useState<DirectoryBusiness | null>(null);
   // Hours opened from the list go back to the list, not to the business's form.
   const detailsFromList = useRef(false);
@@ -1784,7 +1800,15 @@ export function BusinessManager({
                 item.hasRentalVehicles ||
                 hasRentalCategory(categories, item.categoryId, item.subcategoryId);
               return (
-                <article key={item.id} className={hub.hub} data-design="business-hub">
+                <article
+                  key={item.id}
+                  id={`djelatnost-${item.id}`}
+                  className={hub.hub}
+                  data-design="business-hub"
+                  data-focused={item.id === focusBusinessId || undefined}
+                  tabIndex={item.id === focusBusinessId ? -1 : undefined}
+                  aria-label={item.id === focusBusinessId ? item.title : undefined}
+                >
                   <div className={hub.top}>
                     <span className={hub.logo} aria-hidden="true">
                       {item.media?.logo && mediaImageUrl(item.id, item.media.logo, "mine") ? (
@@ -1889,17 +1913,22 @@ export function BusinessManager({
                           </span>
                           <Icon name="chevron" aria-hidden="true" />
                         </button>
-                        {/* Accommodation and vehicle rentals have no menu. */}
-                        {!stays && !cars && (
-                          <Link className={hub.row} href={`/nalog/jelovnik?djelatnost=${item.id}`}>
-                            <Icon name="coffee" aria-hidden="true" />
-                            <span>
-                              {t("Jelovnik i meso")}
-                              <small>{t("Jela, cijene i porijeklo mesa")}</small>
-                            </span>
-                            <Icon name="chevron" aria-hidden="true" />
-                          </Link>
-                        )}
+                        {/* Only food and meat businesses have a menu; stays and rentals never. */}
+                        {!stays &&
+                          !cars &&
+                          hasMenuCategory(categories, item.categoryId, item.subcategoryId) && (
+                            <Link
+                              className={hub.row}
+                              href={`/nalog/jelovnik?djelatnost=${item.id}`}
+                            >
+                              <Icon name="coffee" aria-hidden="true" />
+                              <span>
+                                {t("Jelovnik i meso")}
+                                <small>{t("Jela, cijene i porijeklo mesa")}</small>
+                              </span>
+                              <Icon name="chevron" aria-hidden="true" />
+                            </Link>
+                          )}
                       </div>
                     </section>
                   )}

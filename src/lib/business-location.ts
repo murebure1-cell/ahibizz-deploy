@@ -54,12 +54,18 @@ export function hasMapPoint(value: { latitude: unknown; longitude: unknown }): b
 }
 
 type ListingStatus = "draft" | "pending" | "published" | "archived";
-type Coordinates = { latitude: unknown; longitude: unknown };
+type Coordinates = { latitude: unknown; longitude: unknown; addressLine?: unknown };
+/** A typed street address: something more than blanks. */
+export function hasTypedAddress(value: { addressLine?: unknown }): boolean {
+  return typeof value.addressLine === "string" && value.addressLine.trim().length > 0;
+}
 /**
- * The owner's rule of 2026-11-30: a business goes to review or is published only with a point
- * on the map. A business that is already in review or published may not lose its point in an
- * edit, but one published before this rule without a point stays published and editable.
- * Returns true when the change must be refused.
+ * The owner's rule of 2026-11-30: a business is published only with a point on the map. Since
+ * 2026-12-03 it may go to review without one when its address is typed, so a map that does not
+ * load is no dead end: the administration sets the point before publishing (for example in
+ * /administracija/lokacije). A business that is already in review or published may not lose its
+ * point in an edit, but one published before this rule without a point stays published and
+ * editable. Returns true when the change must be refused.
  */
 export function mapPointRefused(change: {
   from: ListingStatus;
@@ -70,7 +76,24 @@ export function mapPointRefused(change: {
   if (hasMapPoint(change.next)) return false;
   if (change.to !== "pending" && change.to !== "published") return false;
   if (change.from === change.to) return hasMapPoint(change.before);
+  if (change.to === "pending") return !hasTypedAddress(change.next);
   return true;
+}
+
+/**
+ * What "Koristi moju lokaciju" does to the address fields: an empty address takes the one found
+ * for the position; a typed one is kept, and the found one is only offered ("Zamijeni adresu").
+ */
+export function addressAfterLocate(
+  typed: string,
+  found: string | null | undefined,
+): { address: string; offer: string | null } {
+  const candidate = found?.trim() ?? "";
+  if (!typed.trim()) return { address: candidate, offer: null };
+  return {
+    address: typed,
+    offer: candidate && candidate !== typed.trim() ? candidate : null,
+  };
 }
 
 /** Provider labels are bounded plain text, never HTML. Do not render them with innerHTML. */

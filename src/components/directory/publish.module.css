@@ -255,6 +255,31 @@
   font-size: 14px;
   line-height: 20px;
 }
+/* The map did not load: what happens with the typed address. */
+.mapNote {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The address found for the device's position, offered beside a typed one. */
+.offer {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: start;
+}
 
 /* Step 5: the card as visitors will see it. */
 .preview {

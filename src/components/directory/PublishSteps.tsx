@@ -42,6 +42,21 @@ export function PublishIntro({ title, text }: { title: string; text: string }) {
   );
 }
 
+/**
+ * The place step when the map does not load: no dead end. The owner goes on with the typed
+ * address; the administration sets the point on the map before the business is published.
+ */
+export function PublishMapNote() {
+  const t = useT();
+  return (
+    <p className={styles.mapNote} role="status">
+      {t(
+        "Mapa se nije učitala. Upiši adresu i nastavi; administracija označi mjesto na mapi prije objave.",
+      )}
+    </p>
+  );
+}
+
 /** The actions of a step, kept within reach at the bottom of the screen. */
 export function PublishBar({ children }: { children: ReactNode }) {
   return <div className={styles.bar}>{children}</div>;
