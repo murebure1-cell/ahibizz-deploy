@@ -104,14 +104,19 @@ export default function HeadquartersViewer({
       setStatus("unsupported");
       return;
     }
-    made.canvas.tabIndex = 0;
+    // The canvas joins the tab order only once it is shown; until then it is invisible.
+    made.canvas.tabIndex = -1;
     made.canvas.setAttribute("aria-label", labels.canvasLabel);
     made.setFullscreen(
       document.fullscreenElement != null && document.fullscreenElement === frame.current,
     );
     scene.current = made;
     made.ready.then(
-      () => live && setStatus("ready"),
+      () => {
+        if (!live) return;
+        made.canvas.tabIndex = 0;
+        setStatus("ready");
+      },
       (error: unknown) => {
         if (!live || (error instanceof DOMException && error.name === "AbortError")) return;
         setStatus("failed");
