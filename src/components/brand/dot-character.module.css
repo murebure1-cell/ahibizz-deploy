@@ -1,0 +1,743 @@
+/*
+ * Dot, the advisor (DotCharacter.tsx; approved sheet of 2026-12-03). The body is the logo's
+ * full stop in the accent (mint on dark, teal on light) with the logo Dot's graphite eyes
+ * (--logo-dot-eye), so the character and the logo are the same Dot. Shapes, eye sizes and the
+ * keyframes follow the sheet: squash before a hop, stretch in the air, round at the top, squash
+ * on landing. Every length of time and every curve is a token in motion.css (--motion-dot-*,
+ * --dot-ease-*); only transform (translate, scale, rotate) and opacity move.
+ *
+ * Under reduced motion Dot never hops or sways: it keeps its expression (eyes, mouth, tilt)
+ * and, where the app lets anything move, only blinks.
+ */
+.dot {
+  /* How high its hops go; a small Dot hops lower. */
+  --j: 1;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+.dot * {
+  transform-box: view-box;
+}
+.skin {
+  fill: var(--dot-skin, var(--logo-accent, var(--ui-accent)));
+}
+.shadow {
+  fill: var(--dot-shadow);
+  transform-origin: 0 43px;
+}
+.body {
+  transform-origin: 0 40px;
+  transition: rotate var(--motion-dot-turn) var(--ease-emphasis);
+}
+.look {
+  translate: var(--dot-look-x, 0) var(--dot-look-y, 0);
+  transition: translate var(--motion-dot-look-move) var(--ease-emphasis);
+}
+.face {
+  transition: translate var(--motion-dot-face) var(--ease-emphasis);
+}
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.open {
+  fill: var(--logo-dot-eye);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale var(--motion-dot-eye-shape) var(--ease-emphasis);
+}
+.happyEye,
+.shut,
+.frown,
+.wavy {
+  fill: none;
+  stroke: var(--logo-dot-eye);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* What a mood does not show is not drawn. */
+.happyEye,
+.shut,
+.frown,
+.wavy,
+.sats,
+.question,
+.zs,
+.ring {
+  display: none;
+}
+.ring {
+  fill: none;
+  stroke: var(--dot-skin, var(--logo-accent, var(--ui-accent)));
+  stroke-width: 2;
+  transform-origin: 0 40px;
+}
+.sats {
+  fill: var(--dot-skin, var(--logo-accent, var(--ui-accent)));
+  transform-origin: 0 0;
+}
+.question,
+.zs {
+  fill: var(--dot-skin, var(--logo-accent, var(--ui-accent)));
+  font-family: inherit;
+  font-weight: 800;
+}
+.question {
+  font-size: 24px;
+}
+.zs {
+  font-size: 12px;
+}
+.zSmall {
+  font-size: 9px;
+}
+
+/* For sisters: the same Dot in a soft coral scarf. */
+.scarf {
+  fill: var(--ui-scarf);
+}
+.scarfEdge,
+.scarfFold {
+  fill: none;
+  stroke-linecap: round;
+}
+.scarfEdge {
+  stroke: var(--ui-scarf-light);
+  stroke-width: 2.4;
+}
+.scarfFold {
+  stroke: var(--ui-scarf-dark);
+  stroke-width: 2.2;
+}
+.sister .shadow {
+  transform-origin: 0 48px;
+}
+
+/* The moods' still shape: what each one looks like as a picture. */
+.dot[data-mood="greet"] .open,
+.dot[data-mood="happy"] .open,
+.dot[data-mood="success"] .open,
+.dot[data-mood="sleep"] .open {
+  display: none;
+}
+.dot[data-mood="greet"] .happyEye,
+.dot[data-mood="happy"] .happyEye,
+.dot[data-mood="success"] .happyEye {
+  display: inline;
+}
+.dot[data-mood="think"] .face {
+  translate: 6px -9px;
+}
+.dot[data-mood="think"] .open {
+  scale: 0.9;
+}
+.dot[data-mood="think"] .sats {
+  display: inline;
+}
+.dot[data-mood="confused"] .body {
+  rotate: -9deg;
+}
+.dot[data-mood="confused"] .face {
+  translate: -2px -2px;
+}
+.dot[data-mood="confused"] .eyeL .open {
+  scale: 0.74;
+}
+.dot[data-mood="confused"] .eyeR .open {
+  scale: 1.24;
+}
+.dot[data-mood="confused"] .wavy,
+.dot[data-mood="confused"] .question {
+  display: inline;
+}
+.dot[data-mood="success"] .ring {
+  display: inline;
+  opacity: 0;
+}
+.dot[data-mood="sad"] .body {
+  scale: 1.06 0.9;
+}
+.dot[data-mood="sad"] .face {
+  translate: 0 7px;
+}
+.dot[data-mood="sad"] .open {
+  scale: 1 0.62;
+}
+.dot[data-mood="sad"] .frown {
+  display: inline;
+}
+.dot[data-mood="sad"] .shadow {
+  scale: 1.1 1;
+}
+.dot[data-mood="listen"] .body {
+  rotate: var(--dot-lean, 7deg);
+}
+.dot[data-mood="listen"] .face {
+  translate: 6px 4px;
+}
+.dot[data-mood="listen"] .open {
+  scale: 1.08;
+}
+.dot[data-mood="sleep"] .shut,
+.dot[data-mood="sleep"] .zs {
+  display: inline;
+}
+.dot[data-mood="sleep"] .face {
+  translate: 0 6px;
+}
+.dot[data-mood="sleep"] .body {
+  scale: 1.1 0.86;
+}
+.dot[data-mood="sleep"] .shadow {
+  scale: 1.15 1;
+}
+.dot[data-mood="sleep"] .zs text {
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Blinks: only open eyes blink. */
+  .dot:is(
+      [data-mood="idle"],
+      [data-mood="think"],
+      [data-mood="confused"],
+      [data-mood="sad"],
+      [data-mood="listen"]
+    )
+    .eye {
+    animation: dot-blink var(--motion-dot-eyes) ease-in-out infinite;
+  }
+  .dot[data-mood="idle"] .body {
+    animation: dot-breathe var(--motion-dot-breathe) ease-in-out infinite;
+  }
+  .dot[data-mood="greet"] .body {
+    animation: dot-greet var(--motion-dot-greet) infinite;
+  }
+  .dot[data-mood="greet"] .shadow {
+    animation: dot-shadow-greet var(--motion-dot-greet) infinite;
+  }
+  .dot[data-mood="think"] .body {
+    animation: dot-think var(--motion-dot-think) ease-in-out infinite;
+  }
+  .dot[data-mood="think"] .sats {
+    animation: dot-orbit var(--motion-dot-orbit) linear infinite;
+  }
+  .dot[data-mood="happy"] .body {
+    animation: dot-happy var(--motion-dot-happy) infinite;
+  }
+  .dot[data-mood="happy"] .shadow {
+    animation: dot-shadow-happy var(--motion-dot-happy) infinite;
+  }
+  .dot[data-mood="success"] .body {
+    animation: dot-success var(--motion-dot-success) infinite;
+  }
+  .dot[data-mood="success"] .shadow {
+    animation: dot-shadow-success var(--motion-dot-success) infinite;
+  }
+  .dot[data-mood="success"] .ring {
+    animation: dot-ring var(--motion-dot-success) var(--ease-emphasis) infinite;
+  }
+  .dot[data-mood="confused"] .body {
+    animation: dot-confused var(--motion-dot-confused) ease-in-out infinite;
+  }
+  .dot[data-mood="confused"] .question {
+    animation: dot-question var(--motion-dot-question) ease-in-out infinite;
+  }
+  .dot[data-mood="sad"] .body {
+    animation: dot-sad var(--motion-dot-sad) ease-in-out infinite;
+  }
+  .dot[data-mood="listen"] .body {
+    animation: dot-breathe var(--motion-dot-listen) ease-in-out infinite;
+  }
+  /* Without a caret to follow, its eyes read along the line being typed. */
+  .dot[data-mood="listen"]:not([data-look]) .look {
+    animation: dot-read var(--motion-dot-glance) ease-in-out infinite;
+  }
+  .dot[data-mood="sleep"] .body {
+    animation: dot-sleep var(--motion-dot-sleep) ease-in-out infinite;
+  }
+  .dot[data-mood="sleep"] .zs text {
+    opacity: 0;
+    animation: dot-z var(--motion-dot-z) ease-out infinite;
+  }
+  .dot[data-mood="sleep"] .zs .zSmall {
+    animation-delay: var(--motion-dot-z-step);
+  }
+  /* A Dot that stands still in a calm panel, or a tiny one, never hops. */
+  .still *,
+  .still .eye {
+    animation: none;
+  }
+}
+
+/*
+ * DotLoop: the greeting when it is seen, then the moods on the conversation's loop. The moods
+ * follow the bubbles of the conversation (landing-dot.module.css bot-bubble-1 to 5): it rests
+ * while it speaks, listens while you write (8.5 to 17.5 % and 31 to 40.5 %), thinks until its
+ * next bubble (18 to 24.5 % and 41 to 46 %), is glad of the estimate (47 to 61 %) and rests.
+ */
+.loop {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.after {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* At rest, under reduced motion and without the loop: the idle Dot. */
+.greetLayer,
+.listenLayer,
+.thinkLayer,
+.happyLayer {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .greetLayer {
+    animation: dot-hello var(--motion-dot-hello) linear both;
+  }
+  .after {
+    animation: dot-after var(--motion-dot-after) ease-out var(--dot-after-delay) backwards;
+  }
+  .idleLayer {
+    animation: dot-loop-idle var(--dot-loop, var(--motion-bot)) linear infinite;
+  }
+  .listenLayer {
+    animation: dot-loop-listen var(--dot-loop, var(--motion-bot)) linear infinite;
+  }
+  .thinkLayer {
+    animation: dot-loop-think var(--dot-loop, var(--motion-bot)) linear infinite;
+  }
+  .happyLayer {
+    animation: dot-loop-happy var(--dot-loop, var(--motion-bot)) linear infinite;
+  }
+  /* A picture LandingLoops runs while it is seen greets again when it comes into view. */
+  :global([data-loop="run"]) .greetLayer {
+    animation-name: dot-hello-seen;
+  }
+  :global([data-loop="run"]) .after {
+    animation-name: dot-after-seen;
+  }
+}
+
+/* Under reduced motion: no hop, sway, orbit or float; the expression stays. */
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .shadow,
+  .sats,
+  .ring,
+  .question,
+  .look,
+  .zs text,
+  .loop * {
+    animation: none;
+    transition: none;
+  }
+}
+
+@keyframes dot-blink {
+  0%,
+  94%,
+  100% {
+    scale: 1 1;
+  }
+  96% {
+    scale: 1 0.08;
+  }
+}
+@keyframes dot-breathe {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1.018 0.976;
+  }
+}
+@keyframes dot-greet {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+    animation-timing-function: var(--dot-ease-crouch);
+  }
+  8% {
+    translate: 0 0;
+    scale: 1.12 0.86;
+    animation-timing-function: var(--dot-ease-launch);
+  }
+  20% {
+    translate: 0 calc(var(--j) * -26px);
+    scale: 0.93 1.09;
+    animation-timing-function: var(--dot-ease-drop);
+  }
+  31% {
+    translate: 0 0;
+    scale: 1.13 0.86;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  38% {
+    translate: 0 0;
+    scale: 1.05 0.94;
+    animation-timing-function: var(--dot-ease-launch);
+  }
+  47% {
+    translate: 0 calc(var(--j) * -15px);
+    scale: 0.95 1.06;
+    animation-timing-function: var(--dot-ease-drop);
+  }
+  56% {
+    translate: 0 0;
+    scale: 1.09 0.9;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  65% {
+    translate: 0 0;
+    scale: 0.98 1.03;
+  }
+  73%,
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+@keyframes dot-shadow-greet {
+  0%,
+  8%,
+  31%,
+  38%,
+  56%,
+  100% {
+    scale: 1 1;
+    opacity: 1;
+  }
+  20% {
+    scale: 0.7 1;
+    opacity: 0.6;
+  }
+  47% {
+    scale: 0.82 1;
+    opacity: 0.76;
+  }
+}
+@keyframes dot-think {
+  0%,
+  100% {
+    rotate: -5deg;
+    scale: 1 1;
+  }
+  50% {
+    rotate: 5deg;
+    scale: 1.012 0.99;
+  }
+}
+@keyframes dot-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Two glad bounces a round, each a little squash, a little lift and a soft landing. */
+@keyframes dot-happy {
+  0%,
+  50% {
+    translate: 0 0;
+    scale: 1 1;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  17.5%,
+  67.5% {
+    translate: 0 calc(var(--j) * -9px);
+    scale: 0.96 1.05;
+    animation-timing-function: var(--dot-ease-dive);
+  }
+  31%,
+  81% {
+    translate: 0 0;
+    scale: 1.07 0.93;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+@keyframes dot-shadow-happy {
+  0%,
+  31%,
+  50%,
+  81%,
+  100% {
+    scale: 1 1;
+  }
+  17.5%,
+  67.5% {
+    scale: 0.86 1;
+  }
+}
+@keyframes dot-success {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+    animation-timing-function: var(--dot-ease-crouch);
+  }
+  10% {
+    translate: 0 0;
+    scale: 1.18 0.8;
+    animation-timing-function: var(--dot-ease-launch);
+  }
+  26% {
+    translate: 0 calc(var(--j) * -62px);
+    scale: 0.86 1.18;
+    animation-timing-function: var(--dot-ease-glide);
+  }
+  40% {
+    translate: 0 calc(var(--j) * -74px);
+    scale: 1 1;
+    animation-timing-function: var(--dot-ease-drop);
+  }
+  52% {
+    translate: 0 calc(var(--j) * -38px);
+    scale: 0.92 1.1;
+    animation-timing-function: var(--dot-ease-dive);
+  }
+  58% {
+    translate: 0 0;
+    scale: 1.24 0.76;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  67% {
+    scale: 0.95 1.06;
+  }
+  75% {
+    scale: 1.03 0.97;
+  }
+  83%,
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+@keyframes dot-shadow-success {
+  0%,
+  10% {
+    scale: 1 1;
+    opacity: 1;
+  }
+  40% {
+    scale: 0.42 1;
+    opacity: 0.24;
+  }
+  58% {
+    scale: 1.2 1;
+    opacity: 1;
+  }
+  72%,
+  100% {
+    scale: 1 1;
+    opacity: 1;
+  }
+}
+@keyframes dot-ring {
+  0%,
+  57% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  58% {
+    opacity: 0.9;
+    scale: 0.5;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@keyframes dot-confused {
+  0%,
+  100% {
+    rotate: -9deg;
+    scale: 1.02 0.98;
+  }
+  50% {
+    rotate: -5deg;
+    scale: 0.98 1.03;
+  }
+}
+@keyframes dot-question {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0.95;
+  }
+  50% {
+    translate: 0 -4px;
+    opacity: 0.7;
+  }
+}
+@keyframes dot-sad {
+  0%,
+  100% {
+    scale: 1.05 0.92;
+  }
+  50% {
+    scale: 1.08 0.88;
+  }
+}
+@keyframes dot-read {
+  0%,
+  100% {
+    translate: -3px 1px;
+  }
+  45% {
+    translate: 4px 1px;
+  }
+  55% {
+    translate: 4px 1px;
+  }
+}
+@keyframes dot-sleep {
+  0%,
+  100% {
+    scale: 1.1 0.86;
+  }
+  50% {
+    scale: 1.13 0.83;
+  }
+}
+@keyframes dot-z {
+  0% {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    translate: 6px -18px;
+  }
+}
+@keyframes dot-hello {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes dot-after {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dot-loop-idle {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  8.5%,
+  24.5% {
+    opacity: 0;
+  }
+  25.5%,
+  30.5% {
+    opacity: 1;
+  }
+  31%,
+  61% {
+    opacity: 0;
+  }
+  62%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes dot-loop-listen {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  8.5%,
+  17.5% {
+    opacity: 1;
+  }
+  18%,
+  30.5% {
+    opacity: 0;
+  }
+  31%,
+  40.5% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes dot-loop-think {
+  0%,
+  17.5% {
+    opacity: 0;
+  }
+  18%,
+  24.5% {
+    opacity: 1;
+  }
+  25.5%,
+  40.5% {
+    opacity: 0;
+  }
+  41%,
+  46% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes dot-loop-happy {
+  0%,
+  46% {
+    opacity: 0;
+  }
+  47%,
+  61% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+/* The same greeting, under a second name so it can start again when the picture is seen. */
+@keyframes dot-hello-seen {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes dot-after-seen {
+  from {
+    opacity: 0;
+  }
+}

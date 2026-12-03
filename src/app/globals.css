@@ -158,7 +158,7 @@
  * mint stays the colour of every button, link and anything that can be pressed, and gold stays
  * on the word Business. Coral marks the hero's lower glow and the confirmed appointment, the
  * mail mark on a phone, the diaspora on the map, the current step, the "Poveži se" group and
- * "Za sestre" (its field, lines, marks, "Uskoro" and the sister robot's headscarf). The map's
+ * "Za sestre" (its field, lines, marks, "Uskoro" and the scarf of Dot for sisters). The map's
  * band is dark in both themes, so it keeps the dark coral (--landing-deep-warm). Coral text
  * keeps at least 4.5:1 on its own field (tests/landing-warm.test.ts).
  */
@@ -168,7 +168,7 @@
   --ui-warm-text: #a9402a;
   --ui-warm-soft: #fbe3da;
   --ui-warm-bg: #fceee9;
-  /* The soft coral light beside the sister robot; on the light page the field is enough. */
+  /* The soft coral light beside Dot in its scarf; on the light page the field is enough. */
   --ui-warm-glow: rgb(255 176 160 / 0);
   --ui-warm-line: rgb(194 74 47 / 0.24);
   --ui-warm-line-strong: rgb(194 74 47 / 0.42);
@@ -187,7 +187,7 @@
   --ui-on-warm: #2a0f06;
   --ui-warm-text: #ffab91;
   --ui-warm-soft: rgb(255 158 128 / 0.16);
-  /* A very light neutral lift; the coral is a soft light beside the robot, not a flat tint. */
+  /* A very light neutral lift; the coral is a soft light beside Dot, not a flat tint. */
   --ui-warm-bg: rgb(255 255 255 / 0.025);
   --ui-warm-glow: rgb(255 176 160 / 0.13);
   --ui-warm-line: rgb(255 158 128 / 0.28);
@@ -201,27 +201,18 @@
 }
 
 /*
- * Ahi, the mascot (Ahi bot, the clip and Ahi in a scarf): the drawing's shell, shellHi, shellLo,
- * visor, eye and mShadow. The eyes stay mint on the dark visor in both themes. The word
+ * Dot, the advisor (DotCharacter, 2026-12-03): its body is the accent and its eyes are
+ * --logo-dot-eye, as in the logo; only the soft shadow under it is its own. The word
  * "Business" on the light page is a deeper gold so it reads on white (the drawing's gold).
  */
 :root {
-  --ahi-shell: #2a313b;
-  --ahi-shell-hi: #46505c;
-  --ahi-shell-lo: #1b2129;
-  --ahi-visor: #0e1218;
-  --ahi-eye: #7be3b7;
-  --ahi-shadow: rgb(14 18 24 / 0.14);
+  --dot-shadow: rgb(14 18 24 / 0.16);
   --landing-gold-text: #85600f;
   /* The soft shadow under a membership card that stands above its column. */
   --landing-card-drop: rgb(14 18 24 / 0.14);
 }
 :root[data-theme="dark"] {
-  --ahi-shell: #3a424d;
-  --ahi-shell-hi: #56606c;
-  --ahi-shell-lo: #2a313b;
-  --ahi-visor: #0b0d10;
-  --ahi-shadow: rgb(0 0 0 / 0.35);
+  --dot-shadow: rgb(0 0 0 / 0.5);
   --landing-gold-text: var(--ui-gold);
   --landing-card-drop: rgb(0 0 0 / 0.35);
 }
