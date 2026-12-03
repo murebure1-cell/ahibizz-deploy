@@ -204,11 +204,7 @@
   initial-value: 0px;
 }
 .dock {
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(100% - var(--dock-fade)),
-    transparent
-  );
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--dock-fade)), transparent);
 }
 @supports (animation-timeline: scroll()) {
   .dock {
