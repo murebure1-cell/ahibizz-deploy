@@ -3,10 +3,10 @@ import styles from "../../../components/content-hub/help.module.css";
 import { Icon } from "../../../components/Icon";
 import { aboutSections, ahiBizzRole, ahiDefinition } from "../../../lib/about-ahi";
 import { getSupportConfig } from "../../../lib/support";
-import { getTranslator, titled } from "../../../server/i18n";
+import { getTranslator, indexedPage } from "../../../server/i18n";
 import { closedToVisitor } from "../../../server/opening-gate";
 
-export const generateMetadata = titled("O AhiBizzu", { description: ahiDefinition });
+export const generateMetadata = indexedPage("/o-nama", "O AhiBizzu", ahiDefinition);
 
 /**
  * About AhiBizz: what AHI ekosistem is and its rules, in the owner's words (lib/about-ahi.ts),

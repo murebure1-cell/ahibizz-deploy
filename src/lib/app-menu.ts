@@ -20,11 +20,22 @@ export type AppMenuGroup = { id: string; title: string; rows: AppMenuRow[] };
 export const menuPath = "/meni";
 export const languagePath = "/jezik";
 
+/**
+ * `administration`: the separate "AhiBizz administracija" account (auth_user.account_kind). It
+ * sees only the administration (owner, 2026-12-03): none of a person's own rows, no deleting.
+ * Presentation only; every page and interface checks the session itself.
+ */
 export function appMenuGroups(
   access: AppMenuAccess,
-  options: { installed: boolean; playEdition: boolean; supportAvailable: boolean },
+  options: {
+    installed: boolean;
+    playEdition: boolean;
+    supportAvailable: boolean;
+    administration?: boolean;
+  },
 ): AppMenuGroup[] {
   const signedIn = access !== "guest";
+  const administration = signedIn && options.administration === true;
   const language: AppMenuRow = { label: msg("Jezik"), icon: "globe", href: languagePath };
   const groups: AppMenuGroup[] = [];
   groups.push(
@@ -32,13 +43,18 @@ export function appMenuGroups(
       ? {
           id: "account",
           title: msg("Nalog"),
-          rows: [
-            { label: msg("Postavke"), icon: "sliders", href: accountSectionPath("settings") },
-            language,
-            { label: msg("Obavijesti"), icon: "bell", href: accountNotificationsPath },
-            { label: msg("Sačuvano"), icon: "heart", href: accountSectionPath("saved") },
-            { label: msg("Bedževi"), icon: "star" },
-          ],
+          rows: administration
+            ? [
+                { label: msg("Postavke"), icon: "sliders", href: accountSectionPath("settings") },
+                language,
+              ]
+            : [
+                { label: msg("Postavke"), icon: "sliders", href: accountSectionPath("settings") },
+                language,
+                { label: msg("Obavijesti"), icon: "bell", href: accountNotificationsPath },
+                { label: msg("Sačuvano"), icon: "heart", href: accountSectionPath("saved") },
+                { label: msg("Bedževi"), icon: "star" },
+              ],
         }
       : { id: "app", title: msg("Aplikacija"), rows: [language] },
   );
@@ -50,7 +66,11 @@ export function appMenuGroups(
       { label: msg("Ljudi"), icon: "people", href: "/ljudi" },
       { label: msg("Reels"), icon: "play", href: "/reels" },
       { label: msg("Blog"), icon: "doc", href: "/blog" },
-      { label: msg("Ahi zajednica"), icon: "people" },
+      // The page "AHI zajednica" beside the landing page; the Play edition does not have it, so
+      // there the row keeps saying "Uskoro" and leads nowhere.
+      options.playEdition
+        ? { label: msg("Ahi zajednica"), icon: "people" }
+        : { label: msg("Ahi zajednica"), icon: "people", href: "/zajednica" },
       // Its screen leads to the web page with the application, which the Play edition does not
       // have: there the row keeps saying "Uskoro" and leads nowhere.
       options.playEdition
@@ -79,7 +99,7 @@ export function appMenuGroups(
   if (!options.installed && !options.playEdition)
     help.push({ label: msg("Instaliraj aplikaciju"), icon: "download", href: "/instaliraj" });
   groups.push({ id: "help", title: msg("Pomoć i pravila"), rows: help });
-  if (signedIn)
+  if (signedIn && !administration)
     groups.push({
       id: "delete",
       title: msg("Brisanje"),

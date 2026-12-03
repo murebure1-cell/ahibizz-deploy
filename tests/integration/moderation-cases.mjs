@@ -288,18 +288,13 @@ export async function testModeration(
       );
       await refused(reviews.list(shop), 404, "BUSINESS_NOT_FOUND");
       await assert.rejects(booking.publicConfig(shop), (error) => error.status === 404);
-      // The sitemap's own business query, read from its source so a change there is tested here.
+      // The sitemap lists only the indexable public pages (lib/seo.ts): no business at all, so a
+      // suspended one can never reach it.
       const sitemapSource = await readFile(
         new URL("../../src/app/sitemap.ts", import.meta.url),
         "utf8",
       );
-      const sitemapQuery = /database\.query\(\s*`([^`]*directory_business[^`]*)`/.exec(
-        sitemapSource,
-      )?.[1];
-      assert.ok(sitemapQuery);
-      const sitemap = (await pool.query(sitemapQuery)).rows.map((item) => item.id);
-      assert.ok(!sitemap.includes(shop));
-      assert.ok(sitemap.includes(second));
+      assert.doesNotMatch(sitemapSource, /directory_business|database\.query/);
       const listed = (await people.list(holder)).items.map((item) => item.id);
       assert.ok(!listed.includes(shop));
       assert.ok(listed.includes(second));

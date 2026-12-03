@@ -3,10 +3,15 @@ import help from "../../../components/content-hub/help.module.css";
 import { Icon } from "../../../components/Icon";
 import { rich } from "../../../components/i18n/Rich";
 import styles from "../../../components/support/resources.module.css";
+import { msg } from "../../../lib/i18n/translate";
 import { supportEmail } from "../../../lib/support-requests";
-import { getTranslator, titled } from "../../../server/i18n";
+import { getTranslator, indexedPage } from "../../../server/i18n";
 
-export const generateMetadata = titled("Privatnost i podrška");
+export const generateMetadata = indexedPage(
+  "/privatnost",
+  "Privatnost i podrška",
+  msg("Kako AhiBizz čuva tvoje podatke i kako doći do podrške."),
+);
 
 // Keep this page in line with what the code actually stores and sends. Owner decisions and the ones
 // still open (retention of financial records and server logs) are listed in docs/handover/PRIVATNOST.md.

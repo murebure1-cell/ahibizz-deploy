@@ -6,6 +6,8 @@ export type HeaderMenuAccount = {
   name: string;
   role: NavigationRole;
   appearance: Appearance;
+  /** The separate "AhiBizz administracija" account: the menus show only the administration. */
+  administration: boolean;
 };
 export async function headerMenuRequest({
   signal,
@@ -30,8 +32,28 @@ export async function headerMenuRequest({
     name: account.name,
     role,
     appearance: account.appearance,
+    administration: role === "owner" && account.administration === true,
   };
 }
+
+/**
+ * Whether the account the header last read is the administration account, for the phone dock,
+ * which stands apart from the header and reads no account of its own. Presentation only.
+ */
+let administrationShown = false;
+const administrationListeners = new Set<() => void>();
+export function shareAdministrationAccount(value: boolean) {
+  if (administrationShown === value) return;
+  administrationShown = value;
+  for (const listener of administrationListeners) listener();
+}
+export function subscribeAdministrationAccount(listener: () => void) {
+  administrationListeners.add(listener);
+  return () => {
+    administrationListeners.delete(listener);
+  };
+}
+export const administrationAccountShown = () => administrationShown;
 
 export type HeaderAccess = NavigationRole | "unknown" | "guest";
 export type HeaderAccessRequest = (options: { signal: AbortSignal }) => Promise<HeaderAccess>;

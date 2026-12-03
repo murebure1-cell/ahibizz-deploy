@@ -1,7 +1,12 @@
 import { InstallPage } from "../../../components/pwa/InstallPage";
-import { titled } from "../../../server/i18n";
+import { msg } from "../../../lib/i18n/translate";
+import { indexedPage } from "../../../server/i18n";
 
-export const generateMetadata = titled("Instaliraj AhiBizz");
+export const generateMetadata = indexedPage(
+  "/instaliraj",
+  "Instaliraj AhiBizz",
+  msg("Instaliraj AhiBizz na telefon ili računar."),
+);
 
 /**
  * Installing AhiBizz from the browser. It stays open while the app is closed (lib/opening.ts),

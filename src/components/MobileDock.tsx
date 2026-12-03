@@ -2,21 +2,33 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { homePath } from "../lib/front-page";
-import { dockDestinations, headerCurrentDestination, navigation } from "../lib/header-navigation";
+import { administrationAccountShown, subscribeAdministrationAccount } from "../lib/header-access";
+import {
+  dockDestinationsFor,
+  headerCurrentDestination,
+  navigation,
+} from "../lib/header-navigation";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
 
-// The five destinations come from the one navigation model (lib/header-navigation.ts).
+// The five destinations come from the one navigation model (lib/header-navigation.ts); the
+// administration account has its own five, read from the account the header last read.
 const sectionRoots = ["/pretraga", "/djelatnosti", "/ljudi", "/reels", "/blog", "/pomoc"];
 
 export function MobileDock() {
   const t = useT();
   const pathname = usePathname();
   const search = useSearchParams();
+  const administration = useSyncExternalStore(
+    subscribeAdministrationAccount,
+    administrationAccountShown,
+    () => false,
+  );
+  const dockDestinations = dockDestinationsFor(administration);
   const query = new URLSearchParams(search?.toString());
   const current = headerCurrentDestination(pathname, query);
   const atHome = pathname === "/" || pathname === homePath;
@@ -36,16 +48,18 @@ export function MobileDock() {
   const active =
     current === navigation.messages
       ? navigation.messages
-      : accountPane ||
-          notificationsOpen ||
-          pathname === accountShortcuts.savedSearches ||
-          pathname === accountShortcuts.blocked
-        ? navigation.account
-        : atHome
-          ? navigation.home
-          : current === navigation.search || streetMap
-            ? navigation.search
-            : null;
+      : administration && current === navigation.settings
+        ? navigation.settings
+        : accountPane ||
+            notificationsOpen ||
+            pathname === accountShortcuts.savedSearches ||
+            pathname === accountShortcuts.blocked
+          ? navigation.account
+          : atHome
+            ? navigation.home
+            : current === navigation.search || streetMap
+              ? navigation.search
+              : null;
   const activeIndex = dockDestinations.findIndex(({ href }) => href === active);
   // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
   // the first appearance and a fade out do not count as a move.

@@ -12,8 +12,10 @@ import {
   type HeaderAccessRequest,
   type HeaderMenuAccount,
   headerMenuRequest,
+  shareAdministrationAccount,
 } from "../lib/header-access";
 import {
+  administrationPlaces,
   headerCurrentDestination,
   headerDestinations,
   type NavigationDestination,
@@ -65,8 +67,17 @@ export function SiteHeader({
   const webAccount = known === "guest" ? null : known;
   const webAccess: HeaderAccess = webAccount?.role ?? (known === "guest" ? "guest" : "unknown");
   const signedIn = webAccess === "member" || webAccess === "owner";
-  const unreadThreads = useUnreadThreads(signedIn && webAccount ? webAccount.id : null);
-  const webHrefs = new Set(webMenuDestinations(webAccess).map(({ href }) => href));
+  // The separate administration account sees only the administration (owner, 2026-12-03): no
+  // publishing, messages or appointments of its own. Presentation only.
+  const administration = webAccount?.administration === true;
+  const unreadThreads = useUnreadThreads(
+    signedIn && webAccount && !administration ? webAccount.id : null,
+  );
+  const webHrefs = new Set(webMenuDestinations(webAccess, administration).map(({ href }) => href));
+  // The phone dock stands apart from the header and follows the account read here.
+  useEffect(() => {
+    shareAdministrationAccount(administration);
+  }, [administration]);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -187,6 +198,7 @@ export function SiteHeader({
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
+    administration: account?.administration === true,
   });
   function destination(link: NavigationDestination) {
     return (
@@ -218,14 +230,23 @@ export function SiteHeader({
               the light runs along the symbol (LogoAnimStanja). */}
           <AhiLogo decorative loading={navigating} dotHop={welcome} />
         </Link>
-        <Suspense fallback={<WebTopMenu access={webAccess} unread={unreadThreads} static />}>
-          <WebTopMenu access={webAccess} unread={unreadThreads} />
+        <Suspense
+          fallback={
+            <WebTopMenu
+              access={webAccess}
+              administration={administration}
+              unread={unreadThreads}
+              static
+            />
+          }
+        >
+          <WebTopMenu access={webAccess} administration={administration} unread={unreadThreads} />
         </Suspense>
         <div className="header-actions">
           <Suspense fallback={<WebPlaceChip static />}>
             <WebPlaceChip />
           </Suspense>
-          {signedIn && (
+          {signedIn && !administration && (
             <Link
               className="header-publish"
               href={navigation.publish}
@@ -340,7 +361,13 @@ export function SiteHeader({
             primary.map(destination)
           )}
           {access === "owner" &&
-            destination({ href: "/administracija", label: msg("Administracija"), icon: "shield" })}
+            (account?.administration
+              ? administrationPlaces.map(destination)
+              : destination({
+                  href: "/administracija",
+                  label: msg("Administracija"),
+                  icon: "shield",
+                }))}
           {business.length > 0 && (
             <details
               key={`business-${open}`}

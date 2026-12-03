@@ -1016,4 +1016,43 @@ export const landing: Messages = {
     "كن جزءًا من المجتمع",
     "Topluluğun parçası ol",
   ],
+  // "Za sestre": the benefits are a switch in the account's settings (no longer "Uskoro")
+  "Uključi ih u postavkama naloga: filter „Vodi sestra“ u pretrazi, termin kod žena iz osoblja i sama biraš ko ti može pisati.":
+    [
+      "Turn them on in your account settings: the “Sister-led” filter in search, appointments with women on the staff, and you choose who may write to you.",
+      "Schalte sie in den Kontoeinstellungen ein: der Filter „Von Schwester geführt“ in der Suche, Termine bei Frauen im Team, und du bestimmst, wer dir schreiben darf.",
+      "فعّليها في إعدادات الحساب: فلتر «تديره أخت» في البحث، والمواعيد لدى النساء من الطاقم، وأنتِ تختارين من يمكنه مراسلتك.",
+      "Hesap ayarlarından aç: aramada “Kız kardeş işletiyor” filtresi, kadın personelle randevu ve sana kimin yazabileceğini sen seçersin.",
+    ],
+  "Uključi u postavkama": [
+    "Turn on in settings",
+    "In den Einstellungen einschalten",
+    "فعّليها في الإعدادات",
+    "Ayarlardan aç",
+  ],
+  // Descriptions of the public pages search engines may index (lib/seo.ts)
+  "Kako AhiBizz čuva tvoje podatke i kako doći do podrške.": [
+    "How AhiBizz keeps your data and how to reach support.",
+    "Wie AhiBizz deine Daten schützt und wie du den Support erreichst.",
+    "كيف يحفظ AhiBizz بياناتك وكيف تصل إلى الدعم.",
+    "AhiBizz verilerini nasıl korur ve desteğe nasıl ulaşırsın.",
+  ],
+  "Pravila koja vrijede za sve članove i djelatnosti na AhiBizzu.": [
+    "The rules for every member and business on AhiBizz.",
+    "Die Regeln für alle Mitglieder und Betriebe auf AhiBizz.",
+    "القواعد التي تسري على جميع الأعضاء والأنشطة في AhiBizz.",
+    "AhiBizz'deki tüm üyeler ve işletmeler için geçerli kurallar.",
+  ],
+  "Kako zatražiti brisanje AhiBizz naloga i podataka.": [
+    "How to request deletion of your AhiBizz account and data.",
+    "So beantragst du die Löschung deines AhiBizz-Kontos und deiner Daten.",
+    "كيف تطلب حذف حساب AhiBizz والبيانات.",
+    "AhiBizz hesabının ve verilerin silinmesini nasıl talep edersin.",
+  ],
+  "Instaliraj AhiBizz na telefon ili računar.": [
+    "Install AhiBizz on your phone or computer.",
+    "Installiere AhiBizz auf deinem Handy oder Computer.",
+    "ثبّت AhiBizz على هاتفك أو حاسوبك.",
+    "AhiBizz'i telefonuna veya bilgisayarına yükle.",
+  ],
 };

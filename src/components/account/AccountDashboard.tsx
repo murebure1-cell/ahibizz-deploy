@@ -87,6 +87,11 @@ function AccountPane({ selected, children }: { selected: boolean; children: Reac
 
 type AccountDashboardProps = {
   initial: SafeAccountProfile;
+  /**
+   * The separate "AhiBizz administracija" account (owner, 2026-12-03): only the settings of its
+   * own account, beside the administration; no personal profile, messages or businesses.
+   */
+  administration?: boolean;
   initialSection?: AccountSection;
   messageTarget?: MessageTarget;
   invalidMessageTarget?: boolean;
@@ -96,6 +101,7 @@ export function AccountDashboard(props: AccountDashboardProps) {
 }
 function AccountWorkspace({
   initial,
+  administration = false,
   initialSection = "overview",
   messageTarget,
   invalidMessageTarget = false,
@@ -135,7 +141,11 @@ function AccountWorkspace({
       ? accountShortcuts.newBusiness
       : accountSectionPath(section);
   const photo = personal ? profileImageUrl(personal, "photo") : null;
-  const menu = accountMenu.filter((item) => !IS_PLAY_EDITION || !item.digital);
+  const menu = administration
+    ? accountMenu
+        .filter((item) => item.id === "settings")
+        .map((item) => ({ ...item, primary: true, group: undefined }))
+    : accountMenu.filter((item) => !IS_PLAY_EDITION || !item.digital);
   const current = menu.find((item) => item.id === section);
   function changeSection(next: AccountSection) {
     const href = accountSectionPath(next);
@@ -418,6 +428,7 @@ function AccountWorkspace({
                 active={hasAccess && section === "settings"}
                 focusNotifications={focusNotifications}
                 onLogout={() => void logout()}
+                administration={administration}
                 verified={personal ? personal.verified : null}
                 onConfirmed={(next) =>
                   setProfile((current) => ({

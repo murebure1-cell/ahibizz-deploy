@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { AppMenu, type MenuAccount } from "../../../components/menu/AppMenu";
 import type { PackageId } from "../../../lib/packages";
 import { getSupportConfig } from "../../../lib/support";
+import { readAccountMarks } from "../../../server/account-kind";
 import { getAccountService } from "../../../server/auth/accounts";
-import { getAuthDatabasePool } from "../../../server/auth/service";
 import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
@@ -19,16 +19,15 @@ export default async function MenuPage() {
     if (service) {
       const request = await headers();
       const profile = await service.read(request);
-      // The founder mark is a detail of the card, read apart so the menu still opens without it.
-      const founder = await getAuthDatabasePool()
-        ?.query<{ founder: boolean }>("SELECT founder FROM auth_user WHERE id=$1", [profile.id])
-        .then((result) => result.rows[0]?.founder === true)
-        .catch(() => false);
+      // The founder mark and the administration account are details of the menu, read apart so
+      // the menu still opens without them.
+      const marks = await readAccountMarks(profile.id);
       account = {
         id: profile.id,
         name: profile.name,
         owner: profile.role === "owner",
-        founder: founder === true,
+        founder: marks.founder,
+        administration: marks.administration,
       };
       // The package is a detail of the card; the menu still opens when it cannot be read.
       packageId = await service.overview(request).then(

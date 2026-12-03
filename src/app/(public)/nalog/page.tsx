@@ -10,6 +10,7 @@ import {
   readCalendarTarget,
 } from "../../../lib/business-today";
 import { type MessageTarget, messageLink, readMessageTarget } from "../../../lib/messaging";
+import { readAccountMarks } from "../../../server/account-kind";
 import {
   AccountAccessError,
   getAccountService,
@@ -76,13 +77,20 @@ export default async function AccountPage({
         <Link href="/prijava">{t("Na prijavu")}</Link>
       </main>
     );
+  const initialSection =
+    Object.keys(query).length === 0 ? "overview" : accountSection(query.odjeljak);
+  // The separate administration account sees only the administration (owner, 2026-12-03): of
+  // its own account only the settings (password, sign-ins, language and look) stay here.
+  const { administration } = await readAccountMarks(profile.id);
+  if (administration && initialSection !== "settings") redirect("/administracija");
   return (
     <AccountDashboard
       key={profile.id}
       initial={profile}
+      administration={administration}
       messageTarget={messageTarget}
       invalidMessageTarget={invalidMessageTarget}
-      initialSection={Object.keys(query).length === 0 ? "overview" : accountSection(query.odjeljak)}
+      initialSection={initialSection}
     />
   );
 }

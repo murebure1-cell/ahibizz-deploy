@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { accountShortcuts } from "../../lib/account-shortcuts";
 import { landingAnchors, landingPaths, landingSisters } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
 import shared from "./landing.module.css";
@@ -21,12 +22,14 @@ const icons = {
 /**
  * "Za sestre." (WebPocetna, approved 2026-12-02): Ahi in a scarf beside what sisters find here.
  * "Usluga samo za žene" works today (the owner marks it herself, SisterLedSetting); the benefits
- * are "Uskoro". The button makes an account like every other: the account is the same for all.
+ * are a switch in the account's settings, which the second item links to (a guest is asked to
+ * sign in first, and while the app is closed is sent on to "Uskoro otvaramo"). The button makes
+ * an account like every other: the account is the same for all.
  */
 export async function LandingSisters() {
   const t = await getTranslator();
   const items = [
-    { icon: "heart", ...landingSisters.womenOnly, pill: undefined },
+    { icon: "heart", ...landingSisters.womenOnly, action: undefined },
     { icon: "award", ...landingSisters.benefits },
   ] as const;
   return (
@@ -48,11 +51,17 @@ export async function LandingSisters() {
                     {icons[item.icon]}
                   </svg>
                   <div className={styles.itemText}>
-                    <h3 className={styles.itemTitle}>
-                      {t(item.title)}
-                      {item.pill && <span className={styles.soon}>{t(item.pill)}</span>}
-                    </h3>
+                    <h3 className={styles.itemTitle}>{t(item.title)}</h3>
                     <p className={styles.itemBody}>{t(item.text)}</p>
+                    {item.action && (
+                      <Link
+                        className={styles.itemLink}
+                        href={accountShortcuts.settings}
+                        prefetch={false}
+                      >
+                        {t(item.action)}
+                      </Link>
+                    )}
                   </div>
                 </li>
               ))}

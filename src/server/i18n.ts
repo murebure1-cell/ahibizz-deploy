@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { localeCookie, resolveLocale } from "../lib/i18n/locales";
 import { translator } from "../lib/i18n/translate";
+import { publicPageMetadata } from "../lib/seo";
 
 /** The visitor's interface language: a hand-picked one, otherwise the device language. */
 export const getLocale = cache(async () => {
@@ -26,5 +27,21 @@ export function titled(title: string, extra: Omit<Metadata, "title"> = {}) {
       title: t(title),
       ...(typeof extra.description === "string" ? { description: t(extra.description) } : {}),
     };
+  };
+}
+
+/**
+ * generateMetadata for a page search engines may index (lib/seo.ts): the title and description
+ * translated, the canonical address, and the card a shared link shows.
+ */
+export function indexedPage(path: string, title: string, description?: string) {
+  return async (): Promise<Metadata> => {
+    const [locale, t] = await Promise.all([getLocale(), getTranslator()]);
+    return publicPageMetadata({
+      path,
+      title: t(title),
+      description: description ? t(description) : undefined,
+      locale,
+    });
   };
 }

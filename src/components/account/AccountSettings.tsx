@@ -48,6 +48,12 @@ type Props = {
   focusNotifications?: boolean;
   /** As drawn, Postavke end with Odjava. */
   onLogout?: () => void;
+  /**
+   * The separate administration account (owner, 2026-12-03): no personal profile, verification,
+   * notification kinds, privacy choices, sisters' benefits or deleting; the password, Google,
+   * the sign-ins, language and look stay.
+   */
+  administration?: boolean;
   /** Whether the personal profile carries the verification badge; null while that is unknown. */
   verified?: boolean | null;
   request?: typeof accountSettingsRequest;
@@ -63,6 +69,7 @@ function SettingsWorkspace({
   active = true,
   focusNotifications = false,
   onLogout,
+  administration = false,
   verified = null,
   request = accountSettingsRequest,
   onConfirmed,
@@ -226,6 +233,8 @@ function SettingsWorkspace({
   }
 
   const own = active && !accessLost && request === accountSettingsRequest;
+  // The person's own choices; the administration account has none of them.
+  const personalChoices = own && !administration;
   // The options for sisters and who may write; read only for the signed-in account's own screen.
   const [benefits, setBenefits] = useState<boolean | null>(null),
     [benefitsBusy, setBenefitsBusy] = useState(false),
@@ -234,7 +243,7 @@ function SettingsWorkspace({
     // A read that failed is said so: "Isključeno" or a hidden row would state what is not known.
     [unread, setUnread] = useState({ benefits: false, writers: false });
   useEffect(() => {
-    if (!own) return;
+    if (!personalChoices) return;
     const abort = new AbortController();
     accountChoicesRequest(initial.id, undefined, abort.signal)
       .then((value) => setBenefits(value.sistersBenefits))
@@ -247,7 +256,7 @@ function SettingsWorkspace({
         if (!abort.signal.aborted) setUnread((now) => ({ ...now, writers: true }));
       });
     return () => abort.abort();
-  }, [own, initial.id]);
+  }, [personalChoices, initial.id]);
   async function changeBenefits(sistersBenefits: boolean) {
     if (benefitsBusy) return;
     setBenefitsBusy(true);
@@ -276,8 +285,10 @@ function SettingsWorkspace({
         <h1>{t("Postavke")}</h1>
       </header>
       {own && (
-        <>
-          <RowGroup title={t("Nalog")}>
+        <RowGroup title={t("Nalog")}>
+          {administration ? (
+            <Row icon="shield" title={account.name} sub={account.email} />
+          ) : (
             <Row
               icon="user"
               title={t("Podaci naloga")}
@@ -289,34 +300,40 @@ function SettingsWorkspace({
                 )
               }
             />
-            <Row
-              icon="key"
-              title={t("Lozinka")}
-              value={t("Promijeni lozinku")}
-              href="/nalog/lozinka"
-            />
+          )}
+          <Row
+            icon="key"
+            title={t("Lozinka")}
+            value={t("Promijeni lozinku")}
+            href="/nalog/lozinka"
+          />
+          {administration ? (
+            <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
+          ) : (
             <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />
-          </RowGroup>
-          <RowGroup title={t("Verifikacija")}>
-            {verified === false ? (
-              <Row
-                icon="shield"
-                title={t("Verifikacija profila")}
-                sub={manual}
-                value={t("Zatraži verifikaciju")}
-                href="/nalog/verifikacija"
-              />
-            ) : (
-              <Row
-                icon="shield"
-                title={t("Verifikacija profila")}
-                sub={manual}
-                href="/nalog/verifikacija"
-                end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
-              />
-            )}
-          </RowGroup>
-        </>
+          )}
+        </RowGroup>
+      )}
+      {personalChoices && (
+        <RowGroup title={t("Verifikacija")}>
+          {verified === false ? (
+            <Row
+              icon="shield"
+              title={t("Verifikacija profila")}
+              sub={manual}
+              value={t("Zatraži verifikaciju")}
+              href="/nalog/verifikacija"
+            />
+          ) : (
+            <Row
+              icon="shield"
+              title={t("Verifikacija profila")}
+              sub={manual}
+              href="/nalog/verifikacija"
+              end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
+            />
+          )}
+        </RowGroup>
       )}
       <RowGroup title={t("Jezik i izgled")}>
         <Row icon="globe" title={t("Jezik")} value={localeNames[locale]} href={languagePath} />
@@ -375,7 +392,7 @@ function SettingsWorkspace({
           </Link>
         )}
       </div>
-      {own && (
+      {personalChoices && (
         <RowGroup title={t("Obavijesti")}>
           <section
             className={styles.push}
@@ -393,7 +410,7 @@ function SettingsWorkspace({
           />
         </RowGroup>
       )}
-      {own && (
+      {personalChoices && (
         <RowGroup title={t("Privatnost")}>
           <Row icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
           <SwitchRow

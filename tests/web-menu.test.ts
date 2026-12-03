@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/WebTopMenu";
 import {
+  administrationDockDestinations,
   dockDestinations,
+  dockDestinationsFor,
   navigation,
   webMenuCurrent,
   webMenuDestinations,
@@ -73,4 +76,43 @@ test("the avatar shows up to two initials of the account's name", () => {
   assert.equal(accountInitials("  šejla  "), "Š");
   assert.equal(accountInitials("Ana Marija Kovač"), "AM");
   assert.equal(accountInitials(""), "");
+});
+
+test("the administration account sees the administration, not its own messages or publishing", () => {
+  assert.deepEqual(
+    webMenuDestinations("owner", true).map((item) => item.href),
+    ["/pocetna", "/pretraga", "/mapa", "/reels", "/administracija", "/sadrzaj"],
+  );
+  // Only the owner role can be the administration account.
+  assert.deepEqual(
+    webMenuDestinations("member", true).map((item) => item.href),
+    webMenuDestinations("member").map((item) => item.href),
+  );
+  assert.deepEqual(
+    administrationDockDestinations.map(({ href }) => href),
+    ["/pocetna", "/pretraga", "/administracija", "/sadrzaj", "/nalog?odjeljak=postavke"],
+  );
+  assert.equal(dockDestinationsFor(false), dockDestinations);
+  assert.equal(dockDestinationsFor(true), administrationDockDestinations);
+  for (const href of [navigation.publish, navigation.messages, navigation.appointments])
+    assert.ok(!administrationDockDestinations.some((item) => item.href === href), href);
+  assert.equal(webMenuCurrent("/sadrzaj/clanci", new URLSearchParams()), "/sadrzaj");
+  assert.equal(
+    webMenuCurrent("/administracija/odvojena", new URLSearchParams()),
+    "/administracija",
+  );
+});
+
+test("the header passes the administration mark to the menu, the dock and the account menu", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  assert.match(read("app/api/account/menu/route.ts"), /account_kind === "administration"/);
+  assert.match(read("components/SiteHeader.tsx"), /shareAdministrationAccount\(administration\)/);
+  assert.match(read("components/SiteHeader.tsx"), /signedIn && !administration/);
+  assert.match(read("components/MobileDock.tsx"), /dockDestinationsFor\(administration\)/);
+  assert.match(read("components/account/AccountQuickMenu.tsx"), /AdministrationQuickMenu/);
+  const page = read("app/(public)/nalog/page.tsx");
+  assert.match(
+    page,
+    /administration && initialSection !== "settings"\) redirect\("\/administracija"\)/,
+  );
 });

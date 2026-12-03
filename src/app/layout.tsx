@@ -8,12 +8,17 @@ import { wwwAliasBootstrap } from "../lib/origin-alias";
 import { installCaptureBootstrap } from "../lib/pwa-install";
 import { configuredOrigin } from "../server/auth-availability";
 import { getLocale, getTranslator } from "../server/i18n";
+import { siteOrigin } from "../server/site-origin";
 import "./globals.css";
 import "./motion.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslator();
+  const origin = siteOrigin();
   return {
+    // Canonical addresses and the share picture of the indexable pages (lib/seo.ts) are written
+    // relative to this; every other page stays out of search engines by the default below.
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
     title: { default: t("AhiBizz — lokalno počinje s ljudima"), template: "%s | AhiBizz" },
     description: t(
       "Pronađi djelatnosti u blizini, dogovori termin i poveži se s ljudima na AhiBizzu.",

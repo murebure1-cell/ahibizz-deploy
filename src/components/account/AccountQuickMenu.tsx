@@ -17,6 +17,7 @@ import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
 import { useInspector } from "../moderation/useInspector";
 import { useBanner } from "../ui/Toast";
+import { AccountSwitch } from "./AccountSwitch";
 import styles from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
 import { UnreadDot } from "./UnreadDot";
@@ -52,6 +53,8 @@ export function AccountQuickMenu({
     [banner, t],
   );
   useActivityWatch(account.id, announce);
+  if (account.administration)
+    return <AdministrationQuickMenu account={account} currentHref={currentHref} close={close} />;
   const initials = account.name
     .trim()
     .split(/\s+/)
@@ -144,6 +147,60 @@ export function AccountQuickMenu({
           label: msg("Objavi Reel"),
           icon: "play",
         })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The separate "AhiBizz administracija" account (owner, 2026-12-03) sees only the administration:
+ * no businesses, messages, appointments, saved places or publishing of its own. Its account is
+ * the settings, the password, the sign-ins and switching to the personal account.
+ */
+function AdministrationQuickMenu({
+  account,
+  currentHref,
+  close,
+}: {
+  account: HeaderMenuAccount;
+  currentHref: string | null;
+  close: () => void;
+}) {
+  const t = useT();
+  const rows: NavigationDestination[] = [
+    { href: path.settings, label: msg("Postavke"), icon: "sliders" },
+    { href: "/nalog/lozinka", label: msg("Lozinka"), icon: "key" },
+    { href: "/nalog/prijave", label: msg("Aktivne prijave"), icon: "phone" },
+  ];
+  return (
+    <div className={styles.menu}>
+      <Link href="/administracija" className={styles.profile} prefetch={false} onClick={close}>
+        <span className={styles.avatar} aria-hidden="true">
+          <Icon name="shield" />
+        </span>
+        <span className={styles.profileText}>
+          <span>{t("Administracija")}</span>
+          <strong dir="auto">{account.name}</strong>
+        </span>
+        <Icon name="arrow" />
+      </Link>
+      <div className={styles.groups}>
+        {rows.map(({ href, label, icon }) => (
+          <Link
+            key={href}
+            href={href}
+            prefetch={false}
+            className={styles.row}
+            aria-current={currentHref === href ? "page" : undefined}
+            data-design="app-menu-item"
+            onClick={close}
+          >
+            <Icon name={icon} />
+            <span>{t(label)}</span>
+            <Icon name="chevron" className={styles.chevron} />
+          </Link>
+        ))}
+        <AccountSwitch currentId={account.id} buttonClassName={styles.row} />
       </div>
     </div>
   );
