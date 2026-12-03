@@ -814,18 +814,6 @@ export const landing: Messages = {
       "تصور مبدئي لمقر AhiBizz عند الغسق: مبنى زجاجي من ثلاثة طوابق بلافتة ahibizz مضيئة، وأشجار وأشخاص أمام المدخل.",
       "AhiBizz merkezinin alacakaranlıkta konsept görünümü: ışıklı ahibizz yazılı üç katlı cam bina, girişin önünde ağaçlar ve insanlar.",
     ],
-  "Pogledaj 3D model": [
-    "View the 3D model",
-    "3D-Modell ansehen",
-    "شاهد النموذج ثلاثي الأبعاد",
-    "3D modeli gör",
-  ],
-  "Oko 6 MB. Okreći zgradu i biraj pogled.": [
-    "About 6 MB. Turn the building and pick a view.",
-    "Etwa 6 MB. Dreh das Gebäude und wähle eine Ansicht.",
-    "نحو 6 ميغابايت. أدر المبنى واختر زاوية العرض.",
-    "Yaklaşık 6 MB. Binayı döndür ve bir görünüm seç.",
-  ],
   "Sjedište u 3D": ["Headquarters in 3D", "Sitz in 3D", "المقر بتقنية ثلاثية الأبعاد", "3D merkez"],
   "Učitavam 3D model…": [
     "Loading the 3D model…",
@@ -833,35 +821,24 @@ export const landing: Messages = {
     "جارٍ تحميل النموذج ثلاثي الأبعاد…",
     "3D model yükleniyor…",
   ],
-  "Učitavam 3D model… {loaded} od {total} MB": [
-    "Loading the 3D model… {loaded} of {total} MB",
-    "3D-Modell wird geladen… {loaded} von {total} MB",
-    "جارٍ تحميل النموذج ثلاثي الأبعاد… {loaded} من {total} ميغابايت",
-    "3D model yükleniyor… {loaded} / {total} MB",
-  ],
-  "Slažem zgradu…": [
-    "Putting the building together…",
-    "Das Gebäude wird aufgebaut…",
-    "جارٍ تركيب المبنى…",
-    "Bina hazırlanıyor…",
-  ],
   "Model se nije učitao.": [
     "The model did not load.",
     "Das Modell wurde nicht geladen.",
     "لم يتم تحميل النموذج.",
     "Model yüklenemedi.",
   ],
+  "Cijeli ekran": ["Full screen", "Vollbild", "ملء الشاشة", "Tam ekran"],
+  "Izađi iz cijelog ekrana": [
+    "Exit full screen",
+    "Vollbild beenden",
+    "الخروج من ملء الشاشة",
+    "Tam ekrandan çık",
+  ],
   "Tvoj uređaj ne može prikazati 3D model.": [
     "Your device cannot show the 3D model.",
     "Dein Gerät kann das 3D-Modell nicht anzeigen.",
     "لا يستطيع جهازك عرض النموذج ثلاثي الأبعاد.",
     "Cihazın 3D modeli gösteremiyor.",
-  ],
-  "Prevuci za okretanje · točkić ili dva prsta za zum": [
-    "Drag to turn · wheel or two fingers to zoom",
-    "Ziehen zum Drehen · Mausrad oder zwei Finger zum Zoomen",
-    "اسحب للتدوير · العجلة أو إصبعان للتكبير",
-    "Döndürmek için sürükle · yakınlaştırmak için tekerlek veya iki parmak",
   ],
   Pogled: ["View", "Ansicht", "العرض", "Görünüm"],
   "Vožnja oko zgrade": [

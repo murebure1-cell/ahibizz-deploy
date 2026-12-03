@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { type HeadquartersModelContent, headquartersAssets } from "../../../lib/landing";
 import { Icon } from "../../Icon";
 import {
@@ -26,8 +26,6 @@ function storedTime(): TimeOfDay {
   return "sumrak";
 }
 
-const megabytes = (bytes: number) => (bytes / 1048576).toFixed(1).replace(".", ",");
-
 const timeIcons: Record<TimeOfDay, React.ReactNode> = {
   dan: <Icon name="sun" />,
   sumrak: (
@@ -41,26 +39,41 @@ const timeIcons: Record<TimeOfDay, React.ReactNode> = {
   noc: <Icon name="moon" />,
 };
 
+const fullscreenIcon = (on: boolean) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d={on ? "M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" : "M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"}
+    />
+  </svg>
+);
+
 /**
- * The owner's 3D model of the headquarters over the whole screen: the drive of his video, four
- * views, day, dusk and night. Loaded only through next/dynamic from HeadquartersModel. Unmounting
- * disposes the renderer, the model and every listener.
+ * The owner's 3D model of the headquarters inside the page, over its still picture: the drive of
+ * his video starts by itself, four views, day, dusk and night. Loaded only through next/dynamic
+ * from HeadquartersModel, once the picture is near the screen. It stops drawing while it is off
+ * the screen or the tab is hidden, and unmounting disposes the renderer, the model and every
+ * listener.
  */
 export default function HeadquartersViewer({
   labels,
-  onClose,
+  frame,
 }: {
   labels: HeadquartersModelContent;
-  onClose: () => void;
+  /** The rounded frame the viewer stands in; it is what goes over the whole screen. */
+  frame: RefObject<HTMLElement | null>;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<HeadquartersScene | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed" | "unsupported">("loading");
-  const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
+  const [share, setShare] = useState(0);
   const [mode, setMode] = useState<CameraMode>(null);
   const [time, setTime] = useState<TimeOfDay>("sumrak");
   const [reduced, setReduced] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt builds the scene again.
   useEffect(() => {
@@ -71,7 +84,7 @@ export default function HeadquartersViewer({
     setReduced(still);
     setTime(start);
     setStatus("loading");
-    setProgress(null);
+    setShare(0);
     let live = true;
     let made: HeadquartersScene;
     try {
@@ -82,31 +95,75 @@ export default function HeadquartersViewer({
         timeOfDay: start,
         reducedMotion: still,
         start: still ? "ugao" : "tour",
-        onProgress: (loaded, total) => live && setProgress({ loaded, total }),
+        onProgress: (loaded, total) => live && setShare(Math.min(100, (loaded / total) * 100)),
         onModeChange: (next) => live && setMode(next),
       });
     } catch {
-      // No WebGL (switched off, blocked GPU, too many contexts): say so instead of breaking the page.
+      // No WebGL (switched off, blocked GPU, too many contexts): the picture stays, with a note.
       for (const leftover of Array.from(element.querySelectorAll("canvas"))) leftover.remove();
       setStatus("unsupported");
       return;
     }
-    made.canvas.tabIndex = 0;
+    // The canvas joins the tab order only once it is shown; until then it is invisible.
+    made.canvas.tabIndex = -1;
     made.canvas.setAttribute("aria-label", labels.canvasLabel);
+    made.setFullscreen(
+      document.fullscreenElement != null && document.fullscreenElement === frame.current,
+    );
     scene.current = made;
     made.ready.then(
-      () => live && setStatus("ready"),
+      () => {
+        if (!live) return;
+        made.canvas.tabIndex = 0;
+        setStatus("ready");
+      },
       (error: unknown) => {
         if (!live || (error instanceof DOMException && error.name === "AbortError")) return;
         setStatus("failed");
       },
     );
+
+    // Nothing is drawn while the picture is off the screen or the tab is hidden.
+    let onScreen = true;
+    const pause = () => made.setPaused(!onScreen || document.hidden);
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver((entries) => {
+            for (const entry of entries) onScreen = entry.isIntersecting;
+            pause();
+          });
+    observer?.observe(element);
+    document.addEventListener("visibilitychange", pause);
+
     return () => {
       live = false;
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", pause);
       scene.current = null;
       made.dispose();
     };
   }, [attempt]);
+
+  useEffect(() => {
+    const element = frame.current;
+    setCanFullscreen(document.fullscreenEnabled === true && !!element?.requestFullscreen);
+    const onChange = () => {
+      const on = document.fullscreenElement != null && document.fullscreenElement === element;
+      setFullscreen(on);
+      scene.current?.setFullscreen(on);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, [frame]);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      frame.current?.requestFullscreen().catch(() => {});
+    }
+  };
 
   const chooseTime = (key: TimeOfDay) => {
     setTime(key);
@@ -118,123 +175,87 @@ export default function HeadquartersViewer({
     }
   };
 
-  const assembling = progress !== null && progress.loaded >= progress.total;
-  const share = progress ? Math.min(100, (progress.loaded / progress.total) * 100) : 0;
-  const loadingText = !progress
-    ? labels.loading
-    : assembling
-      ? labels.assembling
-      : labels.progress
-          .replace("{loaded}", megabytes(progress.loaded))
-          .replace("{total}", megabytes(progress.total));
-
+  const ready = status === "ready";
   return (
-    <div className={styles.viewer}>
-      <div ref={stage} className={styles.stage} />
+    <>
+      <div ref={stage} className={styles.stage} data-ready={ready || undefined} />
 
-      <div className={styles.top}>
-        <p className={styles.chip}>{labels.dialogTitle}</p>
-        <p className={styles.hint}>{labels.hint}</p>
-        <div className={styles.topRight}>
+      {ready && (
+        <div className={styles.controls}>
+          <fieldset className={styles.dock} aria-label={labels.viewsLabel}>
+            {!reduced && (
+              <button
+                type="button"
+                aria-pressed={mode === "tour"}
+                onClick={() => scene.current?.startTour()}
+              >
+                <Icon name="play" />
+                {labels.tour}
+              </button>
+            )}
+            {viewNames.map((name: ViewName) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={mode === name}
+                onClick={() => scene.current?.goView(name)}
+              >
+                {labels.views[name]}
+              </button>
+            ))}
+          </fieldset>
           <fieldset className={styles.segment} aria-label={labels.timeLabel}>
             {timesOfDay.map((key) => (
               <button
                 key={key}
                 type="button"
-                // On a phone only the icon shows, so the name is given here as well.
                 aria-label={labels.times[key]}
+                title={labels.times[key]}
                 aria-pressed={time === key}
                 onClick={() => chooseTime(key)}
               >
                 {timeIcons[key]}
-                <span>{labels.times[key]}</span>
               </button>
             ))}
           </fieldset>
-          <button
-            type="button"
-            className={styles.close}
-            onClick={onClose}
-            aria-label={labels.close}
-            // The first thing a keyboard reaches, and what Escape also does.
-            // biome-ignore lint/a11y/noAutofocus: the dialog's first control takes the focus.
-            autoFocus
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      </div>
-
-      <fieldset className={styles.dock} aria-label={labels.viewsLabel}>
-        {!reduced && (
-          <button
-            type="button"
-            aria-pressed={mode === "tour"}
-            onClick={() => scene.current?.startTour()}
-          >
-            <Icon name="play" />
-            {labels.tour}
-          </button>
-        )}
-        {viewNames.map((name: ViewName) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={mode === name}
-            onClick={() => scene.current?.goView(name)}
-          >
-            {labels.views[name]}
-          </button>
-        ))}
-      </fieldset>
-
-      {status !== "ready" && (
-        <div className={styles.loading}>
-          <div className={styles.loadingBox}>
-            <p className={styles.loadingTitle}>{labels.dialogTitle}</p>
-            {status === "unsupported" ? (
-              <>
-                <img
-                  className={styles.unavailablePoster}
-                  src={labels.poster.src}
-                  width={labels.poster.width}
-                  height={labels.poster.height}
-                  alt={labels.poster.alt}
-                />
-                <p role="status">{labels.unsupported}</p>
-                <button type="button" className="button button-primary" onClick={onClose}>
-                  {labels.close}
-                </button>
-              </>
-            ) : status === "failed" ? (
-              <>
-                <p role="status">{labels.failed}</p>
-                <button
-                  type="button"
-                  className="button button-primary"
-                  onClick={() => setAttempt((n) => n + 1)}
-                >
-                  {labels.retry}
-                </button>
-              </>
-            ) : (
-              <>
-                <div
-                  className={styles.bar}
-                  role="progressbar"
-                  aria-label={labels.loading}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(share)}
-                >
-                  <i style={{ inlineSize: `${share}%` }} />
-                </div>
-                <p>{loadingText}</p>
-              </>
-            )}
-          </div>
         </div>
       )}
-    </div>
+
+      {ready && canFullscreen && (
+        <button
+          type="button"
+          className={styles.fullscreen}
+          aria-label={fullscreen ? labels.exitFullscreen : labels.fullscreen}
+          title={fullscreen ? labels.exitFullscreen : labels.fullscreen}
+          onClick={toggleFullscreen}
+        >
+          {fullscreenIcon(fullscreen)}
+        </button>
+      )}
+
+      {status === "loading" && (
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-label={labels.loading}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(share)}
+        >
+          <i style={{ inlineSize: `${share}%` }} />
+        </div>
+      )}
+
+      {(status === "failed" || status === "unsupported") && (
+        <div className={styles.notice}>
+          <p role="status">{status === "failed" ? labels.failed : labels.unsupported}</p>
+          {status === "failed" && (
+            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+              {labels.retry}
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }

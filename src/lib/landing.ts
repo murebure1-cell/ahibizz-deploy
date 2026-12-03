@@ -555,22 +555,18 @@ export type CommunityVision = {
   cta: string;
 };
 
-/** The still picture of the model and the 3D viewer that opens from it. */
+/** The still picture of the model, and the 3D view that takes its place by itself. */
 export type HeadquartersModelContent = {
   poster: { src: string; phoneSrc: string; width: number; height: number; alt: string };
-  open: string;
-  openHint: string;
-  dialogTitle: string;
-  close: string;
+  title: string;
+  /** The name of the thin loading line; nothing about the size is written. */
   loading: string;
-  /** {loaded} and {total} are megabytes, written by the viewer. */
-  progress: string;
-  assembling: string;
   failed: string;
   /** WebGL is missing or the viewer could not be started on this device. */
   unsupported: string;
   retry: string;
-  hint: string;
+  fullscreen: string;
+  exitFullscreen: string;
   viewsLabel: string;
   tour: string;
   views: { ugao: string; ulaz: string; kafeterija: string; ptica: string };
@@ -585,7 +581,7 @@ export const headquartersAssets = {
   decoder: "/3d/draco/",
   poster: "/3d/sjediste-poster.webp",
   posterPhone: "/3d/sjediste-poster-mala.webp",
-  /** The model's size in bytes, for the loading bar when the server does not say it. */
+  /** The model's size in bytes, for the loading line when the server does not say it. */
   modelBytes: 6035712,
 } as const;
 
@@ -605,17 +601,13 @@ export const communityVision: CommunityVision = {
         "Idejni prikaz sjedišta AhiBizza u sumrak: staklena zgrada na tri sprata s osvijetljenim natpisom ahibizz, drveće i ljudi ispred ulaza.",
       ),
     },
-    open: msg("Pogledaj 3D model"),
-    openHint: msg("Oko 6 MB. Okreći zgradu i biraj pogled."),
-    dialogTitle: msg("Sjedište u 3D"),
-    close: msg("Zatvori"),
+    title: msg("Sjedište u 3D"),
     loading: msg("Učitavam 3D model…"),
-    progress: msg("Učitavam 3D model… {loaded} od {total} MB"),
-    assembling: msg("Slažem zgradu…"),
     failed: msg("Model se nije učitao."),
     unsupported: msg("Tvoj uređaj ne može prikazati 3D model."),
     retry: msg("Pokušaj ponovo"),
-    hint: msg("Prevuci za okretanje · točkić ili dva prsta za zum"),
+    fullscreen: msg("Cijeli ekran"),
+    exitFullscreen: msg("Izađi iz cijelog ekrana"),
     viewsLabel: msg("Pogled"),
     tour: msg("Vožnja oko zgrade"),
     views: {

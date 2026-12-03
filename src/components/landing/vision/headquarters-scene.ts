@@ -15,7 +15,11 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
  * sky, not interface colours, so they stay literal here.
  *
  * Only HeadquartersViewer imports this module, and only through next/dynamic, so three.js and
- * the model load when a visitor asks for them.
+ * the model load when the picture comes near the screen.
+ *
+ * The scene stands inside the page: the mouse wheel scrolls the page unless Ctrl or Cmd is held,
+ * and a finger moving up or down scrolls the page too (touch-action: pan-y); a sideways drag turns
+ * the building. Over the whole screen (setFullscreen) the wheel and the fingers zoom freely.
  */
 
 export type TimeOfDay = "dan" | "sumrak" | "noc";
@@ -54,6 +58,10 @@ export type HeadquartersScene = {
   /** Moves the walkers on by this many seconds, for a still picture. */
   advanceWalkers: (seconds: number) => void;
   renderOnce: () => void;
+  /** Stops drawing while the picture is off the screen or the tab is hidden. */
+  setPaused: (paused: boolean) => void;
+  /** Over the whole screen the wheel and the fingers zoom without Ctrl or Cmd. */
+  setFullscreen: (on: boolean) => void;
   dispose: () => void;
 };
 
@@ -362,6 +370,40 @@ export function createHeadquartersScene(
   // The arrow keys move the picture once the canvas has the focus.
   controls.listenToKeyEvents(canvas as unknown as HTMLElement);
 
+  // In the page the wheel belongs to the page: it zooms only with Ctrl or Cmd held. A finger
+  // moving up or down scrolls the page; OrbitControls set touch-action: none, so it is put back.
+  // These listeners run in the capture phase on the container, before OrbitControls' own.
+  let freeZoom = false;
+  let pointerType = "mouse";
+  let touchPending = false;
+  controls.enableZoom = false;
+  canvas.style.touchAction = "pan-y";
+  const onWheelCapture = (event: WheelEvent) => {
+    controls.enableZoom = freeZoom || event.ctrlKey || event.metaKey;
+  };
+  let touchX = 0;
+  let touchY = 0;
+  const onPointerDownCapture = (event: PointerEvent) => {
+    // A second finger on a waiting touch is a pinch: the drive stops (see onControlStart).
+    if (touchPending && event.pointerType === "touch") {
+      touchPending = false;
+      stopCamera();
+    }
+    pointerType = event.pointerType;
+    touchX = event.clientX;
+    touchY = event.clientY;
+    // Two fingers may pinch to zoom; the wheel rule above is for the mouse.
+    controls.enableZoom = freeZoom || pointerType === "touch";
+  };
+  container.addEventListener("wheel", onWheelCapture, { capture: true, passive: true });
+  container.addEventListener("pointerdown", onPointerDownCapture, { capture: true });
+
+  function setFullscreen(on: boolean) {
+    freeZoom = on;
+    controls.enableZoom = on;
+    canvas.style.touchAction = on ? "none" : "pan-y";
+  }
+
   let mode: "tour" | "view" | "free" = "tour";
   let tourT = 0;
   let tween: Tween | null = null;
@@ -419,17 +461,37 @@ export function createHeadquartersScene(
     };
   }
 
+  // Turning the picture by hand leaves the drive and any chosen view, so no button stays lit.
+  const stopCamera = () => {
+    mode = "free";
+    tween = null;
+    report(null);
+  };
+  // A finger that only scrolls the page past the picture must not stop the drive. The browser
+  // sends a few moves before it takes a vertical swipe for the page (and cancels the pointer),
+  // so for touch the drive stops only once the finger has clearly moved sideways.
   const onControlStart = () => {
-    if (mode === "tour" || tween) {
-      mode = "free";
-      tween = null;
-      report(null);
-    }
+    if (pointerType === "touch" && !freeZoom) touchPending = true;
+    else stopCamera();
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    if (!touchPending) return;
+    const dx = Math.abs(event.clientX - touchX);
+    const dy = Math.abs(event.clientY - touchY);
+    if (dx < 10 || dx <= dy) return;
+    touchPending = false;
+    stopCamera();
+  };
+  const onPointerEnd = () => {
+    touchPending = false;
   };
   controls.addEventListener("start", onControlStart);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
   // OrbitControls reports "start" only for the pointer, so the arrow keys stop the tour here.
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key.startsWith("Arrow")) onControlStart();
+    if (event.key.startsWith("Arrow")) stopCamera();
   };
   canvas.addEventListener("keydown", onKeyDown);
 
@@ -814,8 +876,12 @@ export function createHeadquartersScene(
 
   const clock = new THREE.Clock();
   let frameId = 0;
+  let paused = false;
   function frame() {
-    if (disposed) return;
+    if (disposed || paused) {
+      frameId = 0;
+      return;
+    }
     const dt = Math.min(clock.getDelta(), 0.1);
     if (tween) {
       tween.t = Math.min(1, tween.t + dt / tween.d);
@@ -846,6 +912,19 @@ export function createHeadquartersScene(
   }
   frameId = requestAnimationFrame(frame);
 
+  function setPaused(next: boolean) {
+    if (next === paused || disposed) return;
+    paused = next;
+    if (paused) {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+    } else if (!frameId) {
+      // The time away is not played back: the drive carries on where it stopped.
+      clock.getDelta();
+      frameId = requestAnimationFrame(frame);
+    }
+  }
+
   const ready = loadModel();
 
   function disposeTree(root: THREE.Object3D) {
@@ -871,7 +950,12 @@ export function createHeadquartersScene(
     cancelAnimationFrame(frameId);
     observer.disconnect();
     controls.removeEventListener("start", onControlStart);
+    canvas.removeEventListener("pointermove", onPointerMove);
+    canvas.removeEventListener("pointerup", onPointerEnd);
+    canvas.removeEventListener("pointercancel", onPointerEnd);
     canvas.removeEventListener("keydown", onKeyDown);
+    container.removeEventListener("wheel", onWheelCapture, { capture: true });
+    container.removeEventListener("pointerdown", onPointerDownCapture, { capture: true });
     controls.dispose();
     disposeTree(scene);
     disposeTree(envScene);
@@ -905,6 +989,8 @@ export function createHeadquartersScene(
       controls.update();
       composer.render();
     },
+    setPaused,
+    setFullscreen,
     dispose,
   };
 }
