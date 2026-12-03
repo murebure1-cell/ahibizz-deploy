@@ -164,6 +164,19 @@
   --hero-float-delay: 850ms;
   --hero-phone-delay: 260ms;
   --hero-phone-float-delay: 1160ms;
+  /*
+   * The globe in "Zašto AhiBizz" (owner, 2026-12-03) is the landing page's fifth moving place: it
+   * rocks between Europe and the Atlantic once every --motion-why-rock; a light runs from home
+   * along each arc in turn, the longest trip in --motion-why-light (the shortest in half of it);
+   * home's ring pings every --motion-ping. After a drag it rests --why-globe-rest, then glides
+   * back to its rock in about --motion-why-return. It takes over from the still map in
+   * --motion-why-globe-in. Under reduced motion it stands still (WhyGlobe.tsx, lib/why-globe.ts).
+   */
+  --motion-why-rock: 40s;
+  --motion-why-light: 2400ms;
+  --motion-why-return: 1200ms;
+  --motion-why-globe-in: 600ms;
+  --why-globe-rest: 2400ms;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */

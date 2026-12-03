@@ -244,12 +244,12 @@ export const landingTour: Messages = {
     "لا يَعِد AhiBizz بأي أرباح. إنه يساعدنا على أن نجد بعضنا.",
     "AhiBizz kazanç vaat etmez. Birbirimizi bulmamıza yardım eder.",
   ],
-  "Mapa: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom":
+  "Globus: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom":
     [
-      "Map: Bosnia and Herzegovina connected with Vienna, Berlin, Stockholm, London, Istanbul, Toronto and Chicago",
-      "Karte: Bosnien und Herzegowina verbunden mit Wien, Berlin, Stockholm, London, Istanbul, Toronto und Chicago",
-      "خريطة: البوسنة والهرسك متصلة بفيينا وبرلين وستوكهولم ولندن وإسطنبول وتورونتو وشيكاغو",
-      "Harita: Bosna Hersek; Viyana, Berlin, Stokholm, Londra, İstanbul, Toronto ve Şikago ile bağlı",
+      "Globe: Bosnia and Herzegovina connected with Vienna, Berlin, Stockholm, London, Istanbul, Toronto and Chicago",
+      "Globus: Bosnien und Herzegowina verbunden mit Wien, Berlin, Stockholm, London, Istanbul, Toronto und Chicago",
+      "الكرة الأرضية: البوسنة والهرسك متصلة بفيينا وبرلين وستوكهولم ولندن وإسطنبول وتورونتو وشيكاغو",
+      "Dünya küresi: Bosna Hersek; Viyana, Berlin, Stokholm, Londra, İstanbul, Toronto ve Şikago ile bağlı",
     ],
   "Bosna i Hercegovina": [
     "Bosnia and Herzegovina",

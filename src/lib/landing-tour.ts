@@ -195,11 +195,12 @@ export const landingWhy = {
     },
   ],
   small: msg("AhiBizz ne obećava zaradu. Pomaže da se nađemo."),
-  mapLabel: msg(
-    "Mapa: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom",
+  /** Said for the globe (and the still map standing in for it): what it joins, in one sentence. */
+  globeLabel: msg(
+    "Globus: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom",
   ),
   home: msg("Bosna i Hercegovina"),
-  /** On a phone the map shows Europe; the two cities across the ocean are named under it. */
+  /** The still map shows Europe; the two cities across the ocean are named under it. */
   farCities: msg("+ Toronto, Chicago"),
 } as const;
 

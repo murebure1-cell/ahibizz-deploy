@@ -35,7 +35,7 @@ test("the landing page's motion keeps to the tokens", () => {
   assert.match(read("components/brand/logo-pattern.module.css"), /var\(--pattern-drift-time\)/);
 });
 
-test("only four places of the landing page move, and its loops wait while off the screen", () => {
+test("only five places of the landing page move, and its loops wait while off the screen", () => {
   // The section rise, the rolling prices, the money motif and the turning ring are gone.
   assert.ok(!existsSync(new URL("../src/components/landing/LandingReveal.tsx", import.meta.url)));
   assert.ok(
@@ -61,4 +61,10 @@ test("only four places of the landing page move, and its loops wait while off th
   // The clip runs on its own token.
   assert.match(read("components/landing/landing-clip.module.css"), /var\(--motion-clip\)/);
   assert.match(read("app/motion.css"), /--motion-clip: 16000ms/);
+  // The fifth, the globe in "Zašto AhiBizz" (owner, 2026-12-03), paints its frames only while it
+  // is on the screen and stands still when less motion is asked for (tests/why-globe.test.ts).
+  const globe = read("components/landing/WhyGlobe.tsx");
+  assert.match(globe, /new IntersectionObserver\(/);
+  assert.match(globe, /prefers-reduced-motion: reduce/);
+  assert.match(read("app/motion.css"), /--motion-why-rock: \d/);
 });
