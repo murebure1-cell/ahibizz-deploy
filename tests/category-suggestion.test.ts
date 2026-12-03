@@ -87,6 +87,14 @@ test("a dental practice is proposed under Zdravstvo › Stomatolog", () => {
     });
 });
 
+test("a beauty salon without a clearer subcategory is proposed under Ljepota i njega", () => {
+  for (const title of ["Salon ljepote Lejla", "Kozmetika i njega", "Beauty Amra"])
+    assert.deepEqual(suggestCategory({ title }, categories), {
+      categoryId: "beauty",
+      subcategoryId: null,
+    });
+});
+
 test("a car service is proposed under Auto-moto servisi › Automehaničar", () => {
   assert.deepEqual(
     suggestCategory(

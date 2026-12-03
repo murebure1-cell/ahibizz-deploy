@@ -464,6 +464,18 @@ test("a category is found by name under its parent or created as the earlier imp
   assert.deepEqual(categoryStep([{ ...root, name: "Nešto drugo" }], "Zanatstvo", null), {
     kind: "conflict",
   });
+  // A subcategory moved under another main category (0076) keeps its address name and is found
+  // there, also under a new name.
+  const other = { ...category(3, "Čišćenje i održavanje"), slug: "ciscenje-i-odrzavanje" };
+  const moved = {
+    ...category(4, "Čišćenje prostora"),
+    slug: categorySlug("Čišćenje i održavanje", "zanatstvo"),
+    parentId: other.id,
+  };
+  assert.deepEqual(categoryStep([root, other, moved], "Čišćenje i održavanje", root), {
+    kind: "found",
+    category: moved,
+  });
 });
 
 test("the migration keeps only where an account and a business came from", () => {

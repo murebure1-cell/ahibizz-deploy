@@ -11,7 +11,7 @@ import { renderAhiEmail } from "./layout";
  */
 // An appeal is its own step in the app (decision 7 of 2026-12-02), not a reply or a support message.
 const wrongNote =
-  "Ako misliš da opomena nije tačna, uloži žalbu: u Mojim djelatnostima pritisni „Uloži žalbu“ kod opomene.";
+  "Ako misliš da opomena nije tačna, u Mojim djelatnostima pritisni „Uloži žalbu“ kod opomene.";
 const unaffected =
   "Treća opomena suspenduje ovu djelatnost. Nalog i ostale djelatnosti nisu pogođeni.";
 

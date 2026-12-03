@@ -23,22 +23,12 @@ export const landingMembers: Messages = {
     "Ana kategorilerden bazıları",
   ],
   Ugostiteljstvo: ["Hospitality", "Gastronomie", "الضيافة", "Yeme içme"],
-  "Majstori i zanati": [
-    "Tradespeople and crafts",
-    "Handwerker und Handwerk",
-    "الحرفيون والحرف",
-    "Ustalar ve zanaatlar",
-  ],
   "hadž i umra · kurban · dženaza · knjižara": [
     "Hajj and Umrah · Qurban · funerals · bookshop",
     "Hadsch und Umra · Kurban · Bestattung · Buchhandlung",
     "الحج والعمرة · الأضحية · الجنازة · مكتبة",
     "hac ve umre · kurban · cenaze · kitabevi",
   ],
-  Turizam: ["Tourism", "Tourismus", "السياحة", "Turizm"],
-  Transport: ["Transport", "Transport", "النقل", "Ulaşım"],
-  Sport: ["Sport", "Sport", "الرياضة", "Spor"],
-  Ljubimci: ["Pets", "Haustiere", "الحيوانات الأليفة", "Evcil hayvanlar"],
 
   // Za sestre
   "Za sestre.": ["For sisters.", "Für Schwestern.", "للأخوات.", "Kız kardeşler için."],

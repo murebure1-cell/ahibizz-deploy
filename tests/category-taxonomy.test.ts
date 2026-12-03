@@ -153,7 +153,7 @@ test("existing rows keep their ids and slugs: they are only moved or renamed, ne
   const updates = [
     ...code.matchAll(/UPDATE\s+directory_\w+(?:\s+\w+)?\s+SET\s+([^;]*?)\s+(?:FROM|WHERE)\b/gi),
   ];
-  assert.equal(updates.length, 4);
+  assert.equal(updates.length, 5);
   for (const [, set] of updates)
     assert.doesNotMatch(set as string, /(^|[\s,])(\w+\.)?(id|slug)\s*=/i);
   assert.doesNotMatch(code, /DROP TABLE (?!IF EXISTS pg_temp\.category_move|category_move)/);

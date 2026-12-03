@@ -380,7 +380,11 @@ export function createPreregistrations(
         ? await category(record.category.subcategory, root)
         : null;
       businessId = randomUUID();
-      const fields = { ...record.business, categoryId: root.id, subcategoryId: sub?.id ?? null };
+      const fields = {
+        ...record.business,
+        categoryId: sub?.parentId ?? root.id,
+        subcategoryId: sub?.id ?? null,
+      };
       const values = [businessId, userId, ...businessKeys.map((key) => fields[key])];
       const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
       // Every other column keeps its default: a draft at version 1, not verified, not featured,

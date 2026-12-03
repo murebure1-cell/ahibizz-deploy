@@ -90,6 +90,18 @@ export async function testCategoryMove(t, { pool, directory, owner, member }) {
           },
         }),
       });
+      // Changes that set only the subcategory, to one that stays under Servisi or to none.
+      const toPlumber = await listing(
+        "Premještanje QA druga podkategorija",
+        services,
+        electrician,
+        {
+          revision: JSON.stringify({ fields: { subcategoryId: plumber } }),
+        },
+      );
+      const toNone = await listing("Premještanje QA bez podkategorije", services, electrician, {
+        revision: JSON.stringify({ fields: { subcategoryId: null } }),
+      });
       const removed = await listing("Premještanje QA uklonjena", services, it);
       await pool.query(
         "UPDATE directory_business SET status='archived',archived_at=now(),deleted_at=now(),deleted_by=$2 WHERE id=$1",
@@ -161,6 +173,22 @@ export async function testCategoryMove(t, { pool, directory, owner, member }) {
       assert.equal(approved.title, "Premještanje QA odobreno");
       assert.equal(approved.categoryId, auto.id);
       assert.equal(approved.subcategoryId, electrician);
+
+      // A change to another subcategory, or to none, keeps Servisi and can still be approved.
+      for (const [id, subcategoryId] of [
+        [toPlumber, plumber],
+        [toNone, null],
+      ]) {
+        const pending = await business(id);
+        assert.equal(pending.categoryId, auto.id);
+        assert.equal(pending.revision.fields.categoryId, services);
+        const result = await directory.moderate(owner.headers, id, {
+          status: "approve-changes",
+          expectedVersion: pending.version,
+        });
+        assert.equal(result.categoryId, services);
+        assert.equal(result.subcategoryId, subcategoryId);
+      }
     },
   );
 

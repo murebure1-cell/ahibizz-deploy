@@ -332,6 +332,14 @@ BEGIN
 END $$;
 UPDATE directory_category c SET parent_id=m.parent_id, name=m.name
   FROM category_move m WHERE c.id=m.id;
+-- A change waiting for review that sets only the subcategory (another one, or none) keeps the
+-- main category the business has now, so it does not follow the move below.
+UPDATE directory_business b
+   SET editorial_revision=jsonb_set(b.editorial_revision,'{fields,categoryId}',to_jsonb(b.category_id::text))
+  FROM category_move m
+ WHERE b.subcategory_id=m.id AND b.category_id<>m.parent_id
+   AND b.editorial_revision->'fields' ? 'subcategoryId'
+   AND NOT (b.editorial_revision->'fields' ? 'categoryId');
 UPDATE directory_business b SET category_id=m.parent_id
   FROM category_move m WHERE b.subcategory_id=m.id AND b.category_id<>m.parent_id;
 -- A change waiting for review keeps a consistent pair, so approving it still works.

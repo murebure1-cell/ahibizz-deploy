@@ -98,6 +98,7 @@ export const categoryKeywords: Readonly<Record<string, readonly string[]>> = {
     "rodjendanska torta",
     "kolaci po narudzbi",
   ],
+  "ljepota-i-zdravlje": ["salon ljepote", "beauty", "kozmetika", "=ljepota"],
   "ljepota-i-zdravlje-frizerski-salon": [
     "frizer",
     "frizerka",

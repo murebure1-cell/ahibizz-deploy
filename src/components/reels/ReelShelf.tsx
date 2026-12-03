@@ -40,7 +40,7 @@ export async function ReelCards({
               prefetch={false}
               aria-label={
                 shelf
-                  ? `${reel.businessTitle}: ${reel.title} · ${views} ${t("pregleda")}`
+                  ? `${reel.businessTitle}: ${reel.title} · ${t("Pregledi: {views}", { views })}`
                   : undefined
               }
             >
@@ -85,8 +85,8 @@ export async function ReelCards({
                   </span>
                   <span className={styles.viewsChip}>
                     <Icon name="eye" />
+                    <span className={styles.srOnly}>{t("Pregledi:")} </span>
                     <bdi>{views}</bdi>
-                    <span className={styles.srOnly}> {t("pregleda")}</span>
                   </span>
                 </span>
               </span>

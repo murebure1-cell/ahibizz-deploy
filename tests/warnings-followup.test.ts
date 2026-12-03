@@ -89,7 +89,10 @@ test("an appeal has its own wording on the warning, in the form and in the admin
   assert.doesNotMatch(owner, /Piši podršci|piši podršci/);
   // The warning e-mail points to the appeal too, not to a reply or a support message.
   const mail = read("src/server/mail/moderation.ts");
-  assert.match(mail, /const wrongNote =\s+"Ako misliš da opomena nije tačna, uloži žalbu/);
+  assert.match(
+    mail,
+    /const wrongNote =\s+"Ako misliš da opomena nije tačna, u Mojim djelatnostima pritisni „Uloži žalbu“/,
+  );
   assert.doesNotMatch(mail, /piši podršci/);
   const form = read("src/components/support/RequestForm.tsx");
   assert.match(form, /warning \? t\("Razlog žalbe"\)/);

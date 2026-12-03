@@ -86,8 +86,9 @@ export function suggestCategory(
   const byId = new Map(categories.map((category) => [category.id, category]));
   const scored: { category: SuggestionCategory; points: number }[] = [];
   for (const category of categories) {
-    // A main category with subcategories is reached through them; on its own it only counts
-    // by its name. A main category without any (Mesnice, Smještaj) has keywords of its own.
+    // A main category with subcategories is mostly reached through them. A main category
+    // without any (Mesnice, Smještaj), or with general words of its own (Ljepota i njega), has
+    // keywords too.
     const words = [
       ...((category.slug && categoryKeywords[category.slug]) || []),
       foldText(category.name),

@@ -101,8 +101,10 @@ export function BusinessEditor({
   useEffect(() => {
     if (creating && step > 1) form.current?.scrollIntoView({ block: "start" });
   }, [creating, step]);
-  const roots = categories.filter((item) => item.parentId === null);
-  const children = categories.filter((item) => item.parentId === category);
+  // Bosnian order (Č, Š and Ž after C, S and Z), whatever the database's collation.
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "bs");
+  const roots = categories.filter((item) => item.parentId === null).sort(byName);
+  const children = categories.filter((item) => item.parentId === category).sort(byName);
   const pair = creating ? publishStyles.pair : styles.twoColumns;
   const kinds = useRef<HTMLFieldSetElement>(null);
   // The name and description the proposal is made from. The edit form proposes only after the
