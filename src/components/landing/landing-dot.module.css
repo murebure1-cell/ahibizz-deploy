@@ -1,6 +1,6 @@
 /*
- * "Ahi bot" on the landing page (WebPocetna and its phone drawing, section ahi-bot, approved
- * 2026-12-02). Colours and the loop's length (--motion-bot, the drawing's 11 s) are tokens.
+ * Dot, the advisor, on the landing page (WebPocetna and its phone drawing, section #dot,
+ * approved 2026-12-02; Dot since 2026-12-03). Colours and the loop (--motion-bot, 11 s) are tokens.
  * Logical properties, so Arabic mirrors.
  */
 section.band {
@@ -11,6 +11,8 @@ section.band {
 }
 .row {
   --bot-loop: var(--motion-bot);
+  /* Dot's moods follow the conversation (DotLoop, dot-character.module.css). */
+  --dot-loop: var(--bot-loop);
   /* The ring's grey part: what the person already has. */
   --bot-own: var(--ui-border-strong);
   /* The quiet note under the estimate (WebPocetna calmBg, calmLine). */
@@ -85,9 +87,9 @@ section.band {
 }
 
 /*
- * The picture of a conversation, with Ahi (ahi-robot.module.css) standing 150px tall to its left,
+ * The picture of a conversation, with Dot (DotLoop) 120px across to its left,
  * 14px off and 4px above its foot (WebPocetna am-greet). The steps keep to 520px and give way on
- * a narrower screen, so the robot never covers them.
+ * a narrower screen, so Dot never covers them.
  */
 .stage {
   position: relative;
@@ -96,11 +98,17 @@ section.band {
   width: 420px;
   flex-direction: column;
 }
-.stage > .robot {
+.stage > .dot {
   position: absolute;
   inset-block-end: 4px;
-  inset-inline-end: calc(100% + 14px);
-  width: 150px;
+  inset-inline-end: calc(100% + 18px);
+  width: 120px;
+}
+/* Dot in the conversation's heading and beside its bubbles hops lower. */
+.headDot,
+.bubbleDot {
+  --j: 0.45;
+  flex: none;
 }
 .text .steps {
   max-width: min(520px, 100% - 110px);
@@ -507,7 +515,7 @@ section.band {
   .row {
     flex-direction: column;
     align-items: stretch;
-    /* The phone drawing's section gap between the steps and Ahi. */
+    /* The phone drawing's section gap between the steps and Dot. */
     gap: 18px;
   }
   .text {
@@ -531,18 +539,18 @@ section.band {
     font-size: 17px;
     line-height: 24px;
   }
-  /* On a phone Ahi stands 110px tall above the conversation, centred (WebPocetnaMobilna). */
+  /* On a phone Dot stands above the conversation, centred (WebPocetnaMobilna). */
   .stage {
     width: 100%;
     max-width: 480px;
     gap: 18px;
   }
-  .stage > .robot {
+  .stage > .dot {
     position: relative;
     inset: auto;
     align-self: center;
-    width: 110px;
-    margin-block-end: -7.5px;
+    width: 96px;
+    margin-block-end: -4px;
   }
   .text .steps {
     max-width: none;

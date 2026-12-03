@@ -83,42 +83,43 @@ export async function LandingHero({ closed }: { closed: boolean }) {
         {/* A picture of the app, not the app: a made-up person and businesses, nothing to press. */}
         <div className={styles.mock} aria-hidden="true">
           <span className={styles.mockGlow} />
+          {/* The labels hang off the phone's edge: they overlap its frame, never its screen. */}
           <div className={styles.device}>
             <SignUpDemo />
-          </div>
-          <div className={`${styles.label} ${styles.labelWorker}`}>
-            <Image
-              className={styles.labelPhoto}
-              src={landingHero.worker.photo}
-              alt=""
-              width={44}
-              height={44}
-            />
-            <span className={styles.labelWords}>
-              <b>{landingHero.worker.name}</b>
-              <small>
-                {landingHero.worker.place}
-                <span className={styles.labelDot} />
-                <span className={styles.labelOpen}>
-                  <span className={styles.labelOpenDot} />
-                  {t(landingHero.worker.state)}
-                </span>
-              </small>
-            </span>
-          </div>
-          <div className={`${styles.label} ${styles.labelBooking}`}>
-            <span className={styles.labelIcon}>
-              <Icon name="calendar" />
-            </span>
-            <span className={styles.labelWords}>
-              <b>
-                {t(landingHero.booking.title)}
-                <span className={styles.labelCheck}>
-                  <Icon name="check" />
-                </span>
-              </b>
-              <small>{t(landingHero.booking.when)}</small>
-            </span>
+            <div className={`${styles.label} ${styles.labelWorker}`}>
+              <Image
+                className={styles.labelPhoto}
+                src={landingHero.worker.photo}
+                alt=""
+                width={44}
+                height={44}
+              />
+              <span className={styles.labelWords}>
+                <b>{landingHero.worker.name}</b>
+                <small>
+                  {landingHero.worker.place}
+                  <span className={styles.labelDot} />
+                  <span className={styles.labelOpen}>
+                    <span className={styles.labelOpenDot} />
+                    {t(landingHero.worker.state)}
+                  </span>
+                </small>
+              </span>
+            </div>
+            <div className={`${styles.label} ${styles.labelBooking}`}>
+              <span className={styles.labelIcon}>
+                <Icon name="calendar" />
+              </span>
+              <span className={styles.labelWords}>
+                <b>
+                  {t(landingHero.booking.title)}
+                  <span className={styles.labelCheck}>
+                    <Icon name="check" />
+                  </span>
+                </b>
+                <small>{t(landingHero.booking.when)}</small>
+              </span>
+            </div>
           </div>
         </div>
       </div>

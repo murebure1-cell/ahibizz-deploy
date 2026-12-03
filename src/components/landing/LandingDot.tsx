@@ -1,9 +1,9 @@
 import { landingAnchors, landingBot } from "../../lib/landing";
 import { localNumber } from "../../lib/number-format";
 import { getLocale, getTranslator } from "../../server/i18n";
-import { AhiHead, AhiRobot } from "./AhiRobot";
+import { DotCharacter, DotLoop } from "../brand/DotCharacter";
 import shared from "./landing.module.css";
-import styles from "./landing-bot.module.css";
+import styles from "./landing-dot.module.css";
 
 /** The ring's circumference (r = 38) and the accent arc, the share that is still missing. */
 const ringLength = 2 * Math.PI * 38;
@@ -13,15 +13,16 @@ const arc = {
 };
 
 /**
- * "Ahi bot" on the landing page, as drawn on "Web početna" (approved 2026-12-02): the "Uskoro"
+ * Dot, the advisor, on the landing page, as drawn on "Web početna" (approved 2026-12-02): the "Uskoro"
  * mark, three steps and a made-up conversation whose bubbles appear in turn, then an estimate
  * whose ring draws itself (WebPocetna bp-b1 to bp-b5, bp-arc, bp-val). Nothing of it works yet,
  * and it names no investors and no way of financing. Under reduced motion the whole conversation
  * and the full ring stand on the page; the loop runs only while the picture is on the screen
- * (data-loop, LandingLoops). Ahi, the mascot (variant 1, 2026-12-01), stands beside the
- * conversation (above it on a phone) and follows the same loop.
+ * (data-loop, LandingLoops). Dot (approved 2026-12-03, in place of the robot) stands beside the
+ * conversation (above it on a phone) and follows the same loop: it listens while you write,
+ * thinks before it answers and is glad of the estimate.
  */
-export async function AhiBotSection() {
+export async function LandingDot() {
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const km = (amount: number) => t("{amount} KM", { amount: localNumber(locale, amount) });
   const { sample } = landingBot;
@@ -50,13 +51,13 @@ export async function AhiBotSection() {
             </ol>
           </div>
           <div className={styles.stage} data-loop="">
-            <AhiRobot className={styles.robot} />
+            <DotLoop className={styles.dot} />
             {/* A picture of a conversation, not a chat: made-up words and figures, nothing to press. */}
             <figure className={styles.mock} aria-label={t(landingBot.mockLabel)}>
               <div className={styles.mockHead} aria-hidden="true">
-                <AhiHead size={32} live />
+                <DotLoop className={styles.headDot} size={32} />
                 <span>
-                  <b>{t("Ahi bot")}</b>
+                  <b>{t("Dot")}</b>
                   <small>{t(landingBot.mockTopic)}</small>
                 </span>
               </div>
@@ -64,7 +65,7 @@ export async function AhiBotSection() {
                 {landingBot.chat.map((line) =>
                   line.from === "bot" ? (
                     <div className={`${styles.bubble} ${styles.fromBot}`} key={line.text}>
-                      <AhiHead size={28} />
+                      <DotCharacter className={styles.bubbleDot} size={28} />
                       <p>{t(line.text)}</p>
                     </div>
                   ) : (

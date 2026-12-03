@@ -1,11 +1,11 @@
 /*
- * "Šta je AhiBizz?" and the Ahi clip (approved drawing of 2026-12-02). The clip is drawn on a
+ * "Šta je AhiBizz?" and the Dot clip (approved drawing of 2026-12-02). The clip is drawn on a
  * 1040 by 585 grid; --u is one of its units at the clip's actual width (a container query), so
  * the whole picture scales as one. On a narrow clip the captions stand above the picture and the
  * picture shows its left part. Colours, radii and motion are the app's tokens.
  *
  * At rest and under reduced motion the clip stands on its last card: the map on the phone,
- * Ahi beside it, "Od vlasnika do kupca." The loop (--motion-clip) only runs when motion is
+ * Dot beside it, "Od vlasnika do kupca." The loop (--motion-clip) only runs when motion is
  * welcome, and only while the clip is on the screen (data-loop, LandingLoops).
  */
 .about {
@@ -174,16 +174,16 @@
   font-weight: 800;
 }
 
-/* Ahi */
-.robot {
+/* Dot, beside the phone. */
+.dot {
   position: absolute;
-  left: calc(80 * var(--u));
-  top: calc(270 * var(--u));
-  width: calc(220 * var(--u));
-  height: calc(275 * var(--u));
+  left: calc(96 * var(--u));
+  top: calc(345 * var(--u));
+  width: calc(190 * var(--u));
+  height: calc(190 * var(--u));
 }
-.robotDraw {
-  --ahi-loop: var(--motion-clip);
+.dotDraw {
+  --dot-loop: var(--motion-clip);
   width: 100%;
   height: 100%;
 }
@@ -549,7 +549,7 @@
   font-weight: 800;
 }
 
-/* Ahi's bubble (the introduction) */
+/* Dot's bubble (the introduction) */
 .bubble {
   position: absolute;
   left: calc(236 * var(--u));
@@ -736,7 +736,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .scene > *,
-  .robot,
+  .dot,
   .caption,
   .s1,
   .s1b,
@@ -769,8 +769,8 @@
   .d3 {
     animation-name: clip-d3;
   }
-  .robot {
-    animation-name: clip-robot;
+  .dot {
+    animation-name: clip-dot;
   }
   .phone {
     animation-name: clip-phone;
@@ -850,7 +850,7 @@
   }
 }
 
-@keyframes clip-robot {
+@keyframes clip-dot {
   0% {
     opacity: 0;
     translate: calc(-64 * var(--u)) 0;

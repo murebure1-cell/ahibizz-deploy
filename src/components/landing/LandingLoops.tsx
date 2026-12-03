@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * The landing page's loops run only while they are on the screen (approved drawing of
- * 2026-12-02: the sign-up in the heading's phone, the Ahi clip, the five steps and Ahi bot).
+ * 2026-12-02: the sign-up in the heading's phone, the Dot clip, the five steps and Dot).
  * An element marked `data-loop` gets `data-loop="run"` while any part of it is on the screen
  * and `data-loop="wait"` while it is off it, which pauses its animations (landing.module.css).
  * Its resting state, and the state under reduced motion, is its last frame. Without script or

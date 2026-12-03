@@ -1,6 +1,6 @@
 /*
  * "Za sestre." (WebPocetna and WebPocetnaMobilna, approved 2026-12-02): a calm coral panel (the
- * page's second colour, 2026-12-02) with Ahi in a scarf beside the text; the button stays mint. Nothing in it moves. Logical properties, so Arabic mirrors.
+ * page's second colour, 2026-12-02) with Dot in a soft coral scarf beside the text; the button stays mint. Nothing in it moves. Logical properties, so Arabic mirrors.
  */
 section.band {
   padding-block: 32px 128px;
@@ -14,7 +14,7 @@ section.band {
   padding-inline: 56px 72px;
   border: 1px solid var(--ui-warm-line);
   border-radius: var(--landing-radius-panel);
-  /* A faint coral field; in the dark a neutral lift with a soft coral light beside the robot. */
+  /* A faint coral field; in the dark a neutral lift with a soft coral light beside Dot. */
   background:
     radial-gradient(70% 120% at 12% 50%, var(--ui-warm-glow), transparent 72%), var(--ui-warm-bg);
 }
@@ -28,23 +28,9 @@ section.band {
   place-items: center;
   width: 210px;
 }
-.robot {
-  width: 200px;
-  overflow: visible;
-}
-.scarf {
-  fill: var(--ui-scarf);
-}
-.scarfEdge,
-.scarfFold {
-  fill: none;
-  stroke-linecap: round;
-}
-.scarfEdge {
-  stroke: var(--ui-scarf-light);
-}
-.scarfFold {
-  stroke: var(--ui-scarf-dark);
+/* Dot in its coral scarf (DotCharacter variant "sister"); it stands still here. */
+.dot {
+  width: 176px;
 }
 .body {
   display: flex;
@@ -133,7 +119,7 @@ section.band {
     gap: 18px;
     padding: 32px 22px;
   }
-  /* The robot stands on top here, so the coral light sits above. */
+  /* Dot stands on top here, so the coral light sits above. */
   .panel,
   :global([dir="rtl"]) .panel {
     background:
@@ -143,8 +129,8 @@ section.band {
     place-items: start;
     width: auto;
   }
-  .robot {
-    width: 120px;
+  .dot {
+    width: 112px;
   }
   .body {
     gap: 18px;

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { landingAnchors, landingPaths, landingSisters } from "../../lib/landing";
 import { getTranslator } from "../../server/i18n";
+import { DotCharacter } from "../brand/DotCharacter";
 import shared from "./landing.module.css";
 import styles from "./landing-sisters.module.css";
-import { SisterRobot } from "./SisterRobot";
 
 /** The two marks of the drawing: a heart for the women-only service, a medal for the benefits. */
 const icons = {
@@ -19,7 +19,8 @@ const icons = {
 } as const;
 
 /**
- * "Za sestre." (WebPocetna, approved 2026-12-02): Ahi in a scarf beside what sisters find here.
+ * "Za sestre." (WebPocetna, approved 2026-12-02): Dot in a soft coral scarf
+ * beside what sisters find here.
  * "Usluga samo za žene" works today (the owner marks it herself, SisterLedSetting); the benefits
  * are "Uskoro". The button makes an account like every other: the account is the same for all.
  */
@@ -34,7 +35,7 @@ export async function LandingSisters() {
       <div className={shared.wrap}>
         <div className={styles.panel}>
           <div className={styles.figure}>
-            <SisterRobot />
+            <DotCharacter variant="sister" className={styles.dot} still />
           </div>
           <div className={styles.body}>
             <div className={shared.intro}>

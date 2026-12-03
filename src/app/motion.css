@@ -145,8 +145,8 @@
   --motion-frame-spin: 12s;
   /*
    * The landing page approved on 2026-12-02 moves in four places only: the heading (its phone
-   * floats every --motion-phone-float), the Ahi clip (one loop in --motion-clip), the five steps
-   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Ahi bot. The membership
+   * floats every --motion-phone-float), the Dot clip (one loop in --motion-clip), the five steps
+   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Dot's conversation. The membership
    * cards rest tilted by --card-rest-tilt (each column turns it its own way) and straighten
    * under the pointer in --motion-card-tilt.
    */
@@ -164,6 +164,11 @@
   --hero-float-delay: 850ms;
   --hero-phone-delay: 260ms;
   --hero-phone-float-delay: 1160ms;
+  /* The two labels beside the phone come out after it (the second --hero-label-step later)
+     and float on their own every --motion-label-float. */
+  --hero-label-delay: 900ms;
+  --hero-label-step: 180ms;
+  --motion-label-float: 5.2s;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */
@@ -901,22 +906,42 @@
 }
 
 /*
- * Ahi bot on the landing page (WebPocetna am-*, bp-*): the conversation loops every 11 s, and
- * Ahi's moods follow it. Ahi blinks, the antenna glows, an eye looks round, the thinking dots
- * follow one another, the head tilts, and Ahi greets once and waves as the picture comes into
- * view. All of it stands still under reduced motion.
+ * Dot, the advisor (DotCharacter, dot-character.module.css; approved sheet of 2026-12-03). The
+ * lengths of its moods' rounds, its blink and the small turns of its eyes and body. Its hops
+ * crouch on --dot-ease-crouch, leave the ground on --dot-ease-launch, fall on --dot-ease-drop
+ * (or dive faster on --dot-ease-dive), float over the top on --dot-ease-glide and settle on
+ * --dot-ease-settle. On the landing page the bot's conversation loops every --motion-bot and Dot
+ * follows it: it greets for --motion-dot-hello as it is seen, and the moods fade in after
+ * --dot-after-delay. All of it stands still under reduced motion.
  */
 :root {
   --motion-bot: 11s;
-  --motion-ahi-blink: 4.8s;
-  --motion-ahi-antenna: 2.4s;
-  --motion-ahi-wave: 1.5s;
-  --ahi-wave-delay: 300ms;
-  --motion-ahi-look: 3s;
-  --motion-ahi-dot: 1.2s;
-  --ahi-dot-step: 180ms;
-  --motion-ahi-tilt: 3.6s;
-  --motion-ahi-greet: 2s;
-  --motion-ahi-after: 240ms;
-  --ahi-after-delay: 1.8s;
+  --motion-dot-eyes: 4.6s;
+  --motion-dot-breathe: 3.8s;
+  --motion-dot-listen: 2.4s;
+  --motion-dot-glance: 3.2s;
+  --motion-dot-greet: 2.6s;
+  --motion-dot-think: 3s;
+  --motion-dot-orbit: 2.4s;
+  --motion-dot-happy: 1.04s;
+  --motion-dot-success: 2.2s;
+  --motion-dot-confused: 3.2s;
+  --motion-dot-question: 1.6s;
+  --motion-dot-sad: 4s;
+  --motion-dot-sleep: 5s;
+  --motion-dot-z: 3.6s;
+  --motion-dot-z-step: 1.8s;
+  --motion-dot-turn: 350ms;
+  --motion-dot-look-move: 160ms;
+  --motion-dot-face: 300ms;
+  --motion-dot-eye-shape: 220ms;
+  --motion-dot-hello: 2s;
+  --motion-dot-after: 240ms;
+  --dot-after-delay: 1.8s;
+  --dot-ease-crouch: cubic-bezier(0.3, 0, 0.5, 1);
+  --dot-ease-launch: cubic-bezier(0.15, 0.7, 0.3, 1);
+  --dot-ease-drop: cubic-bezier(0.5, 0, 0.85, 0.4);
+  --dot-ease-dive: cubic-bezier(0.5, 0, 0.9, 0.6);
+  --dot-ease-glide: cubic-bezier(0.2, 0.6, 0.4, 1);
+  --dot-ease-settle: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
