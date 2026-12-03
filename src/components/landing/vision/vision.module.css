@@ -195,6 +195,38 @@
 .dock::-webkit-scrollbar {
   display: none;
 }
+/* When the views don't fit (phones), the right edge fades out until the
+   strip is scrolled to its end, so it is clear more views follow. Without
+   scroll-driven animations, or when everything fits, there is no fade. */
+@property --dock-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.dock {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - var(--dock-fade)),
+    transparent
+  );
+}
+@supports (animation-timeline: scroll()) {
+  .dock {
+    animation: dockFade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes dockFade {
+  from {
+    --dock-fade: 32px;
+  }
+  95% {
+    --dock-fade: 32px;
+  }
+  to {
+    --dock-fade: 0px;
+  }
+}
 .segment button,
 .dock button {
   display: flex;
