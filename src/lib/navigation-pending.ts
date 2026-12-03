@@ -1,7 +1,8 @@
 /**
  * Whether an in-app navigation is under way, shared between NavigationProgress (which knows) and
- * the header logo (which shows it with the loading light, LogoAnimStanja). A tiny store, so the
- * two need no common parent and nothing re-renders when the value does not change.
+ * the header logo (which shows it with the loading light, LogoAnimStanja, and wakes its full stop
+ * as Dot, lib/logo-dot.ts). A tiny store, so the two need no common parent and nothing
+ * re-renders when the value does not change.
  */
 let pending = false;
 const listeners = new Set<() => void>();
