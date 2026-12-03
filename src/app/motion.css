@@ -164,6 +164,11 @@
   --hero-float-delay: 850ms;
   --hero-phone-delay: 260ms;
   --hero-phone-float-delay: 1160ms;
+  /* The two labels beside the phone come out after it (the second --hero-label-step later)
+     and float on their own every --motion-label-float. */
+  --hero-label-delay: 900ms;
+  --hero-label-step: 180ms;
+  --motion-label-float: 5.2s;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */
