@@ -2,6 +2,7 @@ import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
+import { categories } from "./messages/categories";
 import { content } from "./messages/content";
 import { directory } from "./messages/directory";
 import { homeBanner } from "./messages/home-banner";
@@ -1016,6 +1017,7 @@ export const catalogAreas: Record<string, Messages> = {
   webMenu,
   webHome,
   homeCards,
+  categories,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

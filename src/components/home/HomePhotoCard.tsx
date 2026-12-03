@@ -12,9 +12,9 @@ import styles from "./home-cards.module.css";
 
 /**
  * The web home's photo card, for rows where the photo is the decision (Restorani, Zdravlje i
- * ljepota, Sve za dom): a 200px photo, the name with the verification mark, kind · place ·
- * distance, the rating with its count and the open status. The name is the one link and covers
- * the card; the heart is the existing "Sačuvaj profil" control and sits above it.
+ * ljepota, Sve za dom): a 200px photo with the distance as a chip over it, the name with the
+ * verification mark, kind · place, the rating with its count and the open status. The name is
+ * the one link and covers the card; the heart is the existing "Sačuvaj profil" control and sits above it.
  */
 export function HomePhotoCard({
   business,
@@ -37,6 +37,13 @@ export function HomePhotoCard({
         ) : (
           <AhiMark size={52} />
         )}
+        {!preview && (
+          <HomeDistance
+            latitude={business.latitude}
+            longitude={business.longitude}
+            chip={styles.photoDistance}
+          />
+        )}
       </span>
       {!preview && (
         <span className={styles.photoFavorite}>
@@ -54,18 +61,7 @@ export function HomePhotoCard({
           </Link>
           {business.verified && <VerificationBadge kind="business" />}
         </span>
-        {(facts || !preview) && (
-          <span className={styles.facts}>
-            {facts}
-            {!preview && (
-              <HomeDistance
-                latitude={business.latitude}
-                longitude={business.longitude}
-                prefix={facts ? " · " : ""}
-              />
-            )}
-          </span>
-        )}
+        {facts && <span className={styles.facts}>{facts}</span>}
         <span className={styles.status}>
           <span className={styles.rating}>
             <BusinessRating summary={business.reviews} inline />

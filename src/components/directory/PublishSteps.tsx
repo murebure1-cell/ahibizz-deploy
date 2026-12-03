@@ -4,7 +4,7 @@ import { useT } from "../i18n/LocaleProvider";
 import styles from "./publish.module.css";
 
 /**
- * Publishing a business runs in five steps: category, basic data and place are one form that
+ * Publishing a business runs in five steps: basic data, category and place are one form that
  * saves a draft; photographs and the preview follow once that draft exists.
  */
 export const publishSteps = 5;

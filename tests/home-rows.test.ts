@@ -66,8 +66,10 @@ test("home rows resolve their categories by slug and link to the same search fil
     byKey.restaurants?.href,
     `/pretraga?categoryId=${ids.food}&subcategoryId=${ids.restaurant}&mjesto=Tuzla`,
   );
-  // Autoservisi reads the new category and the two subcategories that stay under Servisi.
-  assert.deepEqual(byKey.autoServices?.categoryIds, [ids.auto]);
+  // Autoservisi reads the repair subcategories, and Auto-moto servisi only for a business
+  // without a subcategory: a car wash or a driving school under it is not a repair shop.
+  assert.deepEqual(byKey.autoServices?.categoryIds, []);
+  assert.deepEqual(byKey.autoServices?.bareCategoryIds, [ids.auto]);
   assert.deepEqual(byKey.autoServices?.subcategoryIds, [ids.mechanic, ids.electrician]);
   // "Pogledaj sve" opens the search with all three sources, as the row reads them.
   assert.equal(byKey.autoServices?.href, "/pretraga?red=autoservisi&mjesto=Tuzla");
@@ -87,6 +89,34 @@ test("home rows resolve their categories by slug and link to the same search fil
   assert.equal(
     sparse[0]?.href,
     `/pretraga?categoryId=${ids.services}&subcategoryId=${ids.mechanic}`,
+  );
+  // After migration 0076 the two subcategories sit under Auto-moto servisi with the same ids
+  // and slugs: the row reads the same sources and "Pogledaj sve" keeps the same link.
+  const moved = categories.map((category) =>
+    category.id === ids.mechanic || category.id === ids.electrician
+      ? { ...category, parentId: ids.auto }
+      : category,
+  );
+  const autoRow = homeRowSpecs(moved, "Tuzla").find(({ key }) => key === "autoServices");
+  assert.deepEqual(autoRow?.categoryIds, []);
+  assert.deepEqual(autoRow?.bareCategoryIds, [ids.auto]);
+  assert.deepEqual(autoRow?.subcategoryIds, [ids.mechanic, ids.electrician]);
+  assert.equal(autoRow?.href, "/pretraga?red=autoservisi&mjesto=Tuzla");
+  // Only the mechanic left on a database: the link names it under its new main category.
+  const movedSparse = homeRowSpecs([
+    { id: ids.mechanic, slug: "servisi-automehanicar", parentId: ids.auto },
+  ]);
+  // A car wash under Auto-moto servisi is not one of the row's sources.
+  const wash = "2db05320-d43a-442b-bde9-c8731f79cd7f";
+  const withWash = homeRowSpecs([
+    ...moved,
+    { id: wash, slug: "auto-moto-servisi-auto-praonica", parentId: ids.auto },
+  ]).find(({ key }) => key === "autoServices");
+  assert.equal(withWash?.subcategoryIds.includes(wash), false);
+  assert.equal(withWash?.categoryIds.includes(ids.auto), false);
+  assert.equal(
+    movedSparse[0]?.href,
+    `/pretraga?categoryId=${ids.auto}&subcategoryId=${ids.mechanic}`,
   );
   // A slug on the wrong level is not taken for the row.
   assert.deepEqual(
@@ -113,7 +143,10 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   const rows = await readHomeRows(database, specs, { place: "Tuzla", blockViewer: "viewer-1" });
   assert.equal(queries.length, 1);
   const [{ sql, values }] = queries as [{ sql: string; values: unknown[] }];
-  assert.match(sql, /FROM \(VALUES \(0, \$1::text, \$2::uuid\[\], \$3::uuid\[\], \$4::boolean\)/);
+  assert.match(
+    sql,
+    /FROM \(VALUES \(0, \$1::text, \$2::uuid\[\], \$3::uuid\[\], \$4::uuid\[\], \$5::boolean\)/,
+  );
   assert.match(sql, /CROSS JOIN LATERAL \(/);
   assert.equal((sql.match(/LATERAL/g) ?? []).length, 1);
   // Exactly the public conditions of the search, so the partial indexes of 0074 apply.
@@ -123,6 +156,7 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   );
   assert.match(sql, /b\.category_id = ANY\(k\.category_ids\)/);
   assert.match(sql, /b\.subcategory_id = ANY\(k\.subcategory_ids\)/);
+  assert.match(sql, /b\.subcategory_id IS NULL AND b\.category_id = ANY\(k\.bare_category_ids\)/);
   assert.match(sql, /k\.women_only AND b\.women_only_service/);
   assert.match(sql, /ORDER BY b\.published_at DESC NULLS LAST, b\.id DESC\s+LIMIT \$\d+/);
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$\d+/);
@@ -133,7 +167,7 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   assert.ok(values.includes("%Tuzla%"));
   // No promotion, package or payment decides what a row shows.
   assert.doesNotMatch(sql, /promotion_order|wallet_|paypal/);
-  assert.equal(values.length, specs.length * 4 + 3);
+  assert.equal(values.length, specs.length * 5 + 3);
   assert.deepEqual(
     rows.get("restaurants")?.map(({ id }) => id),
     ["20000000-0000-4000-8000-000000000001", "20000000-0000-4000-8000-000000000002"],
@@ -204,12 +238,14 @@ test("the Autoservisi search reads the row's sources and keeps them in the addre
     },
   });
   await service.listPublic({}, false, null, {
-    categoryIds: [ids.auto],
+    categoryIds: [],
     subcategoryIds: [ids.mechanic, ids.electrician],
+    bareCategoryIds: [ids.auto],
   });
   const search = queries.at(-1);
   assert.ok(search);
   assert.match(search.sql, /b\.category_id = ANY\(\$\d+::uuid\[\]\) OR b\.subcategory_id = ANY/);
+  assert.match(search.sql, /b\.subcategory_id IS NULL AND b\.category_id = ANY\(\$\d+::uuid\[\]\)/);
   assert.ok(search.values.some((value) => JSON.stringify(value) === JSON.stringify([ids.auto])));
   assert.ok(
     search.values.some(

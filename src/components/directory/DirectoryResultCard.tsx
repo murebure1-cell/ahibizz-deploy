@@ -12,6 +12,7 @@ import {
 } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { FavoriteButton } from "../favorites/FavoriteButton";
+import { HomeDistance } from "../home/HomeDistance";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { VerificationBadge } from "../VerificationBadge";
@@ -92,6 +93,13 @@ export function DirectoryResultCard({
           <span className={styles.rating}>
             <BusinessRating summary={business.reviews} />
           </span>
+        )}
+        {!preview && (
+          <HomeDistance
+            latitude={business.latitude}
+            longitude={business.longitude}
+            chip={styles.distance}
+          />
         )}
       </div>
 

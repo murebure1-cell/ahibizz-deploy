@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import type { SupportTarget } from "../../lib/support-requests";
+import { appealSentMessage, type SupportTarget } from "../../lib/support-requests";
 import { useT } from "../i18n/LocaleProvider";
 import { submitSupportRequest } from "./request-actions";
 import styles from "./resources.module.css";
@@ -13,10 +13,11 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
   });
   const deletion = target.subject === "deletion";
   const warning = target.subject === "warning";
+  // An appeal is confirmed as an appeal, not as a report handed to the administrator.
   if (result.sent)
     return (
       <p className={styles.confirmed} role="status">
-        {t(result.message)}
+        {warning ? t(appealSentMessage) : t(result.message)}
       </p>
     );
   return (
@@ -31,7 +32,7 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
         </label>
       ) : (
         <label>
-          {warning ? t("Poruka") : t("Razlog prijave")}
+          {warning ? t("Razlog žalbe") : t("Razlog prijave")}
           <textarea name="details" required rows={4} maxLength={800} />
         </label>
       )}
@@ -42,7 +43,7 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
           : deletion
             ? t("Zatraži brisanje")
             : warning
-              ? t("Pošalji")
+              ? t("Pošalji žalbu")
               : t("Pošalji prijavu")}
       </button>
     </form>

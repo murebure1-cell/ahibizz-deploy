@@ -91,6 +91,28 @@ test("the categories of 2026-12-01 get their icons: auto services a car, the ren
   assert.equal(categoryIcon("Ugostiteljski objekti"), "coffee");
 });
 
+test("the main categories of 2026-12-02 (migration 0076) get their own icons", () => {
+  for (const [name, icon] of [
+    ["Servisi", "wrench"],
+    ["Zdravstvo", "medical"],
+    ["Namirnice", "shop"],
+    ["Popravke i lične usluge", "wrench"],
+    ["Obrazovanje i djeca", "book"],
+    ["Poslovne usluge", "doc"],
+    ["IT i marketing", "chart"],
+    ["Turizam i putovanja", "globe"],
+    ["Transport i logistika", "route"],
+    ["Sport i rekreacija", "walk"],
+    ["Ljubimci i veterina", "paw"],
+    ["Vjenčanja i događaji", "star"],
+    ["Islamske potrebe", "moon"],
+    ["Poljoprivreda", "sun"],
+    ["Građevina i nekretnine", "layers"],
+    ["Čišćenje i održavanje", "refresh"],
+  ] as const)
+    assert.equal(categoryIcon(name), icon, name);
+});
+
 test("the wide home tiles keep the fullest main categories with businesses, at most seven", () => {
   const categories = [
     ...Array.from({ length: 9 }, (_, index) => ({

@@ -7,6 +7,7 @@ import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
 import { Icon } from "../Icon";
 import { HomeCompactCard } from "./HomeCompactCard";
+import { HomeDistance } from "./HomeDistance";
 import { HomePhotoCard } from "./HomePhotoCard";
 import { HomeRail } from "./HomeRail";
 import { HomeSeeAll } from "./HomeSeeAll";
@@ -184,6 +185,13 @@ function HomeRowCard({
           <Image src={image.src} alt="" fill sizes="170px" unoptimized />
         ) : (
           <AhiMark size={40} />
+        )}
+        {!preview && (
+          <HomeDistance
+            latitude={business.latitude}
+            longitude={business.longitude}
+            chip={styles.photoDistance}
+          />
         )}
       </span>
       <span className={styles.body}>

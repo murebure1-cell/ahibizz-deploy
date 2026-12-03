@@ -85,6 +85,11 @@
 .photo img {
   object-fit: cover;
 }
+/* The distance chip (home-cards .photoChip) in the small photo's bottom far corner. */
+.photoDistance {
+  bottom: 8px;
+  inset-inline-end: 8px;
+}
 .body {
   display: flex;
   flex-direction: column;
