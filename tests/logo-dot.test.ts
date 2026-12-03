@@ -152,6 +152,9 @@ test("reduced motion: every hop, grow and squash sits inside no-preference", () 
       new RegExp(`animation:\\s*logo-dot-[\\w-]*${name}`),
       name,
     );
+  // Without motion Dot keeps its size: the grow sits only inside no-preference.
+  assert.doesNotMatch(css.slice(0, start), /scale:\s*var\(--logo-dot-grow\)/);
+  assert.match(css.slice(start, keyframes), /scale:\s*var\(--logo-dot-grow\)/);
   // Without motion the eyes still open, blink and close while a page loads.
   assert.match(css.slice(0, start), /\[data-phase="wait"\] \.eyes \{\s*animation: logo-dot-blink/);
   assert.match(css.slice(reduce, start), /logo-dot-eyes-in/);

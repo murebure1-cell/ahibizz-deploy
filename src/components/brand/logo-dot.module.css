@@ -33,10 +33,7 @@
   fill: var(--logo-dot-eye);
 }
 
-/* Awake: a little larger, eyes open, looking ahead: the way it hops and where the page will be. */
-.dot:is([data-phase="enter"], [data-phase="wait"], [data-phase="land"]) .grow {
-  scale: var(--logo-dot-grow);
-}
+/* Awake: eyes open, looking ahead: the way it hops and where the page will be. */
 .dot:is([data-phase="enter"], [data-phase="wait"]) .look {
   translate: var(--logo-dot-look) 0;
 }
@@ -64,6 +61,8 @@
 }
 .dot[data-phase="wait"] .eyes {
   animation: logo-dot-blink var(--motion-dot-blink) linear infinite;
+  /* The first blink comes soon, so even a short wait shows one. */
+  animation-delay: calc(var(--motion-dot-blink) * -0.75);
 }
 
 /* Reduced motion: no hop and no growing; the eyes only open, look, blink and close. */
@@ -74,6 +73,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Awake, Dot is a little larger; without motion it keeps its size. */
+  .dot:is([data-phase="enter"], [data-phase="wait"], [data-phase="land"]) .grow {
+    scale: var(--logo-dot-grow);
+  }
   .look {
     transition: translate var(--motion-base) var(--ease-out);
   }
