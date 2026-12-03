@@ -319,10 +319,11 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
         (await readOrWrite(guest, clips[1].id, { action: "view" }, true, now)).stats.views,
         1,
       );
-      // The business owner watching his own reel is not a view.
+      // The business owner watching his own reel is not a view. clips[0] is the last one
+      // inserted (index 14), which belongs to otherStudio, owned and submitted by accounts[1].
       const owner = new Headers({
-        cookie: "fixture=fixture-one",
-        "X-AhiBizz-Account-ID": accounts[0],
+        cookie: "fixture=fixture-two",
+        "X-AhiBizz-Account-ID": accounts[1],
       });
       assert.equal((await readOrWrite(owner, reel, { action: "view" }, true, now)).stats.views, 3);
       // The card reads carry the same count as a number, for the chip over the poster.
