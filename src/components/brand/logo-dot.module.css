@@ -1,0 +1,674 @@
+/*
+ * Dot: the logo's full stop as a character (approved 2026-12-03). lib/logo-dot.ts gives the
+ * order of its moments; each moment here lasts its token and ends on the ground.
+ *
+ * The trip (owner, 2026-12-03): Dot wells up out of the round hole in the symbol, hops over the
+ * letters a, h, i, b, i, z, z, landing on the top of each (on the dots of the i), and falls
+ * into its place as the full stop after the last z. The keyframes are worked out from the
+ * glyphs in logo-paths.ts (scripted, not by eye): one gravity for every hop, so a hop up to the
+ * h or down to the full stop takes as long as its heights need; the rise is one ease-out
+ * (--ease-rise) to the apex 14 units over the higher top, the fall one ease-in (--ease-fall);
+ * the body is stretched at take-off and just before contact, round through the apex, squashed
+ * only on the ground, with width times height near 1. The last landing squashes a little more,
+ * settles and blinks. Lengths are in the logo's own units, so the smaller logo on a phone hops
+ * the same path at its own size. Growing scales about the body's own foot, so it never changes
+ * where a hop lands. At rest nothing here changes the drawing.
+ */
+.live {
+  overflow: visible;
+}
+.grow,
+.form,
+.eyes {
+  transform-box: fill-box;
+}
+.grow,
+.form {
+  transform-origin: 50% 100%;
+}
+.eyes {
+  transform-origin: 50% 50%;
+}
+.eye {
+  fill: var(--logo-dot-eye);
+}
+
+/* Awake: eyes open, looking ahead: the way it hops and where the page will be. */
+.dot:is([data-phase="enter"], [data-phase="wait"]) .look {
+  translate: var(--logo-dot-look) 0;
+}
+/* Each moment's clock, on the wrapper alone: its end (or round) moves Dot on. */
+.dot[data-phase="enter"] {
+  animation: logo-dot-clock-enter var(--motion-dot-enter) linear;
+}
+.dot[data-phase="wait"] {
+  animation: logo-dot-clock-wait var(--motion-dot-wait) linear infinite;
+}
+.dot[data-phase="land"] {
+  animation: logo-dot-clock-land var(--motion-dot-land) linear;
+}
+.dot[data-phase="leave"] {
+  animation: logo-dot-clock-leave var(--motion-dot-leave) linear;
+}
+
+/* The eyes come and go softly and blink while waiting, with or without motion. */
+.dot[data-phase="enter"] .face {
+  animation: logo-dot-trip-eyes var(--motion-dot-enter) linear;
+}
+.dot[data-phase="leave"] .face {
+  opacity: 0;
+  animation: logo-dot-eyes-out var(--motion-dot-leave) var(--ease-out);
+}
+.dot[data-phase="wait"] .eyes {
+  animation: logo-dot-blink var(--motion-dot-blink) linear infinite;
+  /* The first blink comes soon, so even a short wait shows one. */
+  animation-delay: calc(var(--motion-dot-blink) * -0.75);
+}
+
+/* Reduced motion: no hop and no growing; the eyes only open, look, blink and close. */
+@media (prefers-reduced-motion: reduce) {
+  .dot[data-phase="wait"] .face {
+    animation: logo-dot-eyes-in var(--motion-dot-leave) var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Awake, Dot is a little larger; without motion it keeps its size. */
+  .dot:is([data-phase="enter"], [data-phase="wait"], [data-phase="land"]) .grow {
+    scale: var(--logo-dot-grow);
+  }
+  .look {
+    transition: translate var(--motion-base) var(--ease-out);
+  }
+  .dot[data-phase="enter"] .travel {
+    animation: logo-dot-trip-x var(--motion-dot-enter) linear;
+  }
+  .dot[data-phase="enter"] .lift {
+    animation: logo-dot-trip-y var(--motion-dot-enter) linear;
+  }
+  .dot[data-phase="enter"] .grow {
+    animation: logo-dot-trip-grow var(--motion-dot-enter) linear;
+  }
+  .dot[data-phase="enter"] .form {
+    animation: logo-dot-trip-form var(--motion-dot-enter) linear;
+  }
+  .dot[data-phase="enter"] .eyes {
+    animation: logo-dot-trip-blink var(--motion-dot-enter) linear;
+  }
+  .dot[data-phase="wait"] .lift {
+    animation: logo-dot-wait-y var(--motion-dot-wait) linear infinite;
+  }
+  .dot[data-phase="wait"] .form {
+    animation: logo-dot-wait-form var(--motion-dot-wait) linear infinite;
+  }
+  .dot[data-phase="land"] .lift {
+    animation: logo-dot-land-y var(--motion-dot-land) linear;
+  }
+  .dot[data-phase="land"] .form {
+    animation: logo-dot-land-form var(--motion-dot-land) linear;
+  }
+  .dot[data-phase="land"] .eyes {
+    animation: logo-dot-happy var(--motion-dot-land) linear;
+  }
+  .dot[data-phase="leave"] .grow {
+    animation: logo-dot-grow-out var(--motion-dot-leave) var(--ease-out);
+  }
+}
+
+@keyframes logo-dot-clock-enter {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-clock-wait {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-clock-land {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-clock-leave {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-eyes-in {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-eyes-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes logo-dot-grow-out {
+  from {
+    scale: var(--logo-dot-grow);
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* The trip: out of the symbol's hole, over the letters, into the full stop's place. */
+@keyframes logo-dot-trip-eyes {
+  0% {
+    opacity: 0;
+  }
+  6.81%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes logo-dot-trip-x {
+  0% {
+    translate: -574.62px 0;
+  }
+  10.22% {
+    translate: -574.62px 0;
+  }
+  17.14% {
+    translate: -414.91px 0;
+  }
+  19.98% {
+    translate: -414.91px 0;
+  }
+  27% {
+    translate: -360.02px 0;
+  }
+  29.84% {
+    translate: -360.02px 0;
+  }
+  34.99% {
+    translate: -283.05px 0;
+  }
+  37.83% {
+    translate: -283.05px 0;
+  }
+  42.98% {
+    translate: -248.11px 0;
+  }
+  45.82% {
+    translate: -248.11px 0;
+  }
+  50.97% {
+    translate: -169.46px 0;
+  }
+  53.81% {
+    translate: -169.46px 0;
+  }
+  60.91% {
+    translate: -118.15px 0;
+  }
+  63.75% {
+    translate: -118.15px 0;
+  }
+  68.75% {
+    translate: -50.25px 0;
+  }
+  71.59% {
+    translate: -50.25px 0;
+  }
+  80.67% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes logo-dot-trip-y {
+  0% {
+    translate: 0 -53.47px;
+  }
+  10.22% {
+    translate: 0 -53.47px;
+    animation-timing-function: var(--ease-rise);
+  }
+  14.64% {
+    translate: 0 -97.27px;
+    animation-timing-function: var(--ease-fall);
+  }
+  17.14% {
+    translate: 0 -83.27px;
+  }
+  19.98% {
+    translate: 0 -83.27px;
+    animation-timing-function: var(--ease-rise);
+  }
+  24.5% {
+    translate: 0 -129.09px;
+    animation-timing-function: var(--ease-fall);
+  }
+  27% {
+    translate: 0 -115.09px;
+  }
+  29.84% {
+    translate: 0 -115.09px;
+    animation-timing-function: var(--ease-rise);
+  }
+  32.49% {
+    translate: 0 -130.87px;
+    animation-timing-function: var(--ease-fall);
+  }
+  34.99% {
+    translate: 0 -116.87px;
+  }
+  37.83% {
+    translate: 0 -116.87px;
+    animation-timing-function: var(--ease-rise);
+  }
+  40.33% {
+    translate: 0 -130.87px;
+    animation-timing-function: var(--ease-fall);
+  }
+  42.98% {
+    translate: 0 -115.09px;
+  }
+  45.82% {
+    translate: 0 -115.09px;
+    animation-timing-function: var(--ease-rise);
+  }
+  48.47% {
+    translate: 0 -130.87px;
+    animation-timing-function: var(--ease-fall);
+  }
+  50.97% {
+    translate: 0 -116.87px;
+  }
+  53.81% {
+    translate: 0 -116.87px;
+    animation-timing-function: var(--ease-rise);
+  }
+  56.31% {
+    translate: 0 -130.87px;
+    animation-timing-function: var(--ease-fall);
+  }
+  60.91% {
+    translate: 0 -83.27px;
+  }
+  63.75% {
+    translate: 0 -83.27px;
+    animation-timing-function: var(--ease-rise);
+  }
+  66.25% {
+    translate: 0 -97.27px;
+    animation-timing-function: var(--ease-fall);
+  }
+  68.75% {
+    translate: 0 -83.27px;
+  }
+  71.59% {
+    translate: 0 -83.27px;
+    animation-timing-function: var(--ease-rise);
+  }
+  74.09% {
+    translate: 0 -97.27px;
+    animation-timing-function: var(--ease-fall);
+  }
+  80.67% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes logo-dot-trip-form {
+  0%,
+  6.81% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  8.23% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  10.22% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  12.65% {
+    scale: 1 1;
+  }
+  15.77% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  17.14% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  18.42% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  19.98% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  22.46% {
+    scale: 1 1;
+  }
+  25.62% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  27% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  28.28% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  29.84% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  31.3% {
+    scale: 1 1;
+  }
+  33.61% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  34.99% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  36.27% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  37.83% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  39.2% {
+    scale: 1 1;
+  }
+  41.52% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  42.98% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  44.26% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  45.82% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  47.28% {
+    scale: 1 1;
+  }
+  49.59% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  50.97% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  52.25% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  53.81% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  55.18% {
+    scale: 1 1;
+  }
+  58.38% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  60.91% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  62.19% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  63.75% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  65.13% {
+    scale: 1 1;
+  }
+  67.38% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  68.75% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-out);
+  }
+  70.03% {
+    scale: 1.15 0.87;
+    animation-timing-function: var(--ease-out);
+  }
+  71.59% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  72.96% {
+    scale: 1 1;
+  }
+  77.05% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  80.67% {
+    scale: 0.88 1.14;
+    animation-timing-function: var(--ease-out);
+  }
+  82.95% {
+    scale: 1.24 0.81;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  86.92% {
+    scale: 0.95 1.05;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  90.33% {
+    scale: 1.02 0.98;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  93.17% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes logo-dot-trip-grow {
+  0% {
+    scale: 0.2;
+    animation-timing-function: var(--ease-out);
+  }
+  6.81% {
+    scale: 1;
+  }
+  10.22% {
+    scale: 1;
+    animation-timing-function: var(--ease-out);
+  }
+  17.14% {
+    scale: var(--logo-dot-grow);
+  }
+  100% {
+    scale: var(--logo-dot-grow);
+  }
+}
+@keyframes logo-dot-trip-blink {
+  0%,
+  94.3% {
+    scale: 1 1;
+  }
+  96.57% {
+    scale: 1 0.1;
+  }
+  98.85%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Waiting: one small hop a round, starting and ending on the ground. */
+@keyframes logo-dot-wait-y {
+  0%,
+  16% {
+    translate: 0 0;
+    animation-timing-function: var(--ease-rise);
+  }
+  43% {
+    translate: 0 -14px;
+    animation-timing-function: var(--ease-fall);
+  }
+  70%,
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes logo-dot-wait-form {
+  0% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  12% {
+    scale: 1.07 0.935;
+    animation-timing-function: var(--ease-fall);
+  }
+  16% {
+    scale: 0.99 1.01;
+    animation-timing-function: var(--ease-out);
+  }
+  23% {
+    scale: 0.94 1.065;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  33%,
+  53% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-fall);
+  }
+  70% {
+    scale: 0.95 1.055;
+    animation-timing-function: var(--ease-out);
+  }
+  78% {
+    scale: 1.09 0.92;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  89% {
+    scale: 0.985 1.015;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes logo-dot-blink {
+  0%,
+  88% {
+    scale: 1 1;
+  }
+  92% {
+    scale: 1 0.1;
+  }
+  96%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Arrival: one happy hop, a firm landing, eyes squinting with joy. */
+@keyframes logo-dot-land-y {
+  0%,
+  14% {
+    translate: 0 0;
+    animation-timing-function: var(--ease-rise);
+  }
+  40% {
+    translate: 0 -26px;
+    animation-timing-function: var(--ease-fall);
+  }
+  66%,
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes logo-dot-land-form {
+  0% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  10% {
+    scale: 1.1 0.91;
+    animation-timing-function: var(--ease-fall);
+  }
+  14% {
+    scale: 0.99 1.01;
+    animation-timing-function: var(--ease-out);
+  }
+  21% {
+    scale: 0.9 1.11;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  31%,
+  49% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-fall);
+  }
+  66% {
+    scale: 0.91 1.1;
+    animation-timing-function: var(--ease-out);
+  }
+  73% {
+    scale: 1.18 0.85;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  82% {
+    scale: 0.96 1.04;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  91% {
+    scale: 1.015 0.985;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes logo-dot-happy {
+  0%,
+  66% {
+    scale: 1 1;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  74%,
+  92% {
+    scale: 1 0.45;
+    animation-timing-function: var(--ease-in-out-sine);
+  }
+  100% {
+    scale: 1 1;
+  }
+}

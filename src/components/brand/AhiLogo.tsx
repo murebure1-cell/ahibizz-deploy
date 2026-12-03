@@ -1,5 +1,6 @@
 import styles from "./ahi-logo.module.css";
-import hop from "./logo-hop.module.css";
+import { LogoDot } from "./LogoDot";
+import dot from "./logo-dot.module.css";
 import { logoLetters, logoSymbol, logoSymbolBody, logoViewBox } from "./logo-paths";
 
 /**
@@ -14,7 +15,7 @@ export function AhiLogo({
   tone = "two",
   decorative = false,
   loading = false,
-  dotHop = false,
+  live = false,
 }: {
   className?: string;
   title?: string;
@@ -23,13 +24,16 @@ export function AhiLogo({
   decorative?: boolean;
   /** A wait is under way: the loading light runs along the symbol's edge (LogoAnimStanja). */
   loading?: boolean;
-  /** The full stop hops over the letters into its place, once (LogoAnimSkok, the welcome). */
-  dotHop?: boolean;
+  /**
+   * The header's logo: its full stop is Dot, who wakes on the first entry and while a page loads
+   * (LogoDot, lib/logo-dot.ts) and is the plain full stop at rest.
+   */
+  live?: boolean;
 }) {
   const accent = tone === "two" ? "var(--logo-accent, var(--ui-accent))" : "currentColor";
   return (
     <svg
-      className={dotHop ? [className, hop.hopping].filter(Boolean).join(" ") : className}
+      className={live ? [className, dot.live].filter(Boolean).join(" ") : className}
       viewBox={logoViewBox}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : title}
@@ -50,22 +54,11 @@ export function AhiLogo({
           />
         ))}
       {logoLetters.map((path, index) => {
-        const letter = (
-          <path
-            key={path.transform}
-            transform={path.transform}
-            d={path.d}
-            fill={index < 3 || index === 7 ? accent : "currentColor"}
-          />
-        );
-        return dotHop && index === 7 ? (
-          <g key={path.transform} className={hop.dotX}>
-            <g className={hop.dotY}>
-              <g className={hop.dotSquash}>{letter}</g>
-            </g>
-          </g>
+        const fill = index < 3 || index === 7 ? accent : "currentColor";
+        return live && index === 7 ? (
+          <LogoDot key={path.transform} letter={path} fill={fill} />
         ) : (
-          letter
+          <path key={path.transform} transform={path.transform} d={path.d} fill={fill} />
         );
       })}
     </svg>

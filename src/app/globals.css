@@ -7,6 +7,8 @@
  */
 :root {
   --ui-text: #0e1218;
+  /* Dot's eyes on the logo's full stop: graphite on the teal of the light theme. */
+  --logo-dot-eye: var(--ui-text);
   --ui-text-secondary: #2a313b;
   --ui-muted: #5b6470;
   --ui-subtle: #646d7a;
@@ -271,6 +273,8 @@
 
 :root[data-theme="dark"] {
   --ui-text: #f3f5f7;
+  /* Graphite eyes on the mint full stop, as drawn. */
+  --logo-dot-eye: var(--ui-page);
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
   --ui-subtle: #98a1ad;

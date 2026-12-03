@@ -1,13 +1,10 @@
 /*
  * LogoAnimSkok: rare moments only, never on buttons or between screens. Under reduced motion
- * nothing hops and the logo simply stands in its end state.
+ * nothing hops and the logo simply stands in its end state. (The header's full stop is Dot,
+ * logo-dot.module.css.)
  * Falling speeds up and rising slows down (easeInQuad and easeOutQuad from easings.net, as in
  * the board and in LogoIntro); the landings use the app's --ease-out.
  */
-.hopping {
-  overflow: visible;
-}
-.dotSquash,
 .symbol,
 .shadow {
   transform-box: fill-box;
@@ -28,20 +25,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /*
-   * The full stop drops onto the wordmark and hops right to left over the letters, each hop
-   * lower, in --motion-dot-hop; it lands in its place with one squash. Lengths are in the
-   * logo's own units (logo-paths.ts), as drawn.
-   */
-  .dotX {
-    animation: hop-dot-x var(--motion-dot-hop) linear backwards;
-  }
-  .dotY {
-    animation: hop-dot-y var(--motion-dot-hop) linear backwards;
-  }
-  .dotSquash {
-    animation: hop-dot-squash var(--motion-crossfade) linear var(--motion-dot-hop) backwards;
-  }
-  /*
    * The symbol squashes, jumps 46 units with a small tilt and lands with a squash in
    * --motion-hop, no bounce after; its shadow shrinks while it is in the air. It starts once the
    * notice beside it has arrived.
@@ -52,93 +35,8 @@
   .shadow {
     animation: hop-shadow var(--motion-hop) linear var(--motion-base) backwards;
   }
-  /*
-   * While LogoIntro or LogoColdOpen covers the header, the dot waits under it and hops the
-   * moment the cover leaves, as the home rise does; otherwise its one welcome would be spent unseen.
-   */
-  :global(html:is([data-intro="play"], [data-cold="play"])) :is(.dotX, .dotY, .dotSquash) {
-    animation-play-state: paused;
-  }
 }
 
-@keyframes hop-dot-x {
-  0% {
-    opacity: 0;
-    translate: -414.89px 0;
-  }
-  1.5% {
-    opacity: 1;
-  }
-  14.667% {
-    translate: -414.89px 0;
-  }
-  33.333% {
-    translate: -337.47px 0;
-  }
-  53.333% {
-    translate: -223.97px 0;
-  }
-  74.667% {
-    translate: -118.15px 0;
-  }
-  100% {
-    translate: 0 0;
-  }
-}
-@keyframes hop-dot-y {
-  0% {
-    translate: 0 -190px;
-    animation-timing-function: var(--ease-in-quad);
-  }
-  14.667% {
-    translate: 0 -83.95px;
-    animation-timing-function: var(--ease-out-quad);
-  }
-  25.333% {
-    translate: 0 -150px;
-    animation-timing-function: var(--ease-in-quad);
-  }
-  33.333% {
-    translate: 0 -115.77px;
-    animation-timing-function: var(--ease-out-quad);
-  }
-  44% {
-    translate: 0 -156px;
-    animation-timing-function: var(--ease-in-quad);
-  }
-  53.333% {
-    translate: 0 -115.77px;
-    animation-timing-function: var(--ease-out-quad);
-  }
-  63.333% {
-    translate: 0 -140px;
-    animation-timing-function: var(--ease-in-quad);
-  }
-  74.667% {
-    translate: 0 -83.95px;
-    animation-timing-function: var(--ease-out-quad);
-  }
-  84% {
-    translate: 0 -104px;
-    animation-timing-function: var(--ease-in-quad);
-  }
-  100% {
-    translate: 0 0;
-  }
-}
-@keyframes hop-dot-squash {
-  0% {
-    scale: 1 1;
-    animation-timing-function: var(--ease-out);
-  }
-  32% {
-    scale: 1.24 0.76;
-    animation-timing-function: var(--ease-out);
-  }
-  100% {
-    scale: 1 1;
-  }
-}
 @keyframes hop-symbol {
   0% {
     translate: 0 0;

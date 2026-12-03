@@ -21,7 +21,6 @@ import {
   webMenuDestinations,
 } from "../lib/header-navigation";
 import { msg } from "../lib/i18n/translate";
-import { claimWelcomeHop } from "../lib/logo-hop";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
 import { UnreadDot } from "./account/UnreadDot";
@@ -73,7 +72,6 @@ export function SiteHeader({
   const controller = useRef<AbortController | null>(null);
   const previousPath = useRef(pathname);
   const navigating = useNavigationPending();
-  const [welcome, setWelcome] = useState(false);
   const abortRead = useCallback(() => {
     controller.current?.abort();
     controller.current = null;
@@ -145,19 +143,6 @@ export function SiteHeader({
     };
   }, [abortRead, closeMenu, readAccess]);
 
-  // The first time an account arrives signed in on this device, the logo's full stop hops in.
-  const accountId = account?.id;
-  useEffect(() => {
-    if (!accountId) return;
-    let storage: Storage | null = null;
-    try {
-      storage = window.localStorage;
-    } catch {
-      // Unreadable storage: the hop could not be remembered, so it does not play.
-    }
-    if (claimWelcomeHop(storage, accountId)) setWelcome(true);
-  }, [accountId]);
-
   // A read cleared while the window was in the background starts again when the menu opens.
   useEffect(() => {
     if (open && summary === "loading") readAccess();
@@ -215,8 +200,8 @@ export function SiteHeader({
           onClick={closeMenu}
         >
           {/* The link carries the name; the drawing itself stays silent. While a page loads,
-              the light runs along the symbol (LogoAnimStanja). */}
-          <AhiLogo decorative loading={navigating} dotHop={welcome} />
+              the light runs along the symbol (LogoAnimStanja) and the full stop wakes as Dot. */}
+          <AhiLogo decorative loading={navigating} live />
         </Link>
         <Suspense fallback={<WebTopMenu access={webAccess} unread={unreadThreads} static />}>
           <WebTopMenu access={webAccess} unread={unreadThreads} />
