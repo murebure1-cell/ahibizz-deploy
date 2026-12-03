@@ -375,13 +375,23 @@ export function createHeadquartersScene(
   // These listeners run in the capture phase on the container, before OrbitControls' own.
   let freeZoom = false;
   let pointerType = "mouse";
+  let touchPending = false;
   controls.enableZoom = false;
   canvas.style.touchAction = "pan-y";
   const onWheelCapture = (event: WheelEvent) => {
     controls.enableZoom = freeZoom || event.ctrlKey || event.metaKey;
   };
+  let touchX = 0;
+  let touchY = 0;
   const onPointerDownCapture = (event: PointerEvent) => {
+    // A second finger on a waiting touch is a pinch: the drive stops (see onControlStart).
+    if (touchPending && event.pointerType === "touch") {
+      touchPending = false;
+      stopCamera();
+    }
     pointerType = event.pointerType;
+    touchX = event.clientX;
+    touchY = event.clientY;
     // Two fingers may pinch to zoom; the wheel rule above is for the mouse.
     controls.enableZoom = freeZoom || pointerType === "touch";
   };
@@ -451,22 +461,24 @@ export function createHeadquartersScene(
     };
   }
 
+  // Turning the picture by hand leaves the drive and any chosen view, so no button stays lit.
   const stopCamera = () => {
-    if (mode === "tour" || tween) {
-      mode = "free";
-      tween = null;
-      report(null);
-    }
+    mode = "free";
+    tween = null;
+    report(null);
   };
-  // A finger that only scrolls the page past the picture must not stop the drive, so for touch
-  // the drive stops at the first movement the page did not take (the page's scroll cancels it).
-  let touchPending = false;
+  // A finger that only scrolls the page past the picture must not stop the drive. The browser
+  // sends a few moves before it takes a vertical swipe for the page (and cancels the pointer),
+  // so for touch the drive stops only once the finger has clearly moved sideways.
   const onControlStart = () => {
     if (pointerType === "touch" && !freeZoom) touchPending = true;
     else stopCamera();
   };
-  const onPointerMove = () => {
+  const onPointerMove = (event: PointerEvent) => {
     if (!touchPending) return;
+    const dx = Math.abs(event.clientX - touchX);
+    const dy = Math.abs(event.clientY - touchY);
+    if (dx < 10 || dx <= dy) return;
     touchPending = false;
     stopCamera();
   };

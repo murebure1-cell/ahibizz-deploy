@@ -132,6 +132,8 @@ test("the model starts by itself, with no button and no size written", () => {
   assert.match(scene, /controls\.enableZoom = false;/);
   assert.match(scene, /controls\.enableZoom = freeZoom \|\| event\.ctrlKey \|\| event\.metaKey;/);
   assert.match(scene, /canvas\.style\.touchAction = "pan-y";/);
+  // A swipe the page takes leaves the drive running: only a clear sideways drag stops it.
+  assert.match(scene, /if \(dx < 10 \|\| dx <= dy\) return;/);
 });
 
 test("a device without WebGL or a lost viewer chunk gets a message, never a broken page", () => {
