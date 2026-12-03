@@ -2,6 +2,7 @@ import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
+import { categories } from "./messages/categories";
 import { content } from "./messages/content";
 import { directory } from "./messages/directory";
 import { homeBanner } from "./messages/home-banner";
@@ -877,11 +878,11 @@ const shell: Record<string, CatalogEntry> = {
 
   // Directory categories as they exist in the live database. A category added later stays in
   // Bosnian until it is added here.
-  "Zdravlje i ljepota": e(
-    "Health and beauty",
-    "Gesundheit und Schönheit",
-    "الصحة والجمال",
-    "Sağlık ve güzellik",
+  "Ljepota i njega": e(
+    "Beauty and care",
+    "Schönheit und Pflege",
+    "الجمال والعناية",
+    "Güzellik ve bakım",
   ),
   "Auto-moto servisi": e(
     "Auto and motorcycle services",
@@ -1020,6 +1021,7 @@ export const catalogAreas: Record<string, Messages> = {
   webMenu,
   webHome,
   homeCards,
+  categories,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

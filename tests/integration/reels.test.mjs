@@ -319,6 +319,20 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
         (await readOrWrite(guest, clips[1].id, { action: "view" }, true, now)).stats.views,
         1,
       );
+      // The business owner watching his own reel is not a view. clips[0] is the last one
+      // inserted (index 14), which belongs to otherStudio, owned and submitted by accounts[1].
+      const owner = new Headers({
+        cookie: "fixture=fixture-two",
+        "X-AhiBizz-Account-ID": accounts[1],
+      });
+      assert.equal((await readOrWrite(owner, reel, { action: "view" }, true, now)).stats.views, 3);
+      // The card reads carry the same count as a number, for the chip over the poster.
+      const card = await readPublicReel(reel, null, pool);
+      assert.equal(card?.views, 3);
+      const listed = (await listPublicReels(null, 30, 0, null, pool)).find(
+        ({ id }) => id === clips[1].id,
+      );
+      assert.equal(listed?.views, 1);
     });
 
     await t.test(

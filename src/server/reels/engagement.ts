@@ -111,6 +111,15 @@ async function recordView(client: Query, id: string, viewer: string, secret: str
   );
 }
 
+async function ownReel(client: Query, id: string, accountId: string) {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM business_reel r JOIN directory_business b ON b.id=r.business_id
+      WHERE r.id=$1 AND (r.submitted_by=$2 OR b.owner_user_id=$2)`,
+    [id, accountId],
+  );
+  return Boolean(rowCount);
+}
+
 export function createReelEngagementService(auth: AuthService, pool: Pool, secret: string) {
   const access = createAccountAccess(auth);
   const isGuestError = (error: unknown) =>
@@ -169,7 +178,9 @@ export function createReelEngagementService(auth: AuthService, pool: Pool, secre
             : "DELETE FROM business_reel_like WHERE reel_id=$1 AND user_id=$2",
           [id, accountId],
         );
-      } else if (viewer) {
+      } else if (viewer && !(accountId && (await ownReel(client, id, accountId)))) {
+        // The count is public on the cards: the business owner and whoever submitted the reel
+        // watching it are not views.
         await recordView(client, id, viewer, secret, now);
       }
       return { stats: await state(client, id, accountId), cookie };

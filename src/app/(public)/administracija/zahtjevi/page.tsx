@@ -6,7 +6,7 @@ import styles from "../../../../components/support/resources.module.css";
 import { helpTicketLabel } from "../../../../lib/help-center";
 import { warningRedirectPath } from "../../../../lib/moderation";
 import { reelPath } from "../../../../lib/reel-navigation";
-import { supportSubjects } from "../../../../lib/support-requests";
+import { supportQueueHeading } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
@@ -106,7 +106,7 @@ export default async function SupportQueue({
           {!data.requests.length && <p>Nema otvorenih zahtjeva na ovoj stranici.</p>}
           {data.requests.map((item) => (
             <article key={item.id} className={styles.section}>
-              <h2>{supportSubjects[item.subject]}</h2>
+              <h2>{supportQueueHeading(item.subject)}</h2>
               <p>
                 {item.name} · {item.email}
               </p>

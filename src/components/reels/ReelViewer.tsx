@@ -359,7 +359,9 @@ function ReelSlide({
               {[
                 reel.city,
                 reel.publishedAt ? ageLabel(reel.publishedAt, t) : null,
-                engagement ? `${numbers.format(engagement.views)} ${t("pregleda")}` : null,
+                engagement
+                  ? t("Pregledi: {views}", { views: numbers.format(engagement.views) })
+                  : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}

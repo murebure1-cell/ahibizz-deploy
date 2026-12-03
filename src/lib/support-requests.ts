@@ -37,12 +37,21 @@ export function reportUrl(
 }
 
 /**
- * The title of the support request screen: a warning's "Piši podršci" is an appeal against that
- * warning (the owner's decision of 2026-12-01), not a report of content.
+ * The title of the support request screen: a warning's "Uloži žalbu" is an appeal against that
+ * warning (the owner's decisions of 2026-12-01 and 2026-12-02), not a report of content. The
+ * administration's queue uses the same title for it.
  */
 export function supportScreenTitle(subject: SupportSubject): string {
   if (subject === "deletion") return msg("Brisanje AhiBizz naloga");
   if (subject === "reel") return msg("Prijavi Reel");
   if (subject === "warning") return msg("Žalba na opomenu");
   return msg("Prijavi sadržaj");
+}
+
+/** What the owner reads once his appeal against a warning is received. */
+export const appealSentMessage = msg("Žalba je zaprimljena. Odgovor stiže na email.");
+
+/** The heading of one request in the administration's queue: an appeal is named as one. */
+export function supportQueueHeading(subject: SupportSubject): string {
+  return subject === "warning" ? supportScreenTitle(subject) : supportSubjects[subject];
 }

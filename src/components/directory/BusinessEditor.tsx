@@ -1,7 +1,13 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { initialLocationPoint, mapPointRefused } from "../../lib/business-location";
+import {
+  acceptSuggestion,
+  type CategorySuggestion,
+  suggestCategory,
+  suggestionToShow,
+} from "../../lib/category-suggestion";
 import { categoryIcon } from "../../lib/home";
 import { countryLabel, profileCountries } from "../../lib/people";
 import { Icon } from "../Icon";
@@ -13,6 +19,7 @@ import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishS
 export type CategoryOption = {
   id: string;
   name: string;
+  slug?: string;
   parentId: string | null;
   vehicleRental?: boolean;
   accommodation?: boolean;
@@ -41,8 +48,10 @@ export type BusinessFields = {
 
 /**
  * The data of a business. An existing business is edited in one form. A new one is entered in
- * three steps (what it does, its basic data, where it is) that save a draft; the photographs and
- * the preview follow in the manager once that draft exists.
+ * three steps (its basic data, what it does, where it is) that save a draft; the photographs and
+ * the preview follow in the manager once that draft exists. From the name and description the
+ * form proposes a category ("Predložena kategorija"); it becomes the choice only when the owner
+ * presses "Izaberi" (owner decision 2026-12-02).
  */
 export function BusinessEditor({
   initial,
@@ -92,20 +101,64 @@ export function BusinessEditor({
   useEffect(() => {
     if (creating && step > 1) form.current?.scrollIntoView({ block: "start" });
   }, [creating, step]);
-  const roots = categories.filter((item) => item.parentId === null);
-  const children = categories.filter((item) => item.parentId === category);
+  // Bosnian order (Č, Š and Ž after C, S and Z), whatever the database's collation.
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "bs");
+  const roots = categories.filter((item) => item.parentId === null).sort(byName);
+  const children = categories.filter((item) => item.parentId === category).sort(byName);
   const pair = creating ? publishStyles.pair : styles.twoColumns;
+  const kinds = useRef<HTMLFieldSetElement>(null);
+  // The name and description the proposal is made from. The edit form proposes only after the
+  // owner typed in them, so an existing choice is not questioned on opening.
+  const [text, setText] = useState({
+    title: initial?.title ?? "",
+    description: initial?.description ?? "",
+    typed: false,
+  });
+  const typing = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(typing.current), []);
+  function readText() {
+    const read = (name: string) =>
+      (form.current?.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "";
+    return { title: read("title"), description: read("description"), typed: true };
+  }
+  function noteTyping() {
+    window.clearTimeout(typing.current);
+    typing.current = window.setTimeout(() => setText(readText()), 250);
+  }
+  const proposal = useMemo(
+    () => (creating || text.typed ? suggestCategory(text, categories) : null),
+    [creating, text, categories],
+  );
+  const shown = suggestionToShow(proposal, { categoryId: category, subcategoryId: subcategory });
+  function choose(suggestion: CategorySuggestion) {
+    const chosen = acceptSuggestion(suggestion);
+    setCategory(chosen.categoryId);
+    setSubcategory(chosen.subcategoryId);
+    setProblem("");
+    onDirty?.();
+    // The card leaves once accepted, and its button with it: show the owner what is now chosen
+    // and put the keyboard focus there, not back at the top of the page.
+    window.requestAnimationFrame(() => {
+      const target = creating
+        ? (kinds.current ??
+          form.current?.querySelector<HTMLElement>(`[data-category-tile="${chosen.categoryId}"]`))
+        : document.getElementById(`${prefix}-${chosen.subcategoryId ? "subcategory" : "category"}`);
+      target?.scrollIntoView({ block: "nearest" });
+      target?.focus({ preventScroll: true });
+    });
+  }
   function forward() {
     setProblem("");
-    if (step === 1 && !category) {
-      setProblem(t("Izaberi kategoriju."));
-      return;
-    }
-    if (step === 2) {
+    if (step === 1) {
       const fields = form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        '[data-step="2"] :is(input, textarea)',
+        '[data-step="1"] :is(input, textarea)',
       );
       for (const field of fields ?? []) if (!field.reportValidity()) return;
+      setText(readText());
+    }
+    if (step === 2 && !category) {
+      setProblem(t("Izaberi kategoriju."));
+      return;
     }
     setStep(step + 1);
   }
@@ -166,6 +219,7 @@ export function BusinessEditor({
         id={`${prefix}-title`}
         name="title"
         defaultValue={initial?.title ?? ""}
+        onInput={noteTyping}
         maxLength={120}
         required
         placeholder={t("Kako se zove tvoj posao?")}
@@ -178,6 +232,7 @@ export function BusinessEditor({
       <textarea
         id={`${prefix}-description`}
         name="description"
+        onInput={noteTyping}
         rows={4}
         defaultValue={initial?.description ?? ""}
         maxLength={4000}
@@ -332,6 +387,37 @@ export function BusinessEditor({
     </>
   );
 
+  // The live region is always there, so a screen reader hears a proposal when it appears.
+  const suggestionCard = (sheet: Readonly<Record<string, string>>) => {
+    const main = shown && categories.find((item) => item.id === shown.categoryId);
+    const sub = shown?.subcategoryId
+      ? categories.find((item) => item.id === shown.subcategoryId)
+      : null;
+    return (
+      <div aria-live="polite">
+        {shown && main && (
+          <div className={sheet.suggestion}>
+            <div className={sheet.suggestionText}>
+              <span className={sheet.suggestionLabel}>{t("Predložena kategorija")}</span>
+              <strong id={`${prefix}-suggestion`} className={sheet.suggestionName}>
+                {t(main.name)}
+                {sub && <> › {t(sub.name)}</>}
+              </strong>
+              <small className={sheet.suggestionNote}>{t("Prema nazivu i opisu.")}</small>
+            </div>
+            <button
+              type="button"
+              aria-describedby={`${prefix}-suggestion`}
+              onClick={() => choose(shown)}
+            >
+              {t("Izaberi")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   if (creating)
     return (
       <form
@@ -345,32 +431,50 @@ export function BusinessEditor({
       >
         <fieldset disabled={busy}>
           <PublishHead step={step} onClose={onCancel} />
-          <div className={publishStyles.step} hidden={step !== 1}>
+          <div className={publishStyles.step} hidden={step !== 1} data-step="1">
+            <PublishIntro
+              title={t("Osnovni podaci")}
+              text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
+            />
+            <div className={publishStyles.fields}>
+              {titleField}
+              {descriptionField}
+              {contactFields}
+              {websiteField}
+            </div>
+          </div>
+          <div className={publishStyles.step} hidden={step !== 2}>
             <PublishIntro
               title={t("Čime se baviš?")}
               text={t("Po kategoriji te ljudi nalaze u pretrazi.")}
             />
+            {suggestionCard(publishStyles)}
             <div className={publishStyles.tiles}>
               {roots.map((item) => (
                 <button
                   key={item.id}
                   type="button"
+                  data-category-tile={item.id}
                   aria-pressed={category === item.id}
                   onClick={() => {
                     setCategory(item.id);
                     setSubcategory("");
                     setProblem("");
                     onDirty?.();
+                    // Its subcategories appear under all the tiles; bring them into view.
+                    window.requestAnimationFrame(() =>
+                      kinds.current?.scrollIntoView({ block: "nearest" }),
+                    );
                   }}
                 >
                   <Icon name={categoryIcon(item.name)} />
-                  <span>{item.name}</span>
+                  <span>{t(item.name)}</span>
                   {category === item.id && <Icon name="check" />}
                 </button>
               ))}
             </div>
             {children.length > 0 && (
-              <fieldset className={publishStyles.kinds}>
+              <fieldset ref={kinds} tabIndex={-1} className={publishStyles.kinds}>
                 <legend>{t("Podkategorija")}</legend>
                 {children.map((item) => (
                   <button
@@ -382,23 +486,11 @@ export function BusinessEditor({
                       onDirty?.();
                     }}
                   >
-                    {item.name}
+                    {t(item.name)}
                   </button>
                 ))}
               </fieldset>
             )}
-          </div>
-          <div className={publishStyles.step} hidden={step !== 2} data-step="2">
-            <PublishIntro
-              title={t("Osnovni podaci")}
-              text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
-            />
-            <div className={publishStyles.fields}>
-              {titleField}
-              {descriptionField}
-              {contactFields}
-              {websiteField}
-            </div>
           </div>
           <div className={publishStyles.step} hidden={step !== 3}>
             <PublishIntro
@@ -449,6 +541,7 @@ export function BusinessEditor({
 
   return (
     <form
+      ref={form}
       onSubmit={submit}
       onChange={onDirty}
       className={styles.editor}
@@ -479,7 +572,7 @@ export function BusinessEditor({
               <option value="">{t("Izaberi kategoriju")}</option>
               {roots.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {t(item.name)}
                 </option>
               ))}
             </select>
@@ -497,13 +590,14 @@ export function BusinessEditor({
               </option>
               {children.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {t(item.name)}
                 </option>
               ))}
             </select>
           </label>
         </div>
         {descriptionField}
+        {suggestionCard(styles)}
         <div className={styles.formDivider}>
           <Icon name="phone" />
           <h3>{t("Kontakt")}</h3>

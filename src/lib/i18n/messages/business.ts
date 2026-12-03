@@ -17,6 +17,19 @@ export const business: Messages = {
   ],
   Dalje: ["Next", "Weiter", "التالي", "İleri"],
   "Čime se baviš?": ["What do you do?", "Was machst du?", "ما هو نشاطك؟", "Ne iş yapıyorsun?"],
+  // A category proposed from the name and description; the owner takes it or not.
+  "Predložena kategorija": [
+    "Suggested category",
+    "Vorgeschlagene Kategorie",
+    "الفئة المقترحة",
+    "Önerilen kategori",
+  ],
+  "Prema nazivu i opisu.": [
+    "Based on the name and description.",
+    "Nach Name und Beschreibung.",
+    "بحسب الاسم والوصف.",
+    "Ada ve açıklamaya göre.",
+  ],
   "Po kategoriji te ljudi nalaze u pretrazi.": [
     "People find you in search by your category.",
     "Über die Kategorie finden dich Menschen in der Suche.",

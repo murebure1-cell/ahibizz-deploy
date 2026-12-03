@@ -33,7 +33,12 @@ type ListOptions = {
   maximumPageSize?: number;
   newestFirst?: boolean;
   /** A home row's sources: a business in any of these categories or subcategories. */
-  anyCategory?: { categoryIds: readonly string[]; subcategoryIds: readonly string[] };
+  anyCategory?: {
+    categoryIds: readonly string[];
+    subcategoryIds: readonly string[];
+    /** Main categories that count only for a business without a subcategory. */
+    bareCategoryIds?: readonly string[];
+  };
 };
 
 export const publicBusinessWhere =
@@ -200,9 +205,10 @@ export async function listDirectory(
   const anyCategory = publicOnly ? options.anyCategory : undefined;
   if (anyCategory) {
     const main = values.push(anyCategory.categoryIds),
-      sub = values.push(anyCategory.subcategoryIds);
+      sub = values.push(anyCategory.subcategoryIds),
+      bare = values.push(anyCategory.bareCategoryIds ?? []);
     filters.push(
-      `(b.category_id = ANY($${main}::uuid[]) OR b.subcategory_id = ANY($${sub}::uuid[]))`,
+      `(b.category_id = ANY($${main}::uuid[]) OR b.subcategory_id = ANY($${sub}::uuid[]) OR (b.subcategory_id IS NULL AND b.category_id = ANY($${bare}::uuid[])))`,
     );
   }
   const publicationOrder = "b.published_at DESC NULLS LAST, b.id DESC";

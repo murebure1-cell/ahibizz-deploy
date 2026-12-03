@@ -27,6 +27,7 @@ const reel = {
   hasPoster: true,
   publishedAt: "2026-01-01T00:00:00Z",
   businessLogo: null,
+  views: 12,
 };
 function fixture() {
   let connections = 0;
@@ -73,6 +74,11 @@ test("public Reel catalog, detail, feed and media use only a lazy database witho
   assert.deepEqual(await media.slice(0, 0, 3), new Uint8Array([1, 2, 3]));
   assert.equal(f.connections(), 5);
   assert.ok(f.queries.every(({ sql }) => /^\s*(SELECT|WITH)\b/.test(sql)));
+  for (const { sql } of f.queries.filter(({ sql }) => /"hasPoster"/.test(sql))) {
+    // The cards carry the counted views as a number (double precision, not a bigint string).
+    assert.match(sql, /r\.view_count::double precision AS "views"/);
+  }
+  assert.equal(f.queries.filter(({ sql }) => /"hasPoster"/.test(sql)).length, 3);
   for (const { sql } of f.queries) {
     assert.match(sql, /r\.status='published'/);
     assert.match(sql, /b\.status='published'/);

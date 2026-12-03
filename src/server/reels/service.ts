@@ -29,6 +29,7 @@ const visible = `r.status='published' AND ${live} AND b.deleted_at IS NULL AND b
   AND u.approval='approved' AND u."emailVerified" AND u.role IN ('member','owner')`;
 const publicFields = `r.id, r.business_id AS "businessId", b.title AS "businessTitle",
   b.city, r.title, r.caption, r.duration_ms AS "durationMs", r.has_poster AS "hasPoster",
+  r.view_count::double precision AS "views",
   to_char(r.published_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "publishedAt"`;
 const cardFields = `${publicFields}, (
   SELECT jsonb_build_object('kind',i.kind,'slot',i.slot,'version',i.version,'width',i.width,'height',i.height)

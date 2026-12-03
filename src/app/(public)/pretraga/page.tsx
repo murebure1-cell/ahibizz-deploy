@@ -100,7 +100,11 @@ export default async function SearchPage({
           featuredOnly,
           blockViewer,
           rowSources
-            ? { categoryIds: rowSources.categoryIds, subcategoryIds: rowSources.subcategoryIds }
+            ? {
+                categoryIds: rowSources.categoryIds,
+                subcategoryIds: rowSources.subcategoryIds,
+                bareCategoryIds: rowSources.bareCategoryIds,
+              }
             : undefined,
         ),
         service.categories(),

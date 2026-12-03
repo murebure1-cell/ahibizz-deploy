@@ -120,6 +120,14 @@
   z-index: 1;
   color: #fff;
 }
+/*
+ * The distance chip (home-cards .photoChip) at the photo's bottom far end, beside the logo that
+ * overlaps that corner, on the rating's line.
+ */
+.distance {
+  bottom: 12px;
+  inset-inline-end: 84px;
+}
 .logo {
   position: relative;
   z-index: 2;

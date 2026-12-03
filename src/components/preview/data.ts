@@ -18,7 +18,7 @@ export const previewBusinesses: PreviewBusiness[] = [
   {
     id: "forma",
     name: "Studio Forma",
-    category: "Zdravlje i ljepota",
+    category: "Ljepota i njega",
     location: "Tuzla",
     image: "/preview/studio.webp",
     imageAlt: "Svijetao prostor za odmor s prirodnim materijalima",

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
+import { testCategoryMove } from "./category-move-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testHomeBanner } from "./home-banner-cases.mjs";
 import { testHomeFeatured } from "./home-featured-cases.mjs";
@@ -170,6 +171,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0073_member_number.sql",
           "0074_home_rows.sql",
           "0075_home_featured.sql",
+          "0076_category_taxonomy.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -376,8 +378,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "CATEGORY_CONFLICT",
         );
         const categories = (await directory.categories()).categories;
-        // Seeded by migrations: Smještaj (0017), Auto-moto servisi and Mesnice (0074).
-        assert.equal(categories.length, 6);
+        // Seeded by migrations: Smještaj (0017), Auto-moto servisi and Mesnice (0074), and from
+        // 0076 15 main categories with the 170 subcategories whose main category exists here.
+        assert.equal(categories.length, 191);
         assert.ok(categories.some((row) => row.slug === "smjestaj" && row.accommodation));
         for (const [slug, name] of [
           ["auto-moto-servisi", "Auto-moto servisi"],
@@ -1912,6 +1915,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         other,
         categoryId: root.id,
       });
+      await testCategoryMove(t, { pool, directory, owner, member });
       // Before the administration is separated: `owner` still holds the administrator's role.
       await testHomeBanner(t, {
         auth,

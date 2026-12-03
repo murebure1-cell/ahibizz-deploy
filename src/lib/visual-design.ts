@@ -154,7 +154,7 @@ export const homeSections = [
   { id: "autoServices", label: "Autoservisi" },
   // The administration's banner. A new id: the retired "ad" slot is never reused.
   { id: "sponsored", label: "Sponzorisano" },
-  { id: "health", label: "Zdravlje i ljepota" },
+  { id: "health", label: "Ljepota i njega" },
   { id: "women", label: "Za žene" },
   { id: "butchers", label: "Mesnice" },
   { id: "forHome", label: "Sve za dom" },
