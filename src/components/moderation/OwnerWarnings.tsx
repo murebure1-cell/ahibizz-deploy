@@ -40,7 +40,7 @@ export function useOwnWarnings(enabled: boolean): Map<string, OwnBusinessWarning
 /**
  * Screen 6 inside one business's card: the count to three, every warning of the business newest
  * first with its number, day, rule and what was found (the owner's decision of 2026-12-01), what
- * the third one does, and the ways to the rules and to support. For a suspended business this box
+ * the third one does, the rules, and an appeal against each warning (decision of 2026-12-02). For a suspended business this box
  * is the only place that says so; the card's own status is left out (BusinessManager).
  */
 export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | undefined }) {
@@ -89,7 +89,7 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
                 prefetch={false}
                 aria-describedby={`${idPrefix}-${warning.id}`}
               >
-                {t("Piši podršci")}
+                {t("Uloži žalbu")}
               </Link>
             </li>
           ))}
@@ -108,7 +108,7 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
         </Link>
       </div>
       <p className={styles.small}>
-        {t("Ako misliš da opomena nije tačna, piši podršci. Odgovor stiže na email.")}
+        {t("Ako misliš da opomena nije tačna, uloži žalbu. Odgovor stiže na email.")}
       </p>
     </section>
   );

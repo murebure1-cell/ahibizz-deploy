@@ -328,6 +328,7 @@ export type CategoryStep =
  * Finds a category by name under its parent, the way the earlier import of businesses does: the
  * name is compared without regard to case and spacing, a missing one is created with the same
  * derived address name, and two that match or an address name already taken stop the import.
+ * A subcategory found by its address name may sit under another main category since 0076.
  */
 export function categoryStep(
   categories: readonly DirectoryCategory[],
@@ -341,6 +342,10 @@ export function categoryStep(
   if (matches.length > 1) return { kind: "conflict" };
   if (matches[0]) return { kind: "found", category: matches[0] };
   const slug = categorySlug(name, parent?.slug);
+  // A subcategory moved under another main category keeps its address name (0076), so the
+  // business goes to it there; its main category is then that subcategory's own.
+  const moved = parent ? categories.find((item) => item.slug === slug && item.parentId) : null;
+  if (moved) return { kind: "found", category: moved };
   if (categories.some((item) => item.slug === slug)) return { kind: "conflict" };
   return { kind: "create", name, slug, parentId };
 }

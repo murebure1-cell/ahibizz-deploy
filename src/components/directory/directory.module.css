@@ -525,3 +525,55 @@
   font-size: 14px;
   color: var(--ui-muted);
 }
+
+/* "Predložena kategorija": a proposal from the name and description, taken only by pressing. */
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  padding-inline: 16px 12px;
+  margin-top: 12px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+}
+.suggestionText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.suggestionLabel,
+.suggestionNote {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.suggestionNote {
+  font-weight: 500;
+}
+.suggestionName {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+.suggestion button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.suggestion button:hover {
+  background: var(--ui-accent-hover);
+}

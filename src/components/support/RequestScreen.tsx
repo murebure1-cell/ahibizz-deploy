@@ -18,7 +18,7 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
   const t = await getTranslator();
   const deletion = target.subject === "deletion";
   const reel = target.subject === "reel";
-  // The owner's "Piši podršci" on a warning: a message about it, not a report of content.
+  // The owner's appeal ("Uloži žalbu") against a warning: not a report of content.
   const warning = target.subject === "warning";
   // While the app is closed for the visitor the account's pages are named, not linked.
   const closed = await closedToVisitor();

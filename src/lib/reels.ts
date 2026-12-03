@@ -1,4 +1,6 @@
 import type { BusinessMediaAsset } from "./business-media";
+import type { Locale } from "./i18n/locales";
+import { localNumber } from "./number-format";
 
 export const reelPartBytes = 768 * 1024;
 export const reelMaxBytes = 32 * reelPartBytes;
@@ -29,6 +31,8 @@ export type PublicReel = {
   durationMs: number;
   hasPoster: boolean;
   publishedAt: string | null;
+  /** Counted views (one per viewer per Reel per day), shown on the card. */
+  views: number;
 };
 export type ReelFeedPage = { items: PublicReel[]; next: string | null };
 export type ReelEngagement = {
@@ -59,6 +63,29 @@ export function reelMedia(id: string, kind: "poster" | "video", preview = false)
 export function reelDuration(durationMs: number) {
   const seconds = Math.floor(durationMs / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Thousands and millions in each interface language; the number itself goes through localNumber. */
+const compactUnits: Record<Locale, [thousand: string, million: string]> = {
+  bs: [" hilj.", " mil."],
+  en: ["K", "M"],
+  de: [" Tsd.", " Mio."],
+  ar: [" ألف", " مليون"],
+  tr: [" B", " Mn"],
+};
+
+/**
+ * A view count short enough for a chip over a Reel's poster: 950, "1,2 hilj.", "1.2K", "3,4 mil.".
+ * Rounded down to one decimal, so a card never shows more views than were counted.
+ */
+export function compactCount(locale: Locale, value: number) {
+  const count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  if (count < 1000) return localNumber(locale, count);
+  const [thousand, million] = compactUnits[locale];
+  const [scaled, unit] =
+    count < 1_000_000 ? [count / 1000, thousand] : [count / 1_000_000, million];
+  const shown = Math.floor(scaled * 10) / 10;
+  return `${localNumber(locale, shown, { maximumFractionDigits: 1 })}${unit}`;
 }
 
 export function reelResubmissionNotice(admin: boolean) {

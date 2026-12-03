@@ -50,7 +50,7 @@ const rowSlots = {
   health: (
     <HomeCategoryRow
       id="health"
-      title="Zdravlje i ljepota"
+      title="Ljepota i njega"
       href="/pretraga?categoryId=beauty"
       businesses={businesses.slice(0, 1)}
       preview

@@ -16,7 +16,8 @@ export type DirectorySearchParams = Partial<
 
 /**
  * A home row that reads more than one category opens the search with the same sources
- * ("Autoservisi": Auto-moto servisi and Servisi > Automehaničar, Autoelektričar).
+ * ("Autoservisi": Auto-moto servisi with Automehaničar and Autoelektričar, which sit under it
+ * since migration 0076 and are still named, so older links keep the same results).
  */
 export const searchRows = { autoservisi: "autoServices" } as const;
 export type SearchRow = keyof typeof searchRows;

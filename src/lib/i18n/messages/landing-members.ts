@@ -3,7 +3,7 @@ import type { Messages } from "./types";
 // The landing page's people and memberships (2026-12-02): the categories, "Za sestre", Ahi bot
 // and "Članarine".
 export const landingMembers: Messages = {
-  // Categories
+  // Categories. Names of database categories (0076) are translated in ./categories.ts.
   "Od mesnice do hadža.": [
     "From the butcher's to the Hajj.",
     "Von der Metzgerei bis zum Hadsch.",
@@ -23,43 +23,12 @@ export const landingMembers: Messages = {
     "Ana kategorilerden bazıları",
   ],
   Ugostiteljstvo: ["Hospitality", "Gastronomie", "الضيافة", "Yeme içme"],
-  Namirnice: ["Groceries", "Lebensmittel", "البقالة", "Gıda"],
-  "Majstori i zanati": [
-    "Tradespeople and crafts",
-    "Handwerker und Handwerk",
-    "الحرفيون والحرف",
-    "Ustalar ve zanaatlar",
-  ],
-  "Obrazovanje i djeca": [
-    "Education and children",
-    "Bildung und Kinder",
-    "التعليم والأطفال",
-    "Eğitim ve çocuklar",
-  ],
-  "Poslovne usluge": ["Business services", "Unternehmensdienste", "خدمات الأعمال", "İş hizmetleri"],
-  "Islamske potrebe": [
-    "Islamic needs",
-    "Islamischer Bedarf",
-    "الاحتياجات الإسلامية",
-    "İslami ihtiyaçlar",
-  ],
   "hadž i umra · kurban · dženaza · knjižara": [
     "Hajj and Umrah · Qurban · funerals · bookshop",
     "Hadsch und Umra · Kurban · Bestattung · Buchhandlung",
     "الحج والعمرة · الأضحية · الجنازة · مكتبة",
     "hac ve umre · kurban · cenaze · kitabevi",
   ],
-  "Vjenčanja i događaji": [
-    "Weddings and events",
-    "Hochzeiten und Veranstaltungen",
-    "الأعراس والمناسبات",
-    "Düğünler ve etkinlikler",
-  ],
-  Poljoprivreda: ["Agriculture", "Landwirtschaft", "الزراعة", "Tarım"],
-  Turizam: ["Tourism", "Tourismus", "السياحة", "Turizm"],
-  Transport: ["Transport", "Transport", "النقل", "Ulaşım"],
-  Sport: ["Sport", "Sport", "الرياضة", "Spor"],
-  Ljubimci: ["Pets", "Haustiere", "الحيوانات الأليفة", "Evcil hayvanlar"],
 
   // Za sestre
   "Za sestre.": ["For sisters.", "Für Schwestern.", "للأخوات.", "Kız kardeşler için."],

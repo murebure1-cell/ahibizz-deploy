@@ -94,6 +94,46 @@
   background: var(--home-photo-button);
   color: var(--ui-on-ink);
 }
+/*
+ * A small frosted chip over a card's photo (the distance): dark see-through with light text in
+ * both themes, like the other scrims over photographs; solid where blur is not supported. The
+ * card places it with a class of its own.
+ */
+.photoChip {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: calc(100% - 20px);
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--ui-ink-line);
+  border-radius: var(--ui-radius-pill);
+  background: var(--home-photo-chip);
+  color: var(--ui-on-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .photoChip {
+    background: var(--ui-ink);
+  }
+}
+.photoChip svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.photoDistance {
+  bottom: 10px;
+  inset-inline-end: 10px;
+}
 .photoBody {
   display: flex;
   flex-direction: column;

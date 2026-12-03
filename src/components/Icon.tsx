@@ -63,6 +63,8 @@ export type IconName =
   | "sister"
   | "knife"
   | "wrench"
+  | "medical"
+  | "paw"
   | "grid"
   | "ball"
   | "paddle"
@@ -86,6 +88,18 @@ const paths: Record<IconName, ReactNode> = {
   board: <path d="M3 4h18M4.5 4v10.5h15V4M12 14.5V18m-4 3 4-3 4 3" />,
   knife: <path d="M4 20 15 9l3 3-6 6H6Zm11-11 3-5 2 2-2 6" />,
   wrench: <path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3Zm0 0L17 4l3 3-2.3 2.3" />,
+  // Zdravstvo: a medical cross, so it differs from the heart of Ljepota i njega.
+  medical: <path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6Z" />,
+  // Ljubimci i veterina: a paw.
+  paw: (
+    <>
+      <path d="M12 12.5c-2.6 0-5.5 3.3-5.5 5.6 0 1.6 1.3 2.4 2.8 2.4 1.2 0 1.8-.6 2.7-.6s1.5.6 2.7.6c1.5 0 2.8-.8 2.8-2.4 0-2.3-2.9-5.6-5.5-5.6Z" />
+      <circle cx="8.5" cy="6.5" r="1.8" />
+      <circle cx="15.5" cy="6.5" r="1.8" />
+      <circle cx="4.8" cy="10.8" r="1.6" />
+      <circle cx="19.2" cy="10.8" r="1.6" />
+    </>
+  ),
   grid: (
     <>
       <rect x="4" y="4" width="7" height="7" rx="2" />

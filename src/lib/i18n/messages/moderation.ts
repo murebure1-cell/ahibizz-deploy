@@ -36,7 +36,7 @@ export const moderation: Messages = {
   "Sve u redu": ["All fine", "Alles in Ordnung", "كل شيء على ما يرام", "Her şey yolunda"],
   Inspektor: ["Inspector", "Inspektor", "مفتش", "Müfettiş"],
 
-  // The support subject of the owner's "Piši podršci" on a warning
+  // The support subject of the owner's appeal against a warning
   Opomena: ["Warning", "Verwarnung", "إنذار", "Uyarı"],
 
   // Screens and entries (spec section 7): shared words
@@ -509,11 +509,11 @@ export const moderation: Messages = {
       "لا يظهر النشاط في البحث ولا على الخريطة ولا في صفحته. يبقى الحساب والأنشطة الأخرى.",
       "İşletme aramada, haritada ve kendi sayfasında görünmez. Hesap ve diğer işletmeler kalır.",
     ],
-  "Ako misliš da opomena nije tačna, piši podršci. Odgovor stiže na email.": [
-    "If you think the warning is wrong, write to support. The answer comes by email.",
-    "Wenn du die Verwarnung für falsch hältst, schreib dem Support. Die Antwort kommt per E-Mail.",
-    "إذا كنت تعتقد أن الإنذار غير صحيح، راسل الدعم. يصلك الرد بالبريد الإلكتروني.",
-    "Uyarının yanlış olduğunu düşünüyorsan desteğe yaz. Yanıt e-postayla gelir.",
+  "Ako misliš da opomena nije tačna, uloži žalbu. Odgovor stiže na email.": [
+    "If you think the warning is wrong, file an appeal. The answer comes by email.",
+    "Wenn du die Verwarnung für falsch hältst, lege Einspruch ein. Die Antwort kommt per E-Mail.",
+    "إذا كنت تعتقد أن الإنذار غير صحيح، قدّم اعتراضًا. يصلك الرد بالبريد الإلكتروني.",
+    "Uyarının yanlış olduğunu düşünüyorsan itiraz et. Yanıt e-postayla gelir.",
   ],
   "Djelatnost je suspendovana nakon treće opomene i ne može se objaviti.": [
     "The business was suspended after the third warning and cannot be published.",
@@ -534,6 +534,21 @@ export const moderation: Messages = {
     "AhiBizz – Einspruch gegen eine Verwarnung",
     "AhiBizz – اعتراض على إنذار",
     "AhiBizz – uyarıya itiraz",
+  ],
+  // The owner's appeal: its button on each warning, the form and its confirmation (2026-12-02)
+  "Uloži žalbu": ["File an appeal", "Einspruch einlegen", "قدّم اعتراضًا", "İtiraz et"],
+  "Razlog žalbe": [
+    "Reason for the appeal",
+    "Grund des Einspruchs",
+    "سبب الاعتراض",
+    "İtiraz nedeni",
+  ],
+  "Pošalji žalbu": ["Send the appeal", "Einspruch senden", "أرسل الاعتراض", "İtirazı gönder"],
+  "Žalba je zaprimljena. Odgovor stiže na email.": [
+    "The appeal was received. The answer comes by email.",
+    "Der Einspruch ist eingegangen. Die Antwort kommt per E-Mail.",
+    "تم استلام الاعتراض. يصلك الرد بالبريد الإلكتروني.",
+    "İtiraz alındı. Yanıt e-postayla gelir.",
   ],
   "Razlog žalbe:": [
     "Reason for the appeal:",

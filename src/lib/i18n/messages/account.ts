@@ -1097,7 +1097,13 @@ export const account: Messages = {
     "okunmamış mesaj",
   ],
   lajkova: ["likes", "Likes", "إعجابات", "beğeni"],
-  pregleda: ["views", "Aufrufe", "مشاهدات", "görüntülenme"],
+  "Pregledi:": ["Views:", "Aufrufe:", "المشاهدات:", "Görüntülenme:"],
+  "Pregledi: {views}": [
+    "Views: {views}",
+    "Aufrufe: {views}",
+    "المشاهدات: {views}",
+    "Görüntülenme: {views}",
+  ],
   "Uredi profil": ["Edit profile", "Profil bearbeiten", "تعديل الملف", "Profili düzenle"],
   "Poslovni status": ["Work status", "Berufsstatus", "الحالة المهنية", "Çalışma durumu"],
   "Još nema dodatnih podataka.": [

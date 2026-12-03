@@ -9,7 +9,9 @@ import { renderAhiEmail } from "./layout";
  * inspection task names the business, its city and the rule, never the report or who sent it;
  * the administration's brief stays in the app.
  */
-const wrongNote = "Ako misliš da opomena nije tačna, odgovori na ovaj email ili piši podršci.";
+// An appeal is its own step in the app (decision 7 of 2026-12-02), not a reply or a support message.
+const wrongNote =
+  "Ako misliš da opomena nije tačna, u Mojim djelatnostima pritisni „Uloži žalbu“ kod opomene.";
 const unaffected =
   "Treća opomena suspenduje ovu djelatnost. Nalog i ostale djelatnosti nisu pogođeni.";
 

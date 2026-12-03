@@ -188,9 +188,8 @@ export function SavedBusinesses({
                   const business = publicBusinessView(item, categories);
                   const image =
                     safeBusinessImage(business.logo) ?? safeBusinessImage(business.image);
-                  const facts = [business.subcategoryName || business.categoryName, business.city]
-                    .filter(Boolean)
-                    .join(" · ");
+                  const kind = business.subcategoryName || business.categoryName;
+                  const facts = [kind ? t(kind) : null, business.city].filter(Boolean).join(" · ");
                   return (
                     <li key={business.id}>
                       <Link href={`/djelatnosti/${business.id}`} className={styles.rowLink}>
