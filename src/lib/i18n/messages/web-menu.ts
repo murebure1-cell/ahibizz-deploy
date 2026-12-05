@@ -11,4 +11,6 @@ export const webMenu: Messages = {
     "المحادثات غير المقروءة: {count}",
     "Okunmamış sohbetler: {count}",
   ],
+  // The administration account's places in the dock and menus (owner, 2026-12-03)
+  Sadržaj: ["Content", "Inhalte", "المحتوى", "İçerik"],
 };

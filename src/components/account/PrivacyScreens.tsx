@@ -451,9 +451,10 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
     title: string;
     sub: string;
     phone: keyof AccountChoices | null;
-    email: "always" | null;
+    email: "always" | keyof AccountChoices | null;
   }[] = [
-    { title: t("Poruke"), sub: t("Nova poruka"), phone: "pushMessages", email: null },
+    // The mail goes only while the message stays unread, once per unread streak (0077).
+    { title: t("Poruke"), sub: t("Nova poruka"), phone: "pushMessages", email: "emailMessages" },
     {
       title: t("Termini i rezervacije"),
       sub: t("Zahtjevi, potvrde, otkazivanja"),
@@ -463,8 +464,20 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
     },
     { title: t("Reels"), sub: t("Objava ili odbijanje reela"), phone: "pushReels", email: null },
     {
+      title: t("Recenzije"),
+      sub: t("Nova recenzija tvoje djelatnosti"),
+      phone: null,
+      email: "emailReviews",
+    },
+    {
+      title: t("Djelatnosti i verifikacija"),
+      sub: t("Pregled, objava, vraćanje na doradu, oznaka"),
+      phone: null,
+      email: "always",
+    },
+    {
       title: t("Nalog i sigurnost"),
-      sub: t("Odobrenje naloga, lozinka, potvrda emaila"),
+      sub: t("Odobrenje naloga, lozinka, prijava s novog uređaja"),
       phone: null,
       email: "always",
     },
@@ -511,6 +524,16 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
                     label={`${row.title} · ${t("Email")}`}
                     onChange={() => {}}
                   />
+                ) : row.email ? (
+                  <Switch
+                    checked={choices?.[row.email] ?? true}
+                    disabled={!choices || busy}
+                    label={`${row.title} · ${t("Email")}`}
+                    onChange={(next) => {
+                      const key = row.email as keyof AccountChoices;
+                      void change({ [key]: next });
+                    }}
+                  />
                 ) : (
                   <span className={styles.none} title={t("Ne šalje se emailom")}>
                     —
@@ -526,7 +549,9 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
           {t("Promjena nije potvrđena. Pokušaj kasnije.")}
         </p>
       )}
-      <p className={styles.note}>{t("Mailovi o nalogu, plaćanju i terminima stižu uvijek.")}</p>
+      <p className={styles.note}>
+        {t("Mailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.")}
+      </p>
     </>
   );
 }

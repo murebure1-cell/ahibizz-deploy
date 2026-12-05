@@ -220,11 +220,41 @@ export const preregistration: Messages = {
     "بدء الاستيراد",
     "İçe aktarmayı başlatma",
   ],
-  "Potvrđujem uvoz: {accounts} novih naloga i {businesses} nacrta djelatnosti.": [
-    "I confirm the import: {accounts} new accounts and {businesses} business drafts.",
-    "Ich bestätige den Import: {accounts} neue Konten und {businesses} Betriebsentwürfe.",
-    "أؤكد الاستيراد: {accounts} حسابات جديدة و{businesses} مسودات أنشطة تجارية.",
-    "İçe aktarmayı onaylıyorum: {accounts} yeni hesap ve {businesses} işletme taslağı.",
+  "Potvrđujem uvoz: {accounts} i {businesses}.": [
+    "I confirm the import: {accounts} and {businesses}.",
+    "Ich bestätige den Import: {accounts} und {businesses}.",
+    "أؤكد الاستيراد: {accounts} و{businesses}.",
+    "İçe aktarmayı onaylıyorum: {accounts} ve {businesses}.",
+  ],
+  "{count} novi nalog": [
+    "{count} new {count|account|accounts}",
+    "{count} {count|neues Konto|neue Konten}",
+    "{count} {count|حساب جديد|حسابات جديدة}",
+    "{count} yeni hesap",
+  ],
+  "{count} nova naloga": [
+    "{count} new {count|account|accounts}",
+    "{count} {count|neues Konto|neue Konten}",
+    "{count} {count|حساب جديد|حسابات جديدة}",
+    "{count} yeni hesap",
+  ],
+  "{count} novih naloga": [
+    "{count} new {count|account|accounts}",
+    "{count} {count|neues Konto|neue Konten}",
+    "{count} {count|حساب جديد|حسابات جديدة}",
+    "{count} yeni hesap",
+  ],
+  "{count} nacrt djelatnosti": [
+    "{count} business {count|draft|drafts}",
+    "{count} {count|Betriebsentwurf|Betriebsentwürfe}",
+    "{count} {count|مسودة نشاط تجاري|مسودات أنشطة تجارية}",
+    "{count} işletme taslağı",
+  ],
+  "{count} nacrta djelatnosti": [
+    "{count} business {count|draft|drafts}",
+    "{count} {count|Betriebsentwurf|Betriebsentwürfe}",
+    "{count} {count|مسودة نشاط تجاري|مسودات أنشطة تجارية}",
+    "{count} işletme taslağı",
   ],
   "Uvoz je u toku…": [
     "The import is running…",

@@ -4,11 +4,10 @@ import { IS_PLAY_EDITION } from "../../../lib/distribution";
 import {
   ahiCards,
   featuredBlock,
-  forYouCards,
   homeWebCategoryTiles,
+  homeWebMemberSections,
   invitationLink,
   newestLayout,
-  reelsLayout,
 } from "../../../lib/home-web";
 import type { PublicReel } from "../../../lib/reels";
 import type { DirectoryCategory, PublicDirectoryBusiness } from "../../../server/directory";
@@ -94,28 +93,28 @@ async function HomeWebContent({
   const view = (business: PublicDirectoryBusiness) => publicBusinessView(business, classification);
   const city = place || person?.city || "";
   const overview = person?.overview ?? null;
-  // Reels are published for a published business, so only its owner is invited to one.
-  const ownBusiness = overview?.businessList.find((business) => business.status === "published");
-
-  const cards = overview
-    ? forYouCards({
-        overview,
-        upcoming: person?.upcoming ?? 0,
-        weekViews: person?.weekViews ?? 0,
-        latestUnread: person?.latestUnread ?? null,
-        reels: person?.reels ?? null,
-        playEdition: IS_PLAY_EDITION,
-        now,
-        locale,
-      })
-    : [];
+  const shownReels = reels ?? [];
+  const { cards, showBusinessInvite, reelPlan, reelBusiness } = homeWebMemberSections(
+    person ? person.kind : "guest",
+    person && overview
+      ? {
+          overview,
+          upcoming: person.upcoming,
+          weekViews: person.weekViews,
+          latestUnread: person.latestUnread,
+          reels: person.reels,
+          playEdition: IS_PLAY_EDITION,
+          now,
+          locale,
+        }
+      : null,
+    shownReels.length,
+  );
   const { tiles, total } = homeWebCategoryTiles(classification, counts?.byCategory, place);
   const block = featuredBlock(
     featured?.map(view),
     slot ? { business: view(slot.business), time: slot.time, startsAt: slot.startsAt } : null,
   );
-  const shownReels = reels ?? [];
-  const reelPlan = reelsLayout(shownReels.length, Boolean(ownBusiness));
   const newestViews = (newest ?? []).map((business) => ({
     business: view(business),
     publishedAt: business.publishedAt ?? null,
@@ -155,7 +154,7 @@ async function HomeWebContent({
         <HomeWebReels
           reels={shownReels.slice(0, reelPlan.shown)}
           plan={reelPlan}
-          business={ownBusiness?.title ?? null}
+          business={reelBusiness}
           reelRule={person?.reels ?? null}
           now={now}
           t={t}
@@ -165,6 +164,7 @@ async function HomeWebContent({
 
       <HomeWebNewest
         layout={newestLayout(newestViews.length)}
+        showBusinessInvite={showBusinessInvite}
         businesses={newestViews}
         now={now}
         shareLink={origin ? invitationLink(origin) : null}

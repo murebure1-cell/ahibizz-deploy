@@ -1,9 +1,9 @@
 import { InvestmentPage } from "../../../components/landing/InvestmentPage";
 import { investmentPage } from "../../../lib/investment";
-import { titled } from "../../../server/i18n";
+import { indexedPage } from "../../../server/i18n";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("AHI Investment", { description: investmentPage.lead });
+export const generateMetadata = indexedPage("/investment", "AHI Investment", investmentPage.lead);
 
 /**
  * "AHI Investment", beside the landing page and with its header and footer, which is why it

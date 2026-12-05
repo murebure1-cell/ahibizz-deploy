@@ -58,7 +58,9 @@ test("fixture moderation excludes hidden scores, preserves rating and author wit
 });
 test("fixture never exposes private author name or links and owner cannot self rate", async () => {
   const memory = createBusinessReviewsMemory();
-  assert.equal(JSON.stringify(memory.snapshot()).includes("PRIVATNO"), false);
+  // A hidden profile shows the first name and an initial: never the last name, link or photo.
+  assert.equal(JSON.stringify(memory.snapshot()).includes("PRIVATNIĆ"), false);
+  assert.ok(memory.snapshot().items.some((item) => item.author.name === "Selma P."));
   const own = await memory.api("fixture-owner").own(id);
   assert.equal(own.canReview, false);
   await assert.rejects(

@@ -15,40 +15,38 @@ import { useT } from "./i18n/LocaleProvider";
  * dock, as words in the bar. Below 1000px it is not shown (globals.css) and the dock stays.
  * `static` is the server-rendered stand-in until the address's query can be read.
  */
+type MenuProps = { access: HeaderAccess; administration: boolean; unread: number };
+
 export function WebTopMenu({
   access,
+  administration = false,
   unread = 0,
   static: isStatic = false,
 }: {
   access: HeaderAccess;
+  /** The separate administration account: the administration in place of its own messages. */
+  administration?: boolean;
   unread?: number;
   static?: boolean;
 }) {
   return isStatic ? (
-    <StaticMenu access={access} unread={unread} />
+    <StaticMenu access={access} administration={administration} unread={unread} />
   ) : (
-    <LiveMenu access={access} unread={unread} />
+    <LiveMenu access={access} administration={administration} unread={unread} />
   );
 }
 
-function StaticMenu({ access, unread }: { access: HeaderAccess; unread: number }) {
+function StaticMenu(props: MenuProps) {
   const pathname = usePathname();
-  return (
-    <MenuLinks
-      access={access}
-      unread={unread}
-      current={webMenuCurrent(pathname, new URLSearchParams())}
-    />
-  );
+  return <MenuLinks {...props} current={webMenuCurrent(pathname, new URLSearchParams())} />;
 }
 
-function LiveMenu({ access, unread }: { access: HeaderAccess; unread: number }) {
+function LiveMenu(props: MenuProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   return (
     <MenuLinks
-      access={access}
-      unread={unread}
+      {...props}
       current={webMenuCurrent(pathname, new URLSearchParams(search?.toString()))}
     />
   );
@@ -56,17 +54,14 @@ function LiveMenu({ access, unread }: { access: HeaderAccess; unread: number }) 
 
 function MenuLinks({
   access,
+  administration,
   unread,
   current,
-}: {
-  access: HeaderAccess;
-  unread: number;
-  current: string | null;
-}) {
+}: MenuProps & { current: string | null }) {
   const t = useT();
   return (
     <nav className="header-nav" aria-label={t("Glavni meni")} data-design="web-menu">
-      {webMenuDestinations(access).map(({ href, label }) => (
+      {webMenuDestinations(access, administration).map(({ href, label }) => (
         <Link
           key={href}
           href={href}

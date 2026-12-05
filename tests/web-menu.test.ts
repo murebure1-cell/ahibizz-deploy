@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/WebTopMenu";
+import { headerMenuRequest } from "../src/lib/header-access";
 import {
+  administrationDockDestinations,
   dockDestinations,
+  dockDestinationsFor,
   navigation,
   webMenuCurrent,
   webMenuDestinations,
@@ -73,4 +77,216 @@ test("the avatar shows up to two initials of the account's name", () => {
   assert.equal(accountInitials("  šejla  "), "Š");
   assert.equal(accountInitials("Ana Marija Kovač"), "AM");
   assert.equal(accountInitials(""), "");
+});
+
+test("the header accepts a confirmed personal or administration account and no missing kind", async () => {
+  const account = {
+    id: "owner",
+    role: "owner",
+    name: "AhiBizz",
+    approval: "approved",
+    emailVerified: true,
+    appearance: "dark",
+  };
+  const request = () => headerMenuRequest({ signal: new AbortController().signal });
+  const original = globalThis.fetch;
+  try {
+    for (const administration of [true, false]) {
+      globalThis.fetch = async () => Response.json({ account: { ...account, administration } });
+      const result = await request();
+      assert.ok(typeof result === "object");
+      assert.equal(result.administration, administration);
+    }
+    globalThis.fetch = async () => Response.json({ account });
+    assert.equal(await request(), "unknown");
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    assert.equal(await request(), "failed");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("the header reads the inspector mark with the account and an answer without it as none", async () => {
+  const account = {
+    id: "member",
+    role: "member",
+    name: "Amir",
+    approval: "approved",
+    emailVerified: true,
+    appearance: "dark",
+    administration: false,
+  };
+  const request = () => headerMenuRequest({ signal: new AbortController().signal });
+  const original = globalThis.fetch;
+  try {
+    for (const [sent, shown] of [
+      [true, true],
+      [false, false],
+      [undefined, false],
+      [null, false],
+      ["true", false],
+      [1, false],
+    ] as const) {
+      globalThis.fetch = async () => Response.json({ account: { ...account, inspector: sent } });
+      const result = await request();
+      assert.ok(typeof result === "object", String(sent));
+      assert.equal(result.inspector, shown, String(sent));
+    }
+    // The administration account never shows "Inspekcija", whatever the answer says.
+    globalThis.fetch = async () =>
+      Response.json({
+        account: { ...account, role: "owner", administration: true, inspector: true },
+      });
+    const administration = await request();
+    assert.ok(typeof administration === "object");
+    assert.equal(administration.inspector, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a member's menu learns the inspector mark from one account read and never asks the inspector's list", async () => {
+  // The account menu asked GET /api/inspection/tasks on every page to learn the mark, and every
+  // ordinary member got a 403 in the console. The one read of the menu is /api/account/menu.
+  const asked: string[] = [];
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => {
+      asked.push(String(input));
+      return Response.json({
+        account: {
+          id: "member",
+          role: "member",
+          name: "Amir",
+          approval: "approved",
+          emailVerified: true,
+          appearance: "dark",
+          administration: false,
+          inspector: false,
+        },
+      });
+    };
+    const result = await headerMenuRequest({ signal: new AbortController().signal });
+    assert.ok(typeof result === "object");
+    assert.equal(result.inspector, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.deepEqual(asked, ["/api/account/menu"]);
+  // Nothing but the inspector's own screens can ask that list: the hook that did is gone, the
+  // address is written in one place and its client is made only by those screens.
+  const root = new URL("../src/", import.meta.url);
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.tsx?$/.test(file));
+  const holding = (text: string) =>
+    files.filter((file) => readFileSync(new URL(file, root), "utf8").includes(text)).sort();
+  assert.ok(!existsSync(new URL("components/moderation/useInspector.ts", root)));
+  assert.deepEqual(holding("useInspector"), []);
+  assert.deepEqual(holding('"/api/inspection/tasks"'), ["lib/moderation.ts"]);
+  const clients = holding("createInspectionApi(").filter((file) => file !== "lib/moderation.ts");
+  assert.ok(clients.length > 0);
+  for (const file of clients)
+    assert.match(file, /^components\/moderation\/Inspection[A-Za-z]*\.tsx$/, file);
+  const quickMenu = readFileSync(new URL("components/account/AccountQuickMenu.tsx", root), "utf8");
+  assert.ok(quickMenu.includes("const { inspector } = account;"));
+  assert.match(
+    quickMenu,
+    /\{inspector &&\s+link\(\{ href: moderationPaths\.inspection, label: msg\("Inspekcija"\)/,
+  );
+  assert.ok(
+    !quickMenu.slice(quickMenu.indexOf("function AdministrationQuickMenu")).includes("inspector"),
+  );
+  for (const file of [
+    "components/account/AccountQuickMenu.tsx",
+    "components/account/AccountOverview.tsx",
+    "components/SiteHeader.tsx",
+  ])
+    assert.doesNotMatch(
+      readFileSync(new URL(file, root), "utf8"),
+      /fetch\([^)]*inspection|InspectionApi/,
+      file,
+    );
+  // The server says it with the account: the menu's route and the /nalog page pass the same read.
+  const route = readFileSync(new URL("app/api/account/menu/route.ts", root), "utf8");
+  assert.ok(route.includes("const { profile, kind, inspector } = await service.readNavigation("));
+  assert.ok(route.includes('inspector: inspector && kind === "personal",'));
+  const page = readFileSync(new URL("app/(public)/nalog/page.tsx", root), "utf8");
+  assert.ok(page.includes("inspector={inspector && !administration}"));
+  const overview = readFileSync(new URL("components/account/AccountOverview.tsx", root), "utf8");
+  assert.ok(overview.includes("inspector={inspector && !administrator}"));
+});
+
+test("the web bar keeps the last account when a later read fails", () => {
+  const header = readFileSync(new URL("../src/components/SiteHeader.tsx", import.meta.url), "utf8");
+  // A failed refresh (window focus, a server fault) must not take Poruke, Moji termini, the bell
+  // and the avatar away; only an answer that names no usable account clears the last one.
+  const rule = header.slice(
+    header.indexOf("const [known, setKnown]"),
+    header.indexOf("const webAccount ="),
+  );
+  assert.ok(rule.includes("if (account && known !== account) setKnown(account);"));
+  assert.ok(rule.includes('else if (summary === "guest" && known !== "guest") setKnown("guest");'));
+  assert.ok(rule.includes('else if (summary === "unknown" && known !== null) setKnown(null);'));
+  assert.ok(!rule.includes('"failed"') && !rule.includes('"loading"'));
+  assert.equal(rule.match(/setKnown\(/g)?.length, 3);
+});
+
+test("the administration account sees the administration, not its own messages or publishing", () => {
+  assert.deepEqual(
+    webMenuDestinations("owner", true).map((item) => item.href),
+    ["/pocetna", "/pretraga", "/mapa", "/reels", "/administracija", "/sadrzaj"],
+  );
+  // Only the owner role can be the administration account.
+  assert.deepEqual(
+    webMenuDestinations("member", true).map((item) => item.href),
+    webMenuDestinations("member").map((item) => item.href),
+  );
+  assert.deepEqual(
+    administrationDockDestinations.map(({ href }) => href),
+    ["/pocetna", "/pretraga", "/administracija", "/sadrzaj", "/nalog?odjeljak=postavke"],
+  );
+  assert.equal(dockDestinationsFor(false), dockDestinations);
+  assert.equal(dockDestinationsFor(true), administrationDockDestinations);
+  for (const href of [navigation.publish, navigation.messages, navigation.appointments])
+    assert.ok(!administrationDockDestinations.some((item) => item.href === href), href);
+  assert.equal(webMenuCurrent("/sadrzaj/clanci", new URLSearchParams()), "/sadrzaj");
+  assert.equal(
+    webMenuCurrent("/administracija/odvojena", new URLSearchParams()),
+    "/administracija",
+  );
+});
+
+test("the header passes the administration mark to the menu, the dock and the account menu", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  assert.match(read("app/api/account/menu/route.ts"), /administration: kind === "administration"/);
+  assert.match(read("components/SiteHeader.tsx"), /shareAdministrationAccount\(administration\)/);
+  assert.match(read("components/SiteHeader.tsx"), /signedIn && !administration/);
+  assert.match(read("components/MobileDock.tsx"), /dockDestinationsFor\(administration\)/);
+  assert.match(
+    read("components/SiteHeader.tsx"),
+    /\(account \|\| webAccount\) && !administration && \(\s*<Link\s+className="header-action header-bell"/,
+  );
+  const quickMenu = read("components/account/AccountQuickMenu.tsx");
+  assert.match(
+    quickMenu,
+    /props\.account\.administration \? \(\s*<AdministrationQuickMenu .*?\/>\s*\) : \(\s*<PersonalQuickMenu/,
+  );
+  assert.match(
+    quickMenu,
+    /function PersonalQuickMenu[\s\S]*?useActivityWatch\(account.id, announce\)/,
+  );
+  assert.doesNotMatch(
+    quickMenu.slice(quickMenu.indexOf("function AdministrationQuickMenu")),
+    /useActivityWatch\(|inspector/,
+  );
+  const menu = read("app/(public)/meni/page.tsx");
+  assert.match(menu, /let account: MenuAccount \| null = null/);
+  assert.match(menu, /await service\.readNavigation\(request\)/);
+  assert.match(menu, /if \(kind === "personal"\)\s+packageId = await service\.overview/);
+  const page = read("app/(public)/nalog/page.tsx");
+  assert.match(
+    page,
+    /administration && initialSection !== "settings"\) redirect\("\/administracija"\)/,
+  );
 });

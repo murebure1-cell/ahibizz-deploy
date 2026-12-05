@@ -1,0 +1,114 @@
+/* Boards Greska and Greska404: one calm screen for a fault or a missing page, dark and light. */
+.screen {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px 56px;
+  background: var(--ui-page);
+  color: var(--ui-text);
+}
+.body {
+  display: flex;
+  width: min(100%, 360px);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.logo {
+  display: inline-flex;
+  margin-bottom: 28px;
+  border-radius: var(--ui-radius-sm);
+}
+.logo svg {
+  height: 26px;
+  width: auto;
+}
+.bubble {
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  border-radius: 30px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+}
+.danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.bubble svg {
+  width: 40px;
+  height: 40px;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ui-muted);
+}
+.actions {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+.primary {
+  min-height: 54px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 16px;
+  font-weight: 800;
+}
+.primary:hover {
+  background: var(--ui-accent-hover);
+}
+.primary:active,
+.secondary:active {
+  transform: scale(0.98);
+}
+.primary svg {
+  width: 18px;
+  height: 18px;
+}
+.secondary {
+  min-height: 48px;
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.secondary:hover {
+  background: var(--ui-surface-soft);
+}
+.primary:focus-visible,
+.secondary:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}

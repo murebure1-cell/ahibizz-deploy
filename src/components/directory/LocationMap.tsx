@@ -17,6 +17,8 @@ type MapProps = {
   /** The category of the business, for the sign in the pin of a public profile. */
   category?: string | null;
   onPoint: (point: LocationPoint) => void;
+  /** Told when the map cannot be shown, so the editor can go on with a typed address. */
+  onUnavailable?: (unavailable: boolean) => void;
 };
 
 /**
@@ -39,7 +41,14 @@ function editPin() {
  * The place of a business on a Google map in the app's colours. On a public profile it is a still
  * map with the business's pin; in the editor a touch or a drag of the pin moves the place.
  */
-export function LocationMap({ point, disabled, readOnly = false, category, onPoint }: MapProps) {
+export function LocationMap({
+  point,
+  disabled,
+  readOnly = false,
+  category,
+  onPoint,
+  onUnavailable,
+}: MapProps) {
   const t = useT();
   const target = useRef<HTMLElement>(null);
   const [start] = useState(() => ({
@@ -51,6 +60,9 @@ export function LocationMap({ point, disabled, readOnly = false, category, onPoi
     kind: "streets",
     gesture: "cooperative",
   });
+  const unavailable = useRef(onUnavailable);
+  unavailable.current = onUnavailable;
+  useEffect(() => unavailable.current?.(state === "unavailable"), [state]);
   const marker = useRef<GoogleMarker | null>(null);
   const moved = useRef(onPoint);
   moved.current = onPoint;

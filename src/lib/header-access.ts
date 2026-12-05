@@ -6,6 +6,10 @@ export type HeaderMenuAccount = {
   name: string;
   role: NavigationRole;
   appearance: Appearance;
+  /** The separate "AhiBizz administracija" account: the menus show only the administration. */
+  administration: boolean;
+  /** The account carries the mark "Inspektor": the account menu shows "Inspekcija". */
+  inspector: boolean;
 };
 export async function headerMenuRequest({
   signal,
@@ -23,15 +27,43 @@ export async function headerMenuRequest({
   if (!response.ok) return response.status >= 500 ? "failed" : "unknown";
   const { account } = await response.json().catch(() => ({}));
   const role = readEligibleNavigationRole(account);
-  if (!role || typeof account.name !== "string" || !isAppearance(account.appearance))
+  if (
+    !role ||
+    typeof account.name !== "string" ||
+    !isAppearance(account.appearance) ||
+    typeof account.administration !== "boolean" ||
+    (account.administration && role !== "owner")
+  )
     return "unknown";
   return {
     id: account.id,
     name: account.name,
     role,
     appearance: account.appearance,
+    administration: account.administration,
+    // An answer without the mark (an older one) reads as no inspector, never as a broken menu.
+    inspector: account.inspector === true && !account.administration,
   };
 }
+
+/**
+ * Whether the account the header last read is the administration account, for the phone dock,
+ * which stands apart from the header and reads no account of its own. Presentation only.
+ */
+let administrationShown = false;
+const administrationListeners = new Set<() => void>();
+export function shareAdministrationAccount(value: boolean) {
+  if (administrationShown === value) return;
+  administrationShown = value;
+  for (const listener of administrationListeners) listener();
+}
+export function subscribeAdministrationAccount(listener: () => void) {
+  administrationListeners.add(listener);
+  return () => {
+    administrationListeners.delete(listener);
+  };
+}
+export const administrationAccountShown = () => administrationShown;
 
 export type HeaderAccess = NavigationRole | "unknown" | "guest";
 export type HeaderAccessRequest = (options: { signal: AbortSignal }) => Promise<HeaderAccess>;

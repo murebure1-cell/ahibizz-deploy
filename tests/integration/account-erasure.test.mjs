@@ -7,6 +7,7 @@ import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { createAccountErasure } from "../../src/server/account-erasure.ts";
 import { createAccountService, createAuthService } from "../../src/server/auth/index.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
+import { deliverNextNoticeMail } from "../../src/server/notice-mail.ts";
 import { createSupportRequests } from "../../src/server/support-requests.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
@@ -413,6 +414,56 @@ test("role-bound erasure deletes private data and preserves closed financial rec
           (await pool.query("SELECT sister_led FROM directory_business WHERE id=$1", [listing]))
             .rows[0].sister_led,
           true,
+        );
+        // Her notices and known devices go with her (0077); the one notice left is "Profil je
+        // obrisan", addressed to the e-mail she had and to no account, once for this request.
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT (SELECT count(*)::int FROM account_notice_mail WHERE recipient_user_id=$1) AS notices,
+                  (SELECT count(*)::int FROM account_known_device WHERE user_id=$1) AS devices`,
+              [subject.id],
+            )
+          ).rows[0],
+          { notices: 0, devices: 0 },
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT kind,recipient_user_id,recipient_email FROM account_notice_mail
+               WHERE erasure_request_id=$1`,
+              [request],
+            )
+          ).rows,
+          [
+            {
+              kind: "profile-deleted",
+              recipient_user_id: null,
+              recipient_email: subject.email.toLowerCase(),
+            },
+          ],
+        );
+        const sent = [];
+        for (let round = 0; round < 50; round++) {
+          const result = await deliverNextNoticeMail(pool, baseURL, async (message) => {
+            sent.push(message);
+          });
+          if (result === "idle") break;
+        }
+        const deleted = sent.filter((message) => message.kind === "profile-deleted");
+        assert.deepEqual(
+          deleted.map((message) => message.to),
+          [subject.email.toLowerCase()],
+        );
+        // Once sent, the address is no longer kept with the row.
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT recipient_email FROM account_notice_mail WHERE erasure_request_id=$1",
+              [request],
+            )
+          ).rows[0].recipient_email,
+          null,
         );
         assert.equal((await accounts.read(peer.headers)).email, peer.email);
         await assert.rejects(

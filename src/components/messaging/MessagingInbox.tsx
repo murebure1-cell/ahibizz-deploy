@@ -54,6 +54,7 @@ import {
 import { riseMs } from "../../lib/motion";
 import { type PullRefreshDetail, pullRefreshEvent, pullSettleMs } from "../../lib/pull-to-refresh";
 import { reportUrl } from "../../lib/support-requests";
+import { timeoutSignal } from "../../lib/timeout-signal";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
@@ -219,6 +220,9 @@ function mergeMessages(previous: ChatMessage[], incoming: ChatMessage[]) {
   return [...messages.values()].sort((a, b) => a.sequence - b.sequence);
 }
 
+/** How long a read of the list or of a conversation may take before it is offered again. */
+const messagingReadTimeoutMs = 15_000;
+
 export function MessagingInbox({
   active = true,
   preview = false,
@@ -253,6 +257,8 @@ export function MessagingInbox({
   const [hasMore, setHasMore] = useState(false);
   const [listReady, setListReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  // The list read failed (or took longer than the time limit): the error offers a new try.
+  const [listFailed, setListFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
   const [reading, setReading] = useState(false);
@@ -423,6 +429,9 @@ export function MessagingInbox({
         setError(t("Pregled poruka trenutno nije dostupan."));
         return;
       }
+      // A background refresh leaves a read in flight alone: aborting it every 10 s would keep a
+      // hanging read from ever reaching its time limit and "Pokušaj ponovo".
+      if (quiet && listController.current) return;
       const generation = scope.current,
         ticket = ++listRevision.current;
       const key = listKey(selectedInbox, selectedPage, criteria),
@@ -437,10 +446,13 @@ export function MessagingInbox({
       const controller = new AbortController();
       listController.current = controller;
       controllers.current.add(controller);
+      // A read that hangs ends as a failure with "Pokušaj ponovo", never as endless loading.
+      const timed = timeoutSignal(controller.signal, messagingReadTimeoutMs);
+      if (!quiet) setListFailed(false);
       try {
         const value = readChatThreadPage(
           await scopedRequest(listPath(selectedInbox, selectedPage, criteria), {
-            signal: controller.signal,
+            signal: timed.signal,
           }),
         );
         if (
@@ -456,6 +468,7 @@ export function MessagingInbox({
         )
           return;
         if (!criteria.query) listCache.current.set(key, value);
+        setListFailed(false);
         setAuthorityVerified(true);
         setRequiresLogin(false);
         const current = view.current;
@@ -470,9 +483,12 @@ export function MessagingInbox({
           scope.current === generation &&
           (messagingAccessDenied(failure) ||
             (!controller.signal.aborted && ticket === listRevision.current))
-        )
+        ) {
           fail(failure);
+          if (!messagingAccessDenied(failure)) setListFailed(true);
+        }
       } finally {
+        timed.clear();
         if (listController.current === controller) listController.current = null;
         controllers.current.delete(controller);
         if (alive.current && scope.current === generation && ticket === listRevision.current)
@@ -496,12 +512,14 @@ export function MessagingInbox({
       controllers.current.add(controller);
       if (before) setOlder(true);
       else if (!conversationCache.current.has(id)) setReading(true);
+      const timed = timeoutSignal(controller.signal, messagingReadTimeoutMs);
       try {
         const value = readChatConversation(
           await scopedRequest(`threads/${id}${before ? `?before=${before}` : ""}`, {
-            signal: controller.signal,
+            signal: timed.signal,
           }),
         );
+        timed.clear();
         const readThrough = conversationReadThrough(value, before);
         if (
           value.thread.id !== id ||
@@ -601,6 +619,7 @@ export function MessagingInbox({
           fail(failure);
         return null;
       } finally {
+        timed.clear();
         controllers.current.delete(controller);
         if (alive.current && scope.current === generation) {
           if (before) setOlder(false);
@@ -1375,6 +1394,19 @@ export function MessagingInbox({
       {error && (
         <div role="alert" className={styles.error}>
           <p>{error}</p>
+          {listFailed && !requiresLogin && (
+            <button
+              type="button"
+              className={styles.retry}
+              disabled={loading}
+              onClick={() => {
+                setError("");
+                void loadList(inbox, page);
+              }}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
           {requiresLogin && !preview && (
             <Link
               href="/prijava?nastavi=%2Fnalog%3Fodjeljak%3Dporuke"
@@ -1537,7 +1569,7 @@ export function MessagingInbox({
               skeleton={<LoadingSkeleton label={t("Otvaram poruke…")} rows={3} />}
             >
               <EmptySwap
-                empty={threads.length === 0}
+                empty={threads.length === 0 && !listFailed}
                 emptyView={
                   <div className={styles.listEmpty} role="status">
                     <Icon name={filters.query ? "search" : "message"} />

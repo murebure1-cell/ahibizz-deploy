@@ -1,6 +1,10 @@
 "use client";
 
-import { adminSectionPath, investorApplicationsPath } from "../../lib/admin-navigation";
+import {
+  adminBusinessPath,
+  adminSectionPath,
+  investorApplicationsPath,
+} from "../../lib/admin-navigation";
 import type { DecisionKind, DecisionRow } from "../../lib/admin-overview";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
@@ -21,9 +25,9 @@ export function decidesHere(row: DecisionRow): boolean {
   return row.column === "novo" && !row.readOnly && (row.kind === "nalog" || row.kind === "reel");
 }
 
-export function decisionHref(row: DecisionRow): string {
+export function decisionHref(row: DecisionRow): string | null {
   if (row.kind === "nalog") return adminSectionPath("approvalQueue");
-  if (row.kind === "djelatnost") return adminSectionPath("businessQueue");
+  if (row.kind === "djelatnost") return row.businessId ? adminBusinessPath(row.businessId) : null;
   if (row.kind === "reel") return "/administracija/reels";
   if (row.kind === "investitor") return `${investorApplicationsPath}/${encodeURIComponent(row.id)}`;
   return "/administracija/zahtjevi";
