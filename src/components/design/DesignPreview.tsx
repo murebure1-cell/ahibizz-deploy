@@ -41,6 +41,9 @@ export function DesignPreview() {
   const picked = useRef<{ id: string; element: Element } | null>(null);
   const outline = useRef<Element | null>(null);
   useEffect(() => {
+    // The designer may hydrate after this frame and miss the first "ready"; the first update
+    // it sends then proves it listens, so this frame says "ready" once more in answer.
+    let answered = false;
     function receive(event: MessageEvent) {
       if (
         window.parent === window ||
@@ -67,6 +70,10 @@ export function DesignPreview() {
           selected: data.selected,
         });
         setConnected(true);
+        if (!answered) {
+          answered = true;
+          tellParent("ready");
+        }
       } catch {}
     }
     window.addEventListener("message", receive);

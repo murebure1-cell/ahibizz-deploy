@@ -3,7 +3,6 @@ import { AppMenu, type MenuAccount } from "../../../components/menu/AppMenu";
 import type { PackageId } from "../../../lib/packages";
 import { getSupportConfig } from "../../../lib/support";
 import { getAccountService } from "../../../server/auth/accounts";
-import { getAuthDatabasePool } from "../../../server/auth/service";
 import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
@@ -18,23 +17,21 @@ export default async function MenuPage() {
     const service = getAccountService();
     if (service) {
       const request = await headers();
-      const profile = await service.read(request);
-      // The founder mark is a detail of the card, read apart so the menu still opens without it.
-      const founder = await getAuthDatabasePool()
-        ?.query<{ founder: boolean }>("SELECT founder FROM auth_user WHERE id=$1", [profile.id])
-        .then((result) => result.rows[0]?.founder === true)
-        .catch(() => false);
+      const { profile, kind, founder, inspector } = await service.readNavigation(request);
       account = {
         id: profile.id,
         name: profile.name,
         owner: profile.role === "owner",
-        founder: founder === true,
+        founder,
+        inspector,
+        administration: kind === "administration",
       };
       // The package is a detail of the card; the menu still opens when it cannot be read.
-      packageId = await service.overview(request).then(
-        (overview) => overview.package,
-        () => null,
-      );
+      if (kind === "personal")
+        packageId = await service.overview(request).then(
+          (overview) => overview.package,
+          () => null,
+        );
     }
   } catch {
     // A guest, or a session that cannot be read now, gets the menu without the account rows.

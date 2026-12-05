@@ -145,7 +145,6 @@ const queue = {
   actionLabel: "Pregledaj djelatnosti",
   path: adminSectionPath("businessQueue"),
 };
-const profile = { actionLabel: "Moj profil", path: accountSectionPath("profile") };
 const contacts = { actionLabel: "Moji prijatelji", path: accountSectionPath("connections") };
 const supportQueue = {
   recipient: "Administrator",
@@ -162,6 +161,136 @@ const correctionDetails = [
   ...businessDetails,
   { label: "Razlog", value: "Dopuni adresu djelatnosti." },
 ];
+
+/**
+ * The members' notices of migration 0077 (src/server/notice-mail.ts), each in the form it is
+ * sent. The people, businesses, devices and texts are made up.
+ */
+const noticeExamples: readonly MailExample[] = (
+  [
+    ["business-submitted", "Vlasnik · Djelatnost je poslana na pregled", "Djelatnosti"],
+    ["business-published", "Vlasnik · Djelatnost je objavljena", "Djelatnosti"],
+    ["business-returned", "Vlasnik · Djelatnost je vraćena na doradu", "Djelatnosti"],
+    ["person-verified", "Profil je verifikovan", "Verifikacija"],
+    ["business-verified", "Vlasnik · Djelatnost je verifikovana", "Verifikacija"],
+    ["badge-removed", "Oznaka verifikacije je povučena", "Verifikacija"],
+    ["account-rejected", "Nalog nije odobren", "Nalog"],
+    ["support-received", "Primili smo tvoj zahtjev", "Podrška"],
+    ["profile-deleted", "Profil je obrisan", "Nalog"],
+    ["password-changed", "Lozinka je promijenjena", "Sigurnost"],
+    ["new-sign-in", "Prijava s novog uređaja", "Sigurnost"],
+    ["new-message", "Nova poruka", "Poruke"],
+    ["new-review", "Vlasnik · Nova recenzija", "Recenzije"],
+  ] as const
+).map(
+  ([id, label, group]): MailExample => ({
+    id: `notice-${id}`,
+    label,
+    group,
+    active: true,
+    render: (origin) => {
+      const common = { to: demoRecipient, mailId: demoId };
+      const at = "2026-12-03T09:42:00Z";
+      const url = (path: string) => new URL(path, origin).href;
+      const businesses = url(accountSectionPath("businesses"));
+      switch (id) {
+        case "business-submitted":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: businesses,
+            business: "Apartmani Primjer",
+            at,
+          });
+        case "business-published":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url(`/djelatnosti/${demoId}`),
+            business: "Apartmani Primjer",
+            at,
+          });
+        case "business-returned":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: businesses,
+            business: "Apartmani Primjer",
+            reason: "Dodaj bar tri fotografije prostora i tačnu adresu.",
+          });
+        case "person-verified":
+        case "business-verified":
+          return emailContent({
+            kind: "verification-result",
+            ...common,
+            url: url(accountSectionPath(id === "person-verified" ? "profile" : "businesses")),
+            subject: id === "person-verified" ? "person" : "business",
+            label: id === "person-verified" ? "Emir Primjerović" : "Apartmani Primjer",
+            verified: true,
+            reason: null,
+            at,
+          });
+        case "badge-removed":
+          return emailContent({
+            kind: "verification-result",
+            ...common,
+            url: url("/nalog/verifikacija"),
+            subject: "business",
+            label: "Apartmani Primjer",
+            verified: false,
+            reason: "Vlasništvo djelatnosti nije potvrđeno.",
+            at,
+          });
+        case "account-rejected":
+          return emailContent({ kind: id, ...common, url: url("/") });
+        case "support-received":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url("/pomoc"),
+            topic: "Djelatnost i objava",
+            question: "Kako da dodam drugu djelatnost na isti nalog?",
+          });
+        case "profile-deleted":
+          return emailContent({ kind: id, ...common, url: url("/"), at });
+        case "password-changed":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url("/zaboravljena-lozinka"),
+            at,
+            device: "Android · Chrome",
+          });
+        case "new-sign-in":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url("/nalog/prijave"),
+            at,
+            device: "Windows · Edge",
+          });
+        case "new-message":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url(`/nalog?odjeljak=poruke&osoba=${demoId}`),
+            from: "Lejla Hodžić",
+            at,
+          });
+        case "new-review":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url(`/djelatnosti/${demoId}`),
+            business: "Restoran Primjer",
+            author: "Amra K.",
+            rating: 4,
+            text: "Ljubazno osoblje i brza usluga. Čekali smo malo duže na glavno jelo.",
+          });
+      }
+    },
+  }),
+);
 
 export const mailExamples: readonly MailExample[] = [
   accountExample(
@@ -366,20 +495,13 @@ export const mailExamples: readonly MailExample[] = [
     }),
   ),
   ...bookingFacts.flatMap(bookingExamples),
+  ...noticeExamples,
   preview(
     "business-submitted",
     "Djelatnosti",
     "Djelatnost čeka pregled",
     "Vlasnik je poslao djelatnost na pregled.",
     queue,
-    businessDetails,
-  ),
-  preview(
-    "business-published",
-    "Djelatnosti",
-    "Djelatnost je objavljena",
-    "Posjetioci sada mogu otvoriti tvoj poslovni profil.",
-    businesses,
     businessDetails,
   ),
   preview(
@@ -395,14 +517,6 @@ export const mailExamples: readonly MailExample[] = [
     "Djelatnosti",
     "Izmjene su odbijene",
     "Pregledaj razlog i uredi djelatnost.",
-    businesses,
-    correctionDetails,
-  ),
-  preview(
-    "business-draft",
-    "Djelatnosti",
-    "Djelatnost je vraćena u nacrt",
-    "Dopuni podatke i pošalji djelatnost ponovo na pregled.",
     businesses,
     correctionDetails,
   ),
@@ -423,36 +537,6 @@ export const mailExamples: readonly MailExample[] = [
     businessDetails,
   ),
   preview(
-    "person-verified",
-    "Verifikacija",
-    "Tvoj lični profil je verificiran",
-    "Administrator je provjerio profil i dodijelio oznaku verifikacije.",
-    profile,
-  ),
-  preview(
-    "person-badge-removed",
-    "Verifikacija",
-    "Oznaka ličnog profila je povučena",
-    "Administrator je povukao oznaku verifikacije s tvog ličnog profila.",
-    profile,
-  ),
-  preview(
-    "business-verified",
-    "Verifikacija",
-    "Tvoja djelatnost je verificirana",
-    "Administrator je provjerio djelatnost i dodijelio oznaku verifikacije.",
-    businesses,
-    businessDetails,
-  ),
-  preview(
-    "business-badge-removed",
-    "Verifikacija",
-    "Oznaka djelatnosti je povučena",
-    "Administrator je povukao oznaku verifikacije s poslovnog profila.",
-    businesses,
-    businessDetails,
-  ),
-  preview(
     "connection-requested",
     "Prijatelji",
     "Novi zahtjev za prijateljstvo",
@@ -466,10 +550,6 @@ export const mailExamples: readonly MailExample[] = [
     "Sada ste prijatelji.",
     contacts,
   ),
-  preview("direct-message", "Poruke", "Nova privatna poruka", "U tvom razgovoru je nova poruka.", {
-    actionLabel: "Otvori poruke",
-    path: accountSectionPath("messages"),
-  }),
   preview(
     "support-reported",
     "Podrška",
@@ -492,12 +572,5 @@ export const mailExamples: readonly MailExample[] = [
     "Prijava sadržaja je obrađena",
     "Administrator je označio tvoju prijavu kao obrađenu.",
     rules,
-  ),
-  preview(
-    "deletion-requested",
-    "Podrška",
-    "Zahtjev za brisanje naloga je zaprimljen",
-    "Zahtjev za brisanje je zaprimljen. Administrator će provjeriti vlasništvo nad nalogom.",
-    { actionLabel: "Podaci o brisanju naloga", path: "/brisanje-naloga" },
   ),
 ];

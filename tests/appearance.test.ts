@@ -128,3 +128,17 @@ test("Uskoro otvaramo is drawn dark whatever the stored choice, and keeps that c
     assert.equal(tags[0]?.content, themeColors.dark);
   }
 });
+
+test("the theme switch works without the appearance provider (the designer's preview)", () => {
+  const read = (path: string) =>
+    readFileSync(new URL(`../src/components/appearance/${path}`, import.meta.url), "utf8");
+  const appearance = read("AppAppearance.tsx");
+  // The strict hook keeps throwing for every screen that needs the provider.
+  assert.match(appearance, /throw new Error\("appearance_provider_required"\)/);
+  assert.match(appearance, /export function useOptionalAppAppearance\(\)/);
+  const button = read("ThemeSwitch.tsx");
+  assert.match(button, /useOptionalAppAppearance\(\)/);
+  assert.doesNotMatch(button, /useAppAppearance\(\)/);
+  // Without it only the shown theme flips; nothing is stored for the person.
+  assert.match(button, /if \(!appearance\) \{\s*document\.documentElement\.dataset\.theme = next;/);
+});

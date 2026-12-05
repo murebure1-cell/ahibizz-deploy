@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { queueNotice } from "./notice-mail";
 
 const requestIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -53,8 +54,8 @@ export function createAccountErasure(auth: AuthService, pool: Pool) {
     return accountTransaction(pool, async (client) => {
       const operator = await access.authority(client, current, true);
       const target = (
-        await client.query<{ id: string; email: string; role: string }>(
-          `SELECT u.id,u.email,u.role FROM support_request r JOIN auth_user u ON u.id=r.actor_id
+        await client.query<{ id: string; email: string; role: string; verified: boolean }>(
+          `SELECT u.id,u.email,u.role,u."emailVerified" AS verified FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.id=$1 AND r.subject='deletion' AND r.resolved_at IS NULL
               AND u.erased_at IS NULL
            FOR UPDATE OF u,r`,
@@ -101,6 +102,17 @@ export function createAccountErasure(auth: AuthService, pool: Pool) {
       if (pending?.listing) throw new AccountAccessError(409, "ERASURE_BUSINESS_PENDING");
 
       await eraseAccountRows(client, target, requestId, operator.id);
+      // "Profil je obrisan" to the address the person had, the one notice without an account
+      // behind it (migration 0077); the address is forgotten once the mail is closed.
+      if (target.verified)
+        await queueNotice(
+          client,
+          "profile-deleted",
+          { email: target.email },
+          {
+            erasureRequestId: requestId,
+          },
+        );
     });
   };
 }

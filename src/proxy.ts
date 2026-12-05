@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { IS_PLAY_EDITION } from "./lib/distribution";
-import { openBeforeOpening, openingPath, openingState, returnPath } from "./lib/opening";
+import { isAppPath, openBeforeOpening, openingPath, openingState, returnPath } from "./lib/opening";
 
 /**
  * While the app is closed (see lib/opening.ts) a visitor without a session is sent from every
@@ -21,7 +21,9 @@ import { openBeforeOpening, openingPath, openingState, returnPath } from "./lib/
  * server reads the account and lets only the administration in (server/opening-gate.ts, called
  * from the layouts of the app's pages). Every private page and every interface keeps checking
  * the session itself, exactly as without the curtain. With the app open it lets everything
- * through.
+ * through. An address that is no page of the app at all (lib/opening.ts, isAppPath) is let
+ * through as well, so it answers with the "not found" page and a real 404, never with
+ * "Uskoro otvaramo".
  */
 export function proxy(request: NextRequest) {
   if (!openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed) return NextResponse.next();
@@ -30,7 +32,9 @@ export function proxy(request: NextRequest) {
     installedApp: searchParams.getAll("source").includes("pwa"),
     playEdition: IS_PLAY_EDITION,
   };
-  if (openBeforeOpening(pathname, front) || getSessionCookie(request)) return NextResponse.next();
+  // An address that is no page of the app passes too, to the "not found" page and its 404.
+  if (openBeforeOpening(pathname, front) || !isAppPath(pathname) || getSessionCookie(request))
+    return NextResponse.next();
   const page = request.nextUrl.clone();
   page.pathname = openingPath;
   page.search = "";

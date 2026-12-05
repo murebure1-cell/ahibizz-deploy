@@ -226,7 +226,9 @@ export const landingCategories = {
 
 /**
  * "Za sestre". The women-only mark works today: the owner sets it herself (SisterLedSetting)
- * and the administration can remove it. The benefits do not exist yet and say "Uskoro".
+ * and the administration can remove it. The benefits work today too: "Pogodnosti za sestre" is
+ * a switch in the account's settings that shows the "Vodi sestra" filter, the "Samo žensko
+ * osoblje" choice and "Ko ti može pisati" (migration 0066), so they no longer say "Uskoro".
  */
 export const landingSisters = {
   title: msg("Za sestre."),
@@ -239,8 +241,10 @@ export const landingSisters = {
   },
   benefits: {
     title: msg("Pogodnosti za sestre"),
-    pill: msg("Uskoro"),
-    text: msg("Posebne pogodnosti uključujemo redom."),
+    text: msg(
+      "Uključi ih u postavkama naloga: filter „Vodi sestra“ u pretrazi, termin kod žena iz osoblja i sama biraš ko ti može pisati.",
+    ),
+    action: msg("Uključi u postavkama"),
   },
   action: msg("Registruj se"),
   actionNote: msg("Nalog je isti za sve."),

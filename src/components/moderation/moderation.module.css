@@ -175,6 +175,12 @@
   font-size: 16px;
   outline-offset: 2px;
 }
+.fieldEmpty {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
 .field textarea {
   resize: vertical;
 }

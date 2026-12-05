@@ -23,3 +23,18 @@ export function timeoutSignal(
     },
   };
 }
+
+/** Keep the deadline active until the caller has also read and validated the response body. */
+export async function withRequestTimeout<T>(
+  ms: number,
+  request: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const timed = timeoutSignal(new AbortController().signal, ms);
+  try {
+    const result = await request(timed.signal);
+    if (timed.signal.aborted) throw timed.signal.reason;
+    return result;
+  } finally {
+    timed.clear();
+  }
+}

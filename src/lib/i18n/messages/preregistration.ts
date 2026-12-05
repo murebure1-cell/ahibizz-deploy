@@ -213,12 +213,6 @@ export const preregistration: Messages = {
     "بدء الاستيراد",
     "İçe aktarmayı başlatma",
   ],
-  "Potvrđujem uvoz: {accounts} novih naloga i {businesses} nacrta djelatnosti.": [
-    "I confirm the import: {accounts} new accounts and {businesses} business drafts.",
-    "Ich bestätige den Import: {accounts} neue Konten und {businesses} Betriebsentwürfe.",
-    "أؤكد الاستيراد: {accounts} حسابات جديدة و{businesses} مسودات أنشطة تجارية.",
-    "İçe aktarmayı onaylıyorum: {accounts} yeni hesap ve {businesses} işletme taslağı.",
-  ],
   "Uvoz je u toku…": [
     "The import is running…",
     "Der Import läuft…",

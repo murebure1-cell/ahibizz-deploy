@@ -11,6 +11,7 @@ import {
   businessImportPath,
   businessLocationBatchPath,
   preregistrationsPath,
+  readAdminBusiness,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
@@ -55,6 +56,11 @@ export function AdminDashboard({
   const routed = useMemo(
     () => (query === undefined ? initialSection : readAdminNavigation(new URLSearchParams(query))),
     [query, initialSection],
+  );
+  // "Otvori" on a business in Odluke names it; the review queue then brings it into view.
+  const focusBusiness = useMemo(
+    () => (query === undefined ? null : readAdminBusiness(new URLSearchParams(query))),
+    [query],
   );
   const [section, setSection] = useState<AdminSection>(routed);
   useEffect(() => setSection(routed), [routed]);
@@ -191,6 +197,7 @@ export function AdminDashboard({
                   initialAll
                   adminVerification
                   embedded
+                  focusBusinessId={businessesQueue ? focusBusiness : null}
                 />
               )}
             </div>

@@ -9,6 +9,7 @@ import {
   type PreregistrationProblem,
   preregistrationLimits,
 } from "../../lib/preregistration-import";
+import { timeoutSignal } from "../../lib/timeout-signal";
 import type {
   NoticePreview,
   NoticeSending,
@@ -48,6 +49,9 @@ const resultText: Record<RunLine["result"], string> = {
   failed: msg("Nije upisano"),
   skipped: msg("Nije obrađeno"),
 };
+
+/** How long the server may take to check a file before the check is offered again. */
+const checkTimeoutMs = 30_000;
 
 function failure(error: unknown): string {
   const code = error instanceof AdminRequestError ? error.code : "";
@@ -152,12 +156,15 @@ export function PreregistrationImport({
     return () => controller.abort();
   }, [operatorId, reload]);
 
-  const post = async (action: string, body: BodyInit) =>
+  // The file whose check failed, for "Pokušaj ponovo"; a check changes nothing, so it repeats.
+  const [checkAgain, setCheckAgain] = useState<File | null>(null);
+  const post = async (action: string, body: BodyInit, signal?: AbortSignal) =>
     responseData(
       await request(`/api/admin/preregistrations/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
+        signal,
       }),
     );
   async function refreshNotices() {
@@ -178,6 +185,7 @@ export function PreregistrationImport({
     setRun(null);
     setAgreed(false);
     setError("");
+    setCheckAgain(null);
     if (!selected || fixture) return;
     setFileName(selected.name);
     if (selected.size > preregistrationLimits.file) {
@@ -188,12 +196,16 @@ export function PreregistrationImport({
       return;
     }
     setBusy("check");
+    // A check that hangs ends as a failure with "Pokušaj ponovo", never as endless waiting.
+    const timed = timeoutSignal(new AbortController().signal, checkTimeoutMs);
     try {
-      setCheck((await post("check", selected)) as unknown as PreregistrationCheck);
+      setCheck((await post("check", selected, timed.signal)) as unknown as PreregistrationCheck);
       setFile(selected);
     } catch (problem) {
       setError(failure(problem));
+      setCheckAgain(selected);
     } finally {
+      timed.clear();
       setBusy("");
     }
   }
@@ -298,9 +310,19 @@ export function PreregistrationImport({
         {busy === "check" && <p role="status">{t("Provjeravamo datoteku…")}</p>}
       </section>
       {error && (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t(error)}
-        </p>
+        <div className={styles.notice} data-bad="" role="alert">
+          <p>{t(error)}</p>
+          {checkAgain && (
+            <button
+              type="button"
+              className={styles.retry}
+              disabled={busy !== ""}
+              onClick={() => void choose(checkAgain)}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
+        </div>
       )}
 
       {problems.length > 0 && (

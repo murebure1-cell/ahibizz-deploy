@@ -3,9 +3,14 @@ import styles from "../../../components/content-hub/help.module.css";
 import { Icon } from "../../../components/Icon";
 import { communityRules } from "../../../lib/community-rules";
 import { reportHelpPath } from "../../../lib/help-center";
-import { getTranslator, titled } from "../../../server/i18n";
+import { msg } from "../../../lib/i18n/translate";
+import { getTranslator, indexedPage } from "../../../server/i18n";
 
-export const generateMetadata = titled("Pravila zajednice");
+export const generateMetadata = indexedPage(
+  "/pravila-zajednice",
+  "Pravila zajednice",
+  msg("Pravila koja vrijede za sve članove i djelatnosti na AhiBizzu."),
+);
 
 /** The community rules as drawn ("Pravilnik"): numbered, then where to ask about them. */
 export default async function CommunityRulesPage() {

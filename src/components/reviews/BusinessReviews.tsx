@@ -84,7 +84,6 @@ export function BusinessReviews({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [pending, setPending] = useState<Pending | null>(null),
-    [checkingOwn, setCheckingOwn] = useState(true),
     // No account is signed in: the guest form shows. It is kept while a returning window checks
     // again, so a guest's unsent text is not lost (a guest has no private data to hide).
     [anonymous, setAnonymous] = useState(false),
@@ -158,7 +157,6 @@ export function BusinessReviews({
     setError("");
     setNotice("");
     setReady(false);
-    setCheckingOwn(true);
     setAnonymous(false);
     // Public content is independent of the actor-bound private request.
     void api
@@ -188,9 +186,6 @@ export function BusinessReviews({
         if (error instanceof ReviewsClientError && (error.status === 401 || error.status === 403))
           setAnonymous(true);
         else setError(message(error));
-      })
-      .finally(() => {
-        if (active && run === generation.current) setCheckingOwn(false);
       });
     return () => {
       active = false;
@@ -230,7 +225,6 @@ export function BusinessReviews({
         setProof(null);
         setPending(null);
         setBusy(false);
-        setCheckingOwn(true);
         setError("");
         setNotice("");
       });
@@ -289,8 +283,6 @@ export function BusinessReviews({
         })
         .finally(() => {
           if (inFlight.current === token) inFlight.current = null;
-          if (active && current.current === businessId && generation.current === run)
-            setCheckingOwn(false);
         });
     }
     const visibility = () => {
@@ -378,33 +370,18 @@ export function BusinessReviews({
     setError("");
     setNotice("");
     let proofFailed = false;
+    let stored: Awaited<ReturnType<ReviewsApi["save"]>>;
     try {
       if (command.action === "save") {
-        const saved = await api.save(businessId, command.input, accountId);
+        stored = await api.save(businessId, command.input, accountId);
         // The proof goes after the review is stored; a failed upload keeps the review.
         if (proof)
           try {
-            await api.proof(proof, { reviewId: saved.id });
+            await api.proof(proof, { reviewId: stored.id });
           } catch {
             proofFailed = true;
           }
-      } else await api.withdraw(businessId, command.input, accountId);
-      if (current.current !== businessId || generation.current !== run) return;
-      const [list, state] = await Promise.all([api.list(businessId), api.own(businessId)]);
-      if (current.current !== businessId || generation.current !== run) return;
-      if (state.accountId !== accountId)
-        throw new ReviewsClientError("ACCOUNT_IDENTITY_CHANGED", 401);
-      setPage(list);
-      setOwn(state);
-      setText(state.review?.text ?? "");
-      setRating(state.review?.rating ?? 5);
-      setVisitDate(state.review?.visitDate ?? "");
-      setProof(null);
-      setPending(null);
-      setNotice(
-        command.action === "save" ? t("Recenzija je sačuvana.") : t("Recenzija je povučena."),
-      );
-      if (proofFailed) setError(t("Recenzija je sačuvana, ali dokaz nije sačuvan."));
+      } else stored = await api.withdraw(businessId, command.input, accountId);
     } catch (error) {
       if (current.current === businessId && generation.current === run) {
         setError(message(error));
@@ -420,8 +397,68 @@ export function BusinessReviews({
           }
         }
       }
-    } finally {
       if (writing.current === token) writing.current = null;
+      if (inFlight.current === token) inFlight.current = null;
+      if (current.current === businessId && generation.current === run) setBusy(false);
+      return;
+    }
+    // The review is stored from here on: whatever the reload below does, the person is told so
+    // and the form never offers to send it again (a failed reload once read as a failed save).
+    if (writing.current === token) writing.current = null;
+    if (current.current !== businessId || generation.current !== run) {
+      if (inFlight.current === token) inFlight.current = null;
+      return;
+    }
+    const savedInput = command.action === "save" ? command.input : null;
+    setPending(null);
+    setProof(null);
+    setOwn((state) =>
+      state && state.accountId === accountId
+        ? {
+            ...state,
+            review: savedInput
+              ? {
+                  id: stored.id,
+                  rating: savedInput.rating,
+                  text: savedInput.text,
+                  visitDate: savedInput.visitDate || null,
+                  withdrawn: false,
+                  hidden: false,
+                  version: stored.version,
+                  hiddenReason: null,
+                  proof: state.review?.proof ?? (proof && !proofFailed ? "pending" : null),
+                }
+              : state.review && { ...state.review, withdrawn: true, version: stored.version },
+          }
+        : state,
+    );
+    setNotice(
+      command.action === "save" ? t("Recenzija je sačuvana.") : t("Recenzija je povučena."),
+    );
+    if (proofFailed) setError(t("Recenzija je sačuvana, ali dokaz nije sačuvan."));
+    try {
+      const [list, state] = await Promise.all([api.list(businessId), api.own(businessId)]);
+      if (current.current !== businessId || generation.current !== run) return;
+      if (state.accountId !== accountId) {
+        setError(message(new ReviewsClientError("ACCOUNT_IDENTITY_CHANGED", 401)));
+        setOwn(null);
+        setText("");
+        return;
+      }
+      setPage(list);
+      setOwn(state);
+      setText(state.review?.text ?? "");
+      setRating(state.review?.rating ?? 5);
+      setVisitDate(state.review?.visitDate ?? "");
+    } catch {
+      // Only the new view is missing; the review itself is stored.
+      if (current.current === businessId && generation.current === run)
+        setNotice(
+          command.action === "save"
+            ? t("Recenzija je sačuvana. Osvježi za novi prikaz.")
+            : t("Recenzija je povučena. Osvježi za novi prikaz."),
+        );
+    } finally {
       if (inFlight.current === token) inFlight.current = null;
       if (current.current === businessId && generation.current === run) setBusy(false);
     }
@@ -645,6 +682,7 @@ export function BusinessReviews({
               )
             ) : own.canReview ? (
               <>
+                <p className={styles.formNote}>{t("Recenzija se objavljuje s tvojim imenom.")}</p>
                 <ReviewFields
                   id={labelId}
                   rating={rating}

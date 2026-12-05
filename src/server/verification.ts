@@ -6,6 +6,7 @@ import type {
 } from "../lib/verification";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { queueNotice } from "./notice-mail";
 
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -112,6 +113,13 @@ export function createVerificationService({ pool, auth }: { pool: Pool; auth: Au
           `INSERT INTO profile_verification_decision(kind,target_id,result_version,verified,actor_user_id,reason) VALUES ($1,$2,$3,$4,$5,$6)`,
           [target.kind, target.id, state.version, state.verified, actor.id, command.reason],
         );
+        // The person, or the owner of the business, is told the decision (migration 0077).
+        if (state.ownerId !== actor.id)
+          await queueNotice(client, "verification-result", state.ownerId, {
+            verificationKind: target.kind,
+            verificationVersion: state.version,
+            ...(target.kind === "business" ? { businessId: target.id } : {}),
+          });
       }
       const latest = (
         await client.query<{

@@ -187,6 +187,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const denied = (fn, status, code) =>
         assert.rejects(fn, (error) => error.status === status && (!code || error.code === code));
       const total = async (id = business) => (await service.list(id)).summary;
+      const noticeIds = async (reviewId) =>
+        (
+          await pool.query(
+            "SELECT id FROM account_notice_mail WHERE review_id=$1 AND kind='new-review'",
+            [reviewId],
+          )
+        ).rows.map((row) => row.id);
       let a, b;
       await t.test("public reads are empty, anonymous, and non-inserting", async () => {
         assert.deepEqual(await service.list(business), {
@@ -235,12 +242,32 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         }
       });
       await t.test(
+        "a first review rolls back when its owner's notice cannot be queued",
+        async () => {
+          const lock = await pool.connect();
+          try {
+            await lock.query("BEGIN");
+            await lock.query("LOCK TABLE account_notice_mail IN SHARE MODE");
+            await denied(
+              () => service.save(alice.headers, business, input()),
+              503,
+              "REVIEWS_UNAVAILABLE",
+            );
+          } finally {
+            await lock.query("ROLLBACK");
+            lock.release();
+          }
+          assert.equal((await service.own(alice.headers, business)).review, null);
+        },
+      );
+      await t.test(
         "private author writes one current row and receipt replay is identical",
         async () => {
           const command = input();
           a = await service.save(alice.headers, business, command);
           assert.deepEqual(await service.save(alice.headers, business, command), a);
           assert.equal(a.version, 1);
+          assert.equal((await noticeIds(a.id)).length, 1);
           assert.equal(
             (await pool.query("SELECT count(*)::integer AS n FROM business_review")).rows[0].n,
             1,
@@ -252,7 +279,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.deepEqual((await service.list(business)).items[0].author, {
             id: null,
-            name: "Korisnik AhiBizza",
+            name: `Review ${alice.user.name.split(" ").at(-1)[0]}.`,
             photoVersion: null,
           });
         },
@@ -272,6 +299,46 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           false,
         );
       });
+      await t.test(
+        "private names containing an email stay out of SQL and the public response",
+        async () => {
+          const { shortAuthorName } = await import("../../src/server/reviews/service.ts");
+          const address = "private-author+fixture@example.invalid";
+          const publicName = "published-author@example.invalid";
+          try {
+            await pool.query("UPDATE auth_user SET name=$2 WHERE id=$1", [bob.user.id, publicName]);
+            for (const name of [address, `${address} Prezime`]) {
+              await pool.query("UPDATE auth_user SET name=$2 WHERE id=$1", [alice.user.id, name]);
+              const raw = await pool.query(
+                `SELECT ${shortAuthorName} AS label FROM auth_user a WHERE a.id=$1`,
+                [alice.user.id],
+              );
+              assert.equal(raw.rows[0].label, "Korisnik AhiBizza");
+              const response = await http(
+                new Request(`${baseURL}/api/reviews/businesses/${business}`),
+              );
+              assert.equal(response.status, 200);
+              const page = await response.json();
+              assert.ok(!JSON.stringify(page).includes(address));
+              assert.deepEqual(page.items.find((row) => row.id === a.id).author, {
+                id: null,
+                name: "Korisnik AhiBizza",
+                photoVersion: null,
+              });
+              assert.equal(page.items.find((row) => row.id === b.id).author.name, publicName);
+            }
+          } finally {
+            await pool.query("UPDATE auth_user SET name=$2 WHERE id=$1", [
+              alice.user.id,
+              alice.user.name,
+            ]);
+            await pool.query("UPDATE auth_user SET name=$2 WHERE id=$1", [
+              bob.user.id,
+              bob.user.name,
+            ]);
+          }
+        },
+      );
       await t.test("badges are counted from what an account has really done", async () => {
         const { readBadgeCounts } = await import("../../src/server/account-badges.ts");
         assert.equal(await readBadgeCounts(pool, "no-such-account"), null);
@@ -330,13 +397,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           ]);
           assert.deepEqual((await service.list(business)).items.find((r) => r.id === b.id).author, {
             id: null,
-            name: "Korisnik AhiBizza",
+            name: `Review ${bob.user.name.split(" ").at(-1)[0]}.`,
             photoVersion: null,
           });
         },
       );
       await t.test("author can edit through CAS, stale commands conflict", async () => {
+        const beforeNotices = await noticeIds(a.id);
         a = await service.save(alice.headers, business, input(4, "Ispravljeno iskustvo.", 1));
+        assert.deepEqual(await noticeIds(a.id), beforeNotices);
         assert.equal(a.version, 2);
         await denied(
           () => service.save(alice.headers, business, input(1, "Staro", 1)),

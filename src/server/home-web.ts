@@ -4,7 +4,7 @@ import { cache } from "react";
 import type { AccountOverviewFacts } from "../lib/account-overview";
 import { greetingName } from "../lib/home-web";
 import type { ReelAllowance } from "../lib/reel-allowance";
-import { getAccountService } from "./auth/accounts";
+import { type AccountNavigationProfile, getAccountService } from "./auth/accounts";
 import { administrationName } from "./auth/administration";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
 import { getMessagingService } from "./messaging";
@@ -17,6 +17,7 @@ import { readReelAllowance } from "./reels/service";
  */
 export type HomePerson = {
   id: string;
+  kind: AccountNavigationProfile["kind"] | null;
   /** The first word of the account's name; null for the administration's account. */
   firstName: string | null;
   /** The city the person gave on the personal profile. */
@@ -37,7 +38,7 @@ export type HomePerson = {
  * conditions as the next appointment (customer-next-appointment.ts); the week starts on Monday
  * on the clock of Sarajevo, as the reels' week does.
  */
-export const homePersonFactsSql = `SELECT p.city,
+export const homePersonFactsSql = `SELECT u.account_kind AS kind, p.city,
   (SELECT count(*)::integer FROM (
      SELECT 1 FROM booking_entry e WHERE e.customer_user_id=u.id AND e.kind='customer'
        AND e.status IN ('requested','confirmed') AND e.starts_at>=now()
@@ -57,16 +58,18 @@ export const homePersonFactsSql = `SELECT p.city,
 
 async function personFacts(pool: Pick<Pool, "query">, id: string) {
   const row = (
-    await pool.query<{ city: string | null; upcoming: number; weekViews: number }>(
-      homePersonFactsSql,
-      [id],
-    )
+    await pool.query<{
+      kind: AccountNavigationProfile["kind"];
+      city: string | null;
+      upcoming: number;
+      weekViews: number;
+    }>(homePersonFactsSql, [id])
   ).rows[0];
   if (!row) return null;
   const count = (value: unknown) =>
     Number.isSafeInteger(value) && Number(value) > 0 ? Number(value) : 0;
   const city = typeof row.city === "string" && row.city.trim() ? row.city.trim() : null;
-  return { city, upcoming: count(row.upcoming), weekViews: count(row.weekViews) };
+  return { kind: row.kind, city, upcoming: count(row.upcoming), weekViews: count(row.weekViews) };
 }
 
 /** The newest unread conversation of either inbox, through the messaging service's own rules. */
@@ -120,6 +123,7 @@ export const readHomePerson = cache(async (): Promise<HomePerson | null> => {
       : null;
   return {
     id: user.id,
+    kind: facts?.kind ?? null,
     firstName: greetingName(user.name, administrationName),
     city: facts?.city ?? null,
     overview,

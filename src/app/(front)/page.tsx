@@ -8,9 +8,11 @@ import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { type FrontPage, fromInstalledApp, frontPage } from "../../lib/front-page";
 import { landingHero } from "../../lib/landing";
 import { openingPath } from "../../lib/opening";
+import { organizationJsonLd } from "../../lib/seo";
 import { visitorSignedIn } from "../../server/front-visitor";
-import { titled } from "../../server/i18n";
+import { getTranslator, indexedPage } from "../../server/i18n";
 import { currentOpening, openingVisitor } from "../../server/opening-gate";
+import { siteOrigin } from "../../server/site-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,7 @@ const decide = cache(async (installedApp: boolean): Promise<FrontPage> => {
   });
 });
 
-const landingMetadata = titled(landingHero.metaTitle, { description: landingHero.lead });
+const landingMetadata = indexedPage("/", landingHero.metaTitle, landingHero.lead);
 
 export async function generateMetadata({
   searchParams,
@@ -59,7 +61,23 @@ export default async function FrontPageRoute({ searchParams }: { searchParams: S
   const { mjesto, source } = await searchParams;
   const page = await decide(fromInstalledApp(source));
   if (page === "opening") redirect(openingPath);
-  if (page === "landing") return <LandingPage />;
+  if (page === "landing") {
+    // The Organization search engines read beside the landing page, with only what it shows.
+    const origin = siteOrigin();
+    const t = await getTranslator();
+    return (
+      <>
+        {origin && (
+          <script
+            type="application/ld+json"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: Fixed first-party facts; "<" is escaped in organizationJsonLd.
+            dangerouslySetInnerHTML={{ __html: organizationJsonLd(origin, t(landingHero.lead)) }}
+          />
+        )}
+        <LandingPage />
+      </>
+    );
+  }
   return (
     <PublicFrame>
       <DirectoryHome mjesto={mjesto} />

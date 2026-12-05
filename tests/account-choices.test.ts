@@ -12,6 +12,10 @@ test("a choice change takes only known keys with true or false", () => {
     pushReels: false,
   });
   assert.deepEqual(readChoiceChange({ sistersBenefits: true }), { sistersBenefits: true });
+  assert.deepEqual(readChoiceChange({ emailMessages: false, emailReviews: true }), {
+    emailMessages: false,
+    emailReviews: true,
+  });
   for (const bad of [
     null,
     [],
@@ -23,6 +27,8 @@ test("a choice change takes only known keys with true or false", () => {
     { sistersBenefits: 1 },
     { sistersBenefits: null },
     { messagePolicy: "nobody" },
+    { emailMessages: "off" },
+    { emailSecurity: false },
   ])
     assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
 });
@@ -35,8 +41,11 @@ test("choices from the server must all be true or false", () => {
     pushBookings: true,
     pushReels: false,
     sistersBenefits: true,
+    emailMessages: false,
+    emailReviews: true,
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
+  assert.throws(() => readAccountChoices({ ...all, emailReviews: undefined }));
   assert.deepEqual(readAccountChoices({ ...all, sistersBenefits: false }), {
     ...all,
     sistersBenefits: false,
@@ -54,6 +63,8 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     pushMessages: true,
     pushBookings: true,
     pushReels: true,
+    emailMessages: true,
+    emailReviews: true,
   };
   const signedIn = new Headers({ cookie: "fixture=1" });
   let reads = 0;

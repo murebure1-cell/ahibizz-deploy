@@ -1,14 +1,14 @@
 import { AhiPage } from "../../../components/landing/AhiPage";
 import { msg } from "../../../lib/i18n/translate";
 import { communityPage } from "../../../lib/landing";
-import { titled } from "../../../server/i18n";
+import { indexedPage } from "../../../server/i18n";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("AHI zajednica", {
-  description: msg(
-    "Mjesto gdje članovi AhiBizza pokreću stvari zajedno. Otvaramo je kad bude spremna.",
-  ),
-});
+export const generateMetadata = indexedPage(
+  "/zajednica",
+  "AHI zajednica",
+  msg("Mjesto gdje članovi AhiBizza pokreću stvari zajedno. Otvaramo je kad bude spremna."),
+);
 
 /**
  * "AHI zajednica", beside the landing page and with its header and footer, which is why it

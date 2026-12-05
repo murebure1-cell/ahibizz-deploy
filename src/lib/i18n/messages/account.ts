@@ -2378,11 +2378,29 @@ export const account: Messages = {
     "الحساب والأمان",
     "Hesap ve güvenlik",
   ],
-  "Odobrenje naloga, lozinka, potvrda emaila": [
-    "Account approval, password, email confirmation",
-    "Kontofreigabe, Passwort, E-Mail-Bestätigung",
-    "الموافقة على الحساب وكلمة المرور وتأكيد البريد",
-    "Hesap onayı, şifre, e-posta onayı",
+  "Odobrenje naloga, lozinka, prijava s novog uređaja": [
+    "Account approval, password, sign-in from a new device",
+    "Kontofreigabe, Passwort, Anmeldung von einem neuen Gerät",
+    "الموافقة على الحساب وكلمة المرور وتسجيل الدخول من جهاز جديد",
+    "Hesap onayı, şifre, yeni cihazdan giriş",
+  ],
+  "Nova recenzija tvoje djelatnosti": [
+    "A new review of your business",
+    "Eine neue Bewertung deines Unternehmens",
+    "تقييم جديد لنشاطك التجاري",
+    "İşletmen için yeni bir yorum",
+  ],
+  "Djelatnosti i verifikacija": [
+    "Businesses and verification",
+    "Unternehmen und Verifizierung",
+    "الأنشطة التجارية والتوثيق",
+    "İşletmeler ve doğrulama",
+  ],
+  "Pregled, objava, vraćanje na doradu, oznaka": [
+    "Review, publication, return for changes, badge",
+    "Prüfung, Veröffentlichung, Rückgabe zur Überarbeitung, Abzeichen",
+    "المراجعة والنشر والإعادة للتعديل والشارة",
+    "İnceleme, yayın, düzeltmeye iade, rozet",
   ],
   "Obavijesti na ovom uređaju": [
     "Notifications on this device",
@@ -2402,11 +2420,11 @@ export const account: Messages = {
     "لا يُرسل بالبريد الإلكتروني",
     "E-postayla gönderilmez",
   ],
-  "Mailovi o nalogu, plaćanju i terminima stižu uvijek.": [
-    "Emails about your account, payments and bookings always arrive.",
-    "E-Mails zu Konto, Zahlungen und Terminen kommen immer.",
-    "تصلك دائمًا رسائل البريد المتعلقة بالحساب والدفع والمواعيد.",
-    "Hesap, ödeme ve randevu e-postaları her zaman gelir.",
+  "Mailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.": [
+    "Emails about your account, businesses, payments and bookings always arrive.",
+    "E-Mails zu Konto, Unternehmen, Zahlungen und Terminen kommen immer.",
+    "تصلك دائمًا رسائل البريد المتعلقة بالحساب والأنشطة التجارية والدفع والمواعيد.",
+    "Hesap, işletme, ödeme ve randevu e-postaları her zaman gelir.",
   ],
   "Pripremamo arhivu sa svim što si unio na AhiBizz. Preuzima se odmah, kao jedan fajl.": [
     "We prepare an archive of everything you entered on AhiBizz. It downloads at once, as one file.",

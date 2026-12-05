@@ -15,7 +15,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           p.birth_date::text AS "birthDate",p.is_public AS "publicProfile",
           ap.locale,ap.appearance,ap.show_city AS "showCity",ap.show_friend_count AS "showFriendCount",
           ap.push_messages AS "pushMessages",ap.push_bookings AS "pushBookings",ap.push_reels AS "pushReels",
-          ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy"
+          ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
+          ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews"
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,
         [user],
@@ -54,11 +55,21 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows[0];
+    // The devices this account signed in from, for "Prijava s novog uređaja" (migration 0077):
+    // only when, since the key is a hash that names nothing by itself.
+    const devices = (
+      await client.query(
+        `SELECT first_seen AS "firstSeen",last_seen AS "lastSeen" FROM account_known_device
+         WHERE user_id=$1 ORDER BY first_seen LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
     return {
       ...profile,
       allowedToWrite: allowed,
       requestsToWrite: asked,
       preregistration: imported ?? null,
+      knownDevices: devices,
     };
   },
   async businesses(client, user) {

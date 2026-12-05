@@ -221,6 +221,27 @@ export function readReviewSummary(value: unknown): ReviewSummary {
     throw new Error("invalid_reviews_response");
   return { count: v.count, sum: v.sum };
 }
+
+/** Also used by the PostgreSQL review-name projection. */
+export const reviewNameEmail = /[^\s@]+@[^\s@.]+\.[^\s@.]+/u;
+export const anonymousReviewName = "Korisnik AhiBizza";
+
+/**
+ * The name a review carries when its author's profile is not public: the first name and the
+ * first letter of the last ("Kenan K."), with no link and no photo. A missing name or one
+ * containing an e-mail address becomes "Korisnik AhiBizza". A name the server already
+ * shortened passes unchanged; the parser applies it again so a full name never reaches the page.
+ */
+export function shortReviewName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed === anonymousReviewName || reviewNameEmail.test(trimmed))
+    return anonymousReviewName;
+  const parts = trimmed.split(/\s+/);
+  const first = parts[0];
+  const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
+  const initial = last ? Array.from(last)[0]?.toLocaleUpperCase("bs") : undefined;
+  return initial ? `${first} ${initial}.` : trimmed;
+}
 export function readPublicReview(value: unknown): PublicReview {
   const v = record(value),
     author = record(v.author);
@@ -253,7 +274,7 @@ export function readPublicReview(value: unknown): PublicReview {
       author.id === null
         ? author.guest === true
           ? { id: null, name: author.name, photoVersion: null, guest: true }
-          : { id: null, name: "Korisnik AhiBizza", photoVersion: null }
+          : { id: null, name: shortReviewName(author.name), photoVersion: null }
         : {
             id: author.id as string,
             name: author.name,

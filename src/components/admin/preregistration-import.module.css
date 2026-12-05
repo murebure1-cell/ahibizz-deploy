@@ -81,6 +81,20 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
+.notice p {
+  margin: 0;
+}
+.retry {
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 3px 12px;
+  border: 1px solid var(--ui-danger-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-danger);
+  font: inherit;
+  font-weight: 700;
+}
 .problems {
   display: flex;
   flex-direction: column;

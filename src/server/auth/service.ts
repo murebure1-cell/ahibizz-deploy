@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
+import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
 import { createAppHandoff } from "./app-handoff";
@@ -109,6 +110,9 @@ export function createAuthService(options: {
   const google = options.google ?? null;
   // Set once the service stands: the hook below asks the service itself for a recovery link.
   let requestFirstPassword: ((email: string) => Promise<unknown>) | undefined;
+  // Accounts whose reset, now running, sets the first password of a pre-registration: that is
+  // no change to tell. Filled just before the reset and read by its own hook, in one request.
+  const firstPasswords = new Map<string, number>();
   const auth = betterAuth({
     appName: "AhiBizz",
     baseURL,
@@ -144,13 +148,23 @@ export function createAuthService(options: {
       // having received it at the address confirms the address. The password is already set
       // when this runs, so a failure here must not turn the answer into an error; the person
       // can still confirm by the ordinary link.
-      onPasswordReset: async ({ user }) => {
+      onPasswordReset: async ({ user }, request) => {
         try {
           await confirmPreregisteredEmail(options.pool, user.id);
           // Her first access, with the app open: Basic's free first year starts (migration 0078).
           await recordFirstAccess(options.pool, user.id);
         } catch {
           console.error("Pre-registered address could not be confirmed after a password reset.");
+        }
+        const first = firstPasswords.has(user.id);
+        firstPasswords.delete(user.id);
+        if (first) return;
+        try {
+          await queueNotice(options.pool, "password-changed", user.id, {
+            deviceLabel: deviceLabel(request?.headers.get("user-agent")),
+          });
+        } catch {
+          console.error("Password change notice could not be queued.");
         }
       },
       // Registering with an address that already has an account answers as if it had worked and
@@ -242,6 +256,23 @@ export function createAuthService(options: {
     ],
     hooks: {
       before: createAuthMiddleware(async (context) => {
+        if (context.path === "/reset-password") {
+          const token = context.body?.token ?? context.query?.token;
+          try {
+            const found =
+              typeof token === "string" && token.length <= 256
+                ? await context.context.internalAdapter.findVerificationValue(
+                    `reset-password:${token}`,
+                  )
+                : null;
+            const now = Date.now();
+            for (const [id, at] of firstPasswords) if (now - at > 60_000) firstPasswords.delete(id);
+            if (found?.value && (await awaitsFirstPassword(options.pool, found.value)))
+              firstPasswords.set(found.value, now);
+          } catch {
+            // The reset itself decides whether the link is valid; the notice is only a courtesy.
+          }
+        }
         if (
           ["/sign-up/email", "/update-user"].includes(context.path) &&
           context.body &&
@@ -300,6 +331,15 @@ export function createAuthService(options: {
             // A pre-registered person's first sign-in with the app open, when her password was
             // set before the opening (or she came in by Google): the free year starts here.
             await recordFirstAccess(options.pool, session.userId).catch(() => {});
+          },
+          // "Prijava s novog uređaja" (migration 0077). The session already stands; a failure
+          // here must not undo the sign-in.
+          after: async (session) => {
+            try {
+              await recordSignInDevice(options.pool, session.userId, session.userAgent);
+            } catch {
+              console.error("Sign-in device could not be recorded.");
+            }
           },
         },
       },
