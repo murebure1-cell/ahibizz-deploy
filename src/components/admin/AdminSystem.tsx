@@ -9,6 +9,7 @@ import {
   homeFeaturedPath,
   inspectorsPath,
   investorApplicationsPath,
+  mapPointsPath,
   moderationQueuePath,
   openingMailPath,
   preregistrationsPath,
@@ -94,6 +95,12 @@ export function AdminSystem() {
       </RowGroup>
       <RowGroup title="Uvoz i podaci">
         <Row icon="people" title="Pretprijave" href={preregistrationsPath} />
+        <Row
+          icon="pin"
+          title="Tačke na mapi"
+          sub="Iz tačne adrese, za djelatnosti bez tačke"
+          href={mapPointsPath}
+        />
         <Row icon="download" title="Uvoz prijava djelatnosti" href={businessImportPath} />
         <Row icon="pin" title="Lokacije djelatnosti" href={businessLocationBatchPath} />
         <Row icon="layers" title="Kategorije" href={contentPaths.categories} />

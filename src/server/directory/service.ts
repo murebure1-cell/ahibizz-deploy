@@ -5,7 +5,8 @@ import {
   emptyBusinessDetails,
   readBusinessDetails,
 } from "../../lib/business-details";
-import { mapPointRefused } from "../../lib/business-location";
+import { hasTypedAddress, mapPointRefused } from "../../lib/business-location";
+import type { MapPointBusiness, MapPointWrite } from "../../lib/map-points";
 import { readBusinessAllowance } from "../account-package";
 import { type AuthService, getAuthService } from "../auth";
 import { AccountAccessError, type AccountService, getAccountService } from "../auth/accounts";
@@ -36,6 +37,7 @@ import {
   businessKeys,
   completeFields,
   expectedVersion,
+  mapPointItems,
   object,
   sisterLedInput,
   text,
@@ -302,6 +304,9 @@ async function audit(
   );
 }
 
+/** The note on the audit row of a point the administration set from the stated address. */
+export const mapPointAuditReason = "Tačka na mapi postavljena iz navedene adrese.";
+
 export function createDirectoryService({
   accounts,
   auth,
@@ -414,6 +419,97 @@ export function createDirectoryService({
           [],
         );
       });
+    },
+    /**
+     * "Tačke na mapi" (the owner's decision of 2026-12-05), for the administration only: the
+     * published businesses that state an address and have no point on the map.
+     */
+    async listWithoutMapPoint(
+      headers: Headers,
+    ): Promise<{ businesses: MapPointBusiness[]; more: boolean }> {
+      const identity = await actor(headers);
+      return transaction(pool, async (client) => {
+        const { actor: currentActor } = await lockUsers(client, identity);
+        owner(currentActor);
+        const result = await client.query<MapPointBusiness>(
+          `SELECT id, title, address_line AS "addressLine", city, country_code AS "countryCode",
+                  version
+             FROM directory_business
+            WHERE status='published' AND deleted_at IS NULL
+              AND (latitude IS NULL OR longitude IS NULL)
+              AND btrim(COALESCE(address_line,'')) <> ''
+            ORDER BY lower(title), id LIMIT 201`,
+        );
+        return { businesses: result.rows.slice(0, 200), more: result.rows.length > 200 };
+      });
+    },
+    /**
+     * Sets the point of each named business exactly as the administration's own edit of a
+     * published business does (`update`): the same bounds, category check and version step, and
+     * the same "owner-update" audit row, here with a note. Each business is its own
+     * transaction. Only a point that is still empty is filled: a business that meanwhile got a
+     * point, changed (another version), left publication, lost its address or waits for a review
+     * of its fields is skipped and named. No mail, no notice, no mark.
+     */
+    async setMapPoints(headers: Headers, input: unknown): Promise<{ results: MapPointWrite[] }> {
+      // Who asks comes first: nobody else's request is read, let alone a business touched.
+      const identity = await actor(headers);
+      await transaction(pool, async (client) => {
+        owner((await lockUsers(client, identity)).actor);
+      });
+      const items = mapPointItems(input);
+      const results: MapPointWrite[] = [];
+      for (const item of items) {
+        const skipped = (reason: string): MapPointWrite => ({
+          businessId: item.businessId,
+          result: "skipped",
+          reason,
+        });
+        try {
+          results.push(
+            await transaction(pool, async (client): Promise<MapPointWrite> => {
+              const { actor: currentActor, before } = await lockedBusiness(
+                client,
+                identity,
+                item.businessId,
+              );
+              owner(currentActor);
+              if (before.status !== "published") return skipped("NOT_PUBLISHED");
+              if (before.latitude !== null || before.longitude !== null)
+                return skipped("HAS_POINT");
+              if (!hasTypedAddress(before)) return skipped("NO_ADDRESS");
+              current(before, item.version);
+              if (before.editorialRevision?.fields) return skipped("REVIEW_REQUIRED");
+              const next = completeFields({
+                ...fields(before),
+                latitude: item.latitude,
+                longitude: item.longitude,
+              });
+              await classify(client, next);
+              const after = await save(client, before, next, before.status);
+              await audit(
+                client,
+                currentActor.id,
+                before,
+                after,
+                "owner-update",
+                mapPointAuditReason,
+              );
+              return { businessId: item.businessId, result: "set", version: after.version };
+            }),
+          );
+        } catch (error) {
+          // A refusal of the person who asks ends the run; what was set before it stays set.
+          if (!(error instanceof DirectoryAccessError) || [401, 403].includes(error.status))
+            throw error;
+          results.push(
+            skipped(
+              error.status === 404 ? "NOT_FOUND" : error.status === 409 ? error.code : "FAILED",
+            ),
+          );
+        }
+      }
+      return { results };
     },
     async pending(headers: Headers, input: unknown = {}) {
       const identity = await actor(headers);
