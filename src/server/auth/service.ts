@@ -197,10 +197,10 @@ export function createAuthService(options: {
     },
     account: {
       modelName: "auth_account",
-      // Only Google may join an existing account, and only when that account's own email was
-      // confirmed here first (requireLocalEmailVerified) and Google confirmed the same address.
+      // Google is the only configured provider. On the first link, both Google and the
+      // existing local account must have confirmed the matching address.
       accountLinking: google
-        ? { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: true }
+        ? { enabled: true, requireLocalEmailVerified: true }
         : { enabled: false },
     },
     verification: { modelName: "auth_verification" },
