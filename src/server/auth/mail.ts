@@ -2,12 +2,17 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import type { CalendarKind } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
+import type { PackageId } from "../../lib/packages";
 import { supportEmail } from "../../lib/support-requests";
 import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
 import { moderationMailContent } from "../mail/moderation";
 import { type NoticeEmail, noticeEmailKinds, noticeMailContent } from "../mail/notice";
-import { approvalReviewContent, openingContent, preparedBusinesses } from "../mail/opening";
+import { approvalReviewContent, openingContent } from "../mail/opening";
+import {
+  type PreregistrationMailBusiness,
+  preregistrationMailContent,
+} from "../mail/preregistration";
 import type { SmtpConfiguration } from "./config";
 
 export type AuthEmail = Readonly<{
@@ -31,8 +36,9 @@ export type PreregistrationEmail = Readonly<{
   kind: "preregistration";
   to: string;
   url: string;
-  /** The names of the businesses prepared for the person. */
-  businesses: readonly string[];
+  /** The businesses added for the person, each with what it still lacks. */
+  businesses: readonly PreregistrationMailBusiness[];
+  accountPackage?: PackageId;
   /** The identity of this message, the same on every attempt to send it. */
   noticeId: string;
 }>;
@@ -400,19 +406,7 @@ export function emailContent(message: Outgoing) {
       return noticeMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
-      return renderAhiEmail({
-        subject: "Tvoja pretprijava je zabilježena — AhiBizz",
-        title: "Pretprijava je zabilježena",
-        // The subject and the heading already say it is recorded; the first line says what was
-        // prepared.
-        intro: preparedBusinesses(message.businesses),
-        paragraphs: [
-          "Aplikacija još nije otvorena. Javit ćemo ti se emailom kada se otvori.",
-          "Do tada ne trebaš ništa raditi.",
-        ],
-        url: message.url,
-        note: `Ako želiš da obrišemo tvoje podatke, piši na ${supportEmail}.`,
-      });
+      return preregistrationMailContent(message);
     case "account-approved":
       return renderAhiEmail({
         subject: "Nalog je odobren — AhiBizz",

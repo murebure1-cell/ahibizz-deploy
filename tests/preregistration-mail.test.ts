@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import nodemailer from "nodemailer";
+import {
+  businessGapLabel,
+  businessGaps,
+  missingBusinessParts,
+} from "../src/lib/business-completeness";
 import { supportEmail } from "../src/lib/support-requests";
 import { createSmtpSender, emailContent, type PreregistrationEmail } from "../src/server/auth/mail";
 import { mailExamples } from "../src/server/mail/examples";
 import { emailLogoCid, renderAhiEmail } from "../src/server/mail/layout";
+import { preregistrationMailCopy } from "../src/server/mail/preregistration";
 import { emailPreviewDocument } from "../src/server/mail/preview";
 import {
   awaitsFirstPassword,
@@ -14,54 +20,106 @@ import { retried } from "../src/server/preregistration/retry";
 
 const origin = "https://ahibizz.example";
 // A made-up person and business.
+const business = {
+  title: "Stolarija Primjer",
+  category: "Stolari",
+  city: "Tuzla",
+  gaps: ["mapPoint", "cover", "hours"],
+} as const;
 const message: PreregistrationEmail = {
   kind: "preregistration",
   to: "osoba1@primjer.invalid",
   url: `${origin}/`,
-  businesses: ["Stolarija Primjer"],
+  businesses: [business],
   noticeId: "00200000-0000-4000-8000-000000000201",
 };
 
-test("the message says what is recorded and asks nothing of the person", () => {
+test("the message says the business is added, when access comes, Basic's free year and what is missing", () => {
   const mail = emailContent(message);
-  assert.equal(mail.subject, "Tvoja pretprijava je zabilježena — AhiBizz");
+  assert.equal(mail.subject, "Tvoja djelatnost je dodana na AhiBizz");
   assert.equal(
     mail.text,
     [
-      "Pripremili smo ti nalog na ovu email adresu i djelatnost „Stolarija Primjer“.",
-      "Aplikacija još nije otvorena. Javit ćemo ti se emailom kada se otvori.",
-      "Do tada ne trebaš ništa raditi.",
+      "Tvoja djelatnost „Stolarija Primjer“ (Stolari, Tuzla) je dodana na AhiBizz.",
+      "Pristup dobijaš kada otvorimo aplikaciju. Tada ćemo ti pisati kako da uđeš.",
+      "Tada dobijaš i Basic članarinu, besplatnu prvih 12 mjeseci.",
+      "Šta još treba dopuniti: tačka na mapi, naslovna slika, radno vrijeme.",
+      "To ćeš unijeti kada dobiješ pristup. Do tada ne trebaš ništa raditi.",
       `Ako želiš da obrišemo tvoje podatke, piši na ${supportEmail}.`,
       `AhiBizz podrška · ${supportEmail}\n${origin}`,
     ].join("\n\n"),
   );
+  // The sentences the administration previews are the very ones that are sent.
+  const copy = preregistrationMailCopy(message.businesses);
+  for (const line of [copy.intro, ...copy.paragraphs, copy.note])
+    assert.ok(mail.text.includes(line));
 });
 
-test("the subject, the heading and the first line each say something of their own", () => {
-  const mail = emailContent(message);
-  assert.equal((mail.text.match(/zabilježena/g) ?? []).length, 0);
-  assert.equal((mail.html.match(/zabilježena/g) ?? []).length, 2);
-  assert.ok(mail.text.startsWith("Pripremili smo ti nalog na ovu email adresu"));
+test("an existing higher package omits only the free Basic sentence", () => {
+  const basic = emailContent({ ...message, accountPackage: "basic" }).text;
+  const sentence = "Tada dobijaš i Basic članarinu, besplatnu prvih 12 mjeseci.";
+  assert.ok(basic.includes(sentence));
+  for (const accountPackage of ["startup", "business"] as const) {
+    const mail = emailContent({ ...message, accountPackage });
+    assert.equal(mail.text, basic.replace(`${sentence}\n\n`, ""));
+    assert.ok(!mail.html.includes(sentence));
+  }
 });
 
-test("several businesses are all named, and none still leaves a whole sentence", () => {
-  const two = emailContent({
-    ...message,
-    businesses: ["Autoservis Primjer", "Vulkanizer Primjer"],
-  });
+test("the list of what is missing is the shared completeness list, in its order", () => {
+  const facts = {
+    addressLine: null,
+    city: "Tuzla",
+    latitude: null,
+    longitude: null,
+    contactPhone: null,
+    description: null,
+    subcategoryId: null,
+    categoryHasSubcategories: true,
+    hasLogo: false,
+    hasCover: false,
+    hasHours: false,
+  };
+  const gaps = missingBusinessParts(facts);
+  assert.deepEqual(gaps, [...businessGaps]);
+  const mail = emailContent({ ...message, businesses: [{ ...business, gaps }] });
   assert.ok(
-    two.text.includes(
-      "Pripremili smo ti nalog na ovu email adresu i djelatnosti „Autoservis Primjer“ i „Vulkanizer Primjer“.",
+    mail.text.includes(
+      `Šta još treba dopuniti: ${businessGaps.map((gap) => businessGapLabel[gap]).join(", ")}.`,
     ),
   );
-  const three = emailContent({ ...message, businesses: ["A", "B", "C"] });
-  assert.ok(three.text.includes("djelatnosti „A“, „B“ i „C“."));
-  const none = emailContent({ ...message, businesses: [] });
-  assert.ok(none.text.includes("Pripremili smo ti nalog na ovu email adresu."));
-  assert.doesNotMatch(none.text, /djelatnost/);
+  assert.ok(
+    mail.text.includes(
+      "Šta još treba dopuniti: adresa, tačka na mapi, naslovna slika, logo, telefon, opis, radno vrijeme, potkategorija.",
+    ),
+  );
+  // A complete business is told of nothing to add.
+  const complete = emailContent({ ...message, businesses: [{ ...business, gaps: [] }] });
+  assert.doesNotMatch(complete.text, /dopuniti|unijeti/);
+  assert.ok(complete.text.includes("Do tada ne trebaš ništa raditi."));
 });
 
-test("nothing in it leads into the closed app or promises anything", () => {
+test("several businesses are all named, each with its own list", () => {
+  const two = emailContent({
+    ...message,
+    businesses: [
+      { title: "Autoservis Primjer", category: "Automehaničari", city: "Zenica", gaps: ["logo"] },
+      { title: "Vulkanizer Primjer", category: "Vulkanizeri", city: null, gaps: [] },
+    ],
+  });
+  assert.equal(two.subject, "Tvoje djelatnosti su dodane na AhiBizz");
+  assert.ok(
+    two.text.startsWith(
+      "Tvoje djelatnosti „Autoservis Primjer“ (Automehaničari, Zenica) i „Vulkanizer Primjer“ (Vulkanizeri) su dodane na AhiBizz.",
+    ),
+  );
+  assert.ok(two.text.includes("Šta još treba dopuniti za „Autoservis Primjer“: logo."));
+  assert.doesNotMatch(two.text, /dopuniti za „Vulkanizer Primjer“/);
+  const none = emailContent({ ...message, businesses: [] });
+  assert.ok(none.text.startsWith("Tvoja pretprijava je dodana na AhiBizz."));
+});
+
+test("nothing in it leads into the closed app, names a day, a price or a debt, or warns", () => {
   const mail = emailContent(message);
   // No button and no link in the body: the only links are the support address and the site's
   // own front address in the footer, which is the presentation and stays open.
@@ -70,22 +128,30 @@ test("nothing in it leads into the closed app or promises anything", () => {
   assert.doesNotMatch(mail.html, /class="cta" href/);
   for (const text of [mail.text, mail.html]) {
     assert.doesNotMatch(text, /\/prijava|\/registracija|\/nalog|\/api\/|token|lozink/i);
-    // No day of opening, no membership (package) or price, no verification, no investment.
+    // No day of opening.
     assert.doesNotMatch(text, /\b20\d\d\b|decembr|januar|sedmic|uskoro/i);
-    assert.doesNotMatch(text, /paket|članarin|basic|startup|business|KM\b|BAM|besplatn|cijen/i);
-    assert.doesNotMatch(text, /verifik|halal|invest|ulaganj|dobit/i);
+    // Basic's free first year is named; no other package, no price and nothing owed.
+    assert.doesNotMatch(text, /startup|business|KM\b|BAM|cijen|\d+,\d\d|dug|plati|naplat/i);
+    // "Opomena" means a moderation warning here and never stands in this message.
+    assert.doesNotMatch(text, /opomen/i);
+    // Nothing of faith, of consents, of verification or of investment.
+    assert.doesNotMatch(text, /vjer|islam|musliman|halal|saglasnost|pristanak|izjav/i);
+    assert.doesNotMatch(text, /verifik|invest|ulaganj|dobit\b/i);
     assert.ok(!text.includes(message.to));
   }
 });
 
 test("it stands in the app's layout, and a business name is plain text", () => {
-  const mail = emailContent({ ...message, businesses: ['Studio <b>"Nova"</b> & Co.'] });
+  const mail = emailContent({
+    ...message,
+    businesses: [{ ...business, title: 'Studio <b>"Nova"</b> & Co.' }],
+  });
   assert.ok(mail.html.includes(`src="cid:${emailLogoCid}"`));
   assert.ok(mail.html.includes('<html lang="bs">'));
   assert.ok(mail.html.includes(`href="mailto:${supportEmail}"`));
   assert.ok(mail.html.includes("Studio &lt;b&gt;&quot;Nova&quot;&lt;/b&gt; &amp; Co."));
   assert.ok(!mail.html.includes("<b>"));
-  assert.match(mail.html, /<h1[^>]*>Pretprijava je zabilježena<\/h1>/);
+  assert.match(mail.html, /<h1[^>]*>Djelatnost je dodana<\/h1>/);
   // The other messages keep their button and their link.
   const other = renderAhiEmail({
     subject: "Primjer — AhiBizz",
@@ -106,7 +172,7 @@ test("the administration sees the same message among the e-mail examples", () =>
   const shown = example.render(origin);
   assert.equal(shown.subject, emailContent(message).subject);
   assert.ok(shown.text.includes("„Studio Primjer“"));
-  assert.ok(emailPreviewDocument(shown.html, origin).includes("Pretprijava je zabilježena"));
+  assert.ok(emailPreviewDocument(shown.html, origin).includes("Djelatnost je dodana"));
 });
 
 test("the ordinary sender delivers it once per person under one identity", async (t) => {

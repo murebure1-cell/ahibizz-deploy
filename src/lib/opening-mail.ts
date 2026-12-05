@@ -38,8 +38,7 @@ export type OpeningVariant = "sign-in" | "set-password" | "confirm";
  * account, except:
  * - the administration (the administrator's role, the founder, the administration account);
  * - an erased or suspended account;
- * - an account the import made whose e-mail the file held back (a doubtful address), until its
- *   address is confirmed some other way;
+ * - an account the import made whose e-mail the file held back, while it has no sign-in method;
  * - an unconfirmed account that has no password and was not made by the import: nobody typed
  *   that address on the registration form (in practice an unconfirmed Google address).
  * Whether it was already sent is decided by the caller, from opening_mail.
@@ -49,6 +48,8 @@ export function openingMailVariant(account: OpeningAccount): OpeningVariant | nu
   if (account.role !== "member" || account.founder || account.accountKind !== "personal")
     return null;
   const madeByImport = account.imported?.created === true;
+  if (madeByImport && !account.imported?.notify && !account.password && !account.google)
+    return null;
   if (!account.emailVerified) {
     if (madeByImport) return account.imported?.notify ? "set-password" : null;
     return account.password ? "confirm" : null;

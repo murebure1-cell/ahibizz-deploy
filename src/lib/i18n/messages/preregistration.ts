@@ -12,13 +12,6 @@ export const preregistration: Messages = {
     "الإدارة غير متاحة حاليًا.",
     "Yönetim şu anda kullanılamıyor.",
   ],
-  "Svaka osoba iz datoteke dobija nalog i svoju djelatnost kao nacrt. Ništa se ne objavljuje i niko ne ulazi prije otvaranja.":
-    [
-      "Each person in the file gets an account and their business as a draft. Nothing is published and nobody enters before the opening.",
-      "Jede Person aus der Datei erhält ein Konto und ihren Betrieb als Entwurf. Nichts wird veröffentlicht und niemand kommt vor der Eröffnung hinein.",
-      "يحصل كل شخص في الملف على حساب وعلى نشاطه التجاري كمسودة. لا يُنشر شيء ولا يدخل أحد قبل الافتتاح.",
-      "Dosyadaki her kişi bir hesap ve işletmesini taslak olarak alır. Hiçbir şey yayımlanmaz ve açılıştan önce kimse giremez.",
-    ],
 
   // The file and its problems
   "1. Uvoz": ["1. Import", "1. Import", "1. الاستيراد", "1. İçe aktarma"],
@@ -220,42 +213,6 @@ export const preregistration: Messages = {
     "بدء الاستيراد",
     "İçe aktarmayı başlatma",
   ],
-  "Potvrđujem uvoz: {accounts} i {businesses}.": [
-    "I confirm the import: {accounts} and {businesses}.",
-    "Ich bestätige den Import: {accounts} und {businesses}.",
-    "أؤكد الاستيراد: {accounts} و{businesses}.",
-    "İçe aktarmayı onaylıyorum: {accounts} ve {businesses}.",
-  ],
-  "{count} novi nalog": [
-    "{count} new {count|account|accounts}",
-    "{count} {count|neues Konto|neue Konten}",
-    "{count} {count|حساب جديد|حسابات جديدة}",
-    "{count} yeni hesap",
-  ],
-  "{count} nova naloga": [
-    "{count} new {count|account|accounts}",
-    "{count} {count|neues Konto|neue Konten}",
-    "{count} {count|حساب جديد|حسابات جديدة}",
-    "{count} yeni hesap",
-  ],
-  "{count} novih naloga": [
-    "{count} new {count|account|accounts}",
-    "{count} {count|neues Konto|neue Konten}",
-    "{count} {count|حساب جديد|حسابات جديدة}",
-    "{count} yeni hesap",
-  ],
-  "{count} nacrt djelatnosti": [
-    "{count} business {count|draft|drafts}",
-    "{count} {count|Betriebsentwurf|Betriebsentwürfe}",
-    "{count} {count|مسودة نشاط تجاري|مسودات أنشطة تجارية}",
-    "{count} işletme taslağı",
-  ],
-  "{count} nacrta djelatnosti": [
-    "{count} business {count|draft|drafts}",
-    "{count} {count|Betriebsentwurf|Betriebsentwürfe}",
-    "{count} {count|مسودة نشاط تجاري|مسودات أنشطة تجارية}",
-    "{count} işletme taslağı",
-  ],
   "Uvoz je u toku…": [
     "The import is running…",
     "Der Import läuft…",
@@ -378,6 +335,12 @@ export const preregistration: Messages = {
     "لم يُرسل: {count}. حاول مرة أخرى بعد بضع دقائق.",
     "Gönderilemeyen: {count}. Birkaç dakika sonra tekrar dene.",
   ],
+  "Nije poslano: {count}.": [
+    "Not sent: {count}.",
+    "Nicht gesendet: {count}.",
+    "لم يُرسل: {count}.",
+    "Gönderilemeyen: {count}.",
+  ],
   "Brojevi trenutno nisu dostupni.": [
     "The numbers are not available right now.",
     "Die Zahlen sind derzeit nicht verfügbar.",
@@ -467,4 +430,109 @@ export const preregistration: Messages = {
     "لم تنجح العملية. لم يُؤكَّد شيء؛ تحقق وحاول مرة أخرى.",
     "İşlem başarısız oldu. Hiçbir şey onaylanmadı; kontrol et ve tekrar dene.",
   ],
+
+  // The decisions of 2026-12-03: published at import, what is still missing, the e-mail by row
+  "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.":
+    [
+      "Each person in the file gets an approved account and a published business. Until the opening only the administration sees the businesses and nobody else enters.",
+      "Jede Person aus der Datei erhält ein freigegebenes Konto und einen veröffentlichten Betrieb. Bis zur Eröffnung sieht nur die Verwaltung die Betriebe, und niemand sonst kommt hinein.",
+      "يحصل كل شخص في الملف على حساب معتمد ونشاط تجاري منشور. حتى الافتتاح لا يرى الأنشطة إلا الإدارة ولا يدخل أحد غيرها.",
+      "Dosyadaki her kişi onaylı bir hesap ve yayımlanmış bir işletme alır. Açılışa kadar işletmeleri yalnızca yönetim görür ve başka kimse giremez.",
+    ],
+  "Nove djelatnosti (objavljene)": [
+    "New businesses (published)",
+    "Neue Betriebe (veröffentlicht)",
+    "أنشطة تجارية جديدة (منشورة)",
+    "Yeni işletmeler (yayımlanmış)",
+  ],
+  "Iznad Basic članarine": [
+    "Above the Basic membership",
+    "Über der Basic-Mitgliedschaft",
+    "فوق عضوية Basic",
+    "Basic üyeliğinin üzerinde",
+  ],
+  "Basic dozvoljava jednu djelatnost. Redovi iznad toga: {rows}. Uvoz ih ne skriva i ne izostavlja; odluka je tvoja.":
+    [
+      "Basic allows one business. Rows above that: {rows}. The import neither hides nor leaves them out; the decision is yours.",
+      "Basic erlaubt einen Betrieb. Zeilen darüber: {rows}. Der Import blendet sie weder aus noch lässt er sie weg; die Entscheidung liegt bei dir.",
+      "تسمح Basic بنشاط تجاري واحد. الصفوف التي تتجاوز ذلك: {rows}. الاستيراد لا يخفيها ولا يستبعدها؛ القرار لك.",
+      "Basic bir işletmeye izin verir. Bunun üzerindeki satırlar: {rows}. İçe aktarma onları gizlemez ve dışarıda bırakmaz; karar senin.",
+    ],
+  "Treba dopuniti: {list}": [
+    "Still to add: {list}",
+    "Noch zu ergänzen: {list}",
+    "يجب استكمال: {list}",
+    "Tamamlanacaklar: {list}",
+  ],
+  "Email po redu": [
+    "E-mail by row",
+    "E-Mail je Zeile",
+    "البريد الإلكتروني لكل صف",
+    "Satıra göre e-posta",
+  ],
+  "Ovako bi glasio email svakoj osobi iz datoteke. Uvoz ga ne šalje; šalješ ga ti u drugom koraku.":
+    [
+      "This is how the e-mail to each person in the file would read. The import does not send it; you send it in the second step.",
+      "So würde die E-Mail an jede Person aus der Datei lauten. Der Import sendet sie nicht; du sendest sie im zweiten Schritt.",
+      "هكذا سيكون نص البريد الإلكتروني لكل شخص في الملف. الاستيراد لا يرسله؛ أنت ترسله في الخطوة الثانية.",
+      "Dosyadaki her kişiye gidecek e-posta böyle olurdu. İçe aktarma onu göndermez; ikinci adımda sen gönderirsin.",
+    ],
+  "Email za red {rows}": [
+    "E-mail for row {rows}",
+    "E-Mail für Zeile {rows}",
+    "البريد الإلكتروني للصف {rows}",
+    "{rows}. satır için e-posta",
+  ],
+  "Potvrđujem uvoz. Novih odobrenih naloga: {accounts}. Novih objavljenih djelatnosti: {businesses}. Do otvaranja ih vidi samo administracija.":
+    [
+      "I confirm the import. New approved accounts: {accounts}. New published businesses: {businesses}. Until the opening only the administration sees them.",
+      "Ich bestätige den Import. Neue freigegebene Konten: {accounts}. Neue veröffentlichte Betriebe: {businesses}. Bis zur Eröffnung sieht sie nur die Verwaltung.",
+      "أؤكد الاستيراد. حسابات معتمدة جديدة: {accounts}. أنشطة تجارية منشورة جديدة: {businesses}. حتى الافتتاح لا يراها إلا الإدارة.",
+      "İçe aktarmayı onaylıyorum. Yeni onaylı hesap: {accounts}. Yeni yayımlanmış işletme: {businesses}. Açılışa kadar onları yalnızca yönetim görür.",
+    ],
+  "Tačan tekst svakog emaila koji čeka slanje:": [
+    "The exact text of every e-mail waiting to be sent:",
+    "Der genaue Text jeder E-Mail, die auf den Versand wartet:",
+    "النص الدقيق لكل بريد إلكتروني ينتظر الإرسال:",
+    "Gönderilmeyi bekleyen her e-postanın tam metni:",
+  ],
+  "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i njena djelatnost. Brisanje je trajno.":
+    [
+      "For a person who wrote to support before entering the app: their account and their business are erased. Erasure is permanent.",
+      "Für eine Person, die dem Support geschrieben hat, bevor sie die App betreten hat: Ihr Konto und ihr Betrieb werden gelöscht. Die Löschung ist endgültig.",
+      "لشخص كتب إلى الدعم قبل أن يدخل التطبيق: يُحذف حسابه ونشاطه التجاري. الحذف نهائي.",
+      "Uygulamaya girmeden önce desteğe yazan kişi için: hesabı ve işletmesi silinir. Silme kalıcıdır.",
+    ],
+  adresa: ["address", "Adresse", "العنوان", "adres"],
+  "tačka na mapi": [
+    "point on the map",
+    "Punkt auf der Karte",
+    "نقطة على الخريطة",
+    "haritada nokta",
+  ],
+  "naslovna slika": ["cover picture", "Titelbild", "صورة الغلاف", "kapak görseli"],
+  logo: ["logo", "Logo", "الشعار", "logo"],
+  telefon: ["phone", "Telefon", "الهاتف", "telefon"],
+  opis: ["description", "Beschreibung", "الوصف", "açıklama"],
+  "radno vrijeme": ["working hours", "Öffnungszeiten", "ساعات العمل", "çalışma saatleri"],
+  potkategorija: ["subcategory", "Unterkategorie", "الفئة الفرعية", "alt kategori"],
+  "Šta još treba dopuniti": [
+    "What is still to be added",
+    "Was noch zu ergänzen ist",
+    "ما الذي يجب استكماله",
+    "Tamamlanması gerekenler",
+  ],
+  "Profil je vidljiv, ali još nije potpun. Podsjećamo te dok ne dopuniš sve.": [
+    "The profile is visible but not complete yet. We remind you until everything is added.",
+    "Das Profil ist sichtbar, aber noch nicht vollständig. Wir erinnern dich, bis alles ergänzt ist.",
+    "الملف الشخصي ظاهر لكنه غير مكتمل بعد. سنذكّرك حتى تستكمل كل شيء.",
+    "Profil görünür ama henüz tam değil. Her şeyi tamamlayana kadar hatırlatıyoruz.",
+  ],
+  "Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.": [
+    "The business {title} is not complete yet. Open it and add what is missing.",
+    "Der Betrieb {title} ist noch nicht vollständig. Öffne ihn und ergänze, was fehlt.",
+    "النشاط التجاري {title} غير مكتمل بعد. افتحه وأكمل ما ينقص.",
+    "{title} işletmesi henüz tam değil. Aç ve eksikleri tamamla.",
+  ],
+  "besplatno do": ["free until", "kostenlos bis", "مجانًا حتى", "şu tarihe kadar ücretsiz:"],
 };

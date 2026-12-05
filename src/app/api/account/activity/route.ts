@@ -2,6 +2,7 @@ import { activityLabel } from "../../../../lib/activity";
 import { markActivityRead, readActivity } from "../../../../server/account-activity";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../server/auth/config";
+import { administrationWhileClosed } from "../../../../server/closed-api";
 import { readFlatJson } from "../../../../server/flat-json";
 
 export const runtime = "nodejs";
@@ -17,7 +18,7 @@ function failure(error: unknown) {
 }
 
 /** The signed-in account's notifications (Obavijesti), 24 a page, for the native app. */
-export async function GET(request: Request) {
+async function handleGet(request: Request) {
   try {
     const query = new URL(request.url).searchParams;
     const keys = [...query.keys()];
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
 }
 
 /** Marks one notification read ({ id, version }) or all of them ({}). */
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   try {
     const configuration = readAuthConfiguration();
     if (!configuration) return reply({ code: "ACTIVITY_UNAVAILABLE" }, 503);
@@ -84,3 +85,7 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+// While the app is closed only the administration reaches this (server/closed-api.ts).
+export const GET = administrationWhileClosed(handleGet);
+export const POST = administrationWhileClosed(handlePost);

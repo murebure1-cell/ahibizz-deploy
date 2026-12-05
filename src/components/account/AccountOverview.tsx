@@ -218,6 +218,12 @@ export function AccountSummary({
               {t("Članarina")} <strong>{packageName(facts.package)}</strong>
             </span>
           )}
+          {facts?.freeUntil && (
+            <span className={styles.since}>
+              {t("besplatno do")}{" "}
+              <time dateTime={facts.freeUntil}>{localDate(facts.freeUntil, locale)}</time>
+            </span>
+          )}
           {!profile && administrator && (
             <span className={styles.package}>{t("Administrator")}</span>
           )}
@@ -311,6 +317,15 @@ export function AccountSummary({
                 {t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
               </p>
             )}
+            {facts.businessList
+              .filter((business) => business.gaps)
+              .map((business) => (
+                <p key={business.id} className={styles.note}>
+                  {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
+                    title: `„${business.title}“`,
+                  })}
+                </p>
+              ))}
             {full && <p className={styles.note}>{t(packageFullText)}</p>}
           </div>
         )}

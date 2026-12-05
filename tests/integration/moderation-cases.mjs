@@ -748,34 +748,60 @@ export async function testModeration(
     );
   });
 
-  await t.test("the mail queue sends each decision once to a confirmed address", async () => {
-    const sent = [];
-    for (let round = 0; round < 200; round++) {
-      const result = await deliverNextModerationMail(pool, baseURL, async (message) => {
+  await t.test(
+    "the mail queue holds members' decisions until opening and sends each once",
+    async () => {
+      const sent = [];
+      const collect = async (message) => {
         sent.push(message);
-      });
-      if (result === "idle") break;
-    }
-    const holderEmail = `${holder}@moderation-fixture.invalid`;
-    const kinds = sent
-      .filter((message) => message.to === holderEmail)
-      .map((message) => message.kind)
-      .sort();
-    assert.deepEqual(kinds, ["business-suspension", "warning", "warning"]);
-    const suspension = sent.find(
-      (message) => message.to === holderEmail && message.kind === "business-suspension",
-    );
-    assert.equal(suspension.business, "Opomene QA radnja");
-    assert.equal(new URL(suspension.url).origin, new URL(baseURL).origin);
-    assert.equal(
-      (
-        await pool.query(
-          "SELECT count(*)::int AS n FROM moderation_mail WHERE accepted_at IS NULL AND failures = 0",
-        )
-      ).rows[0].n,
-      0,
-    );
-  });
+      };
+      const drain = async (closed) => {
+        for (let round = 0; round < 200; round++) {
+          if ((await deliverNextModerationMail(pool, baseURL, collect, closed)) === "idle") return;
+        }
+        assert.fail("Moderation mail queue did not drain");
+      };
+      const holderEmail = `${holder}@moderation-fixture.invalid`;
+      const waiting = async () =>
+        (
+          await pool.query(
+            "SELECT count(*)::int AS n FROM moderation_mail WHERE recipient_user_id=$1 AND accepted_at IS NULL AND claim_id IS NULL AND failures=0",
+            [holder],
+          )
+        ).rows[0].n;
+      await drain(true);
+      assert.equal(await waiting(), 3);
+      assert.ok(sent.every((message) => message.to === owner.user.email));
+      // When the recipient qualifies as the founder, the very same queue can release her row.
+      await pool.query("UPDATE auth_user SET founder=true WHERE id=$1", [holder]);
+      try {
+        assert.equal(await deliverNextModerationMail(pool, baseURL, collect, true), "accepted");
+        assert.equal(sent.at(-1).to, holderEmail);
+        assert.equal(await waiting(), 2);
+      } finally {
+        await pool.query("UPDATE auth_user SET founder=false WHERE id=$1", [holder]);
+      }
+      await drain(false);
+      const kinds = sent
+        .filter((message) => message.to === holderEmail)
+        .map((message) => message.kind)
+        .sort();
+      assert.deepEqual(kinds, ["business-suspension", "warning", "warning"]);
+      const suspension = sent.find(
+        (message) => message.to === holderEmail && message.kind === "business-suspension",
+      );
+      assert.equal(suspension.business, "Opomene QA radnja");
+      assert.equal(new URL(suspension.url).origin, new URL(baseURL).origin);
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT count(*)::int AS n FROM moderation_mail WHERE accepted_at IS NULL AND failures = 0",
+          )
+        ).rows[0].n,
+        0,
+      );
+    },
+  );
 
   await t.test("erasure keeps decisions and removes the person's mark, mail and name", async () => {
     const erasedOwner = await user("Brisanje Vlasnik QA");

@@ -132,3 +132,40 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
+.notice[data-warn] {
+  border: 1px solid var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.warn {
+  color: var(--ui-warning);
+  font-weight: 700;
+}
+/* One e-mail as its person would read it, folded until asked for. */
+.mail {
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+}
+.mail summary {
+  min-height: 28px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 28px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.mail p {
+  margin-block-start: 8px;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+.mail .mailTo {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.mail .mailSubject {
+  font-weight: 800;
+}

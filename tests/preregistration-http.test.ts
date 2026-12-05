@@ -37,7 +37,7 @@ function fixture(deny?: { status: number; code: string }) {
       async check(headers, bytes) {
         who(headers);
         calls.push(`check:${bytes.byteLength}`);
-        return { status: "ready", plan };
+        return { status: "ready", plan, mails: [] };
       },
       async run(headers, bytes) {
         who(headers);
@@ -47,7 +47,21 @@ function fixture(deny?: { status: number; code: string }) {
       async notices(headers) {
         who(headers);
         calls.push("notices");
-        return { waiting: 3, sent: 1, held: 1 };
+        return { waiting: 3, sent: 1, held: 1, failed: [] };
+      },
+      async mails(headers) {
+        who(headers);
+        calls.push("mails");
+        return [
+          {
+            numbers: [],
+            sourceIds: ["00200000-0000-4000-8000-000000000201"],
+            name: "Osoba Primjer",
+            email: "osoba1@primjer.invalid",
+            subject: "Tvoja djelatnost je dodana na AhiBizz",
+            lines: ["Prva rečenica.", "Druga rečenica."],
+          },
+        ];
       },
       async sendNotices(headers, expected) {
         who(headers);
@@ -155,7 +169,7 @@ test("the sending step needs the confirmation and the number that was seen", asy
   const f = fixture();
   assert.deepEqual(await answer(await f.send("notice", { method: "GET" })), {
     status: 200,
-    body: { waiting: 3, sent: 1, held: 1 },
+    body: { waiting: 3, sent: 1, held: 1, failed: [] },
     cache: "no-store",
   });
   for (const body of [
@@ -197,10 +211,23 @@ test("unknown addresses and methods, a query and an oversized file are refused",
   assert.equal((await f.send("check?dry=0")).status, 404);
   assert.equal((await f.send("check", { method: "GET" })).status, 405);
   assert.equal((await f.send("notice", { method: "DELETE" })).status, 405);
+  // The preview of the waiting e-mails is read, never posted to.
+  assert.equal((await f.send("mails")).status, 405);
   const large = new Uint8Array(12 * 1024 * 1024 + 1).fill(32);
   const refused = await answer(await f.send("import", { body: large }));
   assert.deepEqual([refused.status, refused.body], [413, { code: "FILE_TOO_LARGE" }]);
   assert.ok(!f.calls.some((call) => call.startsWith("run:")));
+});
+
+test("the waiting e-mails are read by the administrator only, as text and nothing else", async () => {
+  const f = fixture();
+  const shown = await answer(await f.send("mails", { method: "GET" }));
+  assert.equal(shown.status, 200);
+  assert.equal(shown.cache, "no-store");
+  assert.deepEqual(Object.keys(shown.body), ["mails"]);
+  assert.deepEqual(f.calls, ["mails"]);
+  const stranger = fixture({ status: 403, code: "ACCOUNT_ACCESS_DENIED" });
+  assert.equal((await stranger.send("mails", { method: "GET" })).status, 403);
 });
 
 test("an unexpected failure names no detail", async () => {
@@ -211,7 +238,8 @@ test("an unexpected failure names no detail", async () => {
       },
       check: async () => ({ status: "invalid", problems: [] }),
       run: async () => ({ status: "invalid", problems: [] }),
-      notices: async () => ({ waiting: 0, sent: 0, held: 0 }),
+      notices: async () => ({ waiting: 0, sent: 0, held: 0, failed: [] }),
+      mails: async () => [],
       sendNotices: async () => ({
         waiting: 0,
         sent: 0,

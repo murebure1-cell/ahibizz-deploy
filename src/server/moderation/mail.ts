@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../../lib/account-return";
 import { type ModerationRule, moderationRules } from "../../lib/moderation";
+import { openingState } from "../../lib/opening";
 import type { ModerationEmail, ModerationEmailSender } from "../auth/mail";
 
 /**
@@ -200,12 +201,20 @@ export async function deliverNextModerationMail(
   pool: Pool,
   baseURL: string,
   send: ModerationEmailSender,
+  closed = openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
 ): Promise<"idle" | "accepted" | "skipped" | "failed"> {
   const claimId = randomUUID();
   const { rows } = await pool.query<Claimed>(
     `WITH candidate AS (
        SELECT m.id FROM moderation_mail m
        WHERE m.accepted_at IS NULL AND m.failures < 12 AND m.next_attempt_at <= now()
+         -- Only the administration may receive mail before opening (entersBeforeOpening).
+         -- Everyone else's mail, including a guest's, keeps its place until the app opens.
+         AND (NOT $2::boolean OR EXISTS (
+           SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id
+             AND u.erased_at IS NULL AND u.approval = 'approved' AND u."emailVerified"
+             AND (u.role = 'owner' OR u.founder)
+         ))
        ORDER BY m.next_attempt_at, m.id
        LIMIT 1 FOR UPDATE SKIP LOCKED
      )
@@ -217,7 +226,7 @@ export async function deliverNextModerationMail(
          (SELECT u.email FROM auth_user u WHERE u.id = m.recipient_user_id)) AS email,
        m.recipient_email IS NOT NULL OR COALESCE((SELECT u."emailVerified" AND u.erased_at IS NULL
          FROM auth_user u WHERE u.id = m.recipient_user_id), false) AS deliverable`,
-    [claimId],
+    [claimId, closed],
   );
   const item = rows[0];
   if (!item) return "idle";

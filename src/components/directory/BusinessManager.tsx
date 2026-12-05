@@ -64,6 +64,7 @@ import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
 import { RentalFleet } from "../rentals/RentalFleet";
 import { StayUnits } from "../stays/StayUnits";
 import { BusinessChanges } from "./BusinessChanges";
+import { BusinessChecklist } from "./BusinessChecklist";
 import { BusinessDeleteAction } from "./BusinessDeleteAction";
 import { BusinessDetailsManager } from "./BusinessDetailsManager";
 import {
@@ -1865,6 +1866,7 @@ export function BusinessManager({
                   {ownerWarningsShown(item) && (
                     <OwnerWarnings warnings={ownWarnings.get(item.id)} />
                   )}
+                  <BusinessChecklist business={item} categories={categories} />
                   {(item.moderationReturn ||
                     item.revisionRejection ||
                     item.editorialRevision ||

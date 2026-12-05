@@ -70,6 +70,7 @@ async function readCommand(request: Request, keys: readonly string[]) {
  *   POST /api/admin/preregistrations/check    the prepared file → what a run would create
  *   POST /api/admin/preregistrations/import   the prepared file → what was created
  *   GET  /api/admin/preregistrations/notice   → how many wait for the e-mail
+ *   GET  /api/admin/preregistrations/mails    → the e-mail each waiting person would get
  *   POST /api/admin/preregistrations/notice   {"confirm": true, "expected": 12} → what was sent
  *   POST /api/admin/preregistrations/erase    {"email": "…", "confirm": true} → { erased: true }
  *
@@ -82,7 +83,7 @@ async function readCommand(request: Request, keys: readonly string[]) {
 export function createPreregistrationHttpHandler(
   service: Pick<
     Preregistrations,
-    "operator" | "check" | "run" | "notices" | "sendNotices" | "erase"
+    "operator" | "check" | "run" | "notices" | "mails" | "sendNotices" | "erase"
   >,
   baseURL: string,
 ) {
@@ -90,13 +91,19 @@ export function createPreregistrationHttpHandler(
     try {
       const url = new URL(request.url);
       const action = /^\/api\/admin\/preregistrations\/([a-z]+)$/.exec(url.pathname)?.[1];
-      if (!action || !["check", "import", "notice", "erase"].includes(action) || url.search)
+      if (
+        !action ||
+        !["check", "import", "notice", "mails", "erase"].includes(action) ||
+        url.search
+      )
         return reply({ code: "NOT_FOUND" }, 404);
       if (request.method === "GET") {
+        if (action === "mails") return reply({ mails: await service.mails(request.headers) });
         if (action !== "notice") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
         return reply(await service.notices(request.headers));
       }
-      if (request.method !== "POST") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+      if (request.method !== "POST" || action === "mails")
+        return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
       if (request.headers.get("origin") !== new URL(baseURL).origin)
         return reply({ code: "INVALID_ORIGIN" }, 403);
       if (

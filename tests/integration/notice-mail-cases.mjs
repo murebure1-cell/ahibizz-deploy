@@ -29,13 +29,15 @@ export async function testNoticeMail(
     headers.set("X-AhiBizz-Account-ID", actor.user.id);
     return headers;
   };
-  const drain = async () => {
+  // The app is open in these cases unless one says otherwise.
+  const drain = async (closed = false) => {
     const sent = [];
     const results = [];
+    const collect = async (message) => {
+      sent.push(message);
+    };
     for (let round = 0; round < 500; round++) {
-      const result = await deliverNextNoticeMail(pool, baseURL, async (message) => {
-        sent.push(message);
-      });
+      const result = await deliverNextNoticeMail(pool, baseURL, collect, closed);
       if (result === "idle") break;
       results.push(result);
     }
@@ -433,14 +435,14 @@ export async function testNoticeMail(
         const refuse = async () => {
           throw new Error("Fixture mail sink unavailable.");
         };
-        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse, false), "failed");
         const retry = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
         assert.equal(retry.failures, 11);
         assert.equal(retry.skipped_at, null);
         await due();
-        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse, false), "failed");
         const closed = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
@@ -512,6 +514,77 @@ export async function testNoticeMail(
         holder.user.id,
       ]);
     });
+
+    await t.test(
+      "while the app is closed members' notices wait, except the two security notices",
+      async () => {
+        const support = createSupportRequests(auth, pool);
+        const person = randomUUID();
+        const address = `${person}@notice-fixture.invalid`;
+        await pool.query(
+          `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval)
+           VALUES($1,'Zatvoreno Primjer',$2,true,'member','approved')`,
+          [person, address],
+        );
+        const account = async (id) =>
+          (await pool.query("SELECT email, role, founder FROM auth_user WHERE id=$1", [id]))
+            .rows[0];
+        const administration = await account(owner.user.id);
+        assert.equal(administration.role, "owner");
+        assert.deepEqual(
+          [(await account(writer.user.id)).role, (await account(writer.user.id)).founder],
+          ["member", false],
+        );
+        // An ordinary notice for a member and the same one for the administration.
+        await support.submit(bound(writer), "help", `ostalo--${randomUUID()}`, "Kada se otvara?");
+        await support.submit(bound(owner), "help", `ostalo--${randomUUID()}`, "Proba podrške.");
+        const held = async () =>
+          (
+            await pool.query(
+              `SELECT count(*)::int AS n FROM account_notice_mail WHERE recipient_user_id=$1
+                 AND kind='support-received' AND accepted_at IS NULL AND skipped_at IS NULL
+                 AND claim_id IS NULL AND failures=0`,
+              [writer.user.id],
+            )
+          ).rows[0].n;
+        const received = (messages) =>
+          messages
+            .filter((message) => message.kind === "support-received")
+            .map((message) => message.to);
+        assert.equal(await held(), 1);
+        assert.deepEqual(received(await drain(true)), [administration.email]);
+        // Held, not closed: the row keeps its place, unclaimed and with no failure.
+        assert.equal(await held(), 1);
+        // The founder's personal account is the administration too.
+        const review = randomUUID();
+        await pool.query(
+          `INSERT INTO business_review(id,business_id,author_user_id,rating,body,version,visit_date)
+           VALUES($1,$2,$3,5,$4,1,current_date)`,
+          [review, business.id, person, "Uredno, brzo i ljubazno. Preporuka svima koji traže."],
+        );
+        await queueReviewNotice(pool, review);
+        assert.deepEqual(
+          (await drain(true)).map((message) => [message.kind, message.to]),
+          [["new-review", holder.user.email]],
+        );
+        assert.equal(await held(), 1);
+        // A changed password and a new device are told to a member at once, closed or not.
+        await queueNotice(pool, "password-changed", person, { deviceLabel: "Windows · Edge" });
+        await queueNotice(pool, "new-sign-in", person, { deviceLabel: "Android · AhiBizz" });
+        const security = (await drain(true))
+          .map((message) => [message.kind, message.to, message.device])
+          .sort(([a], [b]) => a.localeCompare(b));
+        assert.deepEqual(security, [
+          ["new-sign-in", address, "Android · AhiBizz"],
+          ["password-changed", address, "Windows · Edge"],
+        ]);
+        assert.equal(await held(), 1);
+        // Once the app is open the same queue sends what waited, once.
+        assert.deepEqual(received(await drain()), [writer.user.email]);
+        assert.equal(await held(), 0);
+        assert.deepEqual(await drain(), []);
+      },
+    );
   } finally {
     await pool.query("UPDATE auth_user SET founder=false WHERE id=$1", [holder.user.id]);
     if (founder) await pool.query("UPDATE auth_user SET founder=true WHERE id=$1", [founder]);

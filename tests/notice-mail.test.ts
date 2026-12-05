@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { emailContent } from "../src/server/auth/mail";
 import { noticeEmailKinds, shortText } from "../src/server/mail/notice";
 import {
+  deliverNextNoticeMail,
   deviceKey,
   deviceLabel,
   messageNoticeDecision,
@@ -177,6 +178,43 @@ test("a sign-in takes the account row without blocking rows that refer to it", (
       '"SELECT id FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR NO KEY UPDATE"',
     ),
   );
+});
+
+test("while the app is closed the queue claims only the administration's notices", async () => {
+  const claims: { text: string; values: unknown[] }[] = [];
+  const pool = {
+    query: async (text: string, values: unknown[]) => {
+      claims.push({ text, values });
+      return { rows: [] };
+    },
+  } as unknown as Parameters<typeof deliverNextNoticeMail>[0];
+  const never = async () => assert.fail("nothing is claimed, so nothing is sent");
+  const setting = process.env.AHIBIZZ_OPENING_AT;
+  try {
+    assert.equal(await deliverNextNoticeMail(pool, origin, never, true), "idle");
+    assert.equal(await deliverNextNoticeMail(pool, origin, never, false), "idle");
+    // Without a word from the caller the worker follows the opening itself.
+    process.env.AHIBIZZ_OPENING_AT = "closed";
+    assert.equal(await deliverNextNoticeMail(pool, origin, never), "idle");
+    process.env.AHIBIZZ_OPENING_AT = "off";
+    assert.equal(await deliverNextNoticeMail(pool, origin, never), "idle");
+  } finally {
+    if (setting === undefined) delete process.env.AHIBIZZ_OPENING_AT;
+    else process.env.AHIBIZZ_OPENING_AT = setting;
+  }
+  assert.deepEqual(
+    claims.map((claim) => claim.values[1]),
+    [true, false, true, false],
+  );
+  // The gate is entersBeforeOpening in SQL, inside the claim: a held row is never leased,
+  // counted as a failure or closed. A stored address has no account and waits as well.
+  const gate = (claims[0]?.text ?? "").replace(/\s+/g, " ");
+  assert.ok(
+    gate.includes(
+      "AND (NOT $2::boolean OR m.kind IN ('password-changed','new-sign-in') OR EXISTS ( SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id AND u.erased_at IS NULL AND u.approval = 'approved' AND u.\"emailVerified\" AND (u.role = 'owner' OR u.founder) )) ORDER BY",
+    ),
+  );
+  assert.ok(gate.indexOf("NOT $2::boolean") < gate.indexOf("FOR UPDATE SKIP LOCKED"));
 });
 
 test("every event is wired to the queue in the transaction that makes it", () => {

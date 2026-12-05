@@ -736,6 +736,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0075_home_featured.sql",
           "0076_category_taxonomy.sql",
           "0077_account_notice_mail.sql",
+          "0078_preregistration_publish.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -2473,6 +2474,59 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             allowed: true,
           });
           await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'ahibizz-email:%'");
+        },
+      );
+      await t.test(
+        "Google links an existing verified account only after Google confirms its address",
+        async () => {
+          const { handleOAuthUserInfo } = await import("better-auth/oauth2");
+          const googleAuth = createAuthService({
+            pool,
+            baseURL,
+            secret: randomBytes(32).toString("hex"),
+            google: {
+              clientId: "fixture-google-id",
+              clientSecret: randomBytes(32).toString("hex"),
+            },
+            sendEmail: async () => assert.fail("Google linking should not send mail"),
+          });
+          const context = await googleAuth.$context;
+          const localId = "google-link-fixture";
+          const accountId = "fixture-google-subject";
+          const address = "google-link@fixture.invalid";
+          await pool.query(
+            `INSERT INTO auth_user(id, name, email, "emailVerified", role, approval)
+           VALUES($1,'Google fixture',$2,true,'member','approved')`,
+            [localId, address],
+          );
+          // Call the same linking step as the OAuth callback, with the normalized Google profile.
+          const signIn = (profile) =>
+            handleOAuthUserInfo(
+              { context },
+              {
+                userInfo: {
+                  id: profile.sub,
+                  name: "Google fixture",
+                  email: profile.email,
+                  emailVerified: profile.email_verified,
+                },
+                account: { providerId: "google", accountId: profile.sub },
+              },
+            );
+          const links = async () =>
+            (
+              await pool.query(
+                `SELECT "userId" FROM auth_account WHERE "providerId"='google' AND "accountId"=$1`,
+                [accountId],
+              )
+            ).rows;
+          const profile = { sub: accountId, email: address, email_verified: false };
+          const unconfirmed = await signIn(profile);
+          assert.equal(unconfirmed.error, "account not linked");
+          assert.deepEqual(await links(), []);
+          const confirmed = await signIn({ ...profile, email_verified: true });
+          assert.equal(confirmed.data?.user.id, localId);
+          assert.deepEqual(await links(), [{ userId: localId }]);
         },
       );
       assert.ok(
