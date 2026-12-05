@@ -144,11 +144,12 @@
   --ease-out-quad: cubic-bezier(0.5, 1, 0.89, 1);
   --motion-frame-spin: 12s;
   /*
-   * The landing page approved on 2026-12-02 moves in four places only: the heading (its phone
+   * The landing page approved on 2026-12-02 moves in five places only: the heading (its phone
    * floats every --motion-phone-float), the Dot clip (one loop in --motion-clip), the five steps
-   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Dot's conversation. The membership
-   * cards rest tilted by --card-rest-tilt (each column turns it its own way) and straighten
-   * under the pointer in --motion-card-tilt.
+   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Dot's conversation; the
+   * globe in "Zašto AhiBizz" (2026-12-03, below) is the fifth. The membership cards rest tilted
+   * by --card-rest-tilt (each column turns it its own way) and straighten under the pointer in
+   * --motion-card-tilt.
    */
   --motion-clip: 16000ms;
   --motion-step: 4000ms;
@@ -169,6 +170,23 @@
   --hero-label-delay: 900ms;
   --hero-label-step: 180ms;
   --motion-label-float: 5.2s;
+  /*
+   * The globe in "Zašto AhiBizz" (owner, 2026-12-03) is the landing page's fifth moving place: it
+   * rocks between Europe and the Atlantic once every --motion-why-rock; a light runs from home
+   * along each arc in turn, the longest trip in --motion-why-light (the shortest in half of it);
+   * home's ring pings every --motion-ping. After a drag it rests --why-globe-rest, then glides
+   * back to its rock in about --motion-why-return; a fling dies away in about
+   * --motion-why-fling and a name fades in or out in about --motion-why-name. It takes over from
+   * the still map in --motion-why-globe-in. Its light and rings run on --ease-in-out and
+   * --ease-out. Under reduced motion it stands still (WhyGlobe.tsx, lib/why-globe.ts).
+   */
+  --motion-why-rock: 40s;
+  --motion-why-light: 2400ms;
+  --motion-why-return: 1200ms;
+  --motion-why-fling: 320ms;
+  --motion-why-name: 160ms;
+  --motion-why-globe-in: 600ms;
+  --why-globe-rest: 2400ms;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */

@@ -9,14 +9,13 @@ import {
   globeTurn,
   globeTurnSeconds,
   globeVector,
-  type LandMask,
   landDots,
   lightSize,
   nearestTurn,
   type Vector,
 } from "../../lib/dot-globe";
-import { decodeLand, landOutlineUrl } from "../../lib/globe-land";
 import styles from "./dot-globe.module.css";
+import { loadLandMask } from "./land-mask";
 
 export type GlobeLight = { latitude: number; longitude: number; count: number };
 
@@ -30,43 +29,6 @@ const restMs = 2200;
 const turnMs = 700;
 /** Many more lights than this stop being places and become a smear. */
 const mostLights = 400;
-
-let mask: Promise<LandMask> | null = null;
-/** The land of the world as a small flat picture, drawn once from the outlines the app ships. */
-function loadLandMask(): Promise<LandMask> {
-  mask ??= fetch(landOutlineUrl)
-    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error("land"))))
-    .then((buffer) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 720;
-      canvas.height = 360;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("canvas");
-      const sx = canvas.width / 360;
-      const sy = canvas.height / 180;
-      context.fillStyle = "#fff";
-      context.beginPath();
-      // Rings that cross the date line run past ±180, so each is also drawn one turn east and west.
-      for (const offset of [-360, 0, 360])
-        for (const ring of decodeLand(buffer)) {
-          for (let i = 0; i < ring.length; i += 2) {
-            const x = ((ring[i] ?? 0) + 180 + offset) * sx;
-            const y = (90 - (ring[i + 1] ?? 0)) * sy;
-            if (i === 0) context.moveTo(x, y);
-            else context.lineTo(x, y);
-          }
-          context.closePath();
-        }
-      context.fill("evenodd");
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-      return { width: canvas.width, height: canvas.height, data };
-    })
-    .catch((error: unknown) => {
-      mask = null;
-      throw error;
-    });
-  return mask;
-}
 
 function easeInOut(k: number) {
   return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;

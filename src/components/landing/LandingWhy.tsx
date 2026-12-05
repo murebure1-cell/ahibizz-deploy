@@ -2,18 +2,22 @@ import { landingAnchors } from "../../lib/landing";
 import { landingWhy } from "../../lib/landing-tour";
 import { getTranslator } from "../../server/i18n";
 import styles from "./landing-why.module.css";
+import { WhyGlobe } from "./WhyGlobe";
 import { whyMap } from "./why-map";
 
 /**
  * "Zašto AhiBizz" (WebPocetna, approved 2026-12-02): a dark band in both themes with the slogan,
- * a dotted map that joins Bosnia and Herzegovina to seven cities of the diaspora, three reasons
- * and one plain sentence that promises nothing. The map is still. On a phone it shows Europe
- * only and names the two cities across the ocean under it.
+ * a picture that joins Bosnia and Herzegovina to seven cities of the diaspora, three reasons and
+ * one plain sentence that promises nothing. Since 2026-12-03 (the owner: "Neka i ovdje bude
+ * globus koji spaja sve države … ali da je globus") the picture is a slowly turning globe
+ * (WhyGlobe); the dotted flat map of the same places stands in for it until the globe's land has
+ * come and wherever a canvas cannot be drawn. That still map shows Europe and names the two
+ * cities across the ocean under it.
  */
 export async function LandingWhy() {
   const t = await getTranslator();
   const { home, europe } = whyMap;
-  // On a phone the picture is enlarged and moved so only the box "europe" shows.
+  // The still map is enlarged and moved so only the box "europe" shows.
   const crop = {
     "--why-crop-ratio": `${europe.width} / ${europe.height}`,
     "--why-crop-width": `${((whyMap.width / europe.width) * 100).toFixed(3)}%`,
@@ -27,7 +31,15 @@ export async function LandingWhy() {
         <h2 className={styles.slogan} id={titleId}>
           {t(landingWhy.slogan[0])} <span>{t(landingWhy.slogan[1])}</span>
         </h2>
-        <div className={styles.map} role="img" aria-label={t(landingWhy.mapLabel)}>
+        <WhyGlobe
+          label={t(landingWhy.globeLabel)}
+          home={{ name: t(landingWhy.home), latitude: home.latitude, longitude: home.longitude }}
+          cities={whyMap.cities.map((city) => ({
+            name: t(city.name),
+            latitude: city.latitude,
+            longitude: city.longitude,
+          }))}
+        >
           <div className={styles.crop} style={crop}>
             <svg
               aria-hidden="true"
@@ -59,10 +71,8 @@ export async function LandingWhy() {
               </text>
             </svg>
           </div>
-          <span className={styles.far} aria-hidden="true">
-            {t(landingWhy.farCities)}
-          </span>
-        </div>
+          <span className={styles.far}>{t(landingWhy.farCities)}</span>
+        </WhyGlobe>
         <div className={styles.points}>
           {landingWhy.points.map((point) => (
             <div className={styles.point} key={point.title}>

@@ -18,6 +18,7 @@ const tourFiles = [
   "LandingFeatures.tsx",
   "LandingCategories.tsx",
   "LandingWhy.tsx",
+  "WhyGlobe.tsx",
   "LandingSteps.tsx",
   "StepsPlayer.tsx",
 ];
@@ -71,24 +72,36 @@ test("Business stands in step 3 only as a name, filled in so it can be gold", ()
   assert.match(steps, /packageMonthlyPrice\(id\)/);
 });
 
-test("the map joins home to seven cities, each with its own arc", () => {
+test("the globe joins home to seven cities, each with its own arc, as the still map does", () => {
   assert.equal(whyMap.cities.length, 7);
   const arcs = new Set(whyMap.cities.map((city) => city.arc));
   assert.equal(arcs.size, 7);
   for (const city of whyMap.cities) {
     assert.ok(city.arc.startsWith(`M${whyMap.home.x} ${whyMap.home.y}Q`), city.name);
     assert.ok(city.x >= 0 && city.x <= whyMap.width && city.y >= 0 && city.y <= whyMap.height);
+    // On the globe each city stands where it is on the earth, north of the equator.
+    assert.ok(city.latitude > 0 && city.latitude < 90, city.name);
+    assert.ok(Math.abs(city.longitude) <= 180, city.name);
   }
+  assert.ok(whyMap.home.latitude > 42.5 && whyMap.home.latitude < 45.3);
+  assert.ok(whyMap.home.longitude > 15.7 && whyMap.home.longitude < 19.7);
   assert.deepEqual(
     whyMap.cities.map((city) => city.name),
     ["Beč", "Berlin", "Stockholm", "London", "Istanbul", "Toronto", "Chicago"],
   );
   // The label names the same cities, in the same order.
   assert.match(
-    landingWhy.mapLabel,
-    /Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom/,
+    landingWhy.globeLabel,
+    /^Globus: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom$/,
   );
-  // On a phone the window over Europe holds the five European cities and home.
+  // The globe gets every city of the map, by its translated name and its place on the earth,
+  // and the flat map stays inside it as the still picture.
+  const why = source("LandingWhy.tsx");
+  assert.match(why, /<WhyGlobe[\s\S]*label=\{t\(landingWhy\.globeLabel\)\}/);
+  assert.match(why, /cities=\{whyMap\.cities\.map\(\(city\) => \(\{\s*name: t\(city\.name\)/);
+  assert.match(why, /<WhyGlobe[\s\S]*<svg[\s\S]*<\/WhyGlobe>/);
+  assert.equal((why.match(/role="img"/g) ?? []).length, 0);
+  // The still map's window over Europe holds the five European cities and home.
   const { europe } = whyMap;
   const inside = (x: number, y: number) =>
     x >= europe.x && x <= europe.x + europe.width && y >= europe.y && y <= europe.y + europe.height;
