@@ -24,6 +24,7 @@ test("Dot has every mood the owner asked for, each drawn in its stylesheet", () 
     "idle",
     "greet",
     "think",
+    "answer",
     "happy",
     "success",
     "confused",
@@ -40,6 +41,25 @@ test("Dot has every mood the owner asked for, each drawn in its stylesheet", () 
   // Listening follows the caret when it is told where it is, and reads along otherwise.
   assert.match(plain, /var\(--dot-look-x, 0\) var\(--dot-look-y, 0\)/);
   assert.match(plain, /data-mood="listen"\]:not\(\[data-look\]\) \.look/);
+  // Answering bounces lightly and opens its mouth (the sheet's talking mouth).
+  assert.match(
+    component,
+    /<ellipse className=\{styles\.talk\} cx="0" cy="13" rx="4\.6" ry="3\.2" \/>/,
+  );
+  assert.match(plain, /data-mood="answer"\] \.talk \{\s*display: inline/);
+  assert.match(plain, /animation: dot-answer var\(--motion-dot-answer\)/);
+});
+
+test("in a conversation Dot answers as its bubbles come, and the greeting hands over at once", () => {
+  // DotLoop draws the answering Dot and shows it while its bubbles come in (bot-bubble-1 and 3).
+  assert.match(component, /mood="answer" className=\{cx\(styles\.layer, styles\.answerLayer\)\}/);
+  const answer = plain.match(/@keyframes dot-loop-answer \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(answer, /1\.5%,\s*8% \{\s*opacity: 1/);
+  assert.match(answer, /25%,\s*30\.5% \{\s*opacity: 1/);
+  // The greeting leaves in one short step, so two of Dot's poses are never seen at once.
+  assert.match(motion, /--motion-dot-after: 80ms;/);
+  for (const name of ["dot-hello", "dot-hello-seen"])
+    assert.match(plain, new RegExp(`@keyframes ${name} \\{\\s*0%,\\s*96% \\{`), name);
 });
 
 test("Dot is the logo's full stop: the same accent body and the same graphite eyes", () => {
@@ -118,7 +138,10 @@ test("the robot is gone: Dot stands in the landing page, the clip and Za sestre"
     read("components/landing/LandingSisters.tsx"),
     /<DotCharacter variant="sister" className=\{styles\.dot\} still \/>/,
   );
-  // The sister's scarf takes the scarf tokens; the panel itself still does not move.
+  // The sister's scarf takes the scarf tokens; the panel itself still does not move, and Dot in
+  // it stands still: its "still" rule is as specific as the moods' own and comes after them.
   assert.match(plain, /\.scarf \{\s*fill: var\(--ui-scarf\)/);
   assert.doesNotMatch(read("components/landing/landing-sisters.module.css"), /animation/);
+  const still = plain.indexOf(".dot.still[data-mood] *");
+  assert.ok(still > plain.lastIndexOf('.dot[data-mood="sleep"] .zs .zSmall'), "still comes last");
 });

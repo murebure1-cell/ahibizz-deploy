@@ -61,9 +61,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The mouth while it answers, opening and closing. */
+.talk {
+  fill: var(--logo-dot-eye);
+  transform-box: fill-box;
+  transform-origin: center;
+}
 /* What a mood does not show is not drawn. */
 .happyEye,
 .shut,
+.talk,
 .frown,
 .wavy,
 .sats,
@@ -140,6 +147,9 @@
 .dot[data-mood="think"] .sats {
   display: inline;
 }
+.dot[data-mood="answer"] .talk {
+  display: inline;
+}
 .dot[data-mood="confused"] .body {
   rotate: -9deg;
 }
@@ -206,6 +216,7 @@
   .dot:is(
       [data-mood="idle"],
       [data-mood="think"],
+      [data-mood="answer"],
       [data-mood="confused"],
       [data-mood="sad"],
       [data-mood="listen"]
@@ -227,6 +238,15 @@
   }
   .dot[data-mood="think"] .sats {
     animation: dot-orbit var(--motion-dot-orbit) linear infinite;
+  }
+  .dot[data-mood="answer"] .body {
+    animation: dot-answer var(--motion-dot-answer) infinite;
+  }
+  .dot[data-mood="answer"] .shadow {
+    animation: dot-shadow-answer var(--motion-dot-answer) infinite;
+  }
+  .dot[data-mood="answer"] .talk {
+    animation: dot-talk var(--motion-dot-talk) ease-in-out infinite alternate;
   }
   .dot[data-mood="happy"] .body {
     animation: dot-happy var(--motion-dot-happy) infinite;
@@ -269,18 +289,21 @@
   .dot[data-mood="sleep"] .zs .zSmall {
     animation-delay: var(--motion-dot-z-step);
   }
-  /* A Dot that stands still in a calm panel, or a tiny one, never hops. */
-  .still *,
-  .still .eye {
+  /* A Dot that stands still in a calm panel never breathes, hops or blinks: as specific as the
+     moods' own rules above and after them, so it wins. */
+  .dot.still[data-mood] *,
+  .dot.still[data-mood]:not([data-look]) .look {
     animation: none;
   }
 }
 
 /*
  * DotLoop: the greeting when it is seen, then the moods on the conversation's loop. The moods
- * follow the bubbles of the conversation (landing-dot.module.css bot-bubble-1 to 5): it rests
- * while it speaks, listens while you write (8.5 to 17.5 % and 31 to 40.5 %), thinks until its
- * next bubble (18 to 24.5 % and 41 to 46 %), is glad of the estimate (47 to 61 %) and rests.
+ * follow the bubbles of the conversation (landing-dot.module.css bot-bubble-1 to 5): it answers
+ * while its bubble comes (1.5 to 8 % and 25 to 30.5 %), listens while you write (8.5 to 17.5 %
+ * and 31 to 40.5 %), thinks until its next bubble (18 to 24.5 % and 41 to 46 %), is glad of the
+ * estimate (47 to 61 %) and rests. The greeting gives way to the moods in one short step
+ * (--motion-dot-after), so two of its poses are never seen through each other.
  */
 .loop {
   position: relative;
@@ -302,6 +325,7 @@
 }
 /* At rest, under reduced motion and without the loop: the idle Dot. */
 .greetLayer,
+.answerLayer,
 .listenLayer,
 .thinkLayer,
 .happyLayer {
@@ -316,6 +340,9 @@
   }
   .idleLayer {
     animation: dot-loop-idle var(--dot-loop, var(--motion-bot)) linear infinite;
+  }
+  .answerLayer {
+    animation: dot-loop-answer var(--dot-loop, var(--motion-bot)) linear infinite;
   }
   .listenLayer {
     animation: dot-loop-listen var(--dot-loop, var(--motion-bot)) linear infinite;
@@ -343,6 +370,7 @@
   .ring,
   .question,
   .look,
+  .talk,
   .zs text,
   .loop * {
     animation: none;
@@ -448,6 +476,46 @@
 @keyframes dot-orbit {
   to {
     rotate: 360deg;
+  }
+}
+/* Answering: a light bounce on every word, the mouth opening and closing (the sheet's d-answer). */
+@keyframes dot-answer {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  35% {
+    translate: 0 calc(var(--j) * -7px);
+    scale: 0.97 1.04;
+    animation-timing-function: var(--dot-ease-dive);
+  }
+  62% {
+    translate: 0 0;
+    scale: 1.06 0.94;
+    animation-timing-function: var(--dot-ease-settle);
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+@keyframes dot-shadow-answer {
+  0%,
+  62%,
+  100% {
+    scale: 1 1;
+  }
+  35% {
+    scale: 0.88 1;
+  }
+}
+@keyframes dot-talk {
+  from {
+    scale: 1 0.25;
+  }
+  to {
+    scale: 1 1;
   }
 }
 /* Two glad bounces a round, each a little squash, a little lift and a soft landing. */
@@ -634,7 +702,7 @@
 }
 @keyframes dot-hello {
   0%,
-  88% {
+  96% {
     opacity: 1;
   }
   100% {
@@ -648,6 +716,24 @@
 }
 @keyframes dot-loop-idle {
   0%,
+  1% {
+    opacity: 1;
+  }
+  1.5%,
+  61% {
+    opacity: 0;
+  }
+  62%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes dot-loop-answer {
+  0%,
+  1% {
+    opacity: 0;
+  }
+  1.5%,
   8% {
     opacity: 1;
   }
@@ -655,17 +741,13 @@
   24.5% {
     opacity: 0;
   }
-  25.5%,
+  25%,
   30.5% {
     opacity: 1;
   }
   31%,
-  61% {
-    opacity: 0;
-  }
-  62%,
   100% {
-    opacity: 1;
+    opacity: 0;
   }
 }
 @keyframes dot-loop-listen {
@@ -699,7 +781,7 @@
   24.5% {
     opacity: 1;
   }
-  25.5%,
+  25%,
   40.5% {
     opacity: 0;
   }
@@ -729,7 +811,7 @@
 /* The same greeting, under a second name so it can start again when the picture is seen. */
 @keyframes dot-hello-seen {
   0%,
-  88% {
+  96% {
     opacity: 1;
   }
   100% {
