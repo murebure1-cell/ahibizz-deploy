@@ -223,7 +223,9 @@ export async function testAdministration(t, { auth, pool, owner, member, create,
   await t.test("views are counted per day, never the owner's own", async () => {
     const business = (
       await pool.query(
-        "SELECT b.id, b.owner_user_id FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.status='published' AND b.deleted_at IS NULL AND u.approval='approved' LIMIT 1",
+        // Another member's business: the viewer below must not be its owner, whose own views never count.
+        "SELECT b.id, b.owner_user_id FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.status='published' AND b.deleted_at IS NULL AND u.approval='approved' AND u.\"emailVerified\" AND b.owner_user_id<>$1 ORDER BY b.id LIMIT 1",
+        [member.user.id],
       )
     ).rows[0];
     assert.equal(viewTarget("business", "not-a-uuid"), null);
