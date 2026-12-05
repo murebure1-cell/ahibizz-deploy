@@ -64,6 +64,16 @@ radi ovim redom. Alat je `scripts/ingress-prove.mjs`; on ne mijenja ništa na pr
 8. Provjera: direktan port vraća 403, `/api/health/live` i `/api/health/ready` kroz gateway 200,
    prijava s nepostojećim nalogom 401, prijava sa stranim `Origin` 403.
 
+Ako je hosting zatvorio direktni port izvana, tri direktna zahtjeva se ne mogu spojiti. Alat ih
+tada bilježi kao `unreachable` i piše dokaz sheme 3: šest opažanja kroz gateway i tri neuspjela
+direktna pokušaja, bez ijedne opažene linije za njih. U koraku 4 se tada prepisuje šest linija, a
+u koraku 8 direktan port ne odgovara umjesto da vrati 403. Mješavina (neki direktni zahtjevi
+prođu, neki ne) nije dokaz.
+
+Stanje 5. 12. 2026.: OctaDeploy je tog dana premjestio aplikaciju. Gateway sada dolazi s adrese
+`10.10.10.1`, a port 3056 je izvana zatvoren. Stari dokaz je zato odbijao sve zahtjeve (403 na
+svakoj stranici) dok guard nije isključen. Stvarni peer se vidi s `netstat -tn` u kontejneru.
+
 Stanje 25. 11. 2026.: adresa je `https://ahibizz.com`, dokaz je izmjeren i uključen tog dana
 (SHA-256 počinje s `1dbb09b8`, peer `172.18.0.1`, javni port 3056, interni 3057). Mjerenja su
 sačuvana izvan repozitorija. Guard odbacuje dolazni `Host` i gradi jednu fiksnu adresu, pa
