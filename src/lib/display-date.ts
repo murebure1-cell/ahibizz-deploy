@@ -19,6 +19,15 @@ export function accountDate(value: string | Date, timeZone = defaultTimeZone) {
   return `${parts.day}. ${parts.month}. ${parts.year}.`;
 }
 
+/**
+ * The same date where it ends a sentence that brings its own full stop ("… do 27. 12. 2026."):
+ * without the date's last full stop, so the sentence does not end with two.
+ */
+export function accountDateInSentence(value: string | Date, timeZone = defaultTimeZone) {
+  const written = accountDate(value, timeZone);
+  return written.endsWith(".") ? written.slice(0, -1) : written;
+}
+
 export function bosnianDateTime(value: string | Date, timeZone = defaultTimeZone) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";

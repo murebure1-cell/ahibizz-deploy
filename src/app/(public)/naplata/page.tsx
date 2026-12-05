@@ -1,0 +1,39 @@
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { MembershipScreen } from "../../../components/billing/MembershipScreen";
+import { getAuthService } from "../../../server/auth/service";
+import { billingService } from "../../../server/billing/http";
+import { listInvoices } from "../../../server/billing/invoices";
+import { type MembershipState, readMembershipStanding } from "../../../server/billing/standing";
+import { titled } from "../../../server/i18n";
+import { requireOpen } from "../../../server/opening-gate";
+
+export const dynamic = "force-dynamic";
+export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+
+/**
+ * "Moj paket": the package the account holds, how it stands, and what can be done with it.
+ * Absent while billing is off and in the Play edition, and for accounts that are never charged.
+ */
+export default async function MembershipPage() {
+  await requireOpen();
+  const service = billingService();
+  if (service === "off" || !service) notFound();
+  const auth = getAuthService();
+  const session = auth ? await auth.api.getSession({ headers: await headers() }) : null;
+  if (!session?.user?.id) redirect(`/prijava?nastavi=${encodeURIComponent("/naplata")}`);
+  const userId = session.user.id;
+  let state: MembershipState | null = null;
+  try {
+    state = await readMembershipStanding(service.pool, userId, service.config);
+  } catch {
+    state = null;
+  }
+  if (!state || state.standing === "exempt") notFound();
+  const invoices = await listInvoices(service.pool, userId, service.config).catch(() => []);
+  return (
+    <main id="glavni-sadrzaj">
+      <MembershipScreen accountId={userId} initial={state} invoices={invoices} />
+    </main>
+  );
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { billingPrice, kmAmount, packagePrice } from "../../lib/billing-theme";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../../lib/packages";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
 
@@ -61,10 +62,15 @@ export type PaymentScreenProps = {
   trial: boolean;
   /** The next payment's date, already written for the reader. */
   nextPayment: string;
+  /** A new card after a failed charge: Dodo's own page for it instead of a new order. */
+  cardUpdate?: boolean;
+  /** For the preview pages only: no request is made and this stands where Dodo's frame would. */
+  stage?: { frame: ReactNode; failure?: "verified" | "unverified" };
 };
 
 export function PaymentScreen(props: PaymentScreenProps) {
-  const { accountId, package: pkg, trial } = props;
+  const { accountId, package: pkg, trial, cardUpdate = false, stage } = props;
+  const toast = useToast();
   const t = useT();
   const router = useRouter();
   const name = packageName(pkg);
@@ -75,7 +81,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
   const [order, setOrder] = useState<Order | null>(null);
   const [problem, setProblem] = useState(false);
   // The error layout: after a failure the server confirmed, or without one.
-  const [failure, setFailure] = useState<"verified" | "unverified" | null>(null);
+  const [failure, setFailure] = useState<"verified" | "unverified" | null>(stage?.failure ?? null);
   const [todayCents, setTodayCents] = useState(expected);
   const current = useRef<string | null>(null);
   const polling = useRef<{ orderId: string; timer: number | undefined; count: number } | null>(
@@ -93,6 +99,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
   // Step 1: the order and its checkout session. A new attempt makes a new request id.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` asks for a new order.
   useEffect(() => {
+    if (stage) return;
     let cancelled = false;
     const requestId = crypto.randomUUID();
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -102,21 +109,28 @@ export function PaymentScreen(props: PaymentScreenProps) {
     setProblem(false);
     void (async () => {
       try {
-        const response = await fetch("/api/checkout/membership", {
+        const address = cardUpdate ? "/api/checkout/membership/card" : "/api/checkout/membership";
+        const response = await fetch(address, {
           method: "POST",
           credentials: "same-origin",
           cache: "no-store",
           headers: { "Content-Type": "application/json", "X-AhiBizz-Account-ID": accountId },
-          body: JSON.stringify({ requestId, package: pkg, theme, retry: retry.current }),
+          body: JSON.stringify(
+            cardUpdate ? {} : { requestId, package: pkg, theme, retry: retry.current },
+          ),
         });
         const body: unknown = await response.json().catch(() => null);
         if (cancelled) return;
-        const made = response.ok ? readOrder(body) : null;
+        // The page for a new card belongs to no order; it gets a name of its own here.
+        const answered =
+          cardUpdate && body && typeof body === "object" ? { ...body, orderId: "kartica" } : body;
+        const made = response.ok ? readOrder(answered) : null;
         const code = (body as { code?: unknown } | null)?.code;
         if (made) {
           current.current = made.orderId;
           setOrder(made);
-        } else if (code === "ALREADY_SUBSCRIBED") router.replace("/naplata");
+        } else if (code === "ALREADY_SUBSCRIBED" || code === "NO_PAYMENT_PROBLEM")
+          router.replace("/naplata");
         else if (code === "BASIC_FREE") router.replace("/naplata/basic");
         else setProblem(true);
       } catch {
@@ -126,7 +140,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
     return () => {
       cancelled = true;
     };
-  }, [attempt, accountId, pkg, router, stopPolling]);
+  }, [attempt, accountId, cardUpdate, pkg, router, stage, stopPolling]);
   useEffect(() => stopPolling, [stopPolling]);
 
   const fail = useCallback(
@@ -153,7 +167,10 @@ export function PaymentScreen(props: PaymentScreenProps) {
         state.count++;
         let answer: unknown = null;
         try {
-          const response = await fetch(`/api/checkout/membership/orders/${orderId}`, {
+          const address = cardUpdate
+            ? "/api/checkout/membership"
+            : `/api/checkout/membership/orders/${orderId}`;
+          const response = await fetch(address, {
             credentials: "same-origin",
             cache: "no-store",
             headers: { "X-AhiBizz-Account-ID": accountId },
@@ -163,6 +180,16 @@ export function PaymentScreen(props: PaymentScreenProps) {
           answer = null;
         }
         if (polling.current !== state) return;
+        if (cardUpdate) {
+          // A new card: the charge went through once the membership has no payment problem.
+          const solved = (answer as { paymentProblem?: unknown } | null)?.paymentProblem === false;
+          if (solved || state.count >= 60) {
+            stopPolling();
+            if (solved) toast(t("Paket {name} je aktivan", { name }));
+            router.replace("/naplata");
+          } else state.timer = window.setTimeout(ask, 5000);
+          return;
+        }
         const outcome = (answer as { state?: unknown } | null)?.state;
         if (outcome === "paid" || outcome === "held") {
           stopPolling();
@@ -176,13 +203,15 @@ export function PaymentScreen(props: PaymentScreenProps) {
       if (immediately) void ask();
       else state.timer = window.setTimeout(ask, 5000);
     },
-    [accountId, fail, router, stopPolling],
+    [accountId, cardUpdate, fail, name, router, stopPolling, t, toast],
   );
 
   const onEvent = useCallback(
     (event: FrameEvent) => {
       switch (event.event_type) {
         case "checkout.breakdown": {
+          // What is due after a failed charge is Dodo's to say; there is no amount to compare.
+          if (cardUpdate) return;
           const data = event.data ?? {};
           const amount = data.finalTotal ?? data.total;
           const currency = data.finalTotalCurrency ?? data.currency;
@@ -205,6 +234,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           return;
         case "checkout.error": {
           poll(true);
+          if (cardUpdate) return;
           const orderId = current.current;
           window.clearTimeout(errorTimer.current);
           errorTimer.current = window.setTimeout(() => {
@@ -219,7 +249,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           return;
       }
     },
-    [expected, fail, poll, stopPolling],
+    [cardUpdate, expected, fail, poll, stopPolling],
   );
   const onUnavailable = useCallback(() => {
     stopPolling();
@@ -252,6 +282,8 @@ export function PaymentScreen(props: PaymentScreenProps) {
         <p role="alert" className={styles.problem}>
           {t(genericError)}
         </p>
+      ) : stage ? (
+        stage.frame
       ) : order ? (
         <DodoFrame
           key={order.orderId}
@@ -354,7 +386,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
       <div className={styles.columns}>
         <div className={styles.column}>
           <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
-          <div className={styles.switch}>
+          <div className={styles.switch} hidden={cardUpdate}>
             {packageIds.map((id) => {
               const label = (
                 <span className={id === "business" && id !== pkg ? styles.gold : undefined}>

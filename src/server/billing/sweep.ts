@@ -1,6 +1,8 @@
 import type { Pool } from "pg";
+import { openingState } from "../../lib/opening";
 import type { BillingConfig } from "./config";
 import type { DodoClient } from "./dodo";
+import { queueFreeTermReminders } from "./notice-mail";
 import { billingTransaction, verifyOrder } from "./orders";
 import {
   applySubscriptionSnapshot,
@@ -12,10 +14,9 @@ import {
 /**
  * The billing sweep, at most once per ten minutes from the mail worker and never while billing is
  * off: ends entitlements whose paid time has passed, re-reads subscriptions that should have
- * moved, closes orders nobody finished, reads Dodo's fees for the accounting, and empties old
- * event bodies. One process at a time (an advisory lock); each step fails on its own.
- *
- * The Basic year-end reminders (step 5 of the specification) are not part of this yet.
+ * moved, closes orders nobody finished, reads Dodo's fees for the accounting, queues the reminders
+ * about the end of Basic's free year (only while the app is open), and empties old event bodies.
+ * One process at a time (an advisory lock); each step fails on its own.
  */
 export const sweepLock = 7302079;
 
@@ -154,11 +155,18 @@ const emptyOldBodies: Step = async ({ pool }, now) => {
   );
 };
 
+/** 5. The reminders about the end of Basic's free year; nobody is reminded while closed. */
+const remind: Step = async ({ pool, config }, now) => {
+  if (openingState(process.env.AHIBIZZ_OPENING_AT, now.getTime()).closed) return;
+  await queueFreeTermReminders(pool, config, now);
+};
+
 const steps: [string, Step][] = [
   ["Ended memberships could not be settled.", settleEnded],
   ["Overdue subscriptions could not be read again.", rereadOverdue],
   ["Unfinished orders could not be closed.", closeOrders],
   ["Payment fees could not be read.", syncFees],
+  ["Membership reminders could not be queued.", remind],
   ["Old billing events could not be emptied.", emptyOldBodies],
 ];
 

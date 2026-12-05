@@ -9,7 +9,14 @@ import {
   inventoryMedia,
 } from "../../lib/business-media";
 import { ownerAgendaEmpty, ownerDecisionNotice } from "../../lib/owner-decision";
-import { stayPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
+import {
+  lapsedUnitAllowance,
+  membershipLapsedText,
+  membershipPath,
+  stayPackageFullText,
+  unitLimitReached,
+  unitLimitShown,
+} from "../../lib/packages";
 import type { StayCatalog, StayUnit, StayUnitInput } from "../../lib/stays";
 import { appointmentAction, CancelAppointment, OwnerAgenda } from "../booking/AppointmentCard";
 import { BusinessMediaManager } from "../directory/BusinessMediaManager";
@@ -452,7 +459,15 @@ export function StayUnits({
           </div>
           {data.eligible && full && (
             <p className={owner.limit}>
-              {ruled ? t(stayPackageFullText) : t("Dosegnut je broj jedinica za ovu djelatnost.")}
+              {lapsedUnitAllowance(allowance) ? (
+                <>
+                  {t(membershipLapsedText)} <a href={membershipPath}>{t("Moj paket")}</a>
+                </>
+              ) : ruled ? (
+                t(stayPackageFullText)
+              ) : (
+                t("Dosegnut je broj jedinica za ovu djelatnost.")
+              )}
             </p>
           )}
           {shown && (

@@ -165,6 +165,7 @@ export const appSections = [
   "mapa",
   "meni",
   "nalog",
+  "naplata",
   "pocetna",
   "podrzi",
   "pretraga",

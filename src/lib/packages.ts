@@ -152,6 +152,21 @@ export const rentalPackageFullText = msg(
   "Tvoja članarina ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.",
 );
 
+/**
+ * Said instead of the three texts above to an account whose free Basic year ended unpaid (web
+ * billing on): nothing is deleted, it only cannot add until it pays. Shown with a link to
+ * "Moj paket".
+ */
+export const membershipLapsedText = msg(
+  "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.",
+);
+/** "Moj paket", where a membership is paid and managed. */
+export const membershipPath = "/naplata";
+/** A unit allowance of nothing under Basic is the lapsed account's (server/account-package.ts). */
+export function lapsedUnitAllowance(allowance: UnitAllowance | undefined): boolean {
+  return allowance?.package === "basic" && allowance.limit === 0;
+}
+
 export type AccountPackageDecision = {
   previousPackage: PackageId;
   package: PackageId;

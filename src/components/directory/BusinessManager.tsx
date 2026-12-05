@@ -51,7 +51,7 @@ import {
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
 import { hasMenuCategory } from "../../lib/menu-categories";
-import { businessLimitReached, packageFullText } from "../../lib/packages";
+import { businessLimitReached, membershipLapsedText, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
 import { timeoutSignal } from "../../lib/timeout-signal";
 import type { DirectoryBusiness } from "../../server/directory/types";
@@ -101,7 +101,7 @@ function ReturnedBusinessNote({ business }: { business?: DirectoryBusiness | nul
   );
 }
 /** True when the account's package has no room left. A failed read leaves the answer to the server. */
-async function packageFull(accountId: string | undefined): Promise<boolean> {
+async function packageFull(accountId: string | undefined): Promise<boolean | "lapsed"> {
   if (!accountId) return false;
   try {
     const response = await fetch("/api/account/overview", {
@@ -114,6 +114,8 @@ async function packageFull(accountId: string | undefined): Promise<boolean> {
     });
     if (!response.ok) return false;
     const facts = readOverview(await response.json(), accountId);
+    // The free Basic year ended unpaid: nothing can be added until it is paid.
+    if (facts.membershipLapsed) return "lapsed";
     return businessLimitReached(facts);
   } catch {
     return false;
@@ -376,7 +378,7 @@ export function BusinessManager({
     void packageFull(expectedAccountId).then((full) => {
       checkingRoom.current = false;
       if (!current(access)) return;
-      if (full) setError(t(packageFullText));
+      if (full) setError(t(full === "lapsed" ? membershipLapsedText : packageFullText));
       else setEditing(null);
     });
   }, [current, expectedAccountId, isOwner, t]);

@@ -4,6 +4,7 @@ import type { CalendarKind } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import type { PackageId } from "../../lib/packages";
 import { supportEmail } from "../../lib/support-requests";
+import { type BillingEmail, billingEmailKinds, billingMailContent } from "../mail/billing";
 import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
 import { moderationMailContent } from "../mail/moderation";
@@ -173,7 +174,8 @@ type Outgoing =
   | OpeningEmail
   | ApprovalReviewEmail
   | ModerationEmail
-  | NoticeEmail;
+  | NoticeEmail
+  | BillingEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -196,6 +198,7 @@ const mailKinds = new Set([
   "review-confirmation",
   "review-removed",
   ...noticeEmailKinds,
+  ...billingEmailKinds,
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -372,6 +375,10 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
     case "new-message":
     case "new-review":
       return { messageId: `<notice-${message.mailId}@${domain}>` };
+    case "membership-free-30":
+    case "membership-free-7":
+    case "membership-free-ended":
+      return { messageId: `<billing-${message.mailId}@${domain}>` };
     default:
       return {};
   }
@@ -404,6 +411,10 @@ export function emailContent(message: Outgoing) {
     case "new-message":
     case "new-review":
       return noticeMailContent(message);
+    case "membership-free-30":
+    case "membership-free-7":
+    case "membership-free-ended":
+      return billingMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return preregistrationMailContent(message);

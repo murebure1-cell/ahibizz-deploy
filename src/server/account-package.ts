@@ -10,6 +10,8 @@ import {
 } from "../lib/packages";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { type BillingConfig, billingConfiguration } from "./billing/config";
+import { accountLapsed } from "./billing/free-term";
 
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -25,6 +27,7 @@ export type BusinessAllowance = { package: PackageId; limit: number; used: numbe
 export async function readBusinessAllowance(
   client: Pick<PoolClient, "query">,
   accountId: string,
+  billing: BillingConfig | null = billingConfiguration(),
 ): Promise<BusinessAllowance> {
   const row = (
     await client.query<{ package: string; used: number; founder: boolean }>(
@@ -39,6 +42,11 @@ export async function readBusinessAllowance(
   // A business suspended after its third warning still counts here (owner's decision of
   // 2026-12-01): suspension hides it, it does not free a place in the membership.
   // The founder keeps as many businesses as he wants (owner's decision of 2026-11-26).
+  // With billing on, an account whose free Basic year ended unpaid cannot add a business until
+  // it pays; what it has stays. With billing off nothing lapses and nothing more is read.
+  if (billing && !row.founder && row.package === "basic")
+    if (await accountLapsed(client, accountId, billing))
+      return { package: row.package, limit: 0, used: row.used };
   const limit = row.founder ? Number.MAX_SAFE_INTEGER : packageBusinessLimit(row.package);
   return { package: row.package, limit, used: row.used };
 }
@@ -51,6 +59,7 @@ export async function readBusinessAllowance(
 export async function readUnitAllowance(
   client: Pick<PoolClient, "query">,
   ownerId: string,
+  billing: BillingConfig | null = billingConfiguration(),
 ): Promise<UnitAllowance> {
   const row = (
     await client.query<{ package: string; role: string; founder: boolean }>(
@@ -60,6 +69,8 @@ export async function readUnitAllowance(
     )
   ).rows[0];
   if (!row || !isPackageId(row.package)) throw new Error("Account package unavailable");
+  if (billing && !row.founder && row.role === "member" && row.package === "basic")
+    if (await accountLapsed(client, ownerId, billing)) return { package: "basic", limit: 0 };
   return unitAllowance({ package: row.package, role: row.role, founder: row.founder });
 }
 

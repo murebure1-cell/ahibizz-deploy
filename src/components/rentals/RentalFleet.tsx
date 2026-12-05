@@ -5,7 +5,14 @@ import { bookingMoney } from "../../lib/booking";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
 import { ownerAgendaEmpty, ownerDecisionNotice } from "../../lib/owner-decision";
-import { rentalPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
+import {
+  lapsedUnitAllowance,
+  membershipLapsedText,
+  membershipPath,
+  rentalPackageFullText,
+  unitLimitReached,
+  unitLimitShown,
+} from "../../lib/packages";
 import type { RentalIntent } from "../../lib/rental-submission";
 import {
   RENTAL_BRANDS,
@@ -425,7 +432,15 @@ function FleetContent({
       )}
       {actor && editor === undefined && data.eligible && full && (
         <p className={styles.muted}>
-          {ruled ? t(rentalPackageFullText) : t("Dosegnut je broj automobila za ovu djelatnost.")}
+          {lapsedUnitAllowance(allowance) ? (
+            <>
+              {t(membershipLapsedText)} <a href={membershipPath}>{t("Moj paket")}</a>
+            </>
+          ) : ruled ? (
+            t(rentalPackageFullText)
+          ) : (
+            t("Dosegnut je broj automobila za ovu djelatnost.")
+          )}
         </p>
       )}
       {actor && editor !== undefined ? (

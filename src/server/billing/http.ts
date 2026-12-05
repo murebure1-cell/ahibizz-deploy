@@ -7,6 +7,14 @@ import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/s
 import { readFlatJson } from "../flat-json";
 import { type BillingConfig, billingConfiguration } from "./config";
 import { createDodoClient, type DodoClient, DodoError } from "./dodo";
+import { listInvoices, readInvoice } from "./invoices";
+import {
+  cancelMembership,
+  cancelScheduledMembershipChange,
+  changeMembership,
+  membershipCardLink,
+  membershipState,
+} from "./membership";
 import { type OrderState, orderInput, type PlacedOrder, placeOrder, verifyOrder } from "./orders";
 import { webhookBodyLimit } from "./signature";
 import { receiveWebhook } from "./webhook";
@@ -228,3 +236,146 @@ export function closedForBilling(): boolean {
     openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed
   );
 }
+
+/*
+ * "Moj paket" (specification 5.2, 5.7, 5.12): the member's state, cancelling, changing the
+ * package, a new card after a failed charge, and the invoices.
+ */
+export function createBillingMembers(service: BillingService, now: () => Date = () => new Date()) {
+  const { config, pool, auth, dodo, origin } = service;
+  const access = createAccountAccess(auth);
+  const deps = { pool, config, dodo, origin };
+  /** The signed-in account, its session checked against the database. */
+  async function member(headers: Headers, change: boolean): Promise<string> {
+    if (!headers.get("X-AhiBizz-Account-ID")) fail(401, "AUTHENTICATION_REQUIRED");
+    const signed = await access.session(headers);
+    if (signed.expectedAccountId !== signed.userId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    await accountTransaction(pool, (client) =>
+      access.authority(client, signed, false, change ? "write" : "read"),
+    );
+    return signed.userId;
+  }
+  return {
+    async state(headers: Headers) {
+      return membershipState(deps, await member(headers, false), now());
+    },
+    async cancel(headers: Headers) {
+      return cancelMembership(deps, await member(headers, true), now());
+    },
+    async change(headers: Headers, input: unknown) {
+      return changeMembership(deps, await member(headers, true), input, now());
+    },
+    async cancelChange(headers: Headers) {
+      return cancelScheduledMembershipChange(deps, await member(headers, true), now());
+    },
+    async card(headers: Headers) {
+      return membershipCardLink(deps, await member(headers, true));
+    },
+    async invoices(headers: Headers) {
+      return { invoices: await listInvoices(pool, await member(headers, false), config) };
+    },
+    async invoice(headers: Headers, id: string) {
+      // A plain download link carries no account header; the session alone names the member.
+      const signed = await access.session(headers);
+      await accountTransaction(pool, (client) => access.authority(client, signed, false, "read"));
+      return readInvoice(deps, signed.userId, id);
+    },
+  };
+}
+export type BillingMembers = ReturnType<typeof createBillingMembers>;
+type MembersSource = () => { members: BillingMembers; origin: string } | "off" | null;
+
+/**
+ * One interface of "Moj paket". A change needs the app's own origin; one with a body needs JSON
+ * (read flat, unknown keys refused by the action), one without a body reads none.
+ */
+function memberRoute(
+  source: MembersSource,
+  method: "GET" | "POST" | "DELETE",
+  body: "json" | "empty" | "none",
+  run: (members: BillingMembers, request: Request, value: unknown) => Promise<Response>,
+) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const service = source();
+      if (service === "off") return reply({ code: "NOT_FOUND" }, 404);
+      if (request.method !== method) return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+      if (!service) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+      if (method !== "GET" && request.headers.get("origin") !== service.origin)
+        return reply({ code: "INVALID_ORIGIN" }, 403);
+      let value: unknown;
+      if (body !== "none") {
+        if (
+          request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+          "application/json"
+        )
+          return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
+        value = await readFlatJson(
+          request,
+          () => fail(400, "INVALID_INPUT"),
+          () => fail(413, "REQUEST_TOO_LARGE"),
+        );
+        if (
+          body === "empty" &&
+          (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length)
+        )
+          fail(400, "INVALID_INPUT");
+      }
+      return await run(service.members, request, value);
+    } catch (error) {
+      return failure(error);
+    }
+  };
+}
+
+export function createMemberHandlers(source: MembersSource) {
+  return {
+    /** `GET /api/checkout/membership` */
+    state: memberRoute(source, "GET", "none", async (members, request) =>
+      reply(await members.state(request.headers)),
+    ),
+    /** `POST /api/checkout/membership/cancel` */
+    cancel: memberRoute(source, "POST", "empty", async (members, request) =>
+      reply(await members.cancel(request.headers)),
+    ),
+    /** `POST /api/checkout/membership/change` */
+    change: memberRoute(source, "POST", "json", async (members, request, value) =>
+      reply(await members.change(request.headers, value)),
+    ),
+    /** `DELETE /api/checkout/membership/change`: the origin is checked, no body is read. */
+    cancelChange: memberRoute(source, "DELETE", "none", async (members, request) =>
+      reply(await members.cancelChange(request.headers)),
+    ),
+    /** `POST /api/checkout/membership/card` */
+    card: memberRoute(source, "POST", "empty", async (members, request) =>
+      reply(await members.card(request.headers)),
+    ),
+    /** `GET /api/checkout/membership/invoices` */
+    invoices: memberRoute(source, "GET", "none", async (members, request) =>
+      reply(await members.invoices(request.headers)),
+    ),
+    /** `GET /api/checkout/membership/invoices/{id}`: Dodo's PDF, handed on by our server. */
+    invoice: memberRoute(source, "GET", "none", async (members, request) => {
+      const url = new URL(request.url);
+      const id = /^\/api\/checkout\/membership\/invoices\/([^/]+)$/.exec(url.pathname)?.[1];
+      if (!id || url.search) return reply({ code: "INVALID_INPUT" }, 400);
+      const { bytes, fileName } = await members.invoice(request.headers, id);
+      return new Response(Buffer.from(bytes), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${fileName}"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }),
+  };
+}
+const runningMembers: MembersSource = () => {
+  const service = billingService();
+  return service === "off" || service === null
+    ? service
+    : { members: createBillingMembers(service), origin: service.origin };
+};
+export const memberHandlers = createMemberHandlers(runningMembers);

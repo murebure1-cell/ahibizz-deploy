@@ -6,6 +6,8 @@ import {
 } from "../lib/account-overview";
 import { type CompletenessFacts, missingBusinessParts } from "../lib/business-completeness";
 import { isPackageId, packageBusinessLimit } from "../lib/packages";
+import { billingConfiguration, billingOffered } from "./billing/config";
+import { accountLapsed } from "./billing/free-term";
 import { readNextAppointment } from "./customer-next-appointment";
 import { activePromotionSql } from "./promotions/read";
 import { businessViews30, profileViews30 } from "./views";
@@ -77,10 +79,16 @@ export async function readOwnerOverview(
     [accountId, overviewBusinessLimit],
   );
   const limited = role === "member" && !founder && isPackageId(held) ? held : null;
+  // With billing off neither of these is read or sent, and the overview is as it always was.
+  const billing = billingConfiguration();
+  const lapsed =
+    billing !== null && limited === "basic" && (await accountLapsed(client, accountId, billing));
   return {
     ...facts,
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
+    ...(limited && billingOffered() ? { billing: true as const } : {}),
+    ...(lapsed ? { membershipLapsed: true as const } : {}),
     businessList: list.rows.map(({ id, title, status, ...parts }) => {
       // The reminder is for a business people already see; a draft has its own steps.
       const gaps = status === "published" ? missingBusinessParts(parts).length : 0;

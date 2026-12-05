@@ -11,7 +11,12 @@ import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { memberCardPath } from "../../lib/member-card";
 import { moderationPaths } from "../../lib/moderation";
-import { packageFullText, packageName } from "../../lib/packages";
+import {
+  membershipLapsedText,
+  membershipPath,
+  packageFullText,
+  packageName,
+} from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { Icon } from "../Icon";
@@ -326,7 +331,16 @@ export function AccountSummary({
                   })}
                 </p>
               ))}
-            {full && <p className={styles.note}>{t(packageFullText)}</p>}
+            {facts?.membershipLapsed ? (
+              <p className={styles.note}>
+                {t(membershipLapsedText)}{" "}
+                <Link href={membershipPath} prefetch={false}>
+                  {t("Moj paket")}
+                </Link>
+              </p>
+            ) : (
+              full && <p className={styles.note}>{t(packageFullText)}</p>
+            )}
           </div>
         )}
       </section>
@@ -346,6 +360,7 @@ export function AccountSummary({
         />
         <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+        {facts?.billing && <Row icon="card" title={t("Moj paket")} href={membershipPath} />}
         {facts?.package && (
           <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
         )}

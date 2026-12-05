@@ -5,9 +5,21 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { eraseAccountRows } from "../../src/server/account-erasure.ts";
-import { readBusinessAllowance } from "../../src/server/account-package.ts";
+import { readBusinessAllowance, readUnitAllowance } from "../../src/server/account-package.ts";
 import { createDodoClient } from "../../src/server/billing/dodo.ts";
+import { accountLapsed, startFreeTerm } from "../../src/server/billing/free-term.ts";
 import { createWebhookHandler } from "../../src/server/billing/http.ts";
+import { listInvoices } from "../../src/server/billing/invoices.ts";
+import {
+  cancelMembership,
+  cancelScheduledMembershipChange,
+  changeMembership,
+  membershipCardLink,
+} from "../../src/server/billing/membership.ts";
+import {
+  deliverNextBillingNotice,
+  queueFreeTermReminders,
+} from "../../src/server/billing/notice-mail.ts";
 import {
   forgetProductCheck,
   paidOrderAmount,
@@ -16,6 +28,7 @@ import {
   verifyOrder,
 } from "../../src/server/billing/orders.ts";
 import { webhookSignature } from "../../src/server/billing/signature.ts";
+import { readMembershipStanding } from "../../src/server/billing/standing.ts";
 import { billingSweep } from "../../src/server/billing/sweep.ts";
 import { processInboxEvent, receiveWebhook } from "../../src/server/billing/webhook.ts";
 import { holdPackage } from "./package-fixture.mjs";
@@ -1641,6 +1654,410 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(await paidOrderAmount(pool, o1.orderId, "o2"), null);
           assert.equal((await storedOrderState(pool, o1.orderId, "o1")).state, "paid");
           assert.equal(await storedOrderState(pool, o1.orderId, "o2"), null);
+        },
+      );
+
+      await t.test(
+        "the free Basic year starts once, with the app open, for a member only",
+        async () => {
+          await member("f1");
+          await startFreeTerm(pool, "f1", () => true);
+          assert.equal(
+            await one("SELECT 1 AS n FROM account_free_period WHERE user_id='f1'"),
+            undefined,
+          );
+          await startFreeTerm(pool, "f1", () => false);
+          const term = await one(
+            `SELECT package, source, free_until, started_at,
+                  free_until = started_at + interval '12 months' AS year
+             FROM account_free_period WHERE user_id='f1'`,
+          );
+          assert.equal(term.package, "basic");
+          assert.equal(term.source, "first-access");
+          assert.equal(term.year, true);
+          await startFreeTerm(pool, "f1", () => false);
+          same(
+            (await one("SELECT free_until FROM account_free_period WHERE user_id='f1'")).free_until,
+            term.free_until,
+          );
+          // Not the administration, and not an account already moved to a larger package.
+          await startFreeTerm(pool, "owner", () => false);
+          await startFreeTerm(pool, "m11", () => false);
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM account_free_period WHERE user_id IN ('owner','m11')",
+              )
+            ).n,
+            0,
+          );
+          const state = await readMembershipStanding(pool, "f1", config, t0);
+          assert.equal(state.standing, "free");
+          assert.equal(state.package, "basic");
+          assert.equal(state.freeUntil, term.free_until.toISOString());
+          assert.deepEqual(state.canBuy, ["startup", "business"]);
+          assert.deepEqual(state.usage, {
+            businesses: { used: 0, limit: 1 },
+            reels: { used: 0, limit: 1, per: "week" },
+          });
+          assert.equal(state.card, null);
+          assert.equal(state.paymentProblem, false);
+          const exempt = await readMembershipStanding(pool, "owner", config, t0);
+          assert.equal(exempt.standing, "exempt");
+          assert.equal(exempt.package, null);
+          assert.equal((await readMembershipStanding(pool, "m11", config, t0)).standing, "manual");
+        },
+      );
+
+      await t.test(
+        "reminders: 30 days, 7 days and the end, each once; nobody lapses within 7 days of the notice",
+        async () => {
+          const term = (user, days) =>
+            q(
+              `INSERT INTO account_free_period(user_id,package,started_at,free_until,source)
+             VALUES($1,'basic',$2,$3,'first-access')
+             ON CONFLICT (user_id) DO UPDATE SET started_at=EXCLUDED.started_at, free_until=EXCLUDED.free_until`,
+              [user, at(days - 365), at(days)],
+            );
+          await term("f1", 20);
+          await member("f2");
+          await term("f2", 5);
+          await member("f3");
+          await term("f3", -3);
+          // A paying member, and one the administration gave a package, are never reminded.
+          await term("o1", 5);
+          await term("m11", 5);
+          const kinds = async (user) =>
+            (
+              await q(
+                "SELECT kind FROM billing_notice_mail WHERE recipient_user_id=$1 ORDER BY kind",
+                [user],
+              )
+            ).rows.map((row) => row.kind);
+          const lapse = async (user) =>
+            (await one("SELECT lapses_at FROM billing_free_term WHERE user_id=$1", [user]))
+              ?.lapses_at;
+
+          await queueFreeTermReminders(pool, config, t0);
+          assert.deepEqual(await kinds("f1"), ["free-30"]);
+          assert.deepEqual(await kinds("f2"), ["free-7"]);
+          assert.deepEqual(await kinds("f3"), ["free-7"]);
+          assert.deepEqual(await kinds("o1"), []);
+          assert.deepEqual(await kinds("m11"), []);
+          assert.equal(await lapse("f1"), undefined);
+          // Five free days are left, but the lapse is seven days after the notice.
+          same(await lapse("f2"), at(7));
+          // The year ended before billing was switched on: still seven days from the notice.
+          same(await lapse("f3"), at(7));
+          const count = async () =>
+            (await one("SELECT count(*)::integer AS n FROM billing_notice_mail")).n;
+          const before = await count();
+          await queueFreeTermReminders(pool, config, t0);
+          assert.equal(await count(), before);
+
+          await queueFreeTermReminders(pool, config, at(14));
+          assert.deepEqual(await kinds("f1"), ["free-30", "free-7"]);
+          same(await lapse("f1"), at(21));
+          assert.deepEqual(await kinds("f2"), ["free-7", "free-ended"]);
+          assert.deepEqual(await kinds("f3"), ["free-7", "free-ended"]);
+          same(await lapse("f2"), at(7));
+          await queueFreeTermReminders(pool, config, at(14));
+          assert.deepEqual(await kinds("f3"), ["free-7", "free-ended"]);
+          for (const row of (
+            await q(
+              "SELECT term_end, recipient_user_id AS u FROM billing_notice_mail WHERE recipient_user_id='f1'",
+            )
+          ).rows)
+            same(row.term_end, at(20));
+
+          // Delivery, with a sender that only collects. While the app is closed nothing leaves.
+          await q("UPDATE billing_notice_mail SET next_attempt_at=now() - interval '1 second'");
+          const sent = [];
+          const sender = async (message) => {
+            sent.push(message);
+          };
+          const base = "https://ahibizz.example";
+          assert.equal(await deliverNextBillingNotice(pool, config, base, sender, true), "idle");
+          assert.equal(sent.length, 0);
+          // f2 was moved to a larger package in the meantime: his reminders are closed unsent.
+          await holdPackage(pool, { user: { id: "f2" } }, "startup", { user: { id: "owner" } });
+          const results = [];
+          for (let n = 0; n < 40; n++) {
+            const result = await deliverNextBillingNotice(pool, config, base, sender, false);
+            if (result === "idle") break;
+            results.push(result);
+          }
+          assert.equal(results.filter((result) => result === "skipped").length, 2);
+          assert.equal(results.includes("failed"), false);
+          const to = (user) =>
+            sent
+              .filter((message) => message.to === `${user}@fixture.invalid`)
+              .map((message) => message.kind)
+              .sort();
+          assert.deepEqual(to("f1"), ["membership-free-30", "membership-free-7"]);
+          assert.deepEqual(to("f3"), ["membership-free-7", "membership-free-ended"]);
+          assert.deepEqual(to("f2"), []);
+          assert.deepEqual(to("o1"), []);
+          for (const message of sent) {
+            assert.equal(message.url, "https://ahibizz.example/naplata");
+            assert.match(message.mailId, /^[0-9a-f-]{36}$/);
+            assert.match(message.until, /^\d{2}\. \d{2}\. \d{4}\.$/);
+          }
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM billing_notice_mail WHERE accepted_at IS NULL AND skipped_at IS NULL",
+              )
+            ).n,
+            0,
+          );
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM billing_notice_mail WHERE recipient_user_id='f2' AND skipped_at IS NOT NULL",
+              )
+            ).n,
+            2,
+          );
+          // A sender that fails leaves the row for a later attempt.
+          await q(
+            "UPDATE account_free_period SET free_until=$1, started_at=$2 WHERE user_id='f1'",
+            [at(21), at(-344)],
+          );
+          await queueFreeTermReminders(pool, config, t0);
+          await q(
+            "UPDATE billing_notice_mail SET next_attempt_at=now() - interval '1 second' WHERE accepted_at IS NULL AND skipped_at IS NULL",
+          );
+          assert.equal(
+            await deliverNextBillingNotice(
+              pool,
+              config,
+              base,
+              async () => {
+                throw new Error("smtp");
+              },
+              false,
+            ),
+            "failed",
+          );
+          assert.deepEqual(
+            await one(
+              "SELECT failures, claim_id, accepted_at FROM billing_notice_mail WHERE accepted_at IS NULL AND skipped_at IS NULL",
+            ),
+            { failures: 1, claim_id: null, accepted_at: null },
+          );
+        },
+      );
+
+      await t.test("a lapsed account keeps everything and cannot add until it pays", async () => {
+        const category = (await one("SELECT id FROM directory_category LIMIT 1")).id;
+        await q(
+          `INSERT INTO directory_business(id,owner_user_id,title,category_id,description,city,latitude,longitude,status,published_at)
+           VALUES($1,'f3','Djelatnost f3',$2,$3,'Zenica',44.2,17.9,'published',clock_timestamp())`,
+          [randomUUID(), category, "x".repeat(120)],
+        );
+        // Before the lapse day: the package's own limits.
+        assert.equal(await accountLapsed(pool, "f3", config), false);
+        assert.deepEqual(await readBusinessAllowance(pool, "f3", config), {
+          package: "basic",
+          limit: 1,
+          used: 1,
+        });
+        await q(
+          "UPDATE billing_free_term SET lapses_at=now() - interval '1 minute' WHERE user_id='f3'",
+        );
+        assert.equal(await accountLapsed(pool, "f3", config), true);
+        assert.deepEqual(await readBusinessAllowance(pool, "f3", config), {
+          package: "basic",
+          limit: 0,
+          used: 1,
+        });
+        assert.deepEqual(await readUnitAllowance(pool, "f3", config), {
+          package: "basic",
+          limit: 0,
+        });
+        // With billing off nothing lapses.
+        assert.deepEqual(await readBusinessAllowance(pool, "f3", null), {
+          package: "basic",
+          limit: 1,
+          used: 1,
+        });
+        assert.deepEqual(await readUnitAllowance(pool, "f3", null), { package: "basic", limit: 1 });
+        const state = await readMembershipStanding(pool, "f3", config, new Date());
+        assert.equal(state.standing, "lapsed");
+        assert.deepEqual(state.canBuy, ["basic", "startup", "business"]);
+        assert.deepEqual(state.usage.businesses, { used: 1, limit: 0 });
+        assert.equal(
+          (
+            await one(
+              "SELECT count(*)::integer AS n FROM directory_business WHERE owner_user_id='f3' AND status='published' AND deleted_at IS NULL",
+            )
+          ).n,
+          1,
+        );
+        // An account whose lapse day has not come is not lapsed.
+        assert.equal(await accountLapsed(pool, "f1", config), false);
+      });
+
+      await t.test(
+        "Moj paket: change from the next payment, take it back, cancel, a new card, the invoices",
+        async () => {
+          const { metadata } = await buy("c1", "startup");
+          const remote = subscription("c1", "startup", { metadata });
+          const asked = [];
+          const club = createDodoClient(config, async (url, init) => {
+            const { pathname } = new URL(url);
+            const body = init.body ? JSON.parse(init.body) : undefined;
+            asked.push([init.method, pathname, body]);
+            if (init.method === "GET" && pathname === "/subscriptions/sub_c1")
+              return Response.json(remote);
+            if (init.method === "POST" && pathname === "/subscriptions/sub_c1/change-plan") {
+              remote.scheduled_change = {
+                id: "sch_c1",
+                product_id: body.product_id,
+                quantity: 1,
+                effective_at: N1.toISOString(),
+                created_at: t0.toISOString(),
+              };
+              return Response.json({});
+            }
+            if (
+              init.method === "DELETE" &&
+              pathname === "/subscriptions/sub_c1/change-plan/scheduled"
+            ) {
+              remote.scheduled_change = null;
+              return new Response(null, { status: 204 });
+            }
+            if (init.method === "PATCH" && pathname === "/subscriptions/sub_c1") {
+              remote.cancel_at_next_billing_date = body.cancel_at_next_billing_date;
+              return Response.json({});
+            }
+            if (
+              init.method === "POST" &&
+              pathname === "/subscriptions/sub_c1/update-payment-method"
+            )
+              return Response.json({
+                payment_link: "https://test.checkout.dodopayments.com/update/c1",
+                payment_id: null,
+                expires_on: null,
+              });
+            return Response.json({ code: "NOT_FOUND" }, { status: 404 });
+          });
+          const deps = { pool, config, dodo: club, origin: "https://ahibizz.example" };
+
+          let state = await readMembershipStanding(pool, "c1", config, at(1));
+          assert.equal(state.standing, "paid");
+          assert.equal(state.package, "startup");
+          assert.equal(state.nextChargeAt, N1.toISOString());
+          assert.deepEqual(state.card, { network: "visa", last4: "4242" });
+          assert.deepEqual(
+            [state.canCancel, state.canChange, state.paymentProblem],
+            [true, true, false],
+          );
+          assert.deepEqual(state.canBuy, []);
+
+          state = await changeMembership(deps, "c1", { package: "business" }, at(1));
+          assert.deepEqual(asked[0], [
+            "POST",
+            "/subscriptions/sub_c1/change-plan",
+            {
+              product_id: products.business,
+              quantity: 1,
+              proration_billing_mode: "full_immediately",
+              effective_at: "next_billing_date",
+              on_payment_failure: "prevent_change",
+              cancel_scheduled_change_plan: true,
+            },
+          ]);
+          assert.equal(state.nextPackage, "business");
+          assert.equal(state.nextPackageAt, N1.toISOString());
+          // Until the change date the account keeps its package and its limits.
+          assert.equal(state.package, "startup");
+          assert.equal(await held("c1"), "startup");
+          assert.equal((await decisions("c1")).length, 1);
+
+          state = await cancelScheduledMembershipChange(deps, "c1", at(1, 10));
+          assert.equal(state.nextPackage, null);
+          assert.equal(state.nextPackageAt, null);
+          assert.equal((await sub("c1")).scheduled_package, null);
+          await assert.rejects(
+            cancelScheduledMembershipChange(deps, "c1", at(1, 11)),
+            (error) => error.status === 409 && error.code === "NOTHING_SCHEDULED",
+          );
+
+          // Cancelling with a change scheduled: the change is taken back first, then the PATCH.
+          await changeMembership(deps, "c1", { package: "basic" }, at(1, 20));
+          asked.length = 0;
+          state = await cancelMembership(deps, "c1", at(1, 30));
+          assert.deepEqual(
+            asked.map(([method, pathname]) => `${method} ${pathname}`),
+            [
+              "DELETE /subscriptions/sub_c1/change-plan/scheduled",
+              "PATCH /subscriptions/sub_c1",
+              "GET /subscriptions/sub_c1",
+            ],
+          );
+          assert.deepEqual(asked[1][2], { cancel_at_next_billing_date: true });
+          assert.equal(state.cancelAtPeriodEnd, true);
+          assert.equal(state.nextChargeAt, null);
+          assert.equal(state.paidThrough, N1.toISOString());
+          assert.equal(state.nextPackage, null);
+          assert.deepEqual([state.canCancel, state.canChange], [false, false]);
+          assert.equal(await held("c1"), "startup");
+          await assert.rejects(
+            cancelMembership(deps, "c1", at(1, 31)),
+            (error) => error.status === 409 && error.code === "NOTHING_TO_CANCEL",
+          );
+          await assert.rejects(
+            changeMembership(deps, "c1", { package: "business" }, at(1, 31)),
+            (error) => error.status === 409 && error.code === "CANNOT_CHANGE",
+          );
+          await assert.rejects(
+            membershipCardLink(deps, "c1"),
+            (error) => error.status === 409 && error.code === "NO_PAYMENT_PROBLEM",
+          );
+
+          // The invoices: the member's own, with what was charged; nobody else's.
+          const invoices = await listInvoices(pool, "c1", config);
+          assert.equal(invoices.length, 1);
+          assert.deepEqual(
+            {
+              package: invoices[0].package,
+              kmPrice: invoices[0].kmPrice,
+              eurMinor: invoices[0].eurMinor,
+              paidAt: invoices[0].paidAt,
+            },
+            { package: "startup", kmPrice: 49.9, eurMinor: 2551, paidAt: t0.toISOString() },
+          );
+          assert.deepEqual(await listInvoices(pool, "f1", config), []);
+          assert.deepEqual(await listInvoices(pool, "c1", { mode: "live" }), []);
+
+          // A failed charge: the membership has a payment problem and a new card can be entered.
+          await send(
+            "subscription.on_hold",
+            subscription("c1", "startup", {
+              metadata,
+              status: "on_hold",
+              cancel_at_next_billing_date: true,
+              previous_billing_date: t0.toISOString(),
+            }),
+            { when: N1, eventAt: at(31, 1) },
+          );
+          state = await readMembershipStanding(pool, "c1", config, N1);
+          assert.equal(state.standing, "paid");
+          assert.equal(state.paymentProblem, true);
+          // The card shows what is being paid for, though the account is back on Basic meanwhile.
+          assert.equal(state.package, "startup");
+          assert.equal(await held("c1"), "basic");
+          assert.deepEqual(await membershipCardLink(deps, "c1"), {
+            checkoutUrl: "https://test.checkout.dodopayments.com/update/c1",
+            mode: "test",
+          });
+          assert.deepEqual(asked.at(-1), [
+            "POST",
+            "/subscriptions/sub_c1/update-payment-method",
+            { type: "new", return_url: "https://ahibizz.example/naplata" },
+          ]);
         },
       );
     } finally {

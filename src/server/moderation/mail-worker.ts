@@ -3,6 +3,7 @@ import { createSmtpSender } from "../auth/mail";
 import { getAuthDatabasePool } from "../auth/service";
 import { billingConfiguration } from "../billing/config";
 import { createDodoClient } from "../billing/dodo";
+import { deliverNextBillingNotice } from "../billing/notice-mail";
 import { billingSweep } from "../billing/sweep";
 import { dueInboxEvents, processInboxEvent } from "../billing/webhook";
 import { deliverNextNoticeMail } from "../notice-mail";
@@ -16,7 +17,8 @@ let started = false;
  * also deletes guest reviews nobody confirmed within seven days.
  *
  * With billing switched on (src/server/billing/config.ts) a tick also processes up to ten due
- * events of the webhook inbox, and at most once in ten minutes runs the billing sweep. With
+ * events of the webhook inbox, sends up to ten due reminders about the end of Basic's free
+ * year, and at most once in ten minutes runs the billing sweep. With
  * billing off neither is touched.
  */
 export function startModerationMailWorker() {
@@ -40,6 +42,15 @@ export function startModerationMailWorker() {
         }
       } catch {
         console.error("Billing event inbox unavailable.");
+      }
+      try {
+        for (let count = 0; count < 10; count++) {
+          const result = await deliverNextBillingNotice(pool, billing, config.baseURL, sender);
+          if (result === "idle") break;
+          if (result === "failed") console.error("Membership reminder delivery failed.");
+        }
+      } catch {
+        console.error("Membership reminder queue unavailable.");
       }
       if (Date.now() - sweptAt >= 600000) {
         sweptAt = Date.now();
