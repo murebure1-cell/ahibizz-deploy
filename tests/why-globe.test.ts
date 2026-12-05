@@ -17,18 +17,22 @@ import {
   lightAt,
   lightSchedule,
   type NameAsk,
+  nameGone,
   placeLabels,
   placeNames,
   rockLongitude,
   rockView,
+  type ShownName,
   shortTurn,
   spotsAwayFrom,
+  stepNames,
   stillView,
   viewPoint,
   visibleRuns,
   whyGlobeBall,
   whyGlobeRock,
   whyGlobeScene,
+  whyGlobeSmall,
   whyGlobeTilt,
   whyGlobeTimes,
 } from "../src/lib/why-globe";
@@ -194,6 +198,28 @@ test("it rocks between Europe and the Atlantic and home never turns away", () =>
   assert.ok(widest * whyGlobeBall < 0.98, `${widest}`);
 });
 
+test("however it is turned, no arc reaches the edge of its square", () => {
+  assert.ok((1 + highestArc) * whyGlobeBall <= 0.98);
+  let widest = 0;
+  for (let spin = 0; spin < 360; spin += 0.5) {
+    const table = globeTurn({ spin: spin * degree, ...whyGlobeTilt });
+    for (const arc of scene.arcs)
+      for (const run of visibleRuns(arc, table))
+        for (let k = 0; k < run.length; k += 2)
+          widest = Math.max(widest, Math.abs(run[k] ?? 0), Math.abs(run[k + 1] ?? 0));
+  }
+  // In half-squares: the canvas ends at 1.
+  assert.ok(widest * whyGlobeBall <= 0.98, `${widest * whyGlobeBall}`);
+});
+
+test("a mouse button let go outside the globe ends the press", () => {
+  const globe = read("components/landing/WhyGlobe.tsx");
+  assert.match(
+    globe,
+    /function move\(event: PointerEvent\) \{\s*if \(!press \|\| event\.pointerId !== press\.id\) return;[^}]*event\.pointerType === "mouse" && \(event\.buttons & 1\) === 0\) \{\s*cancel\(event\);\s*return;/,
+  );
+});
+
 test("a drag's turn goes back the short way", () => {
   assert.ok(close(shortTurn(2 * Math.PI + 0.1), 0.1));
   assert.ok(close(shortTurn(-0.1), -0.1));
@@ -265,7 +291,11 @@ test("a light runs from home along each arc in turn, and each city answers", () 
   assert.equal(lightAt(10, lightSchedule([], 2400)), null);
 });
 
-/** The names as the globe asks for them, about as wide as Manrope draws them. */
+/**
+ * The names as the globe asks for them, about as wide as Manrope draws them: `asks` those placed
+ * in this view (home and the cities on the near half), `everyone` all of them, home first, each
+ * with how far it faces the viewer (z).
+ */
 function askNames(view: GlobeView, size: number) {
   const table = globeTurn(view);
   const centre = size / 2;
@@ -273,13 +303,13 @@ function askNames(view: GlobeView, size: number) {
   const unit = Math.min(1.4, Math.max(0.8, size / 400));
   const homeR = Math.max(4, 5 * unit);
   const cityR = Math.max(2.4, 3 * unit);
-  const small = size < 420;
+  const small = size < whyGlobeSmall;
   const place = (vector: Vector) => {
     const [x, y, z] = viewPoint(table, vector);
     return { x: centre + x * radius, y: centre - y * radius, z };
   };
   const hub = place(scene.home.vector);
-  const asks: NameAsk[] = [];
+  const everyone: (NameAsk & { z: number })[] = [];
   const obstacles: Box[] = [];
   const around = (x: number, y: number, r: number) => ({
     left: x - r,
@@ -288,7 +318,7 @@ function askNames(view: GlobeView, size: number) {
     bottom: y + r,
   });
   obstacles.push(around(hub.x, hub.y, homeR * 1.6));
-  asks.push({
+  everyone.push({
     key: 0,
     x: hub.x,
     y: hub.y,
@@ -297,12 +327,12 @@ function askNames(view: GlobeView, size: number) {
     gap: homeR + 14,
     spots: homeSpots,
     distance: 0,
+    z: hub.z,
   });
   for (const [index, city] of scene.cities.entries()) {
     const point = place(city.vector);
     if (point.z > 0) obstacles.push(around(point.x, point.y, cityR + 1.5));
-    if (point.z <= 0.08) continue;
-    asks.push({
+    everyone.push({
       key: index + 1,
       x: point.x,
       y: point.y,
@@ -311,14 +341,16 @@ function askNames(view: GlobeView, size: number) {
       gap: cityR + 4,
       spots: spotsAwayFrom(point.x - hub.x, point.y - hub.y),
       distance: Math.hypot(point.x - hub.x, point.y - hub.y),
+      z: point.z,
     });
   }
+  const asks = everyone.filter((ask) => ask.key === 0 || ask.z > 0.08);
   const bounds = { left: 2, top: 2, right: size - 2, bottom: size - 2 };
-  return { asks, obstacles, bounds };
+  return { asks, everyone, obstacles, bounds };
 }
 
 test("names stand on the near half, inside the square and never over one another", () => {
-  for (const size of [340, 360, 520]) {
+  for (const size of [340, 360, 380, 400, 420, 440, 460, 480, 500, 520]) {
     let fewest = 8;
     for (let i = 0; i < 40; i++) {
       const view = i === 39 ? stillView(scene) : rockView(i / 40);
@@ -338,6 +370,8 @@ test("names stand on the near half, inside the square and never over one another
       // Home's name always finds a place.
       assert.ok(spots.get(0), `${size} home`);
       fewest = Math.min(fewest, boxes.length);
+      // The still view never changes, so a name left out there would never be seen.
+      if (i === 39 && size >= 360) assert.equal(boxes.length, 8, `${size}: still view`);
     }
     // On a desktop all eight names fit; on a phone at most one gives way for a while.
     assert.ok(fewest >= (size >= 500 ? 8 : 7), `${size}: ${fewest}`);
@@ -365,6 +399,86 @@ test("a name keeps its spot while it fits, and gives way when there is no room",
   assert.equal(homeSpots[0], "below");
 });
 
+test("a name that gives way fades out first, and the one taking its place waits for it", () => {
+  // Two dots one over the other: the upper name moves under its dot, where the lower one stands.
+  const upper = { x: 100, y: 100, width: 40, height: 12, gap: 6 };
+  const lower = { x: 100, y: 130, width: 40, height: 12, gap: 6 };
+  assert.ok(boxesMeet(labelBox("below", upper), labelBox("above", lower)));
+  const frame = [
+    { spot: "below", target: 1, ask: upper },
+    { spot: null, target: 1, ask: lower },
+  ] as const;
+  const shown: ShownName[] = [
+    { spot: "above", alpha: 1 },
+    { spot: "above", alpha: 1 },
+  ];
+  let gone = false;
+  for (let step = 0; step < 60; step++) {
+    const [moved, leaving] = stepNames(shown, frame, 0.2);
+    // The lower name fades out where it stood; until it is gone the upper one does not show.
+    if (!leaving) gone = true;
+    else assert.deepEqual(leaving, labelBox("above", lower));
+    if (!gone) assert.equal(moved, null, `step ${step}`);
+    assert.ok(!(moved && leaving && boxesMeet(moved, leaving)), `step ${step}`);
+  }
+  // In the end the upper name shows at its new spot and the lower one has let its spot go.
+  assert.ok(gone);
+  assert.equal(shown[0]?.spot, "below");
+  assert.ok((shown[0]?.alpha ?? 0) > 0.99);
+  assert.equal(shown[1]?.spot, null);
+  assert.ok((shown[1]?.alpha ?? 1) < nameGone);
+  // On the first frame and under reduced motion nothing fades: the names jump.
+  const still: ShownName[] = [
+    { spot: "above", alpha: 1 },
+    { spot: "above", alpha: 1 },
+  ];
+  const [shownNow, goneNow] = stepNames(still, frame, 1);
+  assert.deepEqual(shownNow, labelBox("below", upper));
+  assert.equal(goneNow, null);
+  assert.deepEqual(still, [
+    { spot: "below", alpha: 1 },
+    { spot: null, alpha: 0 },
+  ]);
+});
+
+test("over a whole rock no two names ever show over one another, fades included", () => {
+  const frames = 1200;
+  // The fade of one frame at this rate, as the globe eases its names (WhyGlobe.tsx).
+  const settle = 1 - Math.exp(-whyGlobeTimes.rock / frames / whyGlobeTimes.name);
+  for (const size of [340, 520]) {
+    const shown = Array.from(
+      { length: 1 + scene.cities.length },
+      (): ShownName => ({
+        spot: null,
+        alpha: 0,
+      }),
+    );
+    for (let i = 0; i <= frames; i++) {
+      const { asks, everyone, obstacles, bounds } = askNames(rockView(i / frames), size);
+      const placed = placeNames(
+        asks.map((ask) => ({ ...ask, previous: shown[ask.key]?.spot ?? null })),
+        bounds,
+        obstacles,
+      );
+      const boxes = stepNames(
+        shown,
+        everyone.map((ask) => ({
+          spot: placed.get(ask.key) ?? null,
+          target: Math.min(1, Math.max(0, (ask.z - 0.08) / 0.22)),
+          ask,
+        })),
+        i === 0 ? 1 : settle,
+      );
+      const drawn = boxes.filter((box) => box !== null);
+      for (const [index, box] of drawn.entries())
+        for (const other of drawn.slice(index + 1))
+          assert.ok(!boxesMeet(box, other), `${size}: frame ${i}`);
+      // Home's name always shows.
+      assert.ok(boxes[0], `${size}: frame ${i}`);
+    }
+  }
+});
+
 test("the globe moves on the motion tokens, and its fallbacks match them", () => {
   const css = read("app/motion.css");
   const token = (name: string) =>
@@ -374,6 +488,8 @@ test("the globe moves on the motion tokens, and its fallbacks match them", () =>
   assert.equal(token("--motion-why-return"), whyGlobeTimes.back);
   assert.equal(token("--why-globe-rest"), whyGlobeTimes.rest);
   assert.equal(token("--motion-ping"), whyGlobeTimes.pulse);
+  assert.equal(token("--motion-why-fling"), whyGlobeTimes.fling);
+  assert.equal(token("--motion-why-name"), whyGlobeTimes.name);
   assert.ok(token("--motion-why-globe-in"));
   // Slow and calm: one rock takes half a minute or more.
   assert.ok(whyGlobeTimes.rock >= 30000);
@@ -384,8 +500,15 @@ test("the globe moves on the motion tokens, and its fallbacks match them", () =>
     "--motion-why-return",
     "--why-globe-rest",
     "--motion-ping",
+    "--motion-why-fling",
+    "--motion-why-name",
   ])
     assert.match(globe, new RegExp(`tokenMs\\("${name}"`), name);
+  // No timing of its own beside them, and its curves are the stylesheet's.
+  assert.doesNotMatch(globe, /Math\.exp\(-elapsed \/ \d/);
+  assert.match(css, /--ease-in-out: cubic-bezier\(0\.77, 0, 0\.175, 1\);/);
+  assert.match(globe, /const easeInOut = cubicBezier\(0\.77, 0, 0\.175, 1\);/);
+  assert.match(globe, /import \{ cubicBezier, easeOut \} from "\.\.\/\.\.\/lib\/motion";/);
 });
 
 test("it draws only on the screen, keeps the page scrolling and cleans up after itself", () => {

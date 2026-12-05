@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { globeTurn, type LandMask, landDots, type Vector } from "../../lib/dot-globe";
+import { cubicBezier, easeOut } from "../../lib/motion";
 import { tokenMs } from "../../lib/motion-tokens";
 import {
   arcPoint,
@@ -10,17 +11,18 @@ import {
   type GlobePlace,
   globeMoment,
   homeSpots,
-  type LabelSpot,
-  labelBox,
   lightSchedule,
   type NameAsk,
   placeNames,
+  type ShownName,
   shortTurn,
   spotsAwayFrom,
+  stepNames,
   viewPoint,
   visibleRuns,
   whyGlobeBall,
   whyGlobeScene,
+  whyGlobeSmall,
   whyGlobeTimes,
 } from "../../lib/why-globe";
 import { loadLandMask } from "../map/land-mask";
@@ -47,8 +49,8 @@ const paletteNames = {
 } as const;
 type Palette = Record<keyof typeof paletteNames, string>;
 
-const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
-const easeOut = (k: number) => 1 - (1 - k) ** 3;
+/** `--ease-in-out` from motion.css; the rings use its `--ease-out` (lib/motion). */
+const easeInOut = cubicBezier(0.77, 0, 0.175, 1);
 /** 0 up to `low`, 1 from `high`, softly between. */
 function smooth(low: number, high: number, value: number) {
   const k = Math.min(1, Math.max(0, (value - low) / (high - low)));
@@ -93,6 +95,8 @@ export function WhyGlobe({
       back: tokenMs("--motion-why-return", whyGlobeTimes.back),
       rest: tokenMs("--why-globe-rest", whyGlobeTimes.rest),
       pulse: tokenMs("--motion-ping", whyGlobeTimes.pulse),
+      fling: tokenMs("--motion-why-fling", whyGlobeTimes.fling),
+      name: tokenMs("--motion-why-name", whyGlobeTimes.name),
     };
     const schedule = lightSchedule(scene.arcs, times.light);
     const places = [scene.home, ...scene.cities];
@@ -123,7 +127,7 @@ export function WhyGlobe({
       turning: boolean;
     } | null = null;
     /** Where each name stands (home first) and how much of it shows, kept from frame to frame. */
-    const names = places.map(() => ({ spot: null as LabelSpot | null, alpha: 0 }));
+    const names: ShownName[] = places.map(() => ({ spot: null, alpha: 0 }));
     let fresh = true;
 
     function readPalette() {
@@ -338,7 +342,7 @@ export function WhyGlobe({
       }
 
       // The names: only on the near half, fading towards the rim, never over one another.
-      const small = size < 420;
+      const small = size < whyGlobeSmall;
       const fonts = [
         { font: `800 ${small ? 12 : 14}px ${font}`, height: small ? 12 : 14 },
         { font: `700 ${small ? 11 : 13}px ${font}`, height: small ? 11 : 13 },
@@ -380,9 +384,19 @@ export function WhyGlobe({
         { left: 2, top: 2, right: size - 2, bottom: size - 2 },
         obstacles,
       );
-      // The first frame shows the names at once; after it they fade in and out.
-      const settle = still || fresh ? 1 : 1 - Math.exp(-elapsed / 160);
+      // The first frame shows the names at once; after it they fade in and out, and a name that
+      // takes the place of one fading out waits until that one is gone.
+      const settle = still || fresh ? 1 : 1 - Math.exp(-elapsed / times.name);
       fresh = false;
+      const boxes = stepNames(
+        names,
+        items.map((item, index) => ({
+          spot: placed.get(index) ?? null,
+          target: smooth(0.08, 0.3, item.z),
+          ask: item.ask,
+        })),
+        settle,
+      );
       context.textAlign = "left";
       context.textBaseline = "middle";
       context.lineJoin = "round";
@@ -390,19 +404,8 @@ export function WhyGlobe({
       context.strokeStyle = palette.ballB;
       for (const [index, item] of items.entries()) {
         const shown = names[index];
-        if (!shown) continue;
-        const spot = placed.get(index) ?? null;
-        if (spot && spot !== shown.spot) {
-          // A name that has to move fades in at its new spot rather than jumping there.
-          if (shown.spot && settle < 1) shown.alpha = 0;
-          shown.spot = spot;
-        }
-        const target = spot ? smooth(0.08, 0.3, item.z) : 0;
-        shown.alpha += (target - shown.alpha) * settle;
-        // A name that has faded away may stand somewhere else when it comes back.
-        if (!spot && shown.alpha < 0.01) shown.spot = null;
-        if (!shown.spot || shown.alpha < 0.01) continue;
-        const box = labelBox(shown.spot, item.ask);
+        const box = boxes[index];
+        if (!shown || !box) continue;
         context.font = item.face;
         context.globalAlpha = shown.alpha;
         // A halo of the ball's colour keeps a name readable over the dots and the arcs.
@@ -423,7 +426,7 @@ export function WhyGlobe({
           // A finger or the mouse holds it.
         } else if (Math.abs(velocity) > 0.00002) {
           offset += velocity * elapsed;
-          velocity *= Math.exp(-elapsed / 320);
+          velocity *= Math.exp(-elapsed / times.fling);
           restUntil = now + times.rest;
         } else if (now >= restUntil) {
           phase = (phase + elapsed / times.rock) % 1;
@@ -481,6 +484,11 @@ export function WhyGlobe({
     }
     function move(event: PointerEvent) {
       if (!press || event.pointerId !== press.id) return;
+      // A mouse button let go outside the globe sends no pointerup here: the press ends now.
+      if (event.pointerType === "mouse" && (event.buttons & 1) === 0) {
+        cancel(event);
+        return;
+      }
       if (!press.turning) {
         const dx = event.clientX - press.x;
         const dy = event.clientY - press.y;
@@ -569,6 +577,15 @@ export function WhyGlobe({
       wake();
     };
     motion.addEventListener("change", changed);
+    // Zoom, or another screen, changes the pixels without changing the square: draw again.
+    let sharpness: MediaQueryList | null = null;
+    const resharpen = () => {
+      sharpness?.removeEventListener("change", resharpen);
+      sharpness = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      sharpness.addEventListener("change", resharpen);
+      wake();
+    };
+    resharpen();
     element.addEventListener("pointerdown", down);
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", up);
@@ -583,6 +600,7 @@ export function WhyGlobe({
       document.removeEventListener("visibilitychange", shown);
       document.fonts?.removeEventListener("loadingdone", shown);
       motion.removeEventListener("change", changed);
+      sharpness?.removeEventListener("change", resharpen);
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerup", up);

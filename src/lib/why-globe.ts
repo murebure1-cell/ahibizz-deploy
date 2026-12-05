@@ -25,13 +25,20 @@ export const whyGlobeRock = { east: 16, west: -30 } as const;
 /** The ball's radius as a share of half the square; the rest is room for raised arcs and names. */
 export const whyGlobeBall = 0.86;
 
-/** The highest an arc rises over the ball, in radii of the ball. */
-export const highestArc = 0.22;
+/**
+ * The highest an arc rises over the ball, in radii of the ball. With the ball's share of the
+ * square it keeps every arc inside the canvas however the globe is turned: (1 + highestArc) ×
+ * whyGlobeBall stays under 0.98.
+ */
+export const highestArc = 0.13;
+
+/** Under this width of the square, in pixels, the names are set smaller, so all of them fit. */
+export const whyGlobeSmall = 480;
 
 /**
  * Fallbacks for the motion tokens in src/app/motion.css, used before the stylesheet answers: one
- * rock, the light's trip on the longest arc, the glide back after a drag, the rest before it and
- * the ring round home.
+ * rock, the light's trip on the longest arc, the glide back after a drag, the rest before it,
+ * the ring round home, how fast a fling dies away and how fast a name fades in or out.
  */
 export const whyGlobeTimes = {
   rock: 40000,
@@ -39,6 +46,8 @@ export const whyGlobeTimes = {
   back: 1200,
   rest: 2400,
   pulse: 2200,
+  fling: 320,
+  name: 160,
 } as const;
 
 /** How high an arc rises at its middle, in radii: more the farther it reaches, never past highestArc. */
@@ -388,6 +397,63 @@ export function placeNames(
     }
   }
   return new Map(order.map((ask, index) => [ask.key, spots[index] ?? null]));
+}
+
+/** Below this much a name is not drawn at all: one that fades out is gone once it falls under it. */
+export const nameGone = 0.04;
+
+/** A name on the globe from frame to frame: where it stands and how much of it shows. */
+export type ShownName = { spot: LabelSpot | null; alpha: number };
+
+export type NameStep = {
+  /** Its spot in this frame (placeNames), or null when it has none. */
+  spot: LabelSpot | null;
+  /** How much of it should show at that spot; less towards the rim. */
+  target: number;
+  ask: Pick<LabelAsk, "x" | "y" | "width" | "height" | "gap">;
+};
+
+/**
+ * Moves the names one frame on and returns where each one shows (null where it does not). Each
+ * eases towards its target by `settle` (1 jumps, as on the first frame and under reduced motion);
+ * one that loses its spot fades out where it stood, and one that has to stand elsewhere starts
+ * again from nothing at its new spot. A name that would show over one still fading out waits
+ * until that one is gone, so two names never show over one another, not even while one gives
+ * way to the other.
+ */
+export function stepNames(
+  shown: ShownName[],
+  steps: readonly NameStep[],
+  settle: number,
+): (Box | null)[] {
+  const boxes = steps.map((step, index) => {
+    const name = shown[index];
+    if (!name) return null;
+    if (step.spot && step.spot !== name.spot) {
+      if (name.spot && settle < 1) name.alpha = 0;
+      name.spot = step.spot;
+    }
+    return name.spot ? labelBox(name.spot, step.ask) : null;
+  });
+  const leaving = boxes.map((box, index) =>
+    settle < 1 && !steps[index]?.spot && (shown[index]?.alpha ?? 0) >= nameGone ? box : null,
+  );
+  return steps.map((step, index) => {
+    const name = shown[index];
+    const box = boxes[index];
+    if (!name || !box) return null;
+    let target = step.spot ? step.target : 0;
+    if (
+      target > name.alpha &&
+      leaving.some((other, key) => key !== index && other !== null && boxesMeet(box, other))
+    )
+      target = name.alpha;
+    name.alpha += (target - name.alpha) * settle;
+    if (name.alpha >= nameGone) return box;
+    // A name that has faded away may stand somewhere else when it comes back.
+    if (!step.spot) name.spot = null;
+    return null;
+  });
 }
 
 /**
