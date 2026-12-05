@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { type BillingConfig, billingConfiguration } from "./billing/config";
 import { queueNotice } from "./notice-mail";
 
 const requestIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -20,15 +21,20 @@ export async function eraseAccountRows(
   target: { id: string; email: string },
   requestId: string,
   operatorId: string,
+  billing: BillingConfig | null = billingConfiguration(),
 ) {
   // An account that Dodo still charges is not erased: the subscription is cancelled in the Dodo
   // dashboard first (migration 0079).
-  const charged = await client.query(
-    `SELECT 1 FROM billing_subscription WHERE user_id=$1
-       AND status IN ('pending','active','past_due','on_hold','paused') LIMIT 1`,
-    [target.id],
-  );
-  if (charged.rowCount) throw new AccountAccessError(409, "SUBSCRIPTION_ACTIVE");
+  // With billing off none of its tables is read or written here: the erasure is exactly what
+  // it was before billing existed, also on a database where migration 0079 has not run.
+  if (billing) {
+    const charged = await client.query(
+      `SELECT 1 FROM billing_subscription WHERE user_id=$1 AND mode=$2
+         AND status IN ('pending','active','past_due','on_hold','paused') LIMIT 1`,
+      [target.id, billing.mode],
+    );
+    if (charged.rowCount) throw new AccountAccessError(409, "SUBSCRIPTION_ACTIVE");
+  }
   await client.query(
     `UPDATE auth_user SET name='Obrisan nalog',email=$2,"emailVerified"=false,
          image=NULL,profile_verified=false,approval='suspended',
@@ -41,13 +47,26 @@ export async function eraseAccountRows(
   await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
   // Billing keeps orders, subscriptions, payments, refunds, periods and ledger entries: they hold
   // no name and no address. What could point at the person goes.
-  await client.query("DELETE FROM billing_free_term WHERE user_id=$1", [target.id]);
-  await client.query("UPDATE billing_webhook_inbox SET body='{}' WHERE user_id=$1", [target.id]);
-  await client.query(
-    "UPDATE billing_subscription SET card_network=NULL, card_last4=NULL WHERE user_id=$1",
-    [target.id],
-  );
-  await client.query("DELETE FROM billing_customer WHERE user_id=$1", [target.id]);
+  if (billing) {
+    await client.query("DELETE FROM billing_free_term WHERE user_id=$1", [target.id]);
+    // Events that name the account, and events that only name its Dodo customer, its orders,
+    // its subscriptions or its payments (stored before the account was known to them).
+    await client.query(
+      `UPDATE billing_webhook_inbox i SET body='{}' WHERE i.body<>'{}' AND (i.user_id=$1 OR EXISTS (
+         SELECT 1 FROM (
+           SELECT dodo_customer_id AS ref FROM billing_customer WHERE user_id=$1
+           UNION ALL SELECT id::text FROM billing_order WHERE user_id=$1
+           UNION ALL SELECT dodo_subscription_id FROM billing_subscription WHERE user_id=$1
+           UNION ALL SELECT dodo_payment_id FROM billing_payment WHERE user_id=$1
+         ) known WHERE position(known.ref in i.body) > 0))`,
+      [target.id],
+    );
+    await client.query(
+      "UPDATE billing_subscription SET card_network=NULL, card_last4=NULL WHERE user_id=$1",
+      [target.id],
+    );
+    await client.query("DELETE FROM billing_customer WHERE user_id=$1", [target.id]);
+  }
   await client.query("DELETE FROM account_free_period WHERE user_id=$1", [target.id]);
   await client.query(
     "INSERT INTO account_erasure_receipt(request_id,account_id,processed_by) VALUES($1,$2,$3)",

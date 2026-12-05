@@ -27,12 +27,20 @@ type SweepDeps = { pool: Pool; config: BillingConfig; dodo: DodoClient };
 const settleEnded: Step = async ({ pool, config }, now) => {
   const rows = await pool.query<{ id: string }>(
     `SELECT id FROM billing_subscription WHERE granted
-        AND ((status NOT IN ('active','past_due') AND paid_through <= $1::timestamptz) OR mode <> $2)
+        AND ((status NOT IN ('active','past_due') AND paid_through <= $1::timestamptz)
+             OR (mode='test' AND $2='live'))
       ORDER BY paid_through NULLS FIRST LIMIT 200`,
     [now, config.mode],
   );
   for (const { id } of rows.rows)
     await billingTransaction(pool, (client) => settleSubscription(client, config, id, now));
+  // Under a live configuration what is left of test mode is over: its rows are marked ended, so
+  // they never count as a running subscription again (an order, an erasure, "Moj paket").
+  if (config.mode === "live")
+    await pool.query(
+      `UPDATE billing_subscription SET status='expired', granted=false, updated_at=now()
+        WHERE mode='test' AND status IN ('pending','active','past_due','on_hold','paused')`,
+    );
 };
 
 /** 2. Subscriptions whose renewal or scheduled change should have been heard of by now. */
@@ -83,7 +91,10 @@ const closeOrders: Step = async (deps, now) => {
     try {
       await verifyOrder(deps, order.id, order.user_id, now);
       await pool.query(
-        "UPDATE billing_order SET status='abandoned', updated_at=now() WHERE id=$1 AND status='open'",
+        // An order whose subscription gives its package (Basic bought with free days left, where
+        // no payment comes yet) is not abandoned.
+        `UPDATE billing_order o SET status='abandoned', updated_at=now() WHERE o.id=$1 AND o.status='open'
+           AND NOT EXISTS (SELECT 1 FROM billing_subscription s WHERE s.order_id=o.id AND s.granted)`,
         [order.id],
       );
     } catch {
@@ -149,8 +160,12 @@ const syncFees: Step = async ({ pool, config, dodo }, now) => {
 /** 6. Old event bodies: what was processed or ignored more than 90 days ago keeps no body. */
 const emptyOldBodies: Step = async ({ pool }, now) => {
   await pool.query(
-    `UPDATE billing_webhook_inbox SET body='{}' WHERE status IN ('processed','ignored')
-        AND received_at < $1::timestamptz - interval '90 days' AND body <> '{}'`,
+    `UPDATE billing_webhook_inbox SET body='{}' WHERE body <> '{}' AND (
+          (status IN ('processed','ignored') AND received_at < $1::timestamptz - interval '90 days')
+          -- A held event keeps its body while somebody may still need to read it.
+          OR (status='held' AND resolved_at < $1::timestamptz - interval '90 days')
+          OR (status='held' AND resolved_at IS NULL
+              AND received_at < $1::timestamptz - interval '180 days'))`,
     [now],
   );
 };

@@ -30,4 +30,7 @@ export const heldReasons: Record<string, string> = {
   unknown_reference: "nepoznata narudžba",
   second_subscription: "druga pretplata istog naloga",
   dispute: "osporena uplata",
+  refund_amount_unknown: "iznos povrata nije poznat",
+  invalid_event: "događaj nije čitljiv",
+  processing_error: "obrada ne uspijeva",
 };

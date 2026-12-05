@@ -176,7 +176,9 @@ export async function recordPayment(
   if (!userId) throw new Error("Payment without an account.");
 
   await client.query(
-    `INSERT INTO billing_customer(user_id, mode, dodo_customer_id) VALUES ($1,$2,$3)
+    `INSERT INTO billing_customer(user_id, mode, dodo_customer_id)
+     SELECT $1::text, $2::text, $3::text
+      WHERE EXISTS (SELECT 1 FROM auth_user WHERE id=$1::text AND erased_at IS NULL)
      ON CONFLICT DO NOTHING`,
     [userId, config.mode, payment.customerId],
   );
@@ -221,13 +223,16 @@ export async function recordPayment(
 
   let pkg: PackageId | null = null;
   let scheduledNow = false;
-  if (ofOrder && order) {
-    if (
-      payment.totalAmount === order.amount_minor ||
-      (payment.totalAmount === 0 && order.trial_days > 0)
-    )
-      pkg = order.package;
-  } else if (subscription) {
+  if (
+    ofOrder &&
+    order &&
+    (payment.totalAmount === order.amount_minor ||
+      (payment.totalAmount === 0 && order.trial_days > 0))
+  )
+    pkg = order.package;
+  // Not the order's amount, but the subscription is already known (a trial with no payment yet,
+  // then a change of package): the subscription's own packages decide.
+  else if (subscription) {
     if (payment.totalAmount === packageMonthlyChargeEurCents(subscription.package))
       pkg = subscription.package;
     else if (
@@ -564,6 +569,8 @@ async function paymentAccount(client: Db, config: BillingConfig, dodoPaymentId: 
 
 /** How many times an event that cannot be applied yet is tried before it is held. */
 export const unknownReferenceAttempts = 6;
+/** How many times an event whose processing throws is tried before it is held. */
+export const processingErrorAttempts = 12;
 
 /**
  * Processes one stored event in one transaction. A row that is not pending, belongs to the other
@@ -615,9 +622,13 @@ export async function processInboxEvent(
       await client.query(
         `UPDATE billing_webhook_inbox SET attempts=attempts+1,
            next_attempt_at=$2::timestamptz
-             + make_interval(mins => LEAST(360, power(2, LEAST(attempts+1, 12)))::integer)
+             + make_interval(mins => LEAST(360, power(2, LEAST(attempts+1, 12)))::integer),
+           -- An event that keeps failing is put before the administration, not tried for ever.
+           status=CASE WHEN attempts+1 >= $3::integer THEN 'held' ELSE status END,
+           outcome=CASE WHEN attempts+1 >= $3::integer THEN 'processing_error' ELSE outcome END,
+           processed_at=CASE WHEN attempts+1 >= $3::integer THEN $2::timestamptz ELSE processed_at END
          WHERE id=$1 AND status='pending'`,
-        [id, now],
+        [id, now, processingErrorAttempts],
       );
       throw error;
     }

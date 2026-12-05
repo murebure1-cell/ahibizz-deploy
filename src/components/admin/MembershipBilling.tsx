@@ -21,7 +21,12 @@ function isBilling(value: unknown): value is AdminBilling {
 }
 
 /** The administration's billing, or null when there is none to show (off, or not readable). */
-export function useAdminBilling(accountId: string, load?: BillingLoader, resolver?: HeldResolver) {
+export function useAdminBilling(
+  accountId: string,
+  enabled: boolean,
+  load?: BillingLoader,
+  resolver?: HeldResolver,
+) {
   const [billing, setBilling] = useState<AdminBilling | null>(null);
   const read = useCallback<BillingLoader>(async () => {
     if (load) return load();
@@ -37,10 +42,12 @@ export function useAdminBilling(accountId: string, load?: BillingLoader, resolve
     }
   }, [accountId, load]);
   const reload = useCallback(() => {
+    // With billing off there is no request at all, so no 404 in the console either.
+    if (!enabled) return;
     read()
       .then(setBilling)
       .catch(() => setBilling(null));
-  }, [read]);
+  }, [enabled, read]);
   useEffect(reload, [reload]);
   const resolve = useCallback<HeldResolver>(
     async (inboxId, note) => {

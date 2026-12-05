@@ -71,11 +71,14 @@ async function orderState(client: Pick<PoolClient, "query">, order: OrderRow): P
     if (latest?.status === "failed" || latest?.status === "cancelled") state = "failed";
   }
   const paid = (
-    await client.query<{ paid_through: Date | null }>(
-      "SELECT paid_through FROM billing_subscription WHERE order_id=$1",
+    await client.query<{ paid_through: Date | null; granted: boolean }>(
+      "SELECT paid_through, granted FROM billing_subscription WHERE order_id=$1",
       [order.id],
     )
   ).rows[0];
+  // The order's subscription gives its package: Basic bought with free days left is active
+  // with no payment yet, and that is the order done.
+  if (paid?.granted && order.status !== "held") state = "paid";
   return {
     orderId: order.id,
     package: order.package,
@@ -425,6 +428,9 @@ export async function verifyProducts(
   return matches;
 }
 
+/** More orders than this in ten minutes and the next one is refused. */
+export const orderLimit = 5;
+
 export type PlacedOrder = {
   status: 200 | 201;
   body: { orderId: string; checkoutUrl: string; mode: BillingConfig["mode"] };
@@ -507,6 +513,13 @@ export async function placeOrder(
         [waiting.id],
       );
     }
+    // No more than five orders in ten minutes: a screen that keeps asking is stopped here.
+    const recent = await client.query<{ made: number }>(
+      `SELECT count(*)::integer AS made FROM billing_order
+        WHERE user_id=$1 AND created_at > $2::timestamptz - interval '10 minutes'`,
+      [userId, now],
+    );
+    if ((recent.rows[0]?.made ?? 0) > orderLimit) refuse(429, "TOO_MANY_ORDERS");
     const id = randomUUID();
     await client.query(
       `INSERT INTO billing_order

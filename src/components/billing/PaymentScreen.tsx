@@ -37,6 +37,7 @@ const businessCountTexts: Record<PackageId, string> = {
   business: msg("do 10"),
 };
 const genericError = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
+const limitError = msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.");
 
 type Order = { orderId: string; checkoutUrl: string; mode: "test" | "live" };
 function readOrder(value: unknown): Order | null {
@@ -80,6 +81,8 @@ export function PaymentScreen(props: PaymentScreenProps) {
   const retry = useRef(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [problem, setProblem] = useState(false);
+  // The server refused another order for now: too many were made in a short time.
+  const [limited, setLimited] = useState(false);
   // The error layout: after a failure the server confirmed, or without one.
   const [failure, setFailure] = useState<"verified" | "unverified" | null>(stage?.failure ?? null);
   const [todayCents, setTodayCents] = useState(expected);
@@ -132,7 +135,10 @@ export function PaymentScreen(props: PaymentScreenProps) {
         } else if (code === "ALREADY_SUBSCRIBED" || code === "NO_PAYMENT_PROBLEM")
           router.replace("/naplata");
         else if (code === "BASIC_FREE") router.replace("/naplata/basic");
-        else setProblem(true);
+        else {
+          setLimited(code === "TOO_MANY_ORDERS");
+          setProblem(true);
+        }
       } catch {
         if (!cancelled) setProblem(true);
       }
@@ -280,7 +286,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
       </div>
       {problem ? (
         <p role="alert" className={styles.problem}>
-          {t(genericError)}
+          {t(limited ? limitError : genericError)}
         </p>
       ) : stage ? (
         stage.frame

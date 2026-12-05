@@ -29,6 +29,7 @@ export function startModerationMailWorker() {
   started = true;
   const sender = createSmtpSender(config.smtp);
   let sweptAt = 0;
+  let sweeping = false;
   const tick = async () => {
     const billing = billingConfiguration();
     if (billing) {
@@ -52,13 +53,16 @@ export function startModerationMailWorker() {
       } catch {
         console.error("Membership reminder queue unavailable.");
       }
-      if (Date.now() - sweptAt >= 600000) {
+      // The sweep talks to Dodo and may take long: it is started, never waited for, so mail
+      // goes out on time. One at a time here; across processes its own advisory lock holds.
+      if (!sweeping && Date.now() - sweptAt >= 600000) {
         sweptAt = Date.now();
-        try {
-          await billingSweep(pool, billing, createDodoClient(billing));
-        } catch {
-          console.error("Billing sweep unavailable.");
-        }
+        sweeping = true;
+        void billingSweep(pool, billing, createDodoClient(billing))
+          .catch(() => console.error("Billing sweep unavailable."))
+          .finally(() => {
+            sweeping = false;
+          });
       }
     }
     try {

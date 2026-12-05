@@ -189,6 +189,12 @@ export const billing: Messages = {
       "Webde, kartla, Paketim sayfasında. Ödemeyi Dodo Payments işler; euro olarak, ayda bir kez. Basic ilk 12 ay ücretsizdir ve kart istemez. Paket, aynı hesapta telefondaki uygulamada da hemen görünür.",
     ],
   "Odaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
+  "Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.": [
+    "Too many attempts in a row. Wait a few minutes and try again.",
+    "Zu viele Versuche hintereinander. Warte ein paar Minuten und versuch es noch einmal.",
+    "محاولات كثيرة متتالية. انتظر بضع دقائق ثم حاول مرة أخرى.",
+    "Art arda çok fazla deneme yapıldı. Birkaç dakika bekle ve tekrar dene.",
+  ],
   "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
   // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],

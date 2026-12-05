@@ -28,8 +28,12 @@ function text(value: unknown, maximum = 2000): string {
   if (typeof value !== "string" || !value || value.length > maximum) wrong();
   return value;
 }
+/** An optional field that Dodo left empty is absent, whichever way it says so. */
+function absent(value: unknown): boolean {
+  return value === null || value === undefined || value === "";
+}
 function textOrNull(value: unknown, maximum = 2000): string | null {
-  return value === null || value === undefined ? null : text(value, maximum);
+  return absent(value) ? null : text(value, maximum);
 }
 function whole(value: unknown): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value)) wrong();
@@ -48,7 +52,7 @@ function instant(value: unknown): Date {
   return date;
 }
 function instantOrNull(value: unknown): Date | null {
-  return value === null || value === undefined ? null : instant(value);
+  return absent(value) ? null : instant(value);
 }
 function list(value: unknown): unknown[] {
   if (value === null || value === undefined) return [];
@@ -70,7 +74,7 @@ function identifier(value: unknown): string {
   return id;
 }
 function identifierOrNull(value: unknown): string | null {
-  return value === null || value === undefined ? null : identifier(value);
+  return absent(value) ? null : identifier(value);
 }
 
 export type DodoRefund = {

@@ -30,6 +30,7 @@ import {
 } from "../../src/server/billing/orders.ts";
 import { webhookSignature } from "../../src/server/billing/signature.ts";
 import { readMembershipStanding } from "../../src/server/billing/standing.ts";
+import { settleSubscription } from "../../src/server/billing/subscriptions.ts";
 import { billingSweep } from "../../src/server/billing/sweep.ts";
 import { processInboxEvent, receiveWebhook } from "../../src/server/billing/webhook.ts";
 import { holdPackage } from "./package-fixture.mjs";
@@ -1124,6 +1125,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 { id, email: `${id}@fixture.invalid` },
                 randomUUID(),
                 "owner",
+                config,
               );
               await client.query("COMMIT");
             } catch (error) {
@@ -1473,7 +1475,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             refused(409, "NOT_ELIGIBLE"),
           );
           await assert.rejects(
-            placeOrder(shopDeps, "m12", input("business"), "bs", undefined, t0),
+            placeOrder(shopDeps, "s1", input("business"), "bs", undefined, t0),
             refused(409, "ALREADY_SUBSCRIBED"),
           );
           await assert.rejects(
@@ -2067,15 +2069,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       await t.test(
         "the administration: how memberships stand, and the events held for a look",
         async () => {
+          await q(
+            `INSERT INTO directory_business(id,owner_user_id,title,category_id,description,city,latitude,longitude,status,published_at)
+             SELECT $1,'s1','Djelatnost s1',id,$2,'Zenica',44.2,17.9,'published',clock_timestamp()
+               FROM directory_category LIMIT 1`,
+            [randomUUID(), "x".repeat(120)],
+          );
           const view = await readAdminBilling(pool, config, new Date());
           assert.equal(view.mode, "test");
           const of = (id) => view.accounts.find((account) => account.userId === id);
           // Only accounts that keep a business are listed, as in the membership table.
           assert.equal(of("m1"), undefined);
           assert.equal(of("f3").standing, "lapsed");
-          assert.equal(of("m8").standing, "paid");
-          assert.equal(of("m8").paidThrough, N3.toISOString());
-          assert.equal(of("m8").paymentProblem, false);
+          // What was left of test mode ended with the switch to live; m8 is a plain member now.
+          assert.equal(of("m8").standing, "free");
+          assert.equal(of("m8").paidThrough, null);
+          assert.equal(of("s1").standing, "paid");
+          assert.equal(of("s1").paidThrough, N1.toISOString());
+          assert.equal(of("s1").paymentProblem, false);
           assert.ok(view.held.length >= 5 && view.held.length <= 100);
           const mismatch = view.held.find((event) => event.outcome === "amount_mismatch");
           assert.equal(mismatch.eventType, "payment.succeeded");
@@ -2124,6 +2135,432 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           // Looking at an event changes no package.
           assert.equal(await held("m4a"), "basic");
           assert.deepEqual(await decisions("m4a"), []);
+        },
+      );
+
+      await t.test(
+        "review: a trial runs from activation to its first charge without ever being held",
+        async () => {
+          const trialOrder = async (user) => {
+            await member(user);
+            await q(
+              `INSERT INTO account_free_period(user_id,package,started_at,free_until,source)
+             VALUES($1,'basic',$2,$3,'first-access')`,
+              [user, at(-355), at(10)],
+            );
+            const id = randomUUID();
+            await q(
+              `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,trial_days,theme,status,dodo_session_id,checkout_url)
+             VALUES($1,$2,$3,'test','basic',$4,1529,'EUR',10,'dark','open',$5,$6)`,
+              [
+                id,
+                user,
+                randomUUID(),
+                products.basic,
+                `cks_${user}`,
+                `https://test.checkout.dodopayments.com/session/cks_${user}`,
+              ],
+            );
+            return id;
+          };
+          // Activation with no payment at all: the package is given and the order is done.
+          const order1 = await trialOrder("t1");
+          const meta1 = meta(order1, "basic");
+          await send(
+            "subscription.active",
+            subscription("t1", "basic", {
+              metadata: meta1,
+              next_billing_date: at(10).toISOString(),
+            }),
+          );
+          let row = await sub("t1");
+          assert.deepEqual([row.status, row.trial, row.granted], ["active", true, true]);
+          same(row.paid_through, at(10));
+          assert.deepEqual(
+            (await periods("t1")).map((period) => period.kind),
+            ["trial"],
+          );
+          assert.equal((await orderRow(order1)).status, "open");
+          assert.equal((await storedOrderState(pool, order1, "t1")).state, "paid");
+          assert.equal(await paidOrderAmount(pool, order1, "t1"), null);
+          // The sweep finds the order open and long unpaid, and leaves it: its subscription gives
+          // the package.
+          assert.equal(await billingSweep(pool, config, dodo, at(0, 7200)), true);
+          assert.equal((await orderRow(order1)).status, "open");
+          // A zero-amount payment, if Dodo makes one, closes the order and charges nothing.
+          const zero = await send(
+            "payment.succeeded",
+            payment("t1", 0, "basic", {
+              metadata: meta1,
+              total_amount: 0,
+              settlement_amount: 0,
+              checkout_session_id: "cks_t1",
+              charge_type: "new",
+            }),
+            { eventAt: at(0, 2) },
+          );
+          assert.equal(zero.row.status, "processed");
+          assert.equal((await orderRow(order1)).status, "paid");
+          assert.deepEqual(
+            (await periods("t1")).map((period) => period.kind),
+            ["trial"],
+          );
+          // The first real charge, when the free days are over.
+          const first = await send(
+            "payment.succeeded",
+            payment("t1", 1, "basic", { metadata: meta1, created_at: at(10).toISOString() }),
+            { when: at(10) },
+          );
+          assert.equal(first.row.status, "processed");
+          assert.deepEqual(
+            (await periods("t1")).map((period) => period.kind),
+            ["trial", "paid"],
+          );
+          assert.equal((await sub("t1")).granted, true);
+          assert.deepEqual(
+            await one(
+              "SELECT status, package, gross_minor FROM billing_payment WHERE dodo_payment_id='pay_t1_1'",
+            ),
+            { status: "succeeded", package: "basic", gross_minor: 1529 },
+          );
+
+          // A package changed during the trial, with no payment before: the first charge is the new
+          // package's, and it is not held against the order's amount.
+          const order2 = await trialOrder("t2");
+          const meta2 = meta(order2, "basic");
+          await send(
+            "subscription.active",
+            subscription("t2", "basic", {
+              metadata: meta2,
+              next_billing_date: at(10).toISOString(),
+            }),
+          );
+          await send(
+            "subscription.updated",
+            subscription("t2", "basic", {
+              metadata: meta2,
+              next_billing_date: at(10).toISOString(),
+              scheduled_change: {
+                id: "sch_t2",
+                product_id: products.startup,
+                quantity: 1,
+                effective_at: at(10).toISOString(),
+                created_at: t0.toISOString(),
+              },
+            }),
+            { eventAt: at(0, 5) },
+          );
+          assert.equal((await sub("t2")).scheduled_package, "startup");
+          const changed = await send(
+            "payment.succeeded",
+            payment("t2", 1, "startup", {
+              metadata: meta2,
+              charge_type: "plan_change",
+              created_at: at(10).toISOString(),
+            }),
+            { when: at(10) },
+          );
+          assert.equal(changed.row.status, "processed");
+          row = await sub("t2");
+          assert.deepEqual(
+            [row.package, row.scheduled_package, row.granted],
+            ["startup", null, true],
+          );
+          assert.equal(await held("t2"), "startup");
+          assert.equal((await orderRow(order2)).status, "paid");
+        },
+      );
+
+      await t.test(
+        "review: only an active subscription's next billing date is paid time",
+        async () => {
+          const hold = await buy("p9", "startup");
+          await send(
+            "subscription.on_hold",
+            subscription("p9", "startup", {
+              metadata: hold.metadata,
+              status: "on_hold",
+              next_billing_date: at(45).toISOString(),
+            }),
+            { when: at(20), eventAt: at(20) },
+          );
+          let row = await sub("p9");
+          assert.equal(row.status, "on_hold");
+          // On hold with a date ahead: the paid time is what was paid, not Dodo's next attempt.
+          same(row.paid_through, N1);
+          const cancel = await buy("p10", "startup");
+          await send(
+            "subscription.cancelled",
+            subscription("p10", "startup", {
+              metadata: cancel.metadata,
+              status: "cancelled",
+              cancel_at_next_billing_date: true,
+              cancelled_at: at(5).toISOString(),
+              next_billing_date: at(45).toISOString(),
+            }),
+            { when: at(5), eventAt: at(5) },
+          );
+          row = await sub("p10");
+          assert.equal(row.status, "cancelled");
+          same(row.paid_through, N1);
+          // The paid month is kept to its end.
+          assert.equal(row.granted, true);
+          assert.equal(await held("p10"), "startup");
+        },
+      );
+
+      await t.test(
+        "review: optional fields may be empty; an event that keeps failing is held",
+        async () => {
+          await member("e1");
+          const orderId = await order("e1", "startup");
+          const empty = await send(
+            "payment.succeeded",
+            payment("e1", 1, "startup", {
+              metadata: meta(orderId, "startup"),
+              checkout_session_id: "cks_e1",
+              charge_type: "",
+              error_code: "",
+              settlement_currency: "",
+              card_network: "",
+              card_last_four: "",
+            }),
+          );
+          assert.equal(empty.row.status, "processed");
+          assert.equal(await held("e1"), "startup");
+          // A required field stays strict.
+          await member("e2");
+          const strict = await send(
+            "payment.succeeded",
+            payment("e2", 1, "startup", {
+              metadata: meta(await order("e2", "startup"), "startup"),
+              payment_id: "",
+            }),
+            { pending: true },
+          );
+          assert.equal(strict.row.status, "pending");
+
+          // Processing that throws every time: held after the twelfth attempt, with its own outcome.
+          await member("e5");
+          const failing = await send(
+            "payment.succeeded",
+            payment("e5", 1, "startup", {
+              metadata: meta(await order("e5", "startup"), "startup"),
+              currency: "eur",
+            }),
+            { pending: true },
+          );
+          assert.deepEqual([failing.row.status, failing.row.attempts], ["pending", 1]);
+          for (let attempt = 2; attempt <= 12; attempt++)
+            await assert.rejects(processInboxEvent(pool, config, failing.row.id, t0, dodo));
+          const row = await inbox(failing.id);
+          assert.deepEqual(
+            [row.status, row.outcome, row.attempts],
+            ["held", "processing_error", 12],
+          );
+          // Held is final: nothing more is tried.
+          await processInboxEvent(pool, config, failing.row.id, t0, dodo);
+          assert.equal((await inbox(failing.id)).attempts, 12);
+        },
+      );
+
+      await t.test("review: no more than five orders in ten minutes", async () => {
+        await member("lim");
+        for (let n = 0; n < 6; n++) {
+          const made = await placeOrder(
+            shopDeps,
+            "lim",
+            input(n % 2 ? "business" : "startup"),
+            "bs",
+            undefined,
+            t0,
+          );
+          assert.equal(made.status, 201, `order ${n + 1}`);
+        }
+        await assert.rejects(
+          placeOrder(shopDeps, "lim", input("startup"), "bs", undefined, t0),
+          refused(429, "TOO_MANY_ORDERS"),
+        );
+        assert.equal(
+          (await one("SELECT count(*)::integer AS n FROM billing_order WHERE user_id='lim'")).n,
+          6,
+        );
+        // Ten minutes later the member may order again.
+        await q(
+          "UPDATE billing_order SET created_at=created_at - interval '11 minutes' WHERE user_id='lim'",
+        );
+        assert.equal(
+          (await placeOrder(shopDeps, "lim", input("startup"), "bs", undefined, new Date())).status,
+          201,
+        );
+      });
+
+      await t.test(
+        "review: erasure by mode, and by what an event names when it names no account",
+        async () => {
+          const erase = async (id, billing) => {
+            const client = await pool.connect();
+            try {
+              await client.query("BEGIN");
+              await eraseAccountRows(
+                client,
+                { id, email: `${id}@fixture.invalid` },
+                randomUUID(),
+                "owner",
+                billing,
+              );
+              await client.query("COMMIT");
+            } catch (error) {
+              await client.query("ROLLBACK");
+              throw error;
+            } finally {
+              client.release();
+            }
+          };
+          const live = {
+            ...config,
+            mode: "live",
+            baseUrl: "https://live.dodopayments.com",
+            apiKey: "dodo_live_fixture",
+          };
+          await buy("x8", "startup");
+          const orphan = (id, text) =>
+            q(
+              `INSERT INTO billing_webhook_inbox(mode,event_id,event_type,event_at,body,body_sha256,status,outcome)
+             VALUES('test',$1,'payment.processing',now(),$2,$3,'ignored','ignored')`,
+              [
+                id,
+                JSON.stringify({
+                  type: "payment.processing",
+                  data: { customer: { customer_id: text, email: `${text}@fixture.invalid` } },
+                }),
+                "a".repeat(64),
+              ],
+            );
+          await orphan("msg_x8_orphan", "cus_x8");
+          await orphan("msg_other_orphan", "cus_somebody_else");
+          // A running subscription of the current mode stops the erasure; one of the other mode does not.
+          await assert.rejects(
+            erase("x8", config),
+            (error) => error.status === 409 && error.code === "SUBSCRIPTION_ACTIVE",
+          );
+          await erase("x8", live);
+          assert.notEqual(
+            (await one("SELECT erased_at FROM auth_user WHERE id='x8'")).erased_at,
+            null,
+          );
+          // The event that named only the Dodo customer is emptied too; another person's is not.
+          assert.equal((await inbox("msg_x8_orphan")).body, "{}");
+          assert.notEqual((await inbox("msg_other_orphan")).body, "{}");
+          assert.equal(
+            (await one("SELECT count(*)::integer AS n FROM billing_customer WHERE user_id='x8'")).n,
+            0,
+          );
+          // A later payment of the erased account does not bring the customer row back.
+          await send(
+            "payment.succeeded",
+            payment("x8", 2, "startup", { metadata: {}, created_at: N1.toISOString() }),
+            { when: N1 },
+          );
+          assert.equal(
+            (await one("SELECT count(*)::integer AS n FROM billing_customer WHERE user_id='x8'")).n,
+            0,
+          );
+          // With billing off the erasure reads and writes nothing of billing.
+          await member("x9");
+          await orphan("msg_x9_named", "cus_x9");
+          await q("UPDATE billing_webhook_inbox SET user_id='x9' WHERE event_id='msg_x9_named'");
+          await erase("x9", null);
+          assert.notEqual((await inbox("msg_x9_named")).body, "{}");
+        },
+      );
+
+      await t.test(
+        "review: a test configuration never judges live subscriptions; old held bodies are emptied",
+        async () => {
+          // A paying member in live mode, whose paid time has passed, seen by a test-mode sweep.
+          await member("l1");
+          const liveOrder = randomUUID();
+          const liveSub = randomUUID();
+          await q(
+            `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status,dodo_session_id,checkout_url)
+           VALUES($1,'l1',$2,'live','startup',$3,2551,'EUR','dark','paid','cks_l1','https://checkout.dodopayments.com/session/cks_l1')`,
+            [liveOrder, randomUUID(), products.startup],
+          );
+          await q(
+            `INSERT INTO billing_subscription(id,user_id,mode,dodo_subscription_id,order_id,package,product_id,status,granted,paid_through,last_event_at)
+           VALUES($1,'l1','live','sub_l1',$2,'startup',$3,'cancelled',true,$4,$4)`,
+            [liveSub, liveOrder, products.startup, at(-5)],
+          );
+          await q("INSERT INTO account_package(user_id,package,version) VALUES('l1','startup',1)");
+          await q(
+            `INSERT INTO account_package_decision(user_id,result_version,previous_package,package,actor_user_id,reason,billing_subscription_id)
+           VALUES('l1',1,'basic','startup',NULL,'Dodo: plaćena članarina Startup.',$1)`,
+            [liveSub],
+          );
+          // Held events: one resolved long ago, one unresolved for half a year, one recent.
+          const heldRows = (
+            await q(
+              "SELECT event_id FROM billing_webhook_inbox WHERE status='held' AND body<>'{}' ORDER BY id LIMIT 3",
+            )
+          ).rows.map((r) => r.event_id);
+          assert.equal(heldRows.length, 3);
+          await q(
+            "UPDATE billing_webhook_inbox SET resolved_at=now() - interval '91 days', resolved_by='owner', resolution_note='x' WHERE event_id=$1",
+            [heldRows[0]],
+          );
+          await q(
+            "UPDATE billing_webhook_inbox SET resolved_at=NULL, resolved_by=NULL, resolution_note=NULL, received_at=now() - interval '181 days' WHERE event_id=$1",
+            [heldRows[1]],
+          );
+          await q(
+            "UPDATE billing_webhook_inbox SET resolved_at=NULL, resolved_by=NULL, resolution_note=NULL, received_at=now() WHERE event_id=$1",
+            [heldRows[2]],
+          );
+
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN");
+            await settleSubscription(client, config, liveSub, new Date());
+            await client.query("COMMIT");
+          } finally {
+            client.release();
+          }
+          assert.equal(
+            (await one("SELECT granted FROM billing_subscription WHERE id=$1", [liveSub])).granted,
+            true,
+          );
+          assert.equal(await billingSweep(pool, config, dodo, new Date()), true);
+          // The test-mode sweep left the live subscription and its package alone.
+          assert.equal(
+            (await one("SELECT granted, status FROM billing_subscription WHERE id=$1", [liveSub]))
+              .granted,
+            true,
+          );
+          assert.equal(await held("l1"), "startup");
+          assert.equal((await decisions("l1")).length, 1);
+          assert.equal((await inbox(heldRows[0])).body, "{}");
+          assert.equal((await inbox(heldRows[1])).body, "{}");
+          assert.notEqual((await inbox(heldRows[2])).body, "{}");
+          // Under the live configuration the same subscription is judged, and it has ended.
+          assert.equal(
+            await billingSweep(pool, { ...config, mode: "live" }, dodo, new Date()),
+            true,
+          );
+          assert.equal(
+            (await one("SELECT granted FROM billing_subscription WHERE id=$1", [liveSub])).granted,
+            false,
+          );
+          assert.equal(await held("l1"), "basic");
+          // And what is left of test mode is marked ended, so it blocks nothing.
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM billing_subscription WHERE mode='test' AND status IN ('pending','active','past_due','on_hold','paused')",
+              )
+            ).n,
+            0,
+          );
         },
       );
     } finally {

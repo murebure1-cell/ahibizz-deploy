@@ -8,6 +8,7 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../server/auth/accounts";
+import { billingConfiguration } from "../../../server/billing/config";
 import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Administracija" };
@@ -37,5 +38,11 @@ export default async function AdminPage({
         <Link href={loginPath}>Na prijavu</Link>
       </main>
     );
-  return <AdminDashboard initial={profile} initialSection={initialSection} />;
+  return (
+    <AdminDashboard
+      initial={profile}
+      initialSection={initialSection}
+      billing={billingConfiguration() !== null}
+    />
+  );
 }

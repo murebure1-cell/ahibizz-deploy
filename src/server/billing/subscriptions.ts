@@ -223,6 +223,9 @@ export async function settleSubscription(
   await lockAccount(client, owner.user_id);
   const sub = await readSubscriptionRow(client, subscriptionId, true);
   if (!sub) return;
+  // A live subscription is never judged by a test configuration: switching the flag to test,
+  // even for one sweep, must not take a paying member's package.
+  if (sub.mode === "live" && config.mode === "test") return;
   const proven =
     sub.trial ||
     ((
@@ -308,7 +311,9 @@ export async function applySubscriptionSnapshot(
       scheduled?.at ?? null,
     ],
   );
-  if (data.nextBillingDate.getTime() > now.getTime()) {
+  // Only an active subscription's next billing date is paid time ahead. On hold, past due,
+  // cancelled, failed or expired, the date says when Dodo would try or would have charged.
+  if (data.status === "active" && data.nextBillingDate.getTime() > now.getTime()) {
     await client.query("UPDATE billing_subscription SET paid_through=$2 WHERE id=$1", [
       sub.id,
       data.nextBillingDate,

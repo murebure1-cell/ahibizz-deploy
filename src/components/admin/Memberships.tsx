@@ -41,16 +41,24 @@ function terms(id: (typeof packageIds)[number]) {
  */
 export function Memberships({
   accountId,
+  billing: billingOn = false,
   billingLoader,
   heldResolver,
 }: {
   accountId: string;
+  /** Whether web billing is on, from the server's render. Off: its interface is never asked. */
+  billing?: boolean;
   /** For the preview pages only: stand-ins for the billing interfaces. */
   billingLoader?: BillingLoader;
   heldResolver?: HeldResolver;
 }) {
   // Billing, when it is on: null while it is off, and the screen is then exactly as before.
-  const { billing, reload, resolve } = useAdminBilling(accountId, billingLoader, heldResolver);
+  const { billing, reload, resolve } = useAdminBilling(
+    accountId,
+    billingOn || billingLoader !== undefined,
+    billingLoader,
+    heldResolver,
+  );
   const billed = new Map((billing?.accounts ?? []).map((account) => [account.userId, account]));
   const data = useAdminResource(
     accountId,

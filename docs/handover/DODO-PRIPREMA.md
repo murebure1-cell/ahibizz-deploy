@@ -47,6 +47,10 @@ Gornji dio ovog dokumenta je stanje od 23. 11. i ostaje kao zapis. Od 5. 12. na 
 - **Administracija**: u „Članarine“ kolona „Naplata“ i blok „Za provjeru“ (`/api/checkout/admin`).
 - **Paket ne daje oznaku provjere ni Halal oznaku.** Povrat novca se radi samo u Dodo panelu.
 
+### Zatvorena aplikacija i isključena naplata
+
+Stranice pod `/naplata` prvo provjere da li je naplata uključena, pa tek onda da li je aplikacija otvorena. Dok je naplata isključena, prijavljenom članu odgovaraju „stranica ne postoji“ (404), kao prije izrade. Gost bez prijave i dalje dobija preusmjerenje na „Uskoro otvaramo“ dok je aplikacija zatvorena, jer to radi proxy prije stranice (`naplata` je dio aplikacije u `src/lib/opening.ts`).
+
 ### Činjenice o Dodo nalogu (upisao vlasnik, 5. 12. 2026.)
 
 Šest proizvoda postoji u Dodo nalogu. Napravljeni su 5. 12. 2026. kao mjesečne pretplate u EUR, s uključenim porezom (tax inclusive), kategorija SaaS. ID proizvoda nije tajna.
