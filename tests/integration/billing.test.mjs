@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { eraseAccountRows } from "../../src/server/account-erasure.ts";
 import { readBusinessAllowance, readUnitAllowance } from "../../src/server/account-package.ts";
+import { readAdminBilling, resolveHeldEvent } from "../../src/server/billing/admin.ts";
 import { createDodoClient } from "../../src/server/billing/dodo.ts";
 import { accountLapsed, startFreeTerm } from "../../src/server/billing/free-term.ts";
 import { createWebhookHandler } from "../../src/server/billing/http.ts";
@@ -1661,12 +1662,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         "the free Basic year starts once, with the app open, for a member only",
         async () => {
           await member("f1");
-          await startFreeTerm(pool, "f1", () => true);
+          await startFreeTerm(pool, "f1", () => true, config);
+          // With billing off nothing starts, open or not.
+          await startFreeTerm(pool, "f1", () => false, null);
           assert.equal(
             await one("SELECT 1 AS n FROM account_free_period WHERE user_id='f1'"),
             undefined,
           );
-          await startFreeTerm(pool, "f1", () => false);
+          await startFreeTerm(pool, "f1", () => false, config);
           const term = await one(
             `SELECT package, source, free_until, started_at,
                   free_until = started_at + interval '12 months' AS year
@@ -1675,14 +1678,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(term.package, "basic");
           assert.equal(term.source, "first-access");
           assert.equal(term.year, true);
-          await startFreeTerm(pool, "f1", () => false);
+          await startFreeTerm(pool, "f1", () => false, config);
           same(
             (await one("SELECT free_until FROM account_free_period WHERE user_id='f1'")).free_until,
             term.free_until,
           );
           // Not the administration, and not an account already moved to a larger package.
-          await startFreeTerm(pool, "owner", () => false);
-          await startFreeTerm(pool, "m11", () => false);
+          await startFreeTerm(pool, "owner", () => false, config);
+          await startFreeTerm(pool, "m11", () => false, config);
           assert.equal(
             (
               await one(
@@ -2058,6 +2061,69 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "/subscriptions/sub_c1/update-payment-method",
             { type: "new", return_url: "https://ahibizz.example/naplata" },
           ]);
+        },
+      );
+
+      await t.test(
+        "the administration: how memberships stand, and the events held for a look",
+        async () => {
+          const view = await readAdminBilling(pool, config, new Date());
+          assert.equal(view.mode, "test");
+          const of = (id) => view.accounts.find((account) => account.userId === id);
+          // Only accounts that keep a business are listed, as in the membership table.
+          assert.equal(of("m1"), undefined);
+          assert.equal(of("f3").standing, "lapsed");
+          assert.equal(of("m8").standing, "paid");
+          assert.equal(of("m8").paidThrough, N3.toISOString());
+          assert.equal(of("m8").paymentProblem, false);
+          assert.ok(view.held.length >= 5 && view.held.length <= 100);
+          const mismatch = view.held.find((event) => event.outcome === "amount_mismatch");
+          assert.equal(mismatch.eventType, "payment.succeeded");
+          assert.equal(mismatch.userName, "Osoba m4a");
+          assert.equal(mismatch.amountMinor, 2550);
+          assert.equal(mismatch.currency, "EUR");
+          assert.match(mismatch.inboxId, /^\d+$/);
+          for (const outcome of [
+            "currency_mismatch",
+            "product_mismatch",
+            "unknown_reference",
+            "second_subscription",
+            "dispute",
+          ])
+            assert.ok(
+              view.held.some((event) => event.outcome === outcome),
+              outcome,
+            );
+
+          await resolveHeldEvent(pool, config, "owner", {
+            inboxId: mismatch.inboxId,
+            note: "Provjereno u Dodo panelu.",
+          });
+          assert.deepEqual(
+            await one(
+              "SELECT status, resolved_by, resolution_note, resolved_at IS NOT NULL AS resolved FROM billing_webhook_inbox WHERE id=$1",
+              [mismatch.inboxId],
+            ),
+            {
+              status: "held",
+              resolved_by: "owner",
+              resolution_note: "Provjereno u Dodo panelu.",
+              resolved: true,
+            },
+          );
+          const after = await readAdminBilling(pool, config, new Date());
+          assert.equal(after.held.length, view.held.length - 1);
+          assert.equal(
+            after.held.some((event) => event.inboxId === mismatch.inboxId),
+            false,
+          );
+          await assert.rejects(
+            resolveHeldEvent(pool, config, "owner", { inboxId: mismatch.inboxId, note: "Opet." }),
+            (error) => error.status === 404 && error.code === "NOT_FOUND",
+          );
+          // Looking at an event changes no package.
+          assert.equal(await held("m4a"), "basic");
+          assert.deepEqual(await decisions("m4a"), []);
         },
       );
     } finally {

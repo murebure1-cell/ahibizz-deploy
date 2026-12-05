@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { payingAnswerOfferedText, payingQuestion } from "../../lib/billing-texts";
 import { landingQuestionsFor, landingQuestionsIntro, landingSections } from "../../lib/landing";
+import { billingOffered } from "../../server/billing/config";
 import { getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
 import shared from "./landing.module.css";
@@ -11,6 +13,8 @@ import styles from "./landing-hero.module.css";
  */
 export async function LandingFaq({ closed }: { closed: boolean }) {
   const t = await getTranslator();
+  // With web billing offered the answer about paying says where and how; otherwise as before.
+  const offered = billingOffered();
   return (
     <section className={`${shared.band} ${styles.questionsBand}`} id={landingSections.questions}>
       <div className={`${shared.wrap} ${styles.questions}`}>
@@ -29,7 +33,13 @@ export async function LandingFaq({ closed }: { closed: boolean }) {
                 {t(item.question)}
                 <Icon name="chevron" />
               </summary>
-              <p>{t(item.answer)}</p>
+              <p>
+                {t(
+                  offered && item.question === payingQuestion
+                    ? payingAnswerOfferedText
+                    : item.answer,
+                )}
+              </p>
             </details>
           ))}
         </div>

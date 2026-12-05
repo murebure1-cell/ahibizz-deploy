@@ -29,8 +29,10 @@ usluge: ne daje pravo na ulaganje, dobit ni finansiranje, ni značku identiteta 
 
 Tri paketa: **Basic**, **Startup**, **Business**. Paket određuje koliko djelatnosti nalog smije
 imati i koliko analitike vidi. Paket pripada nalogu, a ne pojedinoj djelatnosti; nalog bez upisa
-ima Basic **[postoji]**. Dok ne bude naplate na webu, paket ručno mijenja administrator u
+ima Basic **[postoji]**. Dok naplata na webu nije uključena (`AHIBIZZ_BILLING`), paket ručno mijenja administrator u
 `/administracija` → Nalozi → Odobreni → „Paket”, uz razlog koji ostaje zapisan **[postoji]**.
+Kad je uključena, plaćena članarina paket postavlja sama, a ručna promjena ostaje moguća i
+naplata je ne poništava (izgrađeno 5. 12. 2026., nije pušteno; `docs/handover/DODO-PRIPREMA.md`).
 Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora i ne koriste se.
 
 | | Basic | Startup | Business |

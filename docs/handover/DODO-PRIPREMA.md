@@ -1,5 +1,7 @@
 # Dodo: priprema samo za web (naplata nije uključena)
 
+> Najnovije stanje je na dnu: „Stanje 5. 12. 2026.“
+
 Stanje: 23. 11. 2026. Ovo je spisak za odluku, ne implementacija. Na ovoj grani nema Dodo koda, ključeva, checkout rute ni promjene cijena. Play izdanje ostaje bez kupovine, cijena i linkova na web checkout.
 
 ## Model koji Ajdin opisuje (ne mijenjati bez potvrde)
@@ -30,3 +32,69 @@ Stanje: 23. 11. 2026. Ovo je spisak za odluku, ne implementacija. Na ovoj grani 
 3. Webhook s provjerom potpisa, trajni inbox i provjera iznosa, valute i proizvoda prije dodjele prava.
 4. Testirati kupovinu, obnovu, otkazivanje, neuspjelu naplatu i **povrat** u test modu na izoliranoj bazi.
 5. Tek nakon odobrenja: živi ključevi, koje Ajdin sam upisuje u OctaDeploy, i prva prava uplata uz njegov pristanak.
+
+## Stanje 5. 12. 2026.: web članarine kroz Dodo su izgrađene, naplata je i dalje isključena
+
+Gornji dio ovog dokumenta je stanje od 23. 11. i ostaje kao zapis. Od 5. 12. na grani `claude/dodo-memberships` postoji cijela izrada po `codex/ZADATAK-6-DODO.md` (dijelovi A–D). Ništa od toga nije pušteno, ništa nije isprobano na pravom Dodo nalogu i ništa ne radi dok se na serveru ne postavi `AHIBIZZ_BILLING`.
+
+### Šta je izgrađeno
+
+- **Prekidač**: `AHIBIZZ_BILLING` (prazno ili `off` = isključeno; `test`; `live`). Dok je isključeno, sve rute pod `/api/checkout` odgovaraju 404, stranice pod `/naplata` ne postoje, a početna, privatnost, pregled naloga i administracija su kao prije. U Play izdanju naplate nema bez obzira na prekidač.
+- **Baza**: migracija `0079_dodo_memberships.sql` (narudžbe, pretplate, uplate, povrati, periodi, Dodo knjiženja, ulazno sanduče za webhook, red podsjetnika).
+- **Server** (`src/server/billing/`): Dodo pozivi samo kroz `fetch`; potpisani webhook `POST /api/checkout/webhook` s trajnim sandučetom; uplata uključuje paket tek kad se slažu valuta, iznos i proizvod, inače čeka provjeru u administraciji; paket se vraća na Basic kad plaćeno vrijeme istekne ili kad se uplata u cijelosti vrati; ručna dodjela administratora se ne poništava.
+- **Ekrani**: `/naplata/placanje` (Dodo okvir unutar naše stranice), `/naplata/povratak` („Plaćeno“ i čekanje), `/naplata` („Moj paket“: stanje, promjena paketa od sljedećeg plaćanja, otkazivanje, računi, nova kartica nakon neuspjele naplate), `/naplata/basic` (besplatna godina).
+- **Basic**: besplatna godina od prve prijave uz otvorenu aplikaciju, samo dok je naplata uključena; podsjetnici emailom 30 i 7 dana prije kraja i na kraju. Ko ne plati, ništa ne gubi osim mogućnosti da doda novu djelatnost, sobu ili vozilo. Za pretprijavljene i dalje važi pravilo iz migracije 0078, nezavisno od naplate.
+- **Administracija**: u „Članarine“ kolona „Naplata“ i blok „Za provjeru“ (`/api/checkout/admin`).
+- **Paket ne daje oznaku provjere ni Halal oznaku.** Povrat novca se radi samo u Dodo panelu.
+
+### Činjenice o Dodo nalogu (upisao vlasnik, 5. 12. 2026.)
+
+Šest proizvoda postoji u Dodo nalogu. Napravljeni su 5. 12. 2026. kao mjesečne pretplate u EUR, s uključenim porezom (tax inclusive), kategorija SaaS. ID proizvoda nije tajna.
+
+| Paket | Cijena | Test Mode | Live Mode |
+|---|---|---|---|
+| Basic | 15,29 € (29,90 KM) | `pdt_0NtRROV7FFtq424mbe1iv` | `pdt_0NtRRtJXlJaTcqC5GsRRI` |
+| Startup | 25,51 € (49,90 KM) | `pdt_0NtRRYKRKjbkVltcL4nYj` | `pdt_0NtRS5hQ03470WxKiivom` |
+| Business | 45,97 € (89,90 KM) | `pdt_0NtRRhRU38n3D3ctK8Rfd` | `pdt_0NtRS9X3DJUzNR1SDT9HB` |
+
+Idu u `DODO_TEST_PRODUCT_BASIC`, `DODO_TEST_PRODUCT_STARTUP`, `DODO_TEST_PRODUCT_BUSINESS`, odnosno `DODO_LIVE_PRODUCT_…`.
+
+Postavke u Dodo panelu: promjene pretplate (subscription updates) **uključeno**; trenutno otkazivanje (immediate cancellation) **isključeno**; otkazivanje na sljedeći datum naplate (cancel at next billing date) **uključeno**; pauza **isključeno**; grace period **isključeno**; adaptive currency **isključeno**.
+
+**Tajne** su API ključ i tajna webhooka (`DODO_TEST_API_KEY`, `DODO_TEST_WEBHOOK_SECRET`, `DODO_LIVE_…`). Njih vlasnik upisuje sam u okruženje servera. Ne pišu se ni u ovaj dokument, ni u repozitorij, ni u chat.
+
+### Ako se ikad uvede Content-Security-Policy za stranice
+
+Danas stranice nemaju CSP zaglavlje, pa za okvir ne treba ništa dozvoliti. Ako se uvede, stranici za plaćanje treba:
+
+- `script-src 'self'`
+- `frame-src https://checkout.dodopayments.com https://test.checkout.dodopayments.com`
+- `connect-src 'self'`
+
+Adresa okvira u Live Mode i eventualne druge adrese (3-D Secure) nisu dokumentovane; upisati šta se stvarno vidi u koraku 2 dolje.
+
+### Probni popis u Test Mode (odjeljak 8.3 zadatka): nije rađen
+
+Radi ga vlasnik s voditeljem, na probnom serveru s otvorenom aplikacijom i `AHIBIZZ_BILLING=test`. Kartice i postupak su u `codex/ZADATAK-6-DODO.md`, odjeljak 8.3. Rezultat upisati ovdje. Live Mode ne počinje dok korak 10 (povrat) ne prođe.
+
+| # | Šta se provjerava | Datum | Rezultat | Napomena |
+|---|---|---|---|---|
+| 1 | `GET /products/{id}` za tri proizvoda odgovara cjenovniku (U4) | | | |
+| 2 | Kupovina Startup karticom 4242…: okvir unutar stranice, EUR 25,51, „Paket Startup je aktivan“, sanduče, „Visa •••• 4242“, Dodo email s računom (U1, U5, U6, U7, U12) | | | |
+| 3 | 3-D Secure kartica: provjera se završi unutar okvira (U13) | | | |
+| 4 | Odbijena kartica: „Plaćanje nije prošlo“, novi okvir „Pokušaj ponovo · 25,51 €“, zatim dobra kartica | | | |
+| 5 | Ponovljen webhook = duplikat; pogrešan potpis = 401 | | | |
+| 6 | Obnova; neuspjela obnova → Basic i „Nije plaćeno“; nova kartica → opet Startup (U10) | | | |
+| 7 | „Otkaži članarinu“: „Otkazano“ i datum; koji događaji stignu (U8) | | | |
+| 8 | „Promijeni paket“ gore i dolje: jedna naplata punog iznosa na datum promjene; „Odustani“ (U3, U9, U8) | | | |
+| 9 | „Računi“: redovi, PDF, tuđi račun = 404 | | | |
+| 10 | **Povrat novca** iz Dodo panela: `refund.succeeded`, paket skinut | | | |
+| 11 | Dodo knjiženja jedne uplate naspram panela: pravilo za naknade (U11) | | | |
+| 12 | Basic: 20 dana do kraja → kupovina s 0,00 danas; istekla godina → „Nije plaćeno“, tri emaila | | | |
+| 13 | Instalirana PWA na telefonu: koraci 2 i 4 | | | |
+| 14 | Play build: `/naplata` i `/api/checkout/webhook` daju 404, nigdje EUR ni „Odaberi“ | | | |
+| 15 | `AHIBIZZ_BILLING=off`: sve kao prije izrade | | | |
+
+### Otvorene odluke vlasnika (izgrađeno po zadanim vrijednostima iz zadatka)
+
+D2 (od kada teče besplatna godina), D3 (plaćanje Basica prije kraja besplatne godine), D4 (povrat samo u Dodo panelu), D6 (Dodo kao prodavač u tekstu privatnosti), D7 (hrvatski jezik u okviru), D8 (nema poništavanja zakazanog otkazivanja), D9 (nema grace perioda), D10 (tekstovi stanja bez crteža).

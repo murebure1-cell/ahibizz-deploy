@@ -148,6 +148,47 @@ export const billing: Messages = {
       "انتهت السنة المجانية. ادفع اشتراك Basic لتضيف أنشطة تجارية وغرفًا ومركبات. لم يُحذف شيء.",
       "Ücretsiz yıl sona erdi. İşletme, oda ve araç eklemek için Basic'i öde. Hiçbir şey silinmedi.",
     ],
+  // Texts that replace ones that billing would make false (lib/billing-texts.ts).
+  "Plaćaš kod djelatnosti. Preko AhiBizza se ova usluga ne plaća.": [
+    "You pay at the business. This service is not paid for through AhiBizz.",
+    "Du zahlst beim Betrieb. Diese Leistung wird nicht über AhiBizz bezahlt.",
+    "تدفع لدى النشاط التجاري. لا تُدفع هذه الخدمة عبر AhiBizz.",
+    "Ödemeyi işletmede yaparsın. Bu hizmetin ödemesi AhiBizz üzerinden yapılmaz.",
+  ],
+  "Prijava nije ugovor ni obaveza ulaganja. Ovom prijavom se ne uplaćuje novac.": [
+    "An application is not a contract and no obligation to invest. No money is paid in with this application.",
+    "Eine Bewerbung ist kein Vertrag und keine Verpflichtung zu investieren. Mit dieser Bewerbung wird kein Geld eingezahlt.",
+    "الطلب ليس عقدًا ولا التزامًا بالاستثمار. ولا يُدفع أي مال بهذا الطلب.",
+    "Başvuru bir sözleşme veya yatırım taahhüdü değildir. Bu başvuruyla para yatırılmaz.",
+  ],
+  "Članarinu na webu naplaćuje Dodo Payments, koji je prodavač u toj kupovini i obrađuje podatke o kartici u svom okviru unutar naše stranice. AhiBizz ne vidi i ne čuva broj kartice; čuvamo iznos, datum i stanje uplate, vrstu kartice i njene zadnje četiri cifre. U Android aplikaciji nema kupovina ni plaćanja.":
+    [
+      "The membership on the web is charged by Dodo Payments, which is the seller in that purchase and processes the card details in its own frame inside our page. AhiBizz does not see or keep the card number; we keep the amount, the date and the state of the payment, the kind of card and its last four digits. The Android app has no purchases or payments.",
+      "Die Mitgliedschaft im Web wird von Dodo Payments abgerechnet, das bei diesem Kauf der Verkäufer ist und die Kartendaten in seinem eigenen Rahmen innerhalb unserer Seite verarbeitet. AhiBizz sieht und speichert die Kartennummer nicht; wir speichern Betrag, Datum und Status der Zahlung, die Kartenart und ihre letzten vier Ziffern. In der Android-App gibt es keine Käufe oder Zahlungen.",
+      "تحصّل Dodo Payments رسوم العضوية على الويب، وهي البائع في عملية الشراء هذه وتعالج بيانات البطاقة في إطارها الخاص داخل صفحتنا. لا يرى AhiBizz رقم البطاقة ولا يحتفظ به؛ نحتفظ بالمبلغ وتاريخ الدفعة وحالتها ونوع البطاقة وأرقامها الأربعة الأخيرة. لا توجد مشتريات أو مدفوعات في تطبيق أندرويد.",
+      "Webdeki üyelik ücretini Dodo Payments tahsil eder; bu satın almada satıcı odur ve kart bilgilerini sayfamızın içindeki kendi çerçevesinde işler. AhiBizz kart numarasını görmez ve saklamaz; tutarı, ödemenin tarihini ve durumunu, kart türünü ve son dört hanesini saklarız. Android uygulamasında satın alma ya da ödeme yoktur.",
+    ],
+  "Članarinu plaćaš karticom na webu, mjesečno, u eurima.": [
+    "You pay the membership by card on the web, monthly, in euros.",
+    "Die Mitgliedschaft zahlst du per Karte im Web, monatlich, in Euro.",
+    "تدفع العضوية بالبطاقة على الويب، شهريًا، باليورو.",
+    "Üyeliği webde kartla, aylık ve euro olarak ödersin.",
+  ],
+  "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Paket ne daje oznaku provjere ni Halal oznaku.":
+    [
+      "Prices are in convertible marks (KM), monthly. Charged in euros · 1 € = 1.95583 KM. A package gives neither a verification badge nor a Halal badge.",
+      "Die Preise sind in Konvertibler Mark (KM), monatlich. Abgerechnet wird in Euro · 1 € = 1,95583 KM. Ein Paket verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+      "الأسعار بالمارك القابل للتحويل (KM)، شهريًا. يُحصَّل المبلغ باليورو · 1 € = 1,95583 KM. الباقة لا تمنح شارة التحقق ولا شارة الحلال.",
+      "Fiyatlar konvertibl mark (KM) cinsindendir, aylıktır. Euro olarak tahsil edilir · 1 € = 1,95583 KM. Paket ne doğrulama rozeti ne de Helal rozeti verir.",
+    ],
+  "Na webu, karticom, na stranici Moj paket. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Paket se odmah vidi i u aplikaciji na telefonu, na istom nalogu.":
+    [
+      "On the web, by card, on the page My package. The payment is processed by Dodo Payments, in euros, once a month. Basic is free for the first 12 months and asks for no card. The package shows at once in the app on your phone too, on the same account.",
+      "Im Web, per Karte, auf der Seite Mein Paket. Die Zahlung wird von Dodo Payments abgewickelt, in Euro, einmal im Monat. Basic ist in den ersten 12 Monaten kostenlos und verlangt keine Karte. Das Paket ist sofort auch in der App auf dem Handy sichtbar, im selben Konto.",
+      "على الويب، بالبطاقة، في صفحة باقتي. تعالج Dodo Payments عملية الدفع، باليورو، مرة كل شهر. Basic مجاني في أول 12 شهرًا ولا يطلب بطاقة. تظهر الباقة فورًا في التطبيق على هاتفك أيضًا، على الحساب نفسه.",
+      "Webde, kartla, Paketim sayfasında. Ödemeyi Dodo Payments işler; euro olarak, ayda bir kez. Basic ilk 12 ay ücretsizdir ve kart istemez. Paket, aynı hesapta telefondaki uygulamada da hemen görünür.",
+    ],
+  "Odaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
   "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
   // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],

@@ -220,7 +220,8 @@ test("every route under /api/checkout runs on Node, uncached, and all but the we
     const source = readFileSync(file, "utf8");
     assert.match(source, /^export const runtime = "nodejs";$/m, name);
     assert.match(source, /^export const dynamic = "force-dynamic";$/m, name);
-    if (name === "webhook") {
+    // The webhook answers to its signature; the administration's two ask for the administrator.
+    if (name === "webhook" || name === "admin" || name === "admin/resolve") {
       assert.ok(!source.includes("administrationWhileClosed"), name);
       continue;
     }

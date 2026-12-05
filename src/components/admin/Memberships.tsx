@@ -16,6 +16,13 @@ import { AccountPackage } from "./AccountPackage";
 import { useAdminResource } from "./admin-data";
 import { CountUp, order } from "./admin-motion";
 import styles from "./admin-web.module.css";
+import {
+  type BillingLoader,
+  billingCell,
+  HeldEvents,
+  type HeldResolver,
+  useAdminBilling,
+} from "./MembershipBilling";
 
 const price = (value: number) => `${value.toFixed(2).replace(".", ",")} KM`;
 function terms(id: (typeof packageIds)[number]) {
@@ -32,7 +39,19 @@ function terms(id: (typeof packageIds)[number]) {
  * start, end, free-until date or payment, so none is shown. Changing one is the existing manual
  * choice with a reason, one account at a time; charging stays off.
  */
-export function Memberships({ accountId }: { accountId: string }) {
+export function Memberships({
+  accountId,
+  billingLoader,
+  heldResolver,
+}: {
+  accountId: string;
+  /** For the preview pages only: stand-ins for the billing interfaces. */
+  billingLoader?: BillingLoader;
+  heldResolver?: HeldResolver;
+}) {
+  // Billing, when it is on: null while it is off, and the screen is then exactly as before.
+  const { billing, reload, resolve } = useAdminBilling(accountId, billingLoader, heldResolver);
+  const billed = new Map((billing?.accounts ?? []).map((account) => [account.userId, account]));
   const data = useAdminResource(
     accountId,
     "/api/admin/clanarine",
@@ -101,14 +120,20 @@ export function Memberships({ accountId }: { accountId: string }) {
             <span>Ukupno</span>
           </span>
           <strong className={styles.tileValue}>{counts ? <CountUp value={total} /> : "…"}</strong>
-          <small>ručna dodjela · naplata isključena</small>
+          <small>
+            {billing
+              ? `ručna dodjela i naplata · Dodo (${billing.mode})`
+              : "ručna dodjela · naplata isključena"}
+          </small>
         </li>
       </ol>
-      <p className={styles.missing}>
-        Početak, kraj, „besplatno do” i preostali dani nisu u bazi: čeka odluku od kada teče
-        članarina i od kada se broji besplatna godina za Basic. Zato ovdje nema isteka ni
-        podsjetnika.
-      </p>
+      {!billing && (
+        <p className={styles.missing}>
+          Početak, kraj, „besplatno do” i preostali dani nisu u bazi: čeka odluku od kada teče
+          članarina i od kada se broji besplatna godina za Basic. Zato ovdje nema isteka ni
+          podsjetnika.
+        </p>
+      )}
       <fieldset className={styles.chips}>
         <legend className={styles.srOnly}>Filter</legend>
         {(["sve", ...packageIds, "iznad"] as const).map((id) => (
@@ -124,10 +149,18 @@ export function Memberships({ accountId }: { accountId: string }) {
           </button>
         ))}
       </fieldset>
-      <p className={styles.hint}>
-        Naplata je isključena: promjena je ručna, s razlogom, i ništa ne naplaćuje. „Iznad
-        članarine” je samo informacija; Reelsi se po članarini još ne ograničavaju.
-      </p>
+      {billing ? (
+        <p className={styles.hint}>
+          Plaćene članarine uključuje i isključuje naplata. Ručna promjena ostaje moguća i naplata
+          je ne poništava.
+        </p>
+      ) : (
+        <p className={styles.hint}>
+          Naplata je isključena: promjena je ručna, s razlogom, i ništa ne naplaćuje. „Iznad
+          članarine” je samo informacija; Reelsi se po članarini još ne ograničavaju.
+        </p>
+      )}
+      {billing && <HeldEvents held={billing.held} resolve={resolve} onResolved={reload} />}
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -137,6 +170,7 @@ export function Memberships({ accountId }: { accountId: string }) {
               <th scope="col">Djelatnosti</th>
               <th scope="col">Iznad članarine</th>
               <th scope="col">Zadnja promjena</th>
+              {billing && <th scope="col">Naplata</th>}
               <th scope="col">
                 <span className={styles.srOnly}>Promijeni</span>
               </th>
@@ -183,6 +217,7 @@ export function Memberships({ accountId }: { accountId: string }) {
                       "Bez promjene"
                     )}
                   </td>
+                  {billing && <td>{billingCell(billed.get(row.userId))}</td>}
                   <td>{row.package && <AccountPackage id={row.userId} actorId={accountId} />}</td>
                 </tr>
               );

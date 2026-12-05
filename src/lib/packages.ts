@@ -33,8 +33,9 @@ type PackageFacts = {
  */
 export const unitCeiling = 200;
 
-// The one place the package facts are kept. Showing a price activates nothing: charging is not
-// switched on, and an administrator sets an account's package (docs/BILLING.md). The Reels
+// The one place the package facts are kept. Showing a price activates nothing. An administrator
+// sets an account's package by hand (docs/BILLING.md); with web billing on (AHIBIZZ_BILLING,
+// src/server/billing) a paid membership sets it too, and charges `monthlyChargeEurCents`. The Reels
 // numbers are the owner's terms; the code does not enforce them by package yet.
 const catalogue: Record<PackageId, PackageFacts> = {
   basic: {

@@ -123,6 +123,7 @@ async function packageFull(accountId: string | undefined): Promise<boolean | "la
 }
 function errorMessage(error: unknown) {
   const code = error instanceof RequestError ? error.code : "";
+  if (code === "MEMBERSHIP_LAPSED") return membershipLapsedText;
   if (code === "BUSINESS_LIMIT_REACHED") return packageFullText;
   if (code === "PACKAGE_PAYMENT_REQUIRED")
     return msg("Nacrt je sačuvan. Za objavu je potrebna aktivna članarina.");

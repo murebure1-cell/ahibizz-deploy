@@ -5,6 +5,7 @@ import { readAuthConfiguration } from "../auth";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
 import { readFlatJson } from "../flat-json";
+import { type AdminBilling, readAdminBilling, resolveHeldEvent } from "./admin";
 import { type BillingConfig, billingConfiguration } from "./config";
 import { createDodoClient, type DodoClient, DodoError } from "./dodo";
 import { listInvoices, readInvoice } from "./invoices";
@@ -379,3 +380,84 @@ const runningMembers: MembersSource = () => {
     : { members: createBillingMembers(service), origin: service.origin };
 };
 export const memberHandlers = createMemberHandlers(runningMembers);
+
+/*
+ * The administration's view of billing (specification 5.9). Each asks for the administrator's
+ * account itself, so they stay reachable while the app is closed.
+ */
+export function createBillingAdmin(service: BillingService, now: () => Date = () => new Date()) {
+  const { config, pool, auth } = service;
+  const access = createAccountAccess(auth);
+  async function signed(headers: Headers) {
+    if (!headers.get("X-AhiBizz-Account-ID")) fail(401, "AUTHENTICATION_REQUIRED");
+    const session = await access.session(headers);
+    if (session.expectedAccountId !== session.userId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    return session;
+  }
+  return {
+    async read(headers: Headers): Promise<AdminBilling> {
+      const session = await signed(headers);
+      return accountTransaction(pool, async (client) => {
+        await access.authority(client, session, true, "read");
+        return readAdminBilling(client, config, now());
+      });
+    },
+    async resolve(headers: Headers, input: unknown): Promise<void> {
+      const session = await signed(headers);
+      const actor = await accountTransaction(pool, (client) =>
+        access.authority(client, session, true),
+      );
+      await resolveHeldEvent(pool, config, actor.id, input);
+    },
+  };
+}
+export type BillingAdmin = ReturnType<typeof createBillingAdmin>;
+type AdminSource = () => { admin: BillingAdmin; origin: string } | "off" | null;
+
+export function createAdminHandlers(source: AdminSource) {
+  return {
+    /** `GET /api/checkout/admin` */
+    read: async (request: Request): Promise<Response> => {
+      try {
+        const service = source();
+        if (service === "off") return reply({ code: "NOT_FOUND" }, 404);
+        if (request.method !== "GET") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+        if (!service) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+        return reply(await service.admin.read(request.headers));
+      } catch (error) {
+        return failure(error);
+      }
+    },
+    /** `POST /api/checkout/admin/resolve` */
+    resolve: async (request: Request): Promise<Response> => {
+      try {
+        const service = source();
+        if (service === "off") return reply({ code: "NOT_FOUND" }, 404);
+        if (request.method !== "POST") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+        if (!service) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+        if (request.headers.get("origin") !== service.origin)
+          return reply({ code: "INVALID_ORIGIN" }, 403);
+        if (
+          request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+          "application/json"
+        )
+          return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
+        const value = await readFlatJson(
+          request,
+          () => fail(400, "INVALID_INPUT"),
+          () => fail(413, "REQUEST_TOO_LARGE"),
+        );
+        await service.admin.resolve(request.headers, value);
+        return reply({});
+      } catch (error) {
+        return failure(error);
+      }
+    },
+  };
+}
+export const adminHandlers = createAdminHandlers(() => {
+  const service = billingService();
+  return service === "off" || service === null
+    ? service
+    : { admin: createBillingAdmin(service), origin: service.origin };
+});

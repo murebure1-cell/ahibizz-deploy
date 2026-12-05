@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { unitCeiling, unitLimitReached } from "../../lib/packages";
+import { lapsedUnitAllowance, unitCeiling, unitLimitReached } from "../../lib/packages";
 import {
   type RentalBooking,
   type RentalCatalog,
@@ -348,6 +348,7 @@ export function createRentalService({
         // The owner's package decides how many active vehicles a business lists (2026-11-30).
         // A business already above it keeps what it has and only cannot add another.
         const allowance = await readUnitAllowance(client, b.ownerId);
+        if (lapsedUnitAllowance(allowance)) fail(409, "MEMBERSHIP_LAPSED");
         if (unitLimitReached(await listed(client, b.id), allowance)) fail(409, "RENTAL_LIMIT");
         const free = (
           await client.query<{ slot: number }>(

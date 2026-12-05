@@ -312,7 +312,8 @@ export function StayUnits({
   // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
   const allowance = data.allowance;
   const full = allowance ? unitLimitReached(data.units.length, allowance) : false;
-  const ruled = allowance ? unitLimitShown(allowance) : false;
+  // A lapsed account has no limit to show: the count stands alone.
+  const ruled = allowance ? unitLimitShown(allowance) && !lapsedUnitAllowance(allowance) : false;
   return (
     <section className={common.panel} aria-label={t("Sobe i apartmani")} data-design="stay-units">
       <div className={owner.head}>
