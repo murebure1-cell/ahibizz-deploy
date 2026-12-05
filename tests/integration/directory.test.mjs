@@ -655,7 +655,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(memberBusiness.status, "pending");
           const submitted = (await readAdminDecisionRows(pool)).rows.find(
-            (row) => row.kind === "djelatnost" && row.id === memberBusiness.id,
+            (row) =>
+              row.column === "novo" && row.kind === "djelatnost" && row.id === memberBusiness.id,
           );
           assert.equal(submitted?.at, memberBusiness.updatedAt);
           await denied(() => directory.readPublic(memberBusiness.id), 404, "BUSINESS_NOT_FOUND");
@@ -967,7 +968,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(memberBusiness.status, "pending");
           assert.equal(memberBusiness.moderationReturn, null);
           const resubmitted = (await readAdminDecisionRows(pool)).rows.find(
-            (row) => row.kind === "djelatnost" && row.id === id,
+            (row) => row.column === "novo" && row.kind === "djelatnost" && row.id === id,
           );
           assert.equal(resubmitted?.at, memberBusiness.updatedAt);
           memberBusiness = await directory.moderate(owner.headers, id, {
