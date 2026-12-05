@@ -92,6 +92,8 @@ type AccountDashboardProps = {
    * own account, beside the administration; no personal profile, messages or businesses.
    */
   administration?: boolean;
+  /** The mark "Inspektor", read by the server with the account. */
+  inspector?: boolean;
   initialSection?: AccountSection;
   messageTarget?: MessageTarget;
   invalidMessageTarget?: boolean;
@@ -102,6 +104,7 @@ export function AccountDashboard(props: AccountDashboardProps) {
 function AccountWorkspace({
   initial,
   administration = false,
+  inspector = false,
   initialSection = "overview",
   messageTarget,
   invalidMessageTarget = false,
@@ -344,6 +347,7 @@ function AccountWorkspace({
                 accountId={initial.id}
                 name={profile.name}
                 administrator={profile.role === "owner"}
+                inspector={inspector}
                 profile={personal}
                 active={hasAccess && section === "overview"}
                 onSection={changeSection}

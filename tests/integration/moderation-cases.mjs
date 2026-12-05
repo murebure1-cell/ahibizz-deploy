@@ -442,6 +442,8 @@ export async function testModeration(
       "INSPECTOR_ACCOUNT_INVALID",
     );
     await refused(inspection.tasks(other.headers), 403, "INSPECTOR_REQUIRED");
+    // The menus learn the mark with the account, by the rule that just refused the list.
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, false);
     assert.deepEqual(await moderation.markInspector(admin, other.user.id, ["Tuzla", "tuzla"]), {
       id: other.user.id,
       areas: ["Tuzla"],
@@ -553,6 +555,8 @@ export async function testModeration(
 
     // The inspector sees his task, never the report or who sent it.
     const tasks = await inspection.tasks(other.headers);
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, true);
+    assert.equal((await accounts.readNavigation(member.headers)).inspector, false);
     const mine = tasks.items.find((item) => item.id === task.id);
     assert.deepEqual(Object.keys(mine).sort(), [
       "addressLine",
@@ -704,6 +708,7 @@ export async function testModeration(
       [{ status: "cancelled", report: "open" }],
     );
     await refused(inspection.tasks(other.headers), 403, "INSPECTOR_REQUIRED");
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, false);
     assert.deepEqual(await moderation.dismissReport(admin, guestReport), { dismissed: true });
     assert.deepEqual(await moderation.dismissReport(admin, guestReport), { dismissed: true });
   });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/WebTopMenu";
 import { headerMenuRequest } from "../src/lib/header-access";
@@ -106,6 +106,117 @@ test("the header accepts a confirmed personal or administration account and no m
   }
 });
 
+test("the header reads the inspector mark with the account and an answer without it as none", async () => {
+  const account = {
+    id: "member",
+    role: "member",
+    name: "Amir",
+    approval: "approved",
+    emailVerified: true,
+    appearance: "dark",
+    administration: false,
+  };
+  const request = () => headerMenuRequest({ signal: new AbortController().signal });
+  const original = globalThis.fetch;
+  try {
+    for (const [sent, shown] of [
+      [true, true],
+      [false, false],
+      [undefined, false],
+      [null, false],
+      ["true", false],
+      [1, false],
+    ] as const) {
+      globalThis.fetch = async () => Response.json({ account: { ...account, inspector: sent } });
+      const result = await request();
+      assert.ok(typeof result === "object", String(sent));
+      assert.equal(result.inspector, shown, String(sent));
+    }
+    // The administration account never shows "Inspekcija", whatever the answer says.
+    globalThis.fetch = async () =>
+      Response.json({
+        account: { ...account, role: "owner", administration: true, inspector: true },
+      });
+    const administration = await request();
+    assert.ok(typeof administration === "object");
+    assert.equal(administration.inspector, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("a member's menu learns the inspector mark from one account read and never asks the inspector's list", async () => {
+  // The account menu asked GET /api/inspection/tasks on every page to learn the mark, and every
+  // ordinary member got a 403 in the console. The one read of the menu is /api/account/menu.
+  const asked: string[] = [];
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => {
+      asked.push(String(input));
+      return Response.json({
+        account: {
+          id: "member",
+          role: "member",
+          name: "Amir",
+          approval: "approved",
+          emailVerified: true,
+          appearance: "dark",
+          administration: false,
+          inspector: false,
+        },
+      });
+    };
+    const result = await headerMenuRequest({ signal: new AbortController().signal });
+    assert.ok(typeof result === "object");
+    assert.equal(result.inspector, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.deepEqual(asked, ["/api/account/menu"]);
+  // Nothing but the inspector's own screens can ask that list: the hook that did is gone, the
+  // address is written in one place and its client is made only by those screens.
+  const root = new URL("../src/", import.meta.url);
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.tsx?$/.test(file));
+  const holding = (text: string) =>
+    files.filter((file) => readFileSync(new URL(file, root), "utf8").includes(text)).sort();
+  assert.ok(!existsSync(new URL("components/moderation/useInspector.ts", root)));
+  assert.deepEqual(holding("useInspector"), []);
+  assert.deepEqual(holding('"/api/inspection/tasks"'), ["lib/moderation.ts"]);
+  const clients = holding("createInspectionApi(").filter((file) => file !== "lib/moderation.ts");
+  assert.ok(clients.length > 0);
+  for (const file of clients)
+    assert.match(file, /^components\/moderation\/Inspection[A-Za-z]*\.tsx$/, file);
+  const quickMenu = readFileSync(new URL("components/account/AccountQuickMenu.tsx", root), "utf8");
+  assert.ok(quickMenu.includes("const { inspector } = account;"));
+  assert.match(
+    quickMenu,
+    /\{inspector &&\s+link\(\{ href: moderationPaths\.inspection, label: msg\("Inspekcija"\)/,
+  );
+  assert.ok(
+    !quickMenu.slice(quickMenu.indexOf("function AdministrationQuickMenu")).includes("inspector"),
+  );
+  for (const file of [
+    "components/account/AccountQuickMenu.tsx",
+    "components/account/AccountOverview.tsx",
+    "components/SiteHeader.tsx",
+  ])
+    assert.doesNotMatch(
+      readFileSync(new URL(file, root), "utf8"),
+      /fetch\([^)]*inspection|InspectionApi/,
+      file,
+    );
+  // The server says it with the account: the menu's route and the /nalog page pass the same read.
+  const route = readFileSync(new URL("app/api/account/menu/route.ts", root), "utf8");
+  assert.ok(route.includes("const { profile, kind, inspector } = await service.readNavigation("));
+  assert.ok(route.includes('inspector: inspector && kind === "personal",'));
+  const page = readFileSync(new URL("app/(public)/nalog/page.tsx", root), "utf8");
+  assert.ok(page.includes("inspector={inspector && !administration}"));
+  const overview = readFileSync(new URL("components/account/AccountOverview.tsx", root), "utf8");
+  assert.ok(overview.includes("inspector={inspector && !administrator}"));
+});
+
 test("the web bar keeps the last account when a later read fails", () => {
   const header = readFileSync(new URL("../src/components/SiteHeader.tsx", import.meta.url), "utf8");
   // A failed refresh (window focus, a server fault) must not take Poruke, Moji termini, the bell
@@ -167,7 +278,7 @@ test("the header passes the administration mark to the menu, the dock and the ac
   );
   assert.doesNotMatch(
     quickMenu.slice(quickMenu.indexOf("function AdministrationQuickMenu")),
-    /useActivityWatch\(|useInspector\(/,
+    /useActivityWatch\(|inspector/,
   );
   const menu = read("app/(public)/meni/page.tsx");
   assert.match(menu, /let account: MenuAccount \| null = null/);

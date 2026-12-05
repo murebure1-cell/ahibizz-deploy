@@ -30,6 +30,8 @@ export type AccountNavigationProfile = {
   profile: SafeAccountProfile;
   kind: "personal" | "administration";
   founder: boolean;
+  /** The administration marked the account "Inspektor": the menus show its tasks. */
+  inspector: boolean;
 };
 export type AccountListInput = { approval: AccountApproval; page: number; q: string };
 export type AccountListPage = {
@@ -280,21 +282,30 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
   }
   return {
     read,
-    /** Navigation needs the account kind from the same authenticated row as the profile. */
+    /**
+     * Navigation needs the account kind from the same authenticated row as the profile. The
+     * inspector mark is read by the rule of the inspection service (the same authority, then a
+     * row in `inspector`), so the menus need not ask the inspector's own list to learn it.
+     */
     async readNavigation(headers: Headers): Promise<AccountNavigationProfile> {
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
         const user = await authority(client, current, false, "read");
         const { rows } = await client.query<
-          SafeAccountProfile & { account_kind: AccountNavigationProfile["kind"]; founder: boolean }
-        >(`SELECT ${profileColumns}, u.account_kind, u.founder FROM ${profileJoin} WHERE u.id=$1`, [
-          user.id,
-        ]);
+          SafeAccountProfile & {
+            account_kind: AccountNavigationProfile["kind"];
+            founder: boolean;
+            inspector: boolean;
+          }
+        >(
+          `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector FROM ${profileJoin} WHERE u.id=$1`,
+          [user.id],
+        );
         const row = rows[0];
         if (!row || (row.account_kind !== "personal" && row.account_kind !== "administration"))
           fail(503, "ACCOUNT_UNAVAILABLE");
-        const { account_kind: kind, founder, ...profile } = row;
-        return { profile, kind, founder };
+        const { account_kind: kind, founder, inspector, ...profile } = row;
+        return { profile, kind, founder, inspector: inspector === true };
       });
     },
     async changePassword(headers: Headers, input: unknown): Promise<void> {

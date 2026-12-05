@@ -222,7 +222,7 @@ test("malformed expected account headers fail before authentication or database 
   }
 });
 
-test("navigation confirms the kind and founder from the authenticated profile row", async () => {
+test("navigation confirms the kind, founder and inspector mark from the authenticated profile row", async () => {
   let actor: SafeAccountProfile | undefined = account;
   let navigationRow: Record<string, unknown> | undefined;
   let unavailable = false;
@@ -231,6 +231,10 @@ test("navigation confirms the kind and founder from the authenticated profile ro
       if (sql.includes("FROM auth_user WHERE")) return { rows: actor ? [actor] : [] };
       if (sql.includes("WITH locked_session")) return { rowCount: 1 };
       if (sql.includes("u.account_kind, u.founder")) {
+        // The mark is the inspection service's own rule: a row in `inspector` for this account.
+        assert.ok(
+          sql.includes("EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector"),
+        );
         if (unavailable) throw new Error("fixture read failed");
         return { rows: navigationRow ? [navigationRow] : [] };
       }
@@ -249,17 +253,18 @@ test("navigation confirms the kind and founder from the authenticated profile ro
     } as never,
     pool: { connect: async () => client } as never,
   });
-  for (const [kind, founder, role] of [
-    ["personal", true, "owner"],
-    ["personal", true, "member"],
-    ["personal", false, "member"],
-    ["administration", false, "owner"],
+  for (const [kind, founder, role, inspector] of [
+    ["personal", true, "owner", false],
+    ["personal", true, "member", false],
+    ["personal", false, "member", false],
+    ["personal", false, "member", true],
+    ["administration", false, "owner", false],
   ] as const) {
     const profile = { ...account, role };
     actor = profile;
-    navigationRow = { ...profile, account_kind: kind, founder };
+    navigationRow = { ...profile, account_kind: kind, founder, inspector };
     const navigation = await service.readNavigation(new Headers());
-    assert.deepEqual(navigation, { profile, kind, founder });
+    assert.deepEqual(navigation, { profile, kind, founder, inspector });
     const menu = appMenuGroups(navigation.profile.role, {
       installed: false,
       playEdition: false,
@@ -271,6 +276,9 @@ test("navigation confirms the kind and founder from the authenticated profile ro
       kind === "personal",
     );
   }
+  // Anything but the database's own true is no mark.
+  navigationRow = { ...account, account_kind: "personal", founder: false, inspector: "t" };
+  assert.equal((await service.readNavigation(new Headers())).inspector, false);
   const unread = (error: unknown) =>
     error instanceof AccountAccessError && error.code === "ACCOUNT_UNAVAILABLE";
   navigationRow = undefined;

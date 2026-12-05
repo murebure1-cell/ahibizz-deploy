@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const service = getAccountService();
   if (!service) return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
   try {
-    const { profile, kind } = await service.readNavigation(request.headers);
+    const { profile, kind, inspector } = await service.readNavigation(request.headers);
     return reply({
       account: {
         id: profile.id,
@@ -17,6 +17,8 @@ export async function GET(request: Request) {
         emailVerified: profile.emailVerified,
         appearance: profile.appearance,
         administration: kind === "administration",
+        // Presentation only: /inspekcija and its API decide for themselves.
+        inspector: inspector && kind === "personal",
       },
     });
   } catch (e) {

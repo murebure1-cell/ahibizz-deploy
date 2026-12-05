@@ -15,7 +15,6 @@ import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
-import { useInspector } from "../moderation/useInspector";
 import { useBanner } from "../ui/Toast";
 import { AccountSwitch } from "./AccountSwitch";
 import styles from "./account-quick-menu.module.css";
@@ -39,8 +38,9 @@ export function AccountQuickMenu(props: QuickMenuProps) {
 /** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
 function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   const t = useT();
-  // Only an account the administration marked "Inspektor" sees its tasks here.
-  const inspector = useInspector(account.id);
+  // Only an account the administration marked "Inspektor" sees its tasks here. The server says
+  // so with the account; the menu asks nothing of its own.
+  const { inspector } = account;
   // Something new while the app is open drops in from the top; the bell's dot waits until read.
   // The open messages screen announces the conversations it lists, so those are left to it.
   // A message from a person carries no business: the banner then shows the label alone, with

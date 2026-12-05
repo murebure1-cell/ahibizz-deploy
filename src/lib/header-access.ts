@@ -8,6 +8,8 @@ export type HeaderMenuAccount = {
   appearance: Appearance;
   /** The separate "AhiBizz administracija" account: the menus show only the administration. */
   administration: boolean;
+  /** The account carries the mark "Inspektor": the account menu shows "Inspekcija". */
+  inspector: boolean;
 };
 export async function headerMenuRequest({
   signal,
@@ -39,6 +41,8 @@ export async function headerMenuRequest({
     role,
     appearance: account.appearance,
     administration: account.administration,
+    // An answer without the mark (an older one) reads as no inspector, never as a broken menu.
+    inspector: account.inspector === true && !account.administration,
   };
 }
 
