@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { type CompletenessFacts, missingBusinessParts } from "../../lib/business-completeness";
 import { importName } from "../../lib/business-import";
 import { openingState } from "../../lib/opening";
-import { isPackageId, packageBusinessLimit } from "../../lib/packages";
+import { isPackageId, type PackageId, packageBusinessLimit } from "../../lib/packages";
 import {
   categoryStep,
   type PreregistrationFile,
@@ -102,7 +102,8 @@ export type PreregistrationCheck =
       status: "ready" | "blocked";
       plan: PreregistrationPlan;
       /**
-       * The e-mail each person of the file would get after this import, from the file alone.
+       * The e-mail each person of the file would get after this import, including businesses
+       * the account already has that belong in the message.
        * Once imported, `mails` shows the same from what the database holds.
        */
       mails: NoticePreview[];
@@ -152,41 +153,85 @@ export const preregistrationPreviewLimit = 200;
 function previewOf(
   who: Pick<NoticePreview, "numbers" | "sourceIds" | "name" | "email">,
   businesses: readonly PreregistrationMailBusiness[],
+  accountPackage: PackageId,
 ): NoticePreview {
-  const copy = preregistrationMailCopy(businesses);
+  const copy = preregistrationMailCopy(businesses, accountPackage);
   return { ...who, subject: copy.subject, lines: [copy.intro, ...copy.paragraphs, copy.note] };
 }
 
 /** The e-mails a file would lead to, one per person the file lets us write to. */
-function plannedMails(file: PreregistrationFile, plan: PreregistrationPlan): NoticePreview[] {
-  const people = new Map<string, NoticePreview & { businesses: PreregistrationMailBusiness[] }>();
+type MailAccount = { id: string; email: string; package: PackageId };
+type KeptBusiness = { id: string; owner: string; title: string; archived: boolean };
+const noticePackage =
+  "COALESCE((SELECT p.package FROM account_package p WHERE p.user_id=u.id),'basic')";
+
+async function plannedMails(
+  client: PoolClient,
+  file: PreregistrationFile,
+  plan: PreregistrationPlan,
+  finalCategories: DirectoryCategory[],
+  users: MailAccount[],
+  kept: KeptBusiness[],
+): Promise<NoticePreview[]> {
+  const people = new Map<
+    string,
+    {
+      who: Pick<NoticePreview, "numbers" | "sourceIds" | "name" | "email">;
+      account?: MailAccount;
+      additional: string[];
+      created: PreregistrationMailBusiness[];
+    }
+  >();
+  const parentIds = new Set(
+    finalCategories.flatMap((item) => (item.parentId ? [item.parentId] : [])),
+  );
   for (const [index, record] of file.records.entries()) {
     const line = plan.lines[index];
-    if (!line || line.notice !== "send" || line.state === "erased") continue;
+    if (line?.notice !== "send") continue;
     let person = people.get(record.owner.email);
     if (!person) {
       person = {
-        numbers: [],
-        sourceIds: [],
-        name: record.owner.name,
-        email: record.owner.email,
-        subject: "",
-        lines: [],
-        businesses: [],
+        who: { numbers: [], sourceIds: [], name: record.owner.name, email: record.owner.email },
+        account: users.find((user) => user.email === record.owner.email),
+        additional: [],
+        created: [],
       };
       people.set(record.owner.email, person);
     }
-    person.numbers.push(line.number);
-    person.sourceIds.push(record.sourceId);
-    if (line.createsBusiness)
-      person.businesses.push({
+    person.who.numbers.push(line.number);
+    person.who.sourceIds.push(record.sourceId);
+    if (line.createsBusiness) {
+      // A later record can give the main category its first subcategory.
+      const root = categoryStep(finalCategories, record.category.name, null);
+      const needsSubcategory =
+        !record.category.subcategory && root.kind === "found" && parentIds.has(root.category.id);
+      person.created.push({
         title: record.business.title,
         category: line.category,
         city: line.city,
-        gaps: line.gaps,
+        gaps:
+          needsSubcategory && !line.gaps.includes("subcategory")
+            ? [...line.gaps, "subcategory"]
+            : line.gaps,
       });
+    } else if (line.state === "attach" && person.account) {
+      // importRecord links the oldest owned business of the same normalised name.
+      const existing = kept.find(
+        (item) =>
+          item.owner === person.account?.id &&
+          importName(item.title) === importName(record.business.title),
+      );
+      if (existing) person.additional.push(existing.id);
+    }
   }
-  return [...people.values()].map(({ businesses, ...who }) => previewOf(who, businesses));
+  const previews: NoticePreview[] = [];
+  for (const { who, account, additional, created } of people.values()) {
+    const existing = account
+      ? await noticeBusinesses(client, account.id, additional, [...parentIds])
+      : [];
+    previews.push(previewOf(who, [...existing, ...created], account?.package ?? "basic"));
+  }
+  return previews;
 }
 
 type NoticeBusinessRow = Omit<CompletenessFacts, "latitude" | "longitude"> & {
@@ -199,12 +244,14 @@ type NoticeBusinessRow = Omit<CompletenessFacts, "latitude" | "longitude"> & {
 async function noticeBusinesses(
   database: Pick<PoolClient, "query">,
   userId: string,
+  additional: string[] = [],
+  plannedParents: string[] = [],
 ): Promise<PreregistrationMailBusiness[]> {
   const { rows } = await database.query<NoticeBusinessRow>(
     `SELECT b.title, COALESCE(sc.name, c.name) AS category, b.city,
             b.address_line AS "addressLine", b.latitude, b.longitude,
             b.contact_phone AS "contactPhone", b.description, b.subcategory_id AS "subcategoryId",
-            EXISTS (SELECT 1 FROM directory_category k WHERE k.parent_id=b.category_id)
+            (b.category_id::text=ANY($3::text[]) OR EXISTS (SELECT 1 FROM directory_category k WHERE k.parent_id=b.category_id))
               AS "categoryHasSubcategories",
             EXISTS (SELECT 1 FROM directory_business_image i
                      WHERE i.business_id=b.id AND i.kind='logo') AS "hasLogo",
@@ -215,10 +262,10 @@ async function noticeBusinesses(
        FROM directory_business b
        JOIN directory_category c ON c.id=b.category_id
        LEFT JOIN directory_category sc ON sc.id=b.subcategory_id
-      WHERE b.deleted_at IS NULL AND b.status<>'archived' AND b.id IN (
-              SELECT r.business_id FROM preregistration_record r WHERE r.user_id=$1)
+      WHERE b.deleted_at IS NULL AND b.status<>'archived' AND (b.id=ANY($2::uuid[]) OR b.id IN (
+              SELECT r.business_id FROM preregistration_record r WHERE r.user_id=$1))
       ORDER BY b.created_at, b.id`,
-    [userId],
+    [userId, additional, plannedParents],
   );
   return rows.map((row) => ({
     title: row.title,
@@ -282,10 +329,10 @@ export function createPreregistrations(
     ).rows;
   }
 
-  async function snapshot(current: Current, file: PreregistrationFile) {
+  async function planFile(current: Current, file: PreregistrationFile, unreadable: Set<string>) {
     const emails = [...new Set(file.records.map((record) => record.owner.email))];
     const sources = file.records.map((record) => record.sourceId);
-    return accountTransaction(pool, async (client): Promise<PreregistrationSnapshot> => {
+    return accountTransaction(pool, async (client) => {
       await access.authority(client, current, true, "read");
       const users = (
         await client.query<{
@@ -295,21 +342,22 @@ export function createPreregistrations(
           approval: string;
           confirmed: boolean;
           founder: boolean;
-          package: string;
+          package: PackageId;
         }>(
           `SELECT u.id, lower(u.email) AS email, u.role, u.approval, u.founder,
                   (u."emailVerified" OR EXISTS (
                      SELECT 1 FROM preregistration_account a
                       WHERE a.user_id=u.id AND a.account_created)) AS confirmed,
-                  COALESCE((SELECT p.package FROM account_package p WHERE p.user_id=u.id),'basic') AS package
+                  ${noticePackage} AS package
              FROM auth_user u WHERE lower(u.email)=ANY($1::text[]) AND u.erased_at IS NULL`,
           [emails],
         )
       ).rows;
       const kept = (
-        await client.query<{ owner: string; title: string; archived: boolean }>(
-          `SELECT owner_user_id AS owner, title, status='archived' AS archived
-             FROM directory_business WHERE owner_user_id=ANY($1::text[]) AND deleted_at IS NULL`,
+        await client.query<KeptBusiness>(
+          `SELECT id, owner_user_id AS owner, title, status='archived' AS archived
+             FROM directory_business WHERE owner_user_id=ANY($1::text[]) AND deleted_at IS NULL
+             ORDER BY created_at, id`,
           [users.map((user) => user.id)],
         )
       ).rows;
@@ -333,7 +381,7 @@ export function createPreregistrations(
           [sources, emails],
         )
       ).rows;
-      return {
+      const snapshot: PreregistrationSnapshot = {
         accounts: users.map((user) => ({
           email: user.email,
           role: user.role,
@@ -350,6 +398,13 @@ export function createPreregistrations(
         records,
         categories: await categories(client),
       };
+      const { categories: finalCategories, ...plan } = planPreregistrationImport(
+        file,
+        snapshot,
+        unreadable,
+      );
+      const mails = await plannedMails(client, file, plan, finalCategories, users, kept);
+      return { plan, mails };
     });
   }
 
@@ -383,12 +438,8 @@ export function createPreregistrations(
         unreadable.add(record.sourceId);
       }
     }
-    const plan = planPreregistrationImport(
-      read.file,
-      await snapshot(who.current, read.file),
-      unreadable,
-    );
-    return { who, file: read.file, plan, logos, mails: plannedMails(read.file, plan) };
+    const { plan, mails } = await planFile(who.current, read.file, unreadable);
+    return { who, file: read.file, plan, logos, mails };
   }
 
   /** One record in its own transaction. Decides again from the rows it has locked. */
@@ -637,8 +688,14 @@ export function createPreregistrations(
       return accountTransaction(pool, async (client) => {
         await access.authority(client, who.current, true, "read");
         const waiting = (
-          await client.query<{ id: string; name: string; email: string; sourceIds: string[] }>(
-            `SELECT u.id, u.name, u.email,
+          await client.query<{
+            id: string;
+            name: string;
+            email: string;
+            package: PackageId;
+            sourceIds: string[];
+          }>(
+            `SELECT u.id, u.name, u.email, ${noticePackage} AS package,
                     COALESCE((SELECT array_agg(r.source_id::text ORDER BY r.imported_at, r.source_id)
                                 FROM preregistration_record r WHERE r.user_id=u.id), '{}')
                       AS "sourceIds"
@@ -655,6 +712,7 @@ export function createPreregistrations(
             previewOf(
               { numbers: [], sourceIds: person.sourceIds, name: person.name, email: person.email },
               await noticeBusinesses(client, person.id),
+              person.package,
             ),
           );
         return previews;
@@ -697,8 +755,8 @@ export function createPreregistrations(
         ).rows[0];
         if (!claimed) break;
         const person = (
-          await pool.query<{ email: string; name: string }>(
-            "SELECT u.email, u.name FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL",
+          await pool.query<{ email: string; name: string; package: PackageId }>(
+            `SELECT u.email, u.name, ${noticePackage} AS package FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL`,
             [claimed.user_id],
           )
         ).rows[0];
@@ -710,6 +768,7 @@ export function createPreregistrations(
             to: person.email,
             url: new URL("/", options.baseURL).href,
             businesses: await noticeBusinesses(pool, claimed.user_id),
+            accountPackage: person.package,
             noticeId: claimed.notice_id,
           });
           // Retrying this confirmation cannot repeat the mail. The earlier sender also left

@@ -12,13 +12,6 @@ export const preregistration: Messages = {
     "الإدارة غير متاحة حاليًا.",
     "Yönetim şu anda kullanılamıyor.",
   ],
-  "Svaka osoba iz datoteke dobija nalog i svoju djelatnost kao nacrt. Ništa se ne objavljuje i niko ne ulazi prije otvaranja.":
-    [
-      "Each person in the file gets an account and their business as a draft. Nothing is published and nobody enters before the opening.",
-      "Jede Person aus der Datei erhält ein Konto und ihren Betrieb als Entwurf. Nichts wird veröffentlicht und niemand kommt vor der Eröffnung hinein.",
-      "يحصل كل شخص في الملف على حساب وعلى نشاطه التجاري كمسودة. لا يُنشر شيء ولا يدخل أحد قبل الافتتاح.",
-      "Dosyadaki her kişi bir hesap ve işletmesini taslak olarak alır. Hiçbir şey yayımlanmaz ve açılıştan önce kimse giremez.",
-    ],
 
   // The file and its problems
   "1. Uvoz": ["1. Import", "1. Import", "1. الاستيراد", "1. İçe aktarma"],

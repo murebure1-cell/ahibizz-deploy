@@ -1,5 +1,5 @@
 import { type BusinessGap, businessGapLabel } from "../../lib/business-completeness";
-import { packageFreeMonths, packageName } from "../../lib/packages";
+import { type PackageId, packageFreeMonths, packageName } from "../../lib/packages";
 import { supportEmail } from "../../lib/support-requests";
 import { renderAhiEmail } from "./layout";
 
@@ -33,7 +33,10 @@ const gapList = (gaps: readonly BusinessGap[]) =>
   gaps.map((gap) => businessGapLabel[gap]).join(", ");
 
 /** The sentences of the message, in order; the page that previews it shows exactly these. */
-export function preregistrationMailCopy(businesses: readonly PreregistrationMailBusiness[]) {
+export function preregistrationMailCopy(
+  businesses: readonly PreregistrationMailBusiness[],
+  accountPackage: PackageId = "basic",
+) {
   const several = businesses.length > 1;
   const intro =
     businesses.length === 0
@@ -41,11 +44,13 @@ export function preregistrationMailCopy(businesses: readonly PreregistrationMail
       : several
         ? `Tvoje djelatnosti ${listed(businesses.map(named))} su dodane na AhiBizz.`
         : `Tvoja djelatnost ${named(businesses[0] as PreregistrationMailBusiness)} je dodana na AhiBizz.`;
-  const basic = packageName("basic");
   const paragraphs = [
     "Pristup dobijaš kada otvorimo aplikaciju. Tada ćemo ti pisati kako da uđeš.",
-    `Tada dobijaš i ${basic} članarinu, besplatnu prvih ${packageFreeMonths("basic")} mjeseci.`,
   ];
+  if (accountPackage === "basic")
+    paragraphs.push(
+      `Tada dobijaš i ${packageName("basic")} članarinu, besplatnu prvih ${packageFreeMonths("basic")} mjeseci.`,
+    );
   const incomplete = businesses.filter((business) => business.gaps.length > 0);
   for (const business of incomplete)
     paragraphs.push(
@@ -73,6 +78,10 @@ export function preregistrationMailCopy(businesses: readonly PreregistrationMail
 export function preregistrationMailContent(message: {
   url: string;
   businesses: readonly PreregistrationMailBusiness[];
+  accountPackage?: PackageId;
 }) {
-  return renderAhiEmail({ ...preregistrationMailCopy(message.businesses), url: message.url });
+  return renderAhiEmail({
+    ...preregistrationMailCopy(message.businesses, message.accountPackage),
+    url: message.url,
+  });
 }

@@ -55,6 +55,17 @@ test("the message says the business is added, when access comes, Basic's free ye
     assert.ok(mail.text.includes(line));
 });
 
+test("an existing higher package omits only the free Basic sentence", () => {
+  const basic = emailContent({ ...message, accountPackage: "basic" }).text;
+  const sentence = "Tada dobijaš i Basic članarinu, besplatnu prvih 12 mjeseci.";
+  assert.ok(basic.includes(sentence));
+  for (const accountPackage of ["startup", "business"] as const) {
+    const mail = emailContent({ ...message, accountPackage });
+    assert.equal(mail.text, basic.replace(`${sentence}\n\n`, ""));
+    assert.ok(!mail.html.includes(sentence));
+  }
+});
+
 test("the list of what is missing is the shared completeness list, in its order", () => {
   const facts = {
     addressLine: null,

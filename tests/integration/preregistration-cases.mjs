@@ -1273,4 +1273,71 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
     assert.equal(sentMail.length, 4);
     await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
   });
+
+  await t.test(
+    "the file preview includes exactly the businesses and package in the delivered mail",
+    async () => {
+      const email = address("pregled");
+      const line = (title, subcategory, notify = true) =>
+        entry(randomUUID(), "Pregled QA", email, title, {
+          category: { name: "Pregled ponude QA", subcategory },
+          notify,
+        });
+      const earlier = line("Ranija djelatnost QA", null, false);
+      assert.equal((await service.run(admin, encode([earlier]))).status, "done");
+      const account = await person(email);
+      const [old] = await businessesOf(account.id);
+      await pool.query(
+        "INSERT INTO account_package(user_id,package,version) VALUES($1,'startup',1)",
+        [account.id],
+      );
+      const existing = [
+        ["Postojeća ponuda QA", "draft"],
+        ["Arhivirana ponuda QA", "archived"],
+        ["Druga ponuda QA", "draft"],
+      ];
+      for (const [title, status] of existing)
+        await pool.query(
+          `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,archived_at)
+         VALUES($1,$2,$3,$4,'Mostar',$5,CASE WHEN $5='archived' THEN now() END)`,
+          [randomUUID(), account.id, title, old.category_id, status],
+        );
+      // The last record gives both the previously imported business and the new one a subcategory to choose.
+      const file = encode([
+        line("POSTOJEĆA PONUDA QA", null),
+        line("Arhivirana ponuda QA", null),
+        line("Nova bez potkategorije QA", null),
+        line("Nova s potkategorijom QA", "Popravke QA"),
+      ]);
+      const before = await service.check(admin, file);
+      assert.equal(before.status, "ready");
+      const [preview] = before.mails;
+      assert.ok(preview);
+      assert.equal((await service.run(admin, file)).status, "done");
+      const after = (await service.mails(admin)).find((mail) => mail.email === email);
+      assert.equal(after.subject, preview.subject);
+      assert.deepEqual(after.lines, preview.lines);
+      assert.equal((await service.sendNotices(admin, 1)).delivered, 1);
+      const message = sentMail.find((mail) => mail.to === email);
+      assert.equal(message.accountPackage, "startup");
+      assert.deepEqual(
+        message.businesses.map((item) => item.title),
+        [
+          "Ranija djelatnost QA",
+          "Postojeća ponuda QA",
+          "Nova bez potkategorije QA",
+          "Nova s potkategorijom QA",
+        ],
+      );
+      assert.equal(message.businesses[1].city, "Mostar");
+      assert.deepEqual(
+        message.businesses.map((item) => item.gaps.includes("subcategory")),
+        [true, true, true, false],
+      );
+      const sentCopy = preregistrationMailCopy(message.businesses, message.accountPackage);
+      assert.equal(preview.subject, sentCopy.subject);
+      assert.deepEqual(preview.lines, [sentCopy.intro, ...sentCopy.paragraphs, sentCopy.note]);
+      await service.erase(admin, email, true);
+    },
+  );
 }

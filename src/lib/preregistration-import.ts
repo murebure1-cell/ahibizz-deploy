@@ -451,7 +451,7 @@ export function planPreregistrationImport(
   file: PreregistrationFile,
   snapshot: PreregistrationSnapshot,
   unreadableLogos: ReadonlySet<string> = new Set(),
-): PreregistrationPlan {
+): PreregistrationPlan & { categories: DirectoryCategory[] } {
   const categories = [...snapshot.categories];
   const accounts = new Map(
     snapshot.accounts.map((account) => [
@@ -598,5 +598,5 @@ export function planPreregistrationImport(
       account.businesses.filter((item) => !item.archived).length > account.businessLimit;
     return line;
   });
-  return { lines, counts, blocked: lines.some((line) => line.problems.length > 0) };
+  return { lines, counts, blocked: lines.some((line) => line.problems.length > 0), categories };
 }

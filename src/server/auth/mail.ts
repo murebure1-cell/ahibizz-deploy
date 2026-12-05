@@ -2,6 +2,7 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import type { CalendarKind } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
+import type { PackageId } from "../../lib/packages";
 import { supportEmail } from "../../lib/support-requests";
 import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
@@ -36,6 +37,7 @@ export type PreregistrationEmail = Readonly<{
   url: string;
   /** The businesses added for the person, each with what it still lacks. */
   businesses: readonly PreregistrationMailBusiness[];
+  accountPackage?: PackageId;
   /** The identity of this message, the same on every attempt to send it. */
   noticeId: string;
 }>;
