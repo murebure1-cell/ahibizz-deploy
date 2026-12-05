@@ -340,14 +340,20 @@ function NearbyMap({
           aria-hidden="true"
           focusable="false"
         >
+          <circle
+            className={styles.ring}
+            cx={sketchBox.width / 2}
+            cy={sketchBox.height / 2}
+            r={sketchReach + 8}
+          />
+          <circle
+            className={styles.ring}
+            cx={sketchBox.width / 2}
+            cy={sketchBox.height / 2}
+            r={(sketchReach + 8) / 2}
+          />
           {sketch.you && (
             <>
-              <circle
-                className={styles.ring}
-                cx={sketch.you.x}
-                cy={sketch.you.y}
-                r={sketchReach + 8}
-              />
               <circle className={styles.youHalo} cx={sketch.you.x} cy={sketch.you.y} r="26" />
               <circle className={styles.youDot} cx={sketch.you.x} cy={sketch.you.y} r="7" />
             </>

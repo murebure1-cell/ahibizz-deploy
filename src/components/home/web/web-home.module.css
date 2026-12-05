@@ -907,9 +907,18 @@
   position: absolute;
   inset: 0;
 }
+/* Until Google has drawn (or when it refuses), only the stand-in shows, never Google's own
+   error box. */
+.nearMap:not([data-map="ready"]) .mapCanvas {
+  visibility: hidden;
+}
 .placeholder {
   position: absolute;
   inset: 0;
+  /* The drawn stand-in's dotted ground, so the box is never a bare strip. */
+  background-image: radial-gradient(circle, var(--home-map-road) 1.5px, transparent 2px);
+  background-size: 22px 22px;
+  background-position: center;
   transition:
     opacity var(--motion-base) var(--ease-out),
     visibility var(--motion-base);
@@ -923,9 +932,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-.gridDots {
-  fill: var(--home-map-road);
 }
 .ring {
   fill: none;
@@ -1557,8 +1563,8 @@
   }
 }
 @media (max-width: 1179px) {
-  .forYou,
-  .forYou[data-count="3"] {
+  /* Four cards make two rows of two; three keep their one row. */
+  .forYou:not([data-count="3"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tiles {
