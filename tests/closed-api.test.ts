@@ -94,6 +94,8 @@ const open = new Set([
   "admin/statistics",
   "admin/today",
   "admin/verification/[kind]/[id]",
+  // Dodo's webhook: authenticated by its signature, and 404 while billing is off.
+  "checkout/webhook",
   // What the open pages use: the app's version, the rules, articles, help and deletion
   // requests, the investor application, the banner's picture, and health.
   "app/version",

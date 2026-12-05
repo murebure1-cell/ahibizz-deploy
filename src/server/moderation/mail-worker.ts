@@ -1,6 +1,10 @@
 import { readAuthConfiguration } from "../auth/config";
 import { createSmtpSender } from "../auth/mail";
 import { getAuthDatabasePool } from "../auth/service";
+import { billingConfiguration } from "../billing/config";
+import { createDodoClient } from "../billing/dodo";
+import { billingSweep } from "../billing/sweep";
+import { dueInboxEvents, processInboxEvent } from "../billing/webhook";
 import { deliverNextNoticeMail } from "../notice-mail";
 import { deleteUnconfirmedGuestReviews } from "../reviews/guest";
 import { deliverNextModerationMail } from "./mail";
@@ -10,6 +14,10 @@ let started = false;
  * Warnings, suspensions, inspection tasks and review mail, and the members' notices of migration
  * 0077 (src/server/notice-mail.ts): every 15 seconds, at most ten of each per tick. Each tick
  * also deletes guest reviews nobody confirmed within seven days.
+ *
+ * With billing switched on (src/server/billing/config.ts) a tick also processes up to ten due
+ * events of the webhook inbox, and at most once in ten minutes runs the billing sweep. With
+ * billing off neither is touched.
  */
 export function startModerationMailWorker() {
   if (started) return;
@@ -18,7 +26,30 @@ export function startModerationMailWorker() {
   if (!config || !pool) return;
   started = true;
   const sender = createSmtpSender(config.smtp);
+  let sweptAt = 0;
   const tick = async () => {
+    const billing = billingConfiguration();
+    if (billing) {
+      try {
+        for (const id of await dueInboxEvents(pool, billing, 10)) {
+          try {
+            await processInboxEvent(pool, billing, id);
+          } catch {
+            console.error("A billing event could not be processed.");
+          }
+        }
+      } catch {
+        console.error("Billing event inbox unavailable.");
+      }
+      if (Date.now() - sweptAt >= 600000) {
+        sweptAt = Date.now();
+        try {
+          await billingSweep(pool, billing, createDodoClient(billing));
+        } catch {
+          console.error("Billing sweep unavailable.");
+        }
+      }
+    }
     try {
       await deleteUnconfirmedGuestReviews(pool);
     } catch {

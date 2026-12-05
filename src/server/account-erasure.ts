@@ -21,6 +21,14 @@ export async function eraseAccountRows(
   requestId: string,
   operatorId: string,
 ) {
+  // An account that Dodo still charges is not erased: the subscription is cancelled in the Dodo
+  // dashboard first (migration 0079).
+  const charged = await client.query(
+    `SELECT 1 FROM billing_subscription WHERE user_id=$1
+       AND status IN ('pending','active','past_due','on_hold','paused') LIMIT 1`,
+    [target.id],
+  );
+  if (charged.rowCount) throw new AccountAccessError(409, "SUBSCRIPTION_ACTIVE");
   await client.query(
     `UPDATE auth_user SET name='Obrisan nalog',email=$2,"emailVerified"=false,
          image=NULL,profile_verified=false,approval='suspended',
@@ -31,6 +39,15 @@ export async function eraseAccountRows(
   // The package and the notes about it belong to the erased account.
   await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
   await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
+  // Billing keeps orders, subscriptions, payments, refunds, periods and ledger entries: they hold
+  // no name and no address. What could point at the person goes.
+  await client.query("DELETE FROM billing_free_term WHERE user_id=$1", [target.id]);
+  await client.query("UPDATE billing_webhook_inbox SET body='{}' WHERE user_id=$1", [target.id]);
+  await client.query(
+    "UPDATE billing_subscription SET card_network=NULL, card_last4=NULL WHERE user_id=$1",
+    [target.id],
+  );
+  await client.query("DELETE FROM billing_customer WHERE user_id=$1", [target.id]);
   await client.query("DELETE FROM account_free_period WHERE user_id=$1", [target.id]);
   await client.query(
     "INSERT INTO account_erasure_receipt(request_id,account_id,processed_by) VALUES($1,$2,$3)",

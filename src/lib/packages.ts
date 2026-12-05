@@ -19,6 +19,8 @@ type PackageFacts = {
   unitLimit: number;
   /** In convertible marks (KM) a month. */
   monthlyPrice: number;
+  /** What the web checkout charges a month, in euro cents: a fixed number, never computed from KM. */
+  monthlyChargeEurCents: number;
   /** Months at the start that cost nothing. */
   freeMonths: number;
   reels: PackageReels;
@@ -40,6 +42,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 1,
     unitLimit: 1,
     monthlyPrice: 29.9,
+    monthlyChargeEurCents: 1529,
     freeMonths: 12,
     reels: { count: 1, per: "week" },
   },
@@ -48,6 +51,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 3,
     unitLimit: 3,
     monthlyPrice: 49.9,
+    monthlyChargeEurCents: 2551,
     freeMonths: 0,
     reels: { count: 3, per: "week" },
   },
@@ -57,6 +61,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
     unitLimit: unitCeiling,
     monthlyPrice: 89.9,
+    monthlyChargeEurCents: 4597,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
   },
@@ -113,6 +118,16 @@ export function unitLimitShown(allowance: UnitAllowance): boolean {
 export function packageMonthlyPrice(id: PackageId): number {
   return catalogue[id].monthlyPrice;
 }
+/** The monthly charge of the web checkout in euro cents (the amount actually charged). */
+export function packageMonthlyChargeEurCents(id: PackageId): number {
+  return catalogue[id].monthlyChargeEurCents;
+}
+/** Basic 0, Startup 1, Business 2: which of two packages is the higher one. */
+export function packageRank(id: PackageId): number {
+  return packageIds.indexOf(id);
+}
+/** The fixed rate of the convertible mark, as shown beside a price in euros. */
+export const kmPerEur = 1.95583;
 export function packageFreeMonths(id: PackageId): number {
   return catalogue[id].freeMonths;
 }

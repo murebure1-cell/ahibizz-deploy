@@ -1,0 +1,195 @@
+import type { Pool } from "pg";
+import type { BillingConfig } from "./config";
+import type { DodoClient } from "./dodo";
+import { billingTransaction, verifyOrder } from "./orders";
+import {
+  applySubscriptionSnapshot,
+  lockAccount,
+  readSubscriptionRow,
+  settleSubscription,
+} from "./subscriptions";
+
+/**
+ * The billing sweep, at most once per ten minutes from the mail worker and never while billing is
+ * off: ends entitlements whose paid time has passed, re-reads subscriptions that should have
+ * moved, closes orders nobody finished, reads Dodo's fees for the accounting, and empties old
+ * event bodies. One process at a time (an advisory lock); each step fails on its own.
+ *
+ * The Basic year-end reminders (step 5 of the specification) are not part of this yet.
+ */
+export const sweepLock = 7302079;
+
+type Step = (deps: SweepDeps, now: Date) => Promise<void>;
+type SweepDeps = { pool: Pool; config: BillingConfig; dodo: DodoClient };
+
+/** 1. Entitlements that ended, and subscriptions of the mode that is no longer the current one. */
+const settleEnded: Step = async ({ pool, config }, now) => {
+  const rows = await pool.query<{ id: string }>(
+    `SELECT id FROM billing_subscription WHERE granted
+        AND ((status NOT IN ('active','past_due') AND paid_through <= $1::timestamptz) OR mode <> $2)
+      ORDER BY paid_through NULLS FIRST LIMIT 200`,
+    [now, config.mode],
+  );
+  for (const { id } of rows.rows)
+    await billingTransaction(pool, (client) => settleSubscription(client, config, id, now));
+};
+
+/** 2. Subscriptions whose renewal or scheduled change should have been heard of by now. */
+const rereadOverdue: Step = async ({ pool, config, dodo }, now) => {
+  const rows = await pool.query<{ id: string; user_id: string; dodo_subscription_id: string }>(
+    `SELECT id, user_id, dodo_subscription_id FROM billing_subscription WHERE mode=$2
+        AND ((status='active' AND paid_through < $1::timestamptz - interval '2 days')
+          OR scheduled_effective_at < $1::timestamptz - interval '1 hour')
+      ORDER BY updated_at LIMIT 20`,
+    [now, config.mode],
+  );
+  for (const row of rows.rows) {
+    try {
+      const data = await dodo.readSubscription(row.dodo_subscription_id);
+      await billingTransaction(pool, async (client) => {
+        await lockAccount(client, row.user_id);
+        const subscription = await readSubscriptionRow(client, row.id, true);
+        if (subscription)
+          await applySubscriptionSnapshot(
+            client,
+            config,
+            { order: null, subscription },
+            data,
+            now,
+            now,
+          );
+      });
+    } catch {
+      console.error("A subscription could not be read again from Dodo.");
+    }
+  }
+};
+
+/** 3. Orders whose checkout was never opened, and open orders nobody paid. */
+const closeOrders: Step = async (deps, now) => {
+  const { pool, config } = deps;
+  await pool.query(
+    `UPDATE billing_order SET status='abandoned', updated_at=now()
+      WHERE status='created' AND created_at < $1::timestamptz - interval '2 minutes'`,
+    [now],
+  );
+  const open = await pool.query<{ id: string; user_id: string }>(
+    `SELECT id, user_id FROM billing_order WHERE status='open' AND mode=$2
+        AND created_at < $1::timestamptz - interval '30 minutes' ORDER BY created_at LIMIT 20`,
+    [now, config.mode],
+  );
+  for (const order of open.rows) {
+    try {
+      await verifyOrder(deps, order.id, order.user_id, now);
+      await pool.query(
+        "UPDATE billing_order SET status='abandoned', updated_at=now() WHERE id=$1 AND status='open'",
+        [order.id],
+      );
+    } catch {
+      console.error("An open order could not be verified with Dodo.");
+    }
+  }
+};
+
+/** 4. Dodo's fees per payment, for the accounting. Unknown stays unknown, never zero. */
+const syncFees: Step = async ({ pool, config, dodo }, now) => {
+  const payments = await pool.query<{ id: string; dodo_payment_id: string }>(
+    `SELECT id, dodo_payment_id FROM billing_payment WHERE status='succeeded' AND mode=$2
+        AND fees_synced_at IS NULL AND fee_sync_attempts < 14
+        AND created_at < $1::timestamptz - interval '1 hour' ORDER BY created_at LIMIT 20`,
+    [now, config.mode],
+  );
+  for (const payment of payments.rows) {
+    try {
+      await pool.query(
+        "UPDATE billing_payment SET fee_sync_attempts=fee_sync_attempts+1 WHERE id=$1",
+        [payment.id],
+      );
+      const entries = await dodo.readLedger(payment.dodo_payment_id);
+      for (const entry of entries)
+        await pool.query(
+          `INSERT INTO billing_ledger_entry
+             (mode, dodo_entry_id, payment_id, event_type, amount, currency, is_credit, dodo_created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
+          [
+            config.mode,
+            entry.id,
+            payment.id,
+            entry.eventType,
+            entry.amount,
+            entry.currency,
+            entry.isCredit,
+            entry.createdAt,
+          ],
+        );
+      const fees = entries.filter((entry) => /_fees?$/.test(entry.eventType));
+      const currency = entries[0]?.currency;
+      const fee = fees.reduce(
+        (sum, entry) => sum + (entry.isCredit ? -entry.amount : entry.amount),
+        0,
+      );
+      if (
+        currency &&
+        /^[A-Z]{3}$/.test(currency) &&
+        fees.length > 0 &&
+        entries.every((entry) => entry.currency === currency) &&
+        Math.abs(fee) <= 2147483647
+      )
+        await pool.query(
+          "UPDATE billing_payment SET fee_minor=$2, fee_currency=$3, fees_synced_at=$4 WHERE id=$1",
+          [payment.id, fee, currency, now],
+        );
+    } catch {
+      console.error("The fees of a payment could not be read from Dodo.");
+    }
+  }
+};
+
+/** 6. Old event bodies: what was processed or ignored more than 90 days ago keeps no body. */
+const emptyOldBodies: Step = async ({ pool }, now) => {
+  await pool.query(
+    `UPDATE billing_webhook_inbox SET body='{}' WHERE status IN ('processed','ignored')
+        AND received_at < $1::timestamptz - interval '90 days' AND body <> '{}'`,
+    [now],
+  );
+};
+
+const steps: [string, Step][] = [
+  ["Ended memberships could not be settled.", settleEnded],
+  ["Overdue subscriptions could not be read again.", rereadOverdue],
+  ["Unfinished orders could not be closed.", closeOrders],
+  ["Payment fees could not be read.", syncFees],
+  ["Old billing events could not be emptied.", emptyOldBodies],
+];
+
+/** Runs the sweep unless another process holds it. Returns whether it ran. */
+export async function billingSweep(
+  pool: Pool,
+  config: BillingConfig,
+  dodo: DodoClient,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const guard = await pool.connect();
+  try {
+    await guard.query("BEGIN");
+    const locked = await guard.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_xact_lock($1::bigint) AS locked",
+      [sweepLock],
+    );
+    if (!locked.rows[0]?.locked) return false;
+    for (const [failure, step] of steps) {
+      try {
+        await step({ pool, config, dodo }, now);
+      } catch {
+        console.error(failure);
+      }
+    }
+    return true;
+  } finally {
+    try {
+      await guard.query("ROLLBACK");
+    } finally {
+      guard.release();
+    }
+  }
+}
