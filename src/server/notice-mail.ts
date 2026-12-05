@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../lib/account-return";
 import { helpTicketLabel } from "../lib/help-center";
 import { messageLink } from "../lib/messaging";
+import { openingState } from "../lib/opening";
 import { shortReviewName } from "../lib/reviews";
 import { type SupportSubject, supportSubjects } from "../lib/support-requests";
 import { accountTransaction } from "./auth/accounts";
@@ -20,6 +21,10 @@ import type { NoticeEmail, NoticeEmailKind, NoticeEmailSender } from "./mail/not
  * the address stored with it, which is cleared when the row closes. A new message and a new
  * review follow the person's e-mail switches; the other notices are always sent, like the
  * existing "Nalog i sigurnost" row.
+ *
+ * While the app is closed only the administration is written to (entersBeforeOpening in
+ * lib/opening.ts), as with the moderation mail: every other row, one to a stored address
+ * included, keeps its place and goes once the app is open, if its event still calls for it.
  */
 type Query = Pick<PoolClient, "query">;
 type References = {
@@ -462,6 +467,7 @@ export async function deliverNextNoticeMail(
   pool: Pool,
   baseURL: string,
   send: NoticeEmailSender,
+  closed = openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
 ): Promise<"idle" | "accepted" | "skipped" | "failed"> {
   const claimId = randomUUID();
   const { rows } = await pool.query<Claimed>(
@@ -469,6 +475,13 @@ export async function deliverNextNoticeMail(
        SELECT m.id FROM account_notice_mail m
        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < 12
          AND m.next_attempt_at <= now()
+         -- Only the administration may receive mail before opening (entersBeforeOpening).
+         -- Everyone else's notice keeps its place until the app opens.
+         AND (NOT $2::boolean OR EXISTS (
+           SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id
+             AND u.erased_at IS NULL AND u.approval = 'approved' AND u."emailVerified"
+             AND (u.role = 'owner' OR u.founder)
+         ))
        ORDER BY m.next_attempt_at, m.id
        LIMIT 1 FOR UPDATE SKIP LOCKED
      )
@@ -487,7 +500,7 @@ export async function deliverNextNoticeMail(
          WHERE p.user_id = m.recipient_user_id), true) AS email_messages,
        COALESCE((SELECT p.email_reviews FROM auth_account_preferences p
          WHERE p.user_id = m.recipient_user_id), true) AS email_reviews`,
-    [claimId],
+    [claimId, closed],
   );
   const item = rows[0];
   if (!item) return "idle";

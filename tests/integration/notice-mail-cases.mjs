@@ -29,13 +29,15 @@ export async function testNoticeMail(
     headers.set("X-AhiBizz-Account-ID", actor.user.id);
     return headers;
   };
-  const drain = async () => {
+  // The app is open in these cases unless one says otherwise.
+  const drain = async (closed = false) => {
     const sent = [];
     const results = [];
+    const collect = async (message) => {
+      sent.push(message);
+    };
     for (let round = 0; round < 500; round++) {
-      const result = await deliverNextNoticeMail(pool, baseURL, async (message) => {
-        sent.push(message);
-      });
+      const result = await deliverNextNoticeMail(pool, baseURL, collect, closed);
       if (result === "idle") break;
       results.push(result);
     }
@@ -433,14 +435,14 @@ export async function testNoticeMail(
         const refuse = async () => {
           throw new Error("Fixture mail sink unavailable.");
         };
-        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse, false), "failed");
         const retry = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
         assert.equal(retry.failures, 11);
         assert.equal(retry.skipped_at, null);
         await due();
-        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse, false), "failed");
         const closed = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
@@ -512,6 +514,55 @@ export async function testNoticeMail(
         holder.user.id,
       ]);
     });
+
+    await t.test(
+      "while the app is closed only the administration's notices go and the rest wait",
+      async () => {
+        const person = randomUUID();
+        const address = `${person}@notice-fixture.invalid`;
+        await pool.query(
+          `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval)
+           VALUES($1,'Zatvoreno Primjer',$2,true,'member','approved')`,
+          [person, address],
+        );
+        const administration = (
+          await pool.query("SELECT email FROM auth_user WHERE id=$1 AND role='owner'", [
+            owner.user.id,
+          ])
+        ).rows[0].email;
+        await queueNotice(pool, "password-changed", person, { deviceLabel: "Windows · Edge" });
+        await queueNotice(pool, "password-changed", owner.user.id, {
+          deviceLabel: "Windows · Edge",
+        });
+        const waiting = async () =>
+          (
+            await pool.query(
+              `SELECT count(*)::int AS n FROM account_notice_mail WHERE recipient_user_id=$1
+                 AND accepted_at IS NULL AND skipped_at IS NULL AND claim_id IS NULL AND failures=0`,
+              [person],
+            )
+          ).rows[0].n;
+        const changed = (messages) =>
+          messages
+            .filter((message) => message.kind === "password-changed")
+            .map((message) => message.to);
+        assert.deepEqual(changed(await drain(true)), [administration]);
+        // Held, not closed: the row keeps its place, its device name and no failure.
+        assert.equal(await waiting(), 1);
+        assert.equal((await rows("password-changed", person))[0].device_label, "Windows · Edge");
+        // The founder's personal account is the administration too.
+        await queueNotice(pool, "new-sign-in", holder.user.id, { deviceLabel: "Windows · Edge" });
+        assert.deepEqual(
+          (await drain(true)).map((message) => message.kind),
+          ["new-sign-in"],
+        );
+        assert.equal(await waiting(), 1);
+        // Once the app is open the same queue sends what waited, once.
+        assert.deepEqual(changed(await drain()), [address]);
+        assert.equal(await waiting(), 0);
+        assert.deepEqual(changed(await drain()), []);
+      },
+    );
   } finally {
     await pool.query("UPDATE auth_user SET founder=false WHERE id=$1", [holder.user.id]);
     if (founder) await pool.query("UPDATE auth_user SET founder=true WHERE id=$1", [founder]);
