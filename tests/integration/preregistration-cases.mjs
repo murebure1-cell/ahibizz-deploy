@@ -177,6 +177,8 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       businesses: 6,
       categories: 2,
       already: 0,
+      upgraded: 0,
+      unpublishable: 0,
       notify: 4,
       held: 1,
     });
@@ -606,6 +608,8 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
         businesses: 0,
         categories: 0,
         already: 6,
+        upgraded: 0,
+        unpublishable: 0,
         notify: undefined,
         held: undefined,
       },
@@ -1338,6 +1342,279 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       assert.equal(preview.subject, sentCopy.subject);
       assert.deepEqual(preview.lines, [sentCopy.intro, ...sentCopy.paragraphs, sentCopy.note]);
       await service.erase(admin, email, true);
+    },
+  );
+
+  await t.test(
+    "a record brought in before 0078 is approved and published by a later run, once",
+    async () => {
+      await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
+      // The rows exactly as the import of migration 0068 left them: an account that waits with
+      // an unconfirmed address and no password, a draft at version 1 with no audit row, and a
+      // record that is not published. `sent` is the e-mail that import's sending step delivered.
+      const storedCategory = randomUUID();
+      await pool.query(
+        `INSERT INTO directory_category (id,name,slug,parent_id,vehicle_rental,accommodation)
+         VALUES ($1,'Ranije uvezeno QA','ranije-uvezeno-qa',NULL,false,false)`,
+        [storedCategory],
+      );
+      const old = {};
+      const earlierImport = async (key, name, titles, { sent = true, archived = false } = {}) => {
+        const userId = randomUUID();
+        await pool.query(
+          `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval)
+           VALUES($1,$2,$3,false,'member','pending')`,
+          [userId, name, address(key)],
+        );
+        await pool.query(
+          `INSERT INTO preregistration_account
+             (user_id, imported_by, account_created, notify, notice_id, notice_sent_at, notice_attempt_at)
+           VALUES ($1,$2,true,true,$3,CASE WHEN $4::boolean THEN now() END,
+                   CASE WHEN $4::boolean THEN now() END)`,
+          [userId, owner.user.id, randomUUID(), sent],
+        );
+        const list = [];
+        for (const title of titles) {
+          const sourceId = randomUUID();
+          const businessId = randomUUID();
+          await pool.query(
+            `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,archived_at)
+             VALUES($1,$2,$3,$4,'Zenica',$5,CASE WHEN $5='archived' THEN now() END)`,
+            [businessId, userId, title, storedCategory, archived ? "archived" : "draft"],
+          );
+          await pool.query(
+            `INSERT INTO preregistration_record (source_id, user_id, business_id, business_created)
+             VALUES ($1,$2,$3,true)`,
+            [sourceId, userId, businessId],
+          );
+          list.push({ sourceId, businessId, title });
+        }
+        old[key] = { userId, name, email: address(key), list };
+      };
+      await earlierImport("stara-jedna", "Stara Jedna", ["Ranija radnja jedan QA"]);
+      await earlierImport("stara-dvije", "Stara Dvije", [
+        "Ranija radnja dva QA",
+        "Ranija radnja tri QA",
+      ]);
+      await earlierImport("stara-arhiva", "Stara Arhiva", ["Ranija arhivirana QA"], {
+        archived: true,
+      });
+      await earlierImport("stara-obrisana", "Stara Obrisana", ["Ranija obrisana QA"]);
+      await earlierImport("stara-ceka", "Stara Čeka", ["Ranija radnja pet QA"], { sent: false });
+      await service.erase(admin, old["stara-obrisana"].email, true);
+
+      // The file names another category than the one the business stands in: the business keeps
+      // its own, and the category of the file is not created for a record that is already in.
+      const file = encode(
+        Object.values(old).flatMap((account) =>
+          account.list.map((item) =>
+            entry(item.sourceId, account.name, account.email, item.title, {
+              category: { name: "Druga kategorija dopune QA", subcategory: null },
+            }),
+          ),
+        ),
+      );
+      const ids = Object.values(old).map((account) => account.userId);
+      const noticeRows = async () =>
+        (
+          await pool.query(
+            `SELECT user_id, notify, notice_id, notice_sent_at, notice_attempt_at, notice_failures,
+                    approved_at IS NOT NULL AS approved, first_access_at
+               FROM preregistration_account WHERE user_id=ANY($1::text[]) ORDER BY user_id`,
+            [ids],
+          )
+        ).rows;
+      const accountOf = async (key) =>
+        (
+          await pool.query(
+            `SELECT u.approval, u."emailVerified", a.approved_at IS NOT NULL AS "approvedByImport"
+               FROM auth_user u JOIN preregistration_account a ON a.user_id=u.id WHERE u.id=$1`,
+            [old[key].userId],
+          )
+        ).rows[0];
+      const recordsOf = async (key) =>
+        (
+          await pool.query(
+            `SELECT b.title, b.status, b.version, b.category_id, b.published_at IS NOT NULL AS dated,
+                    r.published,
+                    (SELECT count(*)::int FROM directory_moderation_audit m
+                      WHERE m.business_id=b.id) AS audits
+               FROM preregistration_record r JOIN directory_business b ON b.id=r.business_id
+              WHERE r.user_id=$1 ORDER BY b.title`,
+            [old[key].userId],
+          )
+        ).rows;
+      const asImported = (title) => ({
+        title,
+        status: "draft",
+        version: 1,
+        category_id: storedCategory,
+        dated: false,
+        published: false,
+        audits: 0,
+      });
+      const asPublished = (title) => ({
+        title,
+        status: "published",
+        version: 2,
+        category_id: storedCategory,
+        dated: true,
+        published: true,
+        audits: 1,
+      });
+      assert.deepEqual(await recordsOf("stara-dvije"), [
+        asImported("Ranija radnja dva QA"),
+        asImported("Ranija radnja tri QA"),
+      ]);
+
+      const before = await totals();
+      const noticesBefore = await service.notices(admin);
+      const rowsBefore = await noticeRows();
+      const mailBefore = sentMail.length;
+
+      const checked = await service.check(admin, file);
+      assert.equal(checked.status, "ready");
+      assert.deepEqual(
+        checked.plan.lines.map((line) => [line.title, line.state, line.notice]),
+        [
+          ["Ranija radnja jedan QA", "upgraded", "sent"],
+          ["Ranija radnja dva QA", "upgraded", "sent"],
+          ["Ranija radnja tri QA", "upgraded", "sent"],
+          ["Ranija arhivirana QA", "unpublishable", "sent"],
+          ["Ranija obrisana QA", "erased", "none"],
+          ["Ranija radnja pet QA", "upgraded", "send"],
+        ],
+      );
+      assert.deepEqual(
+        { ...checked.plan.counts, notify: undefined, held: undefined },
+        {
+          records: 6,
+          accounts: 0,
+          businesses: 0,
+          categories: 0,
+          already: 1,
+          upgraded: 4,
+          unpublishable: 1,
+          notify: undefined,
+          held: undefined,
+        },
+      );
+      // The dry run wrote nothing.
+      assert.deepEqual(await totals(), before);
+      assert.deepEqual(await recordsOf("stara-jedna"), [asImported("Ranija radnja jedan QA")]);
+
+      const run = await service.run(admin, file);
+      assert.equal(run.status, "done");
+      assert.deepEqual(
+        run.lines.map((line) => [line.title, line.result]),
+        [
+          ["Ranija radnja jedan QA", "upgraded"],
+          ["Ranija radnja dva QA", "upgraded"],
+          ["Ranija radnja tri QA", "upgraded"],
+          // Left as it is and said so; the records after it are still brought up to date.
+          ["Ranija arhivirana QA", "unpublishable"],
+          ["Ranija obrisana QA", "erased"],
+          ["Ranija radnja pet QA", "upgraded"],
+        ],
+      );
+      // No second account, business, category, picture or record, no password, no package and
+      // no free year: that still starts at the first access.
+      assert.deepEqual(await totals(), before);
+      for (const key of ["stara-jedna", "stara-dvije", "stara-ceka"]) {
+        assert.deepEqual(
+          await accountOf(key),
+          { approval: "approved", emailVerified: true, approvedByImport: true },
+          key,
+        );
+        assert.equal(
+          (
+            await pool.query(`SELECT count(*)::int AS n FROM auth_account WHERE "userId"=$1`, [
+              old[key].userId,
+            ])
+          ).rows[0].n,
+          0,
+          key,
+        );
+      }
+      assert.deepEqual(await recordsOf("stara-jedna"), [asPublished("Ranija radnja jedan QA")]);
+      assert.deepEqual(await recordsOf("stara-dvije"), [
+        asPublished("Ranija radnja dva QA"),
+        asPublished("Ranija radnja tri QA"),
+      ]);
+      assert.deepEqual(await recordsOf("stara-ceka"), [asPublished("Ranija radnja pet QA")]);
+      // The decision stands in the directory's audit exactly as for a fresh record.
+      assert.deepEqual(
+        (
+          await pool.query(
+            `SELECT actor_user_id,action,previous_status,next_status,previous_version,next_version,reason
+               FROM directory_moderation_audit WHERE business_id=$1`,
+            [old["stara-jedna"].list[0].businessId],
+          )
+        ).rows,
+        [
+          {
+            actor_user_id: owner.user.id,
+            action: "publish",
+            previous_status: "draft",
+            next_status: "published",
+            previous_version: 1,
+            next_version: 2,
+            reason: preregistrationPublishReason,
+          },
+        ],
+      );
+      // The archived draft and its account are untouched.
+      assert.deepEqual(await accountOf("stara-arhiva"), {
+        approval: "pending",
+        emailVerified: false,
+        approvedByImport: false,
+      });
+      assert.deepEqual(await recordsOf("stara-arhiva"), [
+        { ...asImported("Ranija arhivirana QA"), status: "archived" },
+      ]);
+      // The erased one stays erased.
+      assert.equal(await person(old["stara-obrisana"].email), undefined);
+      assert.equal(
+        (
+          await pool.query("SELECT erased_at IS NOT NULL AS erased FROM auth_user WHERE id=$1", [
+            old["stara-obrisana"].userId,
+          ])
+        ).rows[0].erased,
+        true,
+      );
+      // No e-mail went out and nobody became a recipient again: the notice state of every
+      // account is what it was, apart from the mark that the import approved it.
+      assert.equal(sentMail.length, mailBefore);
+      assert.deepEqual(await service.notices(admin), noticesBefore);
+      const approved = new Set(
+        ["stara-jedna", "stara-dvije", "stara-ceka"].map((key) => old[key].userId),
+      );
+      assert.deepEqual(
+        await noticeRows(),
+        rowsBefore.map((row) => ({ ...row, approved: approved.has(row.user_id) })),
+      );
+
+      // A second run finds nothing more to do.
+      const settled = await noticeRows();
+      const again = await service.check(admin, file);
+      assert.deepEqual(
+        again.plan.lines.map((line) => line.state),
+        ["already", "already", "already", "unpublishable", "erased", "already"],
+      );
+      assert.equal(again.plan.counts.upgraded, 0);
+      const second = await service.run(admin, file);
+      assert.equal(second.status, "done");
+      assert.deepEqual(
+        second.lines.map((line) => line.result),
+        ["already", "already", "already", "unpublishable", "erased", "already"],
+      );
+      assert.deepEqual(await totals(), before);
+      assert.deepEqual(await noticeRows(), settled);
+      assert.deepEqual(await recordsOf("stara-jedna"), [asPublished("Ranija radnja jedan QA")]);
+      assert.equal(sentMail.length, mailBefore);
+
+      for (const key of ["stara-jedna", "stara-dvije", "stara-arhiva", "stara-ceka"])
+        await service.erase(admin, old[key].email, true);
     },
   );
 }

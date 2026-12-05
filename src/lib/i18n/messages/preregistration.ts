@@ -445,6 +445,37 @@ export const preregistration: Messages = {
     "أنشطة تجارية جديدة (منشورة)",
     "Yeni işletmeler (yayımlanmış)",
   ],
+  // Records of an import made before 0078, brought up to the current model by a later run
+  "Dopunjeno (ranije uvezeno)": [
+    "Brought up to date (imported earlier)",
+    "Ergänzt (früher importiert)",
+    "مُستكمَل (مستورد سابقًا)",
+    "Tamamlandı (daha önce aktarıldı)",
+  ],
+  "Ne može se objaviti": [
+    "Cannot be published",
+    "Kann nicht veröffentlicht werden",
+    "لا يمكن نشره",
+    "Yayımlanamıyor",
+  ],
+  "Ranije uvezeno · bit će objavljeno": [
+    "Imported earlier · will be published",
+    "Früher importiert · wird veröffentlicht",
+    "مستورد سابقًا · سيُنشر",
+    "Daha önce aktarıldı · yayımlanacak",
+  ],
+  "Ranije uvezeno · nacrt se ne može objaviti": [
+    "Imported earlier · the draft cannot be published",
+    "Früher importiert · der Entwurf kann nicht veröffentlicht werden",
+    "مستورد سابقًا · لا يمكن نشر المسودة",
+    "Daha önce aktarıldı · taslak yayımlanamıyor",
+  ],
+  "Ranije uvezenih koje se sada objavljuju: {count}.": [
+    "Imported earlier and published now: {count}.",
+    "Früher importiert und jetzt veröffentlicht: {count}.",
+    "مستوردة سابقًا وتُنشر الآن: {count}.",
+    "Daha önce aktarılıp şimdi yayımlananlar: {count}.",
+  ],
   "Iznad Basic članarine": [
     "Above the Basic membership",
     "Über der Basic-Mitgliedschaft",

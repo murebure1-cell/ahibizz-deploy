@@ -420,6 +420,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           await lock.query("BEGIN");
           await lock.query("SELECT id FROM auth_user WHERE id=$1 FOR UPDATE", [bob.user.id]);
           const pending = service.set(bob.headers, business, command(true, 0));
+          // The refusal can arrive before `denied` below looks at it; an early handler keeps
+          // the runner from counting it as an unhandled rejection.
+          pending.catch(() => {});
           let waited = false;
           try {
             for (let n = 0; n < 80; n++) {

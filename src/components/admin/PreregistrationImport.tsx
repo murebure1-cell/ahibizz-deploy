@@ -46,9 +46,15 @@ const resultText: Record<RunLine["result"], string> = {
   attached: msg("Djelatnost dodana postojećem nalogu"),
   already: msg("Već uvezeno"),
   erased: msg("Obrisano na zahtjev"),
+  upgraded: msg("Objavljeno"),
+  unpublishable: msg("Ranije uvezeno · nacrt se ne može objaviti"),
   failed: msg("Nije upisano"),
   skipped: msg("Nije obrađeno"),
 };
+
+function written(result: RunLine["result"]) {
+  return result === "created" || result === "attached" || result === "upgraded";
+}
 
 /** How long the server may take to check a file before the check is offered again. */
 const checkTimeoutMs = 30_000;
@@ -72,6 +78,8 @@ function failure(error: unknown): string {
 function lineState(line: PlanLine): string {
   if (line.state === "already") return msg("Već uvezeno");
   if (line.state === "erased") return msg("Obrisano na zahtjev");
+  if (line.state === "upgraded") return msg("Ranije uvezeno · bit će objavljeno");
+  if (line.state === "unpublishable") return msg("Ranije uvezeno · nacrt se ne može objaviti");
   if (!line.createsBusiness) return msg("Nalog već ima ovu djelatnost");
   return line.state === "create"
     ? msg("Novi nalog i djelatnost")
@@ -359,6 +367,10 @@ export function PreregistrationImport({
             />
             <Row title={t("Nove kategorije")} value={String(plan.counts.categories)} />
             <Row title={t("Već uvezeno")} value={String(plan.counts.already)} />
+            <Row title={t("Dopunjeno (ranije uvezeno)")} value={String(plan.counts.upgraded)} />
+            {plan.counts.unpublishable > 0 && (
+              <Row title={t("Ne može se objaviti")} value={String(plan.counts.unpublishable)} />
+            )}
             <Row title={t("Dobit će obavijest")} value={String(plan.counts.notify)} />
             <Row title={t("Obavijest zadržana")} value={String(plan.counts.held)} />
             <Row title={t("Iznad Basic članarine")} value={String(over.length)} />
@@ -382,7 +394,10 @@ export function PreregistrationImport({
                 }
                 sub={
                   <>
-                    <span dir="auto">{line.owner}</span> · {t(lineState(line))}
+                    <span dir="auto">{line.owner}</span> ·{" "}
+                    <span className={line.state === "unpublishable" ? styles.warn : undefined}>
+                      {t(lineState(line))}
+                    </span>
                     {line.newCategories.map((name) => (
                       <span key={name} dir="auto">
                         {" · "}
@@ -415,7 +430,9 @@ export function PreregistrationImport({
                 end={
                   line.problems.length ? (
                     <RowPill kind="off">{t("Problem")}</RowPill>
-                  ) : line.state === "already" || line.state === "erased" ? (
+                  ) : line.state === "already" ||
+                    line.state === "erased" ||
+                    line.state === "unpublishable" ? (
                     <RowPill kind="wait">{t("Preskače se")}</RowPill>
                   ) : (
                     <RowPill kind="ok">{t("Spremno")}</RowPill>
@@ -453,6 +470,14 @@ export function PreregistrationImport({
                       accounts: plan.counts.accounts,
                       businesses: plan.counts.businesses,
                     },
+                  )}
+                  {plan.counts.upgraded > 0 && (
+                    <>
+                      {" "}
+                      {t("Ranije uvezenih koje se sada objavljuju: {count}.", {
+                        count: plan.counts.upgraded,
+                      })}
+                    </>
                   )}
                 </span>
               </label>
@@ -506,14 +531,14 @@ export function PreregistrationImport({
                     kind={
                       line.result === "failed" || line.result === "skipped"
                         ? "off"
-                        : line.result === "created" || line.result === "attached"
+                        : written(line.result)
                           ? "ok"
                           : "wait"
                     }
                   >
                     {line.result === "failed" || line.result === "skipped"
                       ? t("Nije upisano")
-                      : line.result === "created" || line.result === "attached"
+                      : written(line.result)
                         ? t("Upisano")
                         : t("Preskočeno")}
                   </RowPill>

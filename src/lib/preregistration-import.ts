@@ -378,9 +378,46 @@ export type PreregistrationSnapshot = {
     email: string | null;
     notify: boolean;
     delivery: "waiting" | "sent" | "unconfirmed";
+    /** What a run would still do for it (`earlierUpgrade`); absent when nothing. */
+    upgrade?: Exclude<EarlierUpgrade, "none">;
   }[];
   categories: DirectoryCategory[];
 };
+
+/**
+ * A record brought in before migration 0078 stands in the earlier model: the account waits for
+ * approval and the business is a draft nobody sees. A later run brings it up to the current one.
+ * "upgrade": the run approves the account if it waits and publishes the draft the import made.
+ * "unpublishable": that draft is gone, removed, returned, held back, under review or no longer
+ * the account's, so the record is left as it is and the line says so. "none": nothing to do.
+ */
+export type EarlierUpgrade = "none" | "upgrade" | "unpublishable";
+export type EarlierFacts = {
+  role: string;
+  approval: string;
+  /** Whether the import made the business (false: the account already kept one of that name). */
+  businessCreated: boolean;
+  /** Whether the import has published it (`preregistration_record.published`). */
+  published: boolean;
+  business: {
+    status: string;
+    removed: boolean;
+    ownedByAccount: boolean;
+    /** Held back by the administration: returned from review, or suspended (0071). */
+    held: boolean;
+  };
+};
+/** The one decision the dry run and the run both make about a record brought in earlier. */
+export function earlierUpgrade(facts: EarlierFacts): EarlierUpgrade {
+  if (facts.role !== "member" || facts.approval === "suspended") return "none";
+  const { business } = facts;
+  const live = !business.removed && business.ownedByAccount;
+  // A business somebody has published since needs nothing more from the import.
+  const settled = live && business.status === "published";
+  if (facts.businessCreated && !facts.published && !settled)
+    return live && business.status === "draft" && !business.held ? "upgrade" : "unpublishable";
+  return facts.approval === "pending" ? "upgrade" : "none";
+}
 
 export type PlanLine = {
   /** The number of the record in the file, from 1. */
@@ -392,9 +429,11 @@ export type PlanLine = {
    * "create": a new account and its business. "attach": a business for an account that is
    * already there (or that an earlier record of this file makes). "already": brought in by an
    * earlier run, nothing is created. "erased": brought in earlier and erased on request since;
-   * nothing is created.
+   * nothing is created. "upgraded": brought in by an earlier run in the earlier model (a waiting
+   * account, a draft); this run approves the account and publishes the draft. "unpublishable":
+   * such a record whose draft cannot be published any more; it is left as it is.
    */
-  state: "create" | "attach" | "already" | "erased";
+  state: "create" | "attach" | "already" | "erased" | "upgraded" | "unpublishable";
   /** False when the account keeps a business of this name and none is created. */
   createsBusiness: boolean;
   /** Categories this record is the first to need, written "Category" or "Category / Sub". */
@@ -430,6 +469,10 @@ export type PreregistrationPlan = {
     businesses: number;
     categories: number;
     already: number;
+    /** Records of an earlier run that this run brings up to the current model. */
+    upgraded: number;
+    /** Records of an earlier run whose draft cannot be published; left as they are. */
+    unpublishable: number;
     /** People the sending step would write to because of this file. */
     notify: number;
     held: number;
@@ -466,6 +509,8 @@ export function planPreregistrationImport(
     businesses: 0,
     categories: 0,
     already: 0,
+    upgraded: 0,
+    unpublishable: 0,
     notify: 0,
     held: 0,
   };
@@ -488,7 +533,9 @@ export function planPreregistrationImport(
     };
     const earlier = snapshot.records.find((item) => item.sourceId === record.sourceId);
     if (earlier) {
-      counts.already++;
+      if (earlier.email === null || !earlier.upgrade) counts.already++;
+      else if (earlier.upgrade === "upgrade") counts.upgraded++;
+      else counts.unpublishable++;
       line.createsBusiness = false;
       line.logo = false;
       if (earlier.email === null) {
@@ -496,7 +543,7 @@ export function planPreregistrationImport(
         line.notice = "none";
         return line;
       }
-      line.state = "already";
+      line.state = earlier.upgrade === "upgrade" ? "upgraded" : (earlier.upgrade ?? "already");
       if (earlier.email.toLowerCase() !== record.owner.email)
         line.problems.push("SOURCE_OTHER_ACCOUNT");
       if (earlier.delivery !== "waiting")
