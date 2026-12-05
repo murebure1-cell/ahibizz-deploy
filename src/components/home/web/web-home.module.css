@@ -1,0 +1,1594 @@
+/*
+ * The signed-in web home (boards RacPocetna and RacPocetnaSvijetla, 2026-12-03): the content
+ * stands in one column of --home-web-width, the blocks 52 px apart. Shown from 1000 px (the
+ * phone home keeps its own markup below that); from 1280 px it is the drawing, between 1000 and
+ * 1279 px the rows give way gracefully. Colours, radii and motion come from the tokens only.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 52px;
+  width: var(--home-web-width);
+  margin-inline: auto;
+  padding-block: 32px 72px;
+  color: var(--ui-text);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.card {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+.headSub {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.headLink svg,
+.link svg {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .headLink:hover,
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--ui-accent-text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.button,
+.ghost {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 18px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-md);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+.button {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.ghost {
+  border-color: var(--ui-border-strong);
+  background: transparent;
+  color: var(--ui-text);
+  font-weight: 700;
+}
+.button svg,
+.ghost svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--ui-accent-hover);
+  }
+  .ghost:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 1. The greeting with the search, and "Pitaj Dota" beside it. */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  gap: 20px;
+  min-height: 420px;
+}
+.greeting {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  min-width: 0;
+  padding: 44px 48px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 120% at 0% 0%, var(--home-hero-a) 0%, transparent 60%), var(--ui-surface);
+}
+:global([dir="rtl"]) .greeting {
+  background:
+    radial-gradient(90% 120% at 100% 0%, var(--home-hero-a) 0%, transparent 60%), var(--ui-surface);
+}
+.greeting h1 {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.greetingAsk {
+  display: block;
+  color: var(--ui-muted);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 62px;
+  padding-inline: 20px 8px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-page);
+  color: var(--ui-muted);
+}
+.search > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.search:focus-within {
+  border-color: var(--ui-accent-border);
+}
+.searchQuery {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.searchField {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+}
+.searchField::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.searchField::-webkit-search-cancel-button {
+  display: none;
+}
+.searchField:focus-visible {
+  outline: 0;
+}
+.searchQuery:focus-within {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 6px;
+  border-radius: var(--ui-radius-xs);
+}
+.searchPlace {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+}
+.searchPlace svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.placeField {
+  width: 9ch;
+  max-width: 16ch;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+  field-sizing: content;
+}
+.searchPlace:focus-within {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.searchSubmit {
+  flex: none;
+  height: 46px;
+  padding-inline: 22px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .searchSubmit:hover {
+    background: var(--ui-accent-hover);
+  }
+}
+.popular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.popularLabel {
+  margin-inline-end: 4px;
+}
+.popular a,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding-inline: 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .popular a:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+
+/* Pitaj Dota */
+.dot {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 28px;
+}
+.dotHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dotHead h2 {
+  margin: 0;
+  color: var(--ui-accent-text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dotRole {
+  margin-inline-start: auto;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.dotTalk {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 128px;
+}
+.dotFigure {
+  flex: none;
+  width: 92px;
+  height: 92px;
+}
+.bubble {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-lg);
+  border-end-start-radius: var(--ui-radius-xs);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bubble p {
+  margin: 0;
+}
+.bubbleQuestion {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bubbleLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bubbleLinks a {
+  color: var(--ui-accent-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding-inline: 16px 6px;
+  border: 1.5px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-page);
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+.ask:focus-within {
+  border-color: var(--ui-accent);
+}
+.askField {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+}
+.askField::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.askField:focus-visible {
+  outline: 0;
+}
+.askSend {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  cursor: pointer;
+}
+.askSend svg {
+  width: 18px;
+  height: 18px;
+}
+.askSend:focus-visible {
+  outline-offset: 2px;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggestions button {
+  height: 32px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+.suggestions button[aria-pressed="true"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .suggestions button:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.dotNote {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+/* 2. Za tebe */
+.forYou {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.forYou[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 210px;
+  padding: 20px;
+}
+.mineHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mineIcon,
+.tileIcon,
+.ahiIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+}
+.mineIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ui-radius-xs);
+}
+.mineIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.mine[data-accent] .mineIcon {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-inline-start: auto;
+  padding-inline: 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-warm);
+  color: var(--ui-on-warm);
+  font-size: 12px;
+  font-weight: 800;
+}
+.mineTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.gold {
+  color: var(--landing-gold-text);
+}
+.mineLine {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+.mine .link {
+  margin-top: auto;
+  font-size: 13px;
+}
+/* The card answers to its one link; the focus ring goes round the whole card. */
+.mine {
+  position: relative;
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+.stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.stretch:focus-visible {
+  outline: 0;
+}
+.mine:has(.stretch:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mine:hover {
+    border-color: var(--ui-accent-border);
+  }
+}
+
+/* 3. Kategorije: five by two, the last tile "Sve kategorije". */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    border-color: var(--ui-accent-border);
+    background: var(--ui-surface-hover);
+  }
+}
+.tileIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+}
+.tileIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tileText strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.tileCount {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.tile[data-first] .tileCount {
+  color: var(--ui-accent-text);
+}
+.tileAll {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-glass);
+}
+.tileAll .tileIcon {
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+.tile[data-filled] .tileIcon {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.tileAll strong {
+  font-weight: 800;
+}
+
+/* 4. Istaknuto beside U blizini. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 20px;
+}
+.pair[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.feature {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  height: 470px;
+  overflow: hidden;
+}
+.featurePhoto,
+.mosaicTile {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ui-surface-soft);
+}
+.featurePhoto img,
+.mosaicTile img {
+  z-index: -2;
+  object-fit: cover;
+}
+.blank {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: grid;
+  place-items: center;
+  color: var(--ui-muted);
+}
+.photoChip {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--home-photo-chip);
+  color: var(--ui-on-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.featureBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 26px;
+  overflow: hidden;
+}
+.featureName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.featureName a {
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.meta > * + *::before {
+  content: "·";
+  margin-inline: 0.45em;
+}
+.featureText {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--ui-border);
+  list-style: none;
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+}
+.factText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
+}
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.amenities li {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding-inline: 12px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.featureBody .actions {
+  margin-top: auto;
+}
+.slotBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-warm-soft);
+}
+.slotLabel {
+  color: var(--ui-warm-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.slotLabel time {
+  display: block;
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* Two or three: one large tile over two rows and the others stacked beside it. */
+.mosaic {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  height: 470px;
+}
+.mosaicTile {
+  display: block;
+  border-radius: var(--ui-radius-xl);
+  color: var(--ui-on-ink);
+}
+.mosaicTile:first-child {
+  grid-row: 1 / 3;
+}
+.mosaic[data-count="2"] > .mosaicTile {
+  grid-row: 1 / 3;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 40%, var(--home-photo-scrim) 100%);
+  pointer-events: none;
+}
+.mosaicBody {
+  position: absolute;
+  inset-inline: 18px;
+  inset-block-end: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mosaicName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.mosaicTile:first-child .mosaicName {
+  font-size: 20px;
+}
+.mosaicName > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mosaicTile .meta {
+  color: var(--ui-on-ink-muted);
+}
+.mosaicTile img {
+  transition: scale var(--motion-slow) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mosaicTile:hover img {
+    scale: 1.03;
+  }
+}
+
+/* U blizini: the map, the nearest in order of distance, a way to the map. */
+.near {
+  display: flex;
+  flex-direction: column;
+  height: 470px;
+  overflow: hidden;
+}
+.pair[data-alone] .near {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  height: 360px;
+}
+/* The map takes what the rows leave of the card, so a short list gets a larger map. */
+.nearMap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--home-map);
+}
+.pair[data-alone] .nearMap {
+  height: auto;
+  border-bottom: 0;
+  border-inline-end: 1px solid var(--ui-border);
+}
+.mapCanvas {
+  position: absolute;
+  inset: 0;
+}
+.placeholder {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    visibility var(--motion-base);
+}
+/* Once Google has drawn, its map covers the stand-in. */
+.nearMap[data-map="ready"] .placeholder {
+  opacity: 0;
+  visibility: hidden;
+}
+.placeholder svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gridDots {
+  fill: var(--home-map-road);
+}
+.ring {
+  fill: none;
+  stroke: var(--ui-border-strong);
+  stroke-dasharray: 3 6;
+}
+.youHalo {
+  fill: var(--ui-accent-soft);
+}
+.sketchPin {
+  fill: var(--ui-accent);
+  stroke: var(--ui-surface);
+  stroke-width: 3;
+}
+.sketchNumber {
+  fill: var(--ui-on-accent);
+  font-size: 14px;
+  font-weight: 800;
+}
+.youDot {
+  fill: var(--ui-text);
+  stroke: var(--ui-surface);
+  stroke-width: 3;
+}
+.placeholderNote {
+  position: absolute;
+  inset-inline: 14px;
+  inset-block-end: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.placeholderNote svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--ui-surface);
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 14px;
+  font-weight: 800;
+  translate: -50% -50%;
+}
+.youPin {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--ui-surface);
+  border-radius: 50%;
+  background: var(--ui-text);
+  box-shadow: 0 0 0 12px var(--ui-accent-soft);
+  translate: -50% -50%;
+}
+.nearList {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 4px;
+}
+.nearRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nearRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px;
+  line-height: 18px;
+  color: var(--ui-text);
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nearRow:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.nearRow:focus-visible {
+  outline-offset: -3px;
+}
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+.nearText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.nearText strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nearText .meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.nearFacts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nearRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nearFacts svg,
+.rating svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ui-warm);
+  fill: currentColor;
+}
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-text);
+  font-weight: 700;
+}
+.nearFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding: 6px 18px 12px;
+}
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quiet svg {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .quiet:hover {
+    color: var(--ui-text);
+  }
+}
+.nearEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.nearEmpty p {
+  margin: 0;
+}
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cities a {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding-inline: 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.locate {
+  align-self: flex-start;
+}
+
+/* 5. Reels: five tiles, or the invitation for an owner while they are few. */
+.reels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+.reel {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 340px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface-soft);
+  color: var(--ui-on-ink);
+}
+.reel img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    var(--home-photo-button) 0%,
+    transparent 30%,
+    var(--home-photo-scrim) 100%
+  );
+}
+.reelViews {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--home-photo-chip);
+  font-size: 12px;
+  font-weight: 700;
+}
+.reelViews svg {
+  width: 12px;
+  height: 12px;
+}
+.reelBody {
+  position: absolute;
+  inset-inline: 16px;
+  inset-block-end: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.reelBody strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.reelMeta {
+  overflow: hidden;
+  color: var(--ui-on-ink-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reelInvite[data-span="2"] {
+  grid-column: span 2;
+}
+.reelInvite[data-span="3"] {
+  grid-column: span 3;
+}
+.reelInvite[data-span="4"] {
+  grid-column: span 4;
+}
+.reelInvite[data-span="5"] {
+  grid-column: 1 / -1;
+}
+.reelInvite {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  min-width: 0;
+  min-height: 340px;
+  padding: 36px 44px;
+}
+.reelInvite .inviteDot {
+  flex: none;
+  width: 150px;
+  height: 150px;
+}
+.inviteText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.inviteText h3 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.inviteText p:not(.eyebrow) {
+  max-width: 520px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.inviteText .actions {
+  margin-top: 6px;
+}
+
+/* 6. Novo na AhiBizzu beside the invitation to bring a business. */
+.newRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 520px;
+  gap: 20px;
+}
+.bring {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 40px 44px;
+  background:
+    radial-gradient(80% 120% at 100% 100%, var(--ui-warm-soft) 0%, transparent 60%),
+    var(--ui-surface);
+}
+:global([dir="rtl"]) .bring {
+  background:
+    radial-gradient(80% 120% at 0% 100%, var(--ui-warm-soft) 0%, transparent 60%), var(--ui-surface);
+}
+.bring .eyebrow {
+  color: var(--ui-warm-text);
+}
+.bring h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.bring > p:not(.eyebrow) {
+  max-width: 520px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.bring .actions {
+  margin-top: 6px;
+}
+.shareStatus {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.shareField {
+  width: 100%;
+  max-width: 420px;
+  height: 36px;
+  margin-top: 6px;
+  padding-inline: 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-page);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+}
+.newest {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.newGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mini:hover {
+    border-color: var(--ui-accent-border);
+  }
+}
+.avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  font-size: 17px;
+  font-weight: 800;
+}
+.miniText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.miniName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.miniName > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miniText .meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-radius-lg);
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.note .noteDot {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+/* 7. AHI: two calm cards. */
+.ahi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.ahi[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ahiCard {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  padding: 26px 28px;
+  color: var(--ui-text);
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ahiCard:hover {
+    border-color: var(--ui-accent-border);
+  }
+}
+.ahiIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.ahiIcon svg {
+  width: 24px;
+  height: 24px;
+}
+.ahiText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ahiText .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.soon {
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.ahiText strong {
+  font-size: 19px;
+  font-weight: 800;
+}
+.ahiText span:not(.eyebrow):not(.soon) {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ahiArrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 50%;
+}
+.ahiArrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* While the page's data is on its way: the first row keeps its place, nothing else jumps. */
+.waiting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  gap: 20px;
+  min-height: 420px;
+}
+.waitingCard {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+
+/* 1000 to 1279 px: the same rows, narrower; the widest pairs stand one under the other. */
+@media (max-width: 1279px) {
+  .top,
+  .waiting {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .greeting {
+    padding: 36px 36px;
+  }
+  .greeting h1 {
+    font-size: 40px;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+  .feature {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reelInvite {
+    gap: 28px;
+    padding: 32px;
+  }
+  .reelInvite .inviteDot {
+    width: 120px;
+    height: 120px;
+  }
+  .newRow {
+    grid-template-columns: minmax(0, 1fr) 440px;
+  }
+}
+@media (max-width: 1179px) {
+  .forYou,
+  .forYou[data-count="3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Seven tiles and "Sve kategorije" make two rows of four. */
+  .tiles > :nth-child(n + 8):not(:last-child) {
+    display: none;
+  }
+  .pair,
+  .newRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .near {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    height: 360px;
+  }
+  .nearMap {
+    height: auto;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--ui-border);
+  }
+  .reels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .reels > .reel:nth-child(5) {
+    display: none;
+  }
+  .reels .reelInvite {
+    grid-column: 1 / -1;
+  }
+}

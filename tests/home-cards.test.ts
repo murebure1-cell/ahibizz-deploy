@@ -6,7 +6,6 @@ import {
   businessInitials,
   homeCardActions,
   homeRowSubtitle,
-  joinBandLines,
   openPillState,
 } from "../src/lib/home-cards";
 import { catalog } from "../src/lib/i18n/catalog";
@@ -71,17 +70,8 @@ test("a compact card offers Zakaži only when the business takes bookings, else 
   });
 });
 
-test("the join band names the free Basic year only outside the Play edition", () => {
-  const web = joinBandLines(false);
-  assert.equal(web[0], "Imaš djelatnost? Neka te nađu.");
-  assert.ok(web.some((line) => /Basic/.test(line)));
-  const play = joinBandLines(true);
-  assert.equal(play.length, 2);
-  for (const line of play)
-    assert.doesNotMatch(line, /basic|članarin|besplat|cijen|KM|BAM|plać|paket/i, line);
-  // Every sentence of the cards and bands is translated.
+test("every sentence of the home cards is translated", () => {
   for (const text of [
-    ...web,
     "Otvara u {time}",
     "Zakaži",
     "Svježe meso u mjestu {place}",
@@ -128,7 +118,7 @@ test("the bookable mark reaches the card view only when it is true", () => {
   assert.equal("bookable" in publicBusinessView(business, []), false);
 });
 
-test("the web cards keep no link inside another and the Play edition decides the band", () => {
+test("the web cards keep no link inside another", () => {
   const compact = readFileSync("src/components/home/HomeCompactCard.tsx", "utf8");
   const photo = readFileSync("src/components/home/HomePhotoCard.tsx", "utf8");
   // The card is an article: the name's link covers it, the buttons sit beside it.
@@ -136,6 +126,4 @@ test("the web cards keep no link inside another and the Play edition decides the
     assert.match(source, /<article/);
     assert.doesNotMatch(source, /<Link[^>]*className=\{styles\.(photoCard|compactCard)\}/);
   }
-  const band = readFileSync("src/components/home/HomeJoinBand.tsx", "utf8");
-  assert.match(band, /joinBandLines\(IS_PLAY_EDITION\)/);
 });

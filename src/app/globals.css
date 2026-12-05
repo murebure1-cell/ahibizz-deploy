@@ -64,6 +64,8 @@
   /* The web home spans the window (owner, 2026-12-01: "na vebu hoću da bude sve široko"); the cap only stops it on very large screens. */
   --home-width: min(2200px, calc(100% - 96px));
   --home-width-narrow: calc(100% - 40px);
+  /* The signed-in web home (board RacPocetna, 2026-12-03) stands in one centred column. */
+  --home-web-width: min(1240px, calc(100% - 64px));
   --ink: var(--ui-text);
   --muted: var(--ui-muted);
   --line: var(--ui-border);
@@ -679,9 +681,9 @@ body:has([data-design="home-hero"]) .site-header {
   .header-inner {
     gap: 24px;
   }
-  /* The web home spans the window; its bar lines up with it. */
-  body:has([data-design^="home-hero"]) .header-inner {
-    width: var(--home-width);
+  /* On the web home the bar lines up with the home's centred column. */
+  body:has([data-design="home-web"]) .header-inner {
+    width: var(--home-web-width);
   }
   /* On the web the home starts below a plain bar instead of lying under it. */
   body:has([data-design="home-hero"]) .site-header {
