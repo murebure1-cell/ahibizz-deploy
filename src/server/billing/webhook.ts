@@ -3,6 +3,9 @@ import type { Pool } from "pg";
 import { type PackageId, packageMonthlyChargeEurCents } from "../../lib/packages";
 import type { BillingConfig } from "./config";
 import {
+  createDodoClient,
+  type DodoClient,
+  DodoError,
   type DodoPayment,
   type DodoRefund,
   parsePayment,
@@ -317,16 +320,18 @@ export async function recordPayment(
       [subscription.id, payment.createdAt],
     );
   }
+  // Dodo's brand may come capitalised ("Visa"); it is kept in lower case.
+  const network = payment.cardNetwork?.trim().toLowerCase() ?? null;
   const card =
-    payment.cardNetwork !== null &&
+    network !== null &&
     payment.cardLastFour !== null &&
-    /^[a-z_]{1,30}$/.test(payment.cardNetwork) &&
+    /^[a-z_]{1,30}$/.test(network) &&
     /^[0-9]{4}$/.test(payment.cardLastFour);
   await client.query(
     `UPDATE billing_subscription SET refund_revoked_at=NULL,
        card_network=CASE WHEN $2::boolean THEN $3::text ELSE card_network END,
        card_last4=CASE WHEN $2::boolean THEN $4::text ELSE card_last4 END, updated_at=now() WHERE id=$1`,
-    [subscription.id, card, payment.cardNetwork, payment.cardLastFour],
+    [subscription.id, card, network, payment.cardLastFour],
   );
   await settleSubscription(client, config, subscription.id, now);
   return processed;
@@ -414,14 +419,55 @@ async function recordRefund(
 }
 
 type InboxRow = { id: string; mode: string; event_type: string; event_at: Date; body: string };
-type Dispatch = { outcome: Outcome | null; userId: string | null };
+/**
+ * `outcome` null: the event cannot be applied yet and is tried again; after the last attempt it
+ * is held with `waiting` as its outcome (an unknown reference unless said otherwise).
+ */
+type Dispatch = { outcome: Outcome | null; userId: string | null; waiting?: string };
+export type PaymentReader = Pick<DodoClient, "readPayment">;
 
-/** What one stored event does. `outcome` null: nothing it refers to is known yet. */
+/** A field of the wrong type in an event: tried again, then held, never retried for ever. */
+function readEvent<T>(parse: () => T): T | null {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof DodoError && error.code === "DODO_INVALID_RESPONSE") return null;
+    throw error;
+  }
+}
+const invalidEvent: Dispatch = { outcome: null, userId: null, waiting: "invalid_event" };
+
+/**
+ * The amount of a succeeded refund that the event did not carry, read from the payment at Dodo.
+ * Null when Dodo does not say either: the refund is then never counted as nothing.
+ */
+async function refundAmount(dodo: PaymentReader, refund: DodoRefund): Promise<number | null> {
+  try {
+    const payment = await dodo.readPayment(refund.paymentId);
+    for (const entry of payment.refunds) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = entry as { refund_id?: unknown; amount?: unknown };
+      if (
+        item.refund_id === refund.refundId &&
+        typeof item.amount === "number" &&
+        Number.isSafeInteger(item.amount) &&
+        item.amount >= 0
+      )
+        return item.amount;
+    }
+  } catch (error) {
+    if (!(error instanceof DodoError)) throw error;
+  }
+  return null;
+}
+
+/** What one stored event does. */
 async function dispatch(
   client: Db,
   config: BillingConfig,
   row: InboxRow,
   now: Date,
+  dodo: PaymentReader,
 ): Promise<Dispatch> {
   let data: unknown;
   try {
@@ -434,7 +480,8 @@ async function dispatch(
     return { outcome: { status: "ignored", outcome: "emptied" }, userId: null };
   const type = row.event_type;
   if (type === "payment.succeeded" || type === "payment.failed" || type === "payment.cancelled") {
-    const payment = parsePayment(data);
+    const payment = readEvent(() => parsePayment(data));
+    if (!payment) return invalidEvent;
     const refs = await findReferences(client, config, {
       orderId: payment.metadata.ahibizz_order_id,
       sessionId: payment.checkoutSessionId,
@@ -461,7 +508,8 @@ async function dispatch(
     ];
     if (!known.includes(type.slice("subscription.".length)))
       return { outcome: ignored, userId: null };
-    const subscription = parseSubscription(data);
+    const subscription = readEvent(() => parseSubscription(data));
+    if (!subscription) return invalidEvent;
     const refs = await findReferences(client, config, {
       orderId: subscription.metadata.ahibizz_order_id,
       subscriptionId: subscription.subscriptionId,
@@ -480,13 +528,19 @@ async function dispatch(
     };
   }
   if (type === "refund.succeeded" || type === "refund.failed") {
-    const refund = parseRefund(data);
-    const outcome = await recordRefund(client, config, refund, now);
-    return { outcome, userId: await paymentAccount(client, config, refund.paymentId) };
+    const refund = readEvent(() => parseRefund(data));
+    if (!refund) return invalidEvent;
+    const userId = await paymentAccount(client, config, refund.paymentId);
+    if (refund.status === "succeeded" && refund.amount === null) {
+      refund.amount = await refundAmount(dodo, refund);
+      if (refund.amount === null)
+        return { outcome: null, userId, waiting: "refund_amount_unknown" };
+    }
+    return { outcome: await recordRefund(client, config, refund, now), userId };
   }
   if (type === "dispute.opened") {
     const paymentId = (data as { payment_id?: unknown }).payment_id;
-    if (typeof paymentId !== "string") throw new Error("Dispute without a payment.");
+    if (typeof paymentId !== "string") return invalidEvent;
     const payment = await storedPayment(client, config, paymentId);
     if (!payment) return { outcome: null, userId: null };
     await client.query(
@@ -508,7 +562,7 @@ async function paymentAccount(client: Db, config: BillingConfig, dodoPaymentId: 
   );
 }
 
-/** How many times an event with nothing known to refer to is tried before it is held. */
+/** How many times an event that cannot be applied yet is tried before it is held. */
 export const unknownReferenceAttempts = 6;
 
 /**
@@ -521,6 +575,7 @@ export async function processInboxEvent(
   config: BillingConfig,
   id: string,
   now: Date = new Date(),
+  dodo: PaymentReader = createDodoClient(config),
 ): Promise<void> {
   const client = await pool.connect();
   try {
@@ -535,7 +590,7 @@ export async function processInboxEvent(
         )
       ).rows[0];
       if (row) {
-        const { outcome, userId } = await dispatch(client, config, row, now);
+        const { outcome, userId, waiting } = await dispatch(client, config, row, now, dodo);
         if (outcome)
           await client.query(
             `UPDATE billing_webhook_inbox SET status=$2, outcome=$3, processed_at=$4::timestamptz,
@@ -547,10 +602,11 @@ export async function processInboxEvent(
             `UPDATE billing_webhook_inbox SET attempts=attempts+1,
                next_attempt_at=$2::timestamptz + interval '30 seconds',
                status=CASE WHEN attempts+1 >= $3::integer THEN 'held' ELSE status END,
-               outcome=CASE WHEN attempts+1 >= $3::integer THEN 'unknown_reference' ELSE outcome END,
+               outcome=CASE WHEN attempts+1 >= $3::integer THEN $4::text ELSE outcome END,
+               user_id=COALESCE($5::text, user_id),
                processed_at=CASE WHEN attempts+1 >= $3::integer THEN $2::timestamptz ELSE processed_at END
              WHERE id=$1`,
-            [id, now, unknownReferenceAttempts],
+            [id, now, unknownReferenceAttempts, waiting ?? "unknown_reference", userId],
           );
       }
       await client.query("COMMIT");
@@ -596,7 +652,7 @@ export type WebhookReply =
  * is told the event arrived.
  */
 export async function receiveWebhook(
-  deps: { pool: Pool; config: BillingConfig },
+  deps: { pool: Pool; config: BillingConfig; dodo?: PaymentReader },
   headers: Headers,
   raw: Uint8Array,
   now: Date = new Date(),
@@ -649,7 +705,7 @@ export async function receiveWebhook(
       : invalid;
   }
   try {
-    await processInboxEvent(pool, config, id, now);
+    await processInboxEvent(pool, config, id, now, deps.dodo);
   } catch {
     /* The row stays pending; the worker tries again. */
   }

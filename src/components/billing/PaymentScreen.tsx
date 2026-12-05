@@ -1,0 +1,447 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { billingPrice, kmAmount, packagePrice } from "../../lib/billing-theme";
+import { msg } from "../../lib/i18n/translate";
+import {
+  enterpriseOffer,
+  type PackageId,
+  packageIds,
+  packageMonthlyChargeEurCents,
+  packageMonthlyPrice,
+  packageName,
+  packageRank,
+} from "../../lib/packages";
+import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
+import styles from "./billing.module.css";
+import { DodoFrame, type FrameEvent } from "./DodoFrame";
+
+/**
+ * "Plaćanje" and "Plaćanje · greška" (boards WebPlacanje / MWebPlacanje and their error boards):
+ * the package, what is paid today, and Dodo's frame with the card fields. The screen creates the
+ * order, opens the frame and then only asks the server what happened; nothing the frame says is
+ * taken as the outcome, and nothing is kept in the browser's storage.
+ */
+export const packageLimitTexts: Record<PackageId, string> = {
+  basic: msg("1 djelatnost"),
+  startup: msg("do 3 djelatnosti"),
+  business: msg("do 10 djelatnosti"),
+};
+const businessCountTexts: Record<PackageId, string> = {
+  basic: "1",
+  startup: msg("do 3"),
+  business: msg("do 10"),
+};
+const genericError = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
+
+type Order = { orderId: string; checkoutUrl: string; mode: "test" | "live" };
+function readOrder(value: unknown): Order | null {
+  if (!value || typeof value !== "object") return null;
+  const { orderId, checkoutUrl, mode } = value as Record<string, unknown>;
+  return typeof orderId === "string" &&
+    typeof checkoutUrl === "string" &&
+    (mode === "test" || mode === "live")
+    ? { orderId, checkoutUrl, mode }
+    : null;
+}
+
+export type PaymentScreenProps = {
+  accountId: string;
+  name: string;
+  email: string;
+  package: PackageId;
+  /** The package the account holds: a lower one cannot be chosen. */
+  held: PackageId;
+  /** Whether Basic can be bought now; otherwise its pill leads to the free-year page. */
+  basicOffered: boolean;
+  /** Basic bought with free days left: nothing is charged today. */
+  trial: boolean;
+  /** The next payment's date, already written for the reader. */
+  nextPayment: string;
+};
+
+export function PaymentScreen(props: PaymentScreenProps) {
+  const { accountId, package: pkg, trial } = props;
+  const t = useT();
+  const router = useRouter();
+  const name = packageName(pkg);
+  const expected = trial ? 0 : packageMonthlyChargeEurCents(pkg);
+
+  const [attempt, setAttempt] = useState(0);
+  const retry = useRef(false);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [problem, setProblem] = useState(false);
+  // The error layout: after a failure the server confirmed, or without one.
+  const [failure, setFailure] = useState<"verified" | "unverified" | null>(null);
+  const [todayCents, setTodayCents] = useState(expected);
+  const current = useRef<string | null>(null);
+  const polling = useRef<{ orderId: string; timer: number | undefined; count: number } | null>(
+    null,
+  );
+  const errorTimer = useRef<number | undefined>(undefined);
+
+  const stopPolling = useCallback(() => {
+    if (polling.current) window.clearTimeout(polling.current.timer);
+    polling.current = null;
+    window.clearTimeout(errorTimer.current);
+    errorTimer.current = undefined;
+  }, []);
+
+  // Step 1: the order and its checkout session. A new attempt makes a new request id.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` asks for a new order.
+  useEffect(() => {
+    let cancelled = false;
+    const requestId = crypto.randomUUID();
+    const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    stopPolling();
+    current.current = null;
+    setOrder(null);
+    setProblem(false);
+    void (async () => {
+      try {
+        const response = await fetch("/api/checkout/membership", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "X-AhiBizz-Account-ID": accountId },
+          body: JSON.stringify({ requestId, package: pkg, theme, retry: retry.current }),
+        });
+        const body: unknown = await response.json().catch(() => null);
+        if (cancelled) return;
+        const made = response.ok ? readOrder(body) : null;
+        const code = (body as { code?: unknown } | null)?.code;
+        if (made) {
+          current.current = made.orderId;
+          setOrder(made);
+        } else if (code === "ALREADY_SUBSCRIBED") router.replace("/naplata");
+        else if (code === "BASIC_FREE") router.replace("/naplata/basic");
+        else setProblem(true);
+      } catch {
+        if (!cancelled) setProblem(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, accountId, pkg, router, stopPolling]);
+  useEffect(() => stopPolling, [stopPolling]);
+
+  const fail = useCallback(
+    (kind: "verified" | "unverified") => {
+      stopPolling();
+      setFailure(kind);
+      // A new order and a new, empty frame whose button reads "Pokušaj ponovo".
+      retry.current = true;
+      setAttempt((value) => value + 1);
+    },
+    [stopPolling],
+  );
+
+  // Step 5: ask the server, every five seconds, at most sixty times, one request at a time.
+  const poll = useCallback(
+    (immediately: boolean) => {
+      const orderId = current.current;
+      if (!orderId || polling.current?.orderId === orderId) return;
+      const state = { orderId, timer: undefined as number | undefined, count: 0 };
+      polling.current = state;
+      const result = `/naplata/povratak?narudzba=${orderId}`;
+      const ask = async () => {
+        if (polling.current !== state) return;
+        state.count++;
+        let answer: unknown = null;
+        try {
+          const response = await fetch(`/api/checkout/membership/orders/${orderId}`, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "X-AhiBizz-Account-ID": accountId },
+          });
+          answer = response.ok ? await response.json() : null;
+        } catch {
+          answer = null;
+        }
+        if (polling.current !== state) return;
+        const outcome = (answer as { state?: unknown } | null)?.state;
+        if (outcome === "paid" || outcome === "held") {
+          stopPolling();
+          router.replace(result);
+        } else if (outcome === "failed") fail("verified");
+        else if (state.count >= 60) {
+          stopPolling();
+          router.replace(result);
+        } else state.timer = window.setTimeout(ask, 5000);
+      };
+      if (immediately) void ask();
+      else state.timer = window.setTimeout(ask, 5000);
+    },
+    [accountId, fail, router, stopPolling],
+  );
+
+  const onEvent = useCallback(
+    (event: FrameEvent) => {
+      switch (event.event_type) {
+        case "checkout.breakdown": {
+          const data = event.data ?? {};
+          const amount = data.finalTotal ?? data.total;
+          const currency = data.finalTotalCurrency ?? data.currency;
+          if (typeof amount !== "number" || typeof currency !== "string") return;
+          if (currency !== "EUR" || amount !== expected) {
+            stopPolling();
+            current.current = null;
+            setOrder(null);
+            setProblem(true);
+          } else setTodayCents(amount);
+          return;
+        }
+        case "checkout.pay_button_clicked":
+          poll(false);
+          return;
+        case "checkout.status":
+        case "checkout.redirect_requested":
+          // Never the address the event carries, and never its word about the outcome.
+          poll(true);
+          return;
+        case "checkout.error": {
+          poll(true);
+          const orderId = current.current;
+          window.clearTimeout(errorTimer.current);
+          errorTimer.current = window.setTimeout(() => {
+            if (current.current === orderId) fail("unverified");
+          }, 15000);
+          return;
+        }
+        case "checkout.link_expired":
+          setAttempt((value) => value + 1);
+          return;
+        default:
+          return;
+      }
+    },
+    [expected, fail, poll, stopPolling],
+  );
+  const onUnavailable = useCallback(() => {
+    stopPolling();
+    current.current = null;
+    setOrder(null);
+    setProblem(true);
+  }, [stopPolling]);
+
+  const today = billingPrice(trial ? 0 : packageMonthlyPrice(pkg), todayCents);
+  const limits = t(packageLimitTexts[pkg]);
+  const secure = (
+    <span className={styles.secure}>
+      <Icon name="lock" aria-hidden="true" />
+      {t("Sigurno plaćanje")}
+    </span>
+  );
+  const frameCard = (
+    <section className={styles.frameCard} aria-label={t("Plaćanje karticom, okvir Dodo Payments")}>
+      <div className={styles.frameHead}>
+        <strong>
+          <Icon name="card" aria-hidden="true" />
+          {t("Kartica")}
+        </strong>
+        <span>
+          <Icon name="lock" aria-hidden="true" />
+          Dodo Payments
+        </span>
+      </div>
+      {problem ? (
+        <p role="alert" className={styles.problem}>
+          {t(genericError)}
+        </p>
+      ) : order ? (
+        <DodoFrame
+          key={order.orderId}
+          checkoutUrl={order.checkoutUrl}
+          mode={order.mode}
+          onEvent={onEvent}
+          onUnavailable={onUnavailable}
+        />
+      ) : (
+        <div className={styles.frameBody}>
+          <div className={styles.frameSkeleton} aria-hidden="true" />
+        </div>
+      )}
+    </section>
+  );
+  const dodoLine = (
+    <p className={styles.note}>
+      {t("Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.")}
+    </p>
+  );
+  const support = enterpriseOffer.contactHref;
+
+  if (failure)
+    return (
+      <div className={styles.page}>
+        <div className={styles.top}>
+          <span />
+          {secure}
+        </div>
+        <div className={styles.columns}>
+          <div className={`${styles.column} ${styles.desktopOnly}`}>
+            <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
+            <div className={styles.card}>
+              <div className={styles.row}>
+                <span>
+                  {name} · {limits}
+                </span>
+                <span>{kmAmount(packageMonthlyPrice(pkg))}&nbsp;KM</span>
+              </div>
+              <hr className={styles.divider} />
+              <div className={styles.row}>
+                <span>{t("Danas plaćaš")}</span>
+                <strong className={styles.total}>{today}</strong>
+              </div>
+              <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
+            </div>
+          </div>
+          <div className={styles.column}>
+            <div role="alert" className={styles.alert}>
+              <Icon name="info" aria-hidden="true" />
+              <div>
+                <strong>{t("Plaćanje nije prošlo")}</strong>
+                {failure === "verified" && (
+                  <>
+                    <p className={styles.phoneOnly}>
+                      {t("Banka je odbila karticu. Novac nije skinut.")}
+                    </p>
+                    <p className={styles.desktopOnly}>
+                      {t(
+                        "Banka je odbila karticu. Novac nije skinut. Provjeri podatke ili pokušaj drugom karticom.",
+                      )}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className={`${styles.row} ${styles.phoneOnly}`}>
+              <span>{t("{name} · mjesečno", { name })}</span>
+              <strong>{packagePrice(pkg)}</strong>
+            </div>
+            {frameCard}
+            {dodoLine}
+            <p className={`${styles.note} ${styles.phoneOnly}`}>
+              {t("Provjeri podatke ili pokušaj drugom karticom. Ako se ponovi, piši podršci.")}
+            </p>
+            <p className={styles.phoneOnly}>
+              <Link className={styles.textButton} href={support}>
+                {t("Piši podršci")}
+              </Link>
+            </p>
+            <p className={`${styles.note} ${styles.desktopOnly}`}>
+              {t("Ako se ponovi,")} <Link href={support}>{t("piši podršci")}</Link>.{" "}
+              {t("Paket se ne uključuje dok plaćanje ne prođe.")}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.top}>
+        <Link className={`${styles.back} ${styles.desktopOnly}`} href="/naplata">
+          <Icon name="chevron" aria-hidden="true" />
+          {t("Nazad na pakete")}
+        </Link>
+        <span className={styles.phoneOnly} />
+        {secure}
+      </div>
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
+          <div className={styles.switch}>
+            {packageIds.map((id) => {
+              const label = (
+                <span className={id === "business" && id !== pkg ? styles.gold : undefined}>
+                  {packageName(id)}
+                </span>
+              );
+              if (id === pkg)
+                return (
+                  <button key={id} type="button" className={styles.pillCurrent} aria-pressed="true">
+                    {label}
+                  </button>
+                );
+              if (packageRank(id) < packageRank(props.held))
+                return (
+                  <button key={id} type="button" className={styles.pill} disabled>
+                    {label}
+                  </button>
+                );
+              return (
+                <Link
+                  key={id}
+                  className={styles.pill}
+                  href={
+                    id === "basic" && !props.basicOffered
+                      ? "/naplata/basic"
+                      : `/naplata/placanje?paket=${id}`
+                  }
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+          <div className={`${styles.card} ${styles.account} ${styles.desktopOnly}`}>
+            <span className={styles.avatar} aria-hidden="true">
+              {props.name.trim().slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <strong>{props.name}</strong>
+              <p className={styles.fine}>
+                {t("{email} · paket ide na ovaj nalog", { email: props.email })}
+              </p>
+            </div>
+          </div>
+          <div className={styles.card}>
+            <div className={`${styles.row} ${styles.phoneOnly}`}>
+              <span>{t("Paket")}</span>
+              <span>{name}</span>
+            </div>
+            <div className={`${styles.row} ${styles.phoneOnly}`}>
+              <span>{t("Djelatnosti")}</span>
+              <span>{t(businessCountTexts[pkg])}</span>
+            </div>
+            <div className={`${styles.row} ${styles.desktopOnly}`}>
+              <span>
+                {name} · {limits}
+              </span>
+              <span>{kmAmount(packageMonthlyPrice(pkg))}&nbsp;KM</span>
+            </div>
+            <div className={styles.row}>
+              <span>{t("Period")}</span>
+              <span>{t("mjesečno")}</span>
+            </div>
+            <hr className={styles.divider} />
+            <div className={styles.row}>
+              <span>{t("Danas plaćaš")}</span>
+              <strong className={styles.total}>{today}</strong>
+            </div>
+            <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
+            <p className={`${styles.fine} ${styles.phoneOnly}`}>
+              {t("Za nalog {email} · sljedeće plaćanje {date}.", {
+                email: props.email,
+                date: props.nextPayment,
+              })}
+            </p>
+            <p className={`${styles.fine} ${styles.desktopOnly}`}>
+              {t("Sljedeće plaćanje {date}. Račun stiže na email.", { date: props.nextPayment })}
+            </p>
+          </div>
+        </div>
+        <div className={styles.column}>
+          <h2 className={`${styles.heading} ${styles.desktopOnly}`}>{t("Plaćanje karticom")}</h2>
+          {frameCard}
+          {dodoLine}
+          <p className={styles.note}>{t("Paket ne daje oznaku provjere ni Halal oznaku.")}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -265,7 +265,9 @@ export async function applySubscriptionSnapshot(
   now: Date,
 ): Promise<Outcome> {
   let sub = refs.subscription;
-  if (sub && eventAt.getTime() < sub.last_event_at.getTime())
+  // A row first written by a payment is still `pending` and has heard nothing of the
+  // subscription itself, so any snapshot is news to it, even one dated before that payment.
+  if (sub && sub.status !== "pending" && eventAt.getTime() < sub.last_event_at.getTime())
     return { status: "ignored", outcome: "stale" };
   const order = sub ? await readOrder(client, sub.order_id) : refs.order;
   if (!order) throw new Error("Subscription without its order.");

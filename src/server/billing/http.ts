@@ -1,6 +1,13 @@
 import type { Pool } from "pg";
-import { getAuthDatabasePool } from "../auth/service";
+import { type Locale, localeCookie, resolveLocale } from "../../lib/i18n/locales";
+import { openingState } from "../../lib/opening";
+import { readAuthConfiguration } from "../auth";
+import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
+import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
+import { readFlatJson } from "../flat-json";
 import { type BillingConfig, billingConfiguration } from "./config";
+import { createDodoClient, type DodoClient, DodoError } from "./dodo";
+import { type OrderState, orderInput, type PlacedOrder, placeOrder, verifyOrder } from "./orders";
 import { webhookBodyLimit } from "./signature";
 import { receiveWebhook } from "./webhook";
 
@@ -75,3 +82,149 @@ export const handleBillingWebhook = createWebhookHandler(() => {
   // The database is not touched while billing is off.
   return { config, pool: config ? getAuthDatabasePool() : null };
 });
+
+/*
+ * The member's own interfaces (specification 5.2). Each needs a session with the account named
+ * in X-AhiBizz-Account-ID; a change needs the app's own origin and a JSON body.
+ */
+const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+function fail(status: number, code: string): never {
+  throw new AccountAccessError(status, code);
+}
+/** The interface language of the request, as the pages resolve it. */
+function requestLocale(headers: Headers): Locale {
+  const chosen = (headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => part.trim().split("="))
+    .find(([name]) => name === localeCookie)?.[1];
+  return resolveLocale(chosen, headers.get("accept-language"));
+}
+
+export type BillingService = {
+  config: BillingConfig;
+  pool: Pool;
+  auth: AuthService;
+  dodo: DodoClient;
+  /** The app's public origin (the auth base URL's). */
+  origin: string;
+};
+
+/** Order creation and the member's reads, behind the session. */
+export function createBillingOrders(service: BillingService, now: () => Date = () => new Date()) {
+  const { config, pool, auth, dodo, origin } = service;
+  const access = createAccountAccess(auth);
+  async function signedIn(headers: Headers) {
+    if (!headers.get("X-AhiBizz-Account-ID")) fail(401, "AUTHENTICATION_REQUIRED");
+    const signed = await access.session(headers);
+    if (signed.expectedAccountId !== signed.userId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    return signed;
+  }
+  return {
+    async createOrder(headers: Headers, input: unknown): Promise<PlacedOrder> {
+      const order = orderInput(input);
+      const signed = await signedIn(headers);
+      return placeOrder(
+        { pool, config, dodo, origin },
+        signed.userId,
+        order,
+        requestLocale(headers),
+        (client) => access.authority(client, signed),
+        now(),
+      );
+    },
+    async readOrder(headers: Headers, orderId: string): Promise<OrderState> {
+      if (!uuidPattern.test(orderId)) fail(400, "INVALID_INPUT");
+      const signed = await signedIn(headers);
+      await accountTransaction(pool, (client) => access.authority(client, signed, false, "read"));
+      return verifyOrder({ pool, config, dodo }, orderId.toLowerCase(), signed.userId, now());
+    },
+  };
+}
+export type BillingOrders = ReturnType<typeof createBillingOrders>;
+
+function failure(error: unknown): Response {
+  if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
+  if (error instanceof DodoError) return reply({ code: "CHECKOUT_UNAVAILABLE" }, 502);
+  return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+}
+type OrdersSource = () => { orders: BillingOrders; origin: string } | "off" | null;
+
+/** `POST /api/checkout/membership`: a new order and its checkout session. */
+export function createMembershipHandler(source: OrdersSource) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const service = source();
+      if (service === "off") return reply({ code: "NOT_FOUND" }, 404);
+      if (request.method !== "POST") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+      if (!service) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+      if (request.headers.get("origin") !== service.origin)
+        return reply({ code: "INVALID_ORIGIN" }, 403);
+      if (
+        request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+        "application/json"
+      )
+        return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
+      const value = await readFlatJson(
+        request,
+        () => fail(400, "INVALID_INPUT"),
+        () => fail(413, "REQUEST_TOO_LARGE"),
+      );
+      const placed = await service.orders.createOrder(request.headers, value);
+      return reply(placed.body, placed.status);
+    } catch (error) {
+      return failure(error);
+    }
+  };
+}
+
+/** `GET /api/checkout/membership/orders/{id}`: the member's own order, verified with Dodo. */
+export function createOrderStateHandler(source: OrdersSource) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const service = source();
+      if (service === "off") return reply({ code: "NOT_FOUND" }, 404);
+      if (request.method !== "GET") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+      if (!service) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
+      const url = new URL(request.url);
+      const id = /^\/api\/checkout\/membership\/orders\/([^/]+)$/.exec(url.pathname)?.[1];
+      if (!id || url.search) return reply({ code: "INVALID_INPUT" }, 400);
+      return reply(await service.orders.readOrder(request.headers, id));
+    } catch (error) {
+      return failure(error);
+    }
+  };
+}
+
+/** The parts of the running app billing needs, or why there are none. */
+export function billingService(): BillingService | "off" | null {
+  const config = billingConfiguration();
+  if (!config) return "off";
+  try {
+    const auth = getAuthService();
+    const pool = getAuthDatabasePool();
+    const origin = readAuthConfiguration()?.baseURL;
+    if (!auth || !pool || !origin) return null;
+    return { config, pool, auth, dodo: createDodoClient(config), origin: new URL(origin).origin };
+  } catch {
+    return null;
+  }
+}
+const runningOrders: OrdersSource = () => {
+  const service = billingService();
+  return service === "off" || service === null
+    ? service
+    : { orders: createBillingOrders(service), origin: service.origin };
+};
+export const handleMembershipRequest = createMembershipHandler(runningOrders);
+export const handleOrderStateRequest = createOrderStateHandler(runningOrders);
+
+/**
+ * For the routes' closed-app wrapper: the app counts as closed for billing only while billing is
+ * on, so with billing off every interface here answers 404 exactly as before it existed.
+ */
+export function closedForBilling(): boolean {
+  return (
+    billingConfiguration() !== null &&
+    openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed
+  );
+}

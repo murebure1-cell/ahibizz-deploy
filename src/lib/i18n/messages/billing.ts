@@ -1,0 +1,145 @@
+import type { Messages } from "./types";
+
+// Web membership payment (boards "Plaćanje", "Plaćanje · greška" and "Plaćeno", 2026-12-05).
+// Package names and "Dodo Payments" are names and stay as they are; prices are written by
+// lib/billing-theme.ts and are not translated.
+export const billing: Messages = {
+  "Sigurno plaćanje": ["Secure payment", "Sichere Zahlung", "دفع آمن", "Güvenli ödeme"],
+  "Paket {name}": ["{name} package", "Paket {name}", "باقة {name}", "{name} paketi"],
+  Paket: ["Package", "Paket", "الباقة", "Paket"],
+  "Danas plaćaš": ["You pay today", "Heute zahlst du", "تدفع اليوم", "Bugün ödeyeceğin"],
+  "Naplaćuje se u eurima · 1 € = 1,95583 KM": [
+    "Charged in euros · 1 € = 1.95583 KM",
+    "Abgerechnet wird in Euro · 1 € = 1,95583 KM",
+    "يُحصَّل المبلغ باليورو · 1 € = 1,95583 KM",
+    "Euro olarak tahsil edilir · 1 € = 1,95583 KM",
+  ],
+  "Za nalog {email} · sljedeće plaćanje {date}.": [
+    "For the account {email} · next payment {date}.",
+    "Für das Konto {email} · nächste Zahlung {date}.",
+    "للحساب {email} · الدفعة التالية {date}.",
+    "{email} hesabı için · sonraki ödeme {date}.",
+  ],
+  "Plaćanje karticom, okvir Dodo Payments": [
+    "Card payment, Dodo Payments frame",
+    "Kartenzahlung, Rahmen von Dodo Payments",
+    "الدفع بالبطاقة، إطار Dodo Payments",
+    "Kartla ödeme, Dodo Payments çerçevesi",
+  ],
+  Kartica: ["Card", "Karte", "البطاقة", "Kart"],
+  "Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.": [
+    "The payment is processed by Dodo Payments. AhiBizz does not see your card number.",
+    "Die Zahlung wird von Dodo Payments abgewickelt. AhiBizz sieht deine Kartennummer nicht.",
+    "تعالج Dodo Payments عملية الدفع. لا يرى AhiBizz رقم بطاقتك.",
+    "Ödemeyi Dodo Payments işler. AhiBizz kart numaranı görmez.",
+  ],
+  "Paket ne daje oznaku provjere ni Halal oznaku.": [
+    "A package gives neither a verification badge nor a Halal badge.",
+    "Ein Paket verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+    "الباقة لا تمنح شارة التحقق ولا شارة الحلال.",
+    "Paket ne doğrulama rozeti ne de Helal rozeti verir.",
+  ],
+  "Nazad na pakete": [
+    "Back to packages",
+    "Zurück zu den Paketen",
+    "العودة إلى الباقات",
+    "Paketlere dön",
+  ],
+  "{email} · paket ide na ovaj nalog": [
+    "{email} · the package goes to this account",
+    "{email} · das Paket gilt für dieses Konto",
+    "{email} · الباقة تُضاف إلى هذا الحساب",
+    "{email} · paket bu hesaba tanımlanır",
+  ],
+  "Sljedeće plaćanje {date}. Račun stiže na email.": [
+    "Next payment {date}. The invoice arrives by email.",
+    "Nächste Zahlung {date}. Die Rechnung kommt per E-Mail.",
+    "الدفعة التالية {date}. تصلك الفاتورة بالبريد الإلكتروني.",
+    "Sonraki ödeme {date}. Fatura e-postayla gelir.",
+  ],
+  "Plaćanje karticom": ["Card payment", "Kartenzahlung", "الدفع بالبطاقة", "Kartla ödeme"],
+  "Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.": [
+    "We cannot complete this action right now. Try again.",
+    "Wir können diese Aktion gerade nicht abschließen. Versuch es noch einmal.",
+    "لا يمكننا إتمام هذا الإجراء الآن. حاول مرة أخرى.",
+    "Bu işlemi şu anda tamamlayamıyoruz. Tekrar dene.",
+  ],
+  "Plaćanje nije prošlo": [
+    "The payment did not go through",
+    "Die Zahlung ist nicht durchgegangen",
+    "لم تتم عملية الدفع",
+    "Ödeme gerçekleşmedi",
+  ],
+  "Banka je odbila karticu. Novac nije skinut.": [
+    "The bank declined the card. No money was taken.",
+    "Die Bank hat die Karte abgelehnt. Es wurde kein Geld abgebucht.",
+    "رفض البنك البطاقة. لم يُخصم أي مبلغ.",
+    "Banka kartı reddetti. Para çekilmedi.",
+  ],
+  "Banka je odbila karticu. Novac nije skinut. Provjeri podatke ili pokušaj drugom karticom.": [
+    "The bank declined the card. No money was taken. Check the details or try another card.",
+    "Die Bank hat die Karte abgelehnt. Es wurde kein Geld abgebucht. Prüfe die Angaben oder versuch es mit einer anderen Karte.",
+    "رفض البنك البطاقة. لم يُخصم أي مبلغ. تحقق من البيانات أو جرّب بطاقة أخرى.",
+    "Banka kartı reddetti. Para çekilmedi. Bilgileri kontrol et ya da başka bir kart dene.",
+  ],
+  "Provjeri podatke ili pokušaj drugom karticom. Ako se ponovi, piši podršci.": [
+    "Check the details or try another card. If it happens again, write to support.",
+    "Prüfe die Angaben oder versuch es mit einer anderen Karte. Wenn es wieder passiert, schreib dem Support.",
+    "تحقق من البيانات أو جرّب بطاقة أخرى. إذا تكرر ذلك، راسل الدعم.",
+    "Bilgileri kontrol et ya da başka bir kart dene. Tekrarlanırsa desteğe yaz.",
+  ],
+  "Ako se ponovi,": [
+    "If it happens again,",
+    "Wenn es wieder passiert,",
+    "إذا تكرر ذلك،",
+    "Tekrarlanırsa",
+  ],
+  "piši podršci": ["write to support", "schreib dem Support", "راسل الدعم", "desteğe yaz"],
+  "Paket se ne uključuje dok plaćanje ne prođe.": [
+    "The package is not switched on until the payment goes through.",
+    "Das Paket wird erst aktiviert, wenn die Zahlung durchgegangen ist.",
+    "لا تُفعَّل الباقة حتى تتم عملية الدفع.",
+    "Ödeme gerçekleşene kadar paket etkinleşmez.",
+  ],
+  "{name} · mjesečno": [
+    "{name} · monthly",
+    "{name} · monatlich",
+    "{name} · شهريًا",
+    "{name} · aylık",
+  ],
+  "1 djelatnost": ["1 business", "1 Betrieb", "نشاط تجاري واحد", "1 işletme"],
+  "do 3 djelatnosti": [
+    "up to 3 businesses",
+    "bis zu 3 Betriebe",
+    "حتى 3 أنشطة تجارية",
+    "3 işletmeye kadar",
+  ],
+  "do 10 djelatnosti": [
+    "up to 10 businesses",
+    "bis zu 10 Betriebe",
+    "حتى 10 أنشطة تجارية",
+    "10 işletmeye kadar",
+  ],
+  "do 3": ["up to 3", "bis zu 3", "حتى 3", "3'e kadar"],
+  "do 10": ["up to 10", "bis zu 10", "حتى 10", "10'a kadar"],
+  "Paket {name} je aktivan": [
+    "The {name} package is active",
+    "Das Paket {name} ist aktiv",
+    "باقة {name} مفعّلة",
+    "{name} paketi etkin",
+  ],
+  "Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.": [
+    "Paid {price}. The invoice was sent by email. The package already shows in the app.",
+    "Bezahlt: {price}. Die Rechnung wurde per E-Mail gesendet. Das Paket ist in der App schon sichtbar.",
+    "تم دفع {price}. أُرسلت الفاتورة بالبريد الإلكتروني. الباقة ظاهرة الآن في التطبيق.",
+    "{price} ödendi. Fatura e-postayla gönderildi. Paket uygulamada şimdiden görünüyor.",
+  ],
+  "Račun je poslan na email. Paket se već vidi u aplikaciji.": [
+    "The invoice was sent by email. The package already shows in the app.",
+    "Die Rechnung wurde per E-Mail gesendet. Das Paket ist in der App schon sichtbar.",
+    "أُرسلت الفاتورة بالبريد الإلكتروني. الباقة ظاهرة الآن في التطبيق.",
+    "Fatura e-postayla gönderildi. Paket uygulamada şimdiden görünüyor.",
+  ],
+  "Otvori AhiBizz": ["Open AhiBizz", "AhiBizz öffnen", "افتح AhiBizz", "AhiBizz'i aç"],
+  "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
+};

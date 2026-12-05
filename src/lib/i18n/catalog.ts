@@ -1,5 +1,6 @@
 import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
+import { billing } from "./messages/billing";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
 import { categories } from "./messages/categories";
@@ -1003,6 +1004,7 @@ const shell: Record<string, CatalogEntry> = {
 
 /** Area files; a text belongs to exactly one of them (tests/i18n.test.ts checks this). */
 export const catalogAreas: Record<string, Messages> = {
+  billing,
   directory,
   booking,
   account,
