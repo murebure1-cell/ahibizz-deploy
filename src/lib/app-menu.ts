@@ -2,6 +2,7 @@ import type { IconName } from "../components/Icon";
 import { accountNotificationsPath, accountSectionPath } from "./account-return";
 import { msg } from "./i18n/translate";
 import { investmentPaths } from "./investment";
+import { moderationPaths } from "./moderation";
 
 /**
  * The menu screen: everything that is not one of the five places in the dock. It is one list for
@@ -32,11 +33,17 @@ export function appMenuGroups(
     playEdition: boolean;
     supportAvailable: boolean;
     administration?: boolean;
+    inspector?: boolean;
   },
 ): AppMenuGroup[] {
   const signedIn = access !== "guest";
   const administration = signedIn && options.administration === true;
   const language: AppMenuRow = { label: msg("Jezik"), icon: "globe", href: languagePath };
+  const inspection: AppMenuRow = {
+    label: msg("Inspekcija"),
+    icon: "shield",
+    href: moderationPaths.inspection,
+  };
   const groups: AppMenuGroup[] = [];
   groups.push(
     signedIn
@@ -53,6 +60,7 @@ export function appMenuGroups(
                 language,
                 { label: msg("Obavijesti"), icon: "bell", href: accountNotificationsPath },
                 { label: msg("Sačuvano"), icon: "heart", href: accountSectionPath("saved") },
+                ...(options.inspector ? [inspection] : []),
                 { label: msg("Bedževi"), icon: "star" },
               ],
         }

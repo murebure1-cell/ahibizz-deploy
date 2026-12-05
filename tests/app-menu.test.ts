@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type AppMenuGroup, appMenuGroups, languagePath } from "../src/lib/app-menu";
+import { moderationPaths } from "../src/lib/moderation";
 
 const browser = { installed: false, playEdition: false, supportAvailable: true };
 const labels = (groups: AppMenuGroup[], id: string) =>
@@ -41,6 +42,19 @@ test("only the owner sees the way into administration", () => {
   const groups = appMenuGroups("owner", browser);
   assert.deepEqual(labels(groups, "admin"), ["Upravljanje platformom", "Odvojena administracija"]);
   assert.ok(hrefs(groups).includes("/administracija"));
+});
+
+test("only a marked personal account gets the inspection row in the mobile menu", () => {
+  const inspectionRows = (groups: AppMenuGroup[]) =>
+    groups.flatMap((group) => group.rows).filter((row) => row.href === moderationPaths.inspection);
+  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: true })), [
+    { label: "Inspekcija", icon: "shield", href: moderationPaths.inspection },
+  ]);
+  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: false })), []);
+  assert.deepEqual(
+    inspectionRows(appMenuGroups("owner", { ...browser, administration: true, inspector: true })),
+    [],
+  );
 });
 
 test("what is announced but not built leads nowhere", () => {

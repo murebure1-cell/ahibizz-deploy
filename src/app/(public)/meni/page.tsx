@@ -17,12 +17,13 @@ export default async function MenuPage() {
     const service = getAccountService();
     if (service) {
       const request = await headers();
-      const { profile, kind, founder } = await service.readNavigation(request);
+      const { profile, kind, founder, inspector } = await service.readNavigation(request);
       account = {
         id: profile.id,
         name: profile.name,
         owner: profile.role === "owner",
         founder,
+        inspector,
         administration: kind === "administration",
       };
       // The package is a detail of the card; the menu still opens when it cannot be read.

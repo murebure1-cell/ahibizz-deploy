@@ -23,6 +23,7 @@ export type MenuAccount = {
   name: string;
   owner: boolean;
   founder?: boolean;
+  inspector: boolean;
   /** The separate administration account: it sees only the administration (lib/app-menu.ts). */
   administration?: boolean;
 };
@@ -54,6 +55,7 @@ export function AppMenu({
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
     administration,
+    inspector: account?.inspector,
   });
   async function signOut() {
     if (leaving || !account) return;
