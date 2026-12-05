@@ -16,6 +16,7 @@ import styles from "./dot-character.module.css";
  * - idle (miruje): breathes and blinks;
  * - greet (pozdrav): two hops with happy eyes;
  * - think (razmišlja): looks up, sways slowly, three small dots circle it (no typing dots);
+ * - answer (odgovara): bounces lightly along with its words, its mouth moving;
  * - happy (raduje se): small glad bounces with happy eyes;
  * - success (uspjeh): one big jump, happy eyes and a ring where it lands;
  * - confused (ne razumije): head tilted, one eye smaller, a wavy mouth and a question mark;
@@ -27,6 +28,7 @@ export const dotMoods = [
   "idle",
   "greet",
   "think",
+  "answer",
   "happy",
   "success",
   "confused",
@@ -112,6 +114,7 @@ export function DotCharacter({
             <Eye x={-13} side="l" />
             <Eye x={13} side="r" />
             <g className={styles.mouth}>
+              <ellipse className={styles.talk} cx="0" cy="13" rx="4.6" ry="3.2" />
               <path className={styles.frown} d="M-5.5 16Q0 11.5 5.5 16" />
               <path className={styles.wavy} d="M-7 14q2.3-3 4.6 0t4.7 0 4.7 0" />
             </g>
@@ -140,7 +143,7 @@ export function DotCharacter({
 
 /**
  * Dot on a loop of moods, for a picture that plays a conversation: it greets once when it is
- * seen, then follows the loop's moods (idle, listen, think, happy) on `--dot-loop` (the
+ * seen, then follows the loop's moods (idle, answer, listen, think, happy) on `--dot-loop` (the
  * conversation's own length; a parent sets it). Each mood is drawn once and CSS shows one at a
  * time, so no script is needed. At rest and under reduced motion it is the idle Dot.
  */
@@ -151,6 +154,7 @@ export function DotLoop({ className, size }: { className?: string; size?: number
       <DotCharacter mood="greet" className={cx(styles.layer, styles.greetLayer)} />
       <span className={styles.after}>
         <DotCharacter mood="idle" className={cx(styles.layer, styles.idleLayer)} />
+        <DotCharacter mood="answer" className={cx(styles.layer, styles.answerLayer)} />
         <DotCharacter mood="listen" className={cx(styles.layer, styles.listenLayer)} />
         <DotCharacter mood="think" className={cx(styles.layer, styles.thinkLayer)} />
         <DotCharacter mood="happy" className={cx(styles.layer, styles.happyLayer)} />

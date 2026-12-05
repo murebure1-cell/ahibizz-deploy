@@ -83,7 +83,8 @@ export async function LandingHero({ closed }: { closed: boolean }) {
         {/* A picture of the app, not the app: a made-up person and businesses, nothing to press. */}
         <div className={styles.mock} aria-hidden="true">
           <span className={styles.mockGlow} />
-          {/* The labels hang off the phone's edge: they overlap its frame, never its screen. */}
+          {/* The labels rest on the phone's frame and the empty foot of its screen, never on
+              what it shows or on the text beside it. */}
           <div className={styles.device}>
             <SignUpDemo />
             <div className={`${styles.label} ${styles.labelWorker}`}>

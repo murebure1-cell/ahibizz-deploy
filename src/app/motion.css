@@ -910,9 +910,11 @@
  * lengths of its moods' rounds, its blink and the small turns of its eyes and body. Its hops
  * crouch on --dot-ease-crouch, leave the ground on --dot-ease-launch, fall on --dot-ease-drop
  * (or dive faster on --dot-ease-dive), float over the top on --dot-ease-glide and settle on
- * --dot-ease-settle. On the landing page the bot's conversation loops every --motion-bot and Dot
- * follows it: it greets for --motion-dot-hello as it is seen, and the moods fade in after
- * --dot-after-delay. All of it stands still under reduced motion.
+ * --dot-ease-settle; while it answers it bounces every --motion-dot-answer and its mouth moves
+ * every --motion-dot-talk. On the landing page the bot's conversation loops every --motion-bot
+ * and Dot follows it: it greets for --motion-dot-hello as it is seen, and the moods take over
+ * after --dot-after-delay in one short step (--motion-dot-after), so the greeting and the next
+ * mood are never seen through each other. All of it stands still under reduced motion.
  */
 :root {
   --motion-bot: 11s;
@@ -923,6 +925,8 @@
   --motion-dot-greet: 2.6s;
   --motion-dot-think: 3s;
   --motion-dot-orbit: 2.4s;
+  --motion-dot-answer: 520ms;
+  --motion-dot-talk: 260ms;
   --motion-dot-happy: 1.04s;
   --motion-dot-success: 2.2s;
   --motion-dot-confused: 3.2s;
@@ -936,8 +940,8 @@
   --motion-dot-face: 300ms;
   --motion-dot-eye-shape: 220ms;
   --motion-dot-hello: 2s;
-  --motion-dot-after: 240ms;
-  --dot-after-delay: 1.8s;
+  --motion-dot-after: 80ms;
+  --dot-after-delay: 1.92s;
   --dot-ease-crouch: cubic-bezier(0.3, 0, 0.5, 1);
   --dot-ease-launch: cubic-bezier(0.15, 0.7, 0.3, 1);
   --dot-ease-drop: cubic-bezier(0.5, 0, 0.85, 0.4);
