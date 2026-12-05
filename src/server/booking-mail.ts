@@ -1,4 +1,5 @@
 import type { CalendarKind } from "../lib/business-today";
+import { entersBeforeOpening, openingState } from "../lib/opening";
 import { readAuthConfiguration } from "./auth/config";
 import { type BookingEmail, type BookingEmailSender, createSmtpSender } from "./auth/mail";
 import {
@@ -26,6 +27,10 @@ export type BookingMailRow = {
   owner_side: boolean;
   business_id: string;
   email: string;
+  role: string;
+  founder: boolean;
+  approval: string;
+  emailVerified: boolean;
   business_title: string | null;
   item: string | null;
   starts_at: Date | null;
@@ -42,6 +47,7 @@ export type BookingMailRow = {
  * phone's `push_bookings` choice is a separate channel and is not read here.
  */
 const pendingMail = `SELECT a.id, a.action, a.owner_side, a.business_id, r.email,
+    r.role, r.founder, r.approval, r."emailVerified",
     COALESCE(se.business_title, re.business_title, st.business_title) AS business_title,
     COALESCE(se.service_name, re.vehicle_name, st.unit_name) AS item,
     COALESCE(se.starts_at, re.starts_at) AS starts_at,
@@ -108,12 +114,13 @@ export function bookingMailFor(
   };
 }
 
-/** Reads what the committed change made and sends its one mail, if it makes one. */
+/** A booking has no mail queue. While closed, only the administration gets an event's mail. */
 export async function sendBookingMail(
   pool: Query,
   baseURL: string,
   send: BookingEmailSender,
   change: BookingChange,
+  closed = openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
 ): Promise<"sent" | "none"> {
   const { rows } = await pool.query(pendingMail, [
     change.category,
@@ -121,7 +128,8 @@ export async function sendBookingMail(
     change.version,
   ]);
   const row = rows[0] as BookingMailRow | undefined;
-  const message = row && bookingMailFor(change, row, baseURL);
+  if (!row || (closed && !entersBeforeOpening(row))) return "none";
+  const message = bookingMailFor(change, row, baseURL);
   if (!message) return "none";
   await send(message);
   return "sent";
