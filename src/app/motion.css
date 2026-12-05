@@ -144,11 +144,12 @@
   --ease-out-quad: cubic-bezier(0.5, 1, 0.89, 1);
   --motion-frame-spin: 12s;
   /*
-   * The landing page approved on 2026-12-02 moves in four places only: the heading (its phone
-   * floats every --motion-phone-float), the Ahi clip (one loop in --motion-clip), the five steps
-   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Ahi bot. The membership
-   * cards rest tilted by --card-rest-tilt (each column turns it its own way) and straighten
-   * under the pointer in --motion-card-tilt.
+   * The landing page approved on 2026-12-02 moves in five places only: the heading (its phone
+   * floats every --motion-phone-float), the Dot clip (one loop in --motion-clip), the five steps
+   * (each shown for --motion-step, cross-faded in --motion-crossfade) and Dot's conversation; the
+   * globe in "Zašto AhiBizz" (2026-12-03, below) is the fifth. The membership cards rest tilted
+   * by --card-rest-tilt (each column turns it its own way) and straighten under the pointer in
+   * --motion-card-tilt.
    */
   --motion-clip: 16000ms;
   --motion-step: 4000ms;
@@ -164,14 +165,54 @@
   --hero-float-delay: 850ms;
   --hero-phone-delay: 260ms;
   --hero-phone-float-delay: 1160ms;
+  /* The two labels beside the phone come out after it (the second --hero-label-step later)
+     and float on their own every --motion-label-float. */
+  --hero-label-delay: 900ms;
+  --hero-label-step: 180ms;
+  --motion-label-float: 5.2s;
+  /*
+   * The globe in "Zašto AhiBizz" (owner, 2026-12-03) is the landing page's fifth moving place: it
+   * rocks between Europe and the Atlantic once every --motion-why-rock; a light runs from home
+   * along each arc in turn, the longest trip in --motion-why-light (the shortest in half of it);
+   * home's ring pings every --motion-ping. After a drag it rests --why-globe-rest, then glides
+   * back to its rock in about --motion-why-return; a fling dies away in about
+   * --motion-why-fling and a name fades in or out in about --motion-why-name. It takes over from
+   * the still map in --motion-why-globe-in. Its light and rings run on --ease-in-out and
+   * --ease-out. Under reduced motion it stands still (WhyGlobe.tsx, lib/why-globe.ts).
+   */
+  --motion-why-rock: 40s;
+  --motion-why-light: 2400ms;
+  --motion-why-return: 1200ms;
+  --motion-why-fling: 320ms;
+  --motion-why-name: 160ms;
+  --motion-why-globe-in: 600ms;
+  --why-globe-rest: 2400ms;
   /* The landing header fades in after this (AnimWebUlaz). */
   --landing-header-delay: 100ms;
   /* The short logo on a later cold open (LogoAnimOtvaranje): one second, letters 40 ms apart. */
   --motion-cold-logo: 1s;
   --opening-logo-step: 40ms;
-  /* LogoAnimSkok: the full stop hops over the letters; the symbol's dot hops once. */
+  /* LogoAnimSkok: the symbol hops once. */
   --motion-hop: 860ms;
-  --motion-dot-hop: 1500ms;
+  /*
+   * Dot, the header logo's full stop as a character (2026-12-03, logo-dot.module.css): the trip
+   * out of the symbol's hole over the letters into its place, one round of waiting for a page,
+   * the happy landing when it arrives and the way back into the full stop; it blinks every
+   * --motion-dot-blink while waiting. Each hop rises on --ease-rise and falls on --ease-fall, the
+   * exact quadratic curves of a thrown body. Awake it grows by --logo-dot-grow, and on the trip
+   * and while waiting its eyes look --logo-dot-look to the right. A trip whose page arrives on
+   * the way plays on --logo-dot-hurry times faster (LogoDot.tsx).
+   */
+  --motion-dot-enter: 1760ms;
+  --motion-dot-wait: 640ms;
+  --motion-dot-land: 760ms;
+  --motion-dot-leave: 240ms;
+  --motion-dot-blink: 2.8s;
+  --ease-rise: cubic-bezier(0.33, 0.67, 0.67, 1);
+  --ease-fall: cubic-bezier(0.33, 0, 0.67, 0.33);
+  --logo-dot-grow: 1.3;
+  --logo-dot-look: 2.4px;
+  --logo-dot-hurry: 2.5;
   /*
    * The logo pattern moves one tile in this time; the value approved on the newer WebPocetna
    * board (about 1.1 px a second), kept for the pattern on calm app screens too.
@@ -883,22 +924,46 @@
 }
 
 /*
- * Ahi bot on the landing page (WebPocetna am-*, bp-*): the conversation loops every 11 s, and
- * Ahi's moods follow it. Ahi blinks, the antenna glows, an eye looks round, the thinking dots
- * follow one another, the head tilts, and Ahi greets once and waves as the picture comes into
- * view. All of it stands still under reduced motion.
+ * Dot, the advisor (DotCharacter, dot-character.module.css; approved sheet of 2026-12-03). The
+ * lengths of its moods' rounds, its blink and the small turns of its eyes and body. Its hops
+ * crouch on --dot-ease-crouch, leave the ground on --dot-ease-launch, fall on --dot-ease-drop
+ * (or dive faster on --dot-ease-dive), float over the top on --dot-ease-glide and settle on
+ * --dot-ease-settle; while it answers it bounces every --motion-dot-answer and its mouth moves
+ * every --motion-dot-talk. On the landing page the bot's conversation loops every --motion-bot
+ * and Dot follows it: it greets for --motion-dot-hello as it is seen, and the moods take over
+ * after --dot-after-delay in one short step (--motion-dot-after), so the greeting and the next
+ * mood are never seen through each other. All of it stands still under reduced motion.
  */
 :root {
   --motion-bot: 11s;
-  --motion-ahi-blink: 4.8s;
-  --motion-ahi-antenna: 2.4s;
-  --motion-ahi-wave: 1.5s;
-  --ahi-wave-delay: 300ms;
-  --motion-ahi-look: 3s;
-  --motion-ahi-dot: 1.2s;
-  --ahi-dot-step: 180ms;
-  --motion-ahi-tilt: 3.6s;
-  --motion-ahi-greet: 2s;
-  --motion-ahi-after: 240ms;
-  --ahi-after-delay: 1.8s;
+  --motion-dot-eyes: 4.6s;
+  --motion-dot-breathe: 3.8s;
+  --motion-dot-listen: 2.4s;
+  --motion-dot-glance: 3.2s;
+  --motion-dot-greet: 2.6s;
+  --motion-dot-think: 3s;
+  --motion-dot-orbit: 2.4s;
+  --motion-dot-answer: 520ms;
+  --motion-dot-talk: 260ms;
+  --motion-dot-happy: 1.04s;
+  --motion-dot-success: 2.2s;
+  --motion-dot-confused: 3.2s;
+  --motion-dot-question: 1.6s;
+  --motion-dot-sad: 4s;
+  --motion-dot-sleep: 5s;
+  --motion-dot-z: 3.6s;
+  --motion-dot-z-step: 1.8s;
+  --motion-dot-turn: 350ms;
+  --motion-dot-look-move: 160ms;
+  --motion-dot-face: 300ms;
+  --motion-dot-eye-shape: 220ms;
+  --motion-dot-hello: 2s;
+  --motion-dot-after: 80ms;
+  --dot-after-delay: 1.92s;
+  --dot-ease-crouch: cubic-bezier(0.3, 0, 0.5, 1);
+  --dot-ease-launch: cubic-bezier(0.15, 0.7, 0.3, 1);
+  --dot-ease-drop: cubic-bezier(0.5, 0, 0.85, 0.4);
+  --dot-ease-dive: cubic-bezier(0.5, 0, 0.9, 0.6);
+  --dot-ease-glide: cubic-bezier(0.2, 0.6, 0.4, 1);
+  --dot-ease-settle: cubic-bezier(0.2, 0.7, 0.3, 1);
 }

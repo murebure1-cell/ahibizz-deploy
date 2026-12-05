@@ -62,7 +62,7 @@ export const landingSections = {
 export const landingAnchors = {
   why: "zasto-ahibizz",
   sisters: "za-sestre",
-  bot: "ahi-bot",
+  bot: "dot",
   community: "ahi-zajednica",
 } as const;
 
@@ -131,13 +131,13 @@ export const landingHero = {
   booking: { title: msg("Termin potvrđen"), when: msg("sutra 10:00") },
 } as const;
 
-/** One scene of the Ahi clip: its mark, a headline and one sentence under it. */
+/** One scene of the Dot clip: its mark, a headline and one sentence under it. */
 export type LandingClipScene = { pill: string; title: string; text: string };
 
 /**
- * "Šta je AhiBizz?" and the Ahi clip under it (16 s, one of the page's four moving places). The
- * clip is a picture (aria-hidden); what it says is on the page as text as well. Ahi introduces
- * himself, the phone shows a made-up restaurant visible everywhere, a partnership and the map,
+ * "Šta je AhiBizz?" and the Dot clip under it (16 s, one of the page's four moving places). The
+ * clip is a picture (aria-hidden); what it says is on the page as text as well. Dot introduces
+ * itself, the phone shows a made-up restaurant visible everywhere, a partnership and the map,
  * and the clip ends on its last card.
  */
 export const landingAbout = {
@@ -146,7 +146,7 @@ export const landingAbout = {
     "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.",
   ),
   intro: {
-    title: msg("Ja sam Ahi."),
+    title: msg("Ja sam Dot."),
     text: msg("AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara."),
   },
   scenes: [
@@ -520,7 +520,7 @@ export const ecosystemPage: AhiPageContent = {
       state: "soon",
     },
     {
-      title: msg("Ahi bot"),
+      title: msg("Dot"),
       text: msg(
         "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.",
       ),
@@ -559,22 +559,18 @@ export type CommunityVision = {
   cta: string;
 };
 
-/** The still picture of the model and the 3D viewer that opens from it. */
+/** The still picture of the model, and the 3D view that takes its place by itself. */
 export type HeadquartersModelContent = {
   poster: { src: string; phoneSrc: string; width: number; height: number; alt: string };
-  open: string;
-  openHint: string;
-  dialogTitle: string;
-  close: string;
+  title: string;
+  /** The name of the thin loading line; nothing about the size is written. */
   loading: string;
-  /** {loaded} and {total} are megabytes, written by the viewer. */
-  progress: string;
-  assembling: string;
   failed: string;
   /** WebGL is missing or the viewer could not be started on this device. */
   unsupported: string;
   retry: string;
-  hint: string;
+  fullscreen: string;
+  exitFullscreen: string;
   viewsLabel: string;
   tour: string;
   views: { ugao: string; ulaz: string; kafeterija: string; ptica: string };
@@ -589,7 +585,7 @@ export const headquartersAssets = {
   decoder: "/3d/draco/",
   poster: "/3d/sjediste-poster.webp",
   posterPhone: "/3d/sjediste-poster-mala.webp",
-  /** The model's size in bytes, for the loading bar when the server does not say it. */
+  /** The model's size in bytes, for the loading line when the server does not say it. */
   modelBytes: 6035712,
 } as const;
 
@@ -609,17 +605,13 @@ export const communityVision: CommunityVision = {
         "Idejni prikaz sjedišta AhiBizza u sumrak: staklena zgrada na tri sprata s osvijetljenim natpisom ahibizz, drveće i ljudi ispred ulaza.",
       ),
     },
-    open: msg("Pogledaj 3D model"),
-    openHint: msg("Oko 6 MB. Okreći zgradu i biraj pogled."),
-    dialogTitle: msg("Sjedište u 3D"),
-    close: msg("Zatvori"),
+    title: msg("Sjedište u 3D"),
     loading: msg("Učitavam 3D model…"),
-    progress: msg("Učitavam 3D model… {loaded} od {total} MB"),
-    assembling: msg("Slažem zgradu…"),
     failed: msg("Model se nije učitao."),
     unsupported: msg("Tvoj uređaj ne može prikazati 3D model."),
     retry: msg("Pokušaj ponovo"),
-    hint: msg("Prevuci za okretanje · točkić ili dva prsta za zum"),
+    fullscreen: msg("Cijeli ekran"),
+    exitFullscreen: msg("Izađi iz cijelog ekrana"),
     viewsLabel: msg("Pogled"),
     tour: msg("Vožnja oko zgrade"),
     views: {
@@ -737,14 +729,14 @@ export const communityPage: AhiPageContent = {
 };
 
 /**
- * "Ahi bot" (Uskoro): a made-up conversation about a small bakery and its estimate. Nothing of
+ * "Dot" (Uskoro): a made-up conversation about a small bakery and its estimate. Nothing of
  * it works yet, it names no way of financing and no investor, and the figures are an example
  * only: what the owner has and what is still missing to start.
  */
 export const landingBot = {
-  title: msg("Ne znaš napisati biznis plan? Ahi bot ti pomaže."),
+  title: msg("Ne znaš napisati biznis plan? Dot ti pomaže."),
   lead: msg(
-    "Imaš ideju, a ne znaš odakle početi. Ahi bot postavlja pitanja i pravi okvirne proračune umjesto tebe.",
+    "Imaš ideju, a ne znaš odakle početi. Dot postavlja pitanja i pravi okvirne proračune umjesto tebe.",
   ),
   steps: [
     {
@@ -752,7 +744,7 @@ export const landingBot = {
       text: msg("Šta želiš raditi, gdje i s čim počinješ. Ne treba ti stručni jezik."),
     },
     {
-      title: msg("Ahi bot pita šta fali i analizira lokaciju"),
+      title: msg("Dot pita šta fali i analizira lokaciju"),
       text: msg("Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš."),
     },
     {
@@ -761,7 +753,7 @@ export const landingBot = {
     },
   ],
   mockLabel: msg(
-    "Primjer razgovora s Ahi botom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto",
+    "Primjer razgovora s Dotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto",
   ),
   mockTopic: msg("Biznis plan · mala pekara"),
   chat: [

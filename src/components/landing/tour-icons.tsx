@@ -74,12 +74,11 @@ const paths: Record<FeatureIcon | "check" | "arrow" | "back" | "down" | "plus", 
   heart: (
     <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" />
   ),
-  bot: (
+  // Dot, the advisor: the round full stop with two eyes.
+  dot: (
     <>
-      <rect x="5" y="8" width="14" height="11" rx="4" />
-      <path d="M12 8V5" />
-      <circle cx="12" cy="4" r="1" />
-      <path d="M9.5 13h.01M14.5 13h.01" />
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9.5 10.5v2M14.5 10.5v2" />
     </>
   ),
   card: (

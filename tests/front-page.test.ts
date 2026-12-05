@@ -89,7 +89,7 @@ test("while the app is closed the landing pages lead to registration, never into
     readFileSync(new URL(`../src/components/landing/${file}`, import.meta.url), "utf8");
   const parts = readdirSync(new URL("../src/components/landing/", import.meta.url)).filter((file) =>
     // The footer has its own rule below: its one link into the app stands only when open.
-    /^(Landing(?!Footer)\w+|AhiPage|AhiBotSection)\.tsx$/.test(file),
+    /^(Landing(?!Footer)\w+|AhiPage)\.tsx$/.test(file),
   );
   assert.ok(parts.length >= 10, parts.join());
   for (const file of parts) {
@@ -343,7 +343,7 @@ test("the landing menu and the page call the paid membership članarina, in the 
     "<LandingWhy",
     "<LandingSteps",
     "<LandingSisters",
-    "<AhiBotSection",
+    "<LandingDot",
     "<LandingMemberships",
     "<LandingCommunity",
     "<LandingFaq",
@@ -380,7 +380,7 @@ test("the landing page says what AhiBizz promotes, that anyone can use it, and n
     landingEnterprise,
     landingBot,
   ]);
-  // No money, profit or investment is promised; Ahi bot names no financing or investor.
+  // No money, profit or investment is promised; Dot names no financing or investor.
   assert.doesNotMatch(said, /profit|dobit|kamat|ulaganj|investitor|zarad|prinos|garan/i);
   assert.doesNotMatch(
     JSON.stringify(landingBot),
@@ -406,7 +406,7 @@ test("the two pages beside the landing page promise nothing that does not exist"
       ["AhiBizz", "live"],
       ["Ahi zajednica", "soon"],
       ["Ahi Credits", "soon"],
-      ["Ahi bot", "soon"],
+      ["Dot", "soon"],
       ["AHI Investment", "open"],
     ],
   );

@@ -377,7 +377,8 @@
 }
 
 /* Phone and web markup are both rendered; CSS picks one at the web width (1000px), so the
-   server's page is right before any script runs. A phone wrapper is no box of its own. */
+   server's page is right before any script runs. A phone wrapper is no box of its own. From
+   1000px the signed-in web home (web/HomeWeb.tsx) stands in place of the phone's sections. */
 .phoneOnly {
   display: contents;
 }
@@ -393,128 +394,5 @@
   }
   .webOnly {
     display: block;
-  }
-  .nearbyGrid > .webOnly {
-    grid-column: 1 / -1;
-  }
-  .webTop {
-    display: grid;
-    gap: 16px;
-    padding-top: 28px;
-  }
-  /* The drawn rhythm: 64px between every block of the wide home. */
-  .section {
-    padding-top: 64px;
-  }
-  .sectionHeading {
-    align-items: flex-end;
-    margin-bottom: 16px;
-  }
-  .sectionHeading h2 {
-    font-size: 24px;
-    font-weight: 800;
-    line-height: 30px;
-    letter-spacing: -0.02em;
-  }
-  .subtleLink {
-    min-height: 36px;
-    margin-block: 0;
-    padding-inline: 14px;
-    border: 1px solid var(--ui-border-strong);
-    border-radius: var(--ui-radius-pill);
-    color: var(--ui-text);
-    font-size: 13px;
-  }
-  .reelGrid {
-    margin-block-start: 0;
-    padding-top: 64px;
-  }
-  /* No reels yet: the strip keeps no empty band. */
-  .reelGrid:not(:has(li)) {
-    display: none;
-  }
-  /* Eight tall tiles in one row, as drawn; the shelf's ninth and tenth wait for "Sve objave". */
-  .reelGrid ul {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: var(--home-tile-gap);
-    overflow: visible;
-  }
-  .reelGrid li:nth-child(n + 9) {
-    display: none;
-  }
-  .reelGrid li > a {
-    aspect-ratio: auto;
-    height: 250px;
-    border-radius: var(--ui-radius-lg);
-  }
-  /* Featured on three columns, the nearby panel on the fourth. */
-  .featuredPair {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--home-grid-gap);
-    align-items: start;
-    width: var(--home-width);
-    margin-inline: auto;
-    padding-top: 64px;
-  }
-  .featuredPair > * {
-    width: auto;
-    min-width: 0;
-    margin-inline: 0;
-    padding-top: 0;
-  }
-  .featuredPair > [data-design="home-featured"] {
-    grid-column: 1 / 4;
-    grid-row: 1;
-  }
-  .featuredPair > [data-design="home-nearby"] {
-    grid-column: 4 / 5;
-    grid-row: 1;
-  }
-  .featuredPair:not(:has(> [data-design="home-featured"])) > [data-design="home-nearby"] {
-    grid-column: 1 / -1;
-  }
-  /* "U blizini" as a card: its heading, the place control and the panel inside one surface. */
-  .featuredPair > .nearbySection {
-    container: home-nearby / inline-size;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-xl);
-    background: var(--ui-surface);
-  }
-  .featuredPair:has(> [data-design="home-featured"]) > .nearbySection {
-    /* Level with the mosaic under the featured heading (36px link and 16px below it). */
-    margin-top: 52px;
-  }
-  .featuredPair > .nearbySection .sectionHeading {
-    align-items: center;
-    margin: 0;
-    padding: 14px 16px 10px;
-  }
-  .featuredPair > .nearbySection .sectionHeading h2 {
-    font-size: 16px;
-    line-height: 22px;
-  }
-  .featuredPair > .nearbySection .subtleLink {
-    min-height: 32px;
-    padding-inline: 0;
-    border: 0;
-    color: var(--ui-accent-text);
-  }
-  .featuredPair > .nearbySection > :not(.sectionHeading):not(.nearbyGrid) {
-    padding-inline: 16px;
-  }
-  .featuredPair > .nearbySection .nearbyGrid {
-    display: block;
-    margin: 0;
-  }
-  .featuredPair > .nearbySection .nearbyGrid > :not(.webOnly):not(.phoneOnly) {
-    margin: 0 16px 16px;
-  }
-  .featuredPair > .nearbySection .empty {
-    border: 0;
-    background: transparent;
   }
 }
