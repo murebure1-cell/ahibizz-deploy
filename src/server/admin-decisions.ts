@@ -184,7 +184,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       outcome: null,
       reason: null,
       readOnly: false,
-      businessId: row.id,
+      businessId: row.status === "draft" ? null : row.id,
     });
   // Sent back to the owner with a reason, still a draft: waiting for the owner to complete it.
   const returned = await client.query<{ id: string; title: string; reason: string; at: Date }>(
@@ -210,7 +210,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       outcome: null,
       reason: row.reason,
       readOnly: true,
-      businessId: row.id,
+      businessId: null,
     });
 
   const reels = await client.query<{
@@ -315,7 +315,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
              CASE a.action WHEN 'approve-changes' THEN 'Izmjene' WHEN 'reject-changes' THEN 'Izmjene' ELSE 'Djelatnost' END,
              CASE WHEN a.action='approve-changes' OR (a.action IN ('publish','moderate') AND a.next_status='published')
                   THEN 'odobreno' ELSE 'vraceno' END,
-             a.reason, b.id, a.created_at
+             a.reason, CASE WHEN b.status='draft' THEN NULL ELSE b.id END, a.created_at
       FROM directory_moderation_audit a JOIN directory_business b ON b.id=a.business_id
       WHERE a.action IN ('publish','moderate','approve-changes','reject-changes')
         AND a.actor_user_id<>b.owner_user_id AND ${today("a.created_at")})

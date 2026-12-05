@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { decisionHref } from "../../src/components/admin/decision-actions.ts";
 import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
@@ -906,6 +907,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(memberBusiness.status, "draft");
           assert.equal(memberBusiness.version, before.version + 1);
           assert.equal(note.reason, reason);
+          const returnedDecisions = (await readAdminDecisionRows(pool)).rows.filter(
+            (row) => row.kind === "djelatnost" && row.id === before.id && row.reason === reason,
+          );
+          // This listing was already published when it was returned, so its decision is historical.
+          assert.deepEqual(
+            returnedDecisions.map((row) => row.column),
+            ["rijeseno"],
+          );
+          assert.equal(decisionHref(returnedDecisions[0]), null);
           assert.equal(note.version, memberBusiness.version);
           assert.equal(new Date(note.createdAt).toISOString(), note.createdAt);
           assert.equal(await auditCount(), beforeEvents + 1);
@@ -955,6 +965,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         "a returned reason clears on edit, publication, archive and recovery without deleting its audit",
         async () => {
           const id = memberBusiness.id;
+          const returnReason = memberBusiness.moderationReturn.reason;
           memberBusiness = await directory.update(member.headers, id, {
             title: "Corrected member profile",
             expectedVersion: memberBusiness.version,
@@ -967,10 +978,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(memberBusiness.status, "pending");
           assert.equal(memberBusiness.moderationReturn, null);
-          const resubmitted = (await readAdminDecisionRows(pool)).rows.find(
-            (row) => row.column === "novo" && row.kind === "djelatnost" && row.id === id,
+          const businessDecisions = (await readAdminDecisionRows(pool)).rows.filter(
+            (row) => row.kind === "djelatnost" && row.id === id,
           );
+          const resubmitted = businessDecisions.find((row) => row.column === "novo");
           assert.equal(resubmitted?.at, memberBusiness.updatedAt);
+          const priorReturn = businessDecisions.find(
+            (row) => row.column === "rijeseno" && row.reason === returnReason,
+          );
+          const reviewPath = `/administracija?odjeljak=pregled&djelatnost=${id}`;
+          assert.equal(decisionHref(resubmitted), reviewPath);
+          assert.ok(priorReturn);
+          assert.equal(decisionHref(priorReturn), reviewPath);
           memberBusiness = await directory.moderate(owner.headers, id, {
             status: "published",
             expectedVersion: memberBusiness.version,

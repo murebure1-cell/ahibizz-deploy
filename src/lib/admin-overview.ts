@@ -73,6 +73,7 @@ export type DecisionRow = {
   reason: string | null;
   /** Shown, but not decided here (an account that has not confirmed its e-mail yet). */
   readOnly: boolean;
+  /** Related business to open. A returned draft has no review target until resubmission. */
   businessId: string | null;
   business: BusinessFacts | null;
 };

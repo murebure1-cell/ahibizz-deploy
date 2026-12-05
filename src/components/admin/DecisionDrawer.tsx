@@ -88,6 +88,7 @@ export function DecisionDrawer({
     }
   }
   const checks = row ? publishChecks(row) : [];
+  const href = row ? decisionHref(row) : null;
   return (
     <dialog
       ref={dialog}
@@ -231,11 +232,11 @@ export function DecisionDrawer({
                   {row.kind === "nalog" ? returnLabels.nalog : "Vrati uz razlog"}
                 </button>
               </>
-            ) : (
-              <Link href={decisionHref(row)} className={styles.primary} prefetch={false}>
+            ) : href ? (
+              <Link href={href} className={styles.primary} prefetch={false}>
                 {row.column === "novo" ? "Otvori odluku" : "Otvori"}
               </Link>
-            )}
+            ) : null}
           </div>
           <p className={styles.hint}>
             Esc zatvara · ← → prethodna i sljedeća kartica

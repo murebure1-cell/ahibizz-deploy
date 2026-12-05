@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { decisionHref } from "../../src/components/admin/decision-actions.ts";
 import { createAccountBlocksService } from "../../src/server/account-blocks.ts";
+import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { emailContent } from "../../src/server/auth/mail.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
 import {
@@ -87,6 +89,11 @@ export async function testNoticeMail(
         expectedVersion: sent.version,
         reason: "Dodaj tačnu adresu djelatnosti.",
       });
+      const waiting = (await readAdminDecisionRows(pool)).rows.find(
+        (row) => row.kind === "djelatnost" && row.id === draft.id && row.column === "dopuna",
+      );
+      assert.ok(waiting);
+      assert.equal(decisionHref(waiting), null);
       delivered.push(...(await drain()));
       const again = await directory.publish(holder.headers, draft.id, {
         expectedVersion: returned.version,
