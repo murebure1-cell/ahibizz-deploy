@@ -1,0 +1,55 @@
+/*
+ * The checklist on a business in the owner's list ("Šta još treba dopuniti"). Colours and radii
+ * are the tokens of globals.css; it sits inside the business card of business-hub.module.css.
+ */
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-warning-soft);
+  color: var(--ui-text);
+}
+.checklist h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ui-warning);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 800;
+}
+.checklist h3 svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.checklist p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.checklist ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  padding: 4px 10px;
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.checklist li::first-letter {
+  text-transform: uppercase;
+}

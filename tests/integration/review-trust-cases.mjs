@@ -30,12 +30,13 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
       .png()
       .toBuffer();
   /** Drains the queue into memory and returns what would have been sent. */
-  const drain = async () => {
+  const drain = async (closed = false) => {
     const sent = [];
+    const collect = async (message) => {
+      sent.push(message);
+    };
     for (let count = 0; count < 50; count++) {
-      const result = await deliverNextModerationMail(pool, baseURL, async (message) => {
-        sent.push(message);
-      });
+      const result = await deliverNextModerationMail(pool, baseURL, collect, closed);
       if (result === "idle") break;
     }
     return sent;
@@ -167,6 +168,7 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
       null,
     );
 
+    assert.ok(!(await drain(true)).some((message) => message.to === row[0].guest_email));
     const messages = await drain();
     const confirmation = messages.find((message) => message.kind === "review-confirmation");
     assert.ok(confirmation);

@@ -1,5 +1,6 @@
 import { readAuthConfiguration } from "../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../server/auth/service";
+import { administrationWhileClosed } from "../../../server/closed-api";
 import {
   recordTouch,
   recordView,
@@ -22,7 +23,7 @@ function reply(status: number) {
  * on a business: { "kind": "touch", "id": "…", "touch": "call" | "message" | "map" }.
  * Answers 204 either way.
  */
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   const configuration = readAuthConfiguration(),
     pool = getAuthDatabasePool(),
     auth = getAuthService();
@@ -69,3 +70,6 @@ export async function POST(request: Request) {
   }
   return reply(204);
 }
+
+// While the app is closed only the administration reaches this (server/closed-api.ts).
+export const POST = administrationWhileClosed(handlePost);

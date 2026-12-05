@@ -3,20 +3,28 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { categorySlug } from "../../src/components/admin/responses.ts";
 import { createAccountExportService } from "../../src/server/account-export.ts";
-import { createAuthService, readCurrentAuthUser } from "../../src/server/auth/index.ts";
+import { createAccountHttpHandler } from "../../src/server/account-http.ts";
+import {
+  createAccountService,
+  createAuthService,
+  readCurrentAuthUser,
+} from "../../src/server/auth/index.ts";
 import { createAuthHttpHandler } from "../../src/server/auth-http.ts";
-import { createPreregistrations } from "../../src/server/preregistration/service.ts";
+import { administrationCheck, administrationWhileClosed } from "../../src/server/closed-api.ts";
+import { preregistrationMailCopy } from "../../src/server/mail/preregistration.ts";
+import {
+  createPreregistrations,
+  preregistrationPublishReason,
+} from "../../src/server/preregistration/service.ts";
 
 /**
- * Pre-registrations (migration 0068): the import of a prepared file into accounts and drafts,
- * the one e-mail to the people it brought in, the way in through the password recovery, and
- * erasing one of them on request. Every person and business here is made up. Run before the
+ * Pre-registrations (migrations 0068 and 0078): the import of a prepared file into approved
+ * accounts and published businesses that only the administration sees while the app is closed,
+ * the one e-mail to the people it brought in, the way in through the password recovery with
+ * Basic's free year from the first access, and erasing one of them on request. Every person and business here is made up. Run before the
  * administration is separated, while `owner` still holds the administrator's role.
  */
-export async function testPreregistrations(
-  t,
-  { auth, pool, owner, member, accounts, directory, baseURL },
-) {
+export async function testPreregistrations(t, { auth, pool, owner, member, directory, baseURL }) {
   const domain = "preregistration-fixture.invalid";
   const address = (name) => `${name}@${domain}`;
   const source = Object.fromEntries(
@@ -102,6 +110,7 @@ export async function testPreregistrations(
     records: await count("preregistration_record"),
     passwords: await count("auth_account"),
     packages: await count("account_package"),
+    freePeriods: await count("account_free_period"),
   });
   const person = async (email) =>
     (
@@ -187,6 +196,33 @@ export async function testPreregistrations(
       "Pretprijave QA",
       "Pretprijave QA / Stolari QA",
     ]);
+    // What each business would still lack, and the e-mail each person would get, before
+    // anything is written: one per person the file lets us write to, by the numbers of rows.
+    assert.deepEqual(
+      checked.plan.lines.map((line) => line.gaps),
+      [
+        ["mapPoint", "cover", "hours"],
+        ["mapPoint", "cover", "logo", "hours"],
+        ["mapPoint", "cover", "logo", "hours", "subcategory"],
+        ["mapPoint", "cover", "logo", "hours"],
+        ["mapPoint", "cover", "logo", "hours"],
+        ["mapPoint", "cover", "hours"],
+      ],
+    );
+    assert.deepEqual(
+      checked.mails.map((mail) => [mail.numbers, mail.email]),
+      [
+        [[1], address("emir")],
+        [[3, 4], address("haris")],
+        [[5], address("selma")],
+        [[6], address("amra")],
+      ],
+    );
+    assert.ok(
+      checked.mails[0].lines.includes(
+        "Šta još treba dopuniti: tačka na mapi, naslovna slika, radno vrijeme.",
+      ),
+    );
     assert.deepEqual(await totals(), before);
 
     const wrong = records();
@@ -251,7 +287,7 @@ export async function testPreregistrations(
     assert.deepEqual(await totals(), before);
   });
 
-  await t.test("the import makes pending accounts and drafts, and nothing more", async () => {
+  await t.test("the import makes approved accounts and published businesses", async () => {
     const before = await totals();
     const run = await service.run(admin, encode(records()));
     assert.equal(run.status, "done");
@@ -274,9 +310,11 @@ export async function testPreregistrations(
       images: before.images + 2,
       accounts: before.accounts + 5,
       records: before.records + 6,
-      // No password, and no package: an account without a row holds Basic like everyone.
+      // No password, and no package: an account without a row holds Basic like everyone. The
+      // free year starts at the first access, not here.
       passwords: before.passwords,
       packages: before.packages,
+      freePeriods: before.freePeriods,
     });
 
     const emir = await person(address("emir"));
@@ -286,9 +324,10 @@ export async function testPreregistrations(
         id: undefined,
         name: "Emir Primjerović",
         email: address("emir"),
-        emailVerified: false,
+        // Approved on the administration's review of the list; the address stands on its word.
+        emailVerified: true,
         role: "member",
-        approval: "pending",
+        approval: "approved",
         account_kind: "personal",
         founder: false,
         profile_verified: false,
@@ -324,13 +363,14 @@ export async function testPreregistrations(
         parent_id: root[0].id,
       },
     ]);
+    assert.ok(draft.published_at instanceof Date);
     assert.deepEqual(
-      { ...draft, id: undefined },
+      { ...draft, id: undefined, published_at: null },
       {
         id: undefined,
         title: "Stolarija Primjerović QA",
-        status: "draft",
-        version: 1,
+        status: "published",
+        version: 2,
         is_verified: false,
         is_featured: false,
         sister_led: false,
@@ -344,6 +384,27 @@ export async function testPreregistrations(
         subcategory_id: sub[0].id,
       },
     );
+    // The administration's decision stands in the directory's own audit, by who ran the import.
+    assert.deepEqual(
+      (
+        await pool.query(
+          `SELECT actor_user_id,action,previous_status,next_status,previous_version,next_version,reason
+             FROM directory_moderation_audit WHERE business_id=$1`,
+          [draft.id],
+        )
+      ).rows,
+      [
+        {
+          actor_user_id: owner.user.id,
+          action: "publish",
+          previous_status: "draft",
+          next_status: "published",
+          previous_version: 1,
+          next_version: 2,
+          reason: preregistrationPublishReason,
+        },
+      ],
+    );
     // The logo went through the same normalisation as an uploaded one.
     assert.deepEqual(
       (
@@ -352,19 +413,19 @@ export async function testPreregistrations(
           [draft.id],
         )
       ).rows,
-      [{ kind: "logo", slot: 0, mime: "image/webp", width: 512, height: 512, version: 1 }],
+      [{ kind: "logo", slot: 0, mime: "image/webp", width: 512, height: 512, version: 2 }],
     );
 
-    // One account for the person with two businesses; both are drafts.
+    // One account for the person with two businesses; both are published, none is dropped.
     const haris = await person(address("haris"));
     assert.deepEqual(
       (await businessesOf(haris.id)).map((row) => [row.title, row.status, row.subcategory_id]),
       [
-        ["Autoservis Haris QA", "draft", null],
-        ["Vulkanizer Haris QA", "draft", sub[0].id],
+        ["Autoservis Haris QA", "published", null],
+        ["Vulkanizer Haris QA", "published", sub[0].id],
       ],
     );
-    // The account that was there is used as it is; only the draft is new.
+    // The account that was there is used as it is; only the business is new.
     const selma = await person(address("selma"));
     assert.deepEqual(
       [selma.id, selma.name, selma.emailVerified, selma.approval],
@@ -372,13 +433,14 @@ export async function testPreregistrations(
     );
     assert.deepEqual(
       (await businessesOf(existingId)).map((row) => [row.title, row.status]),
-      [["Cvjećara Selma QA", "draft"]],
+      [["Cvjećara Selma QA", "published"]],
     );
 
     assert.deepEqual(
       (
         await pool.query(
-          `SELECT u.email,a.account_created,a.notify,a.imported_by,a.notice_sent_at,a.notice_failures
+          `SELECT u.email,a.account_created,a.notify,a.imported_by,a.notice_sent_at,a.notice_failures,
+                  a.approved_at IS NOT NULL AS approved,a.first_access_at
              FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
             WHERE u.email LIKE $1 ORDER BY u.email`,
           [`%@${domain}`],
@@ -391,7 +453,19 @@ export async function testPreregistrations(
         imported_by: owner.user.id,
         notice_sent_at: null,
         notice_failures: 0,
+        // The account that was approved before is not approved by the import.
+        approved: name !== "selma",
+        first_access_at: null,
       })),
+    );
+    assert.equal(
+      (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM preregistration_record WHERE source_id=ANY($1::uuid[]) AND published",
+          [Object.values(source)],
+        )
+      ).rows[0].n,
+      6,
     );
     assert.deepEqual(
       (
@@ -415,50 +489,110 @@ export async function testPreregistrations(
     assert.equal(sentMail.length, 0);
   });
 
-  await t.test("nothing of it is published or found by a visitor", async () => {
-    for (const title of [
-      "Stolarija Primjerović QA",
-      "Studio Lejla QA",
-      "Vulkanizer Haris QA",
-      // A draft of an approved, confirmed account is a draft all the same.
-      "Cvjećara Selma QA",
-    ]) {
-      assert.deepEqual((await directory.listPublic({ q: title })).items, [], title);
-      const id = (await pool.query("SELECT id FROM directory_business WHERE title=$1", [title]))
-        .rows[0].id;
-      await refused(() => directory.readPublic(id), 404, "BUSINESS_NOT_FOUND");
-    }
-    assert.deepEqual(
-      (await directory.listPublic({ q: "QA", city: "Tuzla" })).items.filter((item) =>
-        item.title.endsWith(" QA"),
-      ),
-      [],
-    );
-    const category = (
-      await pool.query("SELECT id FROM directory_category WHERE name='Pretprijave QA'")
-    ).rows[0].id;
-    assert.deepEqual((await directory.listPublic({ categoryId: category })).items, []);
-    // The administration finds the drafts among the businesses.
-    const drafts = await directory.listAdmin(owner.headers, { status: "draft", q: "Haris QA" });
-    assert.deepEqual(drafts.items.map((item) => item.title).sort(), [
-      "Autoservis Haris QA",
-      "Vulkanizer Haris QA",
-    ]);
-    // A person brought in cannot sign in: there is no password to try.
-    const authHttp = createAuthHttpHandler({
-      auth,
-      baseURL,
-      readUser: (id) => readCurrentAuthUser(pool, id),
-    });
-    const signIn = await authHttp(
-      new Request(new URL("/api/auth/sign-in/email", baseURL), {
-        method: "POST",
-        headers: { origin: baseURL, "content-type": "application/json" },
-        body: JSON.stringify({ email: address("emir"), password: "Bilo-koja-lozinka-123!" }),
-      }),
-    );
-    assert.ok([401, 403].includes(signIn.status));
-  });
+  await t.test(
+    "while the app is closed only the administration reads them; nobody else gets anything",
+    async () => {
+      const titles = [
+        "Stolarija Primjerović QA",
+        "Studio Lejla QA",
+        "Autoservis Haris QA",
+        "Vulkanizer Haris QA",
+        "Cvjećara Selma QA",
+        "Pekara Amra QA",
+      ];
+      // The interfaces of the directory as the routes run them: the wrapper of closed-api.ts
+      // around the directory's own public reads, with the real check of who asks.
+      let reads = 0;
+      let appClosed = true;
+      const options = {
+        closed: () => appClosed,
+        administration: administrationCheck(() => ({ auth, pool })),
+      };
+      const list = administrationWhileClosed(async () => {
+        reads++;
+        return Response.json(await directory.listPublic({ q: "QA", city: "Tuzla", pageSize: 50 }));
+      }, options);
+      const one = administrationWhileClosed(async (request) => {
+        reads++;
+        return Response.json(
+          await directory.readPublic(new URL(request.url).pathname.split("/").at(-1)),
+        );
+      }, options);
+      const ask = (handler, headers, path = "/api/directory/businesses") =>
+        handler(new Request(new URL(path, baseURL), { headers }));
+      const emirBusiness = (
+        await pool.query("SELECT id FROM directory_business WHERE title=$1", [titles[0]])
+      ).rows[0].id;
+
+      // A guest, and a signed-in, approved member who is not the administration: refused
+      // before anything is read, the list and one business alike.
+      for (const headers of [new Headers(), member.headers]) {
+        for (const response of [
+          await ask(list, headers),
+          await ask(one, headers, `/api/directory/businesses/${emirBusiness}`),
+        ]) {
+          assert.equal(response.status, 403);
+          const body = await response.text();
+          assert.equal(body, JSON.stringify({ code: "APP_CLOSED" }));
+          for (const title of titles) assert.ok(!body.includes(title));
+          assert.ok(!body.includes(domain));
+        }
+      }
+      assert.equal(reads, 0);
+
+      // The administration sees every one of them wherever a published business is read.
+      const seen = await ask(list, owner.headers);
+      assert.equal(seen.status, 200);
+      assert.deepEqual(
+        (await seen.json()).items
+          .map((item) => item.title)
+          .filter((title) => title.endsWith(" QA"))
+          .sort(),
+        [...titles].sort(),
+      );
+      const profile = await ask(one, owner.headers, `/api/directory/businesses/${emirBusiness}`);
+      assert.equal(profile.status, 200);
+      assert.equal((await profile.json()).title, titles[0]);
+      // A business without a point on the map is listed, and simply has no place on the map.
+      const listed = (await directory.listPublic({ q: titles[0] })).items[0];
+      assert.deepEqual([listed.latitude, listed.longitude], [null, null]);
+      assert.equal(listed.media.cover, null);
+      assert.ok(listed.media.logo);
+
+      // At the opening they are public with everything else.
+      appClosed = false;
+      const open = await ask(list, new Headers());
+      assert.equal(open.status, 200);
+      assert.equal(
+        (await open.json()).items.filter((item) => item.title.endsWith(" QA")).length,
+        titles.length,
+      );
+      appClosed = true;
+      // The administration finds them among the published businesses.
+      const published = await directory.listAdmin(owner.headers, {
+        status: "published",
+        q: "Haris QA",
+      });
+      assert.deepEqual(published.items.map((item) => item.title).sort(), [
+        "Autoservis Haris QA",
+        "Vulkanizer Haris QA",
+      ]);
+      // A person brought in cannot sign in: there is no password to try.
+      const authHttp = createAuthHttpHandler({
+        auth,
+        baseURL,
+        readUser: (id) => readCurrentAuthUser(pool, id),
+      });
+      const signIn = await authHttp(
+        new Request(new URL("/api/auth/sign-in/email", baseURL), {
+          method: "POST",
+          headers: { origin: baseURL, "content-type": "application/json" },
+          body: JSON.stringify({ email: address("emir"), password: "Bilo-koja-lozinka-123!" }),
+        }),
+      );
+      assert.ok([401, 403].includes(signIn.status));
+    },
+  );
 
   await t.test("a second run of the same file creates nothing", async () => {
     const before = await totals();
@@ -506,7 +640,7 @@ export async function testPreregistrations(
   });
 
   await t.test("the e-mail goes once to each person the file allows", async () => {
-    assert.deepEqual(await service.notices(admin), { waiting: 4, sent: 0, held: 1 });
+    assert.deepEqual(await service.notices(admin), { waiting: 4, sent: 0, held: 1, failed: [] });
     // The number the administrator confirmed must still hold, and the app must be closed.
     await refused(() => service.sendNotices(admin, 3), 409, "RECIPIENTS_CHANGED");
     for (const bad of [0, -1, 1.5, "4", null])
@@ -516,11 +650,27 @@ export async function testPreregistrations(
     closed = true;
     assert.equal(sentMail.length, 0);
 
+    // Before sending, the administration reads the exact e-mail of each waiting person.
+    const previews = await service.mails(admin);
+    assert.deepEqual(
+      previews.map((mail) => mail.email).sort(),
+      ["amra", "emir", "haris", "selma"].map(address),
+    );
+    const harisPreview = previews.find((mail) => mail.email === address("haris"));
+    assert.equal(harisPreview.subject, "Tvoje djelatnosti su dodane na AhiBizz");
+    assert.deepEqual(harisPreview.sourceIds.sort(), [source.harisOne, source.harisTwo].sort());
+    assert.ok(
+      harisPreview.lines.includes(
+        "Šta još treba dopuniti za „Autoservis Haris QA“: tačka na mapi, naslovna slika, logo, radno vrijeme, potkategorija.",
+      ),
+    );
+    assert.equal(sentMail.length, 0);
+
     failFor = address("amra");
     const first = await service.sendNotices(admin, 4);
     assert.deepEqual(
       { ...first, failed: first.failed.map((item) => item.email) },
-      { waiting: 1, sent: 3, held: 1, delivered: 3, failed: [address("amra")], ready: 0 },
+      { waiting: 0, sent: 3, held: 1, delivered: 3, failed: [address("amra")], ready: 0 },
     );
     assert.deepEqual(first.failed, [{ name: "Amra Primjer", email: address("amra") }]);
     assert.deepEqual(sentMail.map((message) => message.to).sort(), [
@@ -533,51 +683,81 @@ export async function testPreregistrations(
       assert.equal(message.url, `${baseURL}/`);
       assert.match(message.noticeId, /^[0-9a-f-]{36}$/);
     }
+    // Each business with its category, its place and what it still lacks, from the database.
     assert.deepEqual(sentMail.find((message) => message.to === address("haris")).businesses, [
-      "Autoservis Haris QA",
-      "Vulkanizer Haris QA",
+      {
+        title: "Autoservis Haris QA",
+        category: "Pretprijave QA",
+        city: "Tuzla",
+        gaps: ["mapPoint", "cover", "logo", "hours", "subcategory"],
+      },
+      {
+        title: "Vulkanizer Haris QA",
+        category: "Stolari QA",
+        city: "Tuzla",
+        gaps: ["mapPoint", "cover", "logo", "hours"],
+      },
     ]);
     assert.deepEqual(sentMail.find((message) => message.to === address("emir")).businesses, [
-      "Stolarija Primjerović QA",
+      {
+        title: "Stolarija Primjerović QA",
+        category: "Stolari QA",
+        city: "Tuzla",
+        gaps: ["mapPoint", "cover", "hours"],
+      },
     ]);
+    // What was previewed is what was sent.
+    assert.deepEqual(
+      harisPreview.lines,
+      (() => {
+        const copy = preregistrationMailCopy(
+          sentMail.find((message) => message.to === address("haris")).businesses,
+        );
+        return [copy.intro, ...copy.paragraphs, copy.note];
+      })(),
+    );
     const marks = async () =>
       (
         await pool.query(
-          `SELECT u.email,a.notice_sent_at IS NOT NULL AS sent,a.notice_failures AS failures
+          `SELECT u.email,a.notice_sent_at IS NOT NULL AS claimed,a.notice_failures AS failures
              FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
             WHERE u.email LIKE $1 ORDER BY u.email`,
           [`%@${domain}`],
         )
-      ).rows.map((row) => [row.email.split("@")[0], row.sent, row.failures]);
+      ).rows.map((row) => [row.email.split("@")[0], row.claimed, row.failures]);
     assert.deepEqual(await marks(), [
-      ["amra", false, 1],
+      ["amra", true, 1],
       ["emir", true, 0],
       ["haris", true, 0],
       ["lejla", false, 0],
       ["selma", true, 0],
     ]);
 
-    // A second press sends nothing twice. The one that failed rests a moment first.
+    // A failed delivery remains visible after the response is lost or the page reloads.
     failFor = null;
-    const rest = await service.sendNotices(admin, 1);
-    assert.deepEqual(
-      { delivered: rest.delivered, failed: rest.failed, waiting: rest.waiting, ready: rest.ready },
-      { delivered: 0, failed: [], waiting: 1, ready: 0 },
-    );
-    assert.equal(sentMail.length, 3);
-    await pool.query(
-      `UPDATE preregistration_account SET notice_attempt_at = now() - interval '3 minutes'
-        WHERE notice_sent_at IS NULL`,
-    );
-    const retried = await service.sendNotices(admin, 1);
-    assert.deepEqual(
-      { delivered: retried.delivered, waiting: retried.waiting, sent: retried.sent },
-      { delivered: 1, waiting: 0, sent: 4 },
-    );
-    assert.equal(sentMail.at(-1).to, address("amra"));
-    assert.equal(sentMail.length, 4);
+    assert.deepEqual((await service.notices(admin)).failed, first.failed);
     await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
-    assert.equal(sentMail.length, 4);
+    assert.equal(sentMail.length, 3);
+    // The previous sender wrote its attempt first. An old unconfirmed attempt stays blocked,
+    // and a delivery confirmed on a previous retry still counts as a success.
+    await pool.query(
+      `UPDATE preregistration_account SET notice_attempt_at=now()-interval '3 minutes', notice_sent_at=NULL
+        WHERE user_id=(SELECT id FROM auth_user WHERE email=$1)`,
+      [address("amra")],
+    );
+    await pool.query(
+      "UPDATE preregistration_account SET notice_failures=1 WHERE user_id=(SELECT id FROM auth_user WHERE email=$1)",
+      [address("haris")],
+    );
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 1,
+      failed: first.failed,
+    });
+    assert.deepEqual(await service.mails(admin), []);
+    await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
+    assert.equal(sentMail.length, 3);
 
     // The held one is released by a later file that allows it, and is then written to once.
     const released = await service.run(admin, encode(records({ lejlaNotify: true })));
@@ -585,21 +765,77 @@ export async function testPreregistrations(
       released.lines.map((line) => line.result),
       Array(6).fill("already"),
     );
-    assert.deepEqual(await service.notices(admin), { waiting: 1, sent: 4, held: 0 });
-    const last = await service.sendNotices(admin, 1);
-    assert.equal(last.delivered, 1);
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 1,
+      sent: 3,
+      held: 0,
+      failed: first.failed,
+    });
+    let concurrentResult;
+    const interrupted = createPreregistrations(auth, pool, {
+      baseURL,
+      closed: () => closed,
+      send: async (message) => {
+        sentMail.push(message);
+        // Another administrator request arrives after transport accepted the message and before
+        // this sender gets a chance to confirm it. Its result is asserted outside the sender.
+        concurrentResult = await service.sendNotices(admin, 1).catch((error) => error.code);
+      },
+    });
+    await pool.query(`CREATE FUNCTION fixture_break_notice_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'fixture interrupted after delivery'; END; $$`);
+    await pool.query(`CREATE TRIGGER fixture_break_notice_confirmation BEFORE UPDATE OF notice_attempt_at
+      ON preregistration_account FOR EACH ROW EXECUTE FUNCTION fixture_break_notice_confirmation()`);
+    let last;
+    try {
+      last = await interrupted.sendNotices(admin, 1);
+    } finally {
+      await pool.query("DROP TRIGGER fixture_break_notice_confirmation ON preregistration_account");
+      await pool.query("DROP FUNCTION fixture_break_notice_confirmation()");
+    }
+    assert.equal(concurrentResult, "RECIPIENTS_CHANGED");
+    assert.equal(last.delivered, 0);
+    assert.deepEqual(last.failed.map((p) => p.email).sort(), [address("amra"), address("lejla")]);
     assert.equal(sentMail.at(-1).to, address("lejla"));
-    assert.equal(new Set(sentMail.map((message) => message.to)).size, 5);
-    assert.equal(new Set(sentMail.map((message) => message.noticeId)).size, 5);
+    assert.deepEqual((await service.notices(admin)).failed, last.failed);
+    await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
+    assert.equal(sentMail.length, 4);
+    assert.equal(new Set(sentMail.map((message) => message.to)).size, 4);
+    assert.equal(new Set(sentMail.map((message) => message.noticeId)).size, 4);
     // A file that would hold back someone already written to changes nothing.
     await service.run(admin, encode(records({ lejlaNotify: false })));
-    assert.deepEqual(await service.notices(admin), { waiting: 0, sent: 5, held: 0 });
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 0,
+      failed: last.failed,
+    });
+    assert.deepEqual((await service.check(admin, encode(records()))).mails, []);
     await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
   });
 
   await t.test(
-    "the person gets in through the password recovery, which confirms the address",
+    "the person gets in by setting a password, and Basic's free year starts at her first access",
     async () => {
+      const setting = process.env.AHIBIZZ_OPENING_AT;
+      t.after(() => {
+        if (setting === undefined) delete process.env.AHIBIZZ_OPENING_AT;
+        else process.env.AHIBIZZ_OPENING_AT = setting;
+      });
+      // The app is closed, as it is today.
+      process.env.AHIBIZZ_OPENING_AT = "closed";
+      const access = async (email) =>
+        (
+          await pool.query(
+            `SELECT a.first_access_at AS first, f.package, f.started_at AS started,
+                    f.free_until AS until, f.source,
+                    f.free_until = f.started_at + interval '12 months' AS year
+               FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
+               LEFT JOIN account_free_period f ON f.user_id=a.user_id
+              WHERE lower(u.email)=$1`,
+            [email],
+          )
+        ).rows[0];
       const mail = [];
       // The recovery as the app runs it: the sign-in library with its own e-mail, caught here.
       const recovery = createAuthService({
@@ -652,11 +888,10 @@ export async function testPreregistrations(
       const signIn = (email) => request("POST", "/api/auth/sign-in/email", { email, password });
 
       const before = await person(address("emir"));
-      assert.deepEqual([before.emailVerified, before.approval], [false, "pending"]);
+      assert.deepEqual([before.emailVerified, before.approval], [true, "approved"]);
       await setPassword(address("emir"));
       const after = await person(address("emir"));
-      // A password now stands where there was none, and the address is confirmed. Approval is
-      // still the administration's: the person does not get in by this alone.
+      // A password now stands where there was none; the account was approved at the import.
       assert.equal(
         (
           await pool.query(
@@ -669,17 +904,72 @@ export async function testPreregistrations(
       );
       assert.deepEqual(
         [after.emailVerified, after.approval, after.role],
-        [true, "pending", "member"],
+        [true, "approved", "member"],
       );
-      const waiting = await signIn(address("emir"));
-      assert.equal(waiting.status, 403);
-      // She now stands among the accounts ready for the administration's decision.
-      const ready = await accounts.listAccounts(
-        owner.headers,
-        { approval: "pending", page: 1 },
-        true,
+      // The password was set while the app is closed: nothing starts, with or without a
+      // sign-in. (The pages still hold her at "Uskoro otvaramo"; see tests/opening.test.ts.)
+      const closedSignIn = await signIn(address("emir"));
+      assert.equal(closedSignIn.status, 200);
+      const cookie = closedSignIn.headers
+        .getSetCookie()
+        .map((line) => line.split(";", 1)[0])
+        .join("; ");
+      const accountHttp = createAccountHttpHandler({
+        service: createAccountService({ auth: recovery, pool }),
+        baseURL,
+      });
+      const overview = () =>
+        accountHttp(
+          new Request(new URL("/api/account/overview", baseURL), { headers: { cookie } }),
+        );
+      assert.equal((await overview()).status, 200);
+      assert.deepEqual(await access(address("emir")), {
+        first: null,
+        package: null,
+        started: null,
+        until: null,
+        source: null,
+        year: null,
+      });
+      assert.equal(await count("account_free_period"), 0);
+      // The header opens the overview with the same session from before the opening.
+      process.env.AHIBIZZ_OPENING_AT = "off";
+      const beforeOverview = Date.now();
+      assert.equal((await overview()).status, 200);
+      const started = await access(address("emir"));
+      assert.ok(started.first.getTime() >= beforeOverview - 5000);
+      assert.equal(started.started.getTime(), started.first.getTime());
+      assert.deepEqual(
+        [started.package, started.source, started.year],
+        ["basic", "preregistration", true],
       );
-      assert.ok(ready.accounts.some((account) => account.id === after.id));
+      assert.equal((await overview()).status, 200);
+      assert.deepEqual(await access(address("emir")), started);
+      await refused(() => service.erase(admin, address("emir"), true), 409, "ACCOUNT_IN_USE");
+      // Once: a later sign-in or a later password moves neither the day nor the term.
+      assert.equal((await signIn(address("emir"))).status, 200);
+      await setPassword(address("emir"));
+      assert.deepEqual(await access(address("emir")), started);
+      // No package row is written (an account without one holds Basic), and nothing is charged.
+      assert.equal(
+        (
+          await pool.query("SELECT count(*)::int AS n FROM account_package WHERE user_id=$1", [
+            after.id,
+          ])
+        ).rows[0].n,
+        0,
+      );
+      // A person who sets her first password with the app open starts that very moment.
+      await pool.query("DELETE FROM auth_rate_limit");
+      await pool.query("DELETE FROM auth_attempt_limit WHERE key NOT LIKE 'preregistration:%'");
+      assert.equal((await access(address("haris"))).first, null);
+      await setPassword(address("haris"));
+      const haris = await access(address("haris"));
+      assert.ok(haris.first instanceof Date);
+      assert.deepEqual([haris.package, haris.year], ["basic", true]);
+      // An account the import never touched gets no term, whatever it does.
+      assert.equal(await count("account_free_period"), 2);
+      process.env.AHIBIZZ_OPENING_AT = "closed";
 
       // Any other unconfirmed account keeps its own confirmation: a reset confirms nothing.
       const plain = randomUUID();
@@ -732,8 +1022,9 @@ export async function testPreregistrations(
       assert.deepEqual(await again(address("selma")), []);
       assert.deepEqual(await again(address("obicna")), []);
 
-      // Once the administration approves, she signs in and finds her draft and what was noted.
-      await accounts.decide(owner.headers, after.id, { approval: "approved", expected: "pending" });
+      // She signs in and finds her business and what was noted.
+      await pool.query("DELETE FROM auth_rate_limit");
+      await pool.query("DELETE FROM auth_attempt_limit WHERE key NOT LIKE 'preregistration:%'");
       const signed = await signIn(address("emir"));
       assert.equal(signed.status, 200);
       const headers = new Headers({
@@ -776,12 +1067,23 @@ export async function testPreregistrations(
       );
       assert.deepEqual(
         exported.businesses.map((item) => [item.title, item.status]),
-        [["Stolarija Primjerović QA", "draft"]],
+        [["Stolarija Primjerović QA", "published"]],
       );
       // Nobody else's export carries the mark.
       const mine = await createAccountExportService(auth, pool).export(member.headers, ["profile"]);
       assert.equal(mine.profile.preregistration, null);
       await pool.query('DELETE FROM auth_session WHERE "userId"=$1', [after.id]);
+
+      // A different member returns without a session. Her first new sign-in also starts the term.
+      await setPassword(address("lejla"));
+      assert.equal((await access(address("lejla"))).first, null);
+      process.env.AHIBIZZ_OPENING_AT = "off";
+      assert.equal((await signIn(address("lejla"))).status, 200);
+      const onSignIn = await access(address("lejla"));
+      assert.ok(onSignIn.first instanceof Date);
+      assert.equal(onSignIn.started.getTime(), onSignIn.first.getTime());
+      assert.deepEqual([onSignIn.package, onSignIn.year], ["basic", true]);
+      process.env.AHIBIZZ_OPENING_AT = "closed";
     },
   );
 
@@ -798,8 +1100,8 @@ export async function testPreregistrations(
       404,
       "PREREGISTRATION_NOT_FOUND",
     );
-    // An account the administration has approved, whether it was there before the import or
-    // the import made it, is erased through its own request like every member's.
+    // An account that was approved before the import, or one the import made whose person has
+    // since been in, is erased through its own request like every member's.
     await refused(() => service.erase(admin, address("selma"), true), 409, "ACCOUNT_IN_USE");
     await refused(() => service.erase(admin, address("emir"), true), 409, "ACCOUNT_IN_USE");
     // An account the import never touched is not found here, whatever its state.
@@ -809,8 +1111,9 @@ export async function testPreregistrations(
       "PREREGISTRATION_NOT_FOUND",
     );
 
-    // An account that was there before the import and still waits for approval cannot sign in
-    // to ask either: it is erased here too, with the draft the import gave it.
+    // An account that was there before the import and still waited for approval is approved
+    // by it and, like the ones it made, has never been in: it is erased here too, with the
+    // business the import gave it.
     const waitingId = randomUUID();
     await pool.query(
       `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval)
@@ -830,7 +1133,8 @@ export async function testPreregistrations(
       ["attached"],
     );
     const [draft] = await businessesOf(waitingId);
-    assert.deepEqual([draft.title, draft.status], ["Krojačnica Dina QA", "draft"]);
+    assert.deepEqual([draft.title, draft.status], ["Krojačnica Dina QA", "published"]);
+    assert.equal((await person(address("dina"))).approval, "approved");
     await service.erase(admin, address("dina"), true);
     assert.equal(await person(address("dina")), undefined);
     assert.deepEqual(
@@ -948,7 +1252,12 @@ export async function testPreregistrations(
       "PREREGISTRATION_NOT_FOUND",
     );
     assert.equal((await person(address("lejla"))).name, "Lejla Primjer");
-    assert.deepEqual(await service.notices(admin), { waiting: 0, sent: 4, held: 0 });
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 0,
+      failed: [{ name: "Lejla Primjer", email: address("lejla") }],
+    });
 
     // The same file again does not bring her back: her record is remembered without her.
     const before = await totals();
@@ -961,7 +1270,74 @@ export async function testPreregistrations(
     assert.equal(run.lines[5].result, "erased");
     assert.deepEqual(await totals(), before);
     assert.equal(await person(address("amra")), undefined);
-    assert.equal(sentMail.length, 5);
+    assert.equal(sentMail.length, 4);
     await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
   });
+
+  await t.test(
+    "the file preview includes exactly the businesses and package in the delivered mail",
+    async () => {
+      const email = address("pregled");
+      const line = (title, subcategory, notify = true) =>
+        entry(randomUUID(), "Pregled QA", email, title, {
+          category: { name: "Pregled ponude QA", subcategory },
+          notify,
+        });
+      const earlier = line("Ranija djelatnost QA", null, false);
+      assert.equal((await service.run(admin, encode([earlier]))).status, "done");
+      const account = await person(email);
+      const [old] = await businessesOf(account.id);
+      await pool.query(
+        "INSERT INTO account_package(user_id,package,version) VALUES($1,'startup',1)",
+        [account.id],
+      );
+      const existing = [
+        ["Postojeća ponuda QA", "draft"],
+        ["Arhivirana ponuda QA", "archived"],
+        ["Druga ponuda QA", "draft"],
+      ];
+      for (const [title, status] of existing)
+        await pool.query(
+          `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,archived_at)
+         VALUES($1,$2,$3,$4,'Mostar',$5,CASE WHEN $5='archived' THEN now() END)`,
+          [randomUUID(), account.id, title, old.category_id, status],
+        );
+      // The last record gives both the previously imported business and the new one a subcategory to choose.
+      const file = encode([
+        line("POSTOJEĆA PONUDA QA", null),
+        line("Arhivirana ponuda QA", null),
+        line("Nova bez potkategorije QA", null),
+        line("Nova s potkategorijom QA", "Popravke QA"),
+      ]);
+      const before = await service.check(admin, file);
+      assert.equal(before.status, "ready");
+      const [preview] = before.mails;
+      assert.ok(preview);
+      assert.equal((await service.run(admin, file)).status, "done");
+      const after = (await service.mails(admin)).find((mail) => mail.email === email);
+      assert.equal(after.subject, preview.subject);
+      assert.deepEqual(after.lines, preview.lines);
+      assert.equal((await service.sendNotices(admin, 1)).delivered, 1);
+      const message = sentMail.find((mail) => mail.to === email);
+      assert.equal(message.accountPackage, "startup");
+      assert.deepEqual(
+        message.businesses.map((item) => item.title),
+        [
+          "Ranija djelatnost QA",
+          "Postojeća ponuda QA",
+          "Nova bez potkategorije QA",
+          "Nova s potkategorijom QA",
+        ],
+      );
+      assert.equal(message.businesses[1].city, "Mostar");
+      assert.deepEqual(
+        message.businesses.map((item) => item.gaps.includes("subcategory")),
+        [true, true, true, false],
+      );
+      const sentCopy = preregistrationMailCopy(message.businesses, message.accountPackage);
+      assert.equal(preview.subject, sentCopy.subject);
+      assert.deepEqual(preview.lines, [sentCopy.intro, ...sentCopy.paragraphs, sentCopy.note]);
+      await service.erase(admin, email, true);
+    },
+  );
 }

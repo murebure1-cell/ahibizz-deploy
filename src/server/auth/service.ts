@@ -8,6 +8,7 @@ import {
 import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
 import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
+import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
 import { createAppHandoff } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
@@ -150,6 +151,8 @@ export function createAuthService(options: {
       onPasswordReset: async ({ user }, request) => {
         try {
           await confirmPreregisteredEmail(options.pool, user.id);
+          // Her first access, with the app open: Basic's free first year starts (migration 0078).
+          await recordFirstAccess(options.pool, user.id);
         } catch {
           console.error("Pre-registered address could not be confirmed after a password reset.");
         }
@@ -208,10 +211,10 @@ export function createAuthService(options: {
     },
     account: {
       modelName: "auth_account",
-      // Only Google may join an existing account, and only when that account's own email was
-      // confirmed here first (requireLocalEmailVerified) and Google confirmed the same address.
+      // Google is the only configured provider. On the first link, both Google and the
+      // existing local account must have confirmed the matching address.
       accountLinking: google
-        ? { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: true }
+        ? { enabled: true, requireLocalEmailVerified: true }
         : { enabled: false },
     },
     verification: { modelName: "auth_verification" },
@@ -325,6 +328,9 @@ export function createAuthService(options: {
                 message: "Prijava nije dostupna za ovaj nalog.",
               });
             }
+            // A pre-registered person's first sign-in with the app open, when her password was
+            // set before the opening (or she came in by Google): the free year starts here.
+            await recordFirstAccess(options.pool, session.userId).catch(() => {});
           },
           // "Prijava s novog uređaja" (migration 0077). The session already stands; a failure
           // here must not undo the sign-in.

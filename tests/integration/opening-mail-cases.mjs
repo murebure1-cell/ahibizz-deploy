@@ -77,7 +77,7 @@ export async function testOpeningMail(t, { auth, pool, owner, member, baseURL })
       approval: "suspended",
     }),
     held: await account("zadrzana", "Zadržana Primjer", {
-      verified: false,
+      verified: true,
       imported: { notify: false },
     }),
     erased: await account("obrisana", "Obrisana Primjer", { password: true, erased: true }),

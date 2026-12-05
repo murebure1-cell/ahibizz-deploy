@@ -4,6 +4,7 @@ import {
 } from "../../../../server/account-analytics";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
+import { administrationWhileClosed } from "../../../../server/closed-api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
 /** The owner's own numbers for "Analitika"; "izvoz=csv" downloads them (Business). */
-export async function GET(request: Request) {
+async function handleGet(request: Request) {
   try {
     const auth = getAuthService(),
       pool = getAuthDatabasePool();
@@ -33,3 +34,6 @@ export async function GET(request: Request) {
     return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
   }
 }
+
+// While the app is closed only the administration reaches this (server/closed-api.ts).
+export const GET = administrationWhileClosed(handleGet);

@@ -68,6 +68,10 @@ test("who gets the opening e-mail, and in which form", () => {
     [{ imported: { created: true, notify: true } }, "sign-in"],
     // The file held its e-mail back: a doubtful address is not written to.
     [{ emailVerified: false, password: false, imported: { created: true, notify: false } }, null],
+    [{ password: false, imported: { created: true, notify: false } }, null],
+    [{ password: false, imported: { created: true, notify: true } }, "set-password"],
+    [{ imported: { created: true, notify: false } }, "sign-in"],
+    [{ password: false, google: true, imported: { created: true, notify: false } }, "sign-in"],
     // Somebody registered and never confirmed: the confirmation link, nothing more.
     [{ emailVerified: false }, "confirm"],
     [{ emailVerified: false, imported: { created: false, notify: true } }, "confirm"],

@@ -3,6 +3,7 @@ import { reelPartBytes } from "../../../../lib/reels";
 import { getSearchBlockViewer } from "../../../../server/account-blocks";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../server/auth/config";
+import { administrationWhileClosed } from "../../../../server/closed-api";
 import { checkContribution } from "../../../../server/community-rules";
 import { readFlatJson } from "../../../../server/flat-json";
 import { parseReelEngagement, readReelEngagement } from "../../../../server/reels/engagement";
@@ -60,7 +61,7 @@ function jsonCommand(request: Request) {
   );
 }
 
-export async function POST(request: Request, { params }: Params) {
+async function handlePost(request: Request, { params }: Params) {
   try {
     const { path } = await params;
     const [area, id] = path;
@@ -88,7 +89,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 }
 
-export async function PUT(request: Request, { params }: Params) {
+async function handlePut(request: Request, { params }: Params) {
   try {
     const { path } = await params;
     const [area, id, action, index] = path;
@@ -166,7 +167,7 @@ async function media(request: Request, { params }: Params) {
   return new Response(body, { status, headers: responseHeaders });
 }
 
-export async function GET(request: Request, params: Params) {
+async function handleGet(request: Request, params: Params) {
   try {
     const { path } = await params.params;
     const [area, id] = path;
@@ -249,10 +250,16 @@ export async function GET(request: Request, params: Params) {
     return fail(error);
   }
 }
-export async function HEAD(request: Request, params: Params) {
+async function handleHead(request: Request, params: Params) {
   try {
     return await media(request, params);
   } catch (error) {
     return fail(error);
   }
 }
+
+// While the app is closed only the administration reaches this (server/closed-api.ts).
+export const POST = administrationWhileClosed(handlePost);
+export const PUT = administrationWhileClosed(handlePut);
+export const GET = administrationWhileClosed(handleGet);
+export const HEAD = administrationWhileClosed(handleHead);

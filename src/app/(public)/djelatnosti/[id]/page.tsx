@@ -21,7 +21,7 @@ import { DirectoryAccessError, getPublicDirectoryService } from "../../../../ser
 import { publicBusinessView } from "../../../../server/directory/public-view";
 import { getTranslator } from "../../../../server/i18n";
 import { getModerationServices } from "../../../../server/moderation";
-import { requireOpen } from "../../../../server/opening-gate";
+import { closedToVisitor, requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 import { getRentalService } from "../../../../server/rentals/service";
@@ -58,7 +58,8 @@ export async function generateMetadata({
   const { id } = await params;
   const t = await getTranslator();
   const fallback: Metadata = { title: t("Poslovni profil") };
-  if (!businessIdPattern.test(id)) return fallback;
+  // The title is written beside the redirect of a closed app, so it must not name the business.
+  if ((await closedToVisitor()) || !businessIdPattern.test(id)) return fallback;
   const business = await readPublicBusiness(id).catch(() => null);
   if (!business?.title?.trim()) return fallback;
   const title = business.city?.trim()

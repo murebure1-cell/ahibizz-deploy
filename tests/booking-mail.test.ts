@@ -32,6 +32,10 @@ function row(overrides: Partial<BookingMailRow> = {}): BookingMailRow {
     owner_side: true,
     business_id: businessId,
     email: "vlasnik@example.invalid",
+    role: "member",
+    founder: false,
+    approval: "approved",
+    emailVerified: true,
     business_title: "Studio <Primjer>",
     item: "Klasična masaža",
     starts_at: new Date("2027-06-18T08:00:00Z"),
@@ -229,15 +233,38 @@ test("nothing is sent without a recipient row, and the fake sender gets the one 
       return { rows: [row()] };
     },
   };
-  assert.equal(await sendBookingMail(one, baseURL, send, change()), "sent");
+  assert.equal(await sendBookingMail(one, baseURL, send, change(), false), "sent");
   assert.deepEqual(values, ["service", bookingId, 1]);
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.to, "vlasnik@example.invalid");
   const completed = {
     query: async () => ({ rows: [row({ action: "complete", owner_side: false })] }),
   };
-  assert.equal(await sendBookingMail(completed, baseURL, send, change()), "none");
+  assert.equal(await sendBookingMail(completed, baseURL, send, change(), false), "none");
   assert.equal(sent.length, 1);
+});
+
+test("before opening only an approved, verified administrator or founder gets booking mail", async () => {
+  const sent: BookingEmail[] = [];
+  const send = async (mail: BookingEmail) => {
+    sent.push(mail);
+  };
+  const recipients: [Partial<BookingMailRow>, "sent" | "none"][] = [
+    [{}, "none"],
+    [{ action: "approve", owner_side: false }, "none"],
+    [{ role: "owner" }, "sent"],
+    [{ founder: true, action: "approve", owner_side: false }, "sent"],
+    [{ role: "owner", emailVerified: false }, "none"],
+    [{ founder: true, approval: "suspended" }, "none"],
+  ];
+  for (const [recipient, expected] of recipients) {
+    const pool = { query: async () => ({ rows: [row(recipient)] }) };
+    assert.equal(await sendBookingMail(pool, baseURL, send, change(), true), expected);
+  }
+  assert.deepEqual(
+    sent.map((mail) => mail.event),
+    ["owner-requested", "customer-confirmed"],
+  );
 });
 
 test("a notifier's fault never reaches the committed request", () => {

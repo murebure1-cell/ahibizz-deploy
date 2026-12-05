@@ -2,6 +2,7 @@ import { AccountAccessError } from "../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { readOwnMenu, saveOwnMenu } from "../../../../server/business-menu";
+import { administrationWhileClosed } from "../../../../server/closed-api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ function failure(error: unknown) {
     : reply({ code: "MENU_UNAVAILABLE" }, 503);
 }
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGet(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = getAuthService(),
     pool = getAuthDatabasePool();
   if (!auth || !pool) return reply({ code: "MENU_UNAVAILABLE" }, 503);
@@ -26,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePut(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const configuration = readAuthConfiguration(),
     auth = getAuthService(),
     pool = getAuthDatabasePool();
@@ -52,3 +53,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     return failure(error);
   }
 }
+
+// While the app is closed only the administration reaches this (server/closed-api.ts).
+export const GET = administrationWhileClosed(handleGet);
+export const PUT = administrationWhileClosed(handlePut);

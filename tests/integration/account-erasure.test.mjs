@@ -445,9 +445,15 @@ test("role-bound erasure deletes private data and preserves closed financial rec
         );
         const sent = [];
         for (let round = 0; round < 50; round++) {
-          const result = await deliverNextNoticeMail(pool, baseURL, async (message) => {
-            sent.push(message);
-          });
+          // The app is open here; while it is closed this row would wait (notice-mail-cases).
+          const result = await deliverNextNoticeMail(
+            pool,
+            baseURL,
+            async (message) => {
+              sent.push(message);
+            },
+            false,
+          );
           if (result === "idle") break;
         }
         const deleted = sent.filter((message) => message.kind === "profile-deleted");
