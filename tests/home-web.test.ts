@@ -16,6 +16,7 @@ import {
   greetingName,
   homeLine,
   homeWebCategoryTiles,
+  homeWebMemberSections,
   homeWebTileCount,
   hoursLine,
   invitationLink,
@@ -154,6 +155,26 @@ test("Istaknuto is the administration's choice, and the free slot only fills a f
   const alone = featuredBlock([], slot);
   assert.equal(alone.heading, "slot");
   assert.equal(alone.layout, "single");
+});
+
+test("the account kind controls Za tebe and publishing invitations without hiding public reels", () => {
+  const withBusiness = input({
+    businesses: 1,
+    businessList: [{ id: "b1", title: "Ahi Media", status: "published" }],
+  });
+  const administration = homeWebMemberSections("administration", withBusiness, 2);
+  assert.deepEqual(administration.cards, []);
+  assert.equal(administration.showBusinessInvite, false);
+  assert.equal(administration.reelBusiness, null);
+  assert.deepEqual(administration.reelPlan, reelsLayout(2, false));
+
+  const personal = homeWebMemberSections("personal", withBusiness, 2);
+  assert.deepEqual(personal.cards, forYouCards(withBusiness));
+  assert.equal(personal.showBusinessInvite, true);
+  assert.equal(personal.reelBusiness, "Ahi Media");
+  assert.equal(personal.reelPlan.invite, true);
+  assert.equal(homeWebMemberSections("guest", null, 0).showBusinessInvite, true);
+  assert.equal(homeWebMemberSections(null, withBusiness, 2).showBusinessInvite, false);
 });
 
 test("Za tebe gives the drawn empty states when there is nothing yet", () => {
@@ -473,6 +494,7 @@ test("the hours line says only what the hours say", () => {
 });
 
 test("the person's own facts are read under the rules the account already uses", () => {
+  assert.match(homePersonFactsSql, /u\.account_kind AS kind/);
   // The appointment count follows "Moji termini"; the week starts on Monday in Sarajevo.
   assert.equal(
     (homePersonFactsSql.match(/status IN \('requested','confirmed'\)/g) ?? []).length,
