@@ -16,7 +16,6 @@ import { HomeCategories } from "./HomeCategories";
 import { HomeLogoMarquee } from "./HomeLogoMarquee";
 import { HomeRail } from "./HomeRail";
 import { HomeSeeAll } from "./HomeSeeAll";
-import { HomeWebHero } from "./HomeWebHero";
 import styles from "./home.module.css";
 
 export function HomeBusinessRail({
@@ -120,7 +119,7 @@ export function HomeNearbySection({
 }) {
   return (
     <section
-      className={`${styles.container} ${styles.section} ${styles.nearbySection}`}
+      className={`${styles.container} ${styles.section}`}
       aria-labelledby="nearby-heading"
       data-design="home-nearby"
     >
@@ -155,9 +154,7 @@ export function HomeSurface({
   nearbyBefore,
   slots,
   after,
-  heroCount,
-  heroAside,
-  categoryTiles,
+  web,
   t = translator("bs"),
 }: {
   t?: Translate;
@@ -179,12 +176,11 @@ export function HomeSurface({
    */
   slots?: Partial<Record<HomeSectionId, ReactNode>>;
   after?: ReactNode;
-  /** The wide web hero's count pill; without it the pill is left out. */
-  heroCount?: ReactNode;
-  /** Beside the wide web hero: a free slot today or a featured business. */
-  heroAside?: ReactNode;
-  /** The wide web home's category tiles under the hero. */
-  categoryTiles?: ReactNode;
+  /**
+   * The signed-in web home (web/HomeWeb.tsx), drawn from 1000 px instead of everything above;
+   * with it, the phone home's sections are drawn on phones only.
+   */
+  web?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
@@ -192,7 +188,7 @@ export function HomeSurface({
   const heroTitle = t(design.heroTitle);
   const sections: Record<string, ReactNode> = {
     ...slots,
-    // The wide web home shows its tiles under the hero instead of this strip of chips.
+    // A box of its own, as before, so the phone's section spacing stays as it was.
     categories: (
       <div className={styles.phoneOnly}>
         {slots?.categories ?? (
@@ -219,10 +215,7 @@ export function HomeSurface({
         </HomeListingsSection>
       ) : null),
     reels: discovery && (
-      <div
-        className={`${styles.container} ${styles.reelStrip} ${styles.reelGrid}`}
-        data-design="home-reels"
-      >
+      <div className={`${styles.container} ${styles.reelStrip}`} data-design="home-reels">
         {discovery}
       </div>
     ),
@@ -239,8 +232,8 @@ export function HomeSurface({
     logos: <HomeLogoMarquee title={titles.logos ? t(titles.logos) : undefined} t={t} />,
   };
 
-  // "Istaknute djelatnosti" and "U blizini" stand side by side on the wide home when the
-  // published order keeps them together; on a phone the pair is no box at all.
+  // "Istaknute djelatnosti" and "U blizini" kept together in the published order; on a phone
+  // the pair is no box at all.
   const order = design.homeOrder;
   const blocks: ReactNode[] = [];
   for (let index = 0; index < order.length; index++) {
@@ -308,20 +301,20 @@ export function HomeSurface({
           </Form>
         </div>
       </div>
-      <div className={`${styles.webOnly} ${styles.container} ${styles.webTop}`}>
-        <HomeWebHero
-          title={heroTitle}
-          place={place}
-          placeField={placeField}
-          searchAction={searchAction}
-          count={heroCount}
-          aside={heroAside}
-          t={t}
-        />
-        {categoryTiles}
-      </div>
-      {blocks}
-      {after}
+      {web ? (
+        <>
+          <div className={styles.phoneOnly}>
+            {blocks}
+            {after}
+          </div>
+          <div className={styles.webOnly}>{web}</div>
+        </>
+      ) : (
+        <>
+          {blocks}
+          {after}
+        </>
+      )}
     </main>
   );
 }

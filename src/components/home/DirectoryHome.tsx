@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { homeCategories, homeCategoryTiles, homePlace } from "../../lib/home";
+import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import { getDatabase } from "../../server/db";
 import {
@@ -11,8 +11,10 @@ import { type HomeCounts, homeCounts } from "../../server/directory/home-counts"
 import { type HomeRowKey, homeRowKeys, homeRows } from "../../server/directory/home-rows";
 import { publicBusinessView } from "../../server/directory/public-view";
 import { readHomeFeatured } from "../../server/home-featured";
-import { type HomeFreeSlot, homeFreeSlot } from "../../server/home-free-slot";
+import { homeFreeSlot } from "../../server/home-free-slot";
+import { readHomePerson } from "../../server/home-web";
 import { getTranslator } from "../../server/i18n";
+import { listPublicReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
 import { LogoColdOpen } from "../brand/LogoColdOpen";
@@ -22,11 +24,7 @@ import { HomeMapBanner } from "../map/HomeMapBanner";
 import { RecentReels } from "../reels/ReelShelf";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
-import { HomeCategoryTiles } from "./HomeCategoryTiles";
-import { HomeFeaturedMosaic } from "./HomeFeaturedMosaic";
-import { HomeJoinBand } from "./HomeJoinBand";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
-import { HomeSlotCard } from "./HomeSlotCard";
 import { HomeSponsoredSlot } from "./HomeSponsoredSlot";
 import {
   HomeBusinessRail,
@@ -34,8 +32,8 @@ import {
   HomeNearbySection,
   HomeSurface,
 } from "./HomeSurface";
-import { HomeHeroCount } from "./HomeWebHero";
 import homeStyles from "./home.module.css";
+import { HomeWeb } from "./web/HomeWeb";
 
 type Categories = Promise<DirectoryCategory[] | null>;
 type Listings = Promise<PublicDirectoryBusiness[] | null>;
@@ -43,57 +41,6 @@ type Rows = ReturnType<typeof homeRows>;
 /** The businesses the administration chose for "Istaknuto" (at most three, migration 0075). */
 type Featured = Promise<PublicDirectoryBusiness[] | null>;
 type Counts = Promise<HomeCounts | null>;
-
-async function HomeWebCount({ data, place, t }: { data: Counts; place: string; t: Translate }) {
-  return <HomeHeroCount total={(await data)?.total} place={place} t={t} />;
-}
-
-async function HomeWebTiles({
-  data,
-  classification,
-  place,
-  t,
-}: {
-  data: Counts;
-  classification: Categories;
-  place: string;
-  t: Translate;
-}) {
-  const [counts, categories] = await Promise.all([data, classification]);
-  return (
-    <HomeCategoryTiles
-      tiles={homeCategoryTiles(categories ?? [], counts?.byCategory, place)}
-      allHref={place ? `/pretraga?${new URLSearchParams({ mjesto: place })}` : "/pretraga"}
-      t={t}
-    />
-  );
-}
-
-/**
- * Beside the wide hero: a free slot today, else nothing and the hero spans the whole row. The
- * administration chooses at most three featured businesses and the mosaic below shows them
- * all, so the aside never repeats one.
- */
-async function HomeWebAside({
-  slot,
-  classification,
-  t,
-}: {
-  slot: Promise<HomeFreeSlot | null>;
-  classification: Categories;
-  t: Translate;
-}) {
-  const [found, categories] = await Promise.all([slot, classification]);
-  if (!found) return null;
-  return (
-    <HomeSlotCard
-      business={publicBusinessView(found.business, categories ?? [])}
-      startsAt={found.startsAt}
-      time={found.time}
-      t={t}
-    />
-  );
-}
 
 /** The default titles of the home rows; the published design may rename each one. */
 const rowTitles: Record<HomeRowKey, string> = {
@@ -213,6 +160,8 @@ async function HomeFeaturedListings({
   if (!businesses?.length) return null;
   const views = businesses.map((business) => publicBusinessView(business, categories ?? []));
   return (
+    // The phone's markup as before: the quiet line is drawn from 1000px only, where the web home
+    // (web/HomeWeb.tsx) stands in place of this section.
     <HomeListingsSection
       kind="featured"
       title={title}
@@ -226,9 +175,6 @@ async function HomeFeaturedListings({
             <DirectoryResultCard key={business.id} business={business} compact />
           ))}
         />
-      </div>
-      <div className={homeStyles.webOnly}>
-        <HomeFeaturedMosaic businesses={views} t={t} />
       </div>
     </HomeListingsSection>
   );
@@ -263,7 +209,7 @@ async function HomeLocalDirectory({
           <HomeNearbyResults exampleId={homeExampleId} />
         </HomeNearbySection>
       </HomeNearbyProvider>
-      {/* The globe banner is not part of the wide web home. */}
+      {/* A box of its own, as before, so the phone's section spacing stays as it was. */}
       <div className={homeStyles.phoneOnly}>
         <HomeMapBanner />
       </div>
@@ -304,17 +250,32 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
     categories ? homeRows(categories, { place, blockViewer: await currentReelViewer() }) : null,
   );
   const example = service?.readPublic(homeExampleId).catch(() => null) ?? Promise.resolve(null);
-  // The wide web home: real counts for the hero and the tiles, and a free slot today.
-  const counts: Counts = currentReelViewer().then(
-    (viewer) => homeCounts(getDatabase(), { place, blockViewer: viewer }),
+
+  // The signed-in web home (web/HomeWeb.tsx): every read starts here, side by side.
+  const viewer = currentReelViewer();
+  const counts: Counts = viewer.then(
+    (blockViewer) => homeCounts(getDatabase(), { place, blockViewer }),
     () => null,
   );
-  const freeSlot = Promise.all([featured, currentReelViewer()]).then(([chosen, viewer]) =>
-    homeFreeSlot({
-      laterIds: chosen?.map(({ id }) => id) ?? [],
-      place,
-      blockViewer: viewer,
-    }),
+  const freeSlot = Promise.all([featured, viewer]).then(([chosen, blockViewer]) =>
+    homeFreeSlot({ laterIds: chosen?.map(({ id }) => id) ?? [], place, blockViewer }),
+  );
+  const person = readHomePerson().catch(() => null);
+  // "U blizini" reads the chosen place, else the city of the person's profile.
+  const near = Promise.all([person, viewer]).then(async ([who, blockViewer]) => {
+    const city = place || who?.city || "";
+    if (!city || !service) return { place: city, businesses: null };
+    const businesses = await service
+      .listPublic({ city }, false, blockViewer)
+      .then((value) => value.items)
+      .catch(() => null);
+    return { place: city, businesses };
+  });
+  const webNewest = viewer.then((blockViewer) =>
+    service ? service.homeNewest(blockViewer).catch(() => null) : null,
+  );
+  const reels = viewer.then((blockViewer) =>
+    listPublicReels(null, 6, 0, blockViewer).catch(() => null),
   );
   const titles = design.sectionTitles ?? {};
   const nearbyTitle = t(titles.nearby || msg("U blizini"));
@@ -328,26 +289,18 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         searchAction="/pretraga"
         placeField="mjesto"
         place={place}
-        heroCount={
-          <Suspense fallback={null}>
-            <HomeWebCount data={counts} place={place} t={t} />
-          </Suspense>
-        }
-        heroAside={
-          <Suspense fallback={null}>
-            <HomeWebAside slot={freeSlot} classification={classification} t={t} />
-          </Suspense>
-        }
-        categoryTiles={
-          <Suspense fallback={null}>
-            <HomeWebTiles data={counts} classification={classification} place={place} t={t} />
-          </Suspense>
-        }
-        after={
-          // A div, so the last row stays `.section:last-of-type` and keeps its bottom padding.
-          <div>
-            <HomeJoinBand t={t} />
-          </div>
+        web={
+          <HomeWeb
+            place={place}
+            person={person}
+            categories={classification}
+            counts={counts}
+            featured={featured}
+            freeSlot={freeSlot}
+            newest={webNewest}
+            reels={reels}
+            near={near}
+          />
         }
         discovery={
           <Suspense fallback={null}>

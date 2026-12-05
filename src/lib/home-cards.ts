@@ -5,7 +5,7 @@ import { messageLink } from "./messaging";
 
 /**
  * Pure helpers for the web home's cards (canvas Početna web, 2026-12-01): the open-status pill,
- * the two buttons of a compact card, the initials in place of a logo and the join band's lines.
+ * the two buttons of a compact card and the initials in place of a logo.
  */
 
 export type OpenPillState =
@@ -68,18 +68,6 @@ export function businessInitials(title: string): string {
     .slice(0, 2)
     .join("");
   return letters.toLocaleUpperCase("bs") || "A";
-}
-
-/**
- * The join band's sentences. The free first Basic year is a membership term, so the Play
- * edition, which shows no prices or payments, leaves it out.
- */
-export function joinBandLines(playEdition: boolean): string[] {
-  return [
-    msg("Imaš djelatnost? Neka te nađu."),
-    msg("Objavi profil, primaj poruke i termine."),
-    ...(playEdition ? [] : [msg("Prva godina Basic članarine je besplatna.")]),
-  ];
 }
 
 /**

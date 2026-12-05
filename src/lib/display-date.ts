@@ -110,3 +110,86 @@ export function recentDay(
       : new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", timeZone }).format(date);
   return localDate(date, locale, timeZone);
 }
+
+// Written by hand: not every browser and Node build carries Bosnian names of days and months.
+const bosnianDayNames = [
+  "Nedjelja",
+  "Ponedjeljak",
+  "Utorak",
+  "Srijeda",
+  "Četvrtak",
+  "Petak",
+  "Subota",
+];
+const bosnianMonthNames = [
+  "januar",
+  "februar",
+  "mart",
+  "april",
+  "maj",
+  "juni",
+  "juli",
+  "august",
+  "septembar",
+  "oktobar",
+  "novembar",
+  "decembar",
+];
+
+/**
+ * Today as the web home greets: "Srijeda, 3. decembar". Bosnian is written here; the other
+ * languages use their own names of days and months.
+ */
+export function homeDayLine(now: Date, locale: Locale, timeZone: string = defaultTimeZone): string {
+  if (!Number.isFinite(now.getTime())) return "";
+  if (locale !== "bs")
+    return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone,
+    }).format(now);
+  const day = dayNumber(now, timeZone);
+  return `${bosnianDayNames[day.weekday] ?? ""}, ${day.day}. ${bosnianMonthNames[day.month - 1] ?? ""}`;
+}
+
+/**
+ * The day of something still ahead, as a card says it before the time: "Danas", "Sutra", the
+ * weekday within the coming week, then the date ("12. 12.", with the year when it is another
+ * one). Counted in whole calendar days on `timeZone`'s clock.
+ */
+export function upcomingDay(
+  value: string | Date,
+  now: Date,
+  locale: Locale,
+  timeZone: string = defaultTimeZone,
+): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || !Number.isFinite(now.getTime())) return "—";
+  const then = dayNumber(date, timeZone);
+  const today = dayNumber(now, timeZone);
+  const ahead = then.number - today.number;
+  const tag = `${intlLocale[locale]}-u-ca-gregory-nu-latn`;
+  const capital = (word: string) =>
+    word.charAt(0).toLocaleUpperCase(intlLocale[locale]) + word.slice(1);
+  if (ahead === 0 || ahead === 1)
+    return locale === "bs"
+      ? ahead === 0
+        ? "Danas"
+        : "Sutra"
+      : capital(new Intl.RelativeTimeFormat(tag, { numeric: "auto" }).format(ahead, "day"));
+  if (ahead > 1 && ahead < 7)
+    return locale === "bs"
+      ? (bosnianDayNames[then.weekday] ?? accountDate(date, timeZone))
+      : capital(new Intl.DateTimeFormat(tag, { weekday: "long", timeZone }).format(date));
+  if (locale === "bs")
+    return then.year === today.year
+      ? `${then.day}. ${then.month}.`
+      : `${then.day}. ${then.month}. ${then.year}.`;
+  return new Intl.DateTimeFormat(tag, {
+    day: "numeric",
+    month: "short",
+    ...(then.year === today.year ? {} : { year: "numeric" }),
+    timeZone,
+  }).format(date);
+}
