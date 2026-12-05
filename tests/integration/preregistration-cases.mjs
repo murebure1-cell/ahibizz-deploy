@@ -3,7 +3,12 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { categorySlug } from "../../src/components/admin/responses.ts";
 import { createAccountExportService } from "../../src/server/account-export.ts";
-import { createAuthService, readCurrentAuthUser } from "../../src/server/auth/index.ts";
+import { createAccountHttpHandler } from "../../src/server/account-http.ts";
+import {
+  createAccountService,
+  createAuthService,
+  readCurrentAuthUser,
+} from "../../src/server/auth/index.ts";
 import { createAuthHttpHandler } from "../../src/server/auth-http.ts";
 import { administrationCheck, administrationWhileClosed } from "../../src/server/closed-api.ts";
 import { preregistrationMailCopy } from "../../src/server/mail/preregistration.ts";
@@ -862,7 +867,21 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       );
       // The password was set while the app is closed: nothing starts, with or without a
       // sign-in. (The pages still hold her at "Uskoro otvaramo"; see tests/opening.test.ts.)
-      assert.equal((await signIn(address("emir"))).status, 200);
+      const closedSignIn = await signIn(address("emir"));
+      assert.equal(closedSignIn.status, 200);
+      const cookie = closedSignIn.headers
+        .getSetCookie()
+        .map((line) => line.split(";", 1)[0])
+        .join("; ");
+      const accountHttp = createAccountHttpHandler({
+        service: createAccountService({ auth: recovery, pool }),
+        baseURL,
+      });
+      const overview = () =>
+        accountHttp(
+          new Request(new URL("/api/account/overview", baseURL), { headers: { cookie } }),
+        );
+      assert.equal((await overview()).status, 200);
       assert.deepEqual(await access(address("emir")), {
         first: null,
         package: null,
@@ -872,17 +891,20 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
         year: null,
       });
       assert.equal(await count("account_free_period"), 0);
-      // The app opens. Her first sign-in is her first access: Basic's free 12 months start now.
+      // The header opens the overview with the same session from before the opening.
       process.env.AHIBIZZ_OPENING_AT = "off";
-      const beforeSignIn = Date.now();
-      assert.equal((await signIn(address("emir"))).status, 200);
+      const beforeOverview = Date.now();
+      assert.equal((await overview()).status, 200);
       const started = await access(address("emir"));
-      assert.ok(started.first.getTime() >= beforeSignIn - 5000);
+      assert.ok(started.first.getTime() >= beforeOverview - 5000);
       assert.equal(started.started.getTime(), started.first.getTime());
       assert.deepEqual(
         [started.package, started.source, started.year],
         ["basic", "preregistration", true],
       );
+      assert.equal((await overview()).status, 200);
+      assert.deepEqual(await access(address("emir")), started);
+      await refused(() => service.erase(admin, address("emir"), true), 409, "ACCOUNT_IN_USE");
       // Once: a later sign-in or a later password moves neither the day nor the term.
       assert.equal((await signIn(address("emir"))).status, 200);
       await setPassword(address("emir"));
@@ -1010,6 +1032,17 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       const mine = await createAccountExportService(auth, pool).export(member.headers, ["profile"]);
       assert.equal(mine.profile.preregistration, null);
       await pool.query('DELETE FROM auth_session WHERE "userId"=$1', [after.id]);
+
+      // A different member returns without a session. Her first new sign-in also starts the term.
+      await setPassword(address("lejla"));
+      assert.equal((await access(address("lejla"))).first, null);
+      process.env.AHIBIZZ_OPENING_AT = "off";
+      assert.equal((await signIn(address("lejla"))).status, 200);
+      const onSignIn = await access(address("lejla"));
+      assert.ok(onSignIn.first instanceof Date);
+      assert.equal(onSignIn.started.getTime(), onSignIn.first.getTime());
+      assert.deepEqual([onSignIn.package, onSignIn.year], ["basic", true]);
+      process.env.AHIBIZZ_OPENING_AT = "closed";
     },
   );
 

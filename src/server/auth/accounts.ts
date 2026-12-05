@@ -9,6 +9,7 @@ import { readAdminOverviewFacts } from "../admin-overview";
 import { readAdminStatisticsRows } from "../admin-statistics";
 import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
+import { recordFirstAccess } from "../preregistration/access";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
 import {
@@ -332,6 +333,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await authority(client, current, false, "read");
+        await recordFirstAccess(client, actor.id);
         return readOwnerOverview(client, actor.id);
       });
     },

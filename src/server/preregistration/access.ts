@@ -4,11 +4,11 @@ import { packageFreeMonths } from "../../lib/packages";
 /**
  * The first access of a pre-registered person (the owner's decision of 2026-12-03): the day she
  * first gets into the app, Basic's free first 12 months start, not on the day of the import.
- * Called by the sign-in library's hooks when a password is set through the recovery link and
- * when a session begins; whichever comes first with the app open counts, once.
+ * A password set through the recovery link, a new session or a signed-in account overview can
+ * record first access. Whichever happens first with the app open counts, once.
  *
  * While the app is closed nobody but the administration enters, so nothing starts then: a
- * password set before the opening only waits, and the first sign-in after it starts the year.
+ * password set before the opening waits until the person signs in or returns with that session.
  *
  * The day is noted on the import's own mark of the account (`first_access_at`) and the term in
  * `account_free_period` (migration 0078). An account holds Basic without any row, so no package
