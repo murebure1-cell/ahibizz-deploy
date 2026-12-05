@@ -617,7 +617,7 @@ export function ahiCards(playEdition: boolean): AhiCard[] {
       eyebrow: msg("AHI zajednica"),
       title: msg("Zajednica muslimanskih djelatnosti"),
       text: msg("Projekti, članovi i objave na jednom mjestu."),
-      soon: true,
+      soon: false,
     },
     {
       id: "investment",
