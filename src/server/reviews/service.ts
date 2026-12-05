@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
+  anonymousReviewName,
   type OwnReview,
   type OwnReviewState,
   type ReviewCommand,
@@ -9,6 +10,7 @@ import {
   readOwnReviewState,
   readReviewModerationPage,
   readReviewPage,
+  reviewNameEmail,
 } from "../../lib/reviews";
 import {
   AccountAccessError,
@@ -21,6 +23,7 @@ import {
 import { getAuthDatabasePool } from "../auth/service";
 import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
 import { queueModerationMail } from "../moderation/mail";
+import { queueReviewNotice } from "../notice-mail";
 import { reviewBusinessEligibility, reviewVisibility, reviewWithProof } from "./projection";
 import { commandInput, fail, ReviewsAccessError, uuid } from "./validation";
 
@@ -41,13 +44,16 @@ type Row = {
 };
 /** The review row as this service reads it; the visit day as text, never as a JS date. */
 const columns = `id,business_id,author_user_id,guest_email,guest_confirmed_at IS NOT NULL AS guest_confirmed,rating,body,withdrawn,hidden,version,to_char(visit_date,'YYYY-MM-DD') AS visit_date`;
-/** A proof is a raster image the administration reads: normalized like every other upload. */
 /**
  * The author's name in SQL when the profile is not public: "Ime P." (lib/reviews.ts,
- * shortReviewName, does the same and runs again on the result). `who` is the auth_user alias.
+ * shortReviewName, does the same and runs again on the result). Both reads join auth_user as a.
  */
-const shortAuthorName = (who: string) =>
-  String.raw`COALESCE(CASE WHEN btrim(${who}.name) ~ '\s' THEN split_part(regexp_replace(btrim(${who}.name),'\s+',' ','g'),' ',1)||' '||upper(left(regexp_replace(btrim(${who}.name),'^.*\s',''),1))||'.' ELSE NULLIF(btrim(${who}.name),'') END,'Korisnik AhiBizza')`;
+export const shortAuthorName = String.raw`COALESCE(CASE
+  WHEN btrim(a.name) = '${anonymousReviewName}' OR a.name ~ '${reviewNameEmail.source}' THEN NULL
+  WHEN btrim(a.name) ~ '\s' THEN split_part(regexp_replace(btrim(a.name),'\s+',' ','g'),' ',1)
+    ||' '||upper(left(regexp_replace(btrim(a.name),'^.*\s',''),1))||'.'
+  ELSE NULLIF(btrim(a.name),'') END,'${anonymousReviewName}')`;
+/** A proof is a raster image the administration reads: normalized like every other upload. */
 const proofImage = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
 export async function normalizedProof(bytes: Uint8Array) {
   try {
@@ -407,6 +413,7 @@ export function createReviewsService({
         ).rows[0];
       }
       if (!after) fail(409, "VERSION_CONFLICT");
+      if (action === "save" && !before) await queueReviewNotice(client, after.id);
       if (action === "moderate" && v.hidden) await queueReviewRemoved(client, after);
       return record(
         client,
@@ -429,7 +436,7 @@ export function createReviewsService({
         if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
         const rows = (
           await client.query(
-            `SELECT r.id,r.rating,r.body AS text,r.created_at AS "createdAt",r.updated_at AS "updatedAt",r.business_id AS "businessId",b.title AS "businessTitle",r.version,r.hidden,r.withdrawn,to_char(r.visit_date,'YYYY-MM-DD') AS "visitDate",${reviewWithProof} AS "withProof",CASE WHEN r.author_user_id IS NULL THEN json_build_object('confirmed',r.guest_confirmed_at IS NOT NULL) ELSE NULL END AS guest,(SELECT json_build_object('decision',proof.decision) FROM business_review_proof proof WHERE proof.review_id=r.id) AS proof,CASE WHEN r.author_user_id IS NULL THEN json_build_object('id',NULL,'name',r.guest_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.id ELSE NULL END,'name',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.name ELSE ${shortAuthorName("a")} END,'photoVersion',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN photo.version ELSE NULL END) END AS author FROM business_review r JOIN directory_business b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' ORDER BY r.updated_at DESC,r.id LIMIT 21 OFFSET $1`,
+            `SELECT r.id,r.rating,r.body AS text,r.created_at AS "createdAt",r.updated_at AS "updatedAt",r.business_id AS "businessId",b.title AS "businessTitle",r.version,r.hidden,r.withdrawn,to_char(r.visit_date,'YYYY-MM-DD') AS "visitDate",${reviewWithProof} AS "withProof",CASE WHEN r.author_user_id IS NULL THEN json_build_object('confirmed',r.guest_confirmed_at IS NOT NULL) ELSE NULL END AS guest,(SELECT json_build_object('decision',proof.decision) FROM business_review_proof proof WHERE proof.review_id=r.id) AS proof,CASE WHEN r.author_user_id IS NULL THEN json_build_object('id',NULL,'name',r.guest_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.id ELSE NULL END,'name',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.name ELSE ${shortAuthorName} END,'photoVersion',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN photo.version ELSE NULL END) END AS author FROM business_review r JOIN directory_business b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' ORDER BY r.updated_at DESC,r.id LIMIT 21 OFFSET $1`,
             [(page - 1) * 20],
           )
         ).rows;
@@ -459,7 +466,7 @@ export function createReviewsService({
         // One statement snapshot binds visible items, eligibility and aggregate together.
         const result = (
           await client.query<{ result: ReviewPage | null }>(
-            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.id,r.rating,r.body,r.created_at,r.updated_at,to_char(r.visit_date,'YYYY-MM-DD') AS visit_day,${reviewWithProof} AS with_proof,r.author_user_id IS NULL AS by_guest,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN r.author_user_id IS NULL THEN r.guest_name WHEN p.is_public THEN a.name ELSE ${shortAuthorName("a")} END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT * FROM visible ORDER BY created_at DESC,id LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY created_at DESC,id) FROM (SELECT created_at,id,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'visitDate',visit_day,'withProof',with_proof,'author',CASE WHEN by_guest THEN json_build_object('id',NULL,'name',author_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version) END) AS item FROM selected ORDER BY created_at DESC,id LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer) FROM visible)) ELSE NULL END AS result`,
+            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.id,r.rating,r.body,r.created_at,r.updated_at,to_char(r.visit_date,'YYYY-MM-DD') AS visit_day,${reviewWithProof} AS with_proof,r.author_user_id IS NULL AS by_guest,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN r.author_user_id IS NULL THEN r.guest_name WHEN p.is_public THEN a.name ELSE ${shortAuthorName} END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT * FROM visible ORDER BY created_at DESC,id LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY created_at DESC,id) FROM (SELECT created_at,id,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'visitDate',visit_day,'withProof',with_proof,'author',CASE WHEN by_guest THEN json_build_object('id',NULL,'name',author_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version) END) AS item FROM selected ORDER BY created_at DESC,id LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer) FROM visible)) ELSE NULL END AS result`,
             [id, (page - 1) * 20, page],
           )
         ).rows[0]?.result;

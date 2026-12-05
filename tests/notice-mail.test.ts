@@ -44,6 +44,10 @@ test("a review author is named as the profile allows", () => {
   assert.equal(reviewAuthorName("  Kenan   ševko Hodžić ", false), "Kenan H.");
   assert.equal(reviewAuthorName("Emir", false), "Emir");
   assert.equal(reviewAuthorName("   ", false), "Član AhiBizza");
+  const address = "reviewer@example.invalid";
+  assert.equal(reviewAuthorName(address, false), "Korisnik AhiBizza");
+  assert.equal(reviewAuthorName(`${address} Prezime`, false), "Korisnik AhiBizza");
+  assert.equal(reviewAuthorName(address, true), address);
 });
 
 test("the device is a short name and its key names no device by itself", () => {
@@ -176,7 +180,7 @@ test("every event is wired to the queue in the transaction that makes it", () =>
     ["../src/server/support-requests.ts", '"support-received"'],
     ["../src/server/account-erasure.ts", '"profile-deleted"'],
     ["../src/server/messaging/service.ts", '"new-message"'],
-    ["../src/server/reviews-http.ts", "queueReviewNotice"],
+    ["../src/server/reviews/service.ts", "queueReviewNotice"],
     ["../src/server/reviews/guest.ts", "queueReviewNotice"],
     ["../src/server/moderation/mail-worker.ts", "deliverNextNoticeMail"],
   ];

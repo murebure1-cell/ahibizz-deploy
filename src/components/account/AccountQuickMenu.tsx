@@ -22,16 +22,22 @@ import styles from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
 import { UnreadDot } from "./UnreadDot";
 
-/** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
-export function AccountQuickMenu({
-  account,
-  currentHref,
-  close,
-}: {
+type QuickMenuProps = {
   account: HeaderMenuAccount;
   currentHref: string | null;
   close: () => void;
-}) {
+};
+
+export function AccountQuickMenu(props: QuickMenuProps) {
+  return props.account.administration ? (
+    <AdministrationQuickMenu {...props} />
+  ) : (
+    <PersonalQuickMenu {...props} />
+  );
+}
+
+/** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
+function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   const t = useT();
   // Only an account the administration marked "Inspektor" sees its tasks here.
   const inspector = useInspector(account.id);
@@ -53,8 +59,6 @@ export function AccountQuickMenu({
     [banner, t],
   );
   useActivityWatch(account.id, announce);
-  if (account.administration)
-    return <AdministrationQuickMenu account={account} currentHref={currentHref} close={close} />;
   const initials = account.name
     .trim()
     .split(/\s+/)
@@ -157,15 +161,7 @@ export function AccountQuickMenu({
  * no businesses, messages, appointments, saved places or publishing of its own. Its account is
  * the settings, the password, the sign-ins and switching to the personal account.
  */
-function AdministrationQuickMenu({
-  account,
-  currentHref,
-  close,
-}: {
-  account: HeaderMenuAccount;
-  currentHref: string | null;
-  close: () => void;
-}) {
+function AdministrationQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   const t = useT();
   const rows: NavigationDestination[] = [
     { href: path.settings, label: msg("Postavke"), icon: "sliders" },

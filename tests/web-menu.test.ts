@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/WebTopMenu";
+import { headerMenuRequest } from "../src/lib/header-access";
 import {
   administrationDockDestinations,
   dockDestinations,
@@ -78,6 +79,33 @@ test("the avatar shows up to two initials of the account's name", () => {
   assert.equal(accountInitials(""), "");
 });
 
+test("the header accepts a confirmed personal or administration account and no missing kind", async () => {
+  const account = {
+    id: "owner",
+    role: "owner",
+    name: "AhiBizz",
+    approval: "approved",
+    emailVerified: true,
+    appearance: "dark",
+  };
+  const request = () => headerMenuRequest({ signal: new AbortController().signal });
+  const original = globalThis.fetch;
+  try {
+    for (const administration of [true, false]) {
+      globalThis.fetch = async () => Response.json({ account: { ...account, administration } });
+      const result = await request();
+      assert.ok(typeof result === "object");
+      assert.equal(result.administration, administration);
+    }
+    globalThis.fetch = async () => Response.json({ account });
+    assert.equal(await request(), "unknown");
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    assert.equal(await request(), "failed");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("the administration account sees the administration, not its own messages or publishing", () => {
   assert.deepEqual(
     webMenuDestinations("owner", true).map((item) => item.href),
@@ -105,11 +133,31 @@ test("the administration account sees the administration, not its own messages o
 
 test("the header passes the administration mark to the menu, the dock and the account menu", () => {
   const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
-  assert.match(read("app/api/account/menu/route.ts"), /account_kind === "administration"/);
+  assert.match(read("app/api/account/menu/route.ts"), /administration: kind === "administration"/);
   assert.match(read("components/SiteHeader.tsx"), /shareAdministrationAccount\(administration\)/);
   assert.match(read("components/SiteHeader.tsx"), /signedIn && !administration/);
   assert.match(read("components/MobileDock.tsx"), /dockDestinationsFor\(administration\)/);
-  assert.match(read("components/account/AccountQuickMenu.tsx"), /AdministrationQuickMenu/);
+  assert.match(
+    read("components/SiteHeader.tsx"),
+    /\(account \|\| webAccount\) && !administration && \(\s*<Link\s+className="header-action header-bell"/,
+  );
+  const quickMenu = read("components/account/AccountQuickMenu.tsx");
+  assert.match(
+    quickMenu,
+    /props\.account\.administration \? \(\s*<AdministrationQuickMenu .*?\/>\s*\) : \(\s*<PersonalQuickMenu/,
+  );
+  assert.match(
+    quickMenu,
+    /function PersonalQuickMenu[\s\S]*?useActivityWatch\(account.id, announce\)/,
+  );
+  assert.doesNotMatch(
+    quickMenu.slice(quickMenu.indexOf("function AdministrationQuickMenu")),
+    /useActivityWatch\(|useInspector\(/,
+  );
+  const menu = read("app/(public)/meni/page.tsx");
+  assert.match(menu, /let account: MenuAccount \| null = null/);
+  assert.match(menu, /await service\.readNavigation\(request\)/);
+  assert.match(menu, /if \(kind === "personal"\)\s+packageId = await service\.overview/);
   const page = read("app/(public)/nalog/page.tsx");
   assert.match(
     page,

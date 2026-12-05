@@ -274,6 +274,23 @@ test("a typed address sends a business to review without a point; publishing sti
   const typed = { ...none, addressLine: "Ferhadija 10" };
   // The map did not load: the owner goes on with the typed address.
   assert.equal(mapPointRefused({ from: "draft", to: "pending", before: none, next: typed }), false);
+  assert.equal(
+    mapPointRefused({ from: "pending", to: "pending", before: typed, next: none }),
+    true,
+  );
+  assert.equal(
+    mapPointRefused({ from: "pending", to: "pending", before: none, next: none }),
+    false,
+  );
+  assert.equal(
+    mapPointRefused({
+      from: "pending",
+      to: "pending",
+      before: typed,
+      next: { ...none, addressLine: "Druga ulica 2" },
+    }),
+    false,
+  );
   // Blanks are no address.
   assert.equal(
     mapPointRefused({

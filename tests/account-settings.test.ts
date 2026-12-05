@@ -8,8 +8,13 @@ import {
   readAccountSettings,
   saveAccountAppearance,
 } from "../src/lib/account-settings";
+import { appMenuGroups } from "../src/lib/app-menu";
 import type { Appearance } from "../src/lib/appearance";
-import { AccountAccessError, createAccountService } from "../src/server/auth/accounts";
+import {
+  AccountAccessError,
+  createAccountService,
+  type SafeAccountProfile,
+} from "../src/server/auth/accounts";
 
 const account = {
   id: "member_1",
@@ -215,6 +220,70 @@ test("malformed expected account headers fail before authentication or database 
       (error) => error instanceof AccountAccessError && error.status === 400,
     );
   }
+});
+
+test("navigation confirms the kind and founder from the authenticated profile row", async () => {
+  let actor: SafeAccountProfile | undefined = account;
+  let navigationRow: Record<string, unknown> | undefined;
+  let unavailable = false;
+  const client = {
+    async query(sql: string) {
+      if (sql.includes("FROM auth_user WHERE")) return { rows: actor ? [actor] : [] };
+      if (sql.includes("WITH locked_session")) return { rowCount: 1 };
+      if (sql.includes("u.account_kind, u.founder")) {
+        if (unavailable) throw new Error("fixture read failed");
+        return { rows: navigationRow ? [navigationRow] : [] };
+      }
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const service = createAccountService({
+    auth: {
+      api: {
+        getSession: async () => ({
+          session: { id: "session", userId: account.id, token: "fixture" },
+          user: { id: account.id },
+        }),
+      },
+    } as never,
+    pool: { connect: async () => client } as never,
+  });
+  for (const [kind, founder, role] of [
+    ["personal", true, "owner"],
+    ["personal", true, "member"],
+    ["personal", false, "member"],
+    ["administration", false, "owner"],
+  ] as const) {
+    const profile = { ...account, role };
+    actor = profile;
+    navigationRow = { ...profile, account_kind: kind, founder };
+    const navigation = await service.readNavigation(new Headers());
+    assert.deepEqual(navigation, { profile, kind, founder });
+    const menu = appMenuGroups(navigation.profile.role, {
+      installed: false,
+      playEdition: false,
+      supportAvailable: false,
+      administration: navigation.kind === "administration",
+    });
+    assert.equal(
+      menu.some((group) => group.id === "delete"),
+      kind === "personal",
+    );
+  }
+  const unread = (error: unknown) =>
+    error instanceof AccountAccessError && error.code === "ACCOUNT_UNAVAILABLE";
+  navigationRow = undefined;
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  navigationRow = { ...account, account_kind: "unknown", founder: false };
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  unavailable = true;
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  actor = undefined;
+  await assert.rejects(
+    () => service.readNavigation(new Headers()),
+    (error) => error instanceof AccountAccessError && error.code === "AUTHENTICATION_REQUIRED",
+  );
 });
 
 test("the header theme switch saves the choice on the signed-in account against the value it read", async () => {

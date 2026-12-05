@@ -11,7 +11,7 @@ import {
   type ResolvedAppearance,
   resolveAppearance,
 } from "../lib/appearance";
-import { isLocale, isRtl, type Locale, localeCookie } from "../lib/i18n/locales";
+import { errorPageLocale, isRtl, type Locale, localeCookie } from "../lib/i18n/locales";
 import { translator } from "../lib/i18n/translate";
 import "./globals.css";
 import "./motion.css";
@@ -22,7 +22,8 @@ function chosenLocale(): Locale {
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${localeCookie}=`))
     ?.slice(localeCookie.length + 1);
-  return isLocale(value) ? value : "bs";
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  return errorPageLocale(value, languages);
 }
 
 function chosenTheme(): ResolvedAppearance {
@@ -36,7 +37,7 @@ function chosenTheme(): ResolvedAppearance {
 
 /**
  * Board Greska when the root layout itself failed: this page replaces the whole document, so it
- * brings its own <html>, styles, language (the person's language cookie) and theme (the stored
+ * brings its own <html>, styles, language (manual choice, then device languages) and theme (the stored
  * choice), read once in the browser; the server draws the dark default in Bosnian.
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {

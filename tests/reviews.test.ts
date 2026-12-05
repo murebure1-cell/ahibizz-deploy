@@ -273,6 +273,14 @@ test("a hidden profile's review carries the first name and an initial", () => {
   assert.equal(shortReviewName("šejla čolić"), "šejla Č.");
   assert.equal(shortReviewName("Kenan"), "Kenan");
   assert.equal(shortReviewName("   "), "Korisnik AhiBizza");
+  assert.equal(shortReviewName(shortReviewName("   ")), "Korisnik AhiBizza");
+  assert.equal(shortReviewName("  Korisnik AhiBizza "), "Korisnik AhiBizza");
   // Idempotent: a name the server already shortened passes unchanged.
   assert.equal(shortReviewName("Kenan K."), "Kenan K.");
+  const address = "reviewer+name@example.invalid";
+  for (const name of [address, `${address} Prezime`]) {
+    const parsed = readPublicReview({ ...review, author: { id: null, name, photoVersion: null } });
+    assert.deepEqual(parsed.author, { id: null, name: "Korisnik AhiBizza", photoVersion: null });
+    assert.ok(!JSON.stringify(parsed).includes(address));
+  }
 });

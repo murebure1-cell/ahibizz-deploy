@@ -63,6 +63,7 @@ export function SiteHeader({
   const [known, setKnown] = useState<HeaderMenuAccount | "guest" | null>(null);
   if (account && known !== account) setKnown(account);
   else if (summary === "guest" && known !== "guest") setKnown("guest");
+  else if ((summary === "unknown" || summary === "failed") && known !== null) setKnown(null);
   const webAccount = known === "guest" ? null : known;
   const webAccess: HeaderAccess = webAccount?.role ?? (known === "guest" ? "guest" : "unknown");
   const signedIn = webAccess === "member" || webAccess === "owner";
@@ -253,7 +254,7 @@ export function SiteHeader({
           )}
           <ThemeSwitch account={account !== null} className="header-theme" />
           {/* While a read is cleared in the background the bell stays on the web bar only. */}
-          {(account || webAccount) && (
+          {(account || webAccount) && !administration && (
             <Link
               className="header-action header-bell"
               data-kept={account ? undefined : ""}

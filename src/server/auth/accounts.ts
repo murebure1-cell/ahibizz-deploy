@@ -26,6 +26,11 @@ export type SafeAccountProfile = CurrentAuthUser & {
   locale: AccountLocale;
   appearance: AccountAppearance;
 };
+export type AccountNavigationProfile = {
+  profile: SafeAccountProfile;
+  kind: "personal" | "administration";
+  founder: boolean;
+};
 export type AccountListInput = { approval: AccountApproval; page: number; q: string };
 export type AccountListPage = {
   accounts: SafeAccountProfile[];
@@ -275,6 +280,23 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
   }
   return {
     read,
+    /** Navigation needs the account kind from the same authenticated row as the profile. */
+    async readNavigation(headers: Headers): Promise<AccountNavigationProfile> {
+      const current = await session(headers);
+      return accountTransaction(pool, async (client) => {
+        const user = await authority(client, current, false, "read");
+        const { rows } = await client.query<
+          SafeAccountProfile & { account_kind: AccountNavigationProfile["kind"]; founder: boolean }
+        >(`SELECT ${profileColumns}, u.account_kind, u.founder FROM ${profileJoin} WHERE u.id=$1`, [
+          user.id,
+        ]);
+        const row = rows[0];
+        if (!row || (row.account_kind !== "personal" && row.account_kind !== "administration"))
+          fail(503, "ACCOUNT_UNAVAILABLE");
+        const { account_kind: kind, founder, ...profile } = row;
+        return { profile, kind, founder };
+      });
+    },
     async changePassword(headers: Headers, input: unknown): Promise<void> {
       const { currentPassword, newPassword } = object(input, ["currentPassword", "newPassword"]);
       const { password } = await auth.$context;

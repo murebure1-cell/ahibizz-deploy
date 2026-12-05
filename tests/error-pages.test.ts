@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { catalog } from "../src/lib/i18n/catalog";
+import { errorPageLocale, isRtl, locales } from "../src/lib/i18n/locales";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
@@ -27,8 +28,19 @@ test("a page that fails shows the drawn error screen with a retry and support", 
   assert.match(global, /localeCookie/);
 });
 
+test("global errors use the manual language, then device preferences, then Bosnian", () => {
+  for (const locale of locales) {
+    assert.equal(errorPageLocale(locale, ["tr", "de"]), locale);
+    assert.equal(errorPageLocale(undefined, ["fr-FR", locale]), locale);
+  }
+  assert.equal(isRtl(errorPageLocale("invalid", ["ar-SA", "de-DE"])), true);
+  assert.equal(errorPageLocale(undefined, ["fr-FR"]), "bs");
+  assert.equal(errorPageLocale(undefined, []), "bs");
+});
+
 test("an address that is no page shows 'Stranica ne postoji' with a way home", () => {
   const source = read("app/not-found.tsx");
+  assert.match(source, /generateMetadata = titled\("Stranica ne postoji"\)/);
   for (const text of [
     "Stranica ne postoji",
     "Link je možda star ili je djelatnost uklonjena.",

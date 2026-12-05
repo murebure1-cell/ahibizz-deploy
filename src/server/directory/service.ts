@@ -626,8 +626,7 @@ export function createDirectoryService({
         if (before.status === status) return before;
         mapPoint(before.status, status, fields(before), fields(before));
         const after = await save(client, before, fields(before), status);
-        if (currentActor.role === "owner")
-          await audit(client, currentActor.id, before, after, "publish");
+        await audit(client, currentActor.id, before, after, "publish");
         // "Poslana na pregled" to the owner; the administration publishing someone's business
         // directly tells its owner it is out.
         if (status === "pending")

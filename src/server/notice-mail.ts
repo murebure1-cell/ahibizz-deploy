@@ -3,7 +3,9 @@ import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../lib/account-return";
 import { helpTicketLabel } from "../lib/help-center";
 import { messageLink } from "../lib/messaging";
+import { shortReviewName } from "../lib/reviews";
 import { type SupportSubject, supportSubjects } from "../lib/support-requests";
+import { accountTransaction } from "./auth/accounts";
 import { describeUserAgent } from "./auth/my-logins";
 import type { NoticeEmail, NoticeEmailKind, NoticeEmailSender } from "./mail/notice";
 
@@ -54,7 +56,7 @@ export async function queueNotice(
        support_request_id, erasure_request_id, thread_id, message_sequence, review_id,
        device_label, next_attempt_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-       now() + make_interval(mins => $16::integer))
+       clock_timestamp() + make_interval(mins => $16::integer))
      ON CONFLICT DO NOTHING`,
     [
       randomUUID(),
@@ -74,6 +76,30 @@ export async function queueNotice(
       references.deviceLabel ?? null,
       delayMinutes,
     ],
+  );
+}
+
+/** Close a read message's wait and give any already-arrived unread message its own grace period. */
+export async function retireReadMessageNotice(
+  client: Query,
+  recipient: string,
+  thread: string,
+  readSequence: number,
+): Promise<void> {
+  await client.query(
+    `WITH retired AS (
+       UPDATE account_notice_mail SET skipped_at=now(),claim_id=NULL
+       WHERE kind='new-message' AND recipient_user_id=$1 AND thread_id=$2
+         AND message_sequence<=$3 AND skipped_at IS NULL AND accepted_at IS NULL
+       RETURNING id
+     )
+     INSERT INTO account_notice_mail (id,kind,recipient_user_id,thread_id,message_sequence,next_attempt_at)
+     SELECT $4,'new-message',$1,$2,m.sequence,m.created_at + make_interval(mins => $5)
+     FROM message_message m
+     WHERE EXISTS (SELECT 1 FROM retired) AND m.thread_id=$2 AND m.sender_user_id<>$1
+       AND m.sequence>$3 ORDER BY m.sequence LIMIT 1
+     ON CONFLICT DO NOTHING`,
+    [recipient, thread, readSequence, randomUUID(), messageNoticeDelayMinutes],
   );
 }
 
@@ -98,27 +124,35 @@ export function deviceKey(userId: string, userAgent: unknown): string {
  * on is recorded silently: there is nothing to compare it with.
  */
 export async function recordSignInDevice(
-  client: Query,
+  pool: Pool,
   userId: string,
   userAgent: unknown,
 ): Promise<"known" | "first" | "new"> {
   const key = deviceKey(userId, userAgent);
-  const { rows } = await client.query<{ inserted: boolean; others: boolean }>(
-    `WITH others AS (
-       SELECT EXISTS (SELECT 1 FROM account_known_device WHERE user_id=$1 AND device_key<>$2) AS others
-     ), upsert AS (
-       INSERT INTO account_known_device (user_id, device_key) VALUES ($1, $2)
-       ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now()
-       RETURNING (xmax = 0) AS inserted
-     )
-     SELECT upsert.inserted, others.others FROM upsert, others`,
-    [userId, key],
-  );
-  const row = rows[0];
-  if (!row?.inserted) return "known";
-  if (!row.others) return "first";
-  await queueNotice(client, "new-sign-in", userId, { deviceLabel: deviceLabel(userAgent) });
-  return "new";
+  return accountTransaction(pool, async (client) => {
+    // The next statement sees the previous sign-in's commit, including when both devices are new.
+    const account = await client.query(
+      "SELECT id FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR UPDATE",
+      [userId],
+    );
+    if (!account.rowCount) throw new Error("Sign-in account unavailable.");
+    const { rows } = await client.query<{ inserted: boolean; others: boolean }>(
+      `WITH others AS (
+         SELECT EXISTS (SELECT 1 FROM account_known_device WHERE user_id=$1 AND device_key<>$2) AS others
+       ), upsert AS (
+         INSERT INTO account_known_device (user_id, device_key) VALUES ($1, $2)
+         ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now()
+         RETURNING (xmax = 0) AS inserted
+       )
+       SELECT upsert.inserted, others.others FROM upsert, others`,
+      [userId, key],
+    );
+    const row = rows[0];
+    if (!row?.inserted) return "known";
+    if (!row.others) return "first";
+    await queueNotice(client, "new-sign-in", userId, { deviceLabel: deviceLabel(userAgent) });
+    return "new";
+  });
 }
 
 /**
@@ -143,10 +177,7 @@ export function messageNoticeDecision(state: {
 export function reviewAuthorName(name: string, publicProfile: boolean): string {
   const plain = name.replace(/\s+/gu, " ").trim();
   if (!plain) return "Član AhiBizza";
-  if (publicProfile) return plain;
-  const [first, ...rest] = plain.split(" ");
-  const last = rest.at(-1);
-  return last ? `${first} ${Array.from(last)[0]?.toUpperCase()}.` : (first as string);
+  return publicProfile ? plain : shortReviewName(plain);
 }
 
 type Claimed = {
@@ -196,8 +227,11 @@ async function compose(
            (SELECT a.created_at FROM directory_moderation_audit a WHERE a.business_id=b.id
               AND a.next_version=$3 ORDER BY a.created_at DESC LIMIT 1) AS at
          FROM directory_business b
-         WHERE b.id=$1 AND b.owner_user_id=$2 AND b.deleted_at IS NULL`,
-        [item.business_id, item.recipient_user_id, item.business_version],
+         WHERE b.id=$1 AND b.owner_user_id=$2 AND b.deleted_at IS NULL
+           AND ($4 <> 'business-submitted' OR (b.status='pending' AND NOT EXISTS (
+             SELECT 1 FROM account_notice_mail newer WHERE newer.kind='business-submitted'
+               AND newer.business_id=b.id AND newer.business_version>$3)))`,
+        [item.business_id, item.recipient_user_id, item.business_version, item.kind],
       );
       const row = rows[0];
       if (!row) return null;
@@ -306,7 +340,13 @@ async function compose(
         device: item.device_label,
       };
     case "new-message": {
-      if (!item.email_messages || item.message_sequence === null) return null;
+      if (
+        !item.email_messages ||
+        !item.thread_id ||
+        !item.recipient_user_id ||
+        item.message_sequence === null
+      )
+        return null;
       const { rows } = await pool.query<{
         kind: "person" | "business";
         peer: string;
@@ -330,8 +370,7 @@ async function compose(
            (SELECT msg.created_at FROM message_message msg WHERE msg.thread_id=t.id
               AND msg.sequence=$3) AS sent_at,
            (NOT own.blocked AND NOT theirs.blocked
-             AND NOT EXISTS (SELECT 1 FROM people_block x WHERE (x.actor_id=$1 AND x.target_id=peer.id)
-                               OR (x.actor_id=peer.id AND x.target_id=$1))
+             AND NOT people_contact_blocked($1,peer.id)
              AND (t.kind='person' OR (b.status='published' AND b.owner_user_id=t.right_user_id))
              AND (t.kind<>'person' OR message_contact_allowed(peer.id,$1))) AS open
          FROM message_thread t
@@ -344,6 +383,16 @@ async function compose(
       );
       const row = rows[0];
       if (!row?.open || !row.sent_at) return null;
+      if (row.read_sequence >= item.message_sequence) {
+        // A claim can overlap a read. Older queue rows may also predate retirement on read.
+        await retireReadMessageNotice(
+          pool,
+          item.recipient_user_id,
+          item.thread_id,
+          row.read_sequence,
+        );
+        return null;
+      }
       if (
         messageNoticeDecision({
           readSequence: row.read_sequence,
@@ -452,6 +501,7 @@ export async function deliverNextNoticeMail(
   const failed = async () => {
     await pool.query(
       `UPDATE account_notice_mail SET failures = failures + 1, claim_id = NULL,
+           skipped_at = CASE WHEN failures + 1 >= 12 THEN now() ELSE skipped_at END,
            next_attempt_at = now() + interval '1 minute' * LEAST(360, power(2, failures)),
            recipient_email = CASE WHEN failures + 1 >= 12 THEN NULL ELSE recipient_email END,
            device_label = CASE WHEN failures + 1 >= 12 THEN NULL ELSE device_label END

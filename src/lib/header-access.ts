@@ -25,14 +25,20 @@ export async function headerMenuRequest({
   if (!response.ok) return response.status >= 500 ? "failed" : "unknown";
   const { account } = await response.json().catch(() => ({}));
   const role = readEligibleNavigationRole(account);
-  if (!role || typeof account.name !== "string" || !isAppearance(account.appearance))
+  if (
+    !role ||
+    typeof account.name !== "string" ||
+    !isAppearance(account.appearance) ||
+    typeof account.administration !== "boolean" ||
+    (account.administration && role !== "owner")
+  )
     return "unknown";
   return {
     id: account.id,
     name: account.name,
     role,
     appearance: account.appearance,
-    administration: role === "owner" && account.administration === true,
+    administration: account.administration,
   };
 }
 

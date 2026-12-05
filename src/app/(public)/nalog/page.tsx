@@ -10,11 +10,10 @@ import {
   readCalendarTarget,
 } from "../../../lib/business-today";
 import { type MessageTarget, messageLink, readMessageTarget } from "../../../lib/messaging";
-import { readAccountMarks } from "../../../server/account-kind";
 import {
   AccountAccessError,
+  type AccountNavigationProfile,
   getAccountService,
-  type SafeAccountProfile,
 } from "../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
@@ -61,15 +60,15 @@ export default async function AccountPage({
                   ? `/nalog?odjeljak=${encodeURIComponent(query.odjeljak)}`
                   : "/nalog",
         );
-  let profile: SafeAccountProfile | undefined;
+  let account: AccountNavigationProfile | undefined;
   try {
     const service = getAccountService();
-    if (service) profile = await service.read(await headers());
+    if (service) account = await service.readNavigation(await headers());
   } catch (error) {
     if (error instanceof AccountAccessError && [401, 403].includes(error.status))
       redirect(`/prijava?nastavi=${encodeURIComponent(continuation)}`);
   }
-  if (!profile)
+  if (!account)
     return (
       <main id="glavni-sadrzaj" className="container" style={{ paddingBlock: 70 }}>
         <h1>{t("Nalog trenutno nije dostupan.")}</h1>
@@ -81,7 +80,8 @@ export default async function AccountPage({
     Object.keys(query).length === 0 ? "overview" : accountSection(query.odjeljak);
   // The separate administration account sees only the administration (owner, 2026-12-03): of
   // its own account only the settings (password, sign-ins, language and look) stay here.
-  const { administration } = await readAccountMarks(profile.id);
+  const { profile, kind } = account;
+  const administration = kind === "administration";
   if (administration && initialSection !== "settings") redirect("/administracija");
   return (
     <AccountDashboard

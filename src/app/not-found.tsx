@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "../components/Icon";
 import { StatusScreen, statusActionClass } from "../components/StatusScreen";
 import { homePath } from "../lib/front-page";
-import { getTranslator } from "../server/i18n";
+import { getTranslator, titled } from "../server/i18n";
 import { currentOpening } from "../server/opening-gate";
 
-export const metadata: Metadata = { title: "Stranica nije pronađena" };
+export const generateMetadata = titled("Stranica ne postoji");
 
 // Board Greska404. Unmatched URLs render outside the public route groups, so the page carries its
 // own way home.

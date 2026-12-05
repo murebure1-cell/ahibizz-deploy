@@ -201,7 +201,11 @@ export function BusinessEditor({
       mapPointRefused({
         from,
         to: creating ? "pending" : publishing ? "published" : from,
-        before: { latitude: initial?.latitude ?? null, longitude: initial?.longitude ?? null },
+        before: {
+          latitude: initial?.latitude ?? null,
+          longitude: initial?.longitude ?? null,
+          addressLine: initial?.addressLine,
+        },
         next: {
           latitude: point?.latitude ?? null,
           longitude: point?.longitude ?? null,
@@ -210,7 +214,9 @@ export function BusinessEditor({
       })
     ) {
       setProblem(
-        creating ? t("Označi mjesto na mapi ili upiši adresu.") : t("Označi mjesto na mapi."),
+        creating || (from === "pending" && !publishing && initial?.latitude === null)
+          ? t("Označi mjesto na mapi ili upiši adresu.")
+          : t("Označi mjesto na mapi."),
       );
       return;
     }

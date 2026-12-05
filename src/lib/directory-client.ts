@@ -17,6 +17,26 @@ export function businessSuspended(business: Pick<DirectoryBusiness, "suspended">
 }
 export type DirectoryRequest = (path: string, options?: RequestInit) => Promise<DirectoryReply>;
 
+/** A link from Odluke can name a business beyond the current page of the review queue. */
+export async function readDirectoryPage(
+  request: DirectoryRequest,
+  selection: string,
+  signal: AbortSignal,
+  focusBusinessId: string | null,
+): Promise<DirectoryReply> {
+  const list = await request(selection, { signal });
+  if (!focusBusinessId || !list.items || list.items.some((item) => item.id === focusBusinessId))
+    return list;
+  const { business } = await request(`mine/${encodeURIComponent(focusBusinessId)}`, { signal });
+  if (business?.id !== focusBusinessId) throw new DirectoryRequestError("UNAVAILABLE");
+  if (
+    business.status === "pending" ||
+    (business.status === "published" && (business.editorialRevision || business.pendingMedia))
+  )
+    return { ...list, items: [business, ...list.items] };
+  return list;
+}
+
 function validDirectoryPath(path: string): boolean {
   if (path.length > 8192 || /[#\\\s]/.test(path)) return false;
   const separator = path.indexOf("?");

@@ -33,6 +33,7 @@ import {
   directoryAccessDenied,
   directoryActorRequest,
   directoryRequest,
+  readDirectoryPage,
 } from "../../lib/directory-client";
 import {
   createDirectoryCreation,
@@ -254,7 +255,11 @@ export function BusinessManager({
   // The named business is brought into view once, when the list first holds it.
   const focused = useRef<string | null>(null);
   useEffect(() => {
-    if (!active || !focusBusinessId || focused.current === focusBusinessId) return;
+    if (!active || !focusBusinessId) {
+      focused.current = null;
+      return;
+    }
+    if (focused.current === focusBusinessId) return;
     if (!items?.some((item) => item.id === focusBusinessId)) return;
     const card = document.getElementById(`djelatnost-${focusBusinessId}`);
     if (!card) return;
@@ -562,7 +567,11 @@ export function BusinessManager({
     // Its own timeout leaves controller.signal unaborted, so the guards below report it.
     const timed = timeoutSignal(controller.signal, 20000);
     const signal = timed.signal;
-    Promise.all([request(selection, { signal }), request("categories", { signal })])
+    const focus = area === "review" && focused.current !== focusBusinessId ? focusBusinessId : null;
+    Promise.all([
+      readDirectoryPage(request, selection, signal, focus),
+      request("categories", { signal }),
+    ])
       .then(([list, taxonomy]) => {
         if (!current(access) || controller.signal.aborted || revision !== reads.current) return;
         if (
@@ -586,7 +595,13 @@ export function BusinessManager({
             setItems(null);
             loadedSelection.current = "";
           }
-          setReadError(t(errorMessage(error)));
+          setReadError(
+            t(
+              focus && error instanceof RequestError && error.code === "BUSINESS_NOT_FOUND"
+                ? "Djelatnost nije dostupna."
+                : errorMessage(error),
+            ),
+          );
         }
       })
       .finally(() => {
@@ -602,6 +617,8 @@ export function BusinessManager({
     active,
     refresh,
     selection,
+    area,
+    focusBusinessId,
     missingMap,
     page,
     bookingBusiness,

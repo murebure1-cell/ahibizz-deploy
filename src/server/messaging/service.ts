@@ -19,7 +19,7 @@ import {
 } from "../auth";
 import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
-import { messageNoticeDelayMinutes, queueNotice } from "../notice-mail";
+import { messageNoticeDelayMinutes, queueNotice, retireReadMessageNotice } from "../notice-mail";
 import { requestCoolingDown } from "./request-cooldown";
 import {
   blockInput,
@@ -667,6 +667,7 @@ export function createMessagingService({
           )
         ).rows[0];
         if (!state) fail(404, "THREAD_NOT_FOUND");
+        await retireReadMessageNotice(client, actor.id, id, state.readSequence);
         return { readSequence: state.readSequence };
       });
     },

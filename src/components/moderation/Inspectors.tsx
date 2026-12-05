@@ -17,7 +17,7 @@ import {
   moderationLimits,
   moderationPaths,
 } from "../../lib/moderation";
-import { timeoutSignal } from "../../lib/timeout-signal";
+import { withRequestTimeout } from "../../lib/timeout-signal";
 import investor from "../admin/investor-applications.module.css";
 import { adminActorRequest, responseData } from "../admin/responses";
 import { ConfirmButton } from "../ConfirmButton";
@@ -34,11 +34,7 @@ import styles from "./moderation.module.css";
  * "Spremanje…".
  */
 const requestTimeoutMs = 15_000;
-const timedFetch: typeof fetch = (input, init) => {
-  const timed = timeoutSignal(init?.signal ?? new AbortController().signal, requestTimeoutMs);
-  return fetch(input, { ...init, signal: timed.signal }).finally(timed.clear);
-};
-const api = createModerationAdminApi(timedFetch);
+const api = createModerationAdminApi();
 const note = msg(
   "Oznaku Inspektor dodjeljuje samo administracija. Inspektor ne vidi ko je poslao prijavu i ne daje opomene.",
 );
@@ -200,7 +196,9 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
     setNotice("");
     setSaveFailed(false);
     try {
-      await api.markInspector(account.id, areas, account.operatorId);
+      await withRequestTimeout(requestTimeoutMs, (signal) =>
+        api.markInspector(account.id, areas, account.operatorId, signal),
+      );
       setNotice(msg("Sačuvano."));
       router.refresh();
     } catch (failure) {
@@ -215,7 +213,9 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
     setError("");
     setNotice("");
     try {
-      await api.unmarkInspector(account.id, account.operatorId);
+      await withRequestTimeout(requestTimeoutMs, (signal) =>
+        api.unmarkInspector(account.id, account.operatorId, signal),
+      );
       setOn(false);
       setNotice(msg("Oznaka Inspektor je uklonjena."));
       router.refresh();

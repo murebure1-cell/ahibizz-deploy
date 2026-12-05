@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
 import { testCategoryMove } from "./category-move-cases.mjs";
@@ -645,10 +646,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         "member first publication needs approval; subsequent edits stay private until reviewed",
         async () => {
           await denied(() => directory.readPublic(memberBusiness.id), 404, "BUSINESS_NOT_FOUND");
+          await pool.query(
+            "UPDATE directory_business SET created_at=now()-interval '7 days' WHERE id=$1",
+            [memberBusiness.id],
+          );
           memberBusiness = await directory.publish(member.headers, memberBusiness.id, {
             expectedVersion: memberBusiness.version,
           });
           assert.equal(memberBusiness.status, "pending");
+          const submitted = (await readAdminDecisionRows(pool)).rows.find(
+            (row) => row.kind === "djelatnost" && row.id === memberBusiness.id,
+          );
+          assert.equal(submitted?.at, memberBusiness.updatedAt);
           await denied(() => directory.readPublic(memberBusiness.id), 404, "BUSINESS_NOT_FOUND");
           assert.ok(
             (await directory.pending(owner.headers)).items.some(
@@ -957,6 +966,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(memberBusiness.status, "pending");
           assert.equal(memberBusiness.moderationReturn, null);
+          const resubmitted = (await readAdminDecisionRows(pool)).rows.find(
+            (row) => row.kind === "djelatnost" && row.id === id,
+          );
+          assert.equal(resubmitted?.at, memberBusiness.updatedAt);
           memberBusiness = await directory.moderate(owner.headers, id, {
             status: "published",
             expectedVersion: memberBusiness.version,

@@ -84,7 +84,6 @@ export function BusinessReviews({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [pending, setPending] = useState<Pending | null>(null),
-    [checkingOwn, setCheckingOwn] = useState(true),
     // No account is signed in: the guest form shows. It is kept while a returning window checks
     // again, so a guest's unsent text is not lost (a guest has no private data to hide).
     [anonymous, setAnonymous] = useState(false),
@@ -158,7 +157,6 @@ export function BusinessReviews({
     setError("");
     setNotice("");
     setReady(false);
-    setCheckingOwn(true);
     setAnonymous(false);
     // Public content is independent of the actor-bound private request.
     void api
@@ -188,9 +186,6 @@ export function BusinessReviews({
         if (error instanceof ReviewsClientError && (error.status === 401 || error.status === 403))
           setAnonymous(true);
         else setError(message(error));
-      })
-      .finally(() => {
-        if (active && run === generation.current) setCheckingOwn(false);
       });
     return () => {
       active = false;
@@ -230,7 +225,6 @@ export function BusinessReviews({
         setProof(null);
         setPending(null);
         setBusy(false);
-        setCheckingOwn(true);
         setError("");
         setNotice("");
       });
@@ -289,8 +283,6 @@ export function BusinessReviews({
         })
         .finally(() => {
           if (inFlight.current === token) inFlight.current = null;
-          if (active && current.current === businessId && generation.current === run)
-            setCheckingOwn(false);
         });
     }
     const visibility = () => {

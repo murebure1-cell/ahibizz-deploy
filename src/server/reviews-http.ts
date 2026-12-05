@@ -12,7 +12,6 @@ import { getAuthDatabasePool } from "./auth/service";
 import { getModerationServices } from "./moderation";
 import { ModerationError } from "./moderation/validation";
 import { readModerationImage } from "./moderation-http";
-import { queueReviewNotice } from "./notice-mail";
 import { getReviewsService, ReviewsAccessError, type ReviewsService } from "./reviews";
 import { createGuestReviews, type GuestReviews } from "./reviews/guest";
 import type { ReviewReports } from "./reviews/reports";
@@ -121,7 +120,6 @@ export function createReviewsHttpHandler({
   closed = () => false,
   sender = () => null,
   reports = null,
-  noticeReview = null,
 }: {
   service: ReviewsService;
   /** The owner's reports of reviews on his business (spec section 5.8). */
@@ -132,8 +130,6 @@ export function createReviewsHttpHandler({
   closed?: () => boolean;
   /** The client as the trusted ingress guard names it, for the guests' attempt counters. */
   sender?: (request: Request) => string | null;
-  /** Queues "Nova recenzija" to the owner after a member's first save (migration 0077). */
-  noticeReview?: ((reviewId: string) => Promise<void>) | null;
 }) {
   return async (request: Request): Promise<Response> => {
     try {
@@ -343,11 +339,6 @@ export function createReviewsHttpHandler({
       const body = commandInput(await input(request), action);
       const id = (admin?.[1] ?? match?.[1]) as string;
       const result = readReviewCommand(await service[action](request.headers, id, body));
-      // The review is saved: a notice that cannot be queued must not turn that into an error.
-      if (action === "save" && result.version === 1 && noticeReview)
-        await noticeReview(result.id).catch(() => {
-          console.error("Review notice could not be queued.");
-        });
       return reply(result);
     } catch (error) {
       if (error instanceof ModerationError)
@@ -376,10 +367,6 @@ export async function handleReviewsRequest(request: Request) {
       baseURL: configuration.baseURL,
       guest: guestReviews(configuration.secret),
       reports: getModerationServices()?.reviewReports ?? null,
-      noticeReview: async (reviewId) => {
-        const pool = getAuthDatabasePool();
-        if (pool) await queueReviewNotice(pool, reviewId);
-      },
       closed: () => openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
       sender: (incoming) => {
         const [header] = authIpAddressHeaders(configuration.ingress);

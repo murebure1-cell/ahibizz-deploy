@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { directoryActorRequest, readDirectoryPage } from "../src/lib/directory-client";
 import { DirectoryRequestError } from "../src/lib/directory-create-submission";
 import {
   type DirectoryMutation,
@@ -33,6 +34,25 @@ const before: DirectoryBusiness = {
   publishedAt: "2026-11-16T00:00:00Z",
   archivedAt: null,
 };
+
+test("Odluke can open a pending business beyond page one without offering a returned draft for review", async () => {
+  const first = { ...before, id: "other", status: "pending" as const };
+  const target = { ...before, status: "pending" as const };
+  const list = { items: [first], hasMore: true };
+  const paths: string[] = [];
+  let business: DirectoryBusiness = target;
+  const request = directoryActorRequest("admin-A", async (path, options) => {
+    assert.equal(new Headers(options?.headers).get("X-AhiBizz-Account-ID"), "admin-A");
+    paths.push(path);
+    return path === "review?page=1" ? list : { business };
+  });
+  const signal = new AbortController().signal;
+  const page = await readDirectoryPage(request, "review?page=1", signal, target.id);
+  assert.deepEqual(paths, ["review?page=1", "mine/business-one"]);
+  assert.deepEqual(page, { items: [target, first], hasMore: true });
+  business = { ...target, status: "draft" };
+  assert.equal(await readDirectoryPage(request, "review?page=1", signal, target.id), list);
+});
 const edit: DirectoryMutation = {
   before,
   action: "edit",

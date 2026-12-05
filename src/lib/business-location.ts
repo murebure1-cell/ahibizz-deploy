@@ -75,7 +75,11 @@ export function mapPointRefused(change: {
 }): boolean {
   if (hasMapPoint(change.next)) return false;
   if (change.to !== "pending" && change.to !== "published") return false;
-  if (change.from === change.to) return hasMapPoint(change.before);
+  if (change.from === change.to)
+    return (
+      hasMapPoint(change.before) ||
+      (change.to === "pending" && hasTypedAddress(change.before) && !hasTypedAddress(change.next))
+    );
   if (change.to === "pending") return !hasTypedAddress(change.next);
   return true;
 }

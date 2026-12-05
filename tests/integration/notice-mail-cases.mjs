@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createAccountBlocksService } from "../../src/server/account-blocks.ts";
+import { emailContent } from "../../src/server/auth/mail.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
 import {
   deliverNextNoticeMail,
@@ -79,11 +81,13 @@ export async function testNoticeMail(
         submitted.map((row) => row.business_version),
         [sent.version],
       );
+      const delivered = await drain();
       const returned = await directory.moderate(bound(owner), draft.id, {
         status: "draft",
         expectedVersion: sent.version,
         reason: "Dodaj tačnu adresu djelatnosti.",
       });
+      delivered.push(...(await drain()));
       const again = await directory.publish(holder.headers, draft.id, {
         expectedVersion: returned.version,
       });
@@ -91,12 +95,14 @@ export async function testNoticeMail(
         (row) => row.business_id === draft.id,
       );
       assert.equal(submitted.length, 2);
+      delivered.push(...(await drain()));
       business = await directory.moderate(bound(owner), draft.id, {
         status: "published",
         expectedVersion: again.version,
       });
       assert.equal(business.status, "published");
-      const mails = (await drain()).filter((message) => message.to === holder.user.email);
+      delivered.push(...(await drain()));
+      const mails = delivered.filter((message) => message.to === holder.user.email);
       assert.deepEqual(
         mails.map((message) => message.kind),
         ["business-submitted", "business-returned", "business-submitted", "business-published"],
@@ -108,6 +114,71 @@ export async function testNoticeMail(
       // The administration's own decision about its own business makes no mail.
       assert.equal((await rows("business-published", owner.user.id)).length, 0);
     });
+
+    await t.test("publication closes earlier submission and return notices", async () => {
+      const draft = await create(holder, `Brzi pregled ${randomUUID().slice(0, 8)}`);
+      const first = await directory.publish(holder.headers, draft.id, {
+        expectedVersion: draft.version,
+      });
+      const returned = await directory.moderate(bound(owner), draft.id, {
+        status: "draft",
+        expectedVersion: first.version,
+        reason: "Dopuni adresu.",
+      });
+      const second = await directory.publish(holder.headers, draft.id, {
+        expectedVersion: returned.version,
+      });
+      await directory.moderate(bound(owner), draft.id, {
+        status: "published",
+        expectedVersion: second.version,
+      });
+      const mails = (await drain()).filter((message) => message.to === holder.user.email);
+      assert.deepEqual(
+        mails.map((message) => message.kind),
+        ["business-published"],
+      );
+      const stale = [
+        ...(await rows("business-returned", holder.user.id)),
+        ...(await rows("business-submitted", holder.user.id)),
+      ].filter((row) => row.business_id === draft.id);
+      assert.equal(stale.length, 3);
+      assert.ok(stale.every((row) => row.skipped_at && !row.accepted_at));
+    });
+
+    await t.test(
+      "only the current submission is sent, including after an unrelated edit",
+      async () => {
+        const draft = await create(holder, `Dopuna ${randomUUID().slice(0, 8)}`);
+        const first = await directory.publish(holder.headers, draft.id, {
+          expectedVersion: draft.version,
+        });
+        const returned = await directory.moderate(bound(owner), draft.id, {
+          status: "draft",
+          expectedVersion: first.version,
+          reason: "Dopuni adresu.",
+        });
+        const second = await directory.publish(holder.headers, draft.id, {
+          expectedVersion: returned.version,
+        });
+        const edit = await directory.update(holder.headers, draft.id, {
+          expectedVersion: second.version,
+          description: "Dopunjen opis djelatnosti dok se pregled čeka.",
+        });
+        assert.ok(edit.version > second.version);
+        const mails = (await drain()).filter((message) => message.kind === "business-submitted");
+        const submissions = (await rows("business-submitted", holder.user.id)).filter(
+          (row) => row.business_id === draft.id,
+        );
+        assert.equal(submissions.length, 2);
+        assert.ok(submissions.find((row) => row.business_version === first.version).skipped_at);
+        const current = submissions.find((row) => row.business_version === second.version);
+        assert.ok(current.accepted_at);
+        assert.deepEqual(
+          mails.map((mail) => mail.mailId),
+          [current.id],
+        );
+      },
+    );
 
     await t.test(
       "a support request is acknowledged once, with the person's own question",
@@ -122,6 +193,92 @@ export async function testNoticeMail(
         assert.equal(mail.question, "Kako da dodam drugu djelatnost?");
       },
     );
+
+    await t.test("a later unread message gets its own ten-minute delay and timestamp", async () => {
+      const messaging = createMessagingService({ accounts, auth, pool });
+      const { threadId } = await messaging.open(
+        bound(writer),
+        { kind: "business", targetId: business.id },
+        randomUUID(),
+      );
+      const say = (body) => messaging.send(bound(writer), threadId, { body }, randomUUID());
+      const read = (sequence) =>
+        messaging.markRead(bound(holder), threadId, { throughSequence: sequence });
+      const mailFor = async (sequence) =>
+        (await rows("new-message", holder.user.id)).find(
+          (row) => row.thread_id === threadId && row.message_sequence === sequence,
+        );
+      const last = await pool.query("SELECT latest_sequence FROM message_thread WHERE id=$1", [
+        threadId,
+      ]);
+      await read(last.rows[0].latest_sequence);
+      for (const partialRead of [false, true]) {
+        const a = await say("Prva poruka");
+        await due();
+        if (!partialRead) await read(a.sequence);
+        const b = await say("Kasnija poruka");
+        if (partialRead) await read(a.sequence);
+        const obsolete = await mailFor(a.sequence);
+        assert.ok(obsolete.skipped_at);
+        assert.equal(obsolete.accepted_at, null);
+        const waiting = await mailFor(b.sequence);
+        const { rows: messages } = await pool.query(
+          "SELECT created_at FROM message_message WHERE id=$1",
+          [b.messageId],
+        );
+        const received = messages[0].created_at;
+        assert.ok(waiting.next_attempt_at.getTime() >= received.getTime() + 10 * 60_000);
+        if (partialRead)
+          assert.equal(waiting.next_attempt_at.getTime(), received.getTime() + 10 * 60_000);
+        assert.equal((await drain()).filter((mail) => mail.kind === "new-message").length, 0);
+        await due();
+        const notified = (await drain()).filter((mail) => mail.kind === "new-message");
+        assert.deepEqual(
+          notified.map((mail) => [mail.mailId, mail.at]),
+          [[waiting.id, received.toISOString()]],
+        );
+        const c = await say("Isti niz nepročitanih poruka");
+        await due();
+        assert.equal((await drain()).filter((mail) => mail.kind === "new-message").length, 0);
+        await read(c.sequence);
+      }
+    });
+
+    await t.test("message notices follow a block, its removal and a new block", async () => {
+      const messaging = createMessagingService({ accounts, auth, pool });
+      const blocks = createAccountBlocksService(auth, pool);
+      const recipient = bound(holder);
+      const { threadId } = await messaging.open(
+        bound(writer),
+        { kind: "business", targetId: business.id },
+        randomUUID(),
+      );
+      const set = async (blocked) => {
+        const state = await blocks.state(recipient, writer.user.id);
+        await blocks.set(recipient, writer.user.id, blocked, state.version);
+      };
+      try {
+        for (const blockedAtDelivery of [true, false, true]) {
+          await set(false);
+          const message = await messaging.send(
+            bound(writer),
+            threadId,
+            { body: "Nova poruka" },
+            randomUUID(),
+          );
+          await set(blockedAtDelivery);
+          await due();
+          const sent = (await drain()).filter((mail) => mail.kind === "new-message");
+          assert.deepEqual(
+            sent.map((mail) => mail.to),
+            blockedAtDelivery ? [] : [holder.user.email],
+          );
+          await messaging.markRead(recipient, threadId, { throughSequence: message.sequence });
+        }
+      } finally {
+        await set(false);
+      }
+    });
 
     await t.test("a registration turned down is told only at a confirmed address", async () => {
       const make = async (verified) => {
@@ -167,18 +324,38 @@ export async function testNoticeMail(
          VALUES($1,'Uredjaj Primjer',$2,true,'member','approved')`,
         [fresh, `${fresh}@notice-fixture.invalid`],
       );
-      assert.equal(await recordSignInDevice(pool, fresh, edge), "first");
+      const android = "AhiBizz/1.0.0 (Android)";
+      const results = await Promise.all([
+        recordSignInDevice(pool, fresh, edge),
+        recordSignInDevice(pool, fresh, android),
+      ]);
+      assert.deepEqual([...results].sort(), ["first", "new"]);
       assert.equal(await recordSignInDevice(pool, fresh, edge), "known");
-      assert.equal(await recordSignInDevice(pool, fresh, "AhiBizz/1.0.0 (Android)"), "new");
-      assert.equal(await recordSignInDevice(pool, fresh, "AhiBizz/1.0.0 (Android)"), "known");
-      const [mail] = (await drain()).filter((message) => message.kind === "new-sign-in");
+      assert.equal(await recordSignInDevice(pool, fresh, android), "known");
+      const mails = (await drain()).filter((message) => message.kind === "new-sign-in");
+      assert.equal(mails.length, 1);
+      const [mail] = mails;
       assert.equal(mail.to, `${fresh}@notice-fixture.invalid`);
-      assert.equal(mail.device, "Android · AhiBizz");
+      assert.equal(mail.device, results[0] === "new" ? "Windows · Edge" : "Android · AhiBizz");
       // Closing the row forgets the device name.
       assert.equal((await rows("new-sign-in", fresh))[0].device_label, null);
       await queueNotice(pool, "password-changed", fresh, { deviceLabel: "Windows · Edge" });
       const [changed] = (await drain()).filter((message) => message.kind === "password-changed");
       assert.equal(changed.device, "Windows · Edge");
+      // Only the isolated schema rejects this notice. The known device must roll back with it.
+      await pool.query(`ALTER TABLE account_notice_mail ADD CONSTRAINT fixture_reject_device
+        CHECK (device_label IS DISTINCT FROM 'iPad · Safari') NOT VALID`);
+      try {
+        await assert.rejects(recordSignInDevice(pool, fresh, "iPad Safari/605"));
+      } finally {
+        await pool.query("ALTER TABLE account_notice_mail DROP CONSTRAINT fixture_reject_device");
+      }
+      assert.equal(await recordSignInDevice(pool, fresh, "iPad Safari/605"), "new");
+      const recovered = (await drain()).filter((message) => message.kind === "new-sign-in");
+      assert.deepEqual(
+        recovered.map((message) => message.device),
+        ["iPad · Safari"],
+      );
     });
 
     await t.test(
@@ -195,7 +372,10 @@ export async function testNoticeMail(
         await say("Tajna poruka broj jedan");
         await say("Tajna poruka broj dva");
         await say("Tajna poruka broj tri");
-        assert.equal((await rows("new-message", holder.user.id)).length, 1);
+        const waiting = (await rows("new-message", holder.user.id)).filter(
+          (row) => row.thread_id === thread.threadId && !row.accepted_at && !row.skipped_at,
+        );
+        assert.equal(waiting.length, 1);
         // It waits for the person to read it in the app first.
         assert.equal((await drain()).filter((m) => m.kind === "new-message").length, 0);
         await due();
@@ -235,18 +415,56 @@ export async function testNoticeMail(
           "UPDATE auth_account_preferences SET email_messages=true WHERE user_id=$1",
           [holder.user.id],
         );
+        const eighth = await say("Poruka nakon uključivanja obavijesti");
+        const queued = (await rows("new-message", holder.user.id)).find(
+          (row) => row.thread_id === thread.threadId && row.message_sequence === eighth.sequence,
+        );
+        await pool.query(
+          "UPDATE account_notice_mail SET failures=10,next_attempt_at=now() WHERE id=$1",
+          [queued.id],
+        );
+        const refuse = async () => {
+          throw new Error("Fixture mail sink unavailable.");
+        };
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        const retry = (await rows("new-message", holder.user.id)).find(
+          (row) => row.id === queued.id,
+        );
+        assert.equal(retry.failures, 11);
+        assert.equal(retry.skipped_at, null);
+        await due();
+        assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse), "failed");
+        const closed = (await rows("new-message", holder.user.id)).find(
+          (row) => row.id === queued.id,
+        );
+        assert.equal(closed.failures, 12);
+        assert.ok(closed.skipped_at);
+        assert.equal(closed.accepted_at, null);
+        await messaging.markRead(bound(holder), thread.threadId, {
+          throughSequence: eighth.sequence,
+        });
+        await say("Nova poruka nakon neuspjelih pokušaja");
+        await due();
+        assert.equal((await drain()).filter((m) => m.kind === "new-message").length, 1);
       },
     );
 
     await t.test("a new review is told to the owner once, as the profile allows", async () => {
       const review = randomUUID();
+      const reviewer = randomUUID();
+      const address = `${reviewer}@notice-fixture.invalid`;
+      await pool.query(
+        `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval)
+         VALUES($1,$2,$3,true,'member','approved')`,
+        [reviewer, `${address} Prezime`, address],
+      );
       await pool.query(
         `INSERT INTO business_review(id,business_id,author_user_id,rating,body,version,visit_date)
          VALUES($1,$2,$3,4,$4,1,current_date)`,
         [
           review,
           business.id,
-          writer.user.id,
+          reviewer,
           "Ljubazno osoblje, uredan prostor i brza usluga. Doći ćemo ponovo.",
         ],
       );
@@ -260,6 +478,10 @@ export async function testNoticeMail(
       assert.equal(mail.to, holder.user.email);
       assert.equal(mail.rating, 4);
       assert.ok(mail.text.startsWith("Ljubazno osoblje"));
+      assert.equal(mail.author, "Korisnik AhiBizza");
+      const rendered = emailContent(mail);
+      for (const part of [rendered.subject, rendered.text, rendered.html])
+        assert.ok(!part.includes(address));
       // With the switch off the next review makes no mail.
       await pool.query(
         `INSERT INTO auth_account_preferences(user_id,email_reviews) VALUES($1,false)
