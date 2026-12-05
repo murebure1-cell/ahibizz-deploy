@@ -128,10 +128,7 @@ export function PreregistrationImport({
   const [error, setError] = useState("");
   const [notices, setNotices] = useState(initialNotices);
   const [confirming, setConfirming] = useState(false);
-  const [sending, setSending] = useState<{
-    delivered: number;
-    failed: NoticeSending["failed"];
-  } | null>(null);
+  const [sending, setSending] = useState<number | null>(null);
   const [sendError, setSendError] = useState("");
   const [eraseEmail, setEraseEmail] = useState("");
   const [eraseAgreed, setEraseAgreed] = useState(false);
@@ -222,7 +219,6 @@ export function PreregistrationImport({
     setSendError("");
     setConfirming(false);
     let delivered = 0;
-    const failed: NoticeSending["failed"] = [];
     let expected = notices.waiting;
     try {
       // One press of the server sends a few; it is asked again while more can be tried.
@@ -232,15 +228,14 @@ export function PreregistrationImport({
           JSON.stringify({ confirm: true, expected }),
         )) as unknown as NoticeSending;
         delivered += result.delivered;
-        failed.push(...result.failed);
-        setNotices({ waiting: result.waiting, sent: result.sent, held: result.held });
-        setSending({ delivered, failed: [...failed] });
-        if (!result.ready || !result.delivered) break;
+        setNotices(result);
+        setSending(delivered);
+        if (!result.ready) break;
         expected = result.waiting;
       }
     } catch (problem) {
       setSendError(failure(problem));
-      setSending({ delivered, failed });
+      setSending(delivered);
       await refreshNotices();
     } finally {
       setBusy("");
@@ -587,22 +582,17 @@ export function PreregistrationImport({
             </div>
           </>
         )}
-        {sending && (
+        {(sending !== null || Boolean(notices?.failed.length)) && (
           <p role="status">
-            {t("Poslano sada: {count}.", { count: sending.delivered })}
-            {sending.failed.length > 0 && (
-              <>
-                {" "}
-                {t("Nije poslano: {count}. Pokušaj ponovo za nekoliko minuta.", {
-                  count: sending.failed.length,
-                })}
-              </>
+            {sending !== null && t("Poslano sada: {count}.", { count: sending })}
+            {notices && notices.failed.length > 0 && (
+              <> {t("Nije poslano: {count}.", { count: notices.failed.length })}</>
             )}
           </p>
         )}
-        {sending && sending.failed.length > 0 && (
+        {notices && notices.failed.length > 0 && (
           <ul className={styles.problems}>
-            {sending.failed.map((person) => (
+            {notices.failed.map((person) => (
               <li key={person.email}>
                 <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
               </li>

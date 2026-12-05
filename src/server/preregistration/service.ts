@@ -69,9 +69,9 @@ import { retried } from "./retry";
  * confirmation may be a stranger's, with the stranger's password: such a record refuses the
  * file (`ACCOUNT_UNCONFIRMED`) until the person confirms the address or the record is left out.
  *
- * The e-mail is sent at least once, not exactly once: when the mail server took the message and
- * the answer was lost, or the note that it was sent could not be written after several tries,
- * the person stays waiting and a later press sends it again under the same Message-ID.
+ * The e-mail is submitted at most once. Claiming the row records notice_sent_at before any
+ * delivery. Only a confirmed delivery has both timestamps. A lost answer or interrupted
+ * sender leaves the account on the administrator's list for manual follow-up.
  *
  * The import sets no verification or Halal badge and no "Vodi sestra" mark, charges nothing,
  * and writes nothing of a person to a log.
@@ -84,8 +84,6 @@ export const preregistrationAttemptRules: { file: AttemptRule; notice: AttemptRu
 };
 /** How many e-mails one press sends at most; the page asks again while more wait. */
 export const preregistrationNoticeBatch = 10;
-/** A failed e-mail is not tried again sooner than this. */
-export const preregistrationNoticeRestMinutes = 2;
 
 /** One e-mail as its person would read it: the subject and every sentence, in order. */
 export type NoticePreview = {
@@ -133,13 +131,13 @@ export type NoticeStatus = {
   sent: number;
   /** People whose e-mail is held back by the file. */
   held: number;
+  /** Claims without a delivery confirmation, including attempts made by the old sender. */
+  failed: { name: string; email: string }[];
 };
 export type NoticeSending = NoticeStatus & {
   /** How many went out in this press. */
   delivered: number;
-  /** Who it could not be sent to in this press; shown to the administrator, never logged. */
-  failed: { name: string; email: string }[];
-  /** How many of the waiting can be tried right now; the rest failed a moment ago. */
+  /** How many recipients are still available to claim. */
   ready: number;
 };
 
@@ -320,11 +318,13 @@ export function createPreregistrations(
           sourceId: string;
           email: string | null;
           notify: boolean;
-          sent: boolean;
+          delivery: "waiting" | "sent" | "unconfirmed";
         }>(
           `SELECT r.source_id AS "sourceId",
                   CASE WHEN u.erased_at IS NULL THEN lower(u.email) END AS email,
-                  a.notify, a.notice_sent_at IS NOT NULL AS sent
+                  a.notify, CASE WHEN a.notice_sent_at IS NOT NULL AND a.notice_attempt_at IS NOT NULL THEN 'sent'
+                                 WHEN a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL THEN 'waiting'
+                                 ELSE 'unconfirmed' END AS delivery
              FROM preregistration_record r
              JOIN preregistration_account a ON a.user_id=r.user_id
              JOIN auth_user u ON u.id=r.user_id
@@ -417,7 +417,7 @@ export function createPreregistrations(
       // A later file may release an e-mail that was held back, or hold one that still waits.
       await client.query(
         `UPDATE preregistration_account SET notify=$2
-          WHERE user_id=$1 AND notice_sent_at IS NULL AND notify<>$2`,
+          WHERE user_id=$1 AND notice_sent_at IS NULL AND notice_attempt_at IS NULL AND notify<>$2`,
         [earlier.user_id, record.notify],
       );
       return "already";
@@ -460,7 +460,7 @@ export function createPreregistrations(
          (user_id, imported_by, account_created, notify, notice_id, approved_at)
        VALUES ($1, $2, $3, $4, $5, CASE WHEN $6::boolean THEN now() END)
        ON CONFLICT (user_id) DO UPDATE SET notify=EXCLUDED.notify
-         WHERE a.notice_sent_at IS NULL AND a.notify<>EXCLUDED.notify`,
+         WHERE a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL AND a.notify<>EXCLUDED.notify`,
       [userId, operatorId, !existing, record.notify, randomUUID(), approvedHere],
     );
     // An account an earlier run touched while it still waited is approved now all the same.
@@ -554,14 +554,16 @@ export function createPreregistrations(
   async function noticeStatus(client: Pick<PoolClient, "query">): Promise<NoticeStatus> {
     const row = (
       await client.query<NoticeStatus>(
-        `SELECT count(*) FILTER (WHERE a.notify AND a.notice_sent_at IS NULL)::int AS waiting,
-                count(*) FILTER (WHERE a.notice_sent_at IS NOT NULL)::int AS sent,
-                count(*) FILTER (WHERE NOT a.notify AND a.notice_sent_at IS NULL)::int AS held
+        `SELECT count(*) FILTER (WHERE a.notify AND a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL)::int AS waiting,
+                count(*) FILTER (WHERE a.notice_sent_at IS NOT NULL AND a.notice_attempt_at IS NOT NULL)::int AS sent,
+                count(*) FILTER (WHERE NOT a.notify AND a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL)::int AS held,
+                COALESCE(jsonb_agg(jsonb_build_object('name',u.name,'email',u.email) ORDER BY a.imported_at, a.user_id)
+                         FILTER (WHERE (a.notice_sent_at IS NULL) <> (a.notice_attempt_at IS NULL)), '[]') AS failed
            FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
           WHERE u.erased_at IS NULL AND u.approval<>'suspended'`,
       )
     ).rows[0];
-    return row ?? { waiting: 0, sent: 0, held: 0 };
+    return row ?? { waiting: 0, sent: 0, held: 0, failed: [] };
   }
 
   return {
@@ -641,7 +643,7 @@ export function createPreregistrations(
                                 FROM preregistration_record r WHERE r.user_id=u.id), '{}')
                       AS "sourceIds"
                FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
-              WHERE a.notify AND a.notice_sent_at IS NULL AND u.erased_at IS NULL
+              WHERE a.notify AND a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL AND u.erased_at IS NULL
                 AND u.approval<>'suspended'
               ORDER BY a.imported_at, a.user_id LIMIT $1`,
             [preregistrationPreviewLimit],
@@ -664,10 +666,8 @@ export function createPreregistrations(
      * allows it and who has not got it. `expected` is the number the administrator saw and
      * confirmed; when it no longer holds, nothing is sent and the page shows the new number.
      * One press sends at most `preregistrationNoticeBatch`, one after another on the ordinary
-     * sending path. A sent e-mail is recorded on the account at once and not sent again; one
-     * that failed stays waiting and can be tried again after a short rest. A failure whose
-     * outcome is not known (the mail server took the message and its answer was lost) counts as
-     * failed, so that person can get the message twice; both copies carry one Message-ID.
+     * sending path. A claim is committed before delivery. A later press skips every claim,
+     * including a delivery that succeeded but could not be confirmed in the database.
      */
     async sendNotices(headers: Headers, expected: unknown): Promise<NoticeSending> {
       if (!Number.isSafeInteger(expected) || (expected as number) < 1) fail(400, "INVALID_REQUEST");
@@ -679,25 +679,20 @@ export function createPreregistrations(
         return noticeStatus(client);
       });
       if (before.waiting !== expected) fail(409, "RECIPIENTS_CHANGED");
-      const waitingNow = `a.notify AND a.notice_sent_at IS NULL AND u.erased_at IS NULL
-        AND u.approval<>'suspended'
-        AND (a.notice_attempt_at IS NULL
-             OR a.notice_attempt_at < now() - make_interval(mins => $1))`;
       let delivered = 0;
-      const failed: NoticeSending["failed"] = [];
       for (let count = 0; count < preregistrationNoticeBatch; count++) {
         // The claim keeps a second press, or a second instance, off the same person.
         const claimed = (
           await pool.query<{ user_id: string; notice_id: string }>(
             `WITH candidate AS (
                SELECT a.user_id FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
-                WHERE ${waitingNow}
+                WHERE a.notify AND a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL
+                  AND u.erased_at IS NULL AND u.approval<>'suspended'
                 ORDER BY a.imported_at, a.user_id LIMIT 1 FOR UPDATE OF a SKIP LOCKED
              )
-             UPDATE preregistration_account a SET notice_attempt_at=now()
+             UPDATE preregistration_account a SET notice_sent_at=now()
                FROM candidate WHERE candidate.user_id=a.user_id
              RETURNING a.user_id, a.notice_id`,
-            [preregistrationNoticeRestMinutes],
           )
         ).rows[0];
         if (!claimed) break;
@@ -717,35 +712,26 @@ export function createPreregistrations(
             businesses: await noticeBusinesses(pool, claimed.user_id),
             noticeId: claimed.notice_id,
           });
+          // Retrying this confirmation cannot repeat the mail. The earlier sender also left
+          // both timestamps on confirmed deliveries, even if it took more than one attempt.
+          await retried(() =>
+            pool.query(
+              `UPDATE preregistration_account SET notice_attempt_at=notice_sent_at
+                WHERE user_id=$1 AND notice_attempt_at IS NULL`,
+              [claimed.user_id],
+            ),
+          );
+          delivered++;
         } catch {
           await pool.query(
-            "UPDATE preregistration_account SET notice_failures=notice_failures+1 WHERE user_id=$1",
+            `UPDATE preregistration_account SET notice_failures=notice_failures+1
+              WHERE user_id=$1 AND notice_attempt_at IS NULL`,
             [claimed.user_id],
           );
-          failed.push({ name: person.name, email: person.email });
-          continue;
         }
-        // The message is out: the note that it is must not be lost to a passing fault of the
-        // database, or the person would get it a second time.
-        await retried(() =>
-          pool.query(
-            `UPDATE preregistration_account SET notice_sent_at=now()
-              WHERE user_id=$1 AND notice_sent_at IS NULL`,
-            [claimed.user_id],
-          ),
-        );
-        delivered++;
       }
       const after = await noticeStatus(pool);
-      const ready = (
-        await pool.query<{ n: number }>(
-          `SELECT count(*)::int AS n
-             FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
-            WHERE ${waitingNow}`,
-          [preregistrationNoticeRestMinutes],
-        )
-      ).rows[0];
-      return { ...after, delivered, failed, ready: ready?.n ?? 0 };
+      return { ...after, delivered, ready: after.waiting };
     },
 
     /**

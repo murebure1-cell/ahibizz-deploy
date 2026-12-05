@@ -47,7 +47,7 @@ function fixture(deny?: { status: number; code: string }) {
       async notices(headers) {
         who(headers);
         calls.push("notices");
-        return { waiting: 3, sent: 1, held: 1 };
+        return { waiting: 3, sent: 1, held: 1, failed: [] };
       },
       async mails(headers) {
         who(headers);
@@ -169,7 +169,7 @@ test("the sending step needs the confirmation and the number that was seen", asy
   const f = fixture();
   assert.deepEqual(await answer(await f.send("notice", { method: "GET" })), {
     status: 200,
-    body: { waiting: 3, sent: 1, held: 1 },
+    body: { waiting: 3, sent: 1, held: 1, failed: [] },
     cache: "no-store",
   });
   for (const body of [
@@ -238,7 +238,7 @@ test("an unexpected failure names no detail", async () => {
       },
       check: async () => ({ status: "invalid", problems: [] }),
       run: async () => ({ status: "invalid", problems: [] }),
-      notices: async () => ({ waiting: 0, sent: 0, held: 0 }),
+      notices: async () => ({ waiting: 0, sent: 0, held: 0, failed: [] }),
       mails: async () => [],
       sendNotices: async () => ({
         waiting: 0,

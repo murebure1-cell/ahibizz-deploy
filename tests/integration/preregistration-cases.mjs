@@ -640,7 +640,7 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
   });
 
   await t.test("the e-mail goes once to each person the file allows", async () => {
-    assert.deepEqual(await service.notices(admin), { waiting: 4, sent: 0, held: 1 });
+    assert.deepEqual(await service.notices(admin), { waiting: 4, sent: 0, held: 1, failed: [] });
     // The number the administrator confirmed must still hold, and the app must be closed.
     await refused(() => service.sendNotices(admin, 3), 409, "RECIPIENTS_CHANGED");
     for (const bad of [0, -1, 1.5, "4", null])
@@ -670,7 +670,7 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
     const first = await service.sendNotices(admin, 4);
     assert.deepEqual(
       { ...first, failed: first.failed.map((item) => item.email) },
-      { waiting: 1, sent: 3, held: 1, delivered: 3, failed: [address("amra")], ready: 0 },
+      { waiting: 0, sent: 3, held: 1, delivered: 3, failed: [address("amra")], ready: 0 },
     );
     assert.deepEqual(first.failed, [{ name: "Amra Primjer", email: address("amra") }]);
     assert.deepEqual(sentMail.map((message) => message.to).sort(), [
@@ -719,41 +719,45 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
     const marks = async () =>
       (
         await pool.query(
-          `SELECT u.email,a.notice_sent_at IS NOT NULL AS sent,a.notice_failures AS failures
+          `SELECT u.email,a.notice_sent_at IS NOT NULL AS claimed,a.notice_failures AS failures
              FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
             WHERE u.email LIKE $1 ORDER BY u.email`,
           [`%@${domain}`],
         )
-      ).rows.map((row) => [row.email.split("@")[0], row.sent, row.failures]);
+      ).rows.map((row) => [row.email.split("@")[0], row.claimed, row.failures]);
     assert.deepEqual(await marks(), [
-      ["amra", false, 1],
+      ["amra", true, 1],
       ["emir", true, 0],
       ["haris", true, 0],
       ["lejla", false, 0],
       ["selma", true, 0],
     ]);
 
-    // A second press sends nothing twice. The one that failed rests a moment first.
+    // A failed delivery remains visible after the response is lost or the page reloads.
     failFor = null;
-    const rest = await service.sendNotices(admin, 1);
-    assert.deepEqual(
-      { delivered: rest.delivered, failed: rest.failed, waiting: rest.waiting, ready: rest.ready },
-      { delivered: 0, failed: [], waiting: 1, ready: 0 },
-    );
-    assert.equal(sentMail.length, 3);
-    await pool.query(
-      `UPDATE preregistration_account SET notice_attempt_at = now() - interval '3 minutes'
-        WHERE notice_sent_at IS NULL`,
-    );
-    const retried = await service.sendNotices(admin, 1);
-    assert.deepEqual(
-      { delivered: retried.delivered, waiting: retried.waiting, sent: retried.sent },
-      { delivered: 1, waiting: 0, sent: 4 },
-    );
-    assert.equal(sentMail.at(-1).to, address("amra"));
-    assert.equal(sentMail.length, 4);
+    assert.deepEqual((await service.notices(admin)).failed, first.failed);
     await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
-    assert.equal(sentMail.length, 4);
+    assert.equal(sentMail.length, 3);
+    // The previous sender wrote its attempt first. An old unconfirmed attempt stays blocked,
+    // and a delivery confirmed on a previous retry still counts as a success.
+    await pool.query(
+      `UPDATE preregistration_account SET notice_attempt_at=now()-interval '3 minutes', notice_sent_at=NULL
+        WHERE user_id=(SELECT id FROM auth_user WHERE email=$1)`,
+      [address("amra")],
+    );
+    await pool.query(
+      "UPDATE preregistration_account SET notice_failures=1 WHERE user_id=(SELECT id FROM auth_user WHERE email=$1)",
+      [address("haris")],
+    );
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 1,
+      failed: first.failed,
+    });
+    assert.deepEqual(await service.mails(admin), []);
+    await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
+    assert.equal(sentMail.length, 3);
 
     // The held one is released by a later file that allows it, and is then written to once.
     const released = await service.run(admin, encode(records({ lejlaNotify: true })));
@@ -761,15 +765,52 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       released.lines.map((line) => line.result),
       Array(6).fill("already"),
     );
-    assert.deepEqual(await service.notices(admin), { waiting: 1, sent: 4, held: 0 });
-    const last = await service.sendNotices(admin, 1);
-    assert.equal(last.delivered, 1);
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 1,
+      sent: 3,
+      held: 0,
+      failed: first.failed,
+    });
+    let concurrentResult;
+    const interrupted = createPreregistrations(auth, pool, {
+      baseURL,
+      closed: () => closed,
+      send: async (message) => {
+        sentMail.push(message);
+        // Another administrator request arrives after transport accepted the message and before
+        // this sender gets a chance to confirm it. Its result is asserted outside the sender.
+        concurrentResult = await service.sendNotices(admin, 1).catch((error) => error.code);
+      },
+    });
+    await pool.query(`CREATE FUNCTION fixture_break_notice_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'fixture interrupted after delivery'; END; $$`);
+    await pool.query(`CREATE TRIGGER fixture_break_notice_confirmation BEFORE UPDATE OF notice_attempt_at
+      ON preregistration_account FOR EACH ROW EXECUTE FUNCTION fixture_break_notice_confirmation()`);
+    let last;
+    try {
+      last = await interrupted.sendNotices(admin, 1);
+    } finally {
+      await pool.query("DROP TRIGGER fixture_break_notice_confirmation ON preregistration_account");
+      await pool.query("DROP FUNCTION fixture_break_notice_confirmation()");
+    }
+    assert.equal(concurrentResult, "RECIPIENTS_CHANGED");
+    assert.equal(last.delivered, 0);
+    assert.deepEqual(last.failed.map((p) => p.email).sort(), [address("amra"), address("lejla")]);
     assert.equal(sentMail.at(-1).to, address("lejla"));
-    assert.equal(new Set(sentMail.map((message) => message.to)).size, 5);
-    assert.equal(new Set(sentMail.map((message) => message.noticeId)).size, 5);
+    assert.deepEqual((await service.notices(admin)).failed, last.failed);
+    await refused(() => service.sendNotices(admin, 1), 409, "RECIPIENTS_CHANGED");
+    assert.equal(sentMail.length, 4);
+    assert.equal(new Set(sentMail.map((message) => message.to)).size, 4);
+    assert.equal(new Set(sentMail.map((message) => message.noticeId)).size, 4);
     // A file that would hold back someone already written to changes nothing.
     await service.run(admin, encode(records({ lejlaNotify: false })));
-    assert.deepEqual(await service.notices(admin), { waiting: 0, sent: 5, held: 0 });
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 0,
+      failed: last.failed,
+    });
+    assert.deepEqual((await service.check(admin, encode(records()))).mails, []);
     await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
   });
 
@@ -1211,7 +1252,12 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
       "PREREGISTRATION_NOT_FOUND",
     );
     assert.equal((await person(address("lejla"))).name, "Lejla Primjer");
-    assert.deepEqual(await service.notices(admin), { waiting: 0, sent: 4, held: 0 });
+    assert.deepEqual(await service.notices(admin), {
+      waiting: 0,
+      sent: 3,
+      held: 0,
+      failed: [{ name: "Lejla Primjer", email: address("lejla") }],
+    });
 
     // The same file again does not bring her back: her record is remembered without her.
     const before = await totals();
@@ -1224,7 +1270,7 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
     assert.equal(run.lines[5].result, "erased");
     assert.deepEqual(await totals(), before);
     assert.equal(await person(address("amra")), undefined);
-    assert.equal(sentMail.length, 5);
+    assert.equal(sentMail.length, 4);
     await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'preregistration:%'");
   });
 }

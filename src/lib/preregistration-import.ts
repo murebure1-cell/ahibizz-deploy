@@ -377,7 +377,7 @@ export type PreregistrationSnapshot = {
     /** The address of the account it went to; null when that account was erased since. */
     email: string | null;
     notify: boolean;
-    sent: boolean;
+    delivery: "waiting" | "sent" | "unconfirmed";
   }[];
   categories: DirectoryCategory[];
 };
@@ -402,7 +402,7 @@ export type PlanLine = {
   logo: boolean;
   /**
    * The e-mail: "send" waits for the sending step, "hold" is held back, "sent" went out
-   * earlier, "none" for a record that is erased.
+   * earlier, "none" means the record was erased or its previous delivery was unconfirmed.
    */
   notice: "send" | "hold" | "sent" | "none";
   problems: PlanProblemCode[];
@@ -499,7 +499,8 @@ export function planPreregistrationImport(
       line.state = "already";
       if (earlier.email.toLowerCase() !== record.owner.email)
         line.problems.push("SOURCE_OTHER_ACCOUNT");
-      if (earlier.sent) line.notice = "sent";
+      if (earlier.delivery !== "waiting")
+        line.notice = earlier.delivery === "sent" ? "sent" : "none";
       else if (!told.has(record.owner.email)) {
         // The file may release an e-mail an earlier run held back, or hold one that waits.
         told.add(record.owner.email);
@@ -529,13 +530,13 @@ export function planPreregistrationImport(
       else if (account.approval !== "suspended" && !account.confirmed)
         line.problems.push("ACCOUNT_UNCONFIRMED");
     }
-    if (!told.has(record.owner.email)) {
+    const claimed = snapshot.records.find(
+      (item) => item.email?.toLowerCase() === record.owner.email && item.delivery !== "waiting",
+    );
+    if (claimed) line.notice = claimed.delivery === "sent" ? "sent" : "none";
+    else if (!told.has(record.owner.email)) {
       told.add(record.owner.email);
-      const sentBefore = snapshot.records.some(
-        (item) => item.email?.toLowerCase() === record.owner.email && item.sent,
-      );
-      if (sentBefore) line.notice = "sent";
-      else if (record.notify) counts.notify++;
+      if (record.notify) counts.notify++;
       else counts.held++;
     }
 

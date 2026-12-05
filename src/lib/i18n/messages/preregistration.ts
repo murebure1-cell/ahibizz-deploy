@@ -348,6 +348,12 @@ export const preregistration: Messages = {
     "لم يُرسل: {count}. حاول مرة أخرى بعد بضع دقائق.",
     "Gönderilemeyen: {count}. Birkaç dakika sonra tekrar dene.",
   ],
+  "Nije poslano: {count}.": [
+    "Not sent: {count}.",
+    "Nicht gesendet: {count}.",
+    "لم يُرسل: {count}.",
+    "Gönderilemeyen: {count}.",
+  ],
   "Brojevi trenutno nisu dostupni.": [
     "The numbers are not available right now.",
     "Die Zahlen sind derzeit nicht verfügbar.",

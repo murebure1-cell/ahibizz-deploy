@@ -45,7 +45,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     const imported = (
       await client.query(
         `SELECT a.imported_at AS "importedAt",a.account_created AS "accountMadeByImport",
-          a.notify AS "noticeAllowed",a.notice_sent_at AS "noticeSentAt",
+          a.notify AS "noticeAllowed",CASE WHEN a.notice_attempt_at IS NOT NULL THEN a.notice_sent_at END AS "noticeSentAt",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('sourceId',r.source_id,
                       'importedAt',r.imported_at,'business',b.title) ORDER BY r.imported_at,r.source_id)
                     FROM preregistration_record r JOIN directory_business b ON b.id=r.business_id

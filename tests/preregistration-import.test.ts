@@ -283,10 +283,10 @@ test("a second run of the same file creates nothing, by the source id", async ()
       businesses: [{ title: `Djelatnost Primjer ${n}`, archived: false }],
     })),
     records: [
-      { sourceId: id(1), email: "osoba1@primjer.invalid", notify: true, sent: true },
-      { sourceId: id(2), email: "osoba2@primjer.invalid", notify: true, sent: false },
+      { sourceId: id(1), email: "osoba1@primjer.invalid", notify: true, delivery: "sent" },
+      { sourceId: id(2), email: "osoba2@primjer.invalid", notify: true, delivery: "waiting" },
       // Erased on request since: it is not brought back.
-      { sourceId: id(3), email: null, notify: true, sent: false },
+      { sourceId: id(3), email: null, notify: true, delivery: "waiting" },
     ],
     categories: [category(1, "Zanatstvo"), category(2, "Stolari", 1)],
   });
@@ -308,6 +308,23 @@ test("a second run of the same file creates nothing, by the source id", async ()
     held: 0,
   });
   assert.equal(plan.blocked, false);
+});
+
+test("two new records for a person whose notice was claimed never plan another e-mail", async () => {
+  const owner = { name: "Osoba Primjer", email: "dvije@fixture.invalid" };
+  const file = await accepted([entry(2, { owner }), entry(3, { owner })]);
+  for (const delivery of ["sent", "unconfirmed"] as const) {
+    const plan = planPreregistrationImport(file, {
+      ...empty,
+      records: [{ sourceId: id(1), email: owner.email, notify: true, delivery }],
+    });
+    const notice = delivery === "sent" ? "sent" : "none";
+    assert.deepEqual(
+      plan.lines.map((line) => line.notice),
+      [notice, notice],
+    );
+    assert.equal(plan.counts.notify, 0);
+  }
 });
 
 test("an account that is already there is reused, by the address", async () => {
@@ -422,7 +439,9 @@ test("what the database holds can refuse a file that is itself in order", async 
           businesses: [],
         },
       ],
-      records: [{ sourceId: id(3), email: "druga@primjer.invalid", notify: true, sent: false }],
+      records: [
+        { sourceId: id(3), email: "druga@primjer.invalid", notify: true, delivery: "waiting" },
+      ],
       categories: [
         category(1, "Zanatstvo"),
         category(2, "Stolari", 1),
@@ -532,7 +551,9 @@ test("each line that creates a business says what it would still lack, from the 
   const again = planPreregistrationImport(file, {
     ...empty,
     categories: [category(1, "Zanatstvo"), category(2, "Stolari", 1), category(3, "Ostalo")],
-    records: [{ sourceId: id(1), email: "osoba1@primjer.invalid", notify: true, sent: false }],
+    records: [
+      { sourceId: id(1), email: "osoba1@primjer.invalid", notify: true, delivery: "waiting" },
+    ],
   });
   assert.deepEqual([again.lines[0]?.state, again.lines[0]?.gaps], ["already", []]);
 });
