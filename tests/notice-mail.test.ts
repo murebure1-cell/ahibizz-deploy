@@ -211,7 +211,7 @@ test("while the app is closed the queue claims only the administration's notices
   const gate = (claims[0]?.text ?? "").replace(/\s+/g, " ");
   assert.ok(
     gate.includes(
-      "AND (NOT $2::boolean OR EXISTS ( SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id AND u.erased_at IS NULL AND u.approval = 'approved' AND u.\"emailVerified\" AND (u.role = 'owner' OR u.founder) )) ORDER BY",
+      "AND (NOT $2::boolean OR m.kind IN ('password-changed','new-sign-in') OR EXISTS ( SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id AND u.erased_at IS NULL AND u.approval = 'approved' AND u.\"emailVerified\" AND (u.role = 'owner' OR u.founder) )) ORDER BY",
     ),
   );
   assert.ok(gate.indexOf("NOT $2::boolean") < gate.indexOf("FOR UPDATE SKIP LOCKED"));

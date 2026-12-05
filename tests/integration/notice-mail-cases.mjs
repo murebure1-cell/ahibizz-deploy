@@ -516,8 +516,9 @@ export async function testNoticeMail(
     });
 
     await t.test(
-      "while the app is closed only the administration's notices go and the rest wait",
+      "while the app is closed members' notices wait, except the two security notices",
       async () => {
+        const support = createSupportRequests(auth, pool);
         const person = randomUUID();
         const address = `${person}@notice-fixture.invalid`;
         await pool.query(
@@ -525,42 +526,63 @@ export async function testNoticeMail(
            VALUES($1,'Zatvoreno Primjer',$2,true,'member','approved')`,
           [person, address],
         );
-        const administration = (
-          await pool.query("SELECT email FROM auth_user WHERE id=$1 AND role='owner'", [
-            owner.user.id,
-          ])
-        ).rows[0].email;
-        await queueNotice(pool, "password-changed", person, { deviceLabel: "Windows · Edge" });
-        await queueNotice(pool, "password-changed", owner.user.id, {
-          deviceLabel: "Windows · Edge",
-        });
-        const waiting = async () =>
+        const account = async (id) =>
+          (await pool.query("SELECT email, role, founder FROM auth_user WHERE id=$1", [id]))
+            .rows[0];
+        const administration = await account(owner.user.id);
+        assert.equal(administration.role, "owner");
+        assert.deepEqual(
+          [(await account(writer.user.id)).role, (await account(writer.user.id)).founder],
+          ["member", false],
+        );
+        // An ordinary notice for a member and the same one for the administration.
+        await support.submit(bound(writer), "help", `ostalo--${randomUUID()}`, "Kada se otvara?");
+        await support.submit(bound(owner), "help", `ostalo--${randomUUID()}`, "Proba podrške.");
+        const held = async () =>
           (
             await pool.query(
               `SELECT count(*)::int AS n FROM account_notice_mail WHERE recipient_user_id=$1
-                 AND accepted_at IS NULL AND skipped_at IS NULL AND claim_id IS NULL AND failures=0`,
-              [person],
+                 AND kind='support-received' AND accepted_at IS NULL AND skipped_at IS NULL
+                 AND claim_id IS NULL AND failures=0`,
+              [writer.user.id],
             )
           ).rows[0].n;
-        const changed = (messages) =>
+        const received = (messages) =>
           messages
-            .filter((message) => message.kind === "password-changed")
+            .filter((message) => message.kind === "support-received")
             .map((message) => message.to);
-        assert.deepEqual(changed(await drain(true)), [administration]);
-        // Held, not closed: the row keeps its place, its device name and no failure.
-        assert.equal(await waiting(), 1);
-        assert.equal((await rows("password-changed", person))[0].device_label, "Windows · Edge");
+        assert.equal(await held(), 1);
+        assert.deepEqual(received(await drain(true)), [administration.email]);
+        // Held, not closed: the row keeps its place, unclaimed and with no failure.
+        assert.equal(await held(), 1);
         // The founder's personal account is the administration too.
-        await queueNotice(pool, "new-sign-in", holder.user.id, { deviceLabel: "Windows · Edge" });
-        assert.deepEqual(
-          (await drain(true)).map((message) => message.kind),
-          ["new-sign-in"],
+        const review = randomUUID();
+        await pool.query(
+          `INSERT INTO business_review(id,business_id,author_user_id,rating,body,version,visit_date)
+           VALUES($1,$2,$3,5,$4,1,current_date)`,
+          [review, business.id, person, "Uredno, brzo i ljubazno. Preporuka svima koji traže."],
         );
-        assert.equal(await waiting(), 1);
+        await queueReviewNotice(pool, review);
+        assert.deepEqual(
+          (await drain(true)).map((message) => [message.kind, message.to]),
+          [["new-review", holder.user.email]],
+        );
+        assert.equal(await held(), 1);
+        // A changed password and a new device are told to a member at once, closed or not.
+        await queueNotice(pool, "password-changed", person, { deviceLabel: "Windows · Edge" });
+        await queueNotice(pool, "new-sign-in", person, { deviceLabel: "Android · AhiBizz" });
+        const security = (await drain(true))
+          .map((message) => [message.kind, message.to, message.device])
+          .sort(([a], [b]) => a.localeCompare(b));
+        assert.deepEqual(security, [
+          ["new-sign-in", address, "Android · AhiBizz"],
+          ["password-changed", address, "Windows · Edge"],
+        ]);
+        assert.equal(await held(), 1);
         // Once the app is open the same queue sends what waited, once.
-        assert.deepEqual(changed(await drain()), [address]);
-        assert.equal(await waiting(), 0);
-        assert.deepEqual(changed(await drain()), []);
+        assert.deepEqual(received(await drain()), [writer.user.email]);
+        assert.equal(await held(), 0);
+        assert.deepEqual(await drain(), []);
       },
     );
   } finally {

@@ -476,8 +476,9 @@ export async function deliverNextNoticeMail(
        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < 12
          AND m.next_attempt_at <= now()
          -- Only the administration may receive mail before opening (entersBeforeOpening).
-         -- Everyone else's notice keeps its place until the app opens.
-         AND (NOT $2::boolean OR EXISTS (
+         -- Everyone else's notice keeps its place until the app opens. The two security
+         -- notices never wait: a changed password or a new device is told at once.
+         AND (NOT $2::boolean OR m.kind IN ('password-changed','new-sign-in') OR EXISTS (
            SELECT 1 FROM auth_user u WHERE u.id = m.recipient_user_id
              AND u.erased_at IS NULL AND u.approval = 'approved' AND u."emailVerified"
              AND (u.role = 'owner' OR u.founder)
