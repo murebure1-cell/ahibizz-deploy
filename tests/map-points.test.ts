@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type BusinessLocationResult, parsePhotonResults } from "../src/lib/business-location";
 import {
   judgeMapPoint,
   lookUpMapPoints,
@@ -9,61 +8,53 @@ import {
   mapPointRefusal,
   plainPlace,
 } from "../src/lib/map-points";
+import { readGeocoderResults } from "../src/lib/place-search";
 
-// Every address, street and business here is made up.
-function photon(...features: { at: [number, number]; properties: Record<string, unknown> }[]) {
-  return parsePhotonResults({
-    type: "FeatureCollection",
-    features: features.map(({ at, properties }) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: at },
-      properties,
-    })),
-  });
+// Every address, street and business here is made up; the results have the shape of Google's
+// Geocoder answers and are never fetched.
+type Part = [long: string, short: string, ...types: string[]];
+function result(change: {
+  types?: string[];
+  locationType?: string;
+  partial?: boolean;
+  parts?: Part[];
+  formatted?: string;
+  at?: [number, number];
+}) {
+  const [lat, lng] = change.at ?? [44.5384, 18.6671];
+  return {
+    types: change.types ?? ["street_address"],
+    formatted_address: change.formatted ?? "Primjer ulica 12, Tuzla 75000, Bosna i Hercegovina",
+    ...(change.partial ? { partial_match: true } : {}),
+    address_components: (
+      change.parts ?? [
+        ["12", "12", "street_number"],
+        ["Primjer ulica", "Primjer ul.", "route"],
+        ["Tuzla", "Tuzla", "locality", "political"],
+        ["Tuzlanski kanton", "TK", "administrative_area_level_2", "political"],
+        ["Federacija Bosne i Hercegovine", "FBiH", "administrative_area_level_1", "political"],
+        ["Bosna i Hercegovina", "BA", "country", "political"],
+        ["75000", "75000", "postal_code"],
+      ]
+    ).map(([long_name, short_name, ...types]) => ({ long_name, short_name, types })),
+    geometry: {
+      // Google gives a LatLng with methods.
+      location: { lat: () => lat, lng: () => lng },
+      location_type: change.locationType ?? "ROOFTOP",
+    },
+  };
 }
-const house = (change: Record<string, unknown> = {}) => ({
-  at: [18.6671, 44.5384] as [number, number],
-  properties: {
-    osm_type: "N",
-    osm_id: 9001,
-    osm_key: "building",
-    osm_value: "yes",
-    type: "house",
-    street: "Primjer ulica",
-    housenumber: "12",
-    city: "Tuzla",
-    countrycode: "BA",
-    country: "Bosna i Hercegovina",
-    ...change,
-  },
-});
-const street = (change: Record<string, unknown> = {}) => ({
-  at: [18.67, 44.54] as [number, number],
-  properties: {
-    osm_type: "W",
-    osm_id: 9002,
-    osm_key: "highway",
-    osm_value: "residential",
-    type: "street",
-    name: "Primjer ulica",
-    city: "Tuzla",
-    countrycode: "BA",
-    ...change,
-  },
-});
-const place = (change: Record<string, unknown> = {}) => ({
-  at: [18.66, 44.53] as [number, number],
-  properties: {
-    osm_type: "R",
-    osm_id: 9003,
-    osm_key: "place",
-    osm_value: "city",
-    type: "city",
-    name: "Tuzla",
-    countrycode: "BA",
-    ...change,
-  },
-});
+const geocoded = (...changes: Parameters<typeof result>[0][]) =>
+  readGeocoderResults(changes.map(result));
+const inCity = (
+  city: string,
+  country: [string, string] = ["Bosna i Hercegovina", "BA"],
+): Part[] => [
+  ["12", "12", "street_number"],
+  ["Primjer ulica", "Primjer ulica", "route"],
+  [city, city, "locality", "political"],
+  [...country, "country", "political"],
+];
 const business = (change: Partial<MapPointBusiness> = {}): MapPointBusiness => ({
   id: "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e",
   title: "Stolarija Primjer QA",
@@ -73,67 +64,118 @@ const business = (change: Partial<MapPointBusiness> = {}): MapPointBusiness => (
   version: 2,
   ...change,
 });
+const reason = (stated: MapPointBusiness, ...found: Parameters<typeof result>[0][]) => {
+  const verdict = judgeMapPoint(stated, geocoded(...found));
+  return verdict.exact ? `exact ${verdict.precision}` : verdict.reason;
+};
 
-test("the parser names how fine a result is and never reads an unknown kind as an address", () => {
-  const [atHouse, onStreet, settlement, shop, unknown, old] = photon(
-    house({ district: "Slatina", county: "Tuzlanski kanton" }),
-    street(),
-    place(),
-    // A place of business with a street but no house number is no address.
-    house({ osm_id: 9004, housenumber: undefined, name: "Radnja Primjer" }),
-    house({ osm_id: 9005, type: "locality" }),
-    // An older answer without "type" is read from its own fields.
-    house({ osm_id: 9006, type: undefined }),
-  ) as [
-    BusinessLocationResult,
-    BusinessLocationResult,
-    BusinessLocationResult,
-    BusinessLocationResult,
-    BusinessLocationResult,
-    BusinessLocationResult,
-  ];
-  assert.equal(atHouse.level, "house");
-  assert.equal(atHouse.street, "Primjer ulica");
-  assert.deepEqual(atHouse.places, ["Tuzla", "Slatina", "Tuzlanski kanton"]);
-  assert.equal(onStreet.level, "street");
-  assert.equal(onStreet.street, "Primjer ulica");
-  assert.equal(settlement.level, "other");
-  assert.equal(settlement.street, null);
-  assert.deepEqual(settlement.places, ["Tuzla"]);
-  assert.equal(shop.level, "other");
-  assert.equal(unknown.level, "other");
-  assert.equal(old.level, "house");
+test("the Geocoder's results are read strictly", () => {
+  const [first] = geocoded({});
+  assert.deepEqual(first?.point, { latitude: 44.5384, longitude: 18.6671 });
+  assert.equal(first?.locationType, "ROOFTOP");
+  assert.equal(first?.partialMatch, false);
+  assert.equal(first?.countryCode, "BA");
+  assert.deepEqual(first?.places, [
+    "Tuzla",
+    "Tuzlanski kanton",
+    "TK",
+    "Federacija Bosne i Hercegovine",
+    "FBiH",
+  ]);
+  // A plain pair is read too; a result without a usable position is not a result.
+  const plain = { ...result({}), geometry: { location: { lat: 1, lng: 2 }, location_type: 7 } };
+  assert.deepEqual(readGeocoderResults([plain])[0]?.point, { latitude: 1, longitude: 2 });
+  assert.equal(readGeocoderResults([plain])[0]?.locationType, "");
+  for (const broken of [
+    null,
+    "results",
+    [null, {}, { geometry: {} }, { geometry: { location: { lat: "44", lng: 18 } } }],
+    [{ ...result({}), geometry: { location: { lat: 91, lng: 0 } } }],
+  ])
+    assert.deepEqual(readGeocoderResults(broken), []);
 });
 
-test("a street and a house number in the stated city and country is an exact address", () => {
-  assert.deepEqual(judgeMapPoint(business(), photon(house(), place())), {
+test("an address found at the house in the stated city and country is exact", () => {
+  assert.deepEqual(judgeMapPoint(business(), geocoded({}, { types: ["locality"] })), {
     exact: true,
     point: { latitude: 44.5384, longitude: 18.6671 },
-    found: "Primjer ulica 12, Tuzla, Bosna i Hercegovina",
+    found: "Primjer ulica 12, Tuzla 75000, Bosna i Hercegovina",
+    precision: "rooftop",
   });
-  // The street itself, without the house, still counts: the brief's "street or house".
-  assert.equal(judgeMapPoint(business(), photon(street())).exact, true);
-  // "Ul." and "ulica" name nothing; the stated street may be written shorter or longer.
+  assert.equal(reason(business(), { types: ["premise"] }), "exact rooftop");
+  assert.equal(reason(business(), { types: ["subpremise"] }), "exact rooftop");
+  assert.equal(reason(business(), { types: ["establishment", "premise"] }), "exact rooftop");
+});
+
+test("an address estimated along the street is exact and named as interpolated", () => {
+  assert.equal(reason(business(), { locationType: "RANGE_INTERPOLATED" }), "exact interpolated");
+});
+
+test("a street without the house, a place or anything coarser is not an address", () => {
   assert.equal(
-    judgeMapPoint(business({ addressLine: "Ul. Primjer br. 12" }), photon(house())).exact,
-    true,
+    reason(business(), { types: ["route"], locationType: "GEOMETRIC_CENTER" }),
+    "street-only",
   );
+  for (const types of [
+    ["locality", "political"],
+    ["sublocality", "political"],
+    ["administrative_area_level_1", "political"],
+    ["country", "political"],
+    ["postal_code"],
+    ["establishment", "point_of_interest"],
+    [],
+  ])
+    assert.equal(
+      reason(business(), { types, locationType: "APPROXIMATE" }),
+      "city-only",
+      types.join(),
+    );
+  // Only the first result decides.
+  assert.equal(reason(business(), { types: ["route"] }, {}), "street-only");
+  assert.deepEqual(judgeMapPoint(business(), []), { exact: false, reason: "not-found" });
+});
+
+test("an address placed only roughly, or matched only in part, is not exact", () => {
+  assert.equal(reason(business(), { locationType: "GEOMETRIC_CENTER" }), "imprecise");
+  assert.equal(reason(business(), { locationType: "APPROXIMATE" }), "imprecise");
+  assert.equal(reason(business(), { locationType: "" }), "imprecise");
+  assert.equal(reason(business(), { partial: true }), "partial");
   assert.equal(
-    judgeMapPoint(business({ addressLine: "TC Primjer, Primjer ulica 12a" }), photon(house()))
-      .exact,
-    true,
+    reason(business(), { partial: true, locationType: "RANGE_INTERPOLATED" }),
+    "partial",
   );
 });
 
-test("only the first result decides", () => {
-  assert.deepEqual(judgeMapPoint(business(), photon(place(), house())), {
-    exact: false,
-    reason: "city-only",
-    found: "Tuzla",
-  });
+test("the wrong city or country is not exact", () => {
+  assert.equal(reason(business(), { parts: inCity("Zenica") }), "city-mismatch");
+  assert.equal(
+    reason(business(), { parts: [["Primjer ulica", "Primjer ulica", "route"]] }),
+    "city-mismatch",
+  );
+  assert.equal(
+    reason(business(), { parts: inCity("Tuzla", ["Hrvatska", "HR"]) }),
+    "country-mismatch",
+  );
+  assert.equal(
+    reason(business(), { parts: inCity("Tuzla").filter((part) => !part.includes("country")) }),
+    "country-mismatch",
+  );
+  // A business that states no country is not held to one.
+  assert.equal(
+    reason(business({ countryCode: null }), { parts: inCity("Tuzla", ["Hrvatska", "HR"]) }),
+    "exact rooftop",
+  );
+  assert.equal(reason(business({ countryCode: "ba" }), {}), "exact rooftop");
+  // The municipality or another administrative area Google names counts as the city.
+  const ilidza: Part[] = [
+    ...inCity("Sarajevo"),
+    ["Ilidža", "Ilidža", "administrative_area_level_3", "political"],
+  ];
+  assert.equal(reason(business({ city: "Ilidža" }), { parts: ilidza }), "exact rooftop");
+  assert.equal(reason(business({ city: "Općina Ilidza" }), { parts: ilidza }), "exact rooftop");
 });
 
-test("an address without a house number, or without a street, is never looked up", () => {
+test("an address without a house number, or without a street, is never exact", () => {
   for (const addressLine of [
     "Primjer ulica",
     "Primjer ulica bb",
@@ -148,79 +190,31 @@ test("an address without a house number, or without a street, is never looked up
   assert.equal(mapPointRefusal(business({ addressLine: "Primjer ulica 12 a" })), null);
   assert.equal(mapPointRefusal(business({ city: null })), "no-city");
   assert.equal(mapPointRefusal(business({ city: " " })), "no-city");
-  // The rule holds whatever the search answers.
-  assert.deepEqual(judgeMapPoint(business({ addressLine: "Primjer ulica bb" }), photon(house())), {
-    exact: false,
-    reason: "no-number",
-  });
-  assert.deepEqual(judgeMapPoint(business({ addressLine: "Tuzla" }), photon(place())), {
-    exact: false,
-    reason: "no-number",
-  });
+  // The rule holds whatever the Geocoder answers.
+  assert.equal(reason(business({ addressLine: "Primjer ulica bb" }), {}), "no-number");
+  assert.equal(reason(business({ addressLine: "Tuzla" }), {}), "no-number");
+  assert.equal(reason(business({ addressLine: "Tuzla 12" }), {}), "no-street");
 });
 
-test("a city, district, region or country is no address", () => {
-  for (const found of [
-    place(),
-    place({ type: "district", osm_value: "suburb", name: "Slatina", city: "Tuzla" }),
-    place({ type: "state", osm_value: "state", name: "Tuzlanski kanton" }),
-    place({ type: "country", osm_value: "country", name: "Bosna i Hercegovina" }),
-  ]) {
-    const verdict = judgeMapPoint(business(), photon(found));
-    assert.equal(verdict.exact, false);
-    assert.equal(!verdict.exact && verdict.reason, "city-only");
-  }
-  assert.deepEqual(judgeMapPoint(business(), []), { exact: false, reason: "not-found" });
-});
-
-test("the wrong city, street or country is not exact", () => {
-  const reason = (stated: MapPointBusiness, found: ReturnType<typeof house>) => {
-    const verdict = judgeMapPoint(stated, photon(found));
-    return verdict.exact ? "exact" : verdict.reason;
-  };
-  assert.equal(reason(business(), house({ city: "Zenica" })), "city-mismatch");
-  assert.equal(reason(business(), house({ city: undefined })), "city-mismatch");
-  assert.equal(reason(business(), house({ street: "Druga ulica" })), "street-mismatch");
-  assert.equal(reason(business(), house({ countrycode: "HR" })), "country-mismatch");
-  assert.equal(reason(business(), house({ countrycode: undefined })), "country-mismatch");
-  // A business that states no country is not held to one.
-  assert.equal(reason(business({ countryCode: null }), house({ countrycode: "HR" })), "exact");
-  assert.equal(reason(business({ countryCode: "ba" }), house()), "exact");
-  // The municipality or district the provider names counts as the city.
-  assert.equal(
-    reason(business({ city: "Ilidža" }), house({ city: "Sarajevo", district: "Ilidža" })),
-    "exact",
-  );
-  assert.equal(
-    reason(business({ city: "Općina Ilidža" }), house({ city: "Sarajevo", county: "Ilidza" })),
-    "exact",
-  );
-});
-
-test("case, diacritics and blanks do not decide a match", () => {
+test("case, diacritics and blanks do not decide the city", () => {
   assert.equal(plainPlace("  ČAČAK-Šiđ,  Žepče "), "cacak sidj zepce");
   assert.equal(plainPlace("Đurđevik"), "djurdjevik");
-  const verdict = judgeMapPoint(
-    business({ addressLine: " ŠEĆERANSKA  čaršija 7 ", city: "  bihac " }),
-    photon(house({ street: "Šećeranska Čaršija", housenumber: "7", city: "Bihać" })),
-  );
-  assert.equal(verdict.exact, true);
-  assert.equal(
-    judgeMapPoint(
-      business({ addressLine: "Djure Djakovica 3", city: "Zepce" }),
-      photon(house({ street: "Đure Đakovića", housenumber: "3", city: "Žepče" })),
-    ).exact,
-    true,
-  );
+  assert.equal(reason(business({ city: "  bihac " }), { parts: inCity("Bihać") }), "exact rooftop");
+  assert.equal(reason(business({ city: "ŽEPČE" }), { parts: inCity("Zepce") }), "exact rooftop");
+  assert.equal(reason(business({ city: "Grad Tuzla" }), {}), "exact rooftop");
 });
 
-test("the question is the stated address and city, within what the search accepts", () => {
-  assert.equal(
-    mapPointQuery(business({ addressLine: " Primjer ulica 12 " })),
-    "Primjer ulica 12, Tuzla",
-  );
-  assert.equal(mapPointQuery(business({ city: null })), "Primjer ulica 12");
-  assert.equal(mapPointQuery(business({ addressLine: `${"a".repeat(170)} 1` })), null);
+test("the question is the address line, the city and the country", () => {
+  assert.deepEqual(mapPointQuery(business({ addressLine: " Primjer ulica 12 " })), {
+    address: "Primjer ulica 12, Tuzla, Bosna i Hercegovina",
+    region: "ba",
+  });
+  assert.deepEqual(mapPointQuery(business({ city: null, countryCode: null })), {
+    address: "Primjer ulica 12",
+  });
+  assert.deepEqual(mapPointQuery(business({ countryCode: "bosna" })), {
+    address: "Primjer ulica 12, Tuzla",
+  });
 });
 
 test("addresses are looked up one after another with a pause, and never when they cannot be exact", async () => {
@@ -235,31 +229,30 @@ test("addresses are looked up one after another with a pause, and never when the
   const verdicts = await lookUpMapPoints({
     businesses: list,
     signal: new AbortController().signal,
-    pauseMs: 700,
     wait: async (ms) => {
       assert.equal(running, 0);
       events.push(`wait ${ms}`);
     },
     search: async (query) => {
       assert.equal(++running, 1, "never two questions at once");
-      events.push(`ask ${query}`);
+      events.push(`ask ${query.address} [${query.region}]`);
       await new Promise((resolve) => setImmediate(resolve));
       running--;
-      if (query.startsWith("Druga")) throw new Error("fixture: no answer");
-      return photon(house());
+      if (query.address.startsWith("Druga")) throw new Error("fixture: no answer");
+      return geocoded({});
     },
     onVerdict: (id, verdict, done) =>
       events.push(`${id} ${verdict.exact ? "exact" : verdict.reason} ${done}`),
   });
   assert.deepEqual(events, [
-    "ask Primjer ulica 12, Tuzla",
+    "ask Primjer ulica 12, Tuzla, Bosna i Hercegovina [ba]",
     "a exact 1",
     "b no-number 2",
-    "wait 700",
-    "ask Druga ulica 4, Tuzla",
+    "wait 300",
+    "ask Druga ulica 4, Tuzla, Bosna i Hercegovina [ba]",
     "c unavailable 3",
-    "wait 700",
-    "ask Primjer ulica 12, Zenica",
+    "wait 300",
+    "ask Primjer ulica 12, Zenica, Bosna i Hercegovina [ba]",
     "d city-mismatch 4",
   ]);
   assert.deepEqual([...verdicts.keys()], ["a", "b", "c", "d"]);
@@ -287,9 +280,8 @@ test("after three questions in a row without an answer the rest is not asked; st
       businesses: list,
       signal: controller.signal,
       wait: async () => {},
-      search: async (_query, signal) => {
+      search: async () => {
         controller.abort(new Error("fixture: stopped"));
-        signal.throwIfAborted();
         return [];
       },
       onVerdict: (id) => seen.push(id),

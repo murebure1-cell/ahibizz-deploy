@@ -13,17 +13,6 @@ export type BusinessLocationResult = Readonly<{
   city: string | null;
   countryCode: string | null;
   point: LocationPoint;
-  /**
-   * How fine the result is, for the administration's "Tačke na mapi" (lib/map-points.ts):
-   * "house" is an address with a house number on a named street, "street" a street itself,
-   * "other" anything coarser or unknown (a settlement, district, region, country, a place
-   * without an address). An unknown kind is never read as an address.
-   */
-  level: "house" | "street" | "other";
-  /** The street's name, when the result is an address on one or the street itself. */
-  street: string | null;
-  /** The settlement, district and municipality the provider names, for comparing a city. */
-  places: readonly string[];
 }>;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -202,20 +191,6 @@ export function parsePhotonResults(input: unknown): BusinessLocationResult[] {
       if (part && !unique.has(part.toLowerCase())) unique.set(part.toLowerCase(), part);
     const label = providerText([...unique.values()].join(", "), 240);
     if (!label) continue;
-    // Photon names the kind in "type"; an older answer without it is read from its own fields.
-    const kind = typeof properties.type === "string" ? properties.type : null;
-    const level =
-      street && house && (kind === "house" || kind === null)
-        ? "house"
-        : kind === "street" || (kind === null && properties.osm_key === "highway")
-          ? "street"
-          : "other";
-    const places = [
-      city,
-      providerText(properties.district, 100),
-      providerText(properties.locality, 100),
-      providerText(properties.county, 100),
-    ].filter((place): place is string => place !== null);
     const id = resultId(properties, point, label);
     if (seen.has(id)) continue;
     seen.add(id);
@@ -226,9 +201,6 @@ export function parsePhotonResults(input: unknown): BusinessLocationResult[] {
       city,
       countryCode: countryCode(properties.countrycode),
       point,
-      level,
-      street: street ?? (level === "street" ? providerText(properties.name, 180) : null),
-      places: [...new Set(places)],
     });
     if (results.length === 10) break;
   }

@@ -92,9 +92,10 @@ na `ahibizz.com`.
   prijave” među djelatnostima. Stariji „uvoz prijava” (`/administracija/uvoz-prijava`) ostaje:
   on pravi samo djelatnosti pod administratorom i objavljuje ih.
 - **Tačke na mapi `/administracija/tacke-na-mapi` (odluka vlasnika od 5. 12. 2026.):** objavljene
-  djelatnosti koje imaju adresu, a nemaju tačku na mapi, traže se jedna po jedna u pretrazi
-  adresa. Tačku dobija samo ona čija je adresa tačna (ulica i kućni broj, pronađena ulica ili
-  kuća u navedenom gradu i državi; pravilo je u `src/lib/map-points.ts`); ostale se navode s
+  djelatnosti koje imaju adresu, a nemaju tačku na mapi, traže se jedna po jedna u Googleovom geokoderu.
+  Tačku dobija samo ona čija je adresa tačna (ulica i kućni broj; Google je nađe kao adresu
+  ili zgradu, do kuće ili procijenjeno duž ulice, bez djelimičnog podudaranja, u navedenom
+  gradu i državi; pravilo je u `src/lib/map-points.ts`); ostale se navode s
   razlogom i ne dobijaju ništa. Administrator može izostaviti pojedinu djelatnost i potvrđuje
   na stranici. Upis je isti kao administratorova izmjena djelatnosti (nova verzija, red
   `owner-update` u `directory_moderation_audit` s napomenom), samo u praznu tačku; bez emaila,

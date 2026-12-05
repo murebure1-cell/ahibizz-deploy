@@ -69,9 +69,6 @@ test("Photon actual GeoJSON order maps to named coordinates and explicit address
       city: "Tuzla",
       countryCode: "BA",
       point: { latitude: 44.5384, longitude: 18.6671 },
-      level: "house",
-      street: "Fixture ulica",
-      places: ["Tuzla"],
     },
   ]);
   assert.deepEqual(source, before, "Mapping must not mutate the response or invent accuracy.");
