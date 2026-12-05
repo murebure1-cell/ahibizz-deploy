@@ -23,9 +23,10 @@ import shared from "./landing.module.css";
  * with the Dot clip, what you can do, the categories, why AhiBizz, the five steps for owners,
  * the part for sisters, Dot the advisor, the memberships ("članarine") with their cards, AHI zajednica
  * (web only), the questions and the closing call with the install card. Each part is its own
- * component; this only puts them in order. Motion is decoration only and stays in four places:
- * the heading, the Dot clip, the five steps and Dot; their loops run while on the screen
- * (LandingLoops).
+ * component; this only puts them in order. Motion is decoration only and stays in five places:
+ * the heading, the Dot clip, the globe in "Zašto AhiBizz" (owner, 2026-12-03), the five steps
+ * and Dot; their loops run while on the screen (LandingLoops; the globe watches the screen
+ * itself, WhyGlobe).
  *
  * While the app is closed (lib/opening.ts) no link here leads into it: the main button is
  * "Registruj se", the second "Prijava", and the page says that we open soon and tell a
