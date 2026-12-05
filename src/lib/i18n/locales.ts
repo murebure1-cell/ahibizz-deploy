@@ -68,6 +68,11 @@ export function resolveLocale(chosen: string | null | undefined, acceptLanguage:
   return isLocale(chosen) ? chosen : negotiateLocale(acceptLanguage);
 }
 
+/** The global error document resolves browser preferences before falling back to Bosnian. */
+export function errorPageLocale(chosen: string | undefined, languages: readonly string[]): Locale {
+  return resolveLocale(chosen, [...languages, sourceLocale].join(","));
+}
+
 /** BCP 47 tag for Intl date and number formatting. */
 export const intlLocale: Record<Locale, string> = {
   bs: "bs-BA",

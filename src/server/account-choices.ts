@@ -10,13 +10,16 @@ const columns = {
   pushBookings: "push_bookings",
   pushReels: "push_reels",
   sistersBenefits: "sisters_benefits",
+  emailMessages: "email_messages",
+  emailReviews: "email_reviews",
 } as const satisfies Record<keyof AccountChoices, string>;
 
 async function readChoices(client: Pick<PoolClient, "query">, user: string) {
   const row = (
     await client.query<AccountChoices>(
       `SELECT show_city AS "showCity",show_friend_count AS "showFriendCount",push_messages AS "pushMessages",
-        push_bookings AS "pushBookings",push_reels AS "pushReels",sisters_benefits AS "sistersBenefits"
+        push_bookings AS "pushBookings",push_reels AS "pushReels",sisters_benefits AS "sistersBenefits",
+        email_messages AS "emailMessages",email_reviews AS "emailReviews"
        FROM auth_account_preferences WHERE user_id=$1`,
       [user],
     )
@@ -29,6 +32,8 @@ async function readChoices(client: Pick<PoolClient, "query">, user: string) {
       pushBookings: true,
       pushReels: true,
       sistersBenefits: false,
+      emailMessages: true,
+      emailReviews: true,
     }
   );
 }

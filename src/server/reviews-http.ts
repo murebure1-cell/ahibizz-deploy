@@ -338,7 +338,8 @@ export function createReviewsHttpHandler({
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
       const body = commandInput(await input(request), action);
       const id = (admin?.[1] ?? match?.[1]) as string;
-      return reply(readReviewCommand(await service[action](request.headers, id, body)));
+      const result = readReviewCommand(await service[action](request.headers, id, body));
+      return reply(result);
     } catch (error) {
       if (error instanceof ModerationError)
         return reply({ ...error.details, code: error.code }, error.status);

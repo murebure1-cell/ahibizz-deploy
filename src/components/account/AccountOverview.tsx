@@ -16,7 +16,6 @@ import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { useInspector } from "../moderation/useInspector";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
 import { Row, RowPill, rowStyles } from "../ui/Rows";
@@ -90,6 +89,7 @@ export function AccountOverview({
   accountId,
   name,
   administrator = false,
+  inspector = false,
   profile,
   active,
   onSection,
@@ -99,6 +99,8 @@ export function AccountOverview({
   accountId: string;
   name: string;
   administrator?: boolean;
+  /** The mark "Inspektor", read by the server with the account. */
+  inspector?: boolean;
   /** The profile the account area already holds, for example after an edit in its own pane. */
   profile?: PersonalProfile | null;
   active: boolean;
@@ -112,8 +114,6 @@ export function AccountOverview({
     active,
     readOverview,
   );
-  // The "Inspekcija" row, only for an account the administration marked "Inspektor".
-  const inspector = useInspector(accountId, active && !administrator);
   const own = useAccountRead("/api/people/me", accountId, active && !profile, readOwnProfile);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the parent callback is not part of the read.
   useEffect(() => {
@@ -124,7 +124,7 @@ export function AccountOverview({
       facts={result}
       name={name}
       administrator={administrator}
-      inspector={inspector}
+      inspector={inspector && !administrator}
       profile={profile ?? own.result}
       onSection={onSection}
       onAddBusiness={onAddBusiness}

@@ -7,6 +7,7 @@ import {
   type ReviewsAdminApi,
   type ReviewsApi,
   ReviewsClientError,
+  shortReviewName,
 } from "../../src/lib/reviews";
 export const reviewFixtureBusiness = "00000000-0000-4000-8000-000000000111";
 type FixtureRow = {
@@ -50,7 +51,7 @@ export function createBusinessReviewsMemory() {
         proof: null,
       },
       person: "fixture-private-person",
-      name: "PRIVATNO IME",
+      name: "Selma PRIVATNIĆ",
       public: false,
       createdAt: "2026-11-15T12:00:00.000Z",
     },
@@ -67,7 +68,7 @@ export function createBusinessReviewsMemory() {
         ? { id: null, name: row.name, photoVersion: null, guest: true }
         : row.public
           ? { id: row.person, name: row.name, photoVersion: null }
-          : { id: null, name: "Korisnik AhiBizza", photoVersion: null },
+          : { id: null, name: shortReviewName(row.name), photoVersion: null },
       visitDate: row.review.visitDate,
       withProof: row.review.proof === "accepted",
     };

@@ -1,3 +1,4 @@
+import type { AccountNavigationProfile } from "../server/auth/accounts";
 import type { AccountOverviewFacts } from "./account-overview";
 import { accountSectionPath } from "./account-return";
 import { accountShortcuts } from "./account-shortcuts";
@@ -381,6 +382,22 @@ export function forYouCards(input: ForYouInput): ForYouCard[] {
     businessCard(input),
     membershipCard(input),
   ].filter((card): card is ForYouCard => card !== null);
+}
+
+/** A guest keeps the public invitation. Member cards and reel invitations need a personal account. */
+export function homeWebMemberSections(
+  kind: AccountNavigationProfile["kind"] | "guest" | null,
+  input: ForYouInput | null,
+  reelCount: number,
+) {
+  const personal = kind === "personal" ? input : null;
+  const business = personal?.overview.businessList.find((item) => item.status === "published");
+  return {
+    cards: personal ? forYouCards(personal) : [],
+    showBusinessInvite: kind === "personal" || kind === "guest",
+    reelBusiness: business?.title ?? null,
+    reelPlan: reelsLayout(reelCount, Boolean(business)),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

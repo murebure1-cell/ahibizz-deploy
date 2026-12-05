@@ -81,16 +81,16 @@ section.band {
   font-size: 15px;
   line-height: 1.6;
 }
-.soon {
+/* Coral is decorative only; the link to the settings is the accent like every other link. */
+.itemLink {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding-inline: 10px;
-  border: 1px solid var(--ui-warm-line-strong);
-  border-radius: var(--ui-radius-pill);
-  color: var(--ui-warm-text);
-  font-size: 12px;
+  min-height: 44px;
+  color: var(--ui-accent-text);
+  font-size: 15px;
   font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .action {
   display: flex;

@@ -4,7 +4,7 @@ import { saveAccountAppearance } from "../../lib/account-settings";
 import { toggledAppearance } from "../../lib/appearance";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { useAppAppearance } from "./AppAppearance";
+import { useOptionalAppAppearance } from "./AppAppearance";
 import styles from "./theme-switch.module.css";
 
 /**
@@ -22,7 +22,9 @@ export function ThemeSwitch({
   className?: string;
 }) {
   const t = useT();
-  const { setAppearance } = useAppAppearance();
+  // Without the provider (the designer's preview frame) the button only flips what is shown:
+  // the stored choice belongs to the person, not to the preview.
+  const appearance = useOptionalAppAppearance();
   return (
     <button
       type="button"
@@ -33,7 +35,11 @@ export function ThemeSwitch({
         // The theme on <html> is what the person sees, also before the provider has read it.
         const shown = document.documentElement.dataset.theme === "light" ? "light" : "dark";
         const next = toggledAppearance(shown);
-        setAppearance(next);
+        if (!appearance) {
+          document.documentElement.dataset.theme = next;
+          return;
+        }
+        appearance.setAppearance(next);
         if (account) void saveAccountAppearance(next);
       }}
     >

@@ -288,18 +288,13 @@ export async function testModeration(
       );
       await refused(reviews.list(shop), 404, "BUSINESS_NOT_FOUND");
       await assert.rejects(booking.publicConfig(shop), (error) => error.status === 404);
-      // The sitemap's own business query, read from its source so a change there is tested here.
+      // The sitemap lists only the indexable public pages (lib/seo.ts): no business at all, so a
+      // suspended one can never reach it.
       const sitemapSource = await readFile(
         new URL("../../src/app/sitemap.ts", import.meta.url),
         "utf8",
       );
-      const sitemapQuery = /database\.query\(\s*`([^`]*directory_business[^`]*)`/.exec(
-        sitemapSource,
-      )?.[1];
-      assert.ok(sitemapQuery);
-      const sitemap = (await pool.query(sitemapQuery)).rows.map((item) => item.id);
-      assert.ok(!sitemap.includes(shop));
-      assert.ok(sitemap.includes(second));
+      assert.doesNotMatch(sitemapSource, /directory_business|database\.query/);
       const listed = (await people.list(holder)).items.map((item) => item.id);
       assert.ok(!listed.includes(shop));
       assert.ok(listed.includes(second));
@@ -447,6 +442,8 @@ export async function testModeration(
       "INSPECTOR_ACCOUNT_INVALID",
     );
     await refused(inspection.tasks(other.headers), 403, "INSPECTOR_REQUIRED");
+    // The menus learn the mark with the account, by the rule that just refused the list.
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, false);
     assert.deepEqual(await moderation.markInspector(admin, other.user.id, ["Tuzla", "tuzla"]), {
       id: other.user.id,
       areas: ["Tuzla"],
@@ -558,6 +555,8 @@ export async function testModeration(
 
     // The inspector sees his task, never the report or who sent it.
     const tasks = await inspection.tasks(other.headers);
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, true);
+    assert.equal((await accounts.readNavigation(member.headers)).inspector, false);
     const mine = tasks.items.find((item) => item.id === task.id);
     assert.deepEqual(Object.keys(mine).sort(), [
       "addressLine",
@@ -709,6 +708,7 @@ export async function testModeration(
       [{ status: "cancelled", report: "open" }],
     );
     await refused(inspection.tasks(other.headers), 403, "INSPECTOR_REQUIRED");
+    assert.equal((await accounts.readNavigation(other.headers)).inspector, false);
     assert.deepEqual(await moderation.dismissReport(admin, guestReport), { dismissed: true });
     assert.deepEqual(await moderation.dismissReport(admin, guestReport), { dismissed: true });
   });

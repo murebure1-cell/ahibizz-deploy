@@ -13,6 +13,7 @@ import {
   readReviewSummary,
   readVisitDate,
   reviewToday,
+  shortReviewName,
 } from "../src/lib/reviews";
 import { businessReviewsProjection } from "../src/server/reviews/projection";
 import { commandInput, ReviewsAccessError } from "../src/server/reviews/validation";
@@ -25,7 +26,7 @@ const review = {
   text: "Odlična usluga.",
   createdAt: "2026-11-17T10:00:00.000Z",
   updatedAt: "2026-11-17T10:00:00.000Z",
-  author: { id: null, name: "PRIVATE NAME", photoVersion: 3, email: "private@fixture.invalid" },
+  author: { id: null, name: "Kenan PRIVATE", photoVersion: 3, email: "private@fixture.invalid" },
   email: "must-not-leak",
 };
 const longText = "Iskustvo: brzo, uredno i ljubazno, cijena kao na stranici.";
@@ -71,7 +72,7 @@ test("withdraw and moderation demand positive CAS version and bounded reason", (
 });
 test("private author projection discards private identity, photo and unexpected fields", () => {
   const value = readPublicReview(review);
-  assert.deepEqual(value.author, { id: null, name: "Korisnik AhiBizza", photoVersion: null });
+  assert.deepEqual(value.author, { id: null, name: "Kenan P.", photoVersion: null });
   assert.equal(JSON.stringify(value).includes("PRIVATE"), false);
   assert.equal("email" in value, false);
 });
@@ -134,7 +135,7 @@ test("real fetch adapter parses public list and own data without email leakage",
             ownerEmail: "never",
           },
     )) as typeof fetch);
-  assert.equal((await api.list(id)).items[0]?.author.name, "Korisnik AhiBizza");
+  assert.equal((await api.list(id)).items[0]?.author.name, "Kenan P.");
   assert.deepEqual(await api.own(id), { accountId: "alice", canReview: true, review: null });
 });
 test("real fetch adapter transports withdrawal separately and rejects HTTP failures", async () => {
@@ -264,4 +265,22 @@ test("a guest's review needs a two-word name, an address, 40 characters and a pa
   assert.equal(readVisitDate("2026-02-29", today), null);
   assert.equal(readVisitDate("2024-02-29", today), "2024-02-29");
   assert.match(reviewToday(Date.UTC(2026, 10, 30, 23, 30)), /^2026-12-01$/);
+});
+
+test("a hidden profile's review carries the first name and an initial", () => {
+  assert.equal(shortReviewName("Kenan Kupac"), "Kenan K.");
+  assert.equal(shortReviewName("  Amra   Hadžić  Begić "), "Amra B.");
+  assert.equal(shortReviewName("šejla čolić"), "šejla Č.");
+  assert.equal(shortReviewName("Kenan"), "Kenan");
+  assert.equal(shortReviewName("   "), "Korisnik AhiBizza");
+  assert.equal(shortReviewName(shortReviewName("   ")), "Korisnik AhiBizza");
+  assert.equal(shortReviewName("  Korisnik AhiBizza "), "Korisnik AhiBizza");
+  // Idempotent: a name the server already shortened passes unchanged.
+  assert.equal(shortReviewName("Kenan K."), "Kenan K.");
+  const address = "reviewer+name@example.invalid";
+  for (const name of [address, `${address} Prezime`]) {
+    const parsed = readPublicReview({ ...review, author: { id: null, name, photoVersion: null } });
+    assert.deepEqual(parsed.author, { id: null, name: "Korisnik AhiBizza", photoVersion: null });
+    assert.ok(!JSON.stringify(parsed).includes(address));
+  }
 });

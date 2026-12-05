@@ -52,12 +52,14 @@ function MiniCard({ item, now, t }: { item: Newest; now: Date; t: Translate }) {
  */
 export function HomeWebNewest({
   layout,
+  showBusinessInvite,
   businesses,
   now,
   shareLink,
   t,
 }: {
   layout: "young" | "grown";
+  showBusinessInvite: boolean;
   businesses: readonly Newest[];
   now: Date;
   shareLink: string | null;
@@ -82,21 +84,23 @@ export function HomeWebNewest({
     );
   return (
     <div className={styles.newRow}>
-      <section className={`${styles.card} ${styles.bring}`} aria-labelledby="home-web-bring">
-        <p className={styles.eyebrow}>{t("AhiBizz tek otvara vrata")}</p>
-        <h2 id="home-web-bring">{t("Znaš djelatnost koja treba biti ovdje?")}</h2>
-        <p>
-          {t(
-            "Pošalji joj poziv. Svaka nova djelatnost čini AhiBizz korisnijim za sve u tvom gradu.",
-          )}
-        </p>
-        <HomeInviteShare link={shareLink}>
-          <Link className={styles.ghost} href={accountShortcuts.newBusiness} prefetch={false}>
-            <Icon name="plus" />
-            {t("Objavi svoju")}
-          </Link>
-        </HomeInviteShare>
-      </section>
+      {showBusinessInvite && (
+        <section className={`${styles.card} ${styles.bring}`} aria-labelledby="home-web-bring">
+          <p className={styles.eyebrow}>{t("AhiBizz tek otvara vrata")}</p>
+          <h2 id="home-web-bring">{t("Znaš djelatnost koja treba biti ovdje?")}</h2>
+          <p>
+            {t(
+              "Pošalji joj poziv. Svaka nova djelatnost čini AhiBizz korisnijim za sve u tvom gradu.",
+            )}
+          </p>
+          <HomeInviteShare link={shareLink}>
+            <Link className={styles.ghost} href={accountShortcuts.newBusiness} prefetch={false}>
+              <Icon name="plus" />
+              {t("Objavi svoju")}
+            </Link>
+          </HomeInviteShare>
+        </section>
+      )}
       <section className={styles.newest} aria-labelledby="home-web-newest">
         <div className={styles.head}>
           <h2 id="home-web-newest">{t("Novo na AhiBizzu")}</h2>

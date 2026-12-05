@@ -6,6 +6,7 @@ import { supportEmail } from "../../lib/support-requests";
 import { type BookingMailDetail, type BookingMailEvent, bookingMailContent } from "../mail/booking";
 import { emailLogoCid, renderAhiEmail } from "../mail/layout";
 import { moderationMailContent } from "../mail/moderation";
+import { type NoticeEmail, noticeEmailKinds, noticeMailContent } from "../mail/notice";
 import { approvalReviewContent, openingContent, preparedBusinesses } from "../mail/opening";
 import type { SmtpConfiguration } from "./config";
 
@@ -165,7 +166,8 @@ type Outgoing =
   | PreregistrationEmail
   | OpeningEmail
   | ApprovalReviewEmail
-  | ModerationEmail;
+  | ModerationEmail
+  | NoticeEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -187,6 +189,7 @@ const mailKinds = new Set([
   "inspection-task",
   "review-confirmation",
   "review-removed",
+  ...noticeEmailKinds,
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -351,6 +354,18 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
     case "review-confirmation":
     case "review-removed":
       return { messageId: `<moderation-${message.mailId}@${domain}>` };
+    case "business-submitted":
+    case "business-published":
+    case "business-returned":
+    case "verification-result":
+    case "account-rejected":
+    case "support-received":
+    case "profile-deleted":
+    case "password-changed":
+    case "new-sign-in":
+    case "new-message":
+    case "new-review":
+      return { messageId: `<notice-${message.mailId}@${domain}>` };
     default:
       return {};
   }
@@ -371,6 +386,18 @@ export function emailContent(message: Outgoing) {
     case "review-confirmation":
     case "review-removed":
       return moderationMailContent(message);
+    case "business-submitted":
+    case "business-published":
+    case "business-returned":
+    case "verification-result":
+    case "account-rejected":
+    case "support-received":
+    case "profile-deleted":
+    case "password-changed":
+    case "new-sign-in":
+    case "new-message":
+    case "new-review":
+      return noticeMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return renderAhiEmail({

@@ -614,4 +614,81 @@ export const directory: Messages = {
       "تضع المالكة هذه العلامة من إعدادات النشاط التجاري. ليست علامة توثيق ولا تأتي مع أي عضوية.",
       "Bu işareti işletme sahibi işletme ayarlarından koyar. Doğrulama işareti değildir ve üyelikle gelmez.",
     ],
+  // The error and "not found" pages (boards Greska and Greska404), 2026-12-03.
+  "Nešto nije u redu": [
+    "Something went wrong",
+    "Etwas ist schiefgelaufen",
+    "حدث خطأ ما",
+    "Bir şeyler ters gitti",
+  ],
+  "Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.": [
+    "We could not load the page. Your data is safe.",
+    "Wir konnten die Seite nicht laden. Deine Daten sind sicher.",
+    "لم نتمكن من تحميل الصفحة. بياناتك في أمان.",
+    "Sayfayı yükleyemedik. Verilerin güvende.",
+  ],
+  "Stranica ne postoji": [
+    "This page does not exist",
+    "Diese Seite gibt es nicht",
+    "هذه الصفحة غير موجودة",
+    "Bu sayfa yok",
+  ],
+  "Link je možda star ili je djelatnost uklonjena.": [
+    "The link may be old, or the business has been removed.",
+    "Der Link ist vielleicht alt, oder der Betrieb wurde entfernt.",
+    "ربما يكون الرابط قديمًا أو أُزيل النشاط التجاري.",
+    "Bağlantı eski olabilir ya da işletme kaldırılmış olabilir.",
+  ],
+  "Na početnu": ["To the home page", "Zur Startseite", "إلى الصفحة الرئيسية", "Ana sayfaya"],
+  "Pretraži AhiBizz": [
+    "Search AhiBizz",
+    "AhiBizz durchsuchen",
+    "ابحث في AhiBizz",
+    "AhiBizz'de ara",
+  ],
+  // Reviews: the saved review is never reported as failed; the author's name.
+  "Recenzija se objavljuje s tvojim imenom.": [
+    "Your review is published with your name.",
+    "Deine Bewertung wird mit deinem Namen veröffentlicht.",
+    "تُنشر مراجعتك باسمك.",
+    "Değerlendirmen adınla yayımlanır.",
+  ],
+  "Recenzija je sačuvana. Osvježi za novi prikaz.": [
+    "Your review is saved. Refresh to see it.",
+    "Deine Bewertung ist gespeichert. Aktualisiere, um sie zu sehen.",
+    "تم حفظ مراجعتك. حدّث الصفحة لرؤيتها.",
+    "Değerlendirmen kaydedildi. Görmek için yenile.",
+  ],
+  "Recenzija je povučena. Osvježi za novi prikaz.": [
+    "Your review is withdrawn. Refresh to see the change.",
+    "Deine Bewertung ist zurückgezogen. Aktualisiere, um die Änderung zu sehen.",
+    "تم سحب مراجعتك. حدّث الصفحة لرؤية التغيير.",
+    "Değerlendirmen geri çekildi. Değişikliği görmek için yenile.",
+  ],
+  // The place step when the map does not load, and an address found for the device's position.
+  "Označi mjesto na mapi ili upiši adresu.": [
+    "Mark the place on the map or type the address.",
+    "Markiere den Ort auf der Karte oder gib die Adresse ein.",
+    "حدّد المكان على الخريطة أو اكتب العنوان.",
+    "Yeri haritada işaretle ya da adresi yaz.",
+  ],
+  "Zamijeni adresu: {address}": [
+    "Replace the address: {address}",
+    "Adresse ersetzen: {address}",
+    "استبدل العنوان: {address}",
+    "Adresi değiştir: {address}",
+  ],
+  "Nastavi s upisanom adresom": [
+    "Continue with the typed address",
+    "Mit der eingegebenen Adresse weiter",
+    "تابع بالعنوان المكتوب",
+    "Yazılan adresle devam et",
+  ],
+  "Mapa se nije učitala. Upiši adresu i nastavi; administracija označi mjesto na mapi prije objave.":
+    [
+      "The map did not load. Type the address and continue; the administration marks the place on the map before publishing.",
+      "Die Karte wurde nicht geladen. Gib die Adresse ein und mach weiter; die Administration markiert den Ort vor der Veröffentlichung auf der Karte.",
+      "لم يتم تحميل الخريطة. اكتب العنوان وتابع؛ ستحدد الإدارة المكان على الخريطة قبل النشر.",
+      "Harita yüklenmedi. Adresi yaz ve devam et; yönetim yayından önce yeri haritada işaretler.",
+    ],
 };

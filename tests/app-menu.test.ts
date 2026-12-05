@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type AppMenuGroup, appMenuGroups, languagePath } from "../src/lib/app-menu";
+import { moderationPaths } from "../src/lib/moderation";
 
 const browser = { installed: false, playEdition: false, supportAvailable: true };
 const labels = (groups: AppMenuGroup[], id: string) =>
@@ -43,10 +44,32 @@ test("only the owner sees the way into administration", () => {
   assert.ok(hrefs(groups).includes("/administracija"));
 });
 
+test("only a marked personal account gets the inspection row in the mobile menu", () => {
+  const inspectionRows = (groups: AppMenuGroup[]) =>
+    groups.flatMap((group) => group.rows).filter((row) => row.href === moderationPaths.inspection);
+  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: true })), [
+    { label: "Inspekcija", icon: "shield", href: moderationPaths.inspection },
+  ]);
+  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: false })), []);
+  assert.deepEqual(
+    inspectionRows(appMenuGroups("owner", { ...browser, administration: true, inspector: true })),
+    [],
+  );
+});
+
 test("what is announced but not built leads nowhere", () => {
   const rows = appMenuGroups("member", browser).flatMap((group) => group.rows);
   const soon = rows.filter((row) => row.href === undefined).map((row) => row.label);
-  assert.deepEqual(soon, ["Bedževi", "Ahi zajednica"]);
+  assert.deepEqual(soon, ["Bedževi"]);
+});
+
+test("Ahi zajednica opens its page on the web and leads nowhere in the Play edition", () => {
+  const row = (playEdition: boolean) =>
+    appMenuGroups("guest", { ...browser, playEdition })
+      .flatMap((group) => group.rows)
+      .find((item) => item.label === "Ahi zajednica");
+  assert.equal(row(false)?.href, "/zajednica");
+  assert.equal(row(true)?.href, undefined);
 });
 
 test("Ahi investment opens its screen on the web and leads nowhere in the Play edition", () => {
@@ -82,4 +105,25 @@ test("every place is listed once", () => {
     // Deleting a business starts in the list of businesses, which the profile also opens.
     assert.equal(new Set(all).size, all.length, access);
   }
+});
+
+test("the administration account gets no personal rows and no deleting", () => {
+  const groups = appMenuGroups("owner", { ...browser, administration: true });
+  assert.deepEqual(
+    groups.map((group) => group.id),
+    ["account", "ahibizz", "admin", "help"],
+  );
+  assert.deepEqual(labels(groups, "account"), ["Postavke", "Jezik"]);
+  assert.ok(hrefs(groups).includes("/administracija"));
+  for (const href of ["/nalog?odjeljak=sacuvani", "/brisanje-naloga", "/nalog/obavijesti"])
+    assert.ok(!hrefs(groups).includes(href), href);
+  // The mark is read only for a signed-in account; a member's and the founder's menus are as before.
+  assert.deepEqual(
+    appMenuGroups("guest", { ...browser, administration: true }).map((group) => group.id),
+    ["app", "ahibizz", "help"],
+  );
+  assert.deepEqual(
+    appMenuGroups("owner", browser).map((group) => group.id),
+    ["account", "ahibizz", "admin", "help", "delete"],
+  );
 });

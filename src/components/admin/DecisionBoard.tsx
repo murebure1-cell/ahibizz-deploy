@@ -161,12 +161,14 @@ export function DecisionCardActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [returning, setReturning] = useState<DecisionRow | null>(null);
-  if (!decidesHere(row))
-    return (
-      <Link href={decisionHref(row)} className={styles.small} prefetch={false}>
+  if (!decidesHere(row)) {
+    const href = decisionHref(row);
+    return href ? (
+      <Link href={href} className={styles.small} prefetch={false}>
         Otvori
       </Link>
-    );
+    ) : null;
+  }
   async function approve() {
     if (busy) return;
     setBusy(true);

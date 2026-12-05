@@ -17,6 +17,7 @@ import {
   moderationLimits,
   moderationPaths,
 } from "../../lib/moderation";
+import { withRequestTimeout } from "../../lib/timeout-signal";
 import investor from "../admin/investor-applications.module.css";
 import { adminActorRequest, responseData } from "../admin/responses";
 import { ConfirmButton } from "../ConfirmButton";
@@ -27,6 +28,12 @@ import { Switch } from "../ui/Switch";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
 
+/**
+ * Every request of these screens gives up after 15 s: a save that hangs ends as a failure that
+ * can be sent again (marking with the same cities is the same request), never as endless
+ * "Spremanje…".
+ */
+const requestTimeoutMs = 15_000;
 const api = createModerationAdminApi();
 const note = msg(
   "Oznaku Inspektor dodjeljuje samo administracija. Inspektor ne vidi ko je poslao prijavu i ne daje opomene.",
@@ -156,6 +163,8 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // The last save failed: the main button offers the same save again.
+  const [saveFailed, setSaveFailed] = useState(false);
   const [min, max] = moderationLimits.area;
   function addCity() {
     const value = city.trim().replace(/\s+/g, " ");
@@ -185,12 +194,16 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
     setBusy(true);
     setError("");
     setNotice("");
+    setSaveFailed(false);
     try {
-      await api.markInspector(account.id, areas, account.operatorId);
+      await withRequestTimeout(requestTimeoutMs, (signal) =>
+        api.markInspector(account.id, areas, account.operatorId, signal),
+      );
       setNotice(msg("Sačuvano."));
       router.refresh();
     } catch (failure) {
       setError(moderationErrorText(failure));
+      setSaveFailed(true);
     } finally {
       setBusy(false);
     }
@@ -200,7 +213,9 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
     setError("");
     setNotice("");
     try {
-      await api.unmarkInspector(account.id, account.operatorId);
+      await withRequestTimeout(requestTimeoutMs, (signal) =>
+        api.unmarkInspector(account.id, account.operatorId, signal),
+      );
       setOn(false);
       setNotice(msg("Oznaka Inspektor je uklonjena."));
       router.refresh();
@@ -221,8 +236,9 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
         <div>
           <strong dir="auto">{account.name}</strong>
           <span>
-            {t("Volonter")}
-            {account.areas.length > 0 && (
+            {/* "Volonter" is what an inspector is; anyone else is an ordinary member. */}
+            {account.marked ? t("Volonter") : t("Član")}
+            {account.marked && account.areas.length > 0 && (
               <>
                 {" · "}
                 <bdi>{account.areas.join(", ")}</bdi>
@@ -273,6 +289,7 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
         <div className={styles.form}>
           <fieldset className={styles.field}>
             <legend>{t("Područje")}</legend>
+            {areas.length === 0 && <p className={styles.fieldEmpty}>{t("Još nema gradova.")}</p>}
             {areas.length > 0 && (
               <div className={styles.chips}>
                 {areas.map((area) => (
@@ -291,7 +308,7 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
             )}
           </fieldset>
           <div className={styles.field}>
-            <label htmlFor="inspector-city">{t("Dodaj grad")}</label>
+            <label htmlFor="inspector-city">{t("Grad")}</label>
             <input
               id="inspector-city"
               type="text"
@@ -321,7 +338,13 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
             disabled={busy}
             onClick={() => void save()}
           >
-            {busy ? t("Spremanje…") : account.marked ? t("Sačuvaj") : t("Označi kao inspektora")}
+            {busy
+              ? t("Spremanje…")
+              : saveFailed
+                ? t("Pokušaj ponovo")
+                : account.marked
+                  ? t("Sačuvaj")
+                  : t("Označi kao inspektora")}
           </button>
         </div>
       )}

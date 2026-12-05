@@ -1,46 +1,39 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { AhiLogo } from "../components/brand/AhiLogo";
-import styles from "../components/directory/public-search.module.css";
+import { Icon } from "../components/Icon";
+import { StatusScreen, statusActionClass } from "../components/StatusScreen";
 import { homePath } from "../lib/front-page";
-import { getTranslator } from "../server/i18n";
+import { getTranslator, titled } from "../server/i18n";
 import { currentOpening } from "../server/opening-gate";
 
-export const metadata: Metadata = { title: "Stranica nije pronađena" };
+export const generateMetadata = titled("Stranica ne postoji");
 
-// Unmatched URLs render outside the public route group, so this page carries its own brand link.
+// Board Greska404. Unmatched URLs render outside the public route groups, so the page carries its
+// own way home.
 export default async function NotFound() {
   const t = await getTranslator();
   // While the app is closed the way on is the landing page, not a page of the app.
   const closed = currentOpening().closed;
   const home = closed ? "/" : homePath;
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link
-        href={home}
-        className="brand"
-        aria-label={t("AhiBizz — početna")}
-        style={{ display: "inline-block", marginBottom: 24 }}
-      >
-        <AhiLogo decorative />
+    <StatusScreen
+      icon={<Icon name="search" aria-hidden="true" />}
+      title={t("Stranica ne postoji")}
+      text={t("Link je možda star ili je djelatnost uklonjena.")}
+      home={home}
+      homeLabel={t("AhiBizz — početna")}
+    >
+      <Link className={statusActionClass.primary} href={home}>
+        {t("Na početnu")}
       </Link>
-      <section className={styles.unavailable}>
-        <h1>{t("Stranica nije pronađena.")}</h1>
-        <p>{t("Link je možda pogrešan ili je stranica uklonjena.")}</p>
-        <p style={{ display: "flex", flexWrap: "wrap", gap: 18, marginTop: 14 }}>
-          <Link className="text-link" href={home}>
-            {t("Početna")}
-          </Link>
-          {!closed && (
-            <Link className="text-link" href="/pretraga">
-              {t("Istraži djelatnosti")}
-            </Link>
-          )}
-          <Link className="text-link" href="/pomoc">
-            {t("Pomoć")}
-          </Link>
-        </p>
-      </section>
-    </main>
+      {closed ? (
+        <Link className={statusActionClass.secondary} href="/pomoc">
+          {t("Pomoć")}
+        </Link>
+      ) : (
+        <Link className={statusActionClass.secondary} href="/pretraga">
+          {t("Pretraži AhiBizz")}
+        </Link>
+      )}
+    </StatusScreen>
   );
 }

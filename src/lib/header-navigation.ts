@@ -7,18 +7,30 @@ import { msg } from "./i18n/translate";
 
 export type NavigationDestination = { href: string; label: string; icon: IconName };
 
+/**
+ * `administration`: the separate "AhiBizz administracija" account sees only the administration
+ * (owner, 2026-12-03), so it has no messages, appointments or publishing of its own.
+ */
 export function headerDestinations(
   access: HeaderAccess,
-  options: { installed: boolean; playEdition: boolean; supportAvailable: boolean },
+  options: {
+    installed: boolean;
+    playEdition: boolean;
+    supportAvailable: boolean;
+    administration?: boolean;
+  },
 ) {
+  const administration = access === "owner" && options.administration === true;
   const primary: NavigationDestination[] = [
     // The directory home's own address: "/" shows a guest the landing page instead.
     { href: homePath, label: msg("Početna"), icon: "home" },
     { href: "/pretraga", label: msg("Pretraga"), icon: "search" },
     { href: "/ljudi", label: msg("Ljudi"), icon: "people" },
   ];
-  if (access !== "guest") primary.push({ href: "/nalog", label: msg("Moj nalog"), icon: "user" });
-  if (access === "member" || access === "owner")
+  // The administration account's own places stand in the menu beside these (SiteHeader).
+  if (access !== "guest" && !administration)
+    primary.push({ href: "/nalog", label: msg("Moj nalog"), icon: "user" });
+  if ((access === "member" || access === "owner") && !administration)
     primary.push({ href: accountSectionPath("messages"), label: msg("Poruke"), icon: "message" });
 
   const business: NavigationDestination[] = [];
@@ -84,7 +96,16 @@ export const navigation = {
   appointments: accountShortcuts.appointments,
   publish: accountShortcuts.newBusiness,
   account: "/nalog",
+  administration: "/administracija",
+  content: "/sadrzaj",
+  settings: accountSectionPath("settings"),
 } as const;
+
+/** Where the administration account works: the administration and the content beside it. */
+export const administrationPlaces: readonly NavigationDestination[] = [
+  { href: navigation.administration, label: msg("Administracija"), icon: "shield" },
+  { href: navigation.content, label: msg("Sadržaj"), icon: "doc" },
+];
 
 /** The phone dock: notifications open from the bell in the header, so the dock carries search. */
 export const dockDestinations: readonly NavigationDestination[] = [
@@ -95,15 +116,38 @@ export const dockDestinations: readonly NavigationDestination[] = [
   { href: navigation.account, label: msg("Moj nalog"), icon: "user" },
 ];
 
-/** The web top menu (from 1000px): a guest's or an unread account's four, a member's six. */
-export function webMenuDestinations(access: HeaderAccess): NavigationDestination[] {
+/**
+ * The administration account's dock: no publishing, messages or profile of its own; its own
+ * account is only its settings (password, sign-ins, language and look).
+ */
+export const administrationDockDestinations: readonly NavigationDestination[] = [
+  { href: navigation.home, label: msg("Početna"), icon: "home" },
+  { href: navigation.search, label: msg("Pretraga"), icon: "search" },
+  ...administrationPlaces,
+  { href: navigation.settings, label: msg("Postavke"), icon: "sliders" },
+];
+
+export function dockDestinationsFor(administration: boolean): readonly NavigationDestination[] {
+  return administration ? administrationDockDestinations : dockDestinations;
+}
+
+/**
+ * The web top menu (from 1000px): a guest's or an unread account's four, a member's six. The
+ * administration account gets the administration and the content in place of its own messages
+ * and appointments.
+ */
+export function webMenuDestinations(
+  access: HeaderAccess,
+  administration = false,
+): NavigationDestination[] {
   const destinations: NavigationDestination[] = [
     { href: navigation.home, label: msg("Početna"), icon: "home" },
     { href: navigation.search, label: msg("Pretraga"), icon: "search" },
     { href: navigation.map, label: msg("Mapa"), icon: "pin" },
     { href: navigation.reels, label: msg("Reels"), icon: "play" },
   ];
-  if (access === "member" || access === "owner")
+  if (access === "owner" && administration) destinations.push(...administrationPlaces);
+  else if (access === "member" || access === "owner")
     destinations.push(
       { href: navigation.messages, label: msg("Poruke"), icon: "message" },
       { href: navigation.appointments, label: msg("Moji termini"), icon: "calendar" },
@@ -118,12 +162,15 @@ export function webMenuCurrent(pathname: string, query: URLSearchParams): string
   const current = headerCurrentDestination(pathname, query);
   // The appointment history is a view of the same appointments.
   if (current === accountShortcuts.appointmentHistory) return navigation.appointments;
+  if (pathname === navigation.content || pathname.startsWith(`${navigation.content}/`))
+    return navigation.content;
   const destinations: string[] = [
     navigation.home,
     navigation.search,
     navigation.reels,
     navigation.messages,
     navigation.appointments,
+    navigation.administration,
   ];
   return destinations.includes(current) ? current : null;
 }

@@ -29,6 +29,19 @@ test("only the current SMTP kinds are marked as active", () => {
       "moderation-review-removed",
       "moderation-warning",
       "moderation-warning-inspected",
+      "notice-account-rejected",
+      "notice-badge-removed",
+      "notice-business-published",
+      "notice-business-returned",
+      "notice-business-submitted",
+      "notice-business-verified",
+      "notice-new-message",
+      "notice-new-review",
+      "notice-new-sign-in",
+      "notice-password-changed",
+      "notice-person-verified",
+      "notice-profile-deleted",
+      "notice-support-received",
       "opening-confirm",
       "opening-set-password",
       "opening-set-password-approved",
@@ -85,12 +98,14 @@ test("booking preview links select the correct owner's calendar or guest's appoi
 test("owner, moderation and support notices link to role-appropriate sections", () => {
   for (const [id, path] of [
     ["business-assigned", "/nalog?odjeljak=djelatnosti"],
-    ["person-verified", "/nalog?odjeljak=profil"],
-    ["business-badge-removed", "/nalog?odjeljak=djelatnosti"],
+    ["notice-person-verified", "/nalog?odjeljak=profil"],
+    ["notice-business-verified", "/nalog?odjeljak=djelatnosti"],
+    ["notice-badge-removed", "/nalog/verifikacija"],
+    ["notice-business-returned", "/nalog?odjeljak=djelatnosti"],
+    ["notice-new-sign-in", "/nalog/prijave"],
     ["support-admin-report", "/administracija/zahtjevi"],
     ["support-reviewed", "/pravila-zajednice"],
-    ["deletion-requested", "/brisanje-naloga"],
-    ["direct-message", "/nalog?odjeljak=poruke"],
+    ["notice-new-message", "/nalog?odjeljak=poruke"],
   ] as const) {
     assert.ok(rendered(id).text.includes(`${origin}${path}`), id);
   }

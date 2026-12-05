@@ -64,6 +64,19 @@ export function adminSectionPath(section: AdminSection): string {
   return `/administracija?odjeljak=${query}`;
 }
 
+/** One business in the review queue: "Otvori" on its card in Odluke leads straight to it. */
+export function adminBusinessPath(businessId: string): string {
+  return `${adminSectionPath("businessQueue")}&djelatnost=${encodeURIComponent(businessId)}`;
+}
+
+/** The business named in the address, when it is one well-formed id; otherwise none. */
+export function readAdminBusiness(params: URLSearchParams): string | null {
+  const values = params.getAll("djelatnost");
+  const value = values.length === 1 ? values[0] : undefined;
+  return value && businessId.test(value) ? value : null;
+}
+const businessId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export function readAdminNavigation(params: URLSearchParams): AdminSection {
   const values = params.getAll("odjeljak");
   return adminSection(values.length === 1 ? values[0] : undefined);
@@ -141,6 +154,11 @@ export function adminReturnPath(value: unknown): string | null {
     return value;
   if (typeof value !== "string") return null;
   if (moderationReturn.test(value)) return value;
-  const match = /^\/administracija\?odjeljak=([a-z]+)$/.exec(value);
-  return match?.[0] === value && match[1] && Object.hasOwn(adminSections, match[1]) ? value : null;
+  const match = new RegExp(`^/administracija\\?odjeljak=([a-z]+)(?:&djelatnost=${uuid})?$`).exec(
+    value,
+  );
+  if (!match?.[1] || !Object.hasOwn(adminSections, match[1])) return null;
+  // A business is named only in its review queue.
+  if (value.includes("&djelatnost=") && match[1] !== "pregled") return null;
+  return value;
 }

@@ -78,15 +78,19 @@ test("the back of the card promises no tap: it is scanned", () => {
   assert.match(landingMemberships.back.title, /QR/);
 });
 
-test("only the sisters' benefits say Uskoro; the women-only mark works today", () => {
-  assert.equal(landingSisters.benefits.pill, "Uskoro");
+test("nothing for sisters says Uskoro: both work today and the benefits lead to the settings", () => {
+  assert.equal("pill" in landingSisters.benefits, false);
   assert.equal("pill" in landingSisters.womenOnly, false);
+  assert.equal(landingSisters.benefits.action, "Uključi u postavkama");
+  assert.match(sisters, /href=\{accountShortcuts\.settings\}/);
+  assert.doesNotMatch(sisters, /item\.pill|styles\.soon/);
   for (const text of [
     landingSisters.title,
     landingSisters.lead,
     landingSisters.womenOnly.title,
     landingSisters.womenOnly.text,
     landingSisters.benefits.text,
+    landingSisters.benefits.action,
   ])
     assert.doesNotMatch(text, /uskoro/i);
   assert.match(sisters, /id=\{landingAnchors\.sisters\}/);

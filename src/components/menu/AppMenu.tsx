@@ -18,7 +18,15 @@ import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./app-menu.module.css";
 
-export type MenuAccount = { id: string; name: string; owner: boolean; founder?: boolean };
+export type MenuAccount = {
+  id: string;
+  name: string;
+  owner: boolean;
+  founder?: boolean;
+  inspector: boolean;
+  /** The separate administration account: it sees only the administration (lib/app-menu.ts). */
+  administration?: boolean;
+};
 
 /**
  * The menu screen: who is signed in, then every place that is not in the dock, in groups. A
@@ -39,10 +47,15 @@ export function AppMenu({
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const access: AppMenuAccess = account ? (account.owner ? "owner" : "member") : "guest";
+  const administration = account?.administration === true;
+  // The administration account has no personal profile: its own start is the administration.
+  const accountHome = administration ? "/administracija" : "/nalog";
   const groups = appMenuGroups(access, {
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
+    administration,
+    inspector: account?.inspector,
   });
   async function signOut() {
     if (leaving || !account) return;
@@ -68,11 +81,11 @@ export function AppMenu({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
         title={t("Meni")}
-        backHref={account ? "/nalog" : homePath}
+        backHref={account ? accountHome : homePath}
         backLabel={t("Nazad")}
       />
       {account ? (
-        <Link href="/nalog" className={styles.who} prefetch={false}>
+        <Link href={accountHome} className={styles.who} prefetch={false}>
           <span
             className={styles.avatar}
             data-founder={account.founder ? "" : undefined}

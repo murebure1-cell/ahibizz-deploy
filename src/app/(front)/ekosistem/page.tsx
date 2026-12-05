@@ -1,13 +1,15 @@
 import { AhiPage } from "../../../components/landing/AhiPage";
 import { ecosystemPage } from "../../../lib/landing";
-import { titled } from "../../../server/i18n";
+import { indexedPage } from "../../../server/i18n";
 import { currentOpening } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-const open = titled("AHI ekosistem", { description: ecosystemPage.lead });
-const closed = titled("AHI ekosistem", {
-  description: ecosystemPage.closedLead ?? ecosystemPage.lead,
-});
+const open = indexedPage("/ekosistem", "AHI ekosistem", ecosystemPage.lead);
+const closed = indexedPage(
+  "/ekosistem",
+  "AHI ekosistem",
+  ecosystemPage.closedLead ?? ecosystemPage.lead,
+);
 /** The description says what the page says: while the app is closed, that it opens soon. */
 export const generateMetadata = () => (currentOpening().closed ? closed() : open());
 

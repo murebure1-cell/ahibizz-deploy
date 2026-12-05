@@ -8,8 +8,13 @@ import {
   readAccountSettings,
   saveAccountAppearance,
 } from "../src/lib/account-settings";
+import { appMenuGroups } from "../src/lib/app-menu";
 import type { Appearance } from "../src/lib/appearance";
-import { AccountAccessError, createAccountService } from "../src/server/auth/accounts";
+import {
+  AccountAccessError,
+  createAccountService,
+  type SafeAccountProfile,
+} from "../src/server/auth/accounts";
 
 const account = {
   id: "member_1",
@@ -215,6 +220,78 @@ test("malformed expected account headers fail before authentication or database 
       (error) => error instanceof AccountAccessError && error.status === 400,
     );
   }
+});
+
+test("navigation confirms the kind, founder and inspector mark from the authenticated profile row", async () => {
+  let actor: SafeAccountProfile | undefined = account;
+  let navigationRow: Record<string, unknown> | undefined;
+  let unavailable = false;
+  const client = {
+    async query(sql: string) {
+      if (sql.includes("FROM auth_user WHERE")) return { rows: actor ? [actor] : [] };
+      if (sql.includes("WITH locked_session")) return { rowCount: 1 };
+      if (sql.includes("u.account_kind, u.founder")) {
+        // The mark is the inspection service's own rule: a row in `inspector` for this account.
+        assert.ok(
+          sql.includes("EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector"),
+        );
+        if (unavailable) throw new Error("fixture read failed");
+        return { rows: navigationRow ? [navigationRow] : [] };
+      }
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const service = createAccountService({
+    auth: {
+      api: {
+        getSession: async () => ({
+          session: { id: "session", userId: account.id, token: "fixture" },
+          user: { id: account.id },
+        }),
+      },
+    } as never,
+    pool: { connect: async () => client } as never,
+  });
+  for (const [kind, founder, role, inspector] of [
+    ["personal", true, "owner", false],
+    ["personal", true, "member", false],
+    ["personal", false, "member", false],
+    ["personal", false, "member", true],
+    ["administration", false, "owner", false],
+  ] as const) {
+    const profile = { ...account, role };
+    actor = profile;
+    navigationRow = { ...profile, account_kind: kind, founder, inspector };
+    const navigation = await service.readNavigation(new Headers());
+    assert.deepEqual(navigation, { profile, kind, founder, inspector });
+    const menu = appMenuGroups(navigation.profile.role, {
+      installed: false,
+      playEdition: false,
+      supportAvailable: false,
+      administration: navigation.kind === "administration",
+    });
+    assert.equal(
+      menu.some((group) => group.id === "delete"),
+      kind === "personal",
+    );
+  }
+  // Anything but the database's own true is no mark.
+  navigationRow = { ...account, account_kind: "personal", founder: false, inspector: "t" };
+  assert.equal((await service.readNavigation(new Headers())).inspector, false);
+  const unread = (error: unknown) =>
+    error instanceof AccountAccessError && error.code === "ACCOUNT_UNAVAILABLE";
+  navigationRow = undefined;
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  navigationRow = { ...account, account_kind: "unknown", founder: false };
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  unavailable = true;
+  await assert.rejects(() => service.readNavigation(new Headers()), unread);
+  actor = undefined;
+  await assert.rejects(
+    () => service.readNavigation(new Headers()),
+    (error) => error instanceof AccountAccessError && error.code === "AUTHENTICATION_REQUIRED",
+  );
 });
 
 test("the header theme switch saves the choice on the signed-in account against the value it read", async () => {

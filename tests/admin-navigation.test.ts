@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   type AdminSection,
+  adminBusinessPath,
   adminMenuItem,
   adminReturnPath,
   adminSection,
   adminSectionPath,
   contentPaths,
+  readAdminBusiness,
   readAdminNavigation,
   reviewReportsPath,
 } from "../src/lib/admin-navigation";
@@ -201,4 +203,46 @@ test("the wider administration's sections have their own values and old links ke
   assert.equal(adminMenuItem("reviews"), "content");
   assert.equal(adminMenuItem("today"), "today");
   assert.equal(adminMenuItem("alerts"), "alerts");
+});
+
+test("Otvori on a business in Odluke leads to that business in the review queue", () => {
+  const id = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+  const path = adminBusinessPath(id);
+  assert.equal(path, `/administracija?odjeljak=pregled&djelatnost=${id}`);
+  const params = new URL(path, "https://ahibizz.invalid").searchParams;
+  assert.equal(readAdminNavigation(params), "businessQueue");
+  assert.equal(readAdminBusiness(params), id);
+  assert.equal(adminReturnPath(path), path);
+  for (const bad of [
+    `/administracija?odjeljak=nalozi&djelatnost=${id}`,
+    "/administracija?odjeljak=pregled&djelatnost=nije-id",
+    `/administracija?odjeljak=pregled&djelatnost=${id}&x=1`,
+    `/administracija?odjeljak=pregled&djelatnost=${id.toUpperCase()}`,
+  ])
+    assert.equal(adminReturnPath(bad), null, bad);
+  for (const query of ["djelatnost=x", `djelatnost=${id}&djelatnost=${id}`, ""])
+    assert.equal(readAdminBusiness(new URLSearchParams(query)), null, query);
+});
+
+test("each card in Odluke opens its own screen; a business opens itself", async () => {
+  const { decisionHref } = await import("../src/components/admin/decision-actions");
+  const id = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+  const row = {
+    kind: "djelatnost",
+    id,
+    title: "Servis",
+    detail: "Nova djelatnost",
+    at: "2026-12-01T10:00:00.000Z",
+    column: "novo",
+    outcome: null,
+    reason: null,
+    readOnly: false,
+    businessId: id,
+    business: null,
+  } as const;
+  assert.equal(decisionHref(row), `/administracija?odjeljak=pregled&djelatnost=${id}`);
+  assert.equal(
+    decisionHref({ ...row, kind: "nalog", businessId: null }),
+    "/administracija?odjeljak=odobrenja",
+  );
 });

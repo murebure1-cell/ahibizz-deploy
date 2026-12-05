@@ -7,13 +7,15 @@ import { Icon } from "../../../components/Icon";
 import { helpTopic, reportHelpPath } from "../../../lib/help-center";
 import { msg } from "../../../lib/i18n/translate";
 import { getAccountService } from "../../../server/auth/accounts";
-import { getTranslator, titled } from "../../../server/i18n";
+import { getTranslator, indexedPage } from "../../../server/i18n";
 import { closedToVisitor } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("AhiBizz pomoć", {
-  description: msg("Pronađi odgovor ili pošalji zahtjev AhiBizz podršci."),
-});
+export const generateMetadata = indexedPage(
+  "/pomoc",
+  "AhiBizz pomoć",
+  msg("Pronađi odgovor ili pošalji zahtjev AhiBizz podršci."),
+);
 
 /** The help centre as drawn: pills to its parts, the desk, and the texts around it. */
 export default async function HelpPage({

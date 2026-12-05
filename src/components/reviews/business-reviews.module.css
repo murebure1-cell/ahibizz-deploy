@@ -115,6 +115,11 @@ span.stars span {
 .form p {
   width: 100%;
 }
+.form .formNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
 .form fieldset {
   border: 0;
   padding: 0;

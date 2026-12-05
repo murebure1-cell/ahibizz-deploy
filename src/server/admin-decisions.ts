@@ -150,7 +150,16 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
   }>(
     `SELECT b.id, b.title, b.status, b.editorial_revision IS NOT NULL AS revision,
             images.business_id IS NOT NULL AS images,
-            least(CASE WHEN b.status='pending' OR b.editorial_revision IS NOT NULL THEN b.updated_at END, images.oldest) AS at
+            -- A new listing waits since it was sent: the latest move into "pending" in the
+            -- audit (created as pending: its creation). updated_at moves with any later change
+            -- (hours, location, a mark) and made an old request read "upravo".
+            least(CASE WHEN b.status='pending'
+                         THEN COALESCE((SELECT max(a.created_at) FROM directory_moderation_audit a
+                                         WHERE a.business_id=b.id AND a.next_status='pending'
+                                           AND a.previous_status IS DISTINCT FROM 'pending'),
+                                       b.created_at)
+                       WHEN b.editorial_revision IS NOT NULL THEN b.updated_at END,
+                  images.oldest) AS at
      FROM directory_business b
      LEFT JOIN (SELECT business_id, min(updated_at) AS oldest FROM directory_business_image_proposal GROUP BY business_id) images
        ON images.business_id=b.id
@@ -175,7 +184,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       outcome: null,
       reason: null,
       readOnly: false,
-      businessId: row.id,
+      businessId: row.status === "draft" ? null : row.id,
     });
   // Sent back to the owner with a reason, still a draft: waiting for the owner to complete it.
   const returned = await client.query<{ id: string; title: string; reason: string; at: Date }>(
@@ -201,7 +210,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       outcome: null,
       reason: row.reason,
       readOnly: true,
-      businessId: row.id,
+      businessId: null,
     });
 
   const reels = await client.query<{
@@ -306,7 +315,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
              CASE a.action WHEN 'approve-changes' THEN 'Izmjene' WHEN 'reject-changes' THEN 'Izmjene' ELSE 'Djelatnost' END,
              CASE WHEN a.action='approve-changes' OR (a.action IN ('publish','moderate') AND a.next_status='published')
                   THEN 'odobreno' ELSE 'vraceno' END,
-             a.reason, b.id, a.created_at
+             a.reason, CASE WHEN b.status='draft' THEN NULL ELSE b.id END, a.created_at
       FROM directory_moderation_audit a JOIN directory_business b ON b.id=a.business_id
       WHERE a.action IN ('publish','moderate','approve-changes','reject-changes')
         AND a.actor_user_id<>b.owner_user_id AND ${today("a.created_at")})

@@ -158,6 +158,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           [["m3", true]],
         );
         assert.equal(decisions.rows.filter((row) => row.column === "rijeseno").length, 0);
+        // A request sent two days ago and changed since (hours, a mark) waits two days, not
+        // "upravo": its age is the move into review, not the last change.
+        await client.query(
+          `INSERT INTO directory_moderation_audit(id,actor_user_id,business_id,action,previous_status,next_status,previous_version,next_version,created_at)
+           SELECT $2,owner_user_id,id,'owner-update','draft','pending',version,version+1,clock_timestamp()-interval '2 days'
+           FROM directory_business WHERE id=$1`,
+          [b5, randomUUID()],
+        );
+        await client.query(
+          "UPDATE directory_business SET updated_at=clock_timestamp() WHERE id=$1",
+          [b5],
+        );
+        const sent = (await readAdminDecisionRows(client)).rows.find(
+          (row) => row.kind === "djelatnost" && row.column === "novo",
+        );
+        const waited = Date.now() - new Date(sent?.at ?? Number.NaN).getTime();
+        assert.ok(waited > 47 * 3600_000 && waited < 49 * 3600_000, `waited ${waited} ms`);
 
         const memberships = await readAdminMembershipRows(client);
         assert.deepEqual(memberships.counts, { basic: 3, startup: 0, business: 0 });

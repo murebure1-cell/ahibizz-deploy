@@ -148,6 +148,43 @@ export function openBeforeOpening(
 }
 
 /**
+ * The top-level folders of the app's pages (the route groups (public) and (viewer)). Only an
+ * address under one of them, or the front address, is a page of the app; any other address is
+ * no page at all and gets the "not found" page with its 404, for everyone, instead of "Uskoro
+ * otvaramo". tests/opening.test.ts checks this list against the folders on disk, so a new
+ * section is added here together with its folder.
+ */
+export const appSections = [
+  "administracija",
+  "ahi-investment",
+  "blog",
+  "blokirani-korisnici",
+  "djelatnosti",
+  "inspekcija",
+  "ljudi",
+  "mapa",
+  "meni",
+  "nalog",
+  "pocetna",
+  "podrzi",
+  "pretraga",
+  "prijavi-sadrzaj",
+  "recenzija",
+  "reels",
+  "sacuvane-pretrage",
+  "sadrzaj",
+  "story",
+] as const;
+
+/** Whether an address belongs to the app: the front address or one of the app's sections. */
+export function isAppPath(pathname: string): boolean {
+  if (pathname === "/") return true;
+  return appSections.some(
+    (section) => pathname === `/${section}` || pathname.startsWith(`/${section}/`),
+  );
+}
+
+/**
  * Who is asking, for the opening's purposes only: nobody signed in, a signed-in person, or the
  * administration (`entersBeforeOpening`).
  */
@@ -156,7 +193,8 @@ export type OpeningVisitor = "guest" | "member" | "administration";
 /**
  * What kind of page an address is while the app is closed: the landing page, a page that stays
  * open, "Uskoro otvaramo" itself, or a page of the app. The interfaces under /api are none of
- * these: the opening never touches them.
+ * these: the opening never touches them. Neither is an address that is no page at all
+ * (`isAppPath`): it answers "not found" whoever asks.
  */
 export type OpeningPlace = "landing" | "open" | "opening" | "app";
 
@@ -166,8 +204,8 @@ export function openingPlace(
 ): OpeningPlace | null {
   if (pathname === "/api" || pathname.startsWith("/api/")) return null;
   if (pathname === openingPath) return "opening";
-  if (!openBeforeOpening(pathname, front)) return "app";
-  return pathname === "/" ? "landing" : "open";
+  if (openBeforeOpening(pathname, front)) return pathname === "/" ? "landing" : "open";
+  return isAppPath(pathname) ? "app" : null;
 }
 
 /**

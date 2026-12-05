@@ -575,10 +575,10 @@ export function createModerationAdminApi(fetcher: Fetcher = fetch) {
       ),
     inspectorList: async () =>
       readInspectorEntries(await call(fetcher, `${base}/inspectors/list`, "GET")),
-    markInspector: (userId: string, areas: string[], operator: string) =>
-      call(fetcher, `${base}/inspectors/${segment(userId)}`, "PUT", { areas }, operator),
-    unmarkInspector: (userId: string, operator: string) =>
-      call(fetcher, `${base}/inspectors/${segment(userId)}`, "DELETE", undefined, operator),
+    markInspector: (userId: string, areas: string[], operator: string, signal?: AbortSignal) =>
+      call(fetcher, `${base}/inspectors/${segment(userId)}`, "PUT", { areas }, operator, signal),
+    unmarkInspector: (userId: string, operator: string, signal?: AbortSignal) =>
+      call(fetcher, `${base}/inspectors/${segment(userId)}`, "DELETE", undefined, operator, signal),
     sendInspector: async (input: InspectionInput, operator: string) =>
       record(await call(fetcher, `${base}/inspections`, "POST", input, operator)),
     cancelInspection: (id: string, operator: string) =>

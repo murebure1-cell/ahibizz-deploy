@@ -112,3 +112,11 @@ export function useAppAppearance(): AppearanceContextValue {
   if (!value) throw new Error("appearance_provider_required");
   return value;
 }
+
+/**
+ * The appearance setting where it may be missing: the designer's preview frame draws the site
+ * header without the provider (its theme comes from the designer, not from the stored choice).
+ */
+export function useOptionalAppAppearance(): AppearanceContextValue | null {
+  return useContext(AppearanceContext);
+}

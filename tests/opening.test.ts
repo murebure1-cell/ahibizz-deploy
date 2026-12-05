@@ -6,12 +6,14 @@ import { NextRequest } from "next/server";
 import { frontPage } from "../src/lib/front-page";
 import {
   administrationSignInPath,
+  appSections,
   beforeOpening,
   closedUntilOpening,
   countdownParts,
   dayWord,
   entersBeforeOpening,
   hourWord,
+  isAppPath,
   type OpeningVisitor,
   openBeforeOpening,
   openingAt,
@@ -143,25 +145,36 @@ const appPages = [
   "/blog",
   "/ljudi",
   "/meni",
-  "/o-nama-lazna",
   "/podrzi",
   "/nalog",
   "/nalog/obavijesti",
   "/nalog/aplikacija",
+  // An unknown address under a section of the app is still the app's: "Uskoro otvaramo".
+  "/nalog/xyz",
   "/administracija",
   "/sadrzaj/clanci",
+  // The app's own "AHI Investment" screen is a page of the app; only the public page is open.
+  "/ahi-investment",
+  "/administracija/investitori",
+];
+/** Addresses that are no page at all: "not found" with a 404, never "Uskoro otvaramo". */
+const unknownPages = [
+  "/nepostojeca-xyz",
+  "/o-nama-lazna",
   "/prijava-lazna",
   "/nalozi",
   "/ekosistemi",
-  // The app's own "AHI Investment" screen is a page of the app; only the public page is open.
-  "/ahi-investment",
   "/investments",
-  "/administracija/investitori",
+  "/pocetna-lazna",
+  "/wp-login.php/x",
 ];
 
 test("the presentation, signing in and joining stay reachable while the app is closed", () => {
   for (const path of openPages) assert.equal(openBeforeOpening(path), true, path);
   for (const path of appPages) assert.equal(openBeforeOpening(path), false, path);
+  for (const path of unknownPages) assert.equal(openBeforeOpening(path), false, path);
+  for (const path of appPages) assert.equal(isAppPath(path), true, path);
+  for (const path of unknownPages) assert.equal(isAppPath(path), false, path);
   // The front address is the landing page for a browser only: for the installed app and in the
   // Play edition it is the directory home.
   assert.equal(openBeforeOpening("/", { installedApp: true, playEdition: false }), false);
@@ -199,6 +212,10 @@ test("the closed app sends nobody in a circle", () => {
   for (const path of [...openPages, ...appPages].filter((path) => path !== "/uskoro"))
     assert.deepEqual(walk("administration", path), [path], path);
   assert.deepEqual(walk("administration", "/uskoro"), ["/uskoro", "/pocetna"]);
+  // An address that is no page reaches "not found", whoever asks.
+  for (const visitor of visitors)
+    for (const path of unknownPages)
+      assert.deepEqual(walk(visitor, path), [path], `${visitor} ${path}`);
   // The interfaces are never touched, whoever asks.
   for (const visitor of visitors)
     for (const path of ["/api/auth/sign-out", "/api/auth/callback/google", "/api/account", "/api"])
@@ -259,6 +276,16 @@ test("every page of the app stands behind the gate, and no open page does", () =
   };
   read(app, []);
   assert.ok(pages.length > 40);
+  // The sections of the app the curtain knows are exactly the folders of the gated groups.
+  const sections = gated
+    .flatMap((group) =>
+      readdirSync(join(app, group), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name),
+    )
+    .filter((name, index, all) => all.indexOf(name) === index)
+    .sort();
+  assert.deepEqual([...appSections].sort(), sections);
   for (const page of pages) {
     const open = openBeforeOpening(page.path);
     assert.equal(
@@ -428,10 +455,12 @@ test("while the app is closed a visitor without a session is sent to the page", 
     // does an address too long to carry.
     assert.equal(sent(proxy(request("/?source=pwa")))?.toString(), "");
     assert.equal(sent(proxy(request("/?source=web&source=pwa")))?.toString(), "");
-    assert.equal(sent(proxy(request(`/${"a".repeat(600)}`)))?.toString(), "");
+    assert.equal(sent(proxy(request(`/pretraga?q=${"a".repeat(600)}`)))?.toString(), "");
     // Accounts and administration are pages of the app now: a guest signs in from the page.
     assert.equal(sent(proxy(request("/nalog")))?.get("od"), "/nalog");
     assert.equal(sent(proxy(request("/administracija")))?.get("od"), "/administracija");
+    assert.equal(sent(proxy(request("/pocetna")))?.get("od"), "/pocetna");
+    assert.equal(sent(proxy(request("/nalog/xyz")))?.get("od"), "/nalog/xyz");
     // The landing page and the pages beside it, the open pages and the page itself pass
     // untouched. So does a session cookie, in either of its names: whose it is, and whether
     // it enters, is decided by the server at the page (server/opening-gate.ts).
@@ -451,6 +480,10 @@ test("while the app is closed a visitor without a session is sent to the page", 
       proxy(request("/privatnost")),
       proxy(request("/uskoro")),
       proxy(request("/uskoro?od=%2Fpretraga")),
+      // No page at all: through to "not found" and its 404, never to the curtain.
+      proxy(request("/nepostojeca-xyz")),
+      proxy(request("/o-nama-lazna")),
+      proxy(request(`/${"a".repeat(600)}`)),
     ]) {
       assert.equal(sent(passing), null);
       assert.equal(passing.headers.get("x-middleware-next"), "1");

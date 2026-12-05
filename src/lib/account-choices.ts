@@ -1,6 +1,6 @@
 /**
- * What others see on the public person profile, which kinds of push the person wants, and whether
- * the options for sisters are shown. The last one only shows options; it grants and checks nothing.
+ * What others see on the public person profile, which kinds of push and e-mail the person wants,
+ * and whether the options for sisters are shown. The last one only shows options; it grants and checks nothing.
  */
 export type AccountChoices = {
   showCity: boolean;
@@ -9,6 +9,10 @@ export type AccountChoices = {
   pushBookings: boolean;
   pushReels: boolean;
   sistersBenefits: boolean;
+  /** "Nova poruka" by e-mail, when a message stays unread (migration 0077). */
+  emailMessages: boolean;
+  /** "Nova recenzija" by e-mail to the owner of the business. */
+  emailReviews: boolean;
 };
 export const accountChoiceKeys = [
   "showCity",
@@ -17,6 +21,8 @@ export const accountChoiceKeys = [
   "pushBookings",
   "pushReels",
   "sistersBenefits",
+  "emailMessages",
+  "emailReviews",
 ] as const satisfies readonly (keyof AccountChoices)[];
 
 export function readAccountChoices(value: unknown): AccountChoices {
@@ -30,6 +36,8 @@ export function readAccountChoices(value: unknown): AccountChoices {
     pushBookings: row.pushBookings as boolean,
     pushReels: row.pushReels as boolean,
     sistersBenefits: row.sistersBenefits as boolean,
+    emailMessages: row.emailMessages as boolean,
+    emailReviews: row.emailReviews as boolean,
   };
 }
 

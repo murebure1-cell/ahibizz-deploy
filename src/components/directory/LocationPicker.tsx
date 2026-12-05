@@ -15,17 +15,25 @@ import styles from "./location.module.css";
 export type LocationSelection = {
   point: LocationPoint | null;
   address?: Pick<BusinessLocationResult, "addressLine" | "city" | "countryCode">;
+  /**
+   * "search": the person chose this address from the results, so it is taken. "point": the
+   * address was looked up for a position (GPS or a pin), so a typed address is kept and the
+   * found one only offered (lib/business-location.ts, addressAfterLocate).
+   */
+  source?: "search" | "point";
 };
 export function LocationPicker({
   value,
   disabled,
   onChange,
   onPending,
+  onMapUnavailable,
 }: {
   value: LocationPoint | null;
   disabled: boolean;
   onChange: (selection: LocationSelection) => void;
   onPending: (pending: boolean) => void;
+  onMapUnavailable?: (unavailable: boolean) => void;
 }) {
   const t = useT();
   const id = useId();
@@ -113,6 +121,7 @@ export function LocationPicker({
         city: result.city,
         countryCode: result.countryCode,
       },
+      source: "search",
     });
   }
   async function commitPoint(point: LocationPoint, fromGps = false) {
@@ -133,6 +142,7 @@ export function LocationPicker({
           city: address?.city ?? null,
           countryCode: address?.countryCode ?? null,
         },
+        source: "point",
       });
       setNotice(
         address
@@ -141,7 +151,11 @@ export function LocationPicker({
       );
     } catch {
       if (alive.current && task.current === revision.current) {
-        change.current({ point, address: { addressLine: null, city: null, countryCode: null } });
+        change.current({
+          point,
+          address: { addressLine: null, city: null, countryCode: null },
+          source: "point",
+        });
         setNotice(t("Lokacija je odabrana. Adresu možeš dopuniti ispod."));
       }
     } finally {
@@ -254,6 +268,7 @@ export function LocationPicker({
       )}
       <LocationMap
         point={candidate}
+        onUnavailable={onMapUnavailable}
         disabled={disabled || phase !== "idle"}
         onPoint={(point) => {
           pinPending.current = true;

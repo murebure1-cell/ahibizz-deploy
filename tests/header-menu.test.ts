@@ -76,3 +76,18 @@ test("header selection follows profiles, account subsections and back navigation
   ] as const)
     assert.equal(headerCurrentDestination(path, new URLSearchParams(search)), selected);
 });
+
+test("the administration account's menu has no inbox and no personal account", () => {
+  const { primary } = headerDestinations("owner", { ...browser, administration: true });
+  assert.deepEqual(
+    primary.map((item) => item.href),
+    ["/pocetna", "/pretraga", "/ljudi"],
+  );
+  // The mark only counts for the owner role; a member keeps everything.
+  assert.deepEqual(
+    headerDestinations("member", { ...browser, administration: true }).primary.map(
+      (item) => item.href,
+    ),
+    ["/pocetna", "/pretraga", "/ljudi", "/nalog", "/nalog?odjeljak=poruke"],
+  );
+});

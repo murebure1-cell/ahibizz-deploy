@@ -1121,4 +1121,12 @@ export const moderation: Messages = {
       "البلاغات ونتائج التفتيش مع الصور والإنذارات: نحتفظ بها سجلًا للقرارات دون مدة محددة. عند حذف حسابك، لا يبقى بلاغك مرتبطًا بك.",
       "Bildirimler, fotoğraflı denetim bulguları ve uyarılar: bunları karar kaydı olarak süresiz saklarız. Hesabını sildiğinde bildirimin artık seninle bağlantılı olmaz.",
     ],
+  // The inspector page (2026-12-03): an ordinary member and an empty area.
+  Član: ["Member", "Mitglied", "عضو", "Üye"],
+  "Još nema gradova.": [
+    "No cities yet.",
+    "Noch keine Städte.",
+    "لا توجد مدن بعد.",
+    "Henüz şehir yok.",
+  ],
 };
