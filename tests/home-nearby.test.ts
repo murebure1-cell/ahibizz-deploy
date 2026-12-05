@@ -127,6 +127,32 @@ test("refreshing an expanded list reads the same depth at one location and stops
   assert.equal(refreshed.hasMore, false);
 });
 
+test("the closed directory is asked again with the session, and only for APP_CLOSED", async (t) => {
+  const path = nearbyDirectoryPath({ latitude: 44.54, longitude: 18.67 });
+  const sent: (RequestCredentials | undefined)[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    sent.push(init.credentials);
+    if (init.credentials === "omit") return Response.json({ code: "APP_CLOSED" }, { status: 403 });
+    return Response.json({
+      ...result([row]),
+      page: sent.length > 2 ? 2 : 1,
+      hasMore: sent.length === 2,
+    });
+  });
+  const read = await fetchNearbyPages(path, [], 1, 2, new AbortController().signal);
+  assert.equal(read.items.length, 2);
+  // The second page keeps the session; the refusal is not asked for twice.
+  assert.deepEqual(sent, ["omit", "same-origin", "same-origin"]);
+
+  sent.length = 0;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    sent.push(init.credentials);
+    return Response.json({ code: "FORBIDDEN" }, { status: 403 });
+  });
+  await assert.rejects(fetchNearbyPages(path, [], 1, 1, new AbortController().signal));
+  assert.deepEqual(sent, ["omit"]);
+});
+
 test("a late response from an aborted location cannot finish a fresh snapshot", async (t) => {
   const path = nearbyDirectoryPath({ latitude: 44.54, longitude: 18.67 });
   const abort = new AbortController();
