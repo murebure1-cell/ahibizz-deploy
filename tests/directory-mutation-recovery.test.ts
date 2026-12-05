@@ -53,6 +53,47 @@ test("Odluke can open a pending business beyond page one without offering a retu
   business = { ...target, status: "draft" };
   assert.equal(await readDirectoryPage(request, "review?page=1", signal, target.id), list);
 });
+
+test("a focused business that cannot be read leaves the review queue in place", async () => {
+  const list = { items: [{ ...before, id: "other", status: "pending" as const }], hasMore: false };
+  let failure: unknown = new DirectoryRequestError("BUSINESS_NOT_FOUND", 404);
+  let reply: { business?: DirectoryBusiness } | null = null;
+  const request = async (path: string) => {
+    if (path === "review?page=1") return list;
+    if (reply) return reply;
+    throw failure;
+  };
+  const read = (signal = new AbortController().signal) =>
+    readDirectoryPage(request, "review?page=1", signal, "business-one");
+  // Deleted since the link was made, a server fault on that one read, or an answer for another id.
+  assert.equal(await read(), list);
+  failure = new DirectoryRequestError("UNAVAILABLE");
+  assert.equal(await read(), list);
+  reply = {};
+  assert.equal(await read(), list);
+  reply = { business: { ...before, id: "another", status: "pending" } };
+  assert.equal(await read(), list);
+  reply = null;
+  // An ended sign-in and an aborted or timed-out read stay errors of the whole read.
+  failure = new DirectoryRequestError("AUTHENTICATION_REQUIRED", 401);
+  await assert.rejects(read(), (error) => error === failure);
+  failure = new DirectoryRequestError("UNAVAILABLE");
+  const aborted = new AbortController();
+  aborted.abort();
+  await assert.rejects(read(aborted.signal), (error) => error === failure);
+  // The queue's own failure is never hidden.
+  await assert.rejects(
+    readDirectoryPage(
+      async () => {
+        throw failure;
+      },
+      "review?page=1",
+      new AbortController().signal,
+      "business-one",
+    ),
+    (error) => error === failure,
+  );
+});
 const edit: DirectoryMutation = {
   before,
   action: "edit",

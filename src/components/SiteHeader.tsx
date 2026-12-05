@@ -63,7 +63,7 @@ export function SiteHeader({
   const [known, setKnown] = useState<HeaderMenuAccount | "guest" | null>(null);
   if (account && known !== account) setKnown(account);
   else if (summary === "guest" && known !== "guest") setKnown("guest");
-  else if ((summary === "unknown" || summary === "failed") && known !== null) setKnown(null);
+  else if (summary === "unknown" && known !== null) setKnown(null);
   const webAccount = known === "guest" ? null : known;
   const webAccess: HeaderAccess = webAccount?.role ?? (known === "guest" ? "guest" : "unknown");
   const signedIn = webAccess === "member" || webAccess === "owner";

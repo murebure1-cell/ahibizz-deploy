@@ -167,6 +167,18 @@ test("the new-message mail never carries the conversation's text", () => {
   assert.ok(!/\bbody\b/.test(compose), "the message body is never read for the mail");
 });
 
+test("a sign-in takes the account row without blocking rows that refer to it", () => {
+  // FOR NO KEY UPDATE still orders two sign-ins of one account; FOR UPDATE would also make every
+  // insert that refers to the account (a message, a session) wait for the sign-in.
+  const source = readFileSync(new URL("../src/server/notice-mail.ts", import.meta.url), "utf8");
+  const record = source.slice(source.indexOf("export async function recordSignInDevice"));
+  assert.ok(
+    record.includes(
+      '"SELECT id FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR NO KEY UPDATE"',
+    ),
+  );
+});
+
 test("every event is wired to the queue in the transaction that makes it", () => {
   const wired: [string, string][] = [
     ["../src/server/directory/service.ts", '"business-submitted"'],

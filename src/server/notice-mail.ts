@@ -132,7 +132,7 @@ export async function recordSignInDevice(
   return accountTransaction(pool, async (client) => {
     // The next statement sees the previous sign-in's commit, including when both devices are new.
     const account = await client.query(
-      "SELECT id FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR UPDATE",
+      "SELECT id FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR NO KEY UPDATE",
       [userId],
     );
     if (!account.rowCount) throw new Error("Sign-in account unavailable.");

@@ -27,8 +27,16 @@ export async function readDirectoryPage(
   const list = await request(selection, { signal });
   if (!focusBusinessId || !list.items || list.items.some((item) => item.id === focusBusinessId))
     return list;
-  const { business } = await request(`mine/${encodeURIComponent(focusBusinessId)}`, { signal });
-  if (business?.id !== focusBusinessId) throw new DirectoryRequestError("UNAVAILABLE");
+  // A business removed since the link was made must not take the whole queue away with it.
+  let business: DirectoryBusiness | undefined;
+  try {
+    ({ business } = await request(`mine/${encodeURIComponent(focusBusinessId)}`, { signal }));
+  } catch (error) {
+    // An ended sign-in or a hung request is still an error of the whole read.
+    if (signal.aborted || directoryAccessDenied(error)) throw error;
+    return list;
+  }
+  if (business?.id !== focusBusinessId) return list;
   if (
     business.status === "pending" ||
     (business.status === "published" && (business.editorialRevision || business.pendingMedia))

@@ -106,6 +106,21 @@ test("the header accepts a confirmed personal or administration account and no m
   }
 });
 
+test("the web bar keeps the last account when a later read fails", () => {
+  const header = readFileSync(new URL("../src/components/SiteHeader.tsx", import.meta.url), "utf8");
+  // A failed refresh (window focus, a server fault) must not take Poruke, Moji termini, the bell
+  // and the avatar away; only an answer that names no usable account clears the last one.
+  const rule = header.slice(
+    header.indexOf("const [known, setKnown]"),
+    header.indexOf("const webAccount ="),
+  );
+  assert.ok(rule.includes("if (account && known !== account) setKnown(account);"));
+  assert.ok(rule.includes('else if (summary === "guest" && known !== "guest") setKnown("guest");'));
+  assert.ok(rule.includes('else if (summary === "unknown" && known !== null) setKnown(null);'));
+  assert.ok(!rule.includes('"failed"') && !rule.includes('"loading"'));
+  assert.equal(rule.match(/setKnown\(/g)?.length, 3);
+});
+
 test("the administration account sees the administration, not its own messages or publishing", () => {
   assert.deepEqual(
     webMenuDestinations("owner", true).map((item) => item.href),
