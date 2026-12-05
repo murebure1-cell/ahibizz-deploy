@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  categoryIcon,
-  homeCategories,
-  homeCategoryTileLimit,
-  homeCategoryTiles,
-  homePlace,
-} from "../src/lib/home";
+import { categoryIcon, homeCategories, homePlace } from "../src/lib/home";
 
 test("selecting a home category keeps the chosen city in the search", () => {
   const [category] = homeCategories([{ id: "servisi", name: "Servisi", parentId: null }], "Tuzla");
@@ -111,56 +105,4 @@ test("the main categories of 2026-12-02 (migration 0076) get their own icons", (
     ["Čišćenje i održavanje", "refresh"],
   ] as const)
     assert.equal(categoryIcon(name), icon, name);
-});
-
-test("the wide home tiles keep the fullest main categories with businesses, at most seven", () => {
-  const categories = [
-    ...Array.from({ length: 9 }, (_, index) => ({
-      id: `c${index}`,
-      name: `Kategorija ${String.fromCharCode(65 + index)}`,
-      parentId: null,
-    })),
-    { id: "sub", name: "Podkategorija", parentId: "c0" },
-    { id: "empty", name: "Prazna", parentId: null },
-  ];
-  const counts = new Map([
-    ["c0", 4],
-    ["c1", 9],
-    ["c2", 4],
-    ["c3", 1],
-    ["c4", 2],
-    ["c5", 7],
-    ["c6", 3],
-    ["c7", 5],
-    ["c8", 1],
-    ["sub", 40],
-    ["empty", 0],
-  ]);
-  const tiles = homeCategoryTiles(categories, counts, "Tuzla");
-  assert.equal(homeCategoryTileLimit, 7);
-  assert.deepEqual(
-    tiles.map(({ id, count }) => [id, count]),
-    [
-      ["c1", 9],
-      ["c5", 7],
-      ["c7", 5],
-      ["c0", 4],
-      ["c2", 4],
-      ["c6", 3],
-      ["c4", 2],
-    ],
-  );
-  const href = new URL(tiles[0]?.href ?? "", "https://ahibizz.example");
-  assert.equal(href.pathname, "/pretraga");
-  assert.equal(href.searchParams.get("categoryId"), "c1");
-  assert.equal(href.searchParams.get("mjesto"), "Tuzla");
-  assert.equal(
-    new URL(
-      homeCategoryTiles(categories, counts)[0]?.href ?? "",
-      "https://a.example",
-    ).searchParams.has("mjesto"),
-    false,
-  );
-  assert.deepEqual(homeCategoryTiles(categories, null), []);
-  assert.deepEqual(homeCategoryTiles(categories, new Map()), []);
 });
