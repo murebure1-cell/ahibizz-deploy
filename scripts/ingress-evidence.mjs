@@ -86,7 +86,11 @@ function requestHeaders(row, canonicalHost, nonce, clientFingerprint) {
   }
 }
 
-/** Validates the complete operator-reviewed nine-request phase1 bundle, never caller headers. */
+/**
+ * Validates the complete operator-reviewed nine-request phase1 bundle, never caller headers.
+ * Schema 2: the three direct requests reached the app from a public peer. Schema 3: the host
+ * closed the direct port, so the three direct attempts could not connect and left no observation.
+ */
 export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
   if (typeof raw !== "string" || Buffer.byteLength(raw) > 65_536 || !isDigest(expectedDigest))
     invalid();
@@ -98,7 +102,7 @@ export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
     invalid();
   }
   if (
-    proof?.schema !== 2 ||
+    (proof?.schema !== 2 && proof?.schema !== 3) ||
     proof.appId !== 213 ||
     proof.origin !== origin ||
     proof.operatorReviewed !== true ||
@@ -108,6 +112,8 @@ export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
     proof.deployment.sourceCommit !== proof.observerSourceCommit
   )
     invalid();
+  const closedDirect = proof.schema === 3;
+  const observedCount = closedDirect ? 6 : 9;
   const observed = proof.observerProof;
   const controlled = proof.controlledRequests;
   const nonce = observed?.nonce;
@@ -136,7 +142,7 @@ export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
     !Array.isArray(controlled.requests) ||
     controlled.requests.length !== 9 ||
     !Array.isArray(observed.observations) ||
-    observed.observations.length !== 9 ||
+    observed.observations.length !== observedCount ||
     typeof proof.providerLog !== "string" ||
     Buffer.byteLength(proof.providerLog) > 32_768 ||
     digest(proof.providerLog) !== observed.providerLogSha256
@@ -162,53 +168,60 @@ export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
       // Unrelated provider lines are not evidence and are never used as authority.
     }
   }
-  if (rawEvents.length !== 9) invalid();
+  if (rawEvents.length !== observedCount) invalid();
   let priorRequestAt = startedAt;
   let priorObservedAt = startedAt - 30_000;
   let directOrigin;
   for (let index = 0; index < variants.length; index++) {
     const variant = variants[index];
     const row = controlled.requests[index];
-    const entry = observed.observations[index];
-    const event = entry?.observation;
+    const unreachable = closedDirect && index >= 6;
     if (
       row?.variant !== variant ||
-      entry.variant !== variant ||
       row.method !== "GET" ||
       row.path !== requestPath ||
       row.attempts !== 1 ||
-      row.state !== "completed" ||
-      row.status !== 200 ||
+      row.state !== (unreachable ? "unreachable" : "completed") ||
+      row.status !== (unreachable ? null : 200) ||
       row.authCookies !== false ||
-      row.bodySent !== false ||
-      event?.event !== "ahibizz_ingress_observe" ||
-      event.version !== 1 ||
-      event.nonce !== nonce ||
-      event.observationOnly !== true ||
-      event.trustedForAuthentication !== false ||
-      event.fingerprintScheme !== "sha256(nonce + normalizedIp)" ||
-      event.peer?.valid !== true ||
-      !isDigest(event.peer.fingerprint) ||
-      !Number.isSafeInteger(event.pid) ||
-      event.pid !== first.pid ||
-      JSON.stringify(event) !== JSON.stringify(rawEvents[index])
+      row.bodySent !== false
     )
       invalid();
     const dispatchedAt = time(row.dispatchedUtc);
     const responseAt = time(row.completedUtc);
-    const observationAt = time(event.observedAt);
-    if (
-      dispatchedAt < priorRequestAt ||
-      responseAt < dispatchedAt ||
-      responseAt > completedAt ||
-      observationAt < priorObservedAt ||
-      observationAt < dispatchedAt - 30_000 ||
-      observationAt > responseAt + 30_000 ||
-      observationAt > checkedAt
-    )
+    if (dispatchedAt < priorRequestAt || responseAt < dispatchedAt || responseAt > completedAt)
       invalid();
     priorRequestAt = responseAt;
-    priorObservedAt = observationAt;
+    const entry = observed.observations[index];
+    const event = entry?.observation;
+    if (unreachable) {
+      if (entry !== undefined) invalid();
+    } else {
+      if (
+        entry?.variant !== variant ||
+        event?.event !== "ahibizz_ingress_observe" ||
+        event.version !== 1 ||
+        event.nonce !== nonce ||
+        event.observationOnly !== true ||
+        event.trustedForAuthentication !== false ||
+        event.fingerprintScheme !== "sha256(nonce + normalizedIp)" ||
+        event.peer?.valid !== true ||
+        !isDigest(event.peer.fingerprint) ||
+        !Number.isSafeInteger(event.pid) ||
+        event.pid !== first.pid ||
+        JSON.stringify(event) !== JSON.stringify(rawEvents[index])
+      )
+        invalid();
+      const observationAt = time(event.observedAt);
+      if (
+        observationAt < priorObservedAt ||
+        observationAt < dispatchedAt - 30_000 ||
+        observationAt > responseAt + 30_000 ||
+        observationAt > checkedAt
+      )
+        invalid();
+      priorObservedAt = observationAt;
+    }
     requestHeaders(row, new URL(origin).host, nonce, clientFingerprint);
     if (index < 6) {
       if (
@@ -234,11 +247,15 @@ export function validateIngressBoundary(raw, expectedDigest, origin, peers) {
         url.pathname !== "/" ||
         url.search ||
         url.hash ||
-        event.peer.scope !== "public_or_other" ||
-        event.peer.address !== undefined ||
-        event.peer.fingerprint === peerFingerprint ||
-        event.peer.fingerprint !== clientFingerprint ||
         (directOrigin !== undefined && directOrigin !== row.origin)
+      )
+        invalid();
+      if (
+        !unreachable &&
+        (event.peer.scope !== "public_or_other" ||
+          event.peer.address !== undefined ||
+          event.peer.fingerprint === peerFingerprint ||
+          event.peer.fingerprint !== clientFingerprint)
       )
         invalid();
       directOrigin = row.origin;

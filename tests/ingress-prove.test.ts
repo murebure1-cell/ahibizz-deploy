@@ -124,3 +124,48 @@ test("missing lines, a late check, a shared gateway peer and a failed request ar
   first.status = 502;
   assert.throws(() => assembleBoundaryProof(failed));
 });
+
+/** The same measurements on a host that closed the direct port: three attempts never connect. */
+function closedDirect() {
+  const input = measurements();
+  for (const row of input.controlled.requests.slice(6))
+    Object.assign(row, { state: "unreachable", status: null });
+  input.providerLog = input.providerLog.split(/\r\n/).slice(0, 7).join("\n");
+  return input;
+}
+
+test("a closed direct port assembles into a schema 3 proof with six observations", () => {
+  const result = assembleBoundaryProof(closedDirect());
+  const proof = JSON.parse(result.raw);
+  assert.equal(result.peer, "10.0.0.5");
+  assert.equal(proof.schema, 3);
+  assert.equal(proof.observerProof.observations.length, 6);
+  assert.equal(proof.controlledRequests.requests.length, 9);
+  assert.deepEqual(
+    proof.controlledRequests.requests.slice(6).map((row: { state: string }) => row.state),
+    ["unreachable", "unreachable", "unreachable"],
+  );
+});
+
+test("a closed direct port is refused when an attempt was observed, answered or mixed", () => {
+  // A direct attempt that left an observer line did reach the app.
+  const observed = closedDirect();
+  observed.providerLog = measurements().providerLog;
+  assert.throws(() => assembleBoundaryProof(observed), /found 9/);
+
+  const answered = closedDirect();
+  Object.assign(answered.controlled.requests[7] ?? {}, { status: 200 });
+  assert.throws(() => assembleBoundaryProof(answered));
+
+  // Two unreachable and one completed attempt fit neither form.
+  const mixed = closedDirect();
+  Object.assign(mixed.controlled.requests[8] ?? {}, { state: "completed", status: 200 });
+  assert.throws(() => assembleBoundaryProof(mixed));
+
+  const failedCanonical = closedDirect();
+  Object.assign(failedCanonical.controlled.requests[2] ?? {}, {
+    state: "unreachable",
+    status: null,
+  });
+  assert.throws(() => assembleBoundaryProof(failedCanonical));
+});

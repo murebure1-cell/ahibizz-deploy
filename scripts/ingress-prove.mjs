@@ -9,7 +9,8 @@
 //                                           --internal-port <port> --out-dir <dir>
 //
 // "probe" sends the nine controlled GET health requests, without cookies or a body, while the
-// deployment runs with AHIBIZZ_INGRESS_OBSERVE=true. "assemble" pairs them with the observer lines
+// deployment runs with AHIBIZZ_INGRESS_OBSERVE=true. Where the host closed the direct port, the
+// three direct attempts are recorded as unreachable and the proof is written as schema 3. "assemble" pairs them with the observer lines
 // copied from the provider's runtime log and refuses to write a proof that production would reject.
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -70,13 +71,16 @@ export function assembleBoundaryProof({
       // Other provider lines are not evidence.
     }
   }
-  if (events.length !== proofVariants.length)
-    throw new Error(`Expected 9 observer lines for the nonce, found ${events.length}.`);
+  // A host that closed the direct port leaves the three direct attempts unreachable and unobserved.
+  const closedDirect = controlled.requests.slice(6).every((row) => row.state === "unreachable");
+  const expected = closedDirect ? 6 : proofVariants.length;
+  if (events.length !== expected)
+    throw new Error(`Expected ${expected} observer lines for the nonce, found ${events.length}.`);
   const peer = events[0].peer?.address;
   if (typeof peer !== "string")
     throw new Error("The first observation has no private peer address.");
   const proof = {
-    schema: 2,
+    schema: closedDirect ? 3 : 2,
     appId,
     origin,
     operatorReviewed: true,
@@ -95,7 +99,7 @@ export function assembleBoundaryProof({
         bodySent: false,
       },
       observation: events[0],
-      observations: proofVariants.map(([variant], index) => ({
+      observations: proofVariants.slice(0, expected).map(([variant], index) => ({
         variant,
         observation: events[index],
       })),
@@ -185,7 +189,9 @@ async function probe(args) {
       "application/json",
     ];
     const dispatchedUtc = new Date().toISOString();
-    const status = await get({
+    let status = null;
+    let state = "completed";
+    const attempt = get({
       secure: canonical,
       // The gateway address is given explicitly, so a stale DNS answer cannot redirect the probe.
       connectHost: canonical ? args["gateway-ip"] : direct.hostname,
@@ -194,6 +200,17 @@ async function probe(args) {
       requestPath,
       rawHeaders,
     });
+    if (canonical) status = await attempt;
+    else
+      try {
+        status = await attempt;
+      } catch (error) {
+        // Only a connection that was never made counts as a closed port.
+        const code = error instanceof Error ? (error.code ?? error.message) : "";
+        if (!["ECONNREFUSED", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "timeout"].includes(code))
+          throw error;
+        state = "unreachable";
+      }
     requests.push({
       variant,
       origin: canonical ? origin.origin : direct.origin,
@@ -201,14 +218,14 @@ async function probe(args) {
       path: requestPath,
       headers,
       attempts: 1,
-      state: "completed",
+      state,
       status,
       authCookies: false,
       bodySent: false,
       dispatchedUtc,
       completedUtc: new Date().toISOString(),
     });
-    console.log(`${variant}: ${status}`);
+    console.log(`${variant}: ${status ?? state}`);
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   const controlled = {
@@ -217,7 +234,11 @@ async function probe(args) {
     path: requestPath,
     startedUtc,
     completedUtc: new Date().toISOString(),
-    complete: requests.every((row) => row.status === 200),
+    // The direct port either answers all three requests or refuses all three; a mix proves nothing.
+    complete:
+      requests.slice(0, 6).every((row) => row.status === 200) &&
+      (requests.slice(6).every((row) => row.status === 200) ||
+        requests.slice(6).every((row) => row.state === "unreachable")),
     productionAuthRequests: 0,
     applicationDatabaseWrites: 0,
     cookiesSent: false,
