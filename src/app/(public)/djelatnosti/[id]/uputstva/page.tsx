@@ -6,7 +6,7 @@ import { Directions } from "../../../../../components/map/Directions";
 import { initialLocationPoint } from "../../../../../lib/business-location";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../../server/directory";
 import { getTranslator } from "../../../../../server/i18n";
-import { requireOpen } from "../../../../../server/opening-gate";
+import { closedToVisitor, requireOpen } from "../../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,8 @@ export async function generateMetadata({
   const { id } = await params;
   const t = await getTranslator();
   const fallback: Metadata = { title: t("Uputstva") };
-  if (!businessIdPattern.test(id)) return fallback;
+  // The title is written beside the redirect of a closed app, so it must not name the business.
+  if ((await closedToVisitor()) || !businessIdPattern.test(id)) return fallback;
   const business = await Promise.resolve()
     .then(() => getPublicDirectoryService()?.readPublic(id))
     .catch(() => null);

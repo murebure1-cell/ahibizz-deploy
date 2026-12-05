@@ -14,7 +14,7 @@ import { Icon } from "../../../../components/Icon";
 import { articleCategories, blogPath } from "../../../../lib/content-hub";
 import { articleFilters, getContentHub } from "../../../../server/content-hub";
 import { getTranslator } from "../../../../server/i18n";
-import { requireOpen } from "../../../../server/opening-gate";
+import { closedToVisitor, requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 const readArticle = cache(async (slug: string) => {
@@ -26,7 +26,8 @@ const readArticle = cache(async (slug: string) => {
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const article = await readArticle((await params).slug);
+  // The title is written beside the redirect of a closed app, so it names nothing then.
+  const article = (await closedToVisitor()) ? null : await readArticle((await params).slug);
   return article
     ? { title: article.title, description: article.excerpt }
     : { title: (await getTranslator())("AhiBizz blog") };

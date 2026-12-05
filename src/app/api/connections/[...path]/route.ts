@@ -1,5 +1,6 @@
+import { administrationWhileClosed } from "../../../../server/closed-api";
 import { handleConnectionsRequest } from "../../../../server/connections-http";
 export const dynamic = "force-dynamic";
-export const GET = handleConnectionsRequest;
-export const PATCH = handleConnectionsRequest;
-export const POST = handleConnectionsRequest;
+export const GET = administrationWhileClosed(handleConnectionsRequest);
+export const PATCH = administrationWhileClosed(handleConnectionsRequest);
+export const POST = administrationWhileClosed(handleConnectionsRequest);
