@@ -109,15 +109,30 @@ export async function fetchNearbyPages(
   const items: PublicBusinessView[] = [];
   let page = firstPage;
   let hasMore = false;
+  // The position goes without the session, so it is not tied to an account. Until the opening
+  // the directory answers only the administration (src/server/closed-api.ts) and refuses a
+  // request without a session with APP_CLOSED; only then is the same request sent with it.
+  let credentials: RequestCredentials = "omit";
   while (page <= lastPage) {
     signal.throwIfAborted();
-    const response = await fetch(page === 1 ? path : `${path}&page=${page}`, {
-      signal,
-      cache: "no-store",
-      credentials: "omit",
-      mode: "same-origin",
-      redirect: "error",
-    });
+    const url = page === 1 ? path : `${path}&page=${page}`;
+    const read = () =>
+      fetch(url, {
+        signal,
+        cache: "no-store",
+        credentials,
+        mode: "same-origin",
+        redirect: "error",
+      });
+    let response = await read();
+    if (response.status === 403 && credentials === "omit") {
+      const refusal: unknown = await response.json().catch(() => null);
+      if (object(refusal) && refusal.code === "APP_CLOSED") {
+        signal.throwIfAborted();
+        credentials = "same-origin";
+        response = await read();
+      }
+    }
     if (!response.ok) throw new Error("DIRECTORY_UNAVAILABLE");
     const result: unknown = await response.json();
     signal.throwIfAborted();
