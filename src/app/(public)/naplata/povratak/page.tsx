@@ -1,11 +1,7 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import styles from "../../../../components/billing/billing.module.css";
+import { PaidResult } from "../../../../components/billing/PaidResult";
 import { ReturnStatus } from "../../../../components/billing/ReturnStatus";
-import { Icon } from "../../../../components/Icon";
-import { billingPrice } from "../../../../lib/billing-theme";
-import { packageMonthlyPrice, packageName } from "../../../../lib/packages";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthService } from "../../../../server/auth/service";
 import { billingService } from "../../../../server/billing/http";
@@ -66,32 +62,10 @@ export default async function PaymentReturnPage({
         />
       </main>
     );
-  const t = await getTranslator();
-  const name = packageName(state.package);
   const paid = await paidOrderAmount(service.pool, orderId, userId).catch(() => null);
   return (
     <main id="glavni-sadrzaj">
-      <div className={styles.result}>
-        <span className={styles.mark} aria-hidden="true">
-          <Icon name="check" />
-        </span>
-        <h1 className={styles.title}>{t("Paket {name} je aktivan", { name })}</h1>
-        <p className={styles.resultText}>
-          {paid
-            ? t("Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.", {
-                price: billingPrice(packageMonthlyPrice(state.package), paid),
-              })
-            : t("Račun je poslan na email. Paket se već vidi u aplikaciji.")}
-        </p>
-        <div className={styles.actions}>
-          <Link className="button button-primary" href="/">
-            {t("Otvori AhiBizz")}
-          </Link>
-          <Link className={`button ${styles.outline}`} href="/naplata">
-            {t("Moj paket")}
-          </Link>
-        </div>
-      </div>
+      <PaidResult package={state.package} paidEurCents={paid} t={await getTranslator()} />
     </main>
   );
 }

@@ -17,18 +17,21 @@ export function ReturnStatus({
   orderId,
   package: pkg,
   held,
+  preview = false,
 }: {
   accountId: string;
   orderId: string;
   package: PackageId;
   /** The payment is kept for the administration to check. */
   held: boolean;
+  /** For the preview pages only: the server is not asked. */
+  preview?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const [state, setState] = useState<"waiting" | "stopped" | "held">(held ? "held" : "waiting");
   useEffect(() => {
-    if (held) return;
+    if (held || preview) return;
     let active = true;
     let count = 0;
     let timer: number | undefined;
@@ -57,7 +60,7 @@ export function ReturnStatus({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [accountId, held, orderId, pkg, router]);
+  }, [accountId, held, orderId, pkg, preview, router]);
   return (
     <div className={styles.result}>
       <h1 className={styles.title}>{t("Paket {name}", { name: packageName(pkg) })}</h1>
