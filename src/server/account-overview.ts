@@ -4,6 +4,7 @@ import {
   type OverviewBusiness,
   overviewBusinessLimit,
 } from "../lib/account-overview";
+import { type CompletenessFacts, missingBusinessParts } from "../lib/business-completeness";
 import { isPackageId, packageBusinessLimit } from "../lib/packages";
 import { readNextAppointment } from "./customer-next-appointment";
 import { activePromotionSql } from "./promotions/read";
@@ -15,14 +16,20 @@ export async function readOwnerOverview(
   accountId: string,
 ): Promise<AccountOverviewFacts> {
   const result = await client.query<
-    Omit<AccountOverviewFacts, "package" | "businessLimit" | "businessList" | "nextAppointment"> & {
+    Omit<
+      AccountOverviewFacts,
+      "package" | "businessLimit" | "businessList" | "nextAppointment" | "freeUntil"
+    > & {
       role: string;
       founder: boolean;
       held: string;
+      freeUntil: string | null;
     }
   >(
     `SELECT u.id AS "accountId", to_char(u."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "joinedAt",
        u.role, u.founder, COALESCE((SELECT package FROM account_package p WHERE p.user_id=u.id),'basic') AS held,
+       (SELECT to_char(f.free_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+          FROM account_free_period f WHERE f.user_id=u.id AND f.free_until>now()) AS "freeUntil",
        stats.businesses, stats."promotedBusinesses",
        ${profileViews30("u.id")} AS "profileViews",
        ${businessViews30("u.id")} AS "businessViews",
@@ -45,17 +52,40 @@ export async function readOwnerOverview(
     [accountId],
   );
   if (!result.rows[0]) throw new Error("Account overview unavailable");
-  const { role, founder, held, ...facts } = result.rows[0];
-  const list = await client.query<OverviewBusiness>(
-    `SELECT id,title,status FROM directory_business
-      WHERE owner_user_id=$1 AND deleted_at IS NULL AND status<>'archived'
-      ORDER BY (status='published') DESC, updated_at DESC, id LIMIT $2`,
+  const { role, founder, held, freeUntil, ...facts } = result.rows[0];
+  const list = await client.query<
+    Pick<OverviewBusiness, "id" | "title" | "status"> &
+      Omit<CompletenessFacts, "latitude" | "longitude"> & {
+        latitude: number | null;
+        longitude: number | null;
+      }
+  >(
+    `SELECT b.id, b.title, b.status, b.address_line AS "addressLine", b.city, b.latitude,
+            b.longitude, b.contact_phone AS "contactPhone", b.description,
+            b.subcategory_id AS "subcategoryId",
+            EXISTS (SELECT 1 FROM directory_category k WHERE k.parent_id=b.category_id)
+              AS "categoryHasSubcategories",
+            EXISTS (SELECT 1 FROM directory_business_image i
+                     WHERE i.business_id=b.id AND i.kind='logo') AS "hasLogo",
+            EXISTS (SELECT 1 FROM directory_business_image i
+                     WHERE i.business_id=b.id AND i.kind='cover') AS "hasCover",
+            EXISTS (SELECT 1 FROM directory_business_details d
+                     WHERE d.business_id=b.id AND jsonb_typeof(d.hours)='array') AS "hasHours"
+       FROM directory_business b
+      WHERE b.owner_user_id=$1 AND b.deleted_at IS NULL AND b.status<>'archived'
+      ORDER BY (b.status='published') DESC, b.updated_at DESC, b.id LIMIT $2`,
     [accountId, overviewBusinessLimit],
   );
   const limited = role === "member" && !founder && isPackageId(held) ? held : null;
   return {
     ...facts,
-    businessList: list.rows,
+    // The free term belongs to Basic; an account moved to a larger package shows none.
+    freeUntil: limited === "basic" ? freeUntil : null,
+    businessList: list.rows.map(({ id, title, status, ...parts }) => {
+      // The reminder is for a business people already see; a draft has its own steps.
+      const gaps = status === "published" ? missingBusinessParts(parts).length : 0;
+      return gaps > 0 ? { id, title, status, gaps } : { id, title, status };
+    }),
     // The founder shows Business (his wish, 2026-11-26) and keeps no business limit.
     package: founder ? "business" : limited,
     businessLimit: limited ? packageBusinessLimit(limited) : null,

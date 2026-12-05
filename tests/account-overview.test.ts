@@ -48,3 +48,37 @@ test("private account reads reject foreign and malformed account facts", () => {
   assert.throws(() => readOverview({ overview: facts }, "member-2"));
   assert.throws(() => readOverview({ overview: { ...facts, businesses: null } }, "member-1"));
 });
+
+test("the overview carries the reminder of an incomplete business and the free term, and nothing odd", () => {
+  const facts = {
+    accountId: "member-1",
+    joinedAt: "2026-11-18T23:30:00.000Z",
+    businesses: 1,
+    businessList: [
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        title: "Pekara",
+        status: "published",
+        gaps: 3,
+      },
+    ],
+    package: "basic",
+    businessLimit: 1,
+    promotedBusinesses: 0,
+    unreadThreads: 0,
+    freeUntil: "2027-12-05T10:00:00.000Z",
+  };
+  assert.deepEqual(readOverview({ overview: facts }, "member-1"), facts);
+  assert.deepEqual(
+    readOverview({ overview: { ...facts, freeUntil: null } }, "member-1").freeUntil,
+    null,
+  );
+  for (const wrong of [
+    { freeUntil: "sutra" },
+    { freeUntil: 12 },
+    { businessList: [{ ...facts.businessList[0], gaps: 0 }] },
+    { businessList: [{ ...facts.businessList[0], gaps: "3" }] },
+    { businessList: [{ ...facts.businessList[0], gaps: 1.5 }] },
+  ])
+    assert.throws(() => readOverview({ overview: { ...facts, ...wrong } }, "member-1"));
+});

@@ -5,6 +5,11 @@ export type OverviewBusiness = {
   id: string;
   title: string;
   status: "draft" | "pending" | "published";
+  /**
+   * How many parts a published business still lacks (`missingBusinessParts`); left out when
+   * nothing is missing or the business is not published. The reminder on the overview.
+   */
+  gaps?: number;
 };
 /** The overview lists at most this many businesses; the rest are one tap away. */
 export const overviewBusinessLimit = 5;
@@ -25,13 +30,20 @@ export type AccountOverviewFacts = {
   profileViews?: number;
   businessViews?: number;
   nextAppointment?: NextAppointment | null;
+  /**
+   * The end of the package's free first months, when the account has such a term (migration
+   * 0078: a pre-registered person's Basic, from her first access). A term, not a payment.
+   */
+  freeUntil?: string | null;
 };
 
 function overviewBusiness(value: unknown): value is OverviewBusiness {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
+  const gaps = row.gaps;
   return (
-    Object.keys(row).length === 3 &&
+    Object.keys(row).length === (gaps === undefined ? 3 : 4) &&
+    (gaps === undefined || (Number.isSafeInteger(gaps) && (gaps as number) > 0)) &&
     typeof row.id === "string" &&
     /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(row.id) &&
     typeof row.title === "string" &&
@@ -49,6 +61,9 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
     !overview ||
     overview.accountId !== expectedId ||
     (overview.nextAppointment != null && !isNextAppointment(overview.nextAppointment)) ||
+    (overview.freeUntil != null &&
+      (typeof overview.freeUntil !== "string" ||
+        !Number.isFinite(Date.parse(overview.freeUntil)))) ||
     typeof overview.joinedAt !== "string" ||
     !Number.isFinite(Date.parse(overview.joinedAt)) ||
     !Array.isArray(overview.businessList) ||
