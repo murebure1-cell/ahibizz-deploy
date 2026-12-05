@@ -80,7 +80,7 @@ export async function readOwnerOverview(
   return {
     ...facts,
     // The free term belongs to Basic; an account moved to a larger package shows none.
-    freeUntil: limited === "basic" ? freeUntil : null,
+    ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
     businessList: list.rows.map(({ id, title, status, ...parts }) => {
       // The reminder is for a business people already see; a draft has its own steps.
       const gaps = status === "published" ? missingBusinessParts(parts).length : 0;
