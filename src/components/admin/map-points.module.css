@@ -1,0 +1,76 @@
+/*
+ * The administration's "Tačke na mapi". The bar, the groups and the rows are the list screens'
+ * own (ui/rows.module.css); this holds the notices, the tick of a row and the confirmation.
+ */
+.notice {
+  margin: 14px 20px 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notice[data-bad] {
+  border: 1px solid var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.notice[data-warn] {
+  border: 1px solid var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.link {
+  color: var(--ui-accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.reason {
+  color: var(--ui-warning);
+  font-weight: 700;
+}
+.check,
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  outline-offset: 2px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 20px 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.panel p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.actions,
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.again {
+  margin: 18px 20px 0;
+}

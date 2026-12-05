@@ -150,6 +150,8 @@ test("every interface is either named as open or closed to all but the administr
   // The directory and everything that hangs on it.
   for (const name of [
     "directory/[...path]",
+    // "Tačke na mapi" writes the directory; the administration's own, and still wrapped.
+    "admin/map-points",
     "business-details/[...path]",
     "business-media/[...path]",
     "business-menu/[id]/public",

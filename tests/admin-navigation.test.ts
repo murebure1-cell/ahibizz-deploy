@@ -39,6 +39,7 @@ test("known administrative panes round-trip through browser and server query par
   assert.equal(adminReturnPath("/administracija/emailovi"), "/administracija/emailovi");
   assert.equal(adminReturnPath("/administracija/investitori"), "/administracija/investitori");
   assert.equal(adminReturnPath("/administracija/pretprijave"), "/administracija/pretprijave");
+  assert.equal(adminReturnPath("/administracija/tacke-na-mapi"), "/administracija/tacke-na-mapi");
   assert.equal(adminReturnPath("/administracija/otvaranje"), "/administracija/otvaranje");
 });
 

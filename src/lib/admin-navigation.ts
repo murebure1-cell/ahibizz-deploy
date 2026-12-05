@@ -105,6 +105,11 @@ export const investorApplicationsPath = "/administracija/investitori";
  * and the e-mail to them. Apart from the older import of businesses beside it.
  */
 export const preregistrationsPath = "/administracija/pretprijave";
+/**
+ * "Tačke na mapi": published businesses that state an exact address and have no point on the map
+ * get one from that address (the owner's decision of 2026-12-05).
+ */
+export const mapPointsPath = "/administracija/tacke-na-mapi";
 /** "AhiBizz je otvoren": the one e-mail to everyone who asked for an account, sent after opening. */
 export const openingMailPath = "/administracija/otvaranje";
 /** Warnings and inspection (docs/OPOMENE-I-RECENZIJE.md): the queue and the inspectors. */
@@ -144,6 +149,7 @@ export function adminReturnPath(value: unknown): string | null {
     value === adminMailPath ||
     value === investorApplicationsPath ||
     value === preregistrationsPath ||
+    value === mapPointsPath ||
     value === openingMailPath ||
     value === moderationQueuePath ||
     value === inspectorsPath ||

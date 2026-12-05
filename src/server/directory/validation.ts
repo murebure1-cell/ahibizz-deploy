@@ -132,6 +132,39 @@ export function completeFields(value: BusinessFields): BusinessFields {
     fail(400, "INVALID_DIRECTORY_INPUT");
   return value;
 }
+/**
+ * The administration's "Tačke na mapi": up to fifty businesses, each once, with a real point
+ * (the same bounds as an owner's edit) and the version the point was looked up for.
+ */
+export function mapPointItems(
+  input: unknown,
+): { businessId: string; latitude: number; longitude: number; version: number }[] {
+  const value = object(input, ["items"]);
+  if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 50)
+    fail(400, "INVALID_DIRECTORY_INPUT");
+  const seen = new Set<string>();
+  return value.items.map((entry) => {
+    const item = object(entry, ["businessId", "latitude", "longitude", "version"]);
+    const businessId = uuid(item.businessId);
+    const point = businessInput(
+      { expectedVersion: item.version, latitude: item.latitude, longitude: item.longitude },
+      false,
+    );
+    if (
+      typeof point.latitude !== "number" ||
+      typeof point.longitude !== "number" ||
+      seen.has(businessId)
+    )
+      fail(400, "INVALID_DIRECTORY_INPUT");
+    seen.add(businessId);
+    return {
+      businessId,
+      latitude: point.latitude,
+      longitude: point.longitude,
+      version: point.expectedVersion as number,
+    };
+  });
+}
 export function versionInput(input: unknown): number {
   const value = object(input, ["expectedVersion"]);
   return expectedVersion(value.expectedVersion);

@@ -90,6 +90,9 @@ test("Photon search encodes a trimmed query, omits credentials and unsupported l
     city: "Tuzla",
     countryCode: "BA",
     point: { latitude: 44.5384, longitude: 18.6671 },
+    level: "house",
+    street: "Fixture ulica",
+    places: ["Tuzla"],
   });
   assert.deepEqual(
     await searchLocations("Fixture trg & ulica + 12?", new AbortController().signal),
