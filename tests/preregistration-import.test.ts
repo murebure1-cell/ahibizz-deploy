@@ -5,6 +5,8 @@ import test from "node:test";
 import { categorySlug } from "../src/components/admin/responses";
 import {
   categoryStep,
+  type EarlierFacts,
+  earlierUpgrade,
   type PreregistrationFile,
   type PreregistrationSnapshot,
   planPreregistrationImport,
@@ -251,6 +253,8 @@ test("the dry run says what would be created, record by record, and writes nothi
     businesses: 3,
     categories: 2,
     already: 0,
+    upgraded: 0,
+    unpublishable: 0,
     notify: 2,
     held: 1,
   });
@@ -304,6 +308,8 @@ test("a second run of the same file creates nothing, by the source id", async ()
     businesses: 0,
     categories: 0,
     already: 3,
+    upgraded: 0,
+    unpublishable: 0,
     notify: 1,
     held: 0,
   });
@@ -556,4 +562,122 @@ test("each line that creates a business says what it would still lack, from the 
     ],
   });
   assert.deepEqual([again.lines[0]?.state, again.lines[0]?.gaps], ["already", []]);
+});
+
+// A record as an import before migration 0078 left it: the account waits, the business is a
+// draft the import made and has not published.
+const earlierFacts = (
+  change: Partial<Omit<EarlierFacts, "business">> = {},
+  business: Partial<EarlierFacts["business"]> = {},
+): EarlierFacts => ({
+  role: "member",
+  approval: "pending",
+  businessCreated: true,
+  published: false,
+  ...change,
+  business: { status: "draft", removed: false, ownedByAccount: true, held: false, ...business },
+});
+
+test("a record of the earlier model is brought up to date, once", () => {
+  assert.equal(earlierUpgrade(earlierFacts()), "upgrade");
+  // An account the administration approved by hand since still has its draft to publish.
+  assert.equal(earlierUpgrade(earlierFacts({ approval: "approved" })), "upgrade");
+  // What the current import leaves, and what an upgrade leaves: nothing more to do.
+  assert.equal(
+    earlierUpgrade(
+      earlierFacts({ approval: "approved", published: true }, { status: "published" }),
+    ),
+    "none",
+  );
+  // Published by the administration itself in between: only the account still waits.
+  assert.equal(earlierUpgrade(earlierFacts({}, { status: "published" })), "upgrade");
+  assert.equal(
+    earlierUpgrade(earlierFacts({ approval: "approved" }, { status: "published" })),
+    "none",
+  );
+  // A business the account already kept is not the import's to publish; the account is approved.
+  assert.equal(earlierUpgrade(earlierFacts({ businessCreated: false })), "upgrade");
+  assert.equal(
+    earlierUpgrade(earlierFacts({ businessCreated: false, approval: "approved" })),
+    "none",
+  );
+});
+
+test("a suspended or administrative account is left as it is", () => {
+  assert.equal(earlierUpgrade(earlierFacts({ approval: "suspended" })), "none");
+  assert.equal(earlierUpgrade(earlierFacts({ role: "owner" })), "none");
+});
+
+test("a draft that cannot be published any more is told apart", () => {
+  for (const business of [
+    { removed: true, status: "archived" },
+    { status: "archived" },
+    { status: "pending" },
+    { ownedByAccount: false },
+    { held: true },
+  ])
+    for (const approval of ["pending", "approved"])
+      assert.equal(
+        earlierUpgrade(earlierFacts({ approval }, business)),
+        "unpublishable",
+        JSON.stringify(business),
+      );
+});
+
+test("the dry run counts and names earlier records that will be brought up to date", async () => {
+  const file = await accepted([entry(1), entry(2), entry(3), entry(4), entry(5)]);
+  const plan = planPreregistrationImport(file, {
+    accounts: [1, 2, 3].map((n) => ({
+      email: `osoba${n}@primjer.invalid`,
+      role: "member",
+      approval: n === 3 ? "approved" : "pending",
+      confirmed: true,
+      businessLimit: 1,
+      businesses: [{ title: `Djelatnost Primjer ${n}`, archived: n === 2 }],
+    })),
+    records: [
+      {
+        sourceId: id(1),
+        email: "osoba1@primjer.invalid",
+        notify: true,
+        delivery: "sent",
+        upgrade: "upgrade",
+      },
+      {
+        sourceId: id(2),
+        email: "osoba2@primjer.invalid",
+        notify: true,
+        delivery: "sent",
+        upgrade: "unpublishable",
+      },
+      { sourceId: id(3), email: "osoba3@primjer.invalid", notify: true, delivery: "sent" },
+      // Erased since: whatever its rows say, it is not brought back or up to date.
+      { sourceId: id(4), email: null, notify: true, delivery: "sent", upgrade: "upgrade" },
+    ],
+    categories: [category(1, "Zanatstvo"), category(2, "Stolari", 1)],
+  });
+  assert.deepEqual(
+    plan.lines.map((line) => [line.state, line.createsBusiness, line.notice]),
+    [
+      // The e-mail went out with the earlier import and is not planned again.
+      ["upgraded", false, "sent"],
+      ["unpublishable", false, "sent"],
+      ["already", false, "sent"],
+      ["erased", false, "none"],
+      ["create", true, "send"],
+    ],
+  );
+  assert.deepEqual(plan.counts, {
+    records: 5,
+    accounts: 1,
+    businesses: 1,
+    categories: 0,
+    already: 2,
+    upgraded: 1,
+    unpublishable: 1,
+    notify: 1,
+    held: 0,
+  });
+  // A draft that cannot be published does not refuse the file.
+  assert.equal(plan.blocked, false);
 });

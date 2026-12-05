@@ -22,6 +22,8 @@ function fixture(deny?: { status: number; code: string }) {
       businesses: 1,
       categories: 0,
       already: 0,
+      upgraded: 0,
+      unpublishable: 0,
       notify: 1,
       held: 0,
     },

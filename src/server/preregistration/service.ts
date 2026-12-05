@@ -6,6 +6,8 @@ import { openingState } from "../../lib/opening";
 import { isPackageId, type PackageId, packageBusinessLimit } from "../../lib/packages";
 import {
   categoryStep,
+  type EarlierFacts,
+  earlierUpgrade,
   type PreregistrationFile,
   type PreregistrationPlan,
   type PreregistrationProblem,
@@ -27,6 +29,7 @@ import { removeBusinessRow } from "../directory/service";
 import type { DirectoryCategory } from "../directory/types";
 import { businessKeys } from "../directory/validation";
 import { type PreregistrationMailBusiness, preregistrationMailCopy } from "../mail/preregistration";
+import { confirmPreregisteredEmail } from "./confirm";
 import { retried } from "./retry";
 
 /**
@@ -68,6 +71,16 @@ import { retried } from "./retry";
  * import made). Registration is open to anyone, so an account with her address and no
  * confirmation may be a stranger's, with the stranger's password: such a record refuses the
  * file (`ACCOUNT_UNCONFIRMED`) until the person confirms the address or the record is left out.
+ *
+ * A record an earlier run brought in before migration 0078 stands in the earlier model: the
+ * account waits for approval with an unconfirmed address and the business is a draft. A run of
+ * its file brings it up to the current one with the same steps a fresh record takes (the account
+ * approved, its address counted as confirmed, the draft published with its audit row) and
+ * creates nothing: no second account or business, no password, and the business keeps its
+ * content and its category as they stand. Its e-mail state is not touched, so nobody is written
+ * to again because of it. A draft that cannot be published any more (removed, returned or held
+ * back by the administration, under review, another account's) is left as it is and its line
+ * says so; the rest of the file goes on.
  *
  * The e-mail is submitted at most once. Claiming the row records notice_sent_at before any
  * delivery. Only a confirmed delivery has both timestamps. A lost answer or interrupted
@@ -116,10 +129,20 @@ export type RunLine = {
   /**
    * "created": the account and its business. "attached": a business for an account that was
    * there. "already": nothing was created, it was brought in before. "erased": brought in before
-   * and erased on request, nothing created. "failed": this record was not written. "skipped":
-   * not reached, because an earlier record failed.
+   * and erased on request, nothing created. "upgraded": brought in before in the earlier model;
+   * its account is approved and its draft published now. "unpublishable": brought in before,
+   * and its draft cannot be published any more; left as it is. "failed": this record was not
+   * written. "skipped": not reached, because an earlier record failed.
    */
-  result: "created" | "attached" | "already" | "erased" | "failed" | "skipped";
+  result:
+    | "created"
+    | "attached"
+    | "already"
+    | "erased"
+    | "upgraded"
+    | "unpublishable"
+    | "failed"
+    | "skipped";
 };
 export type PreregistrationRun =
   | { status: "invalid"; problems: PreregistrationProblem[] }
@@ -274,6 +297,24 @@ async function noticeBusinesses(
     gaps: missingBusinessParts(row),
   }));
 }
+/**
+ * What decides whether a record brought in earlier is still to be brought up to the current
+ * model, for `earlierUpgrade`: read the same way by the dry run and by the run. Expects the
+ * record as `r`, its account as `u` and its business as `b`.
+ */
+const earlierFactsSql = `u.role, u.approval, r.business_created AS "businessCreated", r.published,
+  b.status, b.version, b.deleted_at IS NOT NULL AS removed,
+  b.owner_user_id=r.user_id AS "ownedByAccount",
+  (b.suspended_at IS NOT NULL OR EXISTS (
+     SELECT 1 FROM directory_moderation_audit m
+      WHERE m.business_id=b.id AND m.action='moderate' AND m.next_status='draft')) AS held`;
+type EarlierRow = Pick<EarlierFacts, "role" | "approval" | "businessCreated" | "published"> &
+  EarlierFacts["business"] & { version: number };
+function upgradeOf(row: EarlierRow) {
+  const { role, approval, businessCreated, published, ...business } = row;
+  return earlierUpgrade({ role, approval, businessCreated, published, business });
+}
+
 type Current = Awaited<ReturnType<ReturnType<typeof createAccountAccess>["session"]>>;
 
 class Refused extends Error {}
@@ -362,13 +403,15 @@ export function createPreregistrations(
         )
       ).rows;
       const records = (
-        await client.query<{
-          sourceId: string;
-          email: string | null;
-          notify: boolean;
-          delivery: "waiting" | "sent" | "unconfirmed";
-        }>(
-          `SELECT r.source_id AS "sourceId",
+        await client.query<
+          {
+            sourceId: string;
+            email: string | null;
+            notify: boolean;
+            delivery: "waiting" | "sent" | "unconfirmed";
+          } & EarlierRow
+        >(
+          `SELECT r.source_id AS "sourceId", ${earlierFactsSql},
                   CASE WHEN u.erased_at IS NULL THEN lower(u.email) END AS email,
                   a.notify, CASE WHEN a.notice_sent_at IS NOT NULL AND a.notice_attempt_at IS NOT NULL THEN 'sent'
                                  WHEN a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL THEN 'waiting'
@@ -376,6 +419,7 @@ export function createPreregistrations(
              FROM preregistration_record r
              JOIN preregistration_account a ON a.user_id=r.user_id
              JOIN auth_user u ON u.id=r.user_id
+             JOIN directory_business b ON b.id=r.business_id
             WHERE r.source_id=ANY($1::uuid[])
                OR (u.erased_at IS NULL AND lower(u.email)=ANY($2::text[]))`,
           [sources, emails],
@@ -395,7 +439,16 @@ export function createPreregistrations(
             .filter((item) => item.owner === user.id)
             .map(({ title, archived }) => ({ title, archived })),
         })),
-        records,
+        records: records.map((row) => {
+          const upgrade = upgradeOf(row);
+          return {
+            sourceId: row.sourceId,
+            email: row.email,
+            notify: row.notify,
+            delivery: row.delivery,
+            ...(upgrade === "none" ? {} : { upgrade }),
+          };
+        }),
         categories: await categories(client),
       };
       const { categories: finalCategories, ...plan } = planPreregistrationImport(
@@ -442,6 +495,56 @@ export function createPreregistrations(
     return { who, file: read.file, plan, logos, mails };
   }
 
+  /**
+   * Approves an account that was there and still waited, on the administration's review of the
+   * list, and notes on the import's mark of it that the import did (the mark of an account this
+   * run is the first to touch is written after, with the same day).
+   */
+  async function approveWaiting(client: PoolClient, userId: string) {
+    await client.query(
+      `UPDATE auth_user SET approval='approved', "updatedAt"=clock_timestamp()
+        WHERE id=$1 AND approval='pending'`,
+      [userId],
+    );
+    await client.query(
+      "UPDATE preregistration_account SET approved_at=now() WHERE user_id=$1 AND approved_at IS NULL",
+      [userId],
+    );
+  }
+
+  /**
+   * Publishes a draft the import made, so the directory's audit holds the decision the way it
+   * holds every other publication: who, from a draft at one version to published at the next.
+   * A draft that is not there as it was read refuses the record.
+   */
+  async function publishImported(
+    client: PoolClient,
+    operatorId: string,
+    business: { id: string; ownerId: string; version: number },
+  ) {
+    const moved = await client.query(
+      `UPDATE directory_business SET status='published', version=version+1, published_at=now(),
+              updated_at=now()
+        WHERE id=$1 AND owner_user_id=$2 AND status='draft' AND version=$3
+          AND deleted_at IS NULL AND suspended_at IS NULL`,
+      [business.id, business.ownerId, business.version],
+    );
+    if (moved.rowCount !== 1) throw new Refused();
+    await client.query(
+      `INSERT INTO directory_moderation_audit (id, actor_user_id, business_id, action,
+         previous_status, next_status, previous_version, next_version, reason)
+       VALUES ($1,$2,$3,'publish','draft','published',$4,$5,$6)`,
+      [
+        randomUUID(),
+        operatorId,
+        business.id,
+        business.version,
+        business.version + 1,
+        preregistrationPublishReason,
+      ],
+    );
+  }
+
   /** One record in its own transaction. Decides again from the rows it has locked. */
   async function importRecord(
     client: PoolClient,
@@ -455,10 +558,15 @@ export function createPreregistrations(
       "preregistration-import",
     ]);
     const earlier = (
-      await client.query<{ user_id: string; email: string; erased: boolean }>(
-        `SELECT r.user_id, lower(u.email) AS email, u.erased_at IS NOT NULL AS erased
-           FROM preregistration_record r JOIN auth_user u ON u.id=r.user_id
-          WHERE r.source_id=$1`,
+      await client.query<
+        { user_id: string; business_id: string; email: string; erased: boolean } & EarlierRow
+      >(
+        `SELECT r.user_id, r.business_id, lower(u.email) AS email,
+                u.erased_at IS NOT NULL AS erased, ${earlierFactsSql}
+           FROM preregistration_record r
+           JOIN auth_user u ON u.id=r.user_id
+           JOIN directory_business b ON b.id=r.business_id
+          WHERE r.source_id=$1 FOR UPDATE OF r, u`,
         [record.sourceId],
       )
     ).rows[0];
@@ -471,7 +579,26 @@ export function createPreregistrations(
           WHERE user_id=$1 AND notice_sent_at IS NULL AND notice_attempt_at IS NULL AND notify<>$2`,
         [earlier.user_id, record.notify],
       );
-      return "already";
+      // Brought in before 0078: up to the current model, with the steps of a fresh record. The
+      // e-mail state above is all this branch does about the notice; nobody is written to again.
+      const upgrade = upgradeOf(earlier);
+      if (upgrade === "unpublishable") return "unpublishable";
+      if (upgrade === "none") return "already";
+      if (earlier.approval === "pending") await approveWaiting(client, earlier.user_id);
+      // The address of an account the import made counts as confirmed (see the header); the
+      // directory shows a business only for a confirmed one. Any other account keeps its own.
+      await confirmPreregisteredEmail(client, earlier.user_id);
+      if (earlier.businessCreated && !earlier.published && earlier.status === "draft") {
+        await publishImported(client, operatorId, {
+          id: earlier.business_id,
+          ownerId: earlier.user_id,
+          version: earlier.version,
+        });
+        await client.query("UPDATE preregistration_record SET published=true WHERE source_id=$1", [
+          record.sourceId,
+        ]);
+      }
+      return "upgraded";
     }
 
     const existing = (
@@ -500,11 +627,7 @@ export function createPreregistrations(
          VALUES ($1, $2, $3, true, 'member', 'approved')`,
         [userId, record.owner.name, record.owner.email],
       );
-    else if (existing.approval === "pending")
-      await client.query(
-        `UPDATE auth_user SET approval='approved', "updatedAt"=clock_timestamp() WHERE id=$1`,
-        [userId],
-      );
+    else if (existing.approval === "pending") await approveWaiting(client, userId);
     const approvedHere = !existing || existing.approval === "pending";
     await client.query(
       `INSERT INTO preregistration_account AS a
@@ -514,12 +637,6 @@ export function createPreregistrations(
          WHERE a.notice_sent_at IS NULL AND a.notice_attempt_at IS NULL AND a.notify<>EXCLUDED.notify`,
       [userId, operatorId, !existing, record.notify, randomUUID(), approvedHere],
     );
-    // An account an earlier run touched while it still waited is approved now all the same.
-    if (approvedHere && existing)
-      await client.query(
-        "UPDATE preregistration_account SET approved_at=now() WHERE user_id=$1 AND approved_at IS NULL",
-        [userId],
-      );
 
     const own = existing
       ? (
@@ -567,24 +684,13 @@ export function createPreregistrations(
       const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
       // Every other column keeps its default: not verified, not featured, no "Vodi sestra",
       // and the access kind every business gets, which counts no time. It is written as a draft
-      // and published in the next statement, so the directory's audit holds the decision the
-      // way it holds every other publication: who, from a draft at version 1 to published at 2.
+      // at version 1 and published in the next step, as a draft of an earlier run is.
       await client.query(
         `INSERT INTO directory_business (${names.join(",")})
          VALUES (${values.map((_, index) => `$${index + 1}`).join(",")})`,
         values,
       );
-      await client.query(
-        `UPDATE directory_business SET status='published', version=2, published_at=now(),
-                updated_at=now() WHERE id=$1 AND status='draft' AND version=1`,
-        [businessId],
-      );
-      await client.query(
-        `INSERT INTO directory_moderation_audit (id, actor_user_id, business_id, action,
-           previous_status, next_status, previous_version, next_version, reason)
-         VALUES ($1,$2,$3,'publish','draft','published',1,2,$4)`,
-        [randomUUID(), operatorId, businessId, preregistrationPublishReason],
-      );
+      await publishImported(client, operatorId, { id: businessId, ownerId: userId, version: 1 });
       // A picture carries the version of its business as it stands (the guard of 0008).
       if (logo)
         await client.query(
