@@ -4,7 +4,7 @@ export function assembleBoundaryProof(input: {
   controlled: {
     nonce: string;
     path: string;
-    requests: readonly { origin: string }[];
+    requests: readonly { origin: string; state?: string }[];
     [key: string]: unknown;
   };
   providerLog: string;
