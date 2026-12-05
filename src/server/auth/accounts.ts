@@ -333,7 +333,16 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await authority(client, current, false, "read");
-        await recordFirstAccess(client, actor.id);
+        // A pre-registered person who kept her session across the opening: her first access is
+        // noted here. One statement on the primary key; the savepoint keeps a fault in it (a row
+        // held by the import or the sender, say) from failing the read that every header makes.
+        await client.query("SAVEPOINT first_access");
+        try {
+          await recordFirstAccess(client, actor.id);
+          await client.query("RELEASE SAVEPOINT first_access");
+        } catch {
+          await client.query("ROLLBACK TO SAVEPOINT first_access");
+        }
         return readOwnerOverview(client, actor.id);
       });
     },
