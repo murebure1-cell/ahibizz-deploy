@@ -1,6 +1,7 @@
 import { categorySlug } from "../components/admin/responses";
 import type { DirectoryCategory } from "../server/directory/types";
 import { businessInput, completeFields, text, uuid } from "../server/directory/validation";
+import { type BusinessGap, missingBusinessParts } from "./business-completeness";
 import {
   type ImportLogo,
   type ImportPublicFields,
@@ -11,8 +12,9 @@ import {
 } from "./business-import";
 
 /**
- * The import of pre-registrations (the owner's decision of 2026-11-29): people who signed up
- * through the earlier form get an account and their business as a draft before the app opens.
+ * The import of pre-registrations (the owner's decisions of 2026-11-29 and 2026-12-03): people
+ * who signed up through the earlier form get an approved account and their business, published
+ * for the administration's eyes only until the app opens.
  * This file holds what needs no database: the shape of the prepared file, the check of every
  * field with the app's own rules, and the plan of what a run would create. The server does the
  * rest (src/server/preregistration/service.ts).
@@ -404,8 +406,21 @@ export type PlanLine = {
    */
   notice: "send" | "hold" | "sent" | "none";
   problems: PlanProblemCode[];
-  /** More businesses than the account's package allows: they stay drafts, see the service. */
+  /**
+   * More businesses than the account's package allows (Basic keeps one). The import still
+   * brings in and publishes every one of them; which stays, or whether the person gets a
+   * larger package, is the owner's decision, so the dry run marks the line.
+   */
   overPackage: boolean;
+  /** The category the business goes to, as the e-mail names it: the subcategory when there is one. */
+  category: string;
+  city: string | null;
+  /**
+   * What the business would still lack, from the file alone (`missingBusinessParts`): the list
+   * the e-mail carries. Empty for a line that creates no business. A file holds no cover and no
+   * working hours, so those two are always here.
+   */
+  gaps: BusinessGap[];
 };
 export type PreregistrationPlan = {
   lines: PlanLine[];
@@ -467,6 +482,9 @@ export function planPreregistrationImport(
       notice: record.notify ? "send" : "hold",
       problems: [],
       overPackage: false,
+      category: record.category.subcategory ?? record.category.name,
+      city: record.business.city,
+      gaps: [],
     };
     const earlier = snapshot.records.find((item) => item.sourceId === record.sourceId);
     if (earlier) {
@@ -538,8 +556,16 @@ export function planPreregistrationImport(
       categories.push(parent);
       line.newCategories.push(root.name);
     }
+    // The main category the business ends under: a moved subcategory brings its own (0076).
+    let main: DirectoryCategory | null = parent;
+    let hasSub = false;
     if (parent && record.category.subcategory) {
       const sub = categoryStep(categories, record.category.subcategory, parent);
+      hasSub = sub.kind !== "conflict";
+      if (sub.kind === "found") {
+        line.category = sub.category.name;
+        main = categories.find((item) => item.id === sub.category.parentId) ?? parent;
+      }
       if (sub.kind === "conflict") line.problems.push("CATEGORY_CONFLICT");
       else if (sub.kind === "create") {
         categories.push({
@@ -551,6 +577,17 @@ export function planPreregistrationImport(
         line.newCategories.push(`${parent.name} / ${sub.name}`);
       }
     }
+    if (parent && !record.category.subcategory) line.category = parent.name;
+    const mainId = main?.id ?? null;
+    line.gaps = missingBusinessParts({
+      ...record.business,
+      subcategoryId: hasSub ? "set" : null,
+      categoryHasSubcategories:
+        mainId !== null && categories.some((item) => item.parentId === mainId),
+      hasLogo: record.logo !== null,
+      hasCover: false,
+      hasHours: false,
+    });
     if (record.logo && unreadableLogos.has(record.sourceId)) line.problems.push("LOGO_UNREADABLE");
     account.businesses.push({ title: record.business.title, archived: false });
     counts.businesses++;

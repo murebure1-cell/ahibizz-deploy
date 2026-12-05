@@ -179,7 +179,7 @@ export const mailExamples: readonly MailExample[] = [
     // Sent by the administration's own step after an import of pre-registrations; the business
     // is made up. It has no button: the app is closed and nothing is asked of the person.
     id: "preregistration",
-    label: "Pretprijava je zabilježena",
+    label: "Djelatnost je dodana",
     group: "Pretprijave",
     active: true,
     render: (origin) =>
@@ -187,7 +187,14 @@ export const mailExamples: readonly MailExample[] = [
         kind: "preregistration",
         to: demoRecipient,
         url: new URL("/", origin).href,
-        businesses: ["Studio Primjer"],
+        businesses: [
+          {
+            title: "Studio Primjer",
+            category: "Frizerski saloni",
+            city: "Tuzla",
+            gaps: ["mapPoint", "cover", "hours"],
+          },
+        ],
         noticeId: demoId,
       }),
   },

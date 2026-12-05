@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
+import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
 import { createAppHandoff } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
@@ -146,6 +147,8 @@ export function createAuthService(options: {
       onPasswordReset: async ({ user }) => {
         try {
           await confirmPreregisteredEmail(options.pool, user.id);
+          // Her first access, with the app open: Basic's free first year starts (migration 0078).
+          await recordFirstAccess(options.pool, user.id);
         } catch {
           console.error("Pre-registered address could not be confirmed after a password reset.");
         }
@@ -294,6 +297,9 @@ export function createAuthService(options: {
                 message: "Prijava nije dostupna za ovaj nalog.",
               });
             }
+            // A pre-registered person's first sign-in with the app open, when her password was
+            // set before the opening (or she came in by Google): the free year starts here.
+            await recordFirstAccess(options.pool, session.userId).catch(() => {});
           },
         },
       },

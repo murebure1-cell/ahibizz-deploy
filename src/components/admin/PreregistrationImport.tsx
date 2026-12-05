@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { adminMailPath } from "../../lib/admin-navigation";
+import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
   type PlanLine,
@@ -9,6 +10,7 @@ import {
   preregistrationLimits,
 } from "../../lib/preregistration-import";
 import type {
+  NoticePreview,
   NoticeSending,
   NoticeStatus,
   PreregistrationCheck,
@@ -72,6 +74,26 @@ function lineState(line: PlanLine): string {
     : msg("Djelatnost uz postojeći nalog");
 }
 
+/** One e-mail exactly as its person would read it, folded until asked for. */
+function MailPreview({ mail, label }: { mail: NoticePreview; label: string }) {
+  return (
+    <details className={styles.mail}>
+      <summary>{label}</summary>
+      <p className={styles.mailTo}>
+        <span dir="auto">{mail.name}</span> · <span dir="ltr">{mail.email}</span>
+      </p>
+      <p className={styles.mailSubject} lang="bs">
+        {mail.subject}
+      </p>
+      {mail.lines.map((line) => (
+        <p key={line} lang="bs" dir="auto">
+          {line}
+        </p>
+      ))}
+    </details>
+  );
+}
+
 /**
  * Pre-registrations, for the administration: choose the prepared file and see what it would
  * create, run the import, then send the one e-mail to the people it brought in. Each step is
@@ -88,7 +110,12 @@ export function PreregistrationImport({
 }: {
   operatorId: string;
   notices: NoticeStatus | null;
-  fixture?: { fileName: string; check?: PreregistrationCheck; run?: PreregistrationRun };
+  fixture?: {
+    fileName: string;
+    check?: PreregistrationCheck;
+    run?: PreregistrationRun;
+    waiting?: NoticePreview[];
+  };
 }) {
   const { t } = useI18n();
   const request = adminActorRequest(operatorId);
@@ -109,6 +136,24 @@ export function PreregistrationImport({
   const [eraseEmail, setEraseEmail] = useState("");
   const [eraseAgreed, setEraseAgreed] = useState(false);
   const [eraseNote, setEraseNote] = useState<{ text: string; bad: boolean } | null>(null);
+  // The e-mails that wait, as the server would write them now; null while they are not known.
+  const [waiting, setWaiting] = useState<NoticePreview[] | null>(fixture?.waiting ?? null);
+  const [reload, setReload] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again only when something was imported, sent or erased
+  useEffect(() => {
+    if (fixture) return;
+    const controller = new AbortController();
+    request("/api/admin/preregistrations/mails", { signal: controller.signal })
+      .then(responseData)
+      .then((data) => {
+        if (!controller.signal.aborted)
+          setWaiting((data as unknown as { mails: NoticePreview[] }).mails);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setWaiting(null);
+      });
+    return () => controller.abort();
+  }, [operatorId, reload]);
 
   const post = async (action: string, body: BodyInit) =>
     responseData(
@@ -126,6 +171,7 @@ export function PreregistrationImport({
     } catch {
       // The numbers on the page stay; the next step asks the server again anyway.
     }
+    setReload((value) => value + 1);
   }
 
   async function choose(selected: File | undefined) {
@@ -198,6 +244,7 @@ export function PreregistrationImport({
       await refreshNotices();
     } finally {
       setBusy("");
+      setReload((value) => value + 1);
     }
   }
   async function erase() {
@@ -221,12 +268,24 @@ export function PreregistrationImport({
   const problems = check?.status === "invalid" ? check.problems : [];
   const done = run && "lines" in run ? run : null;
   const failedAt = done?.lines.find((line) => line.result === "failed")?.number;
+  const planned = check && check.status !== "invalid" ? check.mails : [];
+  const over = plan?.lines.filter((line) => line.overPackage).map((line) => line.number) ?? [];
+  // The number of each record of the chosen file, to name a waiting e-mail by its rows.
+  const rowOf = new Map(plan?.lines.map((line) => [line.sourceId, line.number]) ?? []);
+  const rows = (mail: NoticePreview) => {
+    const numbers = mail.numbers.length
+      ? mail.numbers
+      : mail.sourceIds.flatMap((id) => rowOf.get(id) ?? []);
+    return numbers.length
+      ? `${t("Email za red {rows}", { rows: numbers.join(", ") })} · ${mail.name}`
+      : `${t("Email")} · ${mail.name}`;
+  };
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="preregistrations">
       <ScreenBar title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")} />
       <p className={rowStyles.lead}>
         {t(
-          "Svaka osoba iz datoteke dobija nalog i svoju djelatnost kao nacrt. Ništa se ne objavljuje i niko ne ulazi prije otvaranja.",
+          "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
         )}
       </p>
 
@@ -277,12 +336,24 @@ export function PreregistrationImport({
           <RowGroup title={t("Šta bi uvoz napravio")}>
             <Row title={t("Zapisa u datoteci")} value={String(plan.counts.records)} />
             <Row title={t("Novi nalozi")} value={String(plan.counts.accounts)} />
-            <Row title={t("Nove djelatnosti (nacrti)")} value={String(plan.counts.businesses)} />
+            <Row
+              title={t("Nove djelatnosti (objavljene)")}
+              value={String(plan.counts.businesses)}
+            />
             <Row title={t("Nove kategorije")} value={String(plan.counts.categories)} />
             <Row title={t("Već uvezeno")} value={String(plan.counts.already)} />
             <Row title={t("Dobit će obavijest")} value={String(plan.counts.notify)} />
             <Row title={t("Obavijest zadržana")} value={String(plan.counts.held)} />
+            <Row title={t("Iznad Basic članarine")} value={String(over.length)} />
           </RowGroup>
+          {over.length > 0 && (
+            <p className={styles.notice} data-warn="" role="status">
+              {t(
+                "Basic dozvoljava jednu djelatnost. Redovi iznad toga: {rows}. Uvoz ih ne skriva i ne izostavlja; odluka je tvoja.",
+                { rows: over.join(", ") },
+              )}
+            </p>
+          )}
           <RowGroup title={t("Zapisi")}>
             {plan.lines.map((line) => (
               <Row
@@ -303,7 +374,18 @@ export function PreregistrationImport({
                     ))}
                     {line.notice === "hold" && <> · {t("Obavijest zadržana")}</>}
                     {line.overPackage && (
-                      <> · {t("Više djelatnosti nego što članarina dozvoljava")}</>
+                      <span className={styles.warn}>
+                        {" · "}
+                        {t("Više djelatnosti nego što članarina dozvoljava")}
+                      </span>
+                    )}
+                    {line.gaps.length > 0 && (
+                      <>
+                        {" · "}
+                        {t("Treba dopuniti: {list}", {
+                          list: line.gaps.map((gap) => t(businessGapLabel[gap])).join(", "),
+                        })}
+                      </>
                     )}
                     {line.problems.map((code) => (
                       <span key={code} className={styles.bad}>
@@ -325,6 +407,19 @@ export function PreregistrationImport({
               />
             ))}
           </RowGroup>
+          {planned.length > 0 && (
+            <section className={styles.panel} aria-labelledby="pretprijave-emailovi">
+              <h2 id="pretprijave-emailovi">{t("Email po redu")}</h2>
+              <p>
+                {t(
+                  "Ovako bi glasio email svakoj osobi iz datoteke. Uvoz ga ne šalje; šalješ ga ti u drugom koraku.",
+                )}
+              </p>
+              {planned.map((mail) => (
+                <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
+              ))}
+            </section>
+          )}
           {!plan.blocked && (
             <section className={styles.panel} aria-label={t("Pokretanje uvoza")}>
               <label className={styles.tick}>
@@ -336,7 +431,7 @@ export function PreregistrationImport({
                 />
                 <span>
                   {t(
-                    "Potvrđujem uvoz: {accounts} novih naloga i {businesses} nacrta djelatnosti.",
+                    "Potvrđujem uvoz. Novih odobrenih naloga: {accounts}. Novih objavljenih djelatnosti: {businesses}. Do otvaranja ih vidi samo administracija.",
                     {
                       accounts: plan.counts.accounts,
                       businesses: plan.counts.businesses,
@@ -431,6 +526,14 @@ export function PreregistrationImport({
         />
       </RowGroup>
       <section className={styles.panel} aria-label={t("Slanje obavijesti")}>
+        {waiting && waiting.length > 0 && (
+          <>
+            <p>{t("Tačan tekst svakog emaila koji čeka slanje:")}</p>
+            {waiting.map((mail) => (
+              <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
+            ))}
+          </>
+        )}
         {!confirming ? (
           <div className={styles.actions}>
             <button
@@ -518,7 +621,7 @@ export function PreregistrationImport({
         <summary>{t("Obriši pretprijavu na zahtjev")}</summary>
         <p>
           {t(
-            "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i nacrt djelatnosti. Brisanje je trajno.",
+            "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i njena djelatnost. Brisanje je trajno.",
           )}
         </p>
         <label htmlFor="pretprijave-erase">{t("Email adresa iz pretprijave")}</label>

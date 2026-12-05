@@ -30,6 +30,7 @@ export async function eraseAccountRows(
   // The package and the notes about it belong to the erased account.
   await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
   await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
+  await client.query("DELETE FROM account_free_period WHERE user_id=$1", [target.id]);
   await client.query(
     "INSERT INTO account_erasure_receipt(request_id,account_id,processed_by) VALUES($1,$2,$3)",
     [requestId, target.id, operatorId],

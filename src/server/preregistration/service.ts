@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { type CompletenessFacts, missingBusinessParts } from "../../lib/business-completeness";
 import { importName } from "../../lib/business-import";
 import { openingState } from "../../lib/opening";
 import { isPackageId, packageBusinessLimit } from "../../lib/packages";
@@ -25,48 +26,55 @@ import { columnMap } from "../directory/read-service";
 import { removeBusinessRow } from "../directory/service";
 import type { DirectoryCategory } from "../directory/types";
 import { businessKeys } from "../directory/validation";
+import { type PreregistrationMailBusiness, preregistrationMailCopy } from "../mail/preregistration";
 import { retried } from "./retry";
 
 /**
- * Pre-registrations (the owner's decision of 2026-11-29; migration 0068). The administration
- * brings in a prepared file: every person in it gets an account and the business she entered,
- * before the app opens. Three separate steps, each asked for by the administrator and none run
- * by itself: the import, the one e-mail to the people it brought in, and erasing one of them on
- * request.
+ * Pre-registrations (the owner's decisions of 2026-11-29 and 2026-12-03; migrations 0068 and
+ * 0078). The administration brings in a prepared file: every person in it gets an account and
+ * the business she entered, before the app opens. Three separate steps, each asked for by the
+ * administrator and none run by itself: the import, the one e-mail to the people it brought in,
+ * and erasing one of them on request.
  *
- * What an imported account is: name and address from the file, an ordinary member, no password
- * and no way to sign in, the address not confirmed, approval pending. The person gets in later
- * through the ordinary password recovery ("Zaboravljena lozinka"): the link sent to the address
- * sets a password and, for an account made here, confirms the address (see `onPasswordReset` in
- * auth/service.ts). The administration still approves the account by hand, as for everyone.
+ * What an imported account is: name and address from the file, an ordinary member, approved by
+ * the import (the owner reviewed the list), with no password and so no way to sign in. The
+ * address counts as confirmed: nobody but the administration could have put it there, and the
+ * directory shows a business only for an approved account with a confirmed address. The person
+ * gets in after the opening by setting a password through the ordinary recovery ("Zaboravljena
+ * lozinka"), whose link goes to that address. That first access starts Basic with its free
+ * first 12 months (see access.ts); the import itself sets no package and no date.
  *
- * What an imported business is: a draft (`status = 'draft'`), the state of a business that is
- * saved and not sent. A draft is shown to nobody but its owner and the administration; it is
- * published only after the owner sends it and the administration approves it.
+ * What an imported business is: published (`status = 'published'`), with the administration's
+ * decision in the directory's own audit. While the app is closed a published business is shown
+ * to the administration only: every page of the app sends everyone else to "Uskoro otvaramo"
+ * and every interface that reads the directory refuses them (src/server/closed-api.ts). At the
+ * opening it is public with everything else. What it still lacks (`missingBusinessParts`) is
+ * told to the person in the e-mail and shown to her as a checklist after the opening.
  *
- * Two rules of the directory do not fit an import and are stepped over here, and only here:
- * - a business normally belongs to an approved account with a confirmed address (the check on
- *   creating one and on handing one over). The import writes the draft for a pending account,
- *   because that account cannot act on it, or on anything, until it is confirmed and approved.
+ * Three rules of the directory do not fit an import and are stepped over here, and only here:
+ * - a business normally belongs to an account whose person confirmed the address herself. The
+ *   import writes it for an account it made, on the administration's word.
+ * - a business is normally published only with a point on the map. An imported one without a
+ *   point is published all the same and is simply not on the map until its owner adds it.
  * - an account normally keeps as many businesses as its package allows, counted when one is
- *   created. The import does not count: a person who registered two businesses gets two drafts
- *   on Basic, which allows one. The dry run marks such a line. The existing rule then refuses
- *   her any further business, and which of the drafts is published, or whether she gets a larger
- *   package, stays the administration's decision when it reviews them.
+ *   created. The import does not count: a person who registered two businesses gets both on
+ *   Basic, which allows one, and none is hidden or dropped. The dry run marks such a line. The
+ *   existing rule then refuses her any further business, and which one stays, or whether she
+ *   gets a larger package, is the owner's decision.
  *
- * An address that already has an account: the account is left as it is and only gets the draft.
- * That is done only when the address is known to be the person's, which means the account's
- * address is confirmed (or the account is one an earlier import made). Registration is open to
- * anyone, so an account with her address and no confirmation may be a stranger's, with the
- * stranger's password: such a record refuses the file (`ACCOUNT_UNCONFIRMED`) until the person
- * confirms the address or the record is left out.
+ * An address that already has an account: the account is left as it is, approved if it still
+ * waited, and gets the business. That is done only when the address is known to be the
+ * person's, which means the account's address is confirmed (or the account is one an earlier
+ * import made). Registration is open to anyone, so an account with her address and no
+ * confirmation may be a stranger's, with the stranger's password: such a record refuses the
+ * file (`ACCOUNT_UNCONFIRMED`) until the person confirms the address or the record is left out.
  *
  * The e-mail is sent at least once, not exactly once: when the mail server took the message and
  * the answer was lost, or the note that it was sent could not be written after several tries,
  * the person stays waiting and a later press sends it again under the same Message-ID.
  *
- * The import sets no package, no date of any kind, no verification or Halal badge and no "Vodi
- * sestra" mark, and writes nothing of a person to a log.
+ * The import sets no verification or Halal badge and no "Vodi sestra" mark, charges nothing,
+ * and writes nothing of a person to a log.
  */
 
 /** The bounds on the administrator's own presses, so a stuck page cannot hammer the server. */
@@ -79,9 +87,28 @@ export const preregistrationNoticeBatch = 10;
 /** A failed e-mail is not tried again sooner than this. */
 export const preregistrationNoticeRestMinutes = 2;
 
+/** One e-mail as its person would read it: the subject and every sentence, in order. */
+export type NoticePreview = {
+  /** The records of the file it is about, by their numbers; empty when the file is not at hand. */
+  numbers: number[];
+  /** The records it is about by their source ids, for a page that still holds the file. */
+  sourceIds: string[];
+  name: string;
+  email: string;
+  subject: string;
+  lines: string[];
+};
 export type PreregistrationCheck =
   | { status: "invalid"; problems: PreregistrationProblem[] }
-  | { status: "ready" | "blocked"; plan: PreregistrationPlan };
+  | {
+      status: "ready" | "blocked";
+      plan: PreregistrationPlan;
+      /**
+       * The e-mail each person of the file would get after this import, from the file alone.
+       * Once imported, `mails` shows the same from what the database holds.
+       */
+      mails: NoticePreview[];
+    };
 
 export type RunLine = {
   number: number;
@@ -97,7 +124,7 @@ export type RunLine = {
 };
 export type PreregistrationRun =
   | { status: "invalid"; problems: PreregistrationProblem[] }
-  | { status: "blocked"; plan: PreregistrationPlan }
+  | { status: "blocked"; plan: PreregistrationPlan; mails: NoticePreview[] }
   | { status: "done" | "stopped"; lines: RunLine[] };
 
 export type NoticeStatus = {
@@ -117,6 +144,91 @@ export type NoticeSending = NoticeStatus & {
 };
 
 type Logo = { bytes: Buffer; width: number; height: number };
+
+/** Said in the directory's audit beside the publication the import made. */
+export const preregistrationPublishReason =
+  "Pretprijava: administracija je pregledala i odobrila listu prije uvoza.";
+/** How many waiting e-mails the preview shows at most. */
+export const preregistrationPreviewLimit = 200;
+
+function previewOf(
+  who: Pick<NoticePreview, "numbers" | "sourceIds" | "name" | "email">,
+  businesses: readonly PreregistrationMailBusiness[],
+): NoticePreview {
+  const copy = preregistrationMailCopy(businesses);
+  return { ...who, subject: copy.subject, lines: [copy.intro, ...copy.paragraphs, copy.note] };
+}
+
+/** The e-mails a file would lead to, one per person the file lets us write to. */
+function plannedMails(file: PreregistrationFile, plan: PreregistrationPlan): NoticePreview[] {
+  const people = new Map<string, NoticePreview & { businesses: PreregistrationMailBusiness[] }>();
+  for (const [index, record] of file.records.entries()) {
+    const line = plan.lines[index];
+    if (!line || line.notice !== "send" || line.state === "erased") continue;
+    let person = people.get(record.owner.email);
+    if (!person) {
+      person = {
+        numbers: [],
+        sourceIds: [],
+        name: record.owner.name,
+        email: record.owner.email,
+        subject: "",
+        lines: [],
+        businesses: [],
+      };
+      people.set(record.owner.email, person);
+    }
+    person.numbers.push(line.number);
+    person.sourceIds.push(record.sourceId);
+    if (line.createsBusiness)
+      person.businesses.push({
+        title: record.business.title,
+        category: line.category,
+        city: line.city,
+        gaps: line.gaps,
+      });
+  }
+  return [...people.values()].map(({ businesses, ...who }) => previewOf(who, businesses));
+}
+
+type NoticeBusinessRow = Omit<CompletenessFacts, "latitude" | "longitude"> & {
+  title: string;
+  category: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+/** The businesses the import brought in for one account, with what each still lacks. */
+async function noticeBusinesses(
+  database: Pick<PoolClient, "query">,
+  userId: string,
+): Promise<PreregistrationMailBusiness[]> {
+  const { rows } = await database.query<NoticeBusinessRow>(
+    `SELECT b.title, COALESCE(sc.name, c.name) AS category, b.city,
+            b.address_line AS "addressLine", b.latitude, b.longitude,
+            b.contact_phone AS "contactPhone", b.description, b.subcategory_id AS "subcategoryId",
+            EXISTS (SELECT 1 FROM directory_category k WHERE k.parent_id=b.category_id)
+              AS "categoryHasSubcategories",
+            EXISTS (SELECT 1 FROM directory_business_image i
+                     WHERE i.business_id=b.id AND i.kind='logo') AS "hasLogo",
+            EXISTS (SELECT 1 FROM directory_business_image i
+                     WHERE i.business_id=b.id AND i.kind='cover') AS "hasCover",
+            EXISTS (SELECT 1 FROM directory_business_details d
+                     WHERE d.business_id=b.id AND jsonb_typeof(d.hours)='array') AS "hasHours"
+       FROM directory_business b
+       JOIN directory_category c ON c.id=b.category_id
+       LEFT JOIN directory_category sc ON sc.id=b.subcategory_id
+      WHERE b.deleted_at IS NULL AND b.status<>'archived' AND b.id IN (
+              SELECT r.business_id FROM preregistration_record r WHERE r.user_id=$1)
+      ORDER BY b.created_at, b.id`,
+    [userId],
+  );
+  return rows.map((row) => ({
+    title: row.title,
+    category: row.category,
+    city: row.city,
+    gaps: missingBusinessParts(row),
+  }));
+}
 type Current = Awaited<ReturnType<ReturnType<typeof createAccountAccess>["session"]>>;
 
 class Refused extends Error {}
@@ -252,6 +364,7 @@ export function createPreregistrations(
         file: PreregistrationFile;
         plan: PreregistrationPlan;
         logos: Map<string, Logo>;
+        mails: NoticePreview[];
       }
   > {
     const who = await operator(headers);
@@ -275,7 +388,7 @@ export function createPreregistrations(
       await snapshot(who.current, read.file),
       unreadable,
     );
-    return { who, file: read.file, plan, logos };
+    return { who, file: read.file, plan, logos, mails: plannedMails(read.file, plan) };
   }
 
   /** One record in its own transaction. Decides again from the rows it has locked. */
@@ -328,20 +441,34 @@ export function createPreregistrations(
     )
       throw new Refused();
     const userId = existing?.id ?? randomUUID();
+    // Approved here, on the administration's review of the list. The address of an account
+    // made here counts as confirmed (see the header); an account that was there keeps its own.
     if (!existing)
       await client.query(
         `INSERT INTO auth_user (id, name, email, "emailVerified", role, approval)
-         VALUES ($1, $2, $3, false, 'member', 'pending')`,
+         VALUES ($1, $2, $3, true, 'member', 'approved')`,
         [userId, record.owner.name, record.owner.email],
       );
+    else if (existing.approval === "pending")
+      await client.query(
+        `UPDATE auth_user SET approval='approved', "updatedAt"=clock_timestamp() WHERE id=$1`,
+        [userId],
+      );
+    const approvedHere = !existing || existing.approval === "pending";
     await client.query(
       `INSERT INTO preregistration_account AS a
-         (user_id, imported_by, account_created, notify, notice_id)
-       VALUES ($1, $2, $3, $4, $5)
+         (user_id, imported_by, account_created, notify, notice_id, approved_at)
+       VALUES ($1, $2, $3, $4, $5, CASE WHEN $6::boolean THEN now() END)
        ON CONFLICT (user_id) DO UPDATE SET notify=EXCLUDED.notify
          WHERE a.notice_sent_at IS NULL AND a.notify<>EXCLUDED.notify`,
-      [userId, operatorId, !existing, record.notify, randomUUID()],
+      [userId, operatorId, !existing, record.notify, randomUUID(), approvedHere],
     );
+    // An account an earlier run touched while it still waited is approved now all the same.
+    if (approvedHere && existing)
+      await client.query(
+        "UPDATE preregistration_account SET approved_at=now() WHERE user_id=$1 AND approved_at IS NULL",
+        [userId],
+      );
 
     const own = existing
       ? (
@@ -387,23 +514,38 @@ export function createPreregistrations(
       };
       const values = [businessId, userId, ...businessKeys.map((key) => fields[key])];
       const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
-      // Every other column keeps its default: a draft at version 1, not verified, not featured,
-      // no "Vodi sestra", and the access kind every business gets, which counts no time.
+      // Every other column keeps its default: not verified, not featured, no "Vodi sestra",
+      // and the access kind every business gets, which counts no time. It is written as a draft
+      // and published in the next statement, so the directory's audit holds the decision the
+      // way it holds every other publication: who, from a draft at version 1 to published at 2.
       await client.query(
         `INSERT INTO directory_business (${names.join(",")})
          VALUES (${values.map((_, index) => `$${index + 1}`).join(",")})`,
         values,
       );
+      await client.query(
+        `UPDATE directory_business SET status='published', version=2, published_at=now(),
+                updated_at=now() WHERE id=$1 AND status='draft' AND version=1`,
+        [businessId],
+      );
+      await client.query(
+        `INSERT INTO directory_moderation_audit (id, actor_user_id, business_id, action,
+           previous_status, next_status, previous_version, next_version, reason)
+         VALUES ($1,$2,$3,'publish','draft','published',1,2,$4)`,
+        [randomUUID(), operatorId, businessId, preregistrationPublishReason],
+      );
+      // A picture carries the version of its business as it stands (the guard of 0008).
       if (logo)
         await client.query(
           `INSERT INTO directory_business_image (business_id,kind,slot,bytes,mime,width,height,version)
-           VALUES ($1,'logo',0,$2,'image/webp',$3,$4,1)`,
+           VALUES ($1,'logo',0,$2,'image/webp',$3,$4,2)`,
           [businessId, logo.bytes, logo.width, logo.height],
         );
     }
     await client.query(
-      `INSERT INTO preregistration_record (source_id, user_id, business_id, business_created)
-       VALUES ($1, $2, $3, $4)`,
+      `INSERT INTO preregistration_record
+         (source_id, user_id, business_id, business_created, published)
+       VALUES ($1, $2, $3, $4, $4)`,
       [record.sourceId, userId, businessId, !same],
     );
     return existing ? (same ? "already" : "attached") : "created";
@@ -432,7 +574,11 @@ export function createPreregistrations(
     async check(headers: Headers, bytes: Uint8Array): Promise<PreregistrationCheck> {
       const prepared = await prepare(headers, bytes);
       if (!("plan" in prepared)) return { status: "invalid", problems: prepared.problems };
-      return { status: prepared.plan.blocked ? "blocked" : "ready", plan: prepared.plan };
+      return {
+        status: prepared.plan.blocked ? "blocked" : "ready",
+        plan: prepared.plan,
+        mails: prepared.mails,
+      };
     },
 
     /**
@@ -445,7 +591,8 @@ export function createPreregistrations(
     async run(headers: Headers, bytes: Uint8Array): Promise<PreregistrationRun> {
       const prepared = await prepare(headers, bytes);
       if (!("plan" in prepared)) return { status: "invalid", problems: prepared.problems };
-      if (prepared.plan.blocked) return { status: "blocked", plan: prepared.plan };
+      if (prepared.plan.blocked)
+        return { status: "blocked", plan: prepared.plan, mails: prepared.mails };
       const lines: RunLine[] = [];
       let stopped = false;
       for (const [index, record] of prepared.file.records.entries()) {
@@ -476,6 +623,39 @@ export function createPreregistrations(
       return accountTransaction(pool, async (client) => {
         await access.authority(client, who.current, true, "read");
         return noticeStatus(client);
+      });
+    },
+
+    /**
+     * The e-mail each waiting person would get if it were sent now, exactly as the sending step
+     * writes it: the same businesses, the same list of what is missing. Nothing is sent.
+     */
+    async mails(headers: Headers): Promise<NoticePreview[]> {
+      const who = await operator(headers);
+      return accountTransaction(pool, async (client) => {
+        await access.authority(client, who.current, true, "read");
+        const waiting = (
+          await client.query<{ id: string; name: string; email: string; sourceIds: string[] }>(
+            `SELECT u.id, u.name, u.email,
+                    COALESCE((SELECT array_agg(r.source_id::text ORDER BY r.imported_at, r.source_id)
+                                FROM preregistration_record r WHERE r.user_id=u.id), '{}')
+                      AS "sourceIds"
+               FROM preregistration_account a JOIN auth_user u ON u.id=a.user_id
+              WHERE a.notify AND a.notice_sent_at IS NULL AND u.erased_at IS NULL
+                AND u.approval<>'suspended'
+              ORDER BY a.imported_at, a.user_id LIMIT $1`,
+            [preregistrationPreviewLimit],
+          )
+        ).rows;
+        const previews: NoticePreview[] = [];
+        for (const person of waiting)
+          previews.push(
+            previewOf(
+              { numbers: [], sourceIds: person.sourceIds, name: person.name, email: person.email },
+              await noticeBusinesses(client, person.id),
+            ),
+          );
+        return previews;
       });
     },
 
@@ -522,14 +702,8 @@ export function createPreregistrations(
         ).rows[0];
         if (!claimed) break;
         const person = (
-          await pool.query<{ email: string; name: string; titles: string[] }>(
-            `SELECT u.email, u.name,
-                    COALESCE((SELECT array_agg(b.title ORDER BY b.created_at, b.id)
-                                FROM directory_business b
-                               WHERE b.deleted_at IS NULL AND b.id IN (
-                                 SELECT r.business_id FROM preregistration_record r
-                                  WHERE r.user_id=u.id)), '{}') AS titles
-               FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL`,
+          await pool.query<{ email: string; name: string }>(
+            "SELECT u.email, u.name FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL",
             [claimed.user_id],
           )
         ).rows[0];
@@ -540,7 +714,7 @@ export function createPreregistrations(
             kind: "preregistration",
             to: person.email,
             url: new URL("/", options.baseURL).href,
-            businesses: person.titles,
+            businesses: await noticeBusinesses(pool, claimed.user_id),
             noticeId: claimed.notice_id,
           });
         } catch {
@@ -575,12 +749,14 @@ export function createPreregistrations(
     },
 
     /**
-     * Erases one pre-registered person on her written request: her drafts are removed as any
-     * business is, and the account is erased as any account is. Only for a member's account
-     * that waits for approval and was never approved, whether the import made it or found it:
-     * such a person cannot sign in to ask in the app, and has never been able to, so the account
-     * holds nothing but what registration and the import put there. An account that is, or ever
-     * was, approved asks through itself, as every member does. `confirmed` is the
+     * Erases one pre-registered person on her written request: her businesses are removed as
+     * any business is, and the account is erased as any account is. Only for a member's account
+     * whose person has never had access to the app: one the import approved (made or found)
+     * that has not been in since (`first_access_at`, set at the first password or sign-in with
+     * the app open), or one that still waits for approval and was never approved. Such a person
+     * cannot ask in the app, and has never been able to, so the account holds nothing but what
+     * registration and the import put there. An account that has been in, or that was approved
+     * apart from the import, asks through itself, as every member does. `confirmed` is the
      * administrator's tick on the page.
      */
     async erase(headers: Headers, email: unknown, confirmed: unknown): Promise<void> {
@@ -598,8 +774,12 @@ export function createPreregistrations(
             role: string;
             approval: string;
             approvedBefore: boolean;
+            approvedByImport: boolean;
+            hadAccess: boolean;
           }>(
             `SELECT u.id, u.email, u.role, u.approval,
+                    a.approved_at IS NOT NULL AS "approvedByImport",
+                    a.first_access_at IS NOT NULL AS "hadAccess",
                     EXISTS (SELECT 1 FROM auth_account_audit h
                              WHERE h.target_user_id=u.id
                                AND 'approved' IN (h.previous_approval, h.next_approval)
@@ -610,8 +790,11 @@ export function createPreregistrations(
           )
         ).rows[0];
         if (!target) fail(404, "PREREGISTRATION_NOT_FOUND");
-        if (target.role !== "member" || target.approval !== "pending" || target.approvedBefore)
-          fail(409, "ACCOUNT_IN_USE");
+        const neverIn =
+          target.approval === "approved"
+            ? target.approvedByImport && !target.hadAccess && !target.approvedBefore
+            : target.approval === "pending" && !target.approvedBefore;
+        if (target.role !== "member" || !neverIn) fail(409, "ACCOUNT_IN_USE");
         const kept = (
           await client.query<{ id: string }>(
             `SELECT id FROM directory_business

@@ -204,6 +204,7 @@ test("bad input is rejected before any connection; real initial SQL has a fixed 
       "0074_home_rows.sql",
       "0075_home_featured.sql",
       "0076_category_taxonomy.sql",
+      "0078_preregistration_publish.sql",
     ],
   );
   assert.equal(files[0].version, "0001_platform.sql");

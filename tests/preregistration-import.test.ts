@@ -347,7 +347,7 @@ test("an account that is already there is reused, by the address", async () => {
       ["attach", true, false],
       ["attach", false, false],
       ["create", true, false],
-      // The second business of one new account: both come in as drafts, and the line says the
+      // The second business of one new account: both come in, published, and the line says the
       // package allows one.
       ["attach", true, true],
     ],
@@ -492,4 +492,47 @@ test("the migration keeps only where an account and a business came from", () =>
     /consent|faith|declar|izjav|\bname\b|\bemail\b|phone|package|trial/i,
   );
   assert.doesNotMatch(statements, /ALTER TABLE|DROP |UPDATE |DELETE FROM/i);
+});
+
+test("each line that creates a business says what it would still lack, from the file alone", async () => {
+  const file = await accepted([
+    // Everything the file can carry: only what a file never holds is missing.
+    entry(1, { logo, business: business(1, { latitude: 44.5, longitude: 18.7 }) }),
+    // No subcategory where the main category has some, and nothing else either.
+    entry(2, {
+      category: { name: "Zanatstvo", subcategory: null },
+      business: business(2, {
+        description: null,
+        contactPhone: null,
+        addressLine: null,
+        city: null,
+      }),
+    }),
+    // A main category without subcategories asks for none.
+    entry(3, { category: { name: "Ostalo", subcategory: null } }),
+  ]);
+  const plan = planPreregistrationImport(file, {
+    ...empty,
+    categories: [category(1, "Zanatstvo"), category(2, "Stolari", 1), category(3, "Ostalo")],
+    // The first record was brought in earlier: it creates nothing and so lacks nothing here.
+  });
+  assert.deepEqual(
+    plan.lines.map((line) => [line.number, line.category, line.city, line.gaps]),
+    [
+      [1, "Stolari", "Tuzla", ["cover", "hours"]],
+      [
+        2,
+        "Zanatstvo",
+        null,
+        ["address", "mapPoint", "cover", "logo", "phone", "description", "hours", "subcategory"],
+      ],
+      [3, "Ostalo", "Tuzla", ["mapPoint", "cover", "logo", "hours"]],
+    ],
+  );
+  const again = planPreregistrationImport(file, {
+    ...empty,
+    categories: [category(1, "Zanatstvo"), category(2, "Stolari", 1), category(3, "Ostalo")],
+    records: [{ sourceId: id(1), email: "osoba1@primjer.invalid", notify: true, sent: false }],
+  });
+  assert.deepEqual([again.lines[0]?.state, again.lines[0]?.gaps], ["already", []]);
 });
