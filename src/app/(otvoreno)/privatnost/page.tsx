@@ -72,6 +72,9 @@ export default async function PrivacyPage() {
             <strong>{t("Lični profil")}</strong>:{" "}
             {t(
               "fotografija, naslovna slika, grad, država, opis, vještine i radni status prikazuju se prema vidljivosti profila. Datum rođenja je opcionalan i privatan; ne prikazuje se na profilu.",
+            )}{" "}
+            {t(
+              "Lični profil je javan od prvog ulaska: ime, fotografija i grad vide se u pretrazi ljudi. Sakriješ ga kad želiš u Nalog → Vidljivost.",
             )}
           </li>
           <li>
