@@ -26,7 +26,7 @@ export function HomeWebCategories({
   place: string;
   t: Translate;
 }) {
-  const allHref = place ? `/pretraga?${new URLSearchParams({ mjesto: place })}` : "/pretraga";
+  const allHref = place ? `/kategorije?${new URLSearchParams({ mjesto: place })}` : "/kategorije";
   return (
     <section className={styles.section} aria-labelledby="home-web-categories">
       <div className={styles.head}>

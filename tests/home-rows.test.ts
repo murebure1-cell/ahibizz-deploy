@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { directorySearchSuffix } from "../src/lib/directory-navigation";
 import { canonicalSavedSearch } from "../src/lib/saved-search";
+import { readBusinessOwner } from "../src/server/directory/business-owner";
 import {
+  homeMoreSpecs,
   homeRowLimit,
   homeRowSpecs,
   homeRows,
@@ -252,4 +254,48 @@ test("the Autoservisi search reads the row's sources and keeps them in the addre
       (value) => JSON.stringify(value) === JSON.stringify([ids.mechanic, ids.electrician]),
     ),
   );
+});
+
+test("every other main category gets its own row, without what a fixed row already shows", () => {
+  const cafe = "10000000-0000-4000-8000-000000000008";
+  const school = "10000000-0000-4000-8000-000000000009";
+  const all = [
+    ...categories,
+    { id: cafe, slug: "ugostiteljski-objekti-kafic", parentId: ids.food },
+    { id: school, slug: "obrazovanje", parentId: null, name: "Obrazovanje" },
+  ];
+  const more = homeMoreSpecs(all, homeRowSpecs(all, "Tuzla"), "Tuzla");
+  const by = (id: string) => more.find(({ key }) => key === `kategorija:${id}`);
+  // Whole categories of fixed rows get no second row.
+  for (const id of [ids.health, ids.butchers, ids.home]) assert.equal(by(id), undefined);
+  // Restorani shows the restaurants; the category's row reads the rest and the bare ones.
+  assert.deepEqual(by(ids.food)?.categoryIds, []);
+  assert.deepEqual(by(ids.food)?.subcategoryIds, [cafe]);
+  assert.deepEqual(by(ids.food)?.bareCategoryIds, [ids.food]);
+  // Autoservisi already reads the bare category and it has no other subcategory: no row.
+  assert.equal(by(ids.auto), undefined);
+  assert.deepEqual(by(school)?.categoryIds, [school]);
+  assert.equal(by(school)?.title, "Obrazovanje");
+  assert.equal(by(school)?.href, `/pretraga?categoryId=${school}&mjesto=Tuzla`);
+});
+
+test("a business names its owner only when the owner's personal profile is public", async () => {
+  const seen: string[] = [];
+  const database = (rows: unknown[]) => ({
+    configured: () => true,
+    async query(sql: string) {
+      seen.push(sql);
+      return { rows };
+    },
+  });
+  type Db = Parameters<typeof readBusinessOwner>[1];
+  assert.deepEqual(await readBusinessOwner("b", database([{ id: "u", name: " Amra " }]) as Db), {
+    id: "u",
+    name: "Amra",
+  });
+  assert.match(seen[0] ?? "", /p.is_public = true/);
+  assert.match(seen[0] ?? "", /b.status = 'published'/);
+  assert.equal(await readBusinessOwner("b", database([]) as Db), null);
+  const failing = { configured: () => true, query: async () => Promise.reject(new Error("x")) };
+  assert.equal(await readBusinessOwner("b", failing as unknown as Db), null);
 });
