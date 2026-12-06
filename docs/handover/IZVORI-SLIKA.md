@@ -2,12 +2,11 @@
 
 ## Početna — poslovna saradnja
 
-- Datoteka: `public/images/business-community.webp`.
-- Autor: Cherrydeck.
-- Izvor: https://unsplash.com/photos/people-collaborating-in-modern-office-workspace-UpsEF48wAgk
-- Licenca: Unsplash License, https://unsplash.com/license, provjereno 16.11.2026.
-- Fotografija je preuzeta s izvora, umanjena na 1920 × 1256 i komprimirana u WebP.
-- Dekorativna fotografija saradnje na poslu; nije fotografija AhiBizz tima niti dokaz članstva prikazanih osoba.
+- Datoteka: `public/images/home-cover.jpg` (od 6. 12. 2026; zamijenila fotografiju s Unsplasha).
+- Izvor: slika je generisana u vlasnikovom Canva nalogu 6. 12. 2026. (Canva AI), po njegovom opisu; ljudi na njoj ne postoje.
+- Preko slike su zeleni preliv i uzorak znaka AhiBizza u donjem dijelu (projekat `ahi-media`, kompozicija `NaslovnaVisoka`, s prostorom iznad glava za zaglavlje), 1600 × 1120, JPG.
+- Vlasnikovo pravilo: na slikama AhiBizza svaka žena je pokrivena.
+- Dekorativna slika; nije fotografija AhiBizz tima niti dokaz članstva prikazanih osoba.
 - Poslužuje se s našeg servera bez vanjskog zahtjeva posjetiočevog preglednika.
 
 ## Ikone aplikacije
