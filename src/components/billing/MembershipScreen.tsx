@@ -138,9 +138,12 @@ export function MembershipScreen({
         <span className={styles.badge}>{t("Besplatna godina")}</span>
         <h2 className={styles.currentName}>{name}</h2>
         <p className={styles.currentStrong}>
-          {t("Besplatno do {date}. Kartica ne treba.", {
-            date: accountDateInSentence(state.freeUntil),
-          })}
+          {/* With the pay button under it, "no card needed" would contradict the card. */}
+          {state.canBuy.includes("basic")
+            ? t("Besplatno do {date}.", { date: accountDateInSentence(state.freeUntil) })
+            : t("Besplatno do {date}. Kartica ne treba.", {
+                date: accountDateInSentence(state.freeUntil),
+              })}
         </p>
         <p className={styles.currentLine}>
           {t("Nakon toga {price} mjesečno · 1 djelatnost", { price: packagePrice("basic") })}
