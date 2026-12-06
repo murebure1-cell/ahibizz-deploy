@@ -2,6 +2,7 @@
 
 import {
   adminMailPath,
+  businessCategoryPath,
   businessImportPath,
   businessLocationBatchPath,
   contentPaths,
@@ -100,6 +101,12 @@ export function AdminSystem() {
           title="Tačke na mapi"
           sub="Iz tačne adrese, za djelatnosti bez tačke"
           href={mapPointsPath}
+        />
+        <Row
+          icon="layers"
+          title="Kategorije djelatnosti"
+          sub="Promijeni kategoriju ili potkategoriju djelatnosti"
+          href={businessCategoryPath}
         />
         <Row icon="download" title="Uvoz prijava djelatnosti" href={businessImportPath} />
         <Row icon="pin" title="Lokacije djelatnosti" href={businessLocationBatchPath} />
