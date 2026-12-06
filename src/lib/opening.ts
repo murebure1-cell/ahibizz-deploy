@@ -161,6 +161,7 @@ export const appSections = [
   "blokirani-korisnici",
   "djelatnosti",
   "inspekcija",
+  "kategorije",
   "ljudi",
   "mapa",
   "meni",

@@ -18,6 +18,7 @@ import {
 import { reportBusinessPath } from "../../../../lib/moderation";
 import { getBookingService } from "../../../../server/booking";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
+import { readBusinessOwner } from "../../../../server/directory/business-owner";
 import { publicBusinessView } from "../../../../server/directory/public-view";
 import { getTranslator } from "../../../../server/i18n";
 import { getModerationServices } from "../../../../server/moderation";
@@ -199,6 +200,7 @@ export default async function PublicBusinessPage({
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
+            ownerPerson={await readBusinessOwner(business.id)}
             offerLinks={offers.map((offer) => (
               <Suspense key={offer.id} fallback={null}>
                 <ListingOffer offer={offer} link />
