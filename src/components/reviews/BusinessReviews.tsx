@@ -289,16 +289,12 @@ export function BusinessReviews({
       if (document.visibilityState === "hidden") conceal();
       else revalidate();
     };
-    window.addEventListener("blur", conceal);
     window.addEventListener("pagehide", conceal);
-    window.addEventListener("focus", revalidate);
     window.addEventListener("pageshow", revalidate);
     document.addEventListener("visibilitychange", visibility);
     return () => {
       active = false;
-      window.removeEventListener("blur", conceal);
       window.removeEventListener("pagehide", conceal);
-      window.removeEventListener("focus", revalidate);
       window.removeEventListener("pageshow", revalidate);
       document.removeEventListener("visibilitychange", visibility);
       stashedDraft.current = null;
@@ -663,6 +659,11 @@ export function BusinessReviews({
             className={styles.form}
             onSubmit={(event) => {
               event.preventDefault();
+              // The button is never dead: a missing field is named instead.
+              if (!pending && reviewTextLength(text) < reviewTextMin)
+                return setError(t("Upiši opis."));
+              if (!pending && !readVisitDate(visitDate))
+                return setError(t("Upiši datum posjete, najkasnije danas."));
               void submit(pending?.action ?? "save");
             }}
           >
@@ -699,15 +700,7 @@ export function BusinessReviews({
                   }
                   disabled={busy || pending !== null}
                 />
-                <button
-                  type="submit"
-                  disabled={
-                    busy ||
-                    reviewTextLength(text) < reviewTextMin ||
-                    (!pending && !readVisitDate(visitDate))
-                  }
-                  className={styles.primary}
-                >
+                <button type="submit" disabled={busy} className={styles.primary}>
                   {pending
                     ? t("Pokušaj ponovo")
                     : own.review && !own.review.withdrawn

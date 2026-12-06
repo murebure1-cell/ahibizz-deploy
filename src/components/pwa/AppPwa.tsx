@@ -162,6 +162,8 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => {
       try {
         if (state.current.stage !== "idle" || document.querySelector("dialog[open]")) return;
+        // Never over a field somebody is typing in; the offer comes on the next page.
+        if (document.activeElement?.matches("input, textarea, select")) return;
         const standalone =
           window.matchMedia("(display-mode: standalone)").matches ||
           (navigator as Navigator & { standalone?: boolean }).standalone === true ||

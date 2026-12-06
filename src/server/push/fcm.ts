@@ -126,6 +126,8 @@ export function createFcmSender(
       )
         return "unregistered";
       if (response.status === 401) access = null;
+      // A wrong key or project id must not fail without a trace; the status only, never the token.
+      console.error(`FCM refused a message: ${response.status}`);
       return response.status === 401 || response.status === 429 || response.status >= 500
         ? "retry"
         : "failed";

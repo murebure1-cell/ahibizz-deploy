@@ -542,7 +542,7 @@ function ApprovalWorkspace({
       </div>
       <p className={look.note}>
         <Icon name="info" aria-hidden="true" />
-        Svaki nalog odobrava se ručno, i onaj s Google prijavom.
+        Novi nalozi su aktivni odmah. Ovdje čekaju samo nalozi otvoreni prije 6. 12. 2026.
       </p>
       {data && (view.page > 1 || data.hasMore) && (
         <nav className={styles.accountPagination} aria-label="Stranice naloga">
