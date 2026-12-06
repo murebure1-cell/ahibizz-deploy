@@ -42,7 +42,7 @@ export async function LandingHeader({
           data-press=""
           aria-label={t("AhiBizz — početna")}
         >
-          {/* Its full stop wakes as Dot on the first entry and while a page loads. */}
+          {/* Its full stop wakes as AhiDot on the first entry and while a page loads. */}
           <AhiLogo decorative live />
         </Link>
         <LandingMenu onLanding={onLanding} signedIn={signedIn} />

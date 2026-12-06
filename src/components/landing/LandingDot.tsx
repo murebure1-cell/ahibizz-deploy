@@ -57,7 +57,7 @@ export async function LandingDot() {
               <div className={styles.mockHead} aria-hidden="true">
                 <DotLoop className={styles.headDot} size={32} />
                 <span>
-                  <b>{t("Dot")}</b>
+                  <b>{t("AhiDot")}</b>
                   <small>{t(landingBot.mockTopic)}</small>
                 </span>
               </div>

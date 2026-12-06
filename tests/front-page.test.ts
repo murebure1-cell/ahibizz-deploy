@@ -406,7 +406,7 @@ test("the two pages beside the landing page promise nothing that does not exist"
       ["AhiBizz", "live"],
       ["Ahi zajednica", "soon"],
       ["Ahi Credits", "soon"],
-      ["Dot", "soon"],
+      ["AhiDot", "soon"],
       ["AHI Investment", "open"],
     ],
   );

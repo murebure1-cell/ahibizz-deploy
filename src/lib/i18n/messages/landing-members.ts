@@ -58,7 +58,7 @@ export const landingMembers: Messages = {
     "Hesap herkes için aynı.",
   ],
 
-  // Dot
+  // AhiDot
   "Dobiješ okvirni proračun i biznis plan": [
     "You get a rough budget and a business plan",
     "Du bekommst eine grobe Kalkulation und einen Businessplan",
@@ -71,12 +71,12 @@ export const landingMembers: Messages = {
     "ما لديك وكم تحتاج بعد للبدء. تنزّل الخطة بصيغة PDF.",
     "Ne kadarın var ve başlamak için daha ne kadar gerekiyor. Planı PDF olarak indirirsin.",
   ],
-  "Primjer razgovora s Dotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto":
+  "Primjer razgovora s AhiDotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto":
     [
-      "Sample conversation with Dot and an estimate: about 38,000 KM in total, your own funds 35 per cent, 65 per cent missing",
-      "Beispielgespräch mit Dot und Schätzung: insgesamt etwa 38.000 KM, eigene Mittel 35 Prozent, es fehlen 65 Prozent",
-      "مثال على محادثة مع Dot وتقدير: المجموع نحو 38.000 مارك، أموالك 35 بالمئة، والناقص 65 بالمئة",
-      "Dot ile örnek sohbet ve tahmin: toplam yaklaşık 38.000 KM, kendi kaynağın yüzde 35, eksik yüzde 65",
+      "Sample conversation with AhiDot and an estimate: about 38,000 KM in total, your own funds 35 per cent, 65 per cent missing",
+      "Beispielgespräch mit AhiDot und Schätzung: insgesamt etwa 38.000 KM, eigene Mittel 35 Prozent, es fehlen 65 Prozent",
+      "مثال على محادثة مع AhiDot وتقدير: المجموع نحو 38.000 مارك، أموالك 35 بالمئة، والناقص 65 بالمئة",
+      "AhiDot ile örnek sohbet ve tahmin: toplam yaklaşık 38.000 KM, kendi kaynağın yüzde 35, eksik yüzde 65",
     ],
   nedostaje: ["missing", "fehlt", "ناقص", "eksik"],
   Nedostaje: ["Missing", "Es fehlt", "الناقص", "Eksik"],

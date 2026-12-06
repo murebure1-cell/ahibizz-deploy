@@ -58,7 +58,7 @@ export function createDotHandler(
       } catch (error) {
         // The status or the error's name only: never the question, never the key.
         console.error(
-          `Dot could not ask the model: ${(error as { status?: number })?.status ?? (error as Error)?.name}`,
+          `AhiDot could not ask the model: ${(error as { status?: number })?.status ?? (error as Error)?.name}`,
         );
         return ownReply({ code: "DOT_UNAVAILABLE" }, 503);
       }

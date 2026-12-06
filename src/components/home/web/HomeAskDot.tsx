@@ -25,13 +25,20 @@ const settles: Partial<Record<DotMood, [token: string, fallback: number, rounds:
 };
 
 /**
- * "Pitaj Dota" (board RacPocetna). Dot first answers with the help centre's own topics, the same
+ * "Pitaj AhiDota" (board RacPocetna). Dot first answers with the help centre's own topics, the same
  * texts and links as /pomoc, worked out on this page. A question those do not place goes, for a
  * signed-in person, to the server (server/dot): Claude answers in a sentence or two and may name
  * a help topic or the words for the search. Without an answer Dot says it does not know yet and
  * sends the question on to the search and to the help centre. Nothing is sent while typing.
  */
-export function HomeAskDot({ accountId = null }: { accountId?: string | null }) {
+export function HomeAskDot({
+  accountId = null,
+  plain = false,
+}: {
+  accountId?: string | null;
+  /** Inside the phone's sheet, which has the title and the surface already. */
+  plain?: boolean;
+}) {
   const t = useT();
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState<DotReply | null>(null);
@@ -90,11 +97,16 @@ export function HomeAskDot({ accountId = null }: { accountId?: string | null }) 
   const answered = reply?.kind === "topic" || reply?.kind === "model" ? reply : null;
   const content = answered?.topic ? helpTopicContent(answered.topic, IS_PLAY_EDITION) : null;
   return (
-    <section className={`${styles.card} ${styles.dot}`} aria-labelledby="home-dot-title">
-      <div className={styles.dotHead}>
-        <h2 id="home-dot-title">{t("Pitaj Dota")}</h2>
-        <span className={styles.dotRole}>{t("savjetnik")}</span>
-      </div>
+    <section
+      className={plain ? styles.dotPlain : `${styles.card} ${styles.dot}`}
+      aria-label={t("Pitaj AhiDota")}
+    >
+      {!plain && (
+        <div className={styles.dotHead}>
+          <h2>{t("Pitaj AhiDota")}</h2>
+          <span className={styles.dotRole}>{t("savjetnik")}</span>
+        </div>
+      )}
       <div className={styles.dotTalk}>
         <DotCharacter
           className={styles.dotFigure}
@@ -177,7 +189,7 @@ export function HomeAskDot({ accountId = null }: { accountId?: string | null }) 
           ) : (
             <p>
               {t(
-                "Selam! Ja sam Dot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",
+                "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",
               )}
             </p>
           )}
@@ -185,7 +197,7 @@ export function HomeAskDot({ accountId = null }: { accountId?: string | null }) 
       </div>
       <form className={styles.ask} onSubmit={ask}>
         <label className={styles.srOnly} htmlFor="home-dot-question">
-          {t("Pitanje za Dota")}
+          {t("Pitanje za AhiDota")}
         </label>
         <input
           id="home-dot-question"
@@ -193,7 +205,7 @@ export function HomeAskDot({ accountId = null }: { accountId?: string | null }) 
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder={t("Napiši Dotu…")}
+          placeholder={t("Napiši AhiDotu…")}
           maxLength={dotQuestionMax}
           autoComplete="off"
           enterKeyHint="send"
@@ -223,7 +235,9 @@ export function HomeAskDot({ accountId = null }: { accountId?: string | null }) 
           </button>
         ))}
       </div>
-      <p className={styles.dotNote}>{t("Dot kaže kad nešto ne zna i šalje te na pravu stranu.")}</p>
+      <p className={styles.dotNote}>
+        {t("AhiDot kaže kad nešto ne zna i šalje te na pravu stranu.")}
+      </p>
     </section>
   );
 }

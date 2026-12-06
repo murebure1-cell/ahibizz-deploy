@@ -146,7 +146,7 @@ export const landingAbout = {
     "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.",
   ),
   intro: {
-    title: msg("Ja sam Dot."),
+    title: msg("Ja sam AhiDot."),
     text: msg("AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara."),
   },
   scenes: [
@@ -520,7 +520,7 @@ export const ecosystemPage: AhiPageContent = {
       state: "soon",
     },
     {
-      title: msg("Dot"),
+      title: msg("AhiDot"),
       text: msg(
         "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.",
       ),
@@ -734,9 +734,9 @@ export const communityPage: AhiPageContent = {
  * only: what the owner has and what is still missing to start.
  */
 export const landingBot = {
-  title: msg("Ne znaš napisati biznis plan? Dot ti pomaže."),
+  title: msg("Ne znaš napisati biznis plan? AhiDot ti pomaže."),
   lead: msg(
-    "Imaš ideju, a ne znaš odakle početi. Dot postavlja pitanja i pravi okvirne proračune umjesto tebe.",
+    "Imaš ideju, a ne znaš odakle početi. AhiDot postavlja pitanja i pravi okvirne proračune umjesto tebe.",
   ),
   steps: [
     {
@@ -744,7 +744,7 @@ export const landingBot = {
       text: msg("Šta želiš raditi, gdje i s čim počinješ. Ne treba ti stručni jezik."),
     },
     {
-      title: msg("Dot pita šta fali i analizira lokaciju"),
+      title: msg("AhiDot pita šta fali i analizira lokaciju"),
       text: msg("Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš."),
     },
     {
@@ -753,7 +753,7 @@ export const landingBot = {
     },
   ],
   mockLabel: msg(
-    "Primjer razgovora s Dotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto",
+    "Primjer razgovora s AhiDotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto",
   ),
   mockTopic: msg("Biznis plan · mala pekara"),
   chat: [
