@@ -164,7 +164,7 @@ export default async function PrivacyPage() {
         </p>
         <p>
           {t(
-            "Pitanje koje napišeš Dotu, a na koje pomoć nema gotov odgovor, šaljemo servisu Claude (Anthropic) da na njega odgovori. Šalje se samo tekst pitanja, bez tvog imena i podataka naloga; zato u pitanje ne upisuj lične podatke.",
+            "Pitanje koje napišeš AhiDotu, a na koje pomoć nema gotov odgovor, šaljemo servisu Claude (Anthropic) da na njega odgovori. Šalje se samo tekst pitanja, bez tvog imena i podataka naloga; zato u pitanje ne upisuj lične podatke.",
           )}
         </p>
         <p>{t(billingConfiguration() ? purchasesOfferedText : noPurchasesText)}</p>

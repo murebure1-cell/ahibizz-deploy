@@ -325,7 +325,7 @@ export const landing: Messages = {
       "نقاط عن موعد تم فعلًا وكان محجوزًا في التطبيق. ليست مالًا: لا تُشترى ولا تُصرف ولا تُحوَّل.",
       "Uygulamadan alınıp gerçekleşen randevu için puanlar. Para değildir: satın alınamaz, nakde çevrilemez, devredilemez.",
     ],
-  Dot: ["Dot", "Dot", "Dot", "Dot"],
+  AhiDot: ["AhiDot", "AhiDot", "AhiDot", "AhiDot"],
   "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.": [
     "An assistant that answers questions about the app and helps you find what you need faster.",
     "Ein Assistent, der Fragen zur App beantwortet und dir hilft, schneller zu finden, was du suchst.",
@@ -406,18 +406,18 @@ export const landing: Messages = {
   "Imam nalog": ["I have an account", "Ich habe ein Konto", "لديّ حساب", "Hesabım var"],
 
   // Dot (Uskoro), between "Za sestre" and the packages
-  "Ne znaš napisati biznis plan? Dot ti pomaže.": [
-    "Don't know how to write a business plan? Dot helps you.",
-    "Du weißt nicht, wie man einen Businessplan schreibt? Dot hilft dir.",
-    "لا تعرف كيف تكتب خطة عمل؟ Dot يساعدك.",
-    "İş planı yazmayı bilmiyor musun? Dot sana yardım eder.",
+  "Ne znaš napisati biznis plan? AhiDot ti pomaže.": [
+    "Don't know how to write a business plan? AhiDot helps you.",
+    "Du weißt nicht, wie man einen Businessplan schreibt? AhiDot hilft dir.",
+    "لا تعرف كيف تكتب خطة عمل؟ AhiDot يساعدك.",
+    "İş planı yazmayı bilmiyor musun? AhiDot sana yardım eder.",
   ],
-  "Imaš ideju, a ne znaš odakle početi. Dot postavlja pitanja i pravi okvirne proračune umjesto tebe.":
+  "Imaš ideju, a ne znaš odakle početi. AhiDot postavlja pitanja i pravi okvirne proračune umjesto tebe.":
     [
-      "You have an idea but don't know where to start. Dot asks the questions and makes rough calculations for you.",
-      "Du hast eine Idee, weißt aber nicht, wo du anfangen sollst. Dot stellt die Fragen und macht für dich grobe Berechnungen.",
-      "لديك فكرة ولا تعرف من أين تبدأ. يطرح Dot الأسئلة ويُعدّ لك حسابات تقريبية.",
-      "Bir fikrin var ama nereden başlayacağını bilmiyorsun. Dot soruları sorar ve senin yerine yaklaşık hesaplar yapar.",
+      "You have an idea but don't know where to start. AhiDot asks the questions and makes rough calculations for you.",
+      "Du hast eine Idee, weißt aber nicht, wo du anfangen sollst. AhiDot stellt die Fragen und macht für dich grobe Berechnungen.",
+      "لديك فكرة ولا تعرف من أين تبدأ. يطرح AhiDot الأسئلة ويُعدّ لك حسابات تقريبية.",
+      "Bir fikrin var ama nereden başlayacağını bilmiyorsun. AhiDot soruları sorar ve senin yerine yaklaşık hesaplar yapar.",
     ],
   "Opišeš ideju svojim riječima": [
     "You describe the idea in your own words",
@@ -431,11 +431,11 @@ export const landing: Messages = {
     "ماذا تريد أن تعمل، وأين، وبماذا تبدأ. لا تحتاج إلى لغة متخصصة.",
     "Ne yapmak istediğin, nerede ve neyle başladığın. Uzman diline gerek yok.",
   ],
-  "Dot pita šta fali i analizira lokaciju": [
-    "Dot asks what is missing and analyses the location",
-    "Dot fragt, was fehlt, und analysiert den Standort",
-    "يسأل Dot عمّا ينقص ويحلّل الموقع",
-    "Dot eksik olanı sorar ve konumu analiz eder",
+  "AhiDot pita šta fali i analizira lokaciju": [
+    "AhiDot asks what is missing and analyses the location",
+    "AhiDot fragt, was fehlt, und analysiert den Standort",
+    "يسأل AhiDot عمّا ينقص ويحلّل الموقع",
+    "AhiDot eksik olanı sorar ve konumu analiz eder",
   ],
   "Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš.": [
     "Nearby competition from AhiBizz, foot traffic, rent and the permits you need.",
@@ -620,7 +620,7 @@ export const landing: Messages = {
       "منصة تسويقية حصرية لأعمال المسلمين والمسلمات الملتزمين، من صاحب العمل إلى الزبون. يمكن لأي شخص استخدامها.",
       "Yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmeleri için, işletme sahibinden müşteriye bir pazarlama platformu. Herkes kullanabilir.",
     ],
-  "Ja sam Dot.": ["I am Dot.", "Ich bin Dot.", "أنا Dot.", "Ben Dot'um."],
+  "Ja sam AhiDot.": ["I am AhiDot.", "Ich bin AhiDot.", "أنا AhiDot.", "Ben AhiDot'um."],
   "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.": [
     "AhiBizz promotes only the businesses of practising Muslim men and women.",
     "AhiBizz bewirbt ausschließlich Betriebe praktizierender Musliminnen und Muslime.",

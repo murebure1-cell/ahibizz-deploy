@@ -1598,3 +1598,52 @@
     grid-column: 1 / -1;
   }
 }
+
+/* "Pitaj Dota" on the phone home: one row under the search, the talk opens in a sheet. */
+.phoneDot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* The search above it stands 20px from each edge of the phone. */
+  width: calc(100% - 40px);
+  min-height: 56px;
+  margin: 12px 20px 0;
+  padding: 8px 16px 8px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.phoneDotFigure {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.phoneDotText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.phoneDotText strong {
+  font-size: 15px;
+}
+.phoneDotText span {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.phoneDot > svg:last-child {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-accent-text);
+}
+.dotPlain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}

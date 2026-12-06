@@ -213,7 +213,7 @@ export function SiteHeader({
           onClick={closeMenu}
         >
           {/* The link carries the name; the drawing itself stays silent. While a page loads,
-              the light runs along the symbol (LogoAnimStanja) and the full stop wakes as Dot. */}
+              the light runs along the symbol (LogoAnimStanja) and the full stop wakes as AhiDot. */}
           <AhiLogo decorative loading={navigating} live />
         </Link>
         <Suspense

@@ -182,7 +182,7 @@ export function HomeSurface({
    * with it, the phone home's sections are drawn on phones only.
    */
   web?: ReactNode;
-  /** On phones only, first under the search: "Pitaj Dota" (the web home has its own). */
+  /** On phones only, first under the search: "Pitaj AhiDota" (the web home has its own). */
   phoneTop?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
