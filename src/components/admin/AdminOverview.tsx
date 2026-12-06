@@ -130,8 +130,11 @@ export function AdminOverview({
   alerts,
   onNavigate,
   onDecided,
+  billing = null,
 }: {
   accountId: string;
+  /** The mode of web billing from the server's render; null while it is off. */
+  billing?: "test" | "live" | null;
   decisions: Resource<AdminDecisions>;
   alerts: Resource<AlertItem[]>;
   onNavigate: (section: AdminSection) => void;
@@ -211,7 +214,8 @@ export function AdminOverview({
           {attention !== null && <> · {groupDigits(attention)} upozorenja</>}
         </p>
         <span className={styles.offPill}>
-          <Icon name="info" /> Naplata isključena
+          <Icon name="info" />{" "}
+          {billing ? `Naplata uključena · Dodo (${billing})` : "Naplata isključena"}
         </span>
       </section>
 
@@ -451,9 +455,15 @@ export function AdminOverview({
             {overview.data && !ending.length && (
               <p className={styles.empty}>Nijedno isticanje ne ističe u sljedećih 30 dana.</p>
             )}
-            <p className={styles.missing}>
-              Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina.
-            </p>
+            {billing ? (
+              <p className={styles.missing}>
+                Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”.
+              </p>
+            ) : (
+              <p className={styles.missing}>
+                Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina.
+              </p>
+            )}
           </section>
         </div>
       </div>

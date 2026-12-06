@@ -23,6 +23,7 @@ const erasureStatuses: Record<string, string> = {
   termini: "Nalog ima buduće aktivne termine. Prvo dogovori njihovu obradu s učesnicima.",
   djelatnosti: "Prvo prenesi ili ukloni djelatnosti koje su još vezane za ovaj nalog.",
   zahtjev: "Zahtjev više nije otvoren. Provjeri red zahtjeva.",
+  naplata: "Nalog ima uključenu naplatu. Prvo otkaži pretplatu u Dodo panelu.",
 };
 const erasureErrorStatus: Record<string, string> = {
   INVALID_ERASURE_CONFIRMATION: "potvrda",
@@ -30,6 +31,7 @@ const erasureErrorStatus: Record<string, string> = {
   ERASURE_BOOKING_PENDING: "termini",
   ERASURE_BUSINESS_PENDING: "djelatnosti",
   ERASURE_REQUEST_CHANGED: "zahtjev",
+  SUBSCRIPTION_ACTIVE: "naplata",
 };
 
 async function closeReport(form: FormData) {

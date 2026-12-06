@@ -7,7 +7,9 @@ import {
 } from "../../lib/google-maps";
 import { getSupportConfig } from "../../lib/support";
 import { designCss } from "../../lib/visual-design";
+import { billingOffered } from "../../server/billing/config";
 import { readPublishedDesign } from "../../server/visual-design-store";
+import { BillingOffer } from "../billing/BillingOffer";
 import { SiteFooter } from "../SiteFooter";
 import { SiteHeader } from "../SiteHeader";
 import { PublicShell } from "./AppProviders";
@@ -35,7 +37,7 @@ export async function PublicFrame({ children }: { children: ReactNode }) {
       footer={<SiteFooter />}
       stylesheet={<style id="ahibizz-published-design">{designCss(design)}</style>}
     >
-      {children}
+      <BillingOffer offered={billingOffered()}>{children}</BillingOffer>
     </PublicShell>
   );
 }

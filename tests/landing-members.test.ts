@@ -50,6 +50,8 @@ test("every membership leads to registration while charging is off", () => {
   assert.deepEqual([...new Set(hrefs)].sort(), [
     "enterpriseOffer.contactHref",
     "landingPaths.register",
+    // Only while web billing is offered: the membership's own page (tests/billing-admin.test.ts).
+    "membershipChoicePath(id)",
   ]);
 });
 

@@ -1,0 +1,10 @@
+import { closedForBilling, memberHandlers } from "../../../../../../server/billing/http";
+import { administrationWhileClosed } from "../../../../../../server/closed-api";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+// "Moj paket". 404 while billing is off; closed to all but the administration while the app
+// is closed.
+export const GET = administrationWhileClosed(memberHandlers.invoice, {
+  closed: closedForBilling,
+});

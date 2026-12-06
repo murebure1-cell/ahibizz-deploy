@@ -192,6 +192,8 @@ async function quota(client: PoolClient, user: CurrentAuthUser | undefined): Pro
   if (!user) fail(404, "ACCOUNT_NOT_FOUND");
   if (user.role === "owner") return;
   const allowance = await readBusinessAllowance(client, user.id);
+  // No room at all is the lapsed account's: its free Basic year ended unpaid.
+  if (allowance.limit === 0) fail(409, "MEMBERSHIP_LAPSED");
   if (allowance.used >= allowance.limit) fail(409, "BUSINESS_LIMIT_REACHED");
 }
 async function save(

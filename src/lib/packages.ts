@@ -19,6 +19,8 @@ type PackageFacts = {
   unitLimit: number;
   /** In convertible marks (KM) a month. */
   monthlyPrice: number;
+  /** What the web checkout charges a month, in euro cents: a fixed number, never computed from KM. */
+  monthlyChargeEurCents: number;
   /** Months at the start that cost nothing. */
   freeMonths: number;
   reels: PackageReels;
@@ -31,8 +33,9 @@ type PackageFacts = {
  */
 export const unitCeiling = 200;
 
-// The one place the package facts are kept. Showing a price activates nothing: charging is not
-// switched on, and an administrator sets an account's package (docs/BILLING.md). The Reels
+// The one place the package facts are kept. Showing a price activates nothing. An administrator
+// sets an account's package by hand (docs/BILLING.md); with web billing on (AHIBIZZ_BILLING,
+// src/server/billing) a paid membership sets it too, and charges `monthlyChargeEurCents`. The Reels
 // numbers are the owner's terms; the code does not enforce them by package yet.
 const catalogue: Record<PackageId, PackageFacts> = {
   basic: {
@@ -40,6 +43,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 1,
     unitLimit: 1,
     monthlyPrice: 29.9,
+    monthlyChargeEurCents: 1529,
     freeMonths: 12,
     reels: { count: 1, per: "week" },
   },
@@ -48,6 +52,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 3,
     unitLimit: 3,
     monthlyPrice: 49.9,
+    monthlyChargeEurCents: 2551,
     freeMonths: 0,
     reels: { count: 3, per: "week" },
   },
@@ -57,6 +62,7 @@ const catalogue: Record<PackageId, PackageFacts> = {
     // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
     unitLimit: unitCeiling,
     monthlyPrice: 89.9,
+    monthlyChargeEurCents: 4597,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
   },
@@ -113,6 +119,16 @@ export function unitLimitShown(allowance: UnitAllowance): boolean {
 export function packageMonthlyPrice(id: PackageId): number {
   return catalogue[id].monthlyPrice;
 }
+/** The monthly charge of the web checkout in euro cents (the amount actually charged). */
+export function packageMonthlyChargeEurCents(id: PackageId): number {
+  return catalogue[id].monthlyChargeEurCents;
+}
+/** Basic 0, Startup 1, Business 2: which of two packages is the higher one. */
+export function packageRank(id: PackageId): number {
+  return packageIds.indexOf(id);
+}
+/** The fixed rate of the convertible mark, as shown beside a price in euros. */
+export const kmPerEur = 1.95583;
 export function packageFreeMonths(id: PackageId): number {
   return catalogue[id].freeMonths;
 }
@@ -136,6 +152,21 @@ export const stayPackageFullText = msg(
 export const rentalPackageFullText = msg(
   "Tvoja članarina ne dozvoljava još jedan automobil u ovoj djelatnosti. Basic dozvoljava jedan, Startup do 3, a Business koliko želiš.",
 );
+
+/**
+ * Said instead of the three texts above to an account whose free Basic year ended unpaid (web
+ * billing on): nothing is deleted, it only cannot add until it pays. Shown with a link to
+ * "Moj paket".
+ */
+export const membershipLapsedText = msg(
+  "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.",
+);
+/** "Moj paket", where a membership is paid and managed. */
+export const membershipPath = "/naplata";
+/** A unit allowance of nothing under Basic is the lapsed account's (server/account-package.ts). */
+export function lapsedUnitAllowance(allowance: UnitAllowance | undefined): boolean {
+  return allowance?.package === "basic" && allowance.limit === 0;
+}
 
 export type AccountPackageDecision = {
   previousPackage: PackageId;

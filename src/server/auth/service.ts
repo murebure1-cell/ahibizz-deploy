@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
+import { startFreeTerm } from "../billing/free-term";
 import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
@@ -153,6 +154,8 @@ export function createAuthService(options: {
           await confirmPreregisteredEmail(options.pool, user.id);
           // Her first access, with the app open: Basic's free first year starts (migration 0078).
           await recordFirstAccess(options.pool, user.id);
+          // Every other member: the free first year of Basic starts with the app open (0079).
+          await startFreeTerm(options.pool, user.id);
         } catch {
           console.error("Pre-registered address could not be confirmed after a password reset.");
         }
@@ -331,6 +334,7 @@ export function createAuthService(options: {
             // A pre-registered person's first sign-in with the app open, when her password was
             // set before the opening (or she came in by Google): the free year starts here.
             await recordFirstAccess(options.pool, session.userId).catch(() => {});
+            await startFreeTerm(options.pool, session.userId).catch(() => {});
           },
           // "Prijava s novog uređaja" (migration 0077). The session already stands; a failure
           // here must not undo the sign-in.

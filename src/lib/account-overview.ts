@@ -35,6 +35,10 @@ export type AccountOverviewFacts = {
    * 0078: a pre-registered person's Basic, from her first access). A term, not a payment.
    */
   freeUntil?: string | null;
+  /** Web billing is offered: the overview shows the way to "Moj paket". */
+  billing?: true;
+  /** The free Basic year ended unpaid: the account cannot add until it pays. */
+  membershipLapsed?: true;
 };
 
 function overviewBusiness(value: unknown): value is OverviewBusiness {
@@ -64,6 +68,8 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
     (overview.freeUntil != null &&
       (typeof overview.freeUntil !== "string" ||
         !Number.isFinite(Date.parse(overview.freeUntil)))) ||
+    (overview.billing !== undefined && overview.billing !== true) ||
+    (overview.membershipLapsed !== undefined && overview.membershipLapsed !== true) ||
     typeof overview.joinedAt !== "string" ||
     !Number.isFinite(Date.parse(overview.joinedAt)) ||
     !Array.isArray(overview.businessList) ||

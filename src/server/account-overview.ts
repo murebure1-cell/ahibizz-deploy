@@ -6,6 +6,8 @@ import {
 } from "../lib/account-overview";
 import { type CompletenessFacts, missingBusinessParts } from "../lib/business-completeness";
 import { isPackageId, packageBusinessLimit } from "../lib/packages";
+import { billingConfiguration, billingOffered } from "./billing/config";
+import { accountLapsed } from "./billing/free-term";
 import { readNextAppointment } from "./customer-next-appointment";
 import { activePromotionSql } from "./promotions/read";
 import { businessViews30, profileViews30 } from "./views";
@@ -15,6 +17,10 @@ export async function readOwnerOverview(
   client: PoolClient,
   accountId: string,
 ): Promise<AccountOverviewFacts> {
+  // With billing off the overview is as it always was: neither the lapse nor the way to "Moj
+  // paket" is read or sent, and a free term is shown only for a pre-registered person (migration
+  // 0078), never for one that billing started.
+  const billing = billingConfiguration();
   const result = await client.query<
     Omit<
       AccountOverviewFacts,
@@ -29,7 +35,8 @@ export async function readOwnerOverview(
     `SELECT u.id AS "accountId", to_char(u."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "joinedAt",
        u.role, u.founder, COALESCE((SELECT package FROM account_package p WHERE p.user_id=u.id),'basic') AS held,
        (SELECT to_char(f.free_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-          FROM account_free_period f WHERE f.user_id=u.id AND f.free_until>now()) AS "freeUntil",
+          FROM account_free_period f WHERE f.user_id=u.id AND f.free_until>now()
+            ${billing ? "" : "AND f.source='preregistration'"}) AS "freeUntil",
        stats.businesses, stats."promotedBusinesses",
        ${profileViews30("u.id")} AS "profileViews",
        ${businessViews30("u.id")} AS "businessViews",
@@ -77,10 +84,14 @@ export async function readOwnerOverview(
     [accountId, overviewBusinessLimit],
   );
   const limited = role === "member" && !founder && isPackageId(held) ? held : null;
+  const lapsed =
+    billing !== null && limited === "basic" && (await accountLapsed(client, accountId, billing));
   return {
     ...facts,
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
+    ...(limited && billingOffered() ? { billing: true as const } : {}),
+    ...(lapsed ? { membershipLapsed: true as const } : {}),
     businessList: list.rows.map(({ id, title, status, ...parts }) => {
       // The reminder is for a business people already see; a draft has its own steps.
       const gaps = status === "published" ? missingBusinessParts(parts).length : 0;
