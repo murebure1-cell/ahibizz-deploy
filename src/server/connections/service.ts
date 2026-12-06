@@ -518,6 +518,14 @@ export function createConnectionsService({
         if ((before?.version ?? 0) !== value.expectedVersion) fail(409, "VERSION_CONFLICT");
         if (before?.status === "pending" || before?.status === "accepted")
           fail(409, "CONNECTION_ALREADY_EXISTS");
+        // Each request sends a push to the other person: 40 a day in all, 10 a day to one person.
+        const sent = (
+          await client.query<{ total: number; pair: number }>(
+            "SELECT count(*)::int AS total, count(*) FILTER (WHERE connection_id=$2::uuid)::int AS pair FROM people_connection_event WHERE actor_user_id=$1 AND action='request' AND created_at > now() - interval '1 day'",
+            [actor.id, before?.id ?? null],
+          )
+        ).rows[0];
+        if (sent && (sent.total >= 40 || sent.pair >= 10)) fail(429, "TOO_MANY_REQUESTS");
         const after = before
           ? (
               await client.query<Pair>(

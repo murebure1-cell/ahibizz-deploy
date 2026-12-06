@@ -17,12 +17,14 @@ export async function readBusinessOwner(
                 WHERE p.user_id = u.id AND p.is_public = true)) AS open
          FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
         WHERE b.id = $1 AND b.deleted_at IS NULL AND b.status = 'published'
-          AND u.approval = 'approved' AND u.role IN ('member', 'owner')`,
+          AND u.approval = 'approved' AND u.role IN ('member', 'owner')
+          AND u.account_kind = 'personal'`,
       [businessId],
     );
     const row = result.rows[0] as { id: string; name: string | null; open: boolean } | undefined;
     return row?.name?.trim()
-      ? { id: row.id, name: row.name.trim(), open: row.open === true }
+      ? // The id of a person whose profile is not public stays on the server.
+        { id: row.open === true ? row.id : "", name: row.name.trim(), open: row.open === true }
       : null;
   } catch {
     return null;
