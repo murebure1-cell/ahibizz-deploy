@@ -131,7 +131,15 @@ export async function verifyOrder(
           "SELECT 1 FROM billing_subscription WHERE mode=$1 AND dodo_subscription_id=$2",
           [config.mode, payment.subscriptionId],
         );
-        if (!stored.rowCount) snapshot = await dodo.readSubscription(payment.subscriptionId);
+        // The payment alone gives the package. The subscription is read for its dates and
+        // state; when Dodo cannot be asked now, the sweep reads it again.
+        if (!stored.rowCount)
+          try {
+            snapshot = await dodo.readSubscription(payment.subscriptionId);
+          } catch (error) {
+            if (!(error instanceof DodoError)) throw error;
+            console.error("A subscription could not be read from Dodo after its payment.");
+          }
       }
     }
   }
@@ -500,6 +508,10 @@ export async function placeOrder(
       )
     ).rows[0];
     if (waiting) {
+      // Another request of this account is creating its checkout this moment (two tabs, a
+      // screen drawn twice). It is not abandoned under its feet: this one waits and reads again.
+      if (waiting.status === "created" && now.getTime() - waiting.created_at.getTime() < 120000)
+        refuse(409, "ORDER_IN_PROGRESS");
       if (
         waiting.status === "open" &&
         waiting.package === input.package &&

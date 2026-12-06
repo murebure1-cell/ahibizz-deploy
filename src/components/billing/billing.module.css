@@ -198,6 +198,20 @@
   color: var(--ui-danger);
   font-weight: 600;
 }
+.calm {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  line-height: 1.5;
+}
+.calm a {
+  color: var(--ui-accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+}
 .alert {
   display: flex;
   align-items: flex-start;

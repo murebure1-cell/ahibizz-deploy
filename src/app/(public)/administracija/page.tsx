@@ -42,7 +42,7 @@ export default async function AdminPage({
     <AdminDashboard
       initial={profile}
       initialSection={initialSection}
-      billing={billingConfiguration() !== null}
+      billing={billingConfiguration()?.mode ?? null}
     />
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { FrameEvent } from "../../lib/billing-frame";
 import styles from "./billing.module.css";
 
 /**
@@ -11,7 +12,7 @@ import styles from "./billing.module.css";
  * Events from the frame are hints for the interface. None of them grants anything, and the frame
  * never navigates the page: the server decides what was paid.
  */
-export type FrameEvent = { event_type: string; data?: Record<string, unknown> };
+export type { FrameEvent } from "../../lib/billing-frame";
 export const frameElementId = "dodo-inline-checkout";
 
 // The library is initialised once per page load; its one callback hands each event to whichever

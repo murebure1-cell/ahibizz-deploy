@@ -101,12 +101,15 @@ function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
 }
 /** The interface language of the request, as the pages resolve it. */
-function requestLocale(headers: Headers): Locale {
+export function requestLocale(headers: Headers): Locale {
   const chosen = (headers.get("cookie") ?? "")
     .split(";")
     .map((part) => part.trim().split("="))
     .find(([name]) => name === localeCookie)?.[1];
-  return resolveLocale(chosen, headers.get("accept-language"));
+  // No language asked for, or "any" (what a client without a preference sends): the app's own
+  // language, Bosnian, which the frame shows in Croatian. Never English by default.
+  const asked = headers.get("accept-language")?.trim();
+  return resolveLocale(chosen, asked && asked !== "*" && asked !== "*/*" ? asked : null);
 }
 
 export type BillingService = {

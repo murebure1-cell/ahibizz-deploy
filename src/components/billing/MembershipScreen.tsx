@@ -157,7 +157,7 @@ export function MembershipScreen({
           ? t("{limits} · sljedeće plaćanje {date} · {card}", {
               limits,
               date: accountDate(state.nextChargeAt),
-              card: `${cardName(state.card.network)} •••• ${state.card.last4}`,
+              card: `${state.card.network ? cardName(state.card.network) : t("Kartica")} •••• ${state.card.last4}`,
             })
           : state.nextChargeAt
             ? t("{limits} · sljedeće plaćanje {date}", {

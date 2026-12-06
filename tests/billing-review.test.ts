@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { heldReasons } from "../src/lib/admin-billing";
+import { frameBreakdown, frameReportsSuccess } from "../src/lib/billing-frame";
+import { billingFrameLanguage } from "../src/lib/billing-theme";
 import { eraseAccountRows, forgetBillingTables } from "../src/server/account-erasure";
 import type { BillingConfig } from "../src/server/billing/config";
 import { parsePayment, parseSubscription } from "../src/server/billing/dodo";
+import { requestLocale } from "../src/server/billing/http";
 import { orderLimit } from "../src/server/billing/orders";
 import {
   type Db,
@@ -235,7 +238,7 @@ test("the pages of billing ask the gate first, like every page of the app, and s
 test("with billing off the administration asks nothing of billing", () => {
   assert.match(
     read("src/app/(public)/administracija/page.tsx"),
-    /billing=\{billingConfiguration\(\) !== null\}/,
+    /billing=\{billingConfiguration\(\)\?\.mode \?\? null\}/,
   );
   assert.match(
     read("src/components/admin/AdminDashboard.tsx"),
@@ -243,7 +246,7 @@ test("with billing off the administration asks nothing of billing", () => {
   );
   const hook = read("src/components/admin/MembershipBilling.tsx");
   assert.match(hook, /if \(!enabled\) return;\s+read\(\)/);
-  assert.match(read("src/components/admin/Memberships.tsx"), /billing: billingOn = false/);
+  assert.match(read("src/components/admin/Memberships.tsx"), /billing: billingMode = null/);
 });
 
 test("more than five orders in ten minutes are refused, and the screen says so plainly", () => {
@@ -291,4 +294,125 @@ test("with billing off but its tables there, an erased account still loses its b
     0,
   );
   forgetBillingTables();
+});
+
+// What a probe against Dodo's test mode found on 2026-12-06.
+test("the frame's events are read where the library really puts them", () => {
+  const breakdown = (message: Record<string, unknown>) => ({
+    event_type: "checkout.breakdown",
+    data: { message, timestamp: 1765000000000 },
+  });
+  // Startup, as the frame reported it.
+  assert.deepEqual(
+    frameBreakdown(
+      breakdown({
+        subTotal: 2551,
+        total: 2551,
+        currency: "EUR",
+        finalTotal: 2551,
+        finalTotalCurrency: "EUR",
+      }),
+    ),
+    { amount: 2551, currency: "EUR" },
+  );
+  // Basic with free days left: charged today is the final total, zero.
+  assert.deepEqual(
+    frameBreakdown(
+      breakdown({
+        subTotal: 1529,
+        total: 1529,
+        currency: "EUR",
+        finalTotal: 0,
+        finalTotalCurrency: "EUR",
+      }),
+    ),
+    { amount: 0, currency: "EUR" },
+  );
+  // Another currency is seen as such, so the screen can refuse it.
+  assert.deepEqual(
+    frameBreakdown(
+      breakdown({ total: 2990, currency: "USD", finalTotal: 2990, finalTotalCurrency: "USD" }),
+    ),
+    { amount: 2990, currency: "USD" },
+  );
+  // The same fields directly in `data` are still read; nothing to read is nothing.
+  assert.deepEqual(
+    frameBreakdown({ event_type: "checkout.breakdown", data: { total: 2551, currency: "EUR" } }),
+    { amount: 2551, currency: "EUR" },
+  );
+  assert.equal(frameBreakdown({ event_type: "checkout.breakdown" }), null);
+  assert.equal(frameBreakdown(breakdown({ subTotal: 2551 })), null);
+  assert.equal(
+    frameReportsSuccess({
+      event_type: "checkout.status",
+      data: { message: { status: "succeeded" }, timestamp: 1 },
+    }),
+    true,
+  );
+  assert.equal(
+    frameReportsSuccess({ event_type: "checkout.status", data: { status: "succeeded" } }),
+    true,
+  );
+  assert.equal(
+    frameReportsSuccess({ event_type: "checkout.status", data: { message: { status: "failed" } } }),
+    false,
+  );
+  assert.equal(frameReportsSuccess({ event_type: "checkout.redirect_requested" }), true);
+  assert.equal(frameReportsSuccess({ event_type: "checkout.pay_button_clicked" }), false);
+  const screen = read("src/components/billing/PaymentScreen.tsx");
+  assert.match(screen, /const charge = frameBreakdown\(event\);/);
+  assert.doesNotMatch(screen, /data\.finalTotal/);
+});
+
+test("a late confirmation after a reported payment is said calmly, and two requests at once wait", () => {
+  const screen = read("src/components/billing/PaymentScreen.tsx");
+  assert.match(screen, /state\.failures = answer === null \? state\.failures \+ 1 : 0;/);
+  assert.match(screen, /const late = reported\.current && state\.failures >= 3;/);
+  assert.match(screen, /const wait = late \? 15000 : 5000;/);
+  assert.match(screen, /Plaćanje je primljeno\. Potvrda kasni; paket će se uključiti čim stigne\./);
+  // The calm state stands in the frame's place before any error could.
+  assert.ok(screen.indexOf("{delayed ? (") > 0);
+  assert.ok(
+    screen.indexOf("{delayed ? (") < screen.indexOf("{t(limited ? limitError : genericError)}"),
+  );
+  assert.match(screen, /code === "ORDER_IN_PROGRESS" && waits\.current < 10/);
+  // A card whose brand Dodo did not name is "Kartica •••• 4444".
+  assert.match(
+    read("src/components/billing/MembershipScreen.tsx"),
+    /state\.card\.network \? cardName\(state\.card\.network\) : t\("Kartica"\)/,
+  );
+});
+
+test("the frame's language follows the request, and no preference means Bosnian, shown in Croatian", () => {
+  const locale = (headers: Record<string, string>) => requestLocale(new Headers(headers));
+  assert.equal(locale({}), "bs");
+  assert.equal(locale({ "accept-language": "*" }), "bs");
+  assert.equal(locale({ "accept-language": "" }), "bs");
+  assert.equal(locale({ "accept-language": "bs-BA,bs;q=0.9" }), "bs");
+  assert.equal(locale({ "accept-language": "hr-HR" }), "bs");
+  assert.equal(locale({ "accept-language": "de-DE,de;q=0.9" }), "de");
+  assert.equal(locale({ "accept-language": "en-US" }), "en");
+  // A language chosen by hand wins over the device.
+  assert.equal(locale({ "accept-language": "de", cookie: "a=1; ahibizz-lang=tr" }), "tr");
+  assert.equal(billingFrameLanguage(locale({})), "hr");
+  assert.equal(billingFrameLanguage(locale({ "accept-language": "*" })), "hr");
+});
+
+test("the administration's overview follows the billing mode the server rendered with", () => {
+  const overview = read("src/components/admin/AdminOverview.tsx");
+  assert.match(
+    overview,
+    /billing \? `Naplata uključena · Dodo \(\$\{billing\}\)` : "Naplata isključena"/,
+  );
+  assert.match(
+    overview,
+    /Rok članarine i besplatne godine: bez podataka\. Čeka odluku od kada teče članarina\./,
+  );
+  assert.match(overview, /Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”\./);
+  assert.match(read("src/components/admin/AdminDashboard.tsx"), /billing=\{billing\}\s+\/>/);
+  // The membership screen words itself by the mode it was given, not by what has loaded.
+  const memberships = read("src/components/admin/Memberships.tsx");
+  assert.match(memberships, /const mode = billingMode \?\? billing\?\.mode \?\? null;/);
+  assert.match(memberships, /\{!mode && \(/);
+  assert.doesNotMatch(memberships, /\{!billing && \(/);
 });

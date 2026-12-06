@@ -195,6 +195,12 @@ export const billing: Messages = {
     "محاولات كثيرة متتالية. انتظر بضع دقائق ثم حاول مرة أخرى.",
     "Art arda çok fazla deneme yapıldı. Birkaç dakika bekle ve tekrar dene.",
   ],
+  "Plaćanje je primljeno. Potvrda kasni; paket će se uključiti čim stigne.": [
+    "The payment was received. The confirmation is late; the package will switch on as soon as it arrives.",
+    "Die Zahlung ist eingegangen. Die Bestätigung verzögert sich; das Paket wird aktiviert, sobald sie da ist.",
+    "تم استلام الدفعة. التأكيد متأخر؛ ستُفعَّل الباقة فور وصوله.",
+    "Ödeme alındı. Onay gecikiyor; onay gelir gelmez paket etkinleşecek.",
+  ],
   "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
   // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],

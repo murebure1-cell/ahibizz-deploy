@@ -2572,6 +2572,111 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
         },
       );
+
+      await t.test(
+        "probe: a paid order is granted from its payment even when the subscription cannot be read",
+        async () => {
+          await member("v1");
+          const made = await placeOrder(shopDeps, "v1", input("startup"), "bs", undefined, t0);
+          const session = (await stored(made.body.orderId)).dodo_session_id;
+          dodoCheckouts.set(session, {
+            id: session,
+            payment_id: "pay_v1_1",
+            payment_status: "succeeded",
+          });
+          // Dodo's own Mastercard test card: the last four and no brand.
+          dodoPayments.set(
+            "pay_v1_1",
+            payment("v1", 1, "startup", {
+              metadata: meta(made.body.orderId, "startup"),
+              checkout_session_id: session,
+              charge_type: "new",
+              card_network: null,
+              card_last_four: "4444",
+            }),
+          );
+          // Nothing is set for sub_v1: the faked Dodo refuses the read, as a key without the scope does.
+          const error = console.error;
+          const said = [];
+          console.error = (...values) => said.push(values);
+          let state;
+          try {
+            state = await verifyOrder({ pool, config, dodo }, made.body.orderId, "v1", t0);
+          } finally {
+            console.error = error;
+          }
+          assert.equal(state.state, "paid");
+          assert.deepEqual(said, [
+            ["A subscription could not be read from Dodo after its payment."],
+          ]);
+          assert.equal(await held("v1"), "startup");
+          let row = await sub("v1");
+          assert.deepEqual([row.status, row.granted], ["pending", true]);
+          // The last four stand alone when Dodo names no brand.
+          assert.deepEqual([row.card_network, row.card_last4], [null, "4444"]);
+          assert.deepEqual((await readMembershipStanding(pool, "v1", config, t0)).card, {
+            network: null,
+            last4: "4444",
+          });
+          // The sweep reads the subscription again once Dodo answers.
+          dodoSubscriptions.set(
+            "sub_v1",
+            subscription("v1", "startup", { metadata: meta(made.body.orderId, "startup") }),
+          );
+          assert.equal(await billingSweep(pool, config, dodo, new Date(Date.now() + 120000)), true);
+          row = await sub("v1");
+          assert.equal(row.status, "active");
+          same(row.paid_through, N1);
+        },
+      );
+
+      await t.test(
+        "probe: two order requests at once: the second waits, it does not abandon the first",
+        async () => {
+          await member("w1");
+          const first = randomUUID();
+          await q(
+            `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status)
+           VALUES($1,'w1',$2,'test','startup',$3,2551,'EUR','dark','created')`,
+            [first, randomUUID(), products.startup],
+          );
+          const sent = shop.checkouts.length;
+          await assert.rejects(
+            placeOrder(shopDeps, "w1", input("startup"), "bs", undefined, new Date()),
+            refused(409, "ORDER_IN_PROGRESS"),
+          );
+          assert.equal((await stored(first)).status, "created");
+          assert.equal(shop.checkouts.length, sent);
+          // The first request opens its order; the one that waited now gets that same order.
+          await q(
+            "UPDATE billing_order SET status='open', dodo_session_id='cks_w1', checkout_url='https://test.checkout.dodopayments.com/session/cks_w1' WHERE id=$1",
+            [first],
+          );
+          const taken = await placeOrder(
+            shopDeps,
+            "w1",
+            input("startup"),
+            "bs",
+            undefined,
+            new Date(),
+          );
+          assert.deepEqual([taken.status, taken.body.orderId], [200, first]);
+          // An order left `created` for more than two minutes is nobody's any more.
+          await member("w2");
+          const stale = randomUUID();
+          await q(
+            `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status,created_at)
+           VALUES($1,'w2',$2,'test','startup',$3,2551,'EUR','dark','created',now() - interval '3 minutes')`,
+            [stale, randomUUID(), products.startup],
+          );
+          assert.equal(
+            (await placeOrder(shopDeps, "w2", input("startup"), "bs", undefined, new Date()))
+              .status,
+            201,
+          );
+          assert.equal((await stored(stale)).status, "abandoned");
+        },
+      );
     } finally {
       await pool?.end();
       await administration.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});

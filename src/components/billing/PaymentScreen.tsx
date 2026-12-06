@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { frameBreakdown, frameReportsSuccess } from "../../lib/billing-frame";
 import { billingPrice, kmAmount, packagePrice } from "../../lib/billing-theme";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -37,6 +38,9 @@ const businessCountTexts: Record<PackageId, string> = {
   business: msg("do 10"),
 };
 const genericError = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
+const lateConfirmation = msg(
+  "Plaćanje je primljeno. Potvrda kasni; paket će se uključiti čim stigne.",
+);
 const limitError = msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.");
 
 type Order = { orderId: string; checkoutUrl: string; mode: "test" | "live" };
@@ -91,6 +95,11 @@ export function PaymentScreen(props: PaymentScreenProps) {
     null,
   );
   const errorTimer = useRef<number | undefined>(undefined);
+  // The frame said the payment went through; and the confirmation from the server is late.
+  const reported = useRef(false);
+  const [delayed, setDelayed] = useState(false);
+  // Another request of the same account is making its order right now: read again shortly.
+  const waits = useRef(0);
 
   const stopPolling = useCallback(() => {
     if (polling.current) window.clearTimeout(polling.current.timer);
@@ -104,6 +113,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
   useEffect(() => {
     if (stage) return;
     let cancelled = false;
+    let again: number | undefined;
     const requestId = crypto.randomUUID();
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
     stopPolling();
@@ -130,8 +140,14 @@ export function PaymentScreen(props: PaymentScreenProps) {
         const made = response.ok ? readOrder(answered) : null;
         const code = (body as { code?: unknown } | null)?.code;
         if (made) {
+          waits.current = 0;
           current.current = made.orderId;
           setOrder(made);
+        } else if (code === "ORDER_IN_PROGRESS" && waits.current < 10) {
+          // Two tabs, or the same screen drawn twice: the other request's order is taken over
+          // as soon as it is open. Nothing is shown meanwhile.
+          waits.current++;
+          again = window.setTimeout(() => setAttempt((value) => value + 1), 1000);
         } else if (code === "ALREADY_SUBSCRIBED" || code === "NO_PAYMENT_PROBLEM")
           router.replace("/naplata");
         else if (code === "BASIC_FREE") router.replace("/naplata/basic");
@@ -145,6 +161,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
     })();
     return () => {
       cancelled = true;
+      window.clearTimeout(again);
     };
   }, [attempt, accountId, cardUpdate, pkg, router, stage, stopPolling]);
   useEffect(() => stopPolling, [stopPolling]);
@@ -165,7 +182,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
     (immediately: boolean) => {
       const orderId = current.current;
       if (!orderId || polling.current?.orderId === orderId) return;
-      const state = { orderId, timer: undefined as number | undefined, count: 0 };
+      const state = { orderId, timer: undefined as number | undefined, count: 0, failures: 0 };
       polling.current = state;
       const result = `/naplata/povratak?narudzba=${orderId}`;
       const ask = async () => {
@@ -186,6 +203,13 @@ export function PaymentScreen(props: PaymentScreenProps) {
           answer = null;
         }
         if (polling.current !== state) return;
+        // The check itself failed (not "still pending"). After the frame said the payment went
+        // through, three in a row mean the confirmation is late: say so calmly, never as an
+        // error, and keep asking, more slowly.
+        state.failures = answer === null ? state.failures + 1 : 0;
+        const late = reported.current && state.failures >= 3;
+        if (late) setDelayed(true);
+        const wait = late ? 15000 : 5000;
         if (cardUpdate) {
           // A new card: the charge went through once the membership has no payment problem.
           const solved = (answer as { paymentProblem?: unknown } | null)?.paymentProblem === false;
@@ -204,7 +228,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
         else if (state.count >= 60) {
           stopPolling();
           router.replace(result);
-        } else state.timer = window.setTimeout(ask, 5000);
+        } else state.timer = window.setTimeout(ask, wait);
       };
       if (immediately) void ask();
       else state.timer = window.setTimeout(ask, 5000);
@@ -218,10 +242,9 @@ export function PaymentScreen(props: PaymentScreenProps) {
         case "checkout.breakdown": {
           // What is due after a failed charge is Dodo's to say; there is no amount to compare.
           if (cardUpdate) return;
-          const data = event.data ?? {};
-          const amount = data.finalTotal ?? data.total;
-          const currency = data.finalTotalCurrency ?? data.currency;
-          if (typeof amount !== "number" || typeof currency !== "string") return;
+          const charge = frameBreakdown(event);
+          if (!charge) return;
+          const { amount, currency } = charge;
           if (currency !== "EUR" || amount !== expected) {
             stopPolling();
             current.current = null;
@@ -235,7 +258,9 @@ export function PaymentScreen(props: PaymentScreenProps) {
           return;
         case "checkout.status":
         case "checkout.redirect_requested":
-          // Never the address the event carries, and never its word about the outcome.
+          // Never the address the event carries, and never its word about the outcome. That the
+          // frame said "succeeded" only decides how a wait is worded.
+          if (frameReportsSuccess(event)) reported.current = true;
           poll(true);
           return;
         case "checkout.error": {
@@ -284,7 +309,11 @@ export function PaymentScreen(props: PaymentScreenProps) {
           Dodo Payments
         </span>
       </div>
-      {problem ? (
+      {delayed ? (
+        <p role="status" className={styles.calm}>
+          {t(lateConfirmation)} <Link href="/naplata">{t("Moj paket")}</Link>
+        </p>
+      ) : problem ? (
         <p role="alert" className={styles.problem}>
           {t(limited ? limitError : genericError)}
         </p>

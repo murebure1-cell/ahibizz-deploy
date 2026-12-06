@@ -41,13 +41,13 @@ function terms(id: (typeof packageIds)[number]) {
  */
 export function Memberships({
   accountId,
-  billing: billingOn = false,
+  billing: billingMode = null,
   billingLoader,
   heldResolver,
 }: {
   accountId: string;
-  /** Whether web billing is on, from the server's render. Off: its interface is never asked. */
-  billing?: boolean;
+  /** The mode of web billing from the server's render. Null (off): its interface is never asked. */
+  billing?: "test" | "live" | null;
   /** For the preview pages only: stand-ins for the billing interfaces. */
   billingLoader?: BillingLoader;
   heldResolver?: HeldResolver;
@@ -55,10 +55,13 @@ export function Memberships({
   // Billing, when it is on: null while it is off, and the screen is then exactly as before.
   const { billing, reload, resolve } = useAdminBilling(
     accountId,
-    billingOn || billingLoader !== undefined,
+    billingMode !== null || billingLoader !== undefined,
     billingLoader,
     heldResolver,
   );
+  // What the texts follow: known before anything is loaded, so the screen never shows the
+  // billing-off words first and then changes them.
+  const mode = billingMode ?? billing?.mode ?? null;
   const billed = new Map((billing?.accounts ?? []).map((account) => [account.userId, account]));
   const data = useAdminResource(
     accountId,
@@ -129,13 +132,13 @@ export function Memberships({
           </span>
           <strong className={styles.tileValue}>{counts ? <CountUp value={total} /> : "…"}</strong>
           <small>
-            {billing
-              ? `ručna dodjela i naplata · Dodo (${billing.mode})`
+            {mode
+              ? `ručna dodjela i naplata · Dodo (${mode})`
               : "ručna dodjela · naplata isključena"}
           </small>
         </li>
       </ol>
-      {!billing && (
+      {!mode && (
         <p className={styles.missing}>
           Početak, kraj, „besplatno do” i preostali dani nisu u bazi: čeka odluku od kada teče
           članarina i od kada se broji besplatna godina za Basic. Zato ovdje nema isteka ni
@@ -157,7 +160,7 @@ export function Memberships({
           </button>
         ))}
       </fieldset>
-      {billing ? (
+      {mode ? (
         <p className={styles.hint}>
           Plaćene članarine uključuje i isključuje naplata. Ručna promjena ostaje moguća i naplata
           je ne poništava.
@@ -178,7 +181,7 @@ export function Memberships({
               <th scope="col">Djelatnosti</th>
               <th scope="col">Iznad članarine</th>
               <th scope="col">Zadnja promjena</th>
-              {billing && <th scope="col">Naplata</th>}
+              {mode && <th scope="col">Naplata</th>}
               <th scope="col">
                 <span className={styles.srOnly}>Promijeni</span>
               </th>
@@ -225,7 +228,7 @@ export function Memberships({
                       "Bez promjene"
                     )}
                   </td>
-                  {billing && <td>{billingCell(billed.get(row.userId))}</td>}
+                  {mode && <td>{billingCell(billed.get(row.userId))}</td>}
                   <td>{row.package && <AccountPackage id={row.userId} actorId={accountId} />}</td>
                 </tr>
               );

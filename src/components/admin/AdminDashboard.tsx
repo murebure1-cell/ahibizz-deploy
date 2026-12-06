@@ -47,12 +47,12 @@ const titles: Record<AdminSection, string> = {
 export function AdminDashboard({
   initial,
   initialSection = "today",
-  billing = false,
+  billing = null,
 }: {
   initial: SafeAccountProfile;
   initialSection?: AdminSection;
-  /** Whether web billing is on, as the server knows it; off, nothing of billing is asked for. */
-  billing?: boolean;
+  /** The mode of web billing as the server knows it; null (off): nothing of billing is asked. */
+  billing?: "test" | "live" | null;
 }) {
   const searchParams = useSearchParams();
   const query = searchParams?.toString();
@@ -140,6 +140,7 @@ export function AdminDashboard({
             alerts={alerts}
             onNavigate={navigate}
             onDecided={refresh}
+            billing={billing}
           />
         )}
         {section === "decisions" && (

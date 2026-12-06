@@ -25,7 +25,8 @@ export type MembershipState = {
   paymentProblem: boolean;
   canCancel: boolean;
   canChange: boolean;
-  card: { network: string; last4: string } | null;
+  /** The card of the latest payment; Dodo does not always name the brand. */
+  card: { network: string | null; last4: string } | null;
   usage: {
     businesses: { used: number; limit: number };
     reels: { used: number; limit: number; per: "week" | "day" };
@@ -151,10 +152,7 @@ export async function readMembershipStanding(
     paymentProblem: sub?.status === "on_hold" || sub?.status === "past_due",
     canCancel: !!sub && (sub.status === "active" || sub.status === "past_due") && !cancelling,
     canChange: !!sub && sub.status === "active" && !cancelling,
-    card:
-      sub?.card_network && sub.card_last4
-        ? { network: sub.card_network, last4: sub.card_last4 }
-        : null,
+    card: sub?.card_last4 ? { network: sub.card_network, last4: sub.card_last4 } : null,
     usage: {
       businesses: { used: allowance.used, limit: allowance.limit },
       reels: { used: used?.used ?? 0, limit: reels.count, per: reels.per },

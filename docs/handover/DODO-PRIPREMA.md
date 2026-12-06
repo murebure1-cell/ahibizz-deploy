@@ -102,3 +102,33 @@ Radi ga vlasnik s voditeljem, na probnom serveru s otvorenom aplikacijom i `AHIB
 ### Otvorene odluke vlasnika (izgrađeno po zadanim vrijednostima iz zadatka)
 
 D2 (od kada teče besplatna godina), D3 (plaćanje Basica prije kraja besplatne godine), D4 (povrat samo u Dodo panelu), D6 (Dodo kao prodavač u tekstu privatnosti), D7 (hrvatski jezik u okviru), D8 (nema poništavanja zakazanog otkazivanja), D9 (nema grace perioda), D10 (tekstovi stanja bez crteža).
+
+### Proba na Dodo Test Mode, 6. 12. 2026.
+
+Kod s grane je isproban lokalno na pravom Dodo testnom API-ju. Šta je potvrđeno, a šta nije:
+
+**Potvrđeno**: polja proizvoda (`is_recurring`, `price.type: recurring_price`, valuta, cijena u centima, `payment_frequency_interval: Month`, broj 1, `tax_inclusive`); kreiranje checkout sesije i `cks_` sesija na `test.checkout.dodopayments.com`; okvir unutar naše stranice (polja kartice su u ugniježdenom okviru `sdk-v2.custom.hs.dodopayments.com`); tri `ahibizz_*` ključa stižu na prvoj uplati, `product_cart` je `null`; odbijene kartice (`CARD_DECLINED`, `INSUFFICIENT_FUNDS`) → narudžba neuspjela, ekran greške, ponovni pokušaj; lista računa i PDF; kupovina Basica s besplatnim danima (`trial_period_days` prihvaćen, okvir javlja `total: 1529, finalTotal: 0`, uplata `total_amount: 0`); isključena naplata i Play izdanje → 404. Za Mastercard testnu karticu Dodo vraća zadnje četiri cifre bez vrste kartice, pa se tada prikazuje „Kartica •••• 4444“.
+
+**Nije pokriveno probom** i ostaje za popis iznad: stvarna isporuka webhooka s Dodo strane, oblik objekta pretplate (čitanje je odbijeno zbog dozvola ključa), 3-D Secure, povrat novca, obnova, instalirana PWA, produkcijski build iza ingress guarda.
+
+### Dozvole (scopes) API ključa
+
+Stari testni ključ je imao: `payments:read`, `refunds:write`, `products:read`, `checkout_sessions:write`, `webhooks:write`. Dodo je čitanje pretplate odbio s 403, pa ključ mora imati i dozvole za pretplate. **Najjednostavnije: napraviti ključ s punim pristupom (full access)**, i za Test i za Live Mode.
+
+Ako se dozvole biraju pojedinačno, ovo su svi pozivi koje aplikacija šalje (`src/server/billing/dodo.ts`):
+
+| Poziv | Čemu služi | Dozvola |
+|---|---|---|
+| `POST /checkouts` | nova narudžba | `checkout_sessions:write` |
+| `GET /checkouts/{id}` | provjera narudžbe | nije utvrđeno; u probi je radilo sa starim ključem |
+| `GET /payments/{id}` | provjera uplate, iznos povrata | `payments:read` |
+| `GET /invoices/payments/{id}` | PDF računa | nije utvrđeno; u probi je radilo sa starim ključem (vjerovatno `payments:read`) |
+| `GET /products/{id}` | provjera cjenovnika | `products:read` |
+| `GET /subscriptions/{id}` | stanje pretplate | `subscriptions:read` |
+| `PATCH /subscriptions/{id}` | otkazivanje na kraju perioda | `subscriptions:write` |
+| `POST /subscriptions/{id}/change-plan` | promjena paketa | `subscriptions:write` |
+| `DELETE /subscriptions/{id}/change-plan/scheduled` | odustajanje od promjene | `subscriptions:write` |
+| `POST /subscriptions/{id}/update-payment-method` | nova kartica | `subscriptions:write` |
+| `GET /balances/ledger` | naknade po uplati | `balances:read` |
+
+Aplikacija ne šalje nijedan poziv za kupce (`customers:read` nije potreban), za povrate (povrat se radi u Dodo panelu, pa `refunds:write` aplikaciji ne treba) ni za webhooke (`webhooks:write` ne treba; adresa webhooka se upisuje u panelu). Dozvole za pretplate i stanje računa nisu isprobane, jer ih probni ključ nije imao.

@@ -327,16 +327,14 @@ export async function recordPayment(
   }
   // Dodo's brand may come capitalised ("Visa"); it is kept in lower case.
   const network = payment.cardNetwork?.trim().toLowerCase() ?? null;
-  const card =
-    network !== null &&
-    payment.cardLastFour !== null &&
-    /^[a-z_]{1,30}$/.test(network) &&
-    /^[0-9]{4}$/.test(payment.cardLastFour);
+  // Dodo may name no brand (seen for its Mastercard test card): the last four stand alone.
+  const brand = network !== null && /^[a-z_]{1,30}$/.test(network) ? network : null;
+  const card = payment.cardLastFour !== null && /^[0-9]{4}$/.test(payment.cardLastFour);
   await client.query(
     `UPDATE billing_subscription SET refund_revoked_at=NULL,
        card_network=CASE WHEN $2::boolean THEN $3::text ELSE card_network END,
        card_last4=CASE WHEN $2::boolean THEN $4::text ELSE card_last4 END, updated_at=now() WHERE id=$1`,
-    [subscription.id, card, network, payment.cardLastFour],
+    [subscription.id, card, brand, payment.cardLastFour],
   );
   await settleSubscription(client, config, subscription.id, now);
   return processed;

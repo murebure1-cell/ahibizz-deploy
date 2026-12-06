@@ -48,6 +48,8 @@ const rereadOverdue: Step = async ({ pool, config, dodo }, now) => {
   const rows = await pool.query<{ id: string; user_id: string; dodo_subscription_id: string }>(
     `SELECT id, user_id, dodo_subscription_id FROM billing_subscription WHERE mode=$2
         AND ((status='active' AND paid_through < $1::timestamptz - interval '2 days')
+          -- Known from its payment only: the subscription itself was never read.
+          OR (status='pending' AND created_at < $1::timestamptz - interval '1 minute')
           OR scheduled_effective_at < $1::timestamptz - interval '1 hour')
       ORDER BY updated_at LIMIT 20`,
     [now, config.mode],
