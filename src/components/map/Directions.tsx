@@ -87,7 +87,16 @@ function TurnSign({ maneuver }: { maneuver: string }) {
  * drawn in half a second, the time and the distance, the first turns, and "Kreni", after which the
  * person's dot follows them along the line and the next turn is told at the top.
  */
-export function Directions({ place, back }: { place: DirectionsPlace; back: string }) {
+export function Directions({
+  place,
+  back,
+  driving = false,
+}: {
+  place: DirectionsPlace;
+  back: string;
+  /** Opened from "Automobilom": the way starts as a drive instead of a walk. */
+  driving?: boolean;
+}) {
   const { t, locale } = useI18n();
   const target = useRef<HTMLDivElement>(null);
   const destination = useMemo(
@@ -102,7 +111,7 @@ export function Directions({ place, back }: { place: DirectionsPlace; back: stri
     // Closer than this a street is a blank; two ends a few steps apart must not lead there.
     maxZoom: 19,
   });
-  const [mode, setMode] = useState<Mode>("WALKING");
+  const [mode, setMode] = useState<Mode>(driving ? "DRIVING" : "WALKING");
   const [where, setWhere] = useState<"asking" | "ready" | "denied" | "unavailable">("asking");
   const [me, setMe] = useState<RoutePoint | null>(null);
   const [origin, setOrigin] = useState<RoutePoint | null>(null);

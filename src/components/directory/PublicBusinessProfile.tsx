@@ -377,28 +377,51 @@ export function PublicBusinessProfile({
                 {location}
               </p>
               {point && <PublicProfileMap point={point} category={business.categoryName} />}
-              {(driving || walking) && (
+              {point && !preview ? (
+                // The way is shown inside the app; nothing here opens Google Maps.
                 <div className={styles.directions}>
-                  <p>
-                    {t("Upute na Google Mapsu")} <Icon name="external" />
-                  </p>
+                  <p>{t("Uputstva")}</p>
                   <div>
-                    {driving && (
-                      <a href={driving} target="_blank" rel="noopener noreferrer">
-                        <Icon name="car" />
-                        {t("Automobilom")}
-                        <Icon name="external" />
-                      </a>
-                    )}
-                    {walking && (
-                      <a href={walking} target="_blank" rel="noopener noreferrer">
-                        <Icon name="pin" />
-                        {t("Pješice")}
-                        <Icon name="external" />
-                      </a>
-                    )}
+                    <Link
+                      href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
+                      onClick={() => sendTouch(business.id, "map")}
+                    >
+                      <Icon name="car" />
+                      {t("Automobilom")}
+                    </Link>
+                    <Link
+                      href={`/djelatnosti/${business.id}/uputstva`}
+                      onClick={() => sendTouch(business.id, "map")}
+                    >
+                      <Icon name="pin" />
+                      {t("Pješice")}
+                    </Link>
                   </div>
                 </div>
+              ) : (
+                (driving || walking) && (
+                  <div className={styles.directions}>
+                    <p>
+                      {t("Upute na Google Mapsu")} <Icon name="external" />
+                    </p>
+                    <div>
+                      {driving && (
+                        <a href={driving} target="_blank" rel="noopener noreferrer">
+                          <Icon name="car" />
+                          {t("Automobilom")}
+                          <Icon name="external" />
+                        </a>
+                      )}
+                      {walking && (
+                        <a href={walking} target="_blank" rel="noopener noreferrer">
+                          <Icon name="pin" />
+                          {t("Pješice")}
+                          <Icon name="external" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )
               )}
             </section>
           )}
