@@ -5,16 +5,16 @@ import { Icon } from "../Icon";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
-/** "Kategorije": the main categories as one strip of chips; "Sve kategorije" opens the search. */
+/** "Kategorije": the main categories as one strip of chips; "Sve kategorije" opens the list of all of them. */
 export function HomeCategories({
   categories,
-  allHref = "/pretraga",
+  allHref = "/kategorije",
   title,
   t = translator("bs"),
 }: {
   t?: Translate;
   categories: readonly HomeCategory[];
-  /** The search, with the chosen place when there is one. */
+  /** The list of categories, with the chosen place when there is one. */
   allHref?: string;
   title?: string;
 }) {

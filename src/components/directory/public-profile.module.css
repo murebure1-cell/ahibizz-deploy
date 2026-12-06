@@ -198,6 +198,22 @@ a.coverControl > svg[data-icon="arrow"] {
   line-height: 18px;
 }
 
+/* "Vlasnik: Ime" opens the owner's personal profile. */
+.ownerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-block: -13px;
+  color: var(--ui-accent-text);
+  font-weight: 600;
+}
+.ownerLink svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 .facts:empty {
   display: none;
 }

@@ -69,7 +69,10 @@ const rowSlugs: Record<
 };
 
 export type HomeRowSpec = {
-  key: HomeRowKey;
+  /** A fixed row's key, or "kategorija:<id>" for a row of a main category (see homeMoreSpecs). */
+  key: string;
+  /** Only on a category's own row: the category's name. */
+  title?: string;
   categoryIds: string[];
   subcategoryIds: string[];
   /** Main categories that count only for a business without a subcategory. */
@@ -80,7 +83,7 @@ export type HomeRowSpec = {
   href: string;
 };
 
-type CategoryLink = Pick<DirectoryCategory, "id" | "slug" | "parentId">;
+type CategoryLink = Pick<DirectoryCategory, "id" | "slug" | "parentId"> & { name?: string };
 
 export function homeRowSpecs(categories: readonly CategoryLink[], place = ""): HomeRowSpec[] {
   const bySlug = new Map(categories.map((category) => [category.slug, category]));
@@ -133,6 +136,41 @@ export function homeRowSpecs(categories: readonly CategoryLink[], place = ""): H
 }
 
 /**
+ * One more row for every main category the fixed rows do not show whole (owner, 2026-12-06):
+ * a row appears by itself once a business is published in it, since an empty row is not drawn.
+ * Where a fixed row already shows part of a category (Restorani, Autoservisi), the category's
+ * row reads only the rest, so no business stands in two rows.
+ */
+export function homeMoreSpecs(
+  categories: readonly CategoryLink[],
+  fixed: readonly HomeRowSpec[],
+  place = "",
+): HomeRowSpec[] {
+  const whole = new Set(fixed.flatMap((spec) => spec.categoryIds));
+  const shownSubs = new Set(fixed.flatMap((spec) => spec.subcategoryIds));
+  const shownBare = new Set(fixed.flatMap((spec) => spec.bareCategoryIds));
+  const specs: HomeRowSpec[] = [];
+  for (const category of categories) {
+    if (category.parentId !== null || whole.has(category.id)) continue;
+    const children = categories.filter((item) => item.parentId === category.id);
+    const partly = shownBare.has(category.id) || children.some(({ id }) => shownSubs.has(id));
+    const rest = children.filter(({ id }) => !shownSubs.has(id)).map(({ id }) => id);
+    const bare = shownBare.has(category.id) ? [] : [category.id];
+    if (partly && !rest.length && !bare.length) continue;
+    specs.push({
+      key: `kategorija:${category.id}`,
+      title: category.name ?? category.slug,
+      categoryIds: partly ? [] : [category.id],
+      subcategoryIds: partly ? rest : [],
+      bareCategoryIds: partly ? bare : [],
+      womenOnly: false,
+      href: `/pretraga?${new URLSearchParams({ categoryId: category.id, ...(place ? { mjesto: place } : {}) })}`,
+    });
+  }
+  return specs;
+}
+
+/**
  * Whether a business takes appointments now, by the same rule as the public booking: booking
  * is on, it has hours, and at least one of its chosen services is active.
  */
@@ -149,8 +187,8 @@ export async function readHomeRows(
   database: DirectoryReadDatabase,
   specs: readonly HomeRowSpec[],
   { place = "", blockViewer = null }: { place?: string; blockViewer?: string | null } = {},
-): Promise<Map<HomeRowKey, PublicDirectoryBusiness[]>> {
-  const rows = new Map<HomeRowKey, PublicDirectoryBusiness[]>();
+): Promise<Map<string, PublicDirectoryBusiness[]>> {
+  const rows = new Map<string, PublicDirectoryBusiness[]>();
   if (!specs.length) return rows;
   const values: unknown[] = [];
   const keys = specs.map((spec, index) => {
@@ -186,7 +224,7 @@ export async function readHomeRows(
       values,
     );
     for (const { rowKey, bookable, ...row } of result.rows as (Row & {
-      rowKey: HomeRowKey;
+      rowKey: string;
       bookable?: boolean;
     })[]) {
       const list = rows.get(rowKey) ?? [];
@@ -202,9 +240,10 @@ export async function homeRows(
   categories: readonly CategoryLink[],
   options: { place?: string; blockViewer?: string | null } = {},
   database: Database = getDatabase(),
-): Promise<{ specs: HomeRowSpec[]; rows: Map<HomeRowKey, PublicDirectoryBusiness[]> } | null> {
+): Promise<{ specs: HomeRowSpec[]; rows: Map<string, PublicDirectoryBusiness[]> } | null> {
   if (!database.configured()) return null;
-  const specs = homeRowSpecs(categories, options.place);
+  const fixed = homeRowSpecs(categories, options.place);
+  const specs = [...fixed, ...homeMoreSpecs(categories, fixed, options.place)];
   try {
     return { specs, rows: await readHomeRows(database, specs, options) };
   } catch {

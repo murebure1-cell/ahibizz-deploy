@@ -45,7 +45,10 @@ export function PublicBusinessProfile({
   sponsor,
   storyHref,
   ruleReportHref,
+  ownerPerson,
 }: {
+  /** The owner, when their personal profile is public: a link to it. */
+  ownerPerson?: { id: string; name: string } | null;
   /** "Prijavi kršenje pravila" for everyone but the business's owner. */
   ruleReportHref?: string;
   /** Set when the business has live Reels: a ring on the logo opens them as a story. */
@@ -237,6 +240,14 @@ export function PublicBusinessProfile({
           </div>
         </div>
         <div className={styles.facts} data-vt-part="facts">
+          {ownerPerson && (
+            <Link className={styles.ownerLink} href={`/ljudi/${ownerPerson.id}`} prefetch={false}>
+              <Icon name="user" />
+              <span>
+                {t("Vlasnik")}: <bdi>{ownerPerson.name}</bdi>
+              </span>
+            </Link>
+          )}
           {business.details?.hours && <BusinessHoursSheet details={business.details} />}
           {Boolean(business.reviews?.count) &&
             (preview ? (

@@ -68,7 +68,7 @@ async function HomeDirectoryCategories({
       t={t}
       title={title}
       categories={homeCategories((await data) ?? [], place)}
-      allHref={place ? `/pretraga?${new URLSearchParams({ mjesto: place })}` : "/pretraga"}
+      allHref={place ? `/kategorije?${new URLSearchParams({ mjesto: place })}` : "/kategorije"}
     />
   );
 }
@@ -99,6 +99,33 @@ async function HomeRow({
       t={t}
     />
   );
+}
+
+/** The main categories' own rows (server/directory/home-rows.ts), under the last fixed row. */
+async function HomeMoreRows({
+  data,
+  classification,
+  t,
+}: {
+  data: Rows;
+  classification: Categories;
+  t: Translate;
+}) {
+  const [rows, categories] = await Promise.all([data, classification]);
+  return (rows?.specs ?? [])
+    .filter((spec) => spec.title)
+    .map((spec) => (
+      <HomeCategoryRow
+        key={spec.key}
+        id={spec.key}
+        title={t(spec.title ?? "")}
+        href={spec.href}
+        businesses={(rows?.rows.get(spec.key) ?? []).map((business) =>
+          publicBusinessView(business, categories ?? []),
+        )}
+        t={t}
+      />
+    ));
 }
 
 async function HomeNewestListings({
@@ -278,6 +305,9 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
     listPublicReels(null, 6, 0, blockViewer).catch(() => null),
   );
   const titles = design.sectionTitles ?? {};
+  const lastRow = design.homeOrder.findLast((id) =>
+    (homeRowKeys as readonly string[]).includes(id),
+  );
   const nearbyTitle = t(titles.nearby || msg("U blizini"));
   return (
     <>
@@ -319,6 +349,9 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
                   title={t(titles[id] || rowTitles[id])}
                   t={t}
                 />
+                {id === lastRow && (
+                  <HomeMoreRows data={rows} classification={classification} t={t} />
+                )}
               </Suspense>,
             ]),
           ),
