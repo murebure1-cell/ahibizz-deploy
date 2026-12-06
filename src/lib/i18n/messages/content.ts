@@ -307,6 +307,13 @@ export const content: Messages = {
       "الصورة وصورة الغلاف والمدينة والدولة والوصف والمهارات وحالة العمل تُعرض حسب ظهور الملف. تاريخ الميلاد اختياري وخاص ولا يظهر في الملف.",
       "fotoğraf, kapak görseli, şehir, ülke, açıklama, beceriler ve çalışma durumu profilin görünürlüğüne göre gösterilir. Doğum tarihi isteğe bağlı ve gizlidir; profilde gösterilmez.",
     ],
+  "Lični profil je javan od prvog ulaska: ime, fotografija i grad vide se u pretrazi ljudi. Sakriješ ga kad želiš u Nalog → Vidljivost.":
+    [
+      "Your personal profile is public from your first sign-in: your name, photo and city show in the people search. You can hide it at any time under Account → Visibility.",
+      "Dein persönliches Profil ist ab der ersten Anmeldung öffentlich: Name, Foto und Stadt erscheinen in der Personensuche. Unter Konto → Sichtbarkeit kannst du es jederzeit verbergen.",
+      "ملفك الشخصي عام منذ أول دخول: يظهر اسمك وصورتك ومدينتك في البحث عن الأشخاص. يمكنك إخفاؤه في أي وقت من الحساب ← الظهور.",
+      "Kişisel profilin ilk girişten itibaren herkese açıktır: adın, fotoğrafın ve şehrin kişi aramasında görünür. İstediğin zaman Hesap → Görünürlük bölümünden gizleyebilirsin.",
+    ],
   "naziv, opis, kontakt, adresa, lokacija, radno vrijeme i fotografije su javni nakon objave.": [
     "name, description, contact, address, location, opening hours and photos are public once published.",
     "Name, Beschreibung, Kontakt, Adresse, Standort, Öffnungszeiten und Fotos sind nach der Veröffentlichung öffentlich.",

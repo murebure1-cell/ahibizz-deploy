@@ -9,6 +9,7 @@ import { multiSession } from "better-auth/plugins";
 import { Pool } from "pg";
 import { startFreeTerm } from "../billing/free-term";
 import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
+import { openProfileAtEntry } from "../people-first-profile";
 import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
 import { createAppHandoff } from "./app-handoff";
@@ -338,6 +339,8 @@ export function createAuthService(options: {
             // set before the opening (or she came in by Google): the free year starts here.
             await recordFirstAccess(options.pool, session.userId).catch(() => {});
             await startFreeTerm(options.pool, session.userId).catch(() => {});
+            // The personal profile is public from the first entry (server/people-first-profile.ts).
+            await openProfileAtEntry(options.pool, session.userId).catch(() => {});
           },
           // "Prijava s novog uređaja" (migration 0077). The session already stands; a failure
           // here must not undo the sign-in.
