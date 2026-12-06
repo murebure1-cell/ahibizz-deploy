@@ -80,9 +80,10 @@ export function PublicBusinessProfile({
     : point
       ? t("Lokacija je označena na karti.")
       : businessLocationLabel(business, locale);
-  // As drawn: the main category, then the street and the city ("Ugostiteljstvo · Ferhadija 12,
-  // Sarajevo"); the full address with the country stays in the location section.
-  const taxonomy = business.categoryName ? t(business.categoryName) : "";
+  // The kind where the owner chose one ("Pekara", owner 2026-12-06), as on the cards, else the
+  // main category; then the street and the city. The full address stays in the location section.
+  const kindName = business.subcategoryName || business.categoryName;
+  const taxonomy = kindName ? t(kindName) : "";
   const shortLocation =
     [business.addressLine?.trim(), business.city?.trim()].filter(Boolean).join(", ") || location;
   const photo = safeBusinessImage(business.image, preview);
