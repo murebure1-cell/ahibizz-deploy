@@ -1,6 +1,6 @@
 export type DesignVariant = "base" | "mobile" | "dark" | "mobileDark";
 export const homeCoverPhotos = {
-  community: { label: "Poslovna zajednica", src: "/images/business-community.webp" },
+  community: { label: "Poslovna zajednica", src: "/images/business-cover.jpg" },
   studio: { label: "Studio", src: "/preview/studio.webp" },
   service: { label: "Servis", src: "/preview/service.webp" },
   home: { label: "Uređenje doma", src: "/preview/home.webp" },
