@@ -31,7 +31,13 @@ export async function generateMetadata({
 }
 
 /** The way to a published business that has a place on the map, shown inside the app. */
-export default async function DirectionsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DirectionsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ nacin?: string | string[] }>;
+}) {
   await requireOpen();
   const [{ id }, t] = await Promise.all([params, getTranslator()]);
   if (!businessIdPattern.test(id)) notFound();
@@ -50,6 +56,7 @@ export default async function DirectionsPage({ params }: { params: Promise<{ id:
         <main id="glavni-sadrzaj" data-fullscreen="true">
           <Directions
             back={`/djelatnosti/${id}`}
+            driving={(await searchParams).nacin === "auto"}
             place={{
               id,
               title: business.title,
