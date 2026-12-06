@@ -62,7 +62,7 @@ function Tap({ className }: { className: string | undefined }) {
  * The screen inside the heading's phone (WebPocetna and WebPocetnaMobilna, approved on
  * 2026-11-30): a 16-second loop of joining AhiBizz. A made-up person types her name, e-mail and
  * password and taps "Registruj se"; the confirmation mail arrives and is confirmed; the account
- * waits for approval and is approved; "Uđi u AhiBizz" opens the directory home, whose cards
+ * is ready at once; "Uđi u AhiBizz" opens the directory home, whose cards
  * rise. Only opacity, transform and clip-path move, all in CSS.
  *
  * A picture, not a form: nothing here can be pressed, and the whole phone is hidden from
@@ -81,7 +81,7 @@ export async function SignUpDemo() {
         </div>
         <div className={styles.joinHead}>
           <span className={styles.joinTitle}>{t("Napravi nalog.")}</span>
-          <span className={styles.small}>{t("Nove naloge odobrava administrator.")}</span>
+          <span className={styles.small}>{t("Potvrdi email i odmah možeš ući.")}</span>
         </div>
         <div className={styles.form}>
           <Field label={t("Ime i prezime")} focus={styles.focusName}>
@@ -160,22 +160,15 @@ export async function SignUpDemo() {
       <div className={`${styles.layer} ${styles.padded} ${styles.wait}`}>
         <AhiLogo className={styles.logo} decorative />
         <span className={styles.badgeSwap}>
-          <span className={`${styles.badgeWaiting} ${styles.before}`}>
-            <Icon name="clock" />
-          </span>
-          <span className={`${styles.badgeDone} ${styles.after}`}>
+          <span className={styles.badgeDone}>
             <Icon name="check" />
           </span>
         </span>
         <span className={styles.swapTitle}>
-          <span className={styles.before}>{t("Nalog čeka odobrenje")}</span>
-          <span className={styles.after}>{t("Nalog je odobren")}</span>
+          <span>{t("Nalog je spreman")}</span>
         </span>
         <span className={styles.swapText}>
-          <span className={styles.before}>
-            {t("Administrator pregleda svaku registraciju. Javit ćemo ti na email.")}
-          </span>
-          <span className={styles.after}>{t("Sve je spremno. Možeš ući u AhiBizz.")}</span>
+          <span>{t("Sve je spremno. Možeš ući u AhiBizz.")}</span>
         </span>
         <div className={styles.steps}>
           <span>
@@ -185,13 +178,6 @@ export async function SignUpDemo() {
           <span>
             <span className={styles.stepName}>{t("Email je potvrđen")}</span>
             <Done />
-          </span>
-          <span>
-            <span className={styles.stepName}>{t("Odobrenje administratora")}</span>
-            <span className={styles.stepState}>
-              <span className={styles.pending}>{t("U toku")}</span>
-              <Done className={styles.approved} />
-            </span>
           </span>
         </div>
         <span className={styles.enter}>

@@ -236,6 +236,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           200,
         );
         assert.ok([200, 302].includes((await authRequest("GET", captured.get(email).url)).status));
+        // A sign-up is approved at once (2026-12-06). These fixtures stand for accounts that still
+        // wait, so the administration's queue and its decision are exercised as before.
+        if (index > 0)
+          await pool.query("UPDATE auth_user SET approval='pending' WHERE email=$1", [email]);
         if (index === 0) await bootstrapInitialOwner(pool, email);
         else if (index < 3) {
           const pending = (await accounts.listPending(actors[0].headers)).accounts.find(

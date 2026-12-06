@@ -222,18 +222,18 @@ export const landing: Messages = {
     "لم تجد الجواب؟ راسلنا عبر نموذج التواصل.",
     "Cevabı bulamadın mı? İletişim formundan bize yaz.",
   ],
-  "Ko odobrava naloge?": [
-    "Who approves accounts?",
-    "Wer gibt Konten frei?",
-    "من يعتمد الحسابات؟",
-    "Hesapları kim onaylar?",
+  "Ko pregleda naloge?": [
+    "Who reviews accounts?",
+    "Wer prüft die Konten?",
+    "من يراجع الحسابات؟",
+    "Hesapları kim inceler?",
   ],
-  "Svaki nalog i svaku djelatnost pregleda čovjek iz administracije prije objave. Tako se zna ko stoji iza svakog profila.":
+  "Nalog je aktivan čim potvrdiš email. Administracija pregleda nove naloge i djelatnosti i uklanja one koji nisu stvarni.":
     [
-      "A person from administration reviews every account and every business before it is published. That way it is known who is behind each profile.",
-      "Jedes Konto und jeden Betrieb prüft ein Mensch aus der Verwaltung vor der Veröffentlichung. So ist klar, wer hinter jedem Profil steht.",
-      "يراجع شخص من الإدارة كل حساب وكل نشاط قبل النشر. وهكذا يُعرَف من يقف وراء كل ملف.",
-      "Her hesabı ve her işletmeyi yayından önce yönetimden bir kişi inceler. Böylece her profilin arkasında kimin olduğu bilinir.",
+      "Your account is active as soon as you confirm your email. The administration reviews new accounts and businesses and removes those that are not genuine.",
+      "Dein Konto ist aktiv, sobald du deine E-Mail bestätigst. Die Verwaltung prüft neue Konten und Betriebe und entfernt jene, die nicht echt sind.",
+      "يصبح حسابك نشطًا فور تأكيد بريدك الإلكتروني. تراجع الإدارة الحسابات والأنشطة الجديدة وتزيل غير الحقيقي منها.",
+      "E-postanı onayladığın anda hesabın etkin olur. Yönetim yeni hesapları ve işletmeleri inceler, gerçek olmayanları kaldırır.",
     ],
   "Gdje plaćam članarinu?": [
     "Where do I pay the membership fee?",
@@ -563,17 +563,11 @@ export const landing: Messages = {
     "Adresini doğrulamak için düğmeye dokun.",
   ],
   sada: ["now", "jetzt", "الآن", "şimdi"],
-  "Nalog je odobren": [
-    "Your account is approved",
-    "Dein Konto ist freigegeben",
-    "تمت الموافقة على حسابك",
-    "Hesabın onaylandı",
-  ],
-  "Administrator pregleda svaku registraciju. Javit ćemo ti na email.": [
-    "An administrator reviews every registration. We will let you know by email.",
-    "Ein Administrator prüft jede Registrierung. Wir melden uns per E-Mail.",
-    "يراجع المشرف كل تسجيل. سنخبرك عبر البريد الإلكتروني.",
-    "Bir yönetici her kaydı inceler. Sana e-postayla haber vereceğiz.",
+  "Nalog je spreman": [
+    "Your account is ready",
+    "Dein Konto ist bereit",
+    "حسابك جاهز",
+    "Hesabın hazır",
   ],
   "Sve je spremno. Možeš ući u AhiBizz.": [
     "Everything is ready. You can enter AhiBizz.",

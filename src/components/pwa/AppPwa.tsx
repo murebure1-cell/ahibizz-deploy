@@ -2,10 +2,14 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { isAhiBizzAndroidLaunch } from "../../lib/android-association";
+import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { msg } from "../../lib/i18n/translate";
-import { type InstallWay, installWay } from "../../lib/pwa-install";
+import { type InstallWay, installOfferKey, installWay, offersInstall } from "../../lib/pwa-install";
+import { useT } from "../i18n/LocaleProvider";
+import { Sheet } from "../ui/Sheet";
 import { AppPermissionPrompt } from "./AppPermissions";
 import { InstallHelp } from "./InstallHelp";
+import styles from "./pwa.module.css";
 
 type InstallPrompt = Event & {
   prompt(): Promise<void>;
@@ -38,6 +42,8 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
   const [canPrompt, setCanPrompt] = useState(false);
   const [way, setWay] = useState<InstallWay>("desktop");
   const [help, setHelp] = useState(false);
+  const [offer, setOffer] = useState(false);
+  const t = useT();
   const busy = useRef(false);
   const state = useRef({ installed, stage });
   state.current = { installed, stage };
@@ -149,9 +155,63 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("click", press, true);
   }, []);
 
+  // "Instaliraj AhiBizz" comes up by itself shortly after entering (lib/pwa-install.ts,
+  // offersInstall). The page settles first, so an install dialog the browser offers late is
+  // already caught; the time is written when the offer shows, not when it is answered.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (state.current.stage !== "idle" || document.querySelector("dialog[open]")) return;
+        const standalone =
+          window.matchMedia("(display-mode: standalone)").matches ||
+          (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+          isAhiBizzAndroidLaunch(document.referrer);
+        if (
+          !offersInstall({
+            installed: standalone,
+            playEdition: IS_PLAY_EDITION,
+            way: installWay(navigator.userAgent, navigator.maxTouchPoints),
+            pathname: window.location.pathname,
+            lastOffered: window.localStorage.getItem(installOfferKey),
+            now: Date.now(),
+          })
+        )
+          return;
+        window.localStorage.setItem(installOfferKey, String(Date.now()));
+        setOffer(true);
+      } catch {
+        // Storage is closed (private mode): no offer, rather than one on every page.
+      }
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <PwaContext.Provider value={{ installed, stage, canPrompt, way, install }}>
       {children}
+      <Sheet
+        open={offer && !installed}
+        onClose={() => setOffer(false)}
+        title={t("Instaliraj AhiBizz")}
+        closeLabel={t("Zatvori")}
+      >
+        <p className={styles.offerText}>
+          {t(
+            "Radi kao aplikacija, odmah s početnog ekrana. Aplikacije za Play Store i App Store stižu uskoro.",
+          )}
+        </p>
+        <button
+          type="button"
+          className={styles.install}
+          onClick={() => {
+            // install() first: the browser's dialog needs this press's own activation.
+            void install();
+            setOffer(false);
+          }}
+        >
+          {t("Instaliraj")}
+        </button>
+      </Sheet>
       <InstallHelp open={help} way={way} onClose={() => setHelp(false)} />
       <AppPermissionPrompt />
     </PwaContext.Provider>
