@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { BasicIncluded } from "../../../../components/billing/BasicIncluded";
 import { getAuthService } from "../../../../server/auth/service";
-import { billingConfiguration } from "../../../../server/billing/config";
 import { startFreeTerm } from "../../../../server/billing/free-term";
 import { billingService } from "../../../../server/billing/http";
 import { type MembershipState, readMembershipStanding } from "../../../../server/billing/standing";
@@ -17,7 +16,6 @@ export const generateMetadata = titled("Moj paket", { robots: { index: false, fo
  * is sent to "Moj paket". No card is asked for and nothing is charged here.
  */
 export default async function BasicPage() {
-  if (!billingConfiguration()) notFound();
   await requireOpen();
   const service = billingService();
   if (service === "off" || !service) notFound();

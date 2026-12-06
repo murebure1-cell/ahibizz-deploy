@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { heldReasons } from "../src/lib/admin-billing";
-import { eraseAccountRows } from "../src/server/account-erasure";
+import { eraseAccountRows, forgetBillingTables } from "../src/server/account-erasure";
 import type { BillingConfig } from "../src/server/billing/config";
 import { parsePayment, parseSubscription } from "../src/server/billing/dodo";
 import { orderLimit } from "../src/server/billing/orders";
@@ -153,12 +153,15 @@ test("old held bodies are emptied too: resolved after 90 days, unresolved after 
   );
 });
 
-test("with billing off the erasure reads and writes nothing of billing", async () => {
+test("erasure on a database without the billing tables names none of them", async () => {
+  forgetBillingTables();
   const statements: string[] = [];
   const client = {
     async query(sql: string) {
       statements.push(sql);
-      // As on a database where migration 0079 has not run: any billing table is an error.
+      // As on a database where migration 0079 has not run: the one question whether the tables
+      // are there is answered "no", and any statement on a billing table is an error.
+      if (sql.includes("to_regclass")) return { rows: [{ present: false }], rowCount: 1 };
       if (/billing_/.test(sql)) throw new Error("relation does not exist");
       return { rows: [], rowCount: 0 };
     },
@@ -171,7 +174,21 @@ test("with billing off the erasure reads and writes nothing of billing", async (
     null,
   );
   assert.ok(statements.length >= 5);
+  assert.deepEqual(
+    statements.filter((sql) => /billing_/.test(sql)),
+    ["SELECT to_regclass('billing_customer') IS NOT NULL AS present"],
+  );
+  // Asked once per process: a second erasure does not ask again.
+  statements.length = 0;
+  await eraseAccountRows(
+    client as never,
+    { id: "member-2", email: "member2@fixture.invalid" },
+    "0b0f1a52-6c1e-4a53-9a43-0d6f5c2b7a12",
+    "owner-1",
+    null,
+  );
   assert.equal(statements.filter((sql) => /billing_/.test(sql)).length, 0);
+  forgetBillingTables();
   // With billing on the check looks at the current mode's rows only.
   const asked: unknown[][] = [];
   await assert.rejects(
@@ -195,12 +212,15 @@ test("with billing off the erasure reads and writes nothing of billing", async (
   assert.deepEqual(asked, [["member-1", "test"]]);
 });
 
-test("the pages of billing answer not found before the gate, and start the free year on Moj paket", () => {
+test("the pages of billing ask the gate first, like every page of the app, and start the free year", () => {
   for (const page of ["page.tsx", "basic/page.tsx", "placanje/page.tsx", "povratak/page.tsx"]) {
     const source = read(`src/app/(public)/naplata/${page}`);
-    const billing = source.indexOf("if (!billingConfiguration()) notFound();");
+    // While the app is closed the layout's gate sends a member to "Uskoro otvaramo" whatever
+    // the page would answer, so the page does not try to answer first.
     const gate = source.indexOf("await requireOpen();");
-    assert.ok(billing > 0 && gate > billing, page);
+    const billing = source.search(/billingService\(\)|billingConfiguration\(\)/);
+    assert.ok(gate > 0 && billing > gate, page);
+    assert.doesNotMatch(source, /notFound\(\);\s+await requireOpen\(\);/, page);
   }
   for (const page of ["page.tsx", "basic/page.tsx"])
     assert.match(
@@ -233,4 +253,42 @@ test("more than five orders in ten minutes are refused, and the screen says so p
   const screen = read("src/components/billing/PaymentScreen.tsx");
   assert.match(screen, /setLimited\(code === "TOO_MANY_ORDERS"\)/);
   assert.match(screen, /Previše pokušaja zaredom\. Sačekaj nekoliko minuta pa pokušaj ponovo\./);
+});
+
+test("with billing off but its tables there, an erased account still loses its billing data", async () => {
+  forgetBillingTables();
+  const statements: string[] = [];
+  const client = {
+    async query(sql: string) {
+      statements.push(sql);
+      if (sql.includes("to_regclass")) return { rows: [{ present: true }], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    },
+  };
+  await eraseAccountRows(
+    client as never,
+    { id: "member-1", email: "member@fixture.invalid" },
+    "0b0f1a52-6c1e-4a53-9a43-0d6f5c2b7a11",
+    "owner-1",
+    null,
+  );
+  const billing = statements.filter((sql) => /billing_/.test(sql));
+  // Billing is off, so nothing asks whether a subscription is running.
+  assert.equal(billing.filter((sql) => /^SELECT 1 FROM billing_subscription/.test(sql)).length, 0);
+  // The card, the Dodo customer and the event bodies go all the same.
+  assert.ok(billing.some((sql) => /UPDATE billing_webhook_inbox i SET body='\{\}'/.test(sql)));
+  assert.ok(
+    billing.some((sql) => sql.includes("SET card_network=NULL, card_last4=NULL WHERE user_id=$1")),
+  );
+  assert.ok(billing.some((sql) => sql.startsWith("DELETE FROM billing_customer WHERE user_id=$1")));
+  assert.ok(
+    billing.some((sql) => sql.startsWith("DELETE FROM billing_free_term WHERE user_id=$1")),
+  );
+  // Orders, subscriptions, payments and periods are kept: they hold no name and no address.
+  assert.equal(
+    billing.filter((sql) => /DELETE FROM billing_(?:order|subscription|payment|period)/.test(sql))
+      .length,
+    0,
+  );
+  forgetBillingTables();
 });

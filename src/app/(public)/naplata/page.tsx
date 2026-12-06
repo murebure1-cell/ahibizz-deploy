@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { MembershipScreen } from "../../../components/billing/MembershipScreen";
 import { getAuthService } from "../../../server/auth/service";
-import { billingConfiguration } from "../../../server/billing/config";
 import { startFreeTerm } from "../../../server/billing/free-term";
 import { billingService } from "../../../server/billing/http";
 import { listInvoices } from "../../../server/billing/invoices";
@@ -18,7 +17,6 @@ export const generateMetadata = titled("Moj paket", { robots: { index: false, fo
  * Absent while billing is off and in the Play edition, and for accounts that are never charged.
  */
 export default async function MembershipPage() {
-  if (!billingConfiguration()) notFound();
   await requireOpen();
   const service = billingService();
   if (service === "off" || !service) notFound();

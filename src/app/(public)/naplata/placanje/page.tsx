@@ -29,7 +29,6 @@ export default async function PaymentPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (!billingConfiguration()) notFound();
   await requireOpen();
   const config = billingConfiguration();
   if (!config) notFound();

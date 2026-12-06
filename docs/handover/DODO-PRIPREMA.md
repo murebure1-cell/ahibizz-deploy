@@ -47,9 +47,9 @@ Gornji dio ovog dokumenta je stanje od 23. 11. i ostaje kao zapis. Od 5. 12. na 
 - **Administracija**: u „Članarine“ kolona „Naplata“ i blok „Za provjeru“ (`/api/checkout/admin`).
 - **Paket ne daje oznaku provjere ni Halal oznaku.** Povrat novca se radi samo u Dodo panelu.
 
-### Zatvorena aplikacija i isključena naplata
+### Zatvorena aplikacija
 
-Stranice pod `/naplata` prvo provjere da li je naplata uključena, pa tek onda da li je aplikacija otvorena. Dok je naplata isključena, prijavljenom članu odgovaraju „stranica ne postoji“ (404), kao prije izrade. Gost bez prijave i dalje dobija preusmjerenje na „Uskoro otvaramo“ dok je aplikacija zatvorena, jer to radi proxy prije stranice (`naplata` je dio aplikacije u `src/lib/opening.ts`).
+Dok je aplikacija zatvorena, `/naplata` se ponaša kao svaka druga stranica aplikacije: gost i prijavljeni član koji nije administracija budu preusmjereni na „Uskoro otvaramo“ (gosta preusmjeri proxy, člana kapija u layoutu i u samoj stranici), bez obzira na to da li je naplata uključena. Tek kad je aplikacija otvorena, ili za administraciju, stranica provjeri naplatu i, dok je isključena, odgovori „stranica ne postoji“ (404). Rute pod `/api/checkout` i dalje odgovaraju 404 dok je naplata isključena, bila aplikacija otvorena ili ne.
 
 ### Činjenice o Dodo nalogu (upisao vlasnik, 5. 12. 2026.)
 

@@ -4,7 +4,6 @@ import { PaidResult } from "../../../../components/billing/PaidResult";
 import { ReturnStatus } from "../../../../components/billing/ReturnStatus";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthService } from "../../../../server/auth/service";
-import { billingConfiguration } from "../../../../server/billing/config";
 import { billingService } from "../../../../server/billing/http";
 import {
   type OrderState,
@@ -29,7 +28,6 @@ export default async function PaymentReturnPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (!billingConfiguration()) notFound();
   await requireOpen();
   const service = billingService();
   if (service === "off" || !service) notFound();

@@ -305,13 +305,8 @@ test("every page of the app stands behind the gate, and no open page does", () =
     const start = source.findIndex((line) => line.startsWith("export default async function "));
     // The line that opens the function's body is the one that closes its parameters.
     const body = source.findIndex((line, index) => index >= start && line.endsWith(") {"));
-    // The pages of web billing do not exist while billing is off: they answer "not found"
-    // first, as before they were built, and ask the gate on the very next line.
-    const billingFirst =
-      (page.path === "/naplata" || page.path.startsWith("/naplata/")) &&
-      source[body + 1]?.trim() === "if (!billingConfiguration()) notFound();";
     assert.equal(
-      start >= 0 && body >= 0 && source[body + (billingFirst ? 2 : 1)]?.trim(),
+      start >= 0 && body >= 0 && source[body + 1]?.trim(),
       "await requireOpen();",
       `${page.path}: the page must call requireOpen() before anything else`,
     );

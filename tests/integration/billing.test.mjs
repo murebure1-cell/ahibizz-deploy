@@ -2466,12 +2466,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (await one("SELECT count(*)::integer AS n FROM billing_customer WHERE user_id='x8'")).n,
             0,
           );
-          // With billing off the erasure reads and writes nothing of billing.
+          // With billing off (after it was on) the person's billing data goes all the same.
           await member("x9");
           await orphan("msg_x9_named", "cus_x9");
           await q("UPDATE billing_webhook_inbox SET user_id='x9' WHERE event_id='msg_x9_named'");
+          await q(
+            "INSERT INTO billing_customer(user_id,mode,dodo_customer_id) VALUES('x9','test','cus_x9')",
+          );
+          await orphan("msg_x9_orphan", "cus_x9");
           await erase("x9", null);
-          assert.notEqual((await inbox("msg_x9_named")).body, "{}");
+          assert.equal((await inbox("msg_x9_named")).body, "{}");
+          assert.equal((await inbox("msg_x9_orphan")).body, "{}");
+          assert.equal(
+            (await one("SELECT count(*)::integer AS n FROM billing_customer WHERE user_id='x9'")).n,
+            0,
+          );
         },
       );
 
