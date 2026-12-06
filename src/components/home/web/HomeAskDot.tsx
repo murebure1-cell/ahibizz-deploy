@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { IS_PLAY_EDITION } from "../../../lib/distribution";
-import { helpLinks, helpTopicContent } from "../../../lib/help-center";
-import { askDot, type DotReply, dotLook, dotSuggestions } from "../../../lib/home-dot";
+import { helpLinks, helpTopic, helpTopicContent } from "../../../lib/help-center";
+import {
+  askDot,
+  type DotReply,
+  dotLook,
+  dotQuestionMax,
+  dotSuggestions,
+} from "../../../lib/home-dot";
 import { tokenMs } from "../../../lib/motion-tokens";
 import { DotCharacter, type DotMood } from "../../brand/DotCharacter";
 import { Icon } from "../../Icon";
@@ -19,17 +25,19 @@ const settles: Partial<Record<DotMood, [token: string, fallback: number, rounds:
 };
 
 /**
- * "Pitaj Dota" (board RacPocetna): Dot answers with the help centre's own topics, the same texts
- * and links as /pomoc. A question it cannot place gets no made-up answer: Dot says it does not
- * know yet and sends the question on to the search and to the help centre. Nothing is sent
- * anywhere while typing; the answer is worked out on this page.
+ * "Pitaj Dota" (board RacPocetna). Dot first answers with the help centre's own topics, the same
+ * texts and links as /pomoc, worked out on this page. A question those do not place goes, for a
+ * signed-in person, to the server (server/dot): Claude answers in a sentence or two and may name
+ * a help topic or the words for the search. Without an answer Dot says it does not know yet and
+ * sends the question on to the search and to the help centre. Nothing is sent while typing.
  */
-export function HomeAskDot() {
+export function HomeAskDot({ accountId = null }: { accountId?: string | null }) {
   const t = useT();
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState<DotReply | null>(null);
   const [mood, setMood] = useState<DotMood>("greet");
-  const typing = question.trim() !== "" && question.trim() !== reply?.question;
+  const asking = reply?.kind === "asking";
+  const typing = !asking && question.trim() !== "" && question.trim() !== reply?.question;
   const shown: DotMood = typing ? "listen" : mood;
 
   useEffect(() => {
@@ -40,20 +48,47 @@ export function HomeAskDot() {
     return () => window.clearTimeout(timer);
   }, [mood]);
 
-  function answer(next: DotReply | null) {
-    if (!next) return;
+  function answer(next: DotReply) {
     setReply(next);
-    setMood(next.kind === "topic" ? "happy" : "confused");
+    setMood(next.kind === "topic" || next.kind === "model" ? "happy" : "confused");
   }
-  function ask(event: FormEvent<HTMLFormElement>) {
+  async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (asking) return;
     const next = askDot(question);
-    answer(next);
-    if (next) setQuestion(next.question);
+    if (!next) return;
+    setQuestion(next.question);
+    if (next.kind !== "unknown" || !accountId) return answer(next);
+    setReply({ kind: "asking", question: next.question });
+    setMood("think");
+    let got: DotReply = next;
+    try {
+      const response = await fetch("/api/dot", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-AhiBizz-Account-ID": accountId },
+        body: JSON.stringify({ question: next.question }),
+      });
+      if (response.status === 429) got = { kind: "limit", question: next.question };
+      else if (response.ok) {
+        const data = (await response.json()) as Record<string, unknown>;
+        if (typeof data.answer === "string")
+          got = {
+            kind: "model",
+            question: next.question,
+            answer: data.answer,
+            topic: helpTopic(data.topic),
+            search: typeof data.search === "string" && data.search ? data.search : null,
+          };
+      }
+    } catch {
+      // No connection: Dot's own "I do not know yet" stands.
+    }
+    answer(got);
   }
 
-  const topic = reply?.kind === "topic" ? reply : null;
-  const content = topic ? helpTopicContent(topic.topic, IS_PLAY_EDITION) : null;
+  const answered = reply?.kind === "topic" || reply?.kind === "model" ? reply : null;
+  const content = answered?.topic ? helpTopicContent(answered.topic, IS_PLAY_EDITION) : null;
   return (
     <section className={`${styles.card} ${styles.dot}`} aria-labelledby="home-dot-title">
       <div className={styles.dotHead}>
@@ -69,25 +104,48 @@ export function HomeAskDot() {
         <div className={styles.bubble} aria-live="polite">
           {typing ? (
             <p>{t("Slušam… Napiši šta ti treba, pa ću ti pokazati gdje i kako.")}</p>
-          ) : topic && content ? (
+          ) : asking ? (
             <>
               <span className={styles.bubbleQuestion}>
-                <bdi>{topic.question}</bdi>
+                <bdi>{reply.question}</bdi>
               </span>
-              <p>{t(content.answer)}</p>
+              <p>{t("Razmišljam…")}</p>
+            </>
+          ) : answered ? (
+            <>
+              <span className={styles.bubbleQuestion}>
+                <bdi>{answered.question}</bdi>
+              </span>
+              {/* The model writes in the language of the question; the help text is translated. */}
+              <p>
+                {answered.kind === "model" ? answered.answer : content ? t(content.answer) : ""}
+              </p>
               <ul className={styles.bubbleLinks}>
-                {helpLinks(content.links, false).map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} prefetch={false}>
-                      {t(link.label)}
+                {answered.kind === "model" && answered.search && (
+                  <li>
+                    <Link
+                      href={`/pretraga?${new URLSearchParams({ q: answered.search })}`}
+                      prefetch={false}
+                    >
+                      {t("Traži u djelatnostima")}
                     </Link>
                   </li>
-                ))}
-                <li>
-                  <Link href={`/pomoc?tema=${topic.topic}`} prefetch={false}>
-                    {t("Više u pomoći")}
-                  </Link>
-                </li>
+                )}
+                {content &&
+                  helpLinks(content.links, false).map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} prefetch={false}>
+                        {t(link.label)}
+                      </Link>
+                    </li>
+                  ))}
+                {answered.topic && (
+                  <li>
+                    <Link href={`/pomoc?tema=${answered.topic}`} prefetch={false}>
+                      {t("Više u pomoći")}
+                    </Link>
+                  </li>
+                )}
               </ul>
             </>
           ) : reply ? (
@@ -95,7 +153,11 @@ export function HomeAskDot() {
               <span className={styles.bubbleQuestion}>
                 <bdi>{reply.question}</bdi>
               </span>
-              <p>{t("To još ne znam. Mogu te poslati na pretragu ili u pomoć.")}</p>
+              <p>
+                {reply.kind === "limit"
+                  ? t("Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.")
+                  : t("To još ne znam. Mogu te poslati na pretragu ili u pomoć.")}
+              </p>
               <ul className={styles.bubbleLinks}>
                 <li>
                   <Link
@@ -132,11 +194,16 @@ export function HomeAskDot() {
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder={t("Napiši Dotu…")}
-          maxLength={100}
+          maxLength={dotQuestionMax}
           autoComplete="off"
           enterKeyHint="send"
         />
-        <button type="submit" className={styles.askSend} aria-label={t("Pošalji pitanje")}>
+        <button
+          type="submit"
+          className={styles.askSend}
+          aria-label={t("Pošalji pitanje")}
+          disabled={asking}
+        >
           <Icon name="arrow" />
         </button>
       </form>
@@ -146,6 +213,7 @@ export function HomeAskDot() {
             key={suggestion.topic}
             type="button"
             aria-pressed={reply?.kind === "topic" && reply.topic === suggestion.topic}
+            disabled={asking}
             onClick={() => {
               setQuestion("");
               answer({ kind: "topic", topic: suggestion.topic, question: t(suggestion.label) });
