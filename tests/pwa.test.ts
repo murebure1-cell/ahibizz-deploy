@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { installCaptureBootstrap, installWay } from "../src/lib/pwa-install";
+import {
+  installCaptureBootstrap,
+  installOfferPauseMs,
+  installWay,
+  offersInstall,
+} from "../src/lib/pwa-install";
 
 const origin = "https://app.example";
 const currentCache = "ahibizz-app-static-v5";
@@ -523,4 +528,29 @@ test("the install offer is kept from the first moment, and each browser gets its
     installWay("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36"),
     "desktop",
   );
+});
+
+test("the install offer comes up by itself in a browser tab, once in a while, never in the app", () => {
+  const now = 1_800_000_000_000;
+  const base = {
+    installed: false,
+    playEdition: false,
+    way: "android" as const,
+    pathname: "/",
+    lastOffered: null,
+    now,
+  };
+  assert.equal(offersInstall(base), true);
+  assert.equal(offersInstall({ ...base, way: "ios" }), true);
+  // In-app viewers (a link opened from Facebook) get the offer too: its help says how to leave.
+  assert.equal(offersInstall({ ...base, way: "in-app" }), true);
+  assert.equal(offersInstall({ ...base, installed: true }), false);
+  assert.equal(offersInstall({ ...base, playEdition: true }), false);
+  assert.equal(offersInstall({ ...base, way: "firefox" }), false);
+  assert.equal(offersInstall({ ...base, pathname: "/instaliraj" }), false);
+  assert.equal(offersInstall({ ...base, lastOffered: String(now - 1000) }), false);
+  assert.equal(offersInstall({ ...base, lastOffered: String(now - installOfferPauseMs) }), true);
+  // A broken or future value never silences the offer for good.
+  assert.equal(offersInstall({ ...base, lastOffered: "nije broj" }), true);
+  assert.equal(offersInstall({ ...base, lastOffered: String(now + 5000) }), true);
 });

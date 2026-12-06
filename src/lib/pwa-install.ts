@@ -35,3 +35,29 @@ export function installWay(agent: string, touchPoints = 0): InstallWay {
     return "mac-safari";
   return "desktop";
 }
+
+/** Where the browser remembers when "Instaliraj AhiBizz" last came up by itself. */
+export const installOfferKey = "ahibizz.install-offer.v1";
+/** After it came up once, the offer stays away this long, whatever the visitor did with it. */
+export const installOfferPauseMs = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether "Instaliraj AhiBizz" comes up by itself on entering (the owner, 2026-12-06): in a
+ * browser tab only, never in the installed app or the Play edition, not where nothing can be
+ * installed (Firefox on a computer), not on the install page itself, and at most once in
+ * `installOfferPauseMs`. An unreadable or future time counts as never offered.
+ */
+export function offersInstall(input: {
+  installed: boolean;
+  playEdition: boolean;
+  way: InstallWay;
+  pathname: string;
+  lastOffered: string | null;
+  now: number;
+}): boolean {
+  if (input.installed || input.playEdition || input.way === "firefox") return false;
+  if (input.pathname === "/instaliraj") return false;
+  const last = Number(input.lastOffered);
+  if (input.lastOffered === null || !Number.isFinite(last) || last > input.now) return true;
+  return input.now - last >= installOfferPauseMs;
+}
