@@ -183,7 +183,8 @@ test("the checkout body follows the order: known customer, theme, language, retr
   const customization = (body: Record<string, unknown>) =>
     body.customization as { theme: string; force_language: string };
   const retried = checkoutBody({ ...order, theme: "light", retry: true, locale: "tr" });
-  assert.equal(text(retried), "Pokušaj ponovo · 25,51 €");
+  // The frame is forced into Turkish for this order, so its button is Turkish too.
+  assert.equal(text(retried), "Tekrar dene · 25,51 €");
   assert.equal(customization(retried).theme, "light");
   assert.equal(customization(retried).force_language, "tr");
   for (const [locale, language] of [

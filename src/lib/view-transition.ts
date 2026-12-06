@@ -20,6 +20,11 @@ export const sharedTransitionFlag = "card";
  * The card prefetches its page on hover and focus so that it usually comes in time.
  */
 export const sharedWaitMs = 300;
+/**
+ * The same freeze for an ordinary link, which prefetches nothing: kept under what a tap feels as
+ * a stall; a slower page arrives by itself under the navigation bar.
+ */
+export const pageWaitMs = 100;
 
 /**
  * Set on the business page's main element once its cover took over the card's photo. It keeps
@@ -137,7 +142,11 @@ export function openWithSharedCover({
       if (cover) (cover as HTMLElement).style.viewTransitionName = "";
       // The profile's parts are still rising on the live page; let them land first.
       window.setTimeout(() => {
-        if (root.dataset.vt === sharedTransitionFlag) delete root.dataset.vt;
+        if (root.dataset.vt !== sharedTransitionFlag) return;
+        // A page that arrived meanwhile (a quick step back) is on screen already: clearing the
+        // flag must not start its entry now.
+        document.getElementById("glavni-sadrzaj")?.setAttribute("data-vt-arrived", "");
+        delete root.dataset.vt;
       }, sharedSettleMs);
     });
 }
@@ -283,7 +292,7 @@ function fadePage(update: () => boolean, arrived: () => boolean) {
     ).call(doc, async () => {
       // A link nobody took over is followed by the browser: the whole document goes anyway.
       if (!update()) return;
-      await waitForElement(arrived, sharedWaitMs);
+      await waitForElement(arrived, pageWaitMs);
     });
   } catch {
     delete root.dataset.vt;

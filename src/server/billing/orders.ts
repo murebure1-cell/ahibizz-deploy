@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { billingFrameLanguage, billingThemeConfig, payButtonText } from "../../lib/billing-theme";
 import type { Locale } from "../../lib/i18n/locales";
+import { translator } from "../../lib/i18n/translate";
 import {
   isPackageId,
   type PackageId,
@@ -370,7 +371,9 @@ export function checkoutBody(input: {
       show_order_details: false,
       show_on_demand_tag: false,
       force_language: billingFrameLanguage(input.locale),
-      theme_config: billingThemeConfig(payButtonText(input.package, input.retry, input.trialDays)),
+      theme_config: billingThemeConfig(
+        payButtonText(input.package, input.retry, input.trialDays, translator(input.locale)),
+      ),
     },
     ...(input.trialDays > 0 ? { subscription_data: { trial_period_days: input.trialDays } } : {}),
   };

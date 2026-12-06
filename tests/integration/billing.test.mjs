@@ -1464,7 +1464,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(shop.checkouts[1].customization.force_language, "de");
           assert.equal(
             shop.checkouts[1].customization.theme_config.pay_button_text,
-            "Pokušaj ponovo · 45,97 €",
+            "Erneut versuchen · 45,97 €",
           );
           await assert.rejects(
             placeOrder(shopDeps, "o1", first, "bs", undefined, t0),

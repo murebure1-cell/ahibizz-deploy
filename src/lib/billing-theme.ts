@@ -1,4 +1,5 @@
 import type { Locale } from "./i18n/locales";
+import { type Translate, translator } from "./i18n/translate";
 import {
   type PackageId,
   packageMonthlyChargeEurCents,
@@ -110,9 +111,14 @@ export function packagePrice(id: PackageId): string {
  * The text on the pay button inside the frame: the amount on a first attempt, "Pokušaj ponovo"
  * after a declined one, and only the package name for Basic bought with free days left.
  */
-export function payButtonText(id: PackageId, retry: boolean, trialDays: number): string {
-  if (id === "basic" && trialDays > 0) return `Plati ${packageName(id)}`;
-  const eur = eurAmount(packageMonthlyChargeEurCents(id));
+export function payButtonText(
+  id: PackageId,
+  retry: boolean,
+  trialDays: number,
+  t: Translate = translator("bs"),
+): string {
+  if (id === "basic" && trialDays > 0) return t("Plati {name}", { name: packageName(id) });
+  const amount = eurAmount(packageMonthlyChargeEurCents(id));
   // A plain space: the text is drawn by Dodo, on a button of its own.
-  return retry ? `Pokušaj ponovo · ${eur} €` : `Plati ${eur} €`;
+  return retry ? t("Pokušaj ponovo · {amount} €", { amount }) : t("Plati {amount} €", { amount });
 }
