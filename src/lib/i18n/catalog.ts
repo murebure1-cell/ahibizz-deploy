@@ -245,11 +245,17 @@ const shell: Record<string, CatalogEntry> = {
   ),
   "Prijavi se": e("Sign in", "Anmelden", "تسجيل الدخول", "Giriş yap"),
   "Napravi nalog.": e("Create an account.", "Konto erstellen.", "أنشئ حسابًا.", "Hesap oluştur."),
-  "Nove naloge odobrava administrator.": e(
-    "New accounts are approved by an administrator.",
-    "Neue Konten werden von einem Administrator freigegeben.",
-    "الحسابات الجديدة يوافق عليها المشرف.",
-    "Yeni hesapları yönetici onaylar.",
+  "Potvrdi email i odmah možeš ući.": e(
+    "Confirm your email and you can come in at once.",
+    "Bestätige deine E-Mail und du kannst sofort hinein.",
+    "أكّد بريدك الإلكتروني وادخل فورًا.",
+    "E-postanı onayla, hemen girebilirsin.",
+  ),
+  "Nalog je aktivan čim potvrdiš email.": e(
+    "Your account is active as soon as you confirm your email.",
+    "Dein Konto ist aktiv, sobald du deine E-Mail bestätigst.",
+    "يصبح حسابك نشطًا فور تأكيد بريدك الإلكتروني.",
+    "E-postanı onayladığın anda hesabın etkin olur.",
   ),
   "Zaboravljena lozinka?": e(
     "Forgot your password?",
@@ -331,7 +337,6 @@ const shell: Record<string, CatalogEntry> = {
   ),
   "Čeka te": e("Waiting for you", "Wartet auf dich", "بانتظارك", "Seni bekliyor"),
   "U toku": e("In progress", "Läuft", "قيد التنفيذ", "Sürüyor"),
-  Slijedi: e("Next", "Folgt", "التالي", "Sırada"),
   Završeno: e("Done", "Erledigt", "تم", "Tamamlandı"),
   "Razgledaj djelatnosti": e(
     "Browse businesses",
@@ -432,11 +437,11 @@ const shell: Record<string, CatalogEntry> = {
     "لم يُفتح تسجيل الدخول بعد.",
     "Giriş henüz açılmadı.",
   ),
-  "Email je potvrđen. Nakon odobrenja možeš se prijaviti.": e(
-    "Your email is confirmed. You can sign in once your account is approved.",
-    "Deine E-Mail ist bestätigt. Nach der Freigabe kannst du dich anmelden.",
-    "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول بعد الموافقة على حسابك.",
-    "E-postan onaylandı. Hesabın onaylandıktan sonra giriş yapabilirsin.",
+  "Email je potvrđen. Možeš se prijaviti.": e(
+    "Your email is confirmed. You can sign in.",
+    "Deine E-Mail ist bestätigt. Du kannst dich anmelden.",
+    "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول.",
+    "E-postan onaylandı. Giriş yapabilirsin.",
   ),
   "Link za potvrdu nije važeći. Zatraži novu potvrdu pri prijavi.": e(
     "The confirmation link is not valid. Request a new confirmation when you sign in.",
@@ -468,13 +473,12 @@ const shell: Record<string, CatalogEntry> = {
     "تحقّق من بريدك الإلكتروني.",
     "E-postanı kontrol et.",
   ),
-  "Otvori link koji smo ti poslali na email. Zatim nalog pregleda administrator, a kad bude odobren, javimo ti emailom.":
-    e(
-      "Open the link we sent to your email. An administrator then reviews your account, and we email you once it is approved.",
-      "Öffne den Link, den wir dir per E-Mail geschickt haben. Danach prüft ein Administrator dein Konto, und wir schreiben dir, sobald es freigegeben ist.",
-      "افتح الرابط الذي أرسلناه إلى بريدك الإلكتروني. بعد ذلك يراجع أحد المسؤولين حسابك، وسنرسل لك بريدًا عند الموافقة عليه.",
-      "E-postana gönderdiğimiz bağlantıyı aç. Ardından bir yönetici hesabını inceler; onaylandığında sana e-posta göndeririz.",
-    ),
+  "Otvori link koji smo ti poslali na email. Čim potvrdiš adresu, možeš se prijaviti.": e(
+    "Open the link we sent to your email. As soon as you confirm your address, you can sign in.",
+    "Öffne den Link, den wir dir per E-Mail geschickt haben. Sobald du deine Adresse bestätigst, kannst du dich anmelden.",
+    "افتح الرابط الذي أرسلناه إلى بريدك الإلكتروني. فور تأكيد عنوانك يمكنك تسجيل الدخول.",
+    "E-postana gönderdiğimiz bağlantıyı aç. Adresini onayladığın anda giriş yapabilirsin.",
+  ),
   "Ako nalog postoji, stići će ti link za novu lozinku.": e(
     "If the account exists, you will receive a link for a new password.",
     "Wenn das Konto existiert, erhältst du einen Link für ein neues Passwort.",
@@ -538,11 +542,11 @@ const shell: Record<string, CatalogEntry> = {
     "المتابعة باستخدام Google",
     "Google ile devam et",
   ),
-  "Nalog napravljen preko Googlea također čeka odobrenje administratora.": e(
-    "An account created with Google also waits for administrator approval.",
-    "Auch ein mit Google erstelltes Konto wartet auf die Freigabe durch einen Administrator.",
-    "الحساب المُنشأ عبر Google ينتظر أيضًا موافقة المسؤول.",
-    "Google ile oluşturulan hesap da yönetici onayını bekler.",
+  "Nalog napravljen preko Googlea je odmah aktivan.": e(
+    "An account created with Google is active at once.",
+    "Ein mit Google erstelltes Konto ist sofort aktiv.",
+    "الحساب المُنشأ عبر Google يصبح نشطًا فورًا.",
+    "Google ile oluşturulan hesap hemen etkindir.",
   ),
   "Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.": e(
     "For Google, first confirm that you are at least 18 and accept the rules.",

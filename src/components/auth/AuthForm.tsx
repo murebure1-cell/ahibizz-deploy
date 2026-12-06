@@ -22,7 +22,7 @@ const text = {
   },
   "sign-up": {
     title: msg("Napravi nalog."),
-    intro: msg("Nove naloge odobrava administrator."),
+    intro: msg("Potvrdi email i odmah možeš ući."),
     action: msg("Registruj se"),
   },
   "reset-request": {
@@ -58,7 +58,10 @@ const signs: Partial<Record<AuthMode, IconName>> = {
   "reset-password": "key",
 };
 const pendingCodes = ["ACCOUNT_PENDING_APPROVAL", "ACCOUNT_NOT_APPROVED"];
-/** The account exists and waits: for its email link (`confirmed` false) or for the administrator. */
+/**
+ * The account exists and waits: for its email link (`confirmed` false), or for the administrator
+ * (`confirmed` true), which only an account from before 2026-12-06 still does.
+ */
 type Waiting = { email: string; confirmed: boolean };
 
 function errorText(code: unknown) {
@@ -155,13 +158,19 @@ export function AuthForm({
   const repeatField = useRef<HTMLInputElement>(null);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [verificationSent, setVerificationSent] = useState(false);
-  // A confirmed email link and a sign-in that is refused for approval both end on the same screen.
+  // A sign-in that is refused for approval ends on the waiting screen; a confirmed email link
+  // opens the sign-in form, since a new account is active once its address is confirmed.
   const [waiting, setWaiting] = useState<Waiting | null>(() =>
-    verified || googlePending ? { email: "", confirmed: true } : null,
+    googlePending ? { email: "", confirmed: true } : null,
   );
   const hasPassword =
     mode === "sign-in" || mode === "sign-up" || (mode === "reset-password" && Boolean(token));
   const copy = addAccount && mode === "sign-in" ? adding : text[mode];
+  // Before the opening a confirmed account does not enter yet, so the form does not say it does.
+  const intro =
+    closed && mode === "sign-up"
+      ? msg("Otvaramo uskoro. Javljamo ti emailom kad otvorimo.")
+      : copy.intro;
   const links = authReturnLinks(returnTo);
   const photo = waiting ? undefined : covers[mode];
   const sign = signs[mode];
@@ -376,7 +385,7 @@ export function AuthForm({
               <p className={styles.intro}>
                 {!waiting.confirmed
                   ? t(
-                      "Otvori link koji smo ti poslali na email. Zatim nalog pregleda administrator, a kad bude odobren, javimo ti emailom.",
+                      "Otvori link koji smo ti poslali na email. Čim potvrdiš adresu, možeš se prijaviti.",
                     )
                   : waiting.email
                     ? t(
@@ -403,12 +412,14 @@ export function AuthForm({
                   </span>
                 )}
               </li>
-              <li>
-                <span>{t("Odobrenje administratora")}</span>
-                <span className={styles.pill} data-kind={waiting.confirmed ? "wait" : "off"}>
-                  {waiting.confirmed ? t("U toku") : t("Slijedi")}
-                </span>
-              </li>
+              {waiting.confirmed && (
+                <li>
+                  <span>{t("Odobrenje administratora")}</span>
+                  <span className={styles.pill} data-kind="wait">
+                    {t("U toku")}
+                  </span>
+                </li>
+              )}
             </ol>
             <div className={styles.after}>
               {!waiting.confirmed && verificationFeedback}
@@ -436,10 +447,13 @@ export function AuthForm({
                 </span>
               )}
               <h1 id="auth-heading">{t(copy.title)}</h1>
-              <p className={styles.intro}>{t(copy.intro)}</p>
+              <p className={styles.intro}>{t(intro)}</p>
             </div>
             <div className={styles.body}>
               {!available && <p className={styles.notice}>{t("Prijave još nisu otvorene.")}</p>}
+              {verified && (
+                <p className={styles.notice}>{t("Email je potvrđen. Možeš se prijaviti.")}</p>
+              )}
               {verificationError && (
                 <p className={styles.notice}>
                   {t("Link za potvrdu nije važeći. Zatraži novu potvrdu pri prijavi.")}
@@ -632,7 +646,7 @@ export function AuthForm({
                   <p className={styles.socialNote}>
                     {mode === "sign-up"
                       ? termsAccepted
-                        ? t("Nalog napravljen preko Googlea također čeka odobrenje administratora.")
+                        ? t("Nalog napravljen preko Googlea je odmah aktivan.")
                         : t("Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.")
                       : rich(
                           t(
@@ -654,7 +668,7 @@ export function AuthForm({
                         {t("Nemaš nalog?")}{" "}
                         <Link href={links.registration}>{t("Registruj se")}</Link>
                       </p>
-                      <small>{t("Nove naloge odobrava administrator.")}</small>
+                      <small>{t("Nalog je aktivan čim potvrdiš email.")}</small>
                     </>
                   ) : (
                     <p>

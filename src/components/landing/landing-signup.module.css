@@ -1,7 +1,7 @@
 /*
  * The sign-up loop inside the heading's phone (SignUpDemo; WebPocetna ap-a to ap-tile, approved
  * on 2026-11-30). Four screens lie on top of each other: joining, the confirmation mail, the
- * wait for approval and the directory home. At rest only the home screen shows; the loop below
+ * ready account and the directory home. At rest only the home screen shows; the loop below
  * only moves things with opacity, transform and clip-path.
  */
 /* Centred in the phone's frame: 9 px inside its 1 px border on every side. */
@@ -332,7 +332,7 @@
   color: var(--ui-on-accent);
 }
 
-/* Waiting for approval, then approved */
+/* The account is ready */
 .badgeSwap > span {
   position: absolute;
   inset: 0;
@@ -345,17 +345,9 @@
   width: 22px;
   height: 22px;
 }
-.badgeWaiting {
-  border: 1px solid var(--landing-line-strong);
-  background: var(--ui-glass-soft);
-  color: var(--ui-muted);
-}
 .badgeDone {
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-}
-.after {
-  opacity: 0;
 }
 .swapTitle,
 .swapText {
@@ -411,31 +403,6 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-}
-.stepState {
-  position: relative;
-  display: block;
-  flex: none;
-  width: 52px;
-  height: 20px;
-}
-.stepState > * {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-}
-.pending {
-  padding: 2px 8px;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: 999px;
-  color: var(--ui-muted);
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.approved {
-  opacity: 0;
 }
 .enter {
   display: block;
@@ -569,10 +536,6 @@
       .tap,
       .letter,
       .confirmed,
-      .before,
-      .after,
-      .pending,
-      .approved,
       .enter,
       .tile
     ) {
@@ -626,18 +589,6 @@
   }
   .confirmed {
     animation-name: signup-confirmed;
-  }
-  .before {
-    animation-name: signup-before;
-  }
-  .after {
-    animation-name: signup-after;
-  }
-  .pending {
-    animation-name: signup-pending;
-  }
-  .approved {
-    animation-name: signup-approved;
   }
   .enter {
     animation-name: signup-enter;
@@ -870,54 +821,6 @@
   100% {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes signup-before {
-  0%,
-  63.5% {
-    opacity: 1;
-    transform: none;
-  }
-  65.5%,
-  100% {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-@keyframes signup-after {
-  0%,
-  64% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  66.5%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes signup-pending {
-  0%,
-  63% {
-    opacity: 1;
-    transform: none;
-  }
-  64.5%,
-  100% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-}
-@keyframes signup-approved {
-  0%,
-  64% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  66%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 @keyframes signup-enter {

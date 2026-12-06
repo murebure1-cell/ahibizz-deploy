@@ -457,7 +457,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(user, {
             id: user.id,
             role: "member",
-            approval: "pending",
+            approval: "approved",
             emailVerified: false,
           });
           assert.equal(mail.length, 1);
@@ -469,6 +469,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const verified = await send(clients.account, mail[0].url, { method: "GET", cookies });
           assert.ok([200, 302].includes(verified.status));
           assert.equal(
+            (await pool.query("SELECT count(*)::integer AS n FROM auth_session")).rows[0].n,
+            0,
+          );
+          // An account that still waits from before 2026-12-06 is refused as before.
+          await pool.query("UPDATE auth_user SET approval='pending' WHERE id=$1", [user.id]);
+          assert.equal(
             (await send(clients.account, undefined, { body: credentials, cookies })).status,
             403,
           );
@@ -476,6 +482,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (await pool.query("SELECT count(*)::integer AS n FROM auth_session")).rows[0].n,
             0,
           );
+          // A fresh sign-up is active at once: confirming the address is all it takes.
           await pool.query("UPDATE auth_user SET approval='approved' WHERE id=$1", [user.id]);
           const signedIn = await send(clients.account, undefined, { body: credentials, cookies });
           assert.equal(signedIn.status, 200);
@@ -872,7 +879,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
 
       await t.test(
-        "forged authority is rejected before creation; signup stores a pending unverified member",
+        "forged authority is rejected before creation; signup stores an approved unverified member",
         async () => {
           const forged = await request("POST", "/api/auth/sign-up/email", {
             body: {
@@ -900,7 +907,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             email,
             emailVerified: false,
             role: "member",
-            approval: "pending",
+            approval: "approved",
           });
           assert.equal(mail.length, 1);
           assert.equal(mail[0].kind, "verification");
@@ -914,9 +921,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.ok(passwordHash.length > 32 && !passwordHash.includes(password));
           assert.equal(await session(first), null);
           await ineligibleInsert(userId);
-          await pool.query("UPDATE auth_user SET approval = 'approved' WHERE id = $1", [userId]);
-          await ineligibleInsert(userId);
+          // From here the fixture stands for an account that still waits from before 2026-12-06.
           await pool.query("UPDATE auth_user SET approval = 'pending' WHERE id = $1", [userId]);
+          await ineligibleInsert(userId);
         },
       );
 
@@ -1713,8 +1720,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(signup.response.status, 200);
           assert.equal(mail.length, 3);
           assert.equal(mail[2].kind, "verification");
+          // A sign-up is approved at once; this one stands for an account that still waits.
           const pendingId = (
-            await pool.query("SELECT id FROM auth_user WHERE email = $1", [pendingEmail])
+            await pool.query(
+              "UPDATE auth_user SET approval = 'pending' WHERE email = $1 AND approval = 'approved' RETURNING id",
+              [pendingEmail],
+            )
           ).rows[0].id;
           const owner = await bootstrapInitialOwner(pool, email);
           assert.equal(owner.role, "owner");
