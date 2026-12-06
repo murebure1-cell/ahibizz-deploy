@@ -268,9 +268,18 @@ test("every other main category gets its own row, without what a fixed row alrea
   const by = (id: string) => more.find(({ key }) => key === `kategorija:${id}`);
   // Whole categories of fixed rows get no second row.
   for (const id of [ids.health, ids.butchers, ids.home]) assert.equal(by(id), undefined);
-  // Restorani shows the restaurants; the category's row reads the rest and the bare ones.
+  // Restorani shows the restaurants; every other kind gets a row of its own, and the
+  // category's row keeps only the businesses without a subcategory.
+  const kind = more.find(({ key }) => key === `vrsta:${cafe}`);
+  assert.deepEqual(kind?.subcategoryIds, [cafe]);
+  assert.deepEqual([kind?.categoryIds, kind?.bareCategoryIds], [[], []]);
+  assert.equal(kind?.href, `/pretraga?categoryId=${ids.food}&subcategoryId=${cafe}&mjesto=Tuzla`);
+  assert.equal(
+    more.some(({ key }) => key === `vrsta:${ids.restaurant}`),
+    false,
+  );
   assert.deepEqual(by(ids.food)?.categoryIds, []);
-  assert.deepEqual(by(ids.food)?.subcategoryIds, [cafe]);
+  assert.deepEqual(by(ids.food)?.subcategoryIds, []);
   assert.deepEqual(by(ids.food)?.bareCategoryIds, [ids.food]);
   // Autoservisi already reads the bare category and it has no other subcategory: no row.
   assert.equal(by(ids.auto), undefined);
