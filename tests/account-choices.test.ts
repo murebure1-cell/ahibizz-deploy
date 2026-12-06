@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readAccountChoices } from "../src/lib/account-choices";
 import { readChoiceChange } from "../src/server/account-choices";
@@ -40,6 +41,7 @@ test("choices from the server must all be true or false", () => {
     pushMessages: true,
     pushBookings: true,
     pushReels: false,
+    pushConnections: true,
     sistersBenefits: true,
     emailMessages: false,
     emailReviews: true,
@@ -51,9 +53,25 @@ test("choices from the server must all be true or false", () => {
     sistersBenefits: false,
   });
   assert.throws(() => readAccountChoices({ ...all, pushReels: null }));
+  const { pushConnections: __, ...withoutFriends } = all;
+  assert.throws(() => readAccountChoices(withoutFriends));
   assert.throws(() => readAccountChoices({ ...all, sistersBenefits: "true" }));
   const { sistersBenefits: _, ...before } = all;
   assert.throws(() => readAccountChoices(before));
+});
+
+test("push for friend requests is a choice of its own and on until a person turns it off", () => {
+  assert.deepEqual(readChoiceChange({ pushConnections: false }), { pushConnections: false });
+  const migration = readFileSync(
+    new URL("../db/migrations/0082_connection_notifications.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN push_connections boolean NOT NULL DEFAULT true/);
+  // Both kinds of device ask the same choice.
+  assert.equal(
+    migration.split("(NEW.kind='connection' AND NOT ap.push_connections)").length - 1,
+    2,
+  );
 });
 
 test("the options for sisters read as off for a guest, a refusal and a failure", async () => {
@@ -63,6 +81,7 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     pushMessages: true,
     pushBookings: true,
     pushReels: true,
+    pushConnections: true,
     emailMessages: true,
     emailReviews: true,
   };

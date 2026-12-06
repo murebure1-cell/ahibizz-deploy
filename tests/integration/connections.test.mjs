@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createECDH, randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -161,6 +161,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0079_dodo_memberships.sql",
           "0080_preregistration_public_profiles.sql",
           "0081_native_push_devices.sql",
+          "0082_connection_notifications.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -761,6 +762,220 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             [1, 2, 3, 4, 5, 6, 7],
           );
           assert.ok(events.every((event) => event.previous_version + 1 === event.next_version));
+        },
+      );
+      await t.test(
+        "a friend request and its acceptance notify the other person's devices, once each (0082)",
+        async () => {
+          const { dispatchDuePush } = await import("../../src/server/push/worker.ts");
+          const { createAccountChoicesService } = await import(
+            "../../src/server/account-choices.ts"
+          );
+          // Earlier cases already made rows for this pair; only what follows is looked at.
+          const start = (await state(alice, bob)).version;
+          // One browser and one phone each; Bob also has a phone he switched off.
+          const devices = {};
+          for (const actor of [alice, bob]) {
+            const dh = createECDH("prime256v1");
+            dh.generateKeys();
+            const endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+              token = `native-${randomUUID()}-${randomUUID()}`;
+            const browser = (
+              await pool.query(
+                "INSERT INTO push_device(endpoint,p256dh,auth_key,user_id,session_id) VALUES($1,$2,$3,$4,$5) RETURNING id",
+                [
+                  endpoint,
+                  dh.getPublicKey().toString("base64url"),
+                  randomBytes(16).toString("base64url"),
+                  actor.user.id,
+                  actor.session.id,
+                ],
+              )
+            ).rows[0].id;
+            const native = (
+              await pool.query(
+                "INSERT INTO native_push_device(token,user_id,session_id) VALUES($1,$2,$3) RETURNING id",
+                [token, actor.user.id, actor.session.id],
+              )
+            ).rows[0].id;
+            devices[actor.user.id] = { endpoint, token, browser, native };
+          }
+          await pool.query(
+            "INSERT INTO native_push_device(token,user_id,session_id,enabled) VALUES($1,$2,$3,false)",
+            [`native-off-${randomUUID()}-${randomUUID()}`, bob.user.id, bob.session.id],
+          );
+          const text = (rows) => rows.map((row) => JSON.stringify(row)).sort();
+          const queued = async () =>
+            text(
+              (
+                await pool.query(
+                  `SELECT a.recipient_id AS person,a.action,q.device_id AS browser,q.native_device_id AS native
+                   FROM push_delivery q JOIN account_activity a ON a.id=q.activity_id
+                   WHERE a.kind='connection'`,
+                )
+              ).rows,
+            );
+          // What is queued for one person: one delivery for the browser and one for the phone.
+          const both = (actor, action) =>
+            text([
+              {
+                person: actor.user.id,
+                action,
+                browser: devices[actor.user.id].browser,
+                native: null,
+              },
+              {
+                person: actor.user.id,
+                action,
+                browser: null,
+                native: devices[actor.user.id].native,
+              },
+            ]);
+          const listed = async () =>
+            (
+              await pool.query(
+                `SELECT id,recipient_id AS person,action,subject_id AS subject,version
+                 FROM account_activity WHERE kind='connection' AND version>$1 ORDER BY version`,
+                [start],
+              )
+            ).rows;
+          const web = [],
+            phone = [];
+          const dispatch = async () => {
+            web.length = 0;
+            phone.length = 0;
+            await dispatchDuePush(
+              pool,
+              "no-reply@fixture.invalid",
+              async (subscription, payload) => {
+                web.push({ endpoint: subscription.endpoint, data: JSON.parse(payload) });
+                return { statusCode: 201, headers: {}, body: "" };
+              },
+              async (token, payload) => {
+                phone.push({ token, data: payload });
+                return "accepted";
+              },
+            );
+          };
+          assert.deepEqual(await listed(), []);
+          assert.deepEqual(await queued(), []);
+
+          // The request: Bob's enabled devices only, nothing for Alice who sent it.
+          let row = await request(alice, bob);
+          let rows = await listed();
+          assert.deepEqual(
+            rows.map(({ id, ...rest }) => rest),
+            [{ person: bob.user.id, action: "request", subject: row.id, version: row.version }],
+          );
+          assert.deepEqual(await queued(), both(bob, "request"));
+          await dispatch();
+          const asked = {
+            kind: "activity",
+            activityId: rows[0].id,
+            about: "friend-request",
+          };
+          assert.deepEqual(
+            web.map(({ endpoint, data: { id, ...data } }) => ({ endpoint, data })),
+            [{ endpoint: devices[bob.user.id].endpoint, data: asked }],
+          );
+          assert.deepEqual(
+            phone.map(({ token, data: { id, ...data } }) => ({ token, data })),
+            [{ token: devices[bob.user.id].token, data: asked }],
+          );
+          assert.deepEqual(await queued(), []);
+
+          // The acceptance: Alice's devices only.
+          row = await action(bob, row, "accept");
+          rows = await listed();
+          assert.deepEqual(rows.map(({ id, ...rest }) => rest).at(-1), {
+            person: alice.user.id,
+            action: "accept",
+            subject: row.id,
+            version: row.version,
+          });
+          assert.equal(rows.length, 2);
+          assert.deepEqual(await queued(), both(alice, "accept"));
+          await dispatch();
+          assert.deepEqual(
+            web.map(({ endpoint, data }) => [endpoint, data.about]),
+            [[devices[alice.user.id].endpoint, "friend-accepted"]],
+          );
+          assert.deepEqual(
+            phone.map(({ token, data }) => [token, data.about]),
+            [[devices[alice.user.id].token, "friend-accepted"]],
+          );
+
+          // Ending a friendship tells nobody.
+          row = await action(alice, row, "remove");
+          assert.equal((await listed()).length, 2);
+          assert.deepEqual(await queued(), []);
+
+          // Bob switches the kind off: the request is listed for him, but no push is queued.
+          const choices = createAccountChoicesService(auth, pool),
+            bound = new Headers(bob.headers);
+          bound.set("X-AhiBizz-Account-ID", bob.user.id);
+          assert.equal((await choices.read(bound)).pushConnections, true);
+          assert.equal(
+            (await choices.change(bound, { pushConnections: false })).pushConnections,
+            false,
+          );
+          row = await request(alice, bob);
+          assert.equal((await listed()).length, 3);
+          assert.deepEqual(await queued(), []);
+          row = await action(alice, row, "cancel");
+          assert.equal(
+            (await choices.change(bound, { pushConnections: true })).pushConnections,
+            true,
+          );
+
+          // A request that is blocked before it is sent out reaches no device.
+          row = await request(alice, bob);
+          assert.deepEqual(await queued(), both(bob, "request"));
+          await pool.query(
+            `INSERT INTO people_block(actor_id,target_id,blocked) VALUES($1,$2,true)
+             ON CONFLICT (actor_id,target_id) DO UPDATE
+             SET blocked=true,version=people_block.version+1,updated_at=clock_timestamp()`,
+            [alice.user.id, bob.user.id],
+          );
+          await dispatch();
+          assert.deepEqual(web, []);
+          assert.deepEqual(phone, []);
+          assert.deepEqual(await queued(), []);
+          // The service refuses a request between blocked people; were one written all the same,
+          // the trigger makes no notification for it.
+          await pool.query(
+            "UPDATE people_connection SET status='cancelled',version=version+1 WHERE id=$1",
+            [row.id],
+          );
+          const forced = (
+            await pool.query(
+              "UPDATE people_connection SET status='pending',version=version+1 WHERE id=$1 RETURNING version",
+              [row.id],
+            )
+          ).rows[0].version;
+          const before = (await listed()).length;
+          await pool.query(
+            `INSERT INTO people_connection_event(id,connection_id,actor_user_id,action,previous_status,next_status,previous_version,next_version)
+             VALUES($1,$2,$3,'request','cancelled','pending',$4,$5)`,
+            [randomUUID(), row.id, alice.user.id, forced - 1, forced],
+          );
+          assert.equal((await listed()).length, before);
+          assert.deepEqual(await queued(), []);
+          // Left as the following cases expect it: no block, no open request, no device.
+          await pool.query(
+            "UPDATE people_connection SET status='cancelled',version=version+1 WHERE id=$1",
+            [row.id],
+          );
+          await pool.query(
+            "UPDATE people_block SET blocked=false,version=version+1 WHERE actor_id=$1 AND target_id=$2",
+            [alice.user.id, bob.user.id],
+          );
+          await pool.query("DELETE FROM native_push_device");
+          await pool.query("DELETE FROM push_device");
+          assert.deepEqual(
+            (await pool.query("SELECT status FROM people_connection WHERE id=$1", [row.id])).rows,
+            [{ status: "cancelled" }],
+          );
         },
       );
       await t.test(

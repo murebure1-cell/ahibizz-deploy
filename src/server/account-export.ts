@@ -15,6 +15,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           p.birth_date::text AS "birthDate",p.is_public AS "publicProfile",
           ap.locale,ap.appearance,ap.show_city AS "showCity",ap.show_friend_count AS "showFriendCount",
           ap.push_messages AS "pushMessages",ap.push_bookings AS "pushBookings",ap.push_reels AS "pushReels",
+          ap.push_connections AS "pushConnections",
           ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
           ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews"
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id

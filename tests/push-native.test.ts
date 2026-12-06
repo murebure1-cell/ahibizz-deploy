@@ -241,6 +241,47 @@ test("a native delivery goes to FCM; an unregistered token removes the device, a
   assert.match((await outcome("retry"))?.sql ?? "", /FROM push_delivery q/);
 });
 
+test("a friend request and its acceptance are named to the phone, and only while they still stand", async () => {
+  for (const [action, about, words] of [
+    ["request", "friend-request", "Imaš novi zahtjev za prijateljstvo."],
+    ["accept", "friend-accepted", "Tvoj zahtjev za prijateljstvo je prihvaćen."],
+  ] as const) {
+    const sent: Parameters<typeof fcmRequest>[2][] = [];
+    const { pool, statements } = jobs({
+      token,
+      native_id: "device-1",
+      activity_id: "activity-1",
+      connection_action: action,
+    });
+    await dispatchDuePush(
+      pool,
+      "no-reply@fixture.invalid",
+      never as never,
+      async (_to, payload) => {
+        sent.push(payload);
+        return "accepted";
+      },
+    );
+    assert.equal(sent[0]?.about, about);
+    assert.equal(sent[0]?.activityId, "activity-1");
+    assert.equal(
+      fcmRequest(config.projectId, token, sent[0] as never).body.message.data.message,
+      words,
+    );
+    // The request must still be the connection's current state, and the pair not blocked.
+    const read = statements.find((entry) => entry.sql.includes("FROM push_delivery q"))?.sql ?? "";
+    assert.match(read, /activity\.kind<>'connection' OR EXISTS/);
+    assert.match(read, /c\.version=activity\.version/);
+    assert.match(read, /NOT people_contact_blocked\(c\.left_user_id,c\.right_user_id\)/);
+  }
+  // No name and no other text: the payload says only which sentence to show.
+  assert.equal(
+    fcmRequest(config.projectId, token, { kind: "activity", id: "job-3", about: "friend-request" })
+      .body.message.data.title,
+    "AhiBizz",
+  );
+});
+
 test("the statement is signed with the service account's key and names only FCM", () => {
   const [head, claims, signature] = fcmAssertion(config, 1_800_000_000).split(".");
   const decode = (text = "") => JSON.parse(Buffer.from(text, "base64url").toString());

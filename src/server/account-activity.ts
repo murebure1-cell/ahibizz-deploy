@@ -17,8 +17,13 @@ const visible = `FROM account_activity a
   LEFT JOIN rental_booking rental ON a.kind='rental' AND rental.id=a.subject_id
   LEFT JOIN stay_booking stay ON a.kind='stay' AND stay.id=a.subject_id
   LEFT JOIN business_reel reel ON a.kind='reel' AND reel.id=a.subject_id
+  LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
+    AND friend.version=a.version
   WHERE a.recipient_id=$1
     AND ((NOT a.owner_side AND a.kind<>'reel') OR (b.owner_user_id=$1 AND b.deleted_at IS NULL))
+    AND (a.kind<>'connection' OR (
+      friend.id IS NOT NULL AND NOT people_contact_blocked(friend.left_user_id,friend.right_user_id)
+    ))
     AND (a.kind<>'message' OR (
       m.user_id IS NOT NULL AND NOT m.blocked AND NOT people_contact_blocked(t.left_user_id,t.right_user_id)
       AND (t.kind='person' OR (

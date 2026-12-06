@@ -7,7 +7,13 @@ import { createSign } from "node:crypto";
  * ever logged.
  */
 export type FcmConfiguration = { projectId: string; clientEmail: string; privateKey: string };
-export type FcmPayload = { kind: string; id: string; activityId?: string; threadId?: string };
+export type FcmPayload = {
+  kind: string;
+  id: string;
+  activityId?: string;
+  threadId?: string;
+  about?: "friend-request" | "friend-accepted";
+};
 export type FcmOutcome = "accepted" | "unregistered" | "retry" | "failed";
 
 export function readFcmConfiguration(
@@ -39,8 +45,14 @@ export function fcmAssertion(config: FcmConfiguration, nowSeconds: number): stri
 }
 
 // The same generic words the browser's notification shows; never what a message says.
-const words = (kind: string) =>
-  kind === "activity" ? "Imaš novu obavijest." : "Imaš novu poruku.";
+const words = ({ kind, about }: FcmPayload) =>
+  about === "friend-request"
+    ? "Imaš novi zahtjev za prijateljstvo."
+    : about === "friend-accepted"
+      ? "Tvoj zahtjev za prijateljstvo je prihvaćen."
+      : kind === "activity"
+        ? "Imaš novu obavijest."
+        : "Imaš novu poruku.";
 
 /**
  * One message for one device. It is a data message in the shape the app's notification library
@@ -54,7 +66,7 @@ export function fcmRequest(projectId: string, token: string, payload: FcmPayload
         token,
         data: {
           title: "AhiBizz",
-          message: words(payload.kind),
+          message: words(payload),
           channelId: "default",
           body: JSON.stringify(payload),
         },

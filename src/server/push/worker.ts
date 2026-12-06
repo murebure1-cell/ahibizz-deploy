@@ -38,6 +38,7 @@ export async function dispatchDuePush(
         await pool.query(
           `SELECT d.endpoint,d.auth_key,d.p256dh,d.token,d.id AS native_id,queued_message.thread_id,
         COALESCE(activity.id,thread_activity.id) AS activity_id,
+        CASE WHEN activity.kind='connection' THEN activity.action END AS connection_action,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
@@ -62,6 +63,10 @@ export async function dispatchDuePush(
           ((NOT activity.owner_side AND activity.kind<>'reel') OR EXISTS (
             SELECT 1 FROM directory_business b WHERE b.id=activity.business_id
               AND b.owner_user_id=d.user_id AND b.deleted_at IS NULL
+          )) AND (activity.kind<>'connection' OR EXISTS (
+            SELECT 1 FROM people_connection c WHERE c.id=activity.subject_id
+              AND c.version=activity.version
+              AND NOT people_contact_blocked(c.left_user_id,c.right_user_id)
           ))
         ) OR (q.kind='message' AND EXISTS (
           SELECT 1 FROM message_message m JOIN message_thread t ON t.id=m.thread_id
@@ -78,6 +83,13 @@ export async function dispatchDuePush(
         await drop();
         return;
       }
+      // A friend request and its acceptance have their own sentence and open "Prijatelji".
+      const about =
+        device.connection_action === "request"
+          ? ({ about: "friend-request" } as const)
+          : device.connection_action === "accept"
+            ? ({ about: "friend-accepted" } as const)
+            : {};
       let outcome: "accepted" | "failed" = "failed";
       if (typeof device.token === "string") {
         // The app opens the conversation itself, so it is told which one for every message.
@@ -87,6 +99,7 @@ export async function dispatchDuePush(
               id: job.id,
               ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
               ...(typeof device.thread_id === "string" ? { threadId: device.thread_id } : {}),
+              ...about,
             })
           : "failed";
         if (sent === "unregistered")
@@ -104,6 +117,7 @@ export async function dispatchDuePush(
           kind: job.kind,
           id: job.id,
           ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
+          ...about,
           // A customer's message to her business opens that conversation in "Moje djelatnosti".
           ...(typeof device.business_thread_id === "string"
             ? { threadId: device.business_thread_id }

@@ -209,6 +209,7 @@ test("bad input is rejected before any connection; real initial SQL has a fixed 
       "0079_dodo_memberships.sql",
       "0080_preregistration_public_profiles.sql",
       "0081_native_push_devices.sql",
+      "0082_connection_notifications.sql",
     ],
   );
   assert.equal(files[0].version, "0001_platform.sql");
