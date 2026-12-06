@@ -30,6 +30,13 @@ export const opening: Messages = {
     "يمكنك تسجيل الدخول ببياناتك.",
     "Bilgilerinle giriş yapabilirsin.",
   ],
+  "Tvoj lični profil i djelatnost su javni. Kad uđeš, dodaj svoju fotografiju i dopuni što nedostaje; aplikacija ti pokaže šta.":
+    [
+      "Your personal profile and your business are public. Once you are in, add your photo and fill in what is missing; the app shows you what.",
+      "Dein persönliches Profil und dein Betrieb sind öffentlich. Füge nach dem Anmelden dein Foto hinzu und ergänze, was fehlt; die App zeigt dir, was.",
+      "ملفك الشخصي ونشاطك التجاري عامان. بعد الدخول أضف صورتك وأكمل ما ينقص؛ التطبيق يُريك ما هو.",
+      "Kişisel profilin ve işletmen herkese açık. Girdikten sonra fotoğrafını ekle ve eksikleri tamamla; uygulama neyin eksik olduğunu gösterir.",
+    ],
   "Za ulazak prvo postavi lozinku.": [
     "To get in, first set a password.",
     "Um hineinzukommen, lege zuerst ein Passwort fest.",

@@ -147,6 +147,7 @@ test("an imported account without a password gets its own link to set one", () =
     [
       "Aplikacija AhiBizz je sada otvorena.",
       "Pripremili smo ti nalog na ovu email adresu i djelatnosti „Stolarija Primjer“ i „Pekara Jutro“.",
+      "Tvoj lični profil i djelatnost su javni. Kad uđeš, dodaj svoju fotografiju i dopuni što nedostaje; aplikacija ti pokaže šta.",
       "Postavi lozinku sada; prijava radi kad nalog bude odobren.",
       "Postavljanjem lozinke potvrđuješ i email adresu.",
       "Administracija ručno odobrava nove naloge. Kad tvoj bude odobren, dobit ćeš email.",
@@ -324,6 +325,7 @@ test("both messages stand among the e-mail examples, as active ones", () => {
     "Za ulazak prvo potvrdi email adresu.",
     "Administracija ručno odobrava nove naloge. Kad tvoj bude odobren, dobit ćeš email.",
     "Pripremili smo ti nalog na ovu email adresu i djelatnost „Studio Primjer“.",
+    "Tvoj lični profil i djelatnost su javni. Kad uđeš, dodaj svoju fotografiju i dopuni što nedostaje; aplikacija ti pokaže šta.",
     "Ako nalog nije tvoj, zanemari ovu poruku.",
   ])
     assert.ok(shown.includes(sentence), sentence);
