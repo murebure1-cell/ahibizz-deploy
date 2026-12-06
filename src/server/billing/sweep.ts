@@ -7,9 +7,11 @@ import { billingTransaction, verifyOrder } from "./orders";
 import {
   applySubscriptionSnapshot,
   lockAccount,
+  readOrder,
   readSubscriptionRow,
   settleSubscription,
 } from "./subscriptions";
+import { recordPayment } from "./webhook";
 
 /**
  * The billing sweep, at most once per ten minutes from the mail worker and never while billing is
@@ -45,9 +47,19 @@ const settleEnded: Step = async ({ pool, config }, now) => {
 
 /** 2. Subscriptions whose renewal or scheduled change should have been heard of by now. */
 const rereadOverdue: Step = async ({ pool, config, dodo }, now) => {
-  const rows = await pool.query<{ id: string; user_id: string; dodo_subscription_id: string }>(
-    `SELECT id, user_id, dodo_subscription_id FROM billing_subscription WHERE mode=$2
-        AND ((status='active' AND paid_through < $1::timestamptz - interval '2 days')
+  const rows = await pool.query<{
+    id: string;
+    user_id: string;
+    dodo_subscription_id: string;
+    overdue: boolean;
+  }>(
+    `SELECT id, user_id, dodo_subscription_id,
+            COALESCE(granted AND paid_through < $1::timestamptz - interval '30 minutes', false)
+              AS overdue
+       FROM billing_subscription WHERE mode=$2
+        -- Its paid time passed half an hour ago and nothing was heard: a renewal whose events
+        -- were lost. The subscription and its payments are read from Dodo.
+        AND ((granted AND paid_through < $1::timestamptz - interval '30 minutes')
           -- Known from its payment only: the subscription itself was never read.
           OR (status='pending' AND created_at < $1::timestamptz - interval '1 minute')
           OR scheduled_effective_at < $1::timestamptz - interval '1 hour')
@@ -73,8 +85,45 @@ const rereadOverdue: Step = async ({ pool, config, dodo }, now) => {
     } catch {
       console.error("A subscription could not be read again from Dodo.");
     }
+    if (row.overdue)
+      try {
+        await recordMissedPayments({ pool, config, dodo }, row, now);
+      } catch {
+        console.error("The payments of a subscription could not be read from Dodo.");
+      }
   }
 };
+
+/**
+ * A renewal whose webhook never arrived leaves no payment row, no period and no invoice. Every
+ * succeeded payment Dodo lists for the subscription that is not stored yet is read whole and
+ * recorded by the same `recordPayment` the webhook uses; one already stored is left alone.
+ */
+async function recordMissedPayments(
+  { pool, config, dodo }: SweepDeps,
+  row: { id: string; user_id: string; dodo_subscription_id: string },
+  now: Date,
+) {
+  const listed = await dodo.listSubscriptionPayments(row.dodo_subscription_id);
+  if (!listed.length) return;
+  const stored = await pool.query<{ dodo_payment_id: string }>(
+    "SELECT dodo_payment_id FROM billing_payment WHERE mode=$1 AND dodo_payment_id=ANY($2::text[])",
+    [config.mode, listed],
+  );
+  const known = new Set(stored.rows.map((payment) => payment.dodo_payment_id));
+  for (const paymentId of listed.filter((id) => !known.has(id)).slice(0, 10)) {
+    const payment = await dodo.readPayment(paymentId);
+    // Only a payment that names this very subscription is taken for it.
+    if (payment.subscriptionId !== row.dodo_subscription_id) continue;
+    await billingTransaction(pool, async (client) => {
+      await lockAccount(client, row.user_id);
+      const subscription = await readSubscriptionRow(client, row.id, true);
+      if (!subscription) return;
+      const order = await readOrder(client, subscription.order_id, true);
+      await recordPayment(client, config, { order, subscription }, payment, now, now);
+    });
+  }
+}
 
 /** 3. Orders whose checkout was never opened, and open orders nobody paid. */
 const closeOrders: Step = async (deps, now) => {

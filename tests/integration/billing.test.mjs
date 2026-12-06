@@ -117,6 +117,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const dodoCheckouts = new Map();
       const dodoPayments = new Map();
       const dodoLedger = new Map();
+      const dodoPaymentLists = new Map();
       const dodoCalls = [];
       const dodo = createDodoClient(config, async (url, init) => {
         const { pathname, searchParams } = new URL(url);
@@ -129,6 +130,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           return Response.json(
             dodoCheckouts.get(id) ?? { id, payment_id: null, payment_status: null },
           );
+        if (kind === "payments" && !id)
+          return Response.json({
+            items: (dodoPaymentLists.get(searchParams.get("subscription_id")) ?? []).map(
+              (paymentId) => ({ payment_id: paymentId, status: "succeeded" }),
+            ),
+          });
         if (kind === "payments" && dodoPayments.has(id)) return Response.json(dodoPayments.get(id));
         if (kind === "balances")
           return Response.json({
@@ -2055,7 +2062,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(state.package, "startup");
           assert.equal(await held("c1"), "basic");
           assert.deepEqual(await membershipCardLink(deps, "c1"), {
-            checkoutUrl: "https://test.checkout.dodopayments.com/update/c1",
+            checkoutUrl: "https://test.checkout.dodopayments.com/update/c1?forceLanguage=hr",
             mode: "test",
           });
           assert.deepEqual(asked.at(-1), [
@@ -2677,6 +2684,69 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal((await stored(stale)).status, "abandoned");
         },
       );
+
+      await t.test("probe: a renewal whose webhook was lost is found by the sweep", async () => {
+        const { metadata } = await buy("rn1", "startup");
+        assert.equal((await periods("rn1")).length, 1);
+        // Dodo renewed and charged; no event ever reached us.
+        dodoSubscriptions.set(
+          "sub_rn1",
+          subscription("rn1", "startup", {
+            metadata,
+            next_billing_date: N2.toISOString(),
+            previous_billing_date: N1.toISOString(),
+          }),
+        );
+        dodoPaymentLists.set("sub_rn1", ["pay_rn1_2", "pay_rn1_1"]);
+        dodoPayments.set(
+          "pay_rn1_2",
+          payment("rn1", 2, "startup", {
+            metadata,
+            charge_type: "renewal",
+            checkout_session_id: null,
+            created_at: N1.toISOString(),
+          }),
+        );
+        // Twenty minutes past the paid time nothing is asked yet; an hour past, it is.
+        assert.equal(await billingSweep(pool, config, dodo, at(31, 1200)), true);
+        assert.equal(
+          (
+            await one(
+              "SELECT count(*)::integer AS n FROM billing_payment WHERE dodo_payment_id='pay_rn1_2'",
+            )
+          ).n,
+          0,
+        );
+        assert.equal(await billingSweep(pool, config, dodo, at(31, 3600)), true);
+        assert.deepEqual(
+          await one(
+            "SELECT status, package, gross_minor, charge_type, order_id FROM billing_payment WHERE dodo_payment_id='pay_rn1_2'",
+          ),
+          {
+            status: "succeeded",
+            package: "startup",
+            gross_minor: 2551,
+            charge_type: "renewal",
+            order_id: null,
+          },
+        );
+        const rows = await periods("rn1");
+        assert.equal(rows.length, 2);
+        same(rows[1].starts_at, N1);
+        const row = await sub("rn1");
+        assert.equal(row.granted, true);
+        assert.ok(row.paid_through.getTime() >= N2.getTime());
+        assert.equal(await held("rn1"), "startup");
+        // The invoice list has it, and a second sweep adds nothing.
+        assert.equal((await listInvoices(pool, "rn1", config)).length, 2);
+        assert.equal(await billingSweep(pool, config, dodo, at(31, 7200)), true);
+        assert.equal(
+          (await one("SELECT count(*)::integer AS n FROM billing_payment WHERE user_id='rn1'")).n,
+          2,
+        );
+        assert.equal((await periods("rn1")).length, 2);
+        assert.equal((await decisions("rn1")).length, 1);
+      });
     } finally {
       await pool?.end();
       await administration.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});

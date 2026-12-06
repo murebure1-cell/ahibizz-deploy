@@ -239,7 +239,8 @@ test("a new card: only after a failed charge, with our return address, on Dodo's
       "member-1",
     );
   assert.deepEqual(await link("https://test.checkout.dodopayments.com/update/x"), {
-    checkoutUrl: "https://test.checkout.dodopayments.com/update/x",
+    // The language goes in the link's address: this page takes no session settings.
+    checkoutUrl: "https://test.checkout.dodopayments.com/update/x?forceLanguage=hr",
     mode: "test",
   });
   assert.deepEqual(asked, [["sub_fixture_1", "https://ahibizz.example/naplata"]]);

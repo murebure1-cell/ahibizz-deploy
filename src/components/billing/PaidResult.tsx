@@ -30,7 +30,8 @@ export function PaidResult({
           ? t("Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.", {
               price: billingPrice(packageMonthlyPrice(pkg), paidEurCents),
             })
-          : t("Račun je poslan na email. Paket se već vidi u aplikaciji.")}
+          : // Nothing was charged (Basic bought with free days left), so there is no invoice.
+            t("Paket se već vidi u aplikaciji.")}
       </p>
       <div className={styles.actions}>
         <Link className="button button-primary" href="/">

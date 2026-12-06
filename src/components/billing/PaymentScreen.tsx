@@ -486,10 +486,14 @@ export function PaymentScreen(props: PaymentScreenProps) {
               <span>{t("mjesečno")}</span>
             </div>
             <hr className={styles.divider} />
-            <div className={styles.row}>
-              <span>{t("Danas plaćaš")}</span>
-              <strong className={styles.total}>{today}</strong>
-            </div>
+            {/* A new card: what is due is Dodo's to say (its frame reports a total of 0 for this
+                page), so no amount is promised here. */}
+            {!cardUpdate && (
+              <div className={styles.row}>
+                <span>{t("Danas plaćaš")}</span>
+                <strong className={styles.total}>{today}</strong>
+              </div>
+            )}
             <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
             <p className={`${styles.fine} ${styles.phoneOnly}`}>
               {t("Za nalog {email} · sljedeće plaćanje {date}.", {

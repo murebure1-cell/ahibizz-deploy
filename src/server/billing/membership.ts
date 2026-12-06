@@ -1,4 +1,6 @@
 import type { Pool } from "pg";
+import { billingFrameLanguage } from "../../lib/billing-theme";
+import type { Locale } from "../../lib/i18n/locales";
 import { isPackageId, type PackageId } from "../../lib/packages";
 import { AccountAccessError } from "../auth/accounts";
 import type { BillingConfig } from "./config";
@@ -138,6 +140,7 @@ export async function cancelScheduledMembershipChange(
 export async function membershipCardLink(
   deps: MemberDeps,
   userId: string,
+  locale: Locale = "bs",
 ): Promise<{ checkoutUrl: string; mode: BillingConfig["mode"] }> {
   const sub = await readMemberSubscription(deps.pool, userId, deps.config);
   if (!sub || (sub.status !== "on_hold" && sub.status !== "past_due"))
@@ -152,5 +155,9 @@ export async function membershipCardLink(
     !checkoutAccepted(deps.config, { sessionId: "cks_link", checkoutUrl: answer.paymentLink })
   )
     refuse(502, "CHECKOUT_UNAVAILABLE");
-  return { checkoutUrl: answer.paymentLink, mode: deps.config.mode };
+  // This link takes no session settings, and opens in English unless told otherwise: the
+  // language goes in its address (seen against Dodo's test mode). Its theme cannot be set.
+  const link = new URL(answer.paymentLink);
+  link.searchParams.set("forceLanguage", billingFrameLanguage(locale));
+  return { checkoutUrl: link.href, mode: deps.config.mode };
 }

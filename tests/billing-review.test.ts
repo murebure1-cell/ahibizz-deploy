@@ -7,7 +7,7 @@ import { frameBreakdown, frameReportsSuccess } from "../src/lib/billing-frame";
 import { billingFrameLanguage } from "../src/lib/billing-theme";
 import { eraseAccountRows, forgetBillingTables } from "../src/server/account-erasure";
 import type { BillingConfig } from "../src/server/billing/config";
-import { parsePayment, parseSubscription } from "../src/server/billing/dodo";
+import { createDodoClient, parsePayment, parseSubscription } from "../src/server/billing/dodo";
 import { requestLocale } from "../src/server/billing/http";
 import { orderLimit } from "../src/server/billing/orders";
 import {
@@ -415,4 +415,48 @@ test("the administration's overview follows the billing mode the server rendered
   assert.match(memberships, /const mode = billingMode \?\? billing\?\.mode \?\? null;/);
   assert.match(memberships, /\{!mode && \(/);
   assert.doesNotMatch(memberships, /\{!billing && \(/);
+});
+
+// What the second probe (a full-access test key, 2026-12-06) left to fix.
+test("a subscription's succeeded payments are listed by its id", async () => {
+  const calls: string[] = [];
+  const client = createDodoClient(config, async (url, init) => {
+    calls.push(`${init.method} ${url}`);
+    return Response.json({
+      items: [
+        { payment_id: "pay_fixture_2", status: "succeeded", total_amount: 2551 },
+        { payment_id: "pay_fixture_1", status: "succeeded", total_amount: 2551 },
+      ],
+    });
+  });
+  assert.deepEqual(await client.listSubscriptionPayments("sub_fixture_1"), [
+    "pay_fixture_2",
+    "pay_fixture_1",
+  ]);
+  assert.deepEqual(calls, [
+    "GET https://test.dodopayments.com/payments?subscription_id=sub_fixture_1&status=succeeded&page_size=100",
+  ]);
+  const broken = createDodoClient(config, async () => Response.json({ payments: [] }));
+  await assert.rejects(broken.listSubscriptionPayments("sub_fixture_1"));
+  // The sweep reads them for a granted subscription half an hour past its paid time.
+  const sweep = read("src/server/billing/sweep.ts");
+  assert.match(sweep, /granted AND paid_through < \$1::timestamptz - interval '30 minutes'/);
+  assert.doesNotMatch(sweep, /interval '2 days'/);
+});
+
+test("the new-card page: no amount promised, no invoice claimed for nothing charged, a dim disabled action", () => {
+  const screen = read("src/components/billing/PaymentScreen.tsx");
+  assert.match(
+    screen,
+    /\{!cardUpdate && \(\s+<div className=\{styles\.row\}>\s+<span>\{t\("Danas plaćaš"\)\}<\/span>/,
+  );
+  // Whatever total the frame reports for that page (it said 0) is accepted: nothing is compared.
+  assert.match(screen, /case "checkout\.breakdown": \{[^}]*?if \(cardUpdate\) return;/s);
+  const paid = read("src/components/billing/PaidResult.tsx");
+  assert.match(paid, /t\("Paket se već vidi u aplikaciji\."\)/);
+  assert.equal(paid.split("Račun je poslan na email.").length - 1, 1);
+  assert.match(
+    read("src/components/billing/billing.module.css"),
+    /\.choice:disabled \.choiceText \.choiceAction \{\s+color: var\(--ui-muted\);/,
+  );
 });

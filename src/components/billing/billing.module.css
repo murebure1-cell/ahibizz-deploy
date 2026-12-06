@@ -539,6 +539,10 @@
   color: var(--ui-accent-text);
   font-weight: 700;
 }
+/* A choice that cannot be made now does not keep the accent on its action. */
+.choice:disabled .choiceText .choiceAction {
+  color: var(--ui-muted);
+}
 .gold {
   color: var(--ui-gold);
 }

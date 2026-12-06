@@ -384,6 +384,20 @@ export function createDodoClient(config: BillingConfig, transport: DodoTransport
         },
       };
     },
+    /**
+     * The ids of a subscription's succeeded payments, newest page of at most 100
+     * (https://docs.dodopayments.com/api-reference/payments/get-payments: `GET /payments` with
+     * `subscription_id`, `status` and `page_size`; the answer is `{ items: [{ payment_id }] }`).
+     * The list's items are short; each payment is then read whole with `readPayment`.
+     */
+    async listSubscriptionPayments(subscriptionId: string): Promise<string[]> {
+      const data = await json(
+        "GET",
+        `/payments?subscription_id=${at(subscriptionId)}&status=succeeded&page_size=100`,
+      );
+      if (!Array.isArray(data.items)) wrong();
+      return data.items.map((entry) => identifier(record(entry).payment_id));
+    },
     async readLedger(paymentId: string): Promise<DodoLedgerEntry[]> {
       const data = await json(
         "GET",

@@ -201,6 +201,12 @@ export const billing: Messages = {
     "تم استلام الدفعة. التأكيد متأخر؛ ستُفعَّل الباقة فور وصوله.",
     "Ödeme alındı. Onay gecikiyor; onay gelir gelmez paket etkinleşecek.",
   ],
+  "Paket se već vidi u aplikaciji.": [
+    "The package already shows in the app.",
+    "Das Paket ist in der App schon sichtbar.",
+    "الباقة ظاهرة الآن في التطبيق.",
+    "Paket uygulamada şimdiden görünüyor.",
+  ],
   "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
   // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],

@@ -273,7 +273,7 @@ export function createBillingMembers(service: BillingService, now: () => Date = 
       return cancelScheduledMembershipChange(deps, await member(headers, true), now());
     },
     async card(headers: Headers) {
-      return membershipCardLink(deps, await member(headers, true));
+      return membershipCardLink(deps, await member(headers, true), requestLocale(headers));
     },
     async invoices(headers: Headers) {
       return { invoices: await listInvoices(pool, await member(headers, false), config) };

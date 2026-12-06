@@ -132,3 +132,24 @@ Ako se dozvole biraju pojedinačno, ovo su svi pozivi koje aplikacija šalje (`s
 | `GET /balances/ledger` | naknade po uplati | `balances:read` |
 
 Aplikacija ne šalje nijedan poziv za kupce (`customers:read` nije potreban), za povrate (povrat se radi u Dodo panelu, pa `refunds:write` aplikaciji ne treba) ni za webhooke (`webhooks:write` ne treba; adresa webhooka se upisuje u panelu). Dozvole za pretplate i stanje računa nisu isprobane, jer ih probni ključ nije imao.
+
+### Druga proba na Dodo Test Mode (ključ s punim pristupom), 6. 12. 2026.
+
+**Potvrđeno na pravom Dodo testnom API-ju**: kupovina sama stigne do „Plaćeno“ (redovi upisani oko 11 sekundi nakon klika, bez webhooka); otkazivanje; promjena paketa i odustajanje od nje; Basic s besplatnim danima; naknade; odbijena kartica i ponovni pokušaj; dva taba odjednom; stanje „potvrda kasni“; tekstovi u administraciji; hrvatski jezik u okviru. Popis polja objekta pretplate je potvrđen (aplikacija ga čita ispravno). Naknade stižu kao Dodo knjiženja `payment` (credit) i `payment_fees` (debit), u centima.
+
+**Nova kartica nakon neuspjele naplate**: Dodo vraća kratki link na `test.checkout.dodopayments.com/…` koji se sam otvara na engleskom. Aplikacija mu dodaje `forceLanguage=hr` (odnosno jezik korisnika), i tada je na hrvatskom. Temu i dugme za novčanike (wallet) na toj stranici nije moguće postaviti kroz API; izgled je onaj iz Dodo panela.
+
+**Obnova bez webhooka**: ako događaj o obnovi ne stigne, sweep pola sata nakon isteka plaćenog vremena pročita pretplatu i listu njenih uplata s Dodo-a (`GET /payments?subscription_id=…`) i upiše uplatu koja nedostaje, s periodom i računom. Uplata obnove ima `charge_type: "renewal"`, `checkout_session_id: null`, tri `ahibizz_*` ključa i `subscription_id`.
+
+**Korak 6 popisa se ne može uraditi kako je napisan**: Dodo-ova objavljena testna kartica za neuspjelu obnovu `4000000000000341` bude odbijena već pri kupovini, pa se s njom pretplata ne može ni napraviti. Uspješna obnova se u Test Mode može izazvati tako da se `next_billing_date` pretplate pomjeri nekoliko minuta unaprijed (`PATCH /subscriptions/{id}`). Za neuspjelu obnovu treba naći drugi način ili pitati Dodo podršku.
+
+**I dalje nedokazano**:
+
+- stvarna isporuka webhooka i provjera njegovog potpisa;
+- neuspjela obnova i stanje `on_hold`;
+- šta se stvarno naplati kad zakazana promjena paketa stupi na snagu (pregled, `change-plan/preview`, odgovara `immediate_charge.summary.total_amount: 4597` iako se pri zakazivanju ništa ne naplati);
+- 3-D Secure;
+- povrat novca;
+- osporena uplata (dispute);
+- instalirana PWA;
+- produkcijski build iza ingress guarda.
