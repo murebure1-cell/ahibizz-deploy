@@ -138,8 +138,10 @@ export function homeRowSpecs(categories: readonly CategoryLink[], place = ""): H
 /**
  * One more row for every main category the fixed rows do not show whole (owner, 2026-12-06):
  * a row appears by itself once a business is published in it, since an empty row is not drawn.
- * Where a fixed row already shows part of a category (Restorani, Autoservisi), the category's
- * row reads only the rest, so no business stands in two rows.
+ * Where a fixed row already shows part of a category (Restorani, Autoservisi), the rest goes
+ * row by kind: one row per remaining subcategory under its own name ("Pekara", "Fast Food"),
+ * and the category's own row only for businesses without a subcategory. No business stands in
+ * two rows.
  */
 export function homeMoreSpecs(
   categories: readonly CategoryLink[],
@@ -154,17 +156,28 @@ export function homeMoreSpecs(
     if (category.parentId !== null || whole.has(category.id)) continue;
     const children = categories.filter((item) => item.parentId === category.id);
     const partly = shownBare.has(category.id) || children.some(({ id }) => shownSubs.has(id));
-    const rest = children.filter(({ id }) => !shownSubs.has(id)).map(({ id }) => id);
-    const bare = shownBare.has(category.id) ? [] : [category.id];
-    if (partly && !rest.length && !bare.length) continue;
+    const search = (filter: Record<string, string>) =>
+      `/pretraga?${new URLSearchParams({ categoryId: category.id, ...filter, ...(place ? { mjesto: place } : {}) })}`;
+    if (partly)
+      for (const kind of children.filter(({ id }) => !shownSubs.has(id)))
+        specs.push({
+          key: `vrsta:${kind.id}`,
+          title: kind.name ?? kind.slug,
+          categoryIds: [],
+          subcategoryIds: [kind.id],
+          bareCategoryIds: [],
+          womenOnly: false,
+          href: search({ subcategoryId: kind.id }),
+        });
+    if (partly && shownBare.has(category.id)) continue;
     specs.push({
       key: `kategorija:${category.id}`,
       title: category.name ?? category.slug,
       categoryIds: partly ? [] : [category.id],
-      subcategoryIds: partly ? rest : [],
-      bareCategoryIds: partly ? bare : [],
+      subcategoryIds: [],
+      bareCategoryIds: partly ? [category.id] : [],
       womenOnly: false,
-      href: `/pretraga?${new URLSearchParams({ categoryId: category.id, ...(place ? { mjesto: place } : {}) })}`,
+      href: search({}),
     });
   }
   return specs;
