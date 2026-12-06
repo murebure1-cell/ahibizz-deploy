@@ -5,7 +5,14 @@ import { bookingMoney } from "../../lib/booking";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
 import { ownerAgendaEmpty, ownerDecisionNotice } from "../../lib/owner-decision";
-import { rentalPackageFullText, unitLimitReached, unitLimitShown } from "../../lib/packages";
+import {
+  lapsedUnitAllowance,
+  membershipLapsedText,
+  membershipPath,
+  rentalPackageFullText,
+  unitLimitReached,
+  unitLimitShown,
+} from "../../lib/packages";
 import type { RentalIntent } from "../../lib/rental-submission";
 import {
   RENTAL_BRANDS,
@@ -369,7 +376,8 @@ function FleetContent({
   // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
   const allowance = data.allowance;
   const full = allowance ? unitLimitReached(data.vehicles.length, allowance) : false;
-  const ruled = allowance ? unitLimitShown(allowance) : false;
+  // A lapsed account has no limit to show: the count stands alone.
+  const ruled = allowance ? unitLimitShown(allowance) && !lapsedUnitAllowance(allowance) : false;
   return (
     <section className={styles.panel} aria-label={t("Automobili za najam")}>
       <div className={styles.topline}>
@@ -425,7 +433,15 @@ function FleetContent({
       )}
       {actor && editor === undefined && data.eligible && full && (
         <p className={styles.muted}>
-          {ruled ? t(rentalPackageFullText) : t("Dosegnut je broj automobila za ovu djelatnost.")}
+          {lapsedUnitAllowance(allowance) ? (
+            <>
+              {t(membershipLapsedText)} <a href={membershipPath}>{t("Moj paket")}</a>
+            </>
+          ) : ruled ? (
+            t(rentalPackageFullText)
+          ) : (
+            t("Dosegnut je broj automobila za ovu djelatnost.")
+          )}
         </p>
       )}
       {actor && editor !== undefined ? (

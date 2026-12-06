@@ -1,5 +1,12 @@
 import Link from "next/link";
 import {
+  chargingOfferedText,
+  chooseText,
+  membershipChoicePath,
+  membershipsNoteOfferedText,
+} from "../../lib/billing-texts";
+import { packagePrice } from "../../lib/billing-theme";
+import {
   businessLimitText,
   chargingNotice,
   freeThenPriceText,
@@ -24,6 +31,7 @@ import {
   packageReels,
   packageUnitLimit,
 } from "../../lib/packages";
+import { billingOffered } from "../../server/billing/config";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
 import { MemberCard } from "../membership/MemberCard";
@@ -38,8 +46,16 @@ import styles from "./landing-members.module.css";
  * membership never grants a mark of verification or the Halal mark. The cards stand still: only
  * a fine pointer tilts one (MemberCard showcase).
  */
-export async function LandingMemberships() {
+export async function LandingMemberships({
+  offered: shown,
+}: {
+  /** For the preview pages only: draws the block as with billing offered, or not. */
+  offered?: boolean;
+} = {}) {
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  // Web billing offered (on, the app open, not the Play edition): each membership can be chosen
+  // and paid, and the price says what is charged. Otherwise the block is exactly as it was.
+  const offered = shown ?? billingOffered();
   const price = (amount: number) =>
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -59,7 +75,7 @@ export async function LandingMemberships() {
         <div className={`${shared.intro} ${styles.intro}`}>
           <h2 className={shared.title}>{t(landingMemberships.title)}</h2>
           <p className={shared.lead}>
-            {t(chargingNotice)} {t(membershipInApp)}
+            {t(offered ? chargingOfferedText : chargingNotice)} {t(membershipInApp)}
           </p>
         </div>
         <ul className={styles.columns}>
@@ -87,7 +103,9 @@ export async function LandingMemberships() {
                   {chosen && <span className={styles.badge}>{t(landingMemberships.popular)}</span>}
                 </div>
                 <p className={styles.price}>
-                  <span className={styles.amount}>{price(packageMonthlyPrice(id))}</span>
+                  <span className={styles.amount}>
+                    {offered ? packagePrice(id) : price(packageMonthlyPrice(id))}
+                  </span>
                   <span className={styles.per}>{t(landingMemberships.perMonth)}</span>
                 </p>
                 <p className={styles.free}>
@@ -107,12 +125,21 @@ export async function LandingMemberships() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  className={`button ${chosen ? "button-primary" : styles.ghost} ${styles.choose}`}
-                  href={landingPaths.register}
-                >
-                  {t(landingMemberships.action)}
-                </Link>
+                {offered ? (
+                  <Link
+                    className={`button ${chosen ? "button-primary" : styles.ghost} ${styles.choose}`}
+                    href={membershipChoicePath(id)}
+                  >
+                    {t(chooseText, { name })}
+                  </Link>
+                ) : (
+                  <Link
+                    className={`button ${chosen ? "button-primary" : styles.ghost} ${styles.choose}`}
+                    href={landingPaths.register}
+                  >
+                    {t(landingMemberships.action)}
+                  </Link>
+                )}
               </li>
             );
           })}
@@ -153,7 +180,9 @@ export async function LandingMemberships() {
             </Link>
           </li>
         </ul>
-        <p className={styles.note}>{t(landingMemberships.note)}</p>
+        <p className={styles.note}>
+          {t(offered ? membershipsNoteOfferedText : landingMemberships.note)}
+        </p>
         <div className={styles.back}>
           <div className={styles.backCard}>
             <MemberCard tier="startup" side="back" profileUrl={landingCardSampleUrl} {...card} />

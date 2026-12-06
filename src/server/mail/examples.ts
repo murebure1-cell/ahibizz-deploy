@@ -2,6 +2,7 @@ import { accountSectionPath } from "../../lib/account-return";
 import { adminSectionPath } from "../../lib/admin-navigation";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import { emailContent } from "../auth/mail";
+import { billingEmailKinds } from "./billing";
 import {
   type BookingMailEvent,
   type BookingMailFacts,
@@ -293,6 +294,27 @@ const noticeExamples: readonly MailExample[] = (
 );
 
 export const mailExamples: readonly MailExample[] = [
+  // The end of Basic's free first year (migration 0079); the date is made up.
+  ...billingEmailKinds.map(
+    (kind, index): MailExample => ({
+      id: kind.replace("membership", "billing"),
+      label: [
+        "Basic · Besplatna godina ističe za 30 dana",
+        "Basic · Besplatna godina ističe za 7 dana",
+        "Basic · Besplatna godina je istekla",
+      ][index] as string,
+      group: "Članarina",
+      active: true,
+      render: (origin) =>
+        emailContent({
+          kind,
+          to: demoRecipient,
+          mailId: demoId,
+          url: new URL("/naplata", origin).href,
+          until: "27. 12. 2026.",
+        }),
+    }),
+  ),
   accountExample(
     "verification",
     "Potvrda email adrese",

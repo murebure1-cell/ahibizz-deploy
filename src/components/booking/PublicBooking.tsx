@@ -21,6 +21,7 @@ import { addDays, dateKey } from "../../lib/booking-time";
 import { tokenMs } from "../../lib/motion-tokens";
 import { createPublicBookingOffer } from "../../lib/public-booking-offer";
 import { useOtherClock } from "../../lib/viewer-clock";
+import { PayAtBusiness } from "../billing/BillingOffer";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useOutgoing } from "../ui/outgoing";
@@ -717,9 +718,13 @@ function BookingWorkspace({
             </div>
           </dl>
           <p className={styles.note}>
-            {preview
-              ? t("Sve ostaje u ovom probnom pregledu.")
-              : `${t("Plaćaš kod djelatnosti. U aplikaciji nema plaćanja.")} ${t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}`}
+            {preview ? (
+              t("Sve ostaje u ovom probnom pregledu.")
+            ) : (
+              <>
+                <PayAtBusiness /> {t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}
+              </>
+            )}
           </p>
           <div className={styles.foot}>
             <button

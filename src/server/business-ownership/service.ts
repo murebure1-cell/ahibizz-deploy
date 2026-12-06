@@ -292,6 +292,7 @@ export function createBusinessOwnershipService({
         if (state.business.status !== "archived" && target.role !== "owner") {
           // The new owner's package decides whether one more business fits.
           const allowance = await readBusinessAllowance(client, target.id);
+          if (allowance.limit === 0) fail(409, "MEMBERSHIP_LAPSED");
           if (allowance.used >= allowance.limit) fail(409, "BUSINESS_LIMIT_REACHED");
         }
         const changed = await client.query(

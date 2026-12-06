@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { menuPath } from "../../lib/app-menu";
+import { investmentNoticeOfferedText } from "../../lib/billing-texts";
 import { investmentPage, investmentPaths, investmentScreen } from "../../lib/investment";
+import { billingOffered } from "../../server/billing/config";
 import { getTranslator } from "../../server/i18n";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./investment-screen.module.css";
@@ -25,7 +27,9 @@ export async function InvestmentScreen() {
         <Link className="button button-primary" href={investmentPaths.apply} prefetch={false}>
           {t(investmentPage.applyLabel)}
         </Link>
-        <p>{t(investmentPage.notice)}</p>
+        {/* Once a membership is paid through AhiBizz, "no money is paid in through AhiBizz"
+            would be false; the sentence then speaks of this application only. */}
+        <p>{t(billingOffered() ? investmentNoticeOfferedText : investmentPage.notice)}</p>
       </div>
       <section className={styles.models} aria-labelledby="investment-modeli">
         <h2 id="investment-modeli">{t(investmentPage.modelsTitle)}</h2>

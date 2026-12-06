@@ -3,8 +3,10 @@ import help from "../../../components/content-hub/help.module.css";
 import { Icon } from "../../../components/Icon";
 import { rich } from "../../../components/i18n/Rich";
 import styles from "../../../components/support/resources.module.css";
+import { noPurchasesText, purchasesOfferedText } from "../../../lib/billing-texts";
 import { msg } from "../../../lib/i18n/translate";
 import { supportEmail } from "../../../lib/support-requests";
+import { billingConfiguration } from "../../../server/billing/config";
 import { getTranslator, indexedPage } from "../../../server/i18n";
 
 export const generateMetadata = indexedPage(
@@ -157,7 +159,7 @@ export default async function PrivacyPage() {
             "OctaDeploy za hosting aplikacije i baze podataka, pružalac email usluge, push servis preglednika ili telefona, Google Maps za karte i pretragu mjesta i adresa te Photon (komoot) kao rezerva za adrese. Aplikacija ne koristi oglasni identifikator uređaja.",
           )}
         </p>
-        <p>{t("Aplikacija nema kupovina ni plaćanja.")}</p>
+        <p>{t(billingConfiguration() ? purchasesOfferedText : noPurchasesText)}</p>
       </section>
 
       <section className={styles.section}>

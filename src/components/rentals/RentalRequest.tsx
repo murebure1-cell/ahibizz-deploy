@@ -27,6 +27,7 @@ import {
   type RentalVehicle,
   rentalQuote,
 } from "../../lib/rentals";
+import { PayAtBusiness } from "../billing/BillingOffer";
 import panel from "../booking/booking-panel.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -455,8 +456,7 @@ export function RentalRequest({
             {car.priceUnit === "hour"
               ? t("Obračun po započetom satu.")
               : t("Obračun po započeta 24 sata.")}{" "}
-            {t("Plaćaš kod djelatnosti. U aplikaciji nema plaćanja.")}{" "}
-            {t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}
+            <PayAtBusiness /> {t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}
           </p>
           <div className={panel.foot}>
             <button

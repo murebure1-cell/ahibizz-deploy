@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { dateKey } from "../../lib/booking-time";
-import { unitCeiling, unitLimitReached } from "../../lib/packages";
+import { lapsedUnitAllowance, unitCeiling, unitLimitReached } from "../../lib/packages";
 import {
   type StayBooking,
   type StayCatalog,
@@ -321,6 +321,7 @@ export function createStayService({
           // The owner's package decides how many active units a business lists (2026-11-30).
           // A business already above it keeps what it has and only cannot add another.
           const allowance = await readUnitAllowance(client, b.ownerId);
+          if (lapsedUnitAllowance(allowance)) fail(409, "MEMBERSHIP_LAPSED");
           if (unitLimitReached(await listed(client, b.id), allowance)) fail(409, "STAY_LIMIT");
           const free = (
             await client.query<{ slot: number }>(

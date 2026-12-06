@@ -22,6 +22,9 @@ test("only the current SMTP kinds are marked as active", () => {
     [
       "account-approved",
       "approval-review",
+      "billing-free-30",
+      "billing-free-7",
+      "billing-free-ended",
       "moderation-account-suspension",
       "moderation-business-suspension",
       "moderation-inspection-task",

@@ -151,6 +151,8 @@ const appPages = [
   "/nalog/aplikacija",
   // An unknown address under a section of the app is still the app's: "Uskoro otvaramo".
   "/nalog/xyz",
+  "/naplata",
+  "/naplata/placanje",
   "/administracija",
   "/sadrzaj/clanci",
   // The app's own "AHI Investment" screen is a page of the app; only the public page is open.
