@@ -79,6 +79,9 @@ function HeldRow({ event, onResolve }: { event: AdminHeldEvent; onResolve: HeldR
       <span>
         {accountDate(event.receivedAt)} · {event.eventType} ·{" "}
         {heldReasons[event.outcome ?? ""] ?? event.outcome ?? "—"}
+        {event.userName && ` · ${event.userName}`}
+        {event.amountMinor !== null &&
+          ` · ${(event.amountMinor / 100).toFixed(2).replace(".", ",")} ${event.currency ?? ""}`}
       </span>
       <input
         type="text"

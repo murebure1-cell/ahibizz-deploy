@@ -195,9 +195,11 @@
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
 }
-.primary:hover:not(:disabled) {
-  box-shadow: 0 6px 16px var(--ui-shadow);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    box-shadow: 0 6px 16px var(--ui-shadow);
+    transform: translateY(-1px);
+  }
 }
 .secondary:hover:not(:disabled),
 .upload:hover {

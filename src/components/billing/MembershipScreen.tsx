@@ -145,6 +145,15 @@ export function MembershipScreen({
         <p className={styles.currentLine}>
           {t("Nakon toga {price} mjesečno · 1 djelatnost", { price: packagePrice("basic") })}
         </p>
+        {/* The reminder mails lead here: Basic can be ordered in the last 30 free days. */}
+        {state.canBuy.includes("basic") && (
+          <Link
+            className={`button button-primary ${styles.pay}`}
+            href="/naplata/placanje?paket=basic"
+          >
+            {t("Plati {name}", { name })}
+          </Link>
+        )}
       </section>
     );
   else {
