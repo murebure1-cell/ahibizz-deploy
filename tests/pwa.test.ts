@@ -554,3 +554,15 @@ test("the install offer comes up by itself in a browser tab, once in a while, ne
   assert.equal(offersInstall({ ...base, lastOffered: "nije broj" }), true);
   assert.equal(offersInstall({ ...base, lastOffered: String(now + 5000) }), true);
 });
+
+test("notifications switch on by themselves once, in the installed app only", async () => {
+  const { switchesPushOn } = await import("../src/lib/push-auto");
+  const base = { standalone: true, ready: true, enabled: false, tried: false };
+  assert.equal(switchesPushOn(base), true);
+  // A browser tab never asks by itself; neither does a device that is not ready or signed in.
+  assert.equal(switchesPushOn({ ...base, standalone: false }), false);
+  assert.equal(switchesPushOn({ ...base, ready: false }), false);
+  assert.equal(switchesPushOn({ ...base, enabled: true }), false);
+  // Once tried, the choice is the person's: switched off stays off.
+  assert.equal(switchesPushOn({ ...base, tried: true }), false);
+});

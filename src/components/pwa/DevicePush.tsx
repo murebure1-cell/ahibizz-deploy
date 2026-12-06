@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { isAhiBizzAndroidLaunch } from "../../lib/android-association";
 import { msg } from "../../lib/i18n/translate";
+import { pushAutoKey, switchesPushOn } from "../../lib/push-auto";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./permissions.module.css";
@@ -170,7 +172,7 @@ export function DevicePush({
     onEnabled?.(enabled);
   }, [enabled, onEnabled]);
 
-  async function change(action: "enable" | "test" | "disable") {
+  async function change(action: "enable" | "test" | "disable", quiet = false) {
     if (!device || lock.current) return;
     const current = epoch.current;
     revision.current++;
@@ -203,6 +205,9 @@ export function DevicePush({
       if (code === "PUSH_REBIND" && sub) {
         if (await sub.unsubscribe().catch(() => false)) setReload((n) => n + 1);
         setNote(t("Ponovo odaberi uključenje da povežeš ovaj nalog."));
+      } else if (quiet && Notification.permission !== "denied") {
+        // Switched on by itself and the device did not take it (Safari wants a press): the
+        // button stays, and nothing is said.
       } else if (Notification.permission === "denied") {
         setStatus("denied");
         setDevice(null);
@@ -221,6 +226,27 @@ export function DevicePush({
       }
     }
   }
+  // In the installed app notifications are switched on by themselves, once (lib/push-auto.ts).
+  const ready = status === "ready" && device !== null;
+  const isOn = device?.enabled === true;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the device's state is read; change() is this render's own.
+  useEffect(() => {
+    let tried = true;
+    try {
+      tried = localStorage.getItem(pushAutoKey) !== null;
+    } catch {}
+    const standalone =
+      matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      isAhiBizzAndroidLaunch(document.referrer);
+    if (!switchesPushOn({ standalone, ready, enabled: isOn, tried })) return;
+    try {
+      localStorage.setItem(pushAutoKey, "1");
+    } catch {
+      return;
+    }
+    void change("enable", true);
+  }, [ready, isOn]);
   const detail =
     status === "ios"
       ? t("Dodaj AhiBizz na početni ekran iPhonea i otvori ga odatle (iOS 16.4 ili noviji).")
