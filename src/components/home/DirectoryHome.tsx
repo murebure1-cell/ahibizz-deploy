@@ -33,7 +33,7 @@ import {
   HomeSurface,
 } from "./HomeSurface";
 import homeStyles from "./home.module.css";
-import { HomeAskDot } from "./web/HomeAskDot";
+import { HomePhoneDot } from "./web/HomePhoneDot";
 import { HomeWeb } from "./web/HomeWeb";
 
 type Categories = Promise<DirectoryCategory[] | null>;
@@ -322,7 +322,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         place={place}
         phoneTop={
           <Suspense fallback={null}>
-            <HomePhoneDot person={person} />
+            <PhoneDot person={person} />
           </Suspense>
         }
         web={
@@ -414,8 +414,8 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   );
 }
 
-/** "Pitaj Dota" on the phone home; it asks the server only for a signed-in person. */
-async function HomePhoneDot({ person }: { person: Promise<{ id: string } | null> }) {
+/** "Pitaj AhiDota" on the phone home; it asks the server only for a signed-in person. */
+async function PhoneDot({ person }: { person: Promise<{ id: string } | null> }) {
   const who = await person;
-  return <HomeAskDot accountId={who?.id ?? null} />;
+  return <HomePhoneDot accountId={who?.id ?? null} />;
 }

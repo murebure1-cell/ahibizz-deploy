@@ -114,7 +114,7 @@ export const landingFeatureGroups = {
         },
         {
           icon: "dot",
-          title: msg("Dot"),
+          title: msg("AhiDot"),
           text: msg("Pomoć oko opisa i biznis plana."),
           anchor: landingAnchors.bot,
         },

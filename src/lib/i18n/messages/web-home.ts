@@ -1,7 +1,7 @@
 import type { Messages } from "./types";
 
 // The signed-in web home (boards RacPocetna and RacPocetnaSvijetla, 2026-12-03): greeting and
-// search, "Pitaj Dota", "Za tebe", categories, "Istaknuto", "U blizini", Reels, the newest
+// search, "Pitaj AhiDota", "Za tebe", categories, "Istaknuto", "U blizini", Reels, the newest
 // businesses with the invitation, and the AHI cards. Phones keep the phone home and its texts.
 export const webHome: Messages = {
   // Frequent searches under the search field
@@ -34,14 +34,14 @@ export const webHome: Messages = {
   ],
 
   // Pitaj Dota: Dot answers with the help centre's own topics
-  "Pitaj Dota": ["Ask Dot", "Frag Dot", "اسأل دوت", "Dot'a sor"],
+  "Pitaj AhiDota": ["Ask AhiDot", "Frag AhiDot", "اسأل AhiDot", "AhiDot'a sor"],
   savjetnik: ["advisor", "Berater", "مستشار", "danışman"],
-  "Selam! Ja sam Dot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.":
+  "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.":
     [
-      "Selam! I'm Dot, AhiBizz's advisor. Ask me how to find a service, book an appointment or publish a business.",
-      "Selam! Ich bin Dot, der Berater von AhiBizz. Frag mich, wie du einen Service findest, einen Termin buchst oder einen Betrieb veröffentlichst.",
-      "سلام! أنا دوت، مستشار AhiBizz. اسألني كيف تجد خدمة أو تحجز موعدًا أو تنشر نشاطًا تجاريًا.",
-      "Selam! Ben Dot, AhiBizz'in danışmanıyım. Bana bir hizmeti nasıl bulacağını, randevu almayı ya da işletme yayımlamayı sor.",
+      "Selam! I'm AhiDot, AhiBizz's advisor. Ask me how to find a service, book an appointment or publish a business.",
+      "Selam! Ich bin AhiDot, der Berater von AhiBizz. Frag mich, wie du einen Service findest, einen Termin buchst oder einen Betrieb veröffentlichst.",
+      "سلام! أنا AhiDot، مستشار AhiBizz. اسألني كيف تجد خدمة أو تحجز موعدًا أو تنشر نشاطًا تجاريًا.",
+      "Selam! Ben AhiDot, AhiBizz'in danışmanıyım. Bana bir hizmeti nasıl bulacağını, randevu almayı ya da işletme yayımlamayı sor.",
     ],
   "Slušam… Napiši šta ti treba, pa ću ti pokazati gdje i kako.": [
     "Listening… Write what you need and I'll show you where and how.",
@@ -75,8 +75,13 @@ export const webHome: Messages = {
     "İşletmelerde ara",
   ],
   "Otvori pomoć": ["Open help", "Hilfe öffnen", "افتح المساعدة", "Yardımı aç"],
-  "Pitanje za Dota": ["Question for Dot", "Frage an Dot", "سؤال لدوت", "Dot için soru"],
-  "Napiši Dotu…": ["Write to Dot…", "Schreib Dot…", "اكتب لدوت…", "Dot'a yaz…"],
+  "Pitanje za AhiDota": [
+    "Question for AhiDot",
+    "Frage an AhiDot",
+    "سؤال لAhiDot",
+    "AhiDot için soru",
+  ],
+  "Napiši AhiDotu…": ["Write to AhiDot…", "Schreib AhiDot…", "اكتب لAhiDot…", "AhiDot'a yaz…"],
   "Pošalji pitanje": ["Send question", "Frage senden", "أرسل السؤال", "Soruyu gönder"],
   "Kako zakazati termin?": [
     "How do I book an appointment?",
@@ -96,11 +101,11 @@ export const webHome: Messages = {
     "كيف أنشر ريلًا؟",
     "Nasıl reel paylaşırım?",
   ],
-  "Dot kaže kad nešto ne zna i šalje te na pravu stranu.": [
-    "Dot says when it doesn't know something and sends you to the right page.",
-    "Dot sagt, wenn es etwas nicht weiß, und schickt dich auf die richtige Seite.",
-    "يقول دوت عندما لا يعرف شيئًا ويرسلك إلى الصفحة الصحيحة.",
-    "Dot bir şeyi bilmediğinde söyler ve seni doğru sayfaya yönlendirir.",
+  "AhiDot kaže kad nešto ne zna i šalje te na pravu stranu.": [
+    "AhiDot says when it doesn't know something and sends you to the right page.",
+    "AhiDot sagt, wenn es etwas nicht weiß, und schickt dich auf die richtige Seite.",
+    "يقول AhiDot عندما لا يعرف شيئًا ويرسلك إلى الصفحة الصحيحة.",
+    "AhiDot bir şeyi bilmediğinde söyler ve seni doğru sayfaya yönlendirir.",
   ],
 
   // Za tebe

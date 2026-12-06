@@ -3,7 +3,7 @@ import { type HelpTopicId, matchHelpTopic } from "./help-center";
 import { msg } from "./i18n/translate";
 
 /*
- * "Pitaj Dota" on the web home (board RacPocetna, 2026-12-03). Dot fronts the help that exists:
+ * "Pitaj AhiDota" on the web home (board RacPocetna, 2026-12-03). Dot fronts the help that exists:
  * the help centre's topics and their answers (lib/help-center.ts). It has no other knowledge and
  * says so; a question it cannot place goes on to the search and to the help centre.
  */
