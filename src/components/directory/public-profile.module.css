@@ -203,10 +203,15 @@ a.coverControl > svg[data-icon="arrow"] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  align-self: flex-start;
   min-height: 44px;
   margin-block: -13px;
   color: var(--ui-accent-text);
+  font-size: 13px;
   font-weight: 600;
+}
+.ownerLink[data-plain] {
+  color: var(--ui-muted);
 }
 .ownerLink svg {
   flex: none;
