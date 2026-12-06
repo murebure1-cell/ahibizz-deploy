@@ -411,6 +411,13 @@ export const content: Messages = {
       "OctaDeploy لاستضافة التطبيق وقاعدة البيانات، ومزود بريد إلكتروني، وخدمة الإشعارات في المتصفح أو الهاتف، وGoogle Maps للخرائط وللبحث عن الأماكن والعناوين، وPhoton (komoot) كبديل للعناوين. لا يستخدم التطبيق معرّف الإعلانات للجهاز.",
       "Uygulama ve veritabanı barındırma için OctaDeploy, bir e-posta sağlayıcısı, tarayıcının ya da telefonun push hizmeti, haritalar ile yer ve adres araması için Google Maps ve adresler için yedek olarak Photon (komoot). Uygulama cihazın reklam kimliğini kullanmaz.",
     ],
+  "Pitanje koje napišeš Dotu, a na koje pomoć nema gotov odgovor, šaljemo servisu Claude (Anthropic) da na njega odgovori. Šalje se samo tekst pitanja, bez tvog imena i podataka naloga; zato u pitanje ne upisuj lične podatke.":
+    [
+      "A question you write to Dot that help has no ready answer for is sent to the Claude service (Anthropic) to be answered. Only the text of the question is sent, without your name or account details; so do not put personal data in a question.",
+      "Eine Frage an Dot, auf die die Hilfe keine fertige Antwort hat, senden wir an den Dienst Claude (Anthropic), damit er sie beantwortet. Gesendet wird nur der Text der Frage, ohne deinen Namen und ohne Kontodaten; schreibe deshalb keine persönlichen Daten in die Frage.",
+      "السؤال الذي تكتبه لـDot وليس له جواب جاهز في المساعدة نرسله إلى خدمة Claude (Anthropic) لتجيب عنه. يُرسل نص السؤال فقط، دون اسمك أو بيانات حسابك؛ لذلك لا تكتب بيانات شخصية في السؤال.",
+      "Dot'a yazdığın ve yardımda hazır cevabı olmayan soruyu, cevaplaması için Claude (Anthropic) hizmetine göndeririz. Yalnızca sorunun metni gönderilir; adın ve hesap bilgilerin gönderilmez. Bu yüzden soruya kişisel veri yazma.",
+    ],
   "Aplikacija nema kupovina ni plaćanja.": [
     "The app has no purchases or payments.",
     "Die App hat keine Käufe oder Zahlungen.",

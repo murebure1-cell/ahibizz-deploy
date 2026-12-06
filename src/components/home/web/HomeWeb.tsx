@@ -133,7 +133,7 @@ async function HomeWebContent({
           place={place}
           firstName={person?.firstName ?? null}
         />
-        <HomeAskDot />
+        <HomeAskDot accountId={person?.id ?? null} />
       </section>
 
       {cards.length > 0 && <HomeForYou cards={cards} t={t} />}

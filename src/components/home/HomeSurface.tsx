@@ -155,6 +155,7 @@ export function HomeSurface({
   slots,
   after,
   web,
+  phoneTop,
   t = translator("bs"),
 }: {
   t?: Translate;
@@ -181,6 +182,8 @@ export function HomeSurface({
    * with it, the phone home's sections are drawn on phones only.
    */
   web?: ReactNode;
+  /** On phones only, first under the search: "Pitaj Dota" (the web home has its own). */
+  phoneTop?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
@@ -304,6 +307,7 @@ export function HomeSurface({
       {web ? (
         <>
           <div className={styles.phoneOnly}>
+            {phoneTop}
             {blocks}
             {after}
           </div>

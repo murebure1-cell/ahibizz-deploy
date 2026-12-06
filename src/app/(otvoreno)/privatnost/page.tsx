@@ -162,6 +162,11 @@ export default async function PrivacyPage() {
             "OctaDeploy za hosting aplikacije i baze podataka, pružalac email usluge, push servis preglednika ili telefona, Google Maps za karte i pretragu mjesta i adresa te Photon (komoot) kao rezerva za adrese. Aplikacija ne koristi oglasni identifikator uređaja.",
           )}
         </p>
+        <p>
+          {t(
+            "Pitanje koje napišeš Dotu, a na koje pomoć nema gotov odgovor, šaljemo servisu Claude (Anthropic) da na njega odgovori. Šalje se samo tekst pitanja, bez tvog imena i podataka naloga; zato u pitanje ne upisuj lične podatke.",
+          )}
+        </p>
         <p>{t(billingConfiguration() ? purchasesOfferedText : noPurchasesText)}</p>
       </section>
 

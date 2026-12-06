@@ -15,15 +15,28 @@ export const dotSuggestions: readonly { label: string; topic: HelpTopicId }[] = 
   { label: msg("Kako objaviti reel?"), topic: "reels" },
 ];
 
+/** The longest question Dot takes; the server refuses a longer one (server/dot). */
+export const dotQuestionMax = 300;
+
 export type DotReply =
   | { kind: "topic"; topic: HelpTopicId; question: string }
-  | { kind: "unknown"; question: string };
+  | { kind: "unknown"; question: string }
+  // The three below come from asking the server (server/dot), for a signed-in person only.
+  | { kind: "asking"; question: string }
+  | { kind: "limit"; question: string }
+  | {
+      kind: "model";
+      question: string;
+      answer: string;
+      topic: HelpTopicId | null;
+      search: string | null;
+    };
 
 /**
  * What Dot does with a question: the help centre's topic when its words find one, otherwise it
  * says it does not know. It never makes up an answer. An empty question asks nothing.
  */
-export function askDot(value: string): DotReply | null {
+export function askDot(value: string): Extract<DotReply, { kind: "topic" | "unknown" }> | null {
   const question = searchInput(value);
   if (!question) return null;
   const topic = matchHelpTopic(question);
