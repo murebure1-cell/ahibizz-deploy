@@ -1,0 +1,72 @@
+/* "Kategorije djelatnosti" (administration). Tokens only. */
+.search {
+  display: flex;
+  gap: 8px;
+  margin-block: 12px 8px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.error {
+  color: var(--ui-danger);
+}
+.list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.list > li {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  overflow-wrap: anywhere;
+}
+.city,
+.state {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.state:empty {
+  display: none;
+}
+.selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.selects select {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+/* The screen itself has no side padding; its own parts carry it, like the lead text. */
+.search,
+.check,
+.error,
+.list {
+  margin-inline: 16px;
+}

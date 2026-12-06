@@ -110,6 +110,8 @@ export const preregistrationsPath = "/administracija/pretprijave";
  * get one from that address (the owner's decision of 2026-12-05).
  */
 export const mapPointsPath = "/administracija/tacke-na-mapi";
+/** "Kategorije djelatnosti": the administration changes a published business's category. */
+export const businessCategoryPath = "/administracija/kategorije-djelatnosti";
 /** "AhiBizz je otvoren": the one e-mail to everyone who asked for an account, sent after opening. */
 export const openingMailPath = "/administracija/otvaranje";
 /** Warnings and inspection (docs/OPOMENE-I-RECENZIJE.md): the queue and the inspectors. */
@@ -150,6 +152,7 @@ export function adminReturnPath(value: unknown): string | null {
     value === investorApplicationsPath ||
     value === preregistrationsPath ||
     value === mapPointsPath ||
+    value === businessCategoryPath ||
     value === openingMailPath ||
     value === moderationQueuePath ||
     value === inspectorsPath ||
