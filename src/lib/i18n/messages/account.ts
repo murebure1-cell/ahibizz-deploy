@@ -2366,6 +2366,24 @@ export const account: Messages = {
     "الطلبات والتأكيدات والإلغاءات",
     "İstekler, onaylar, iptaller",
   ],
+  "Novi zahtjev, prihvaćen zahtjev": [
+    "A new request, an accepted request",
+    "Neue Anfrage, angenommene Anfrage",
+    "طلب جديد، طلب مقبول",
+    "Yeni istek, kabul edilen istek",
+  ],
+  "Novi zahtjev za prijateljstvo": [
+    "New friend request",
+    "Neue Freundschaftsanfrage",
+    "طلب صداقة جديد",
+    "Yeni arkadaşlık isteği",
+  ],
+  "Zahtjev za prijateljstvo je prihvaćen": [
+    "Friend request accepted",
+    "Freundschaftsanfrage angenommen",
+    "تم قبول طلب الصداقة",
+    "Arkadaşlık isteği kabul edildi",
+  ],
   "Objava ili odbijanje reela": [
     "A reel published or declined",
     "Reel veröffentlicht oder abgelehnt",

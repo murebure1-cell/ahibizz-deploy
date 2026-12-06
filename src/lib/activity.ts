@@ -4,10 +4,12 @@ import { messageLink } from "./messaging";
 
 export const activityInboxPath = "/nalog/obavijesti";
 export const deviceNotificationSettingsPath = "/nalog?odjeljak=postavke&prikaz=obavijesti";
-export type ActivityKind = "message" | "service" | "rental" | "stay" | "reel";
+export const friendsPath = "/nalog?odjeljak=prijatelji";
+export type ActivityKind = "message" | "service" | "rental" | "stay" | "reel" | "connection";
 export type ActivityAction =
   | "message"
   | "request"
+  | "accept"
   | "approve"
   | "decline"
   | "cancel"
@@ -57,6 +59,10 @@ const labels = {
 
 export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "action">) {
   if (kind === "message") return msg("Nova poruka");
+  if (kind === "connection")
+    return action === "accept"
+      ? msg("Zahtjev za prijateljstvo je prihvaćen")
+      : msg("Novi zahtjev za prijateljstvo");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -79,6 +85,7 @@ function calendarDay(startsAt: string | null, timezone: string | null) {
 }
 
 export function activityTarget(row: ActivityRow) {
+  if (row.kind === "connection") return friendsPath;
   if (!businessUuid(row.subjectId)) return activityInboxPath;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))

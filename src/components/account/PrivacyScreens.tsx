@@ -464,6 +464,12 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
     },
     { title: t("Reels"), sub: t("Objava ili odbijanje reela"), phone: "pushReels", email: null },
     {
+      title: t("Prijatelji"),
+      sub: t("Novi zahtjev, prihvaćen zahtjev"),
+      phone: "pushConnections",
+      email: null,
+    },
+    {
       title: t("Recenzije"),
       sub: t("Nova recenzija tvoje djelatnosti"),
       phone: null,
