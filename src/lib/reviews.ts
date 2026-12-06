@@ -25,8 +25,8 @@ export type PublicReview = {
   /** The administration saw and accepted a receipt or a photo: "Uz dokaz". */
   withProof: boolean;
 };
-/** A new review or a changed text has at least this many characters (migration 0072). */
-export const reviewTextMin = 40;
+/** A review needs some text, of any length (the owner, 2026-12-06; migration 0083). */
+export const reviewTextMin = 1;
 export const reviewTextMax = 2000;
 /** The earliest visit day a review may name. */
 export const reviewFirstVisitDay = "2020-01-01";

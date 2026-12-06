@@ -736,11 +736,11 @@ export const moderation: Messages = {
     "ما الذي كان جيدًا وما الذي كان سيئًا",
     "Ne iyiydi, ne kötüydü",
   ],
-  "Napiši konkretno: šta, kada i kako. Najmanje 40 znakova.": [
-    "Be specific: what, when and how. At least 40 characters.",
-    "Schreib konkret: was, wann und wie. Mindestens 40 Zeichen.",
-    "اكتب بشكل محدد: ماذا ومتى وكيف. 40 حرفًا على الأقل.",
-    "Somut yaz: ne, ne zaman ve nasıl. En az 40 karakter.",
+  "Napiši konkretno: šta, kada i kako.": [
+    "Be specific: what, when and how.",
+    "Schreib konkret: was, wann und wie.",
+    "اكتب بشكل محدد: ماذا ومتى وكيف.",
+    "Somut yaz: ne, ne zaman ve nasıl.",
   ],
   "Dodaj dokaz (nije obavezno)": [
     "Add proof (optional)",
@@ -755,11 +755,11 @@ export const moderation: Messages = {
     "Fiş veya fotoğraf. Yalnızca yönetim görür.",
   ],
   "Odaberi ocjenu.": ["Choose a rating.", "Wähle eine Bewertung.", "اختر تقييمًا.", "Bir puan seç."],
-  "Opis mora imati najmanje 40 znakova.": [
-    "The description needs at least 40 characters.",
-    "Die Beschreibung braucht mindestens 40 Zeichen.",
-    "يجب أن يحتوي الوصف على 40 حرفًا على الأقل.",
-    "Açıklama en az 40 karakter olmalı.",
+  "Upiši opis.": [
+    "Write a description.",
+    "Schreib eine Beschreibung.",
+    "اكتب وصفًا.",
+    "Bir açıklama yaz.",
   ],
   "Upiši datum posjete, najkasnije danas.": [
     "Enter the date of the visit, today at the latest.",

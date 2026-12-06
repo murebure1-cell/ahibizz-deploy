@@ -39,6 +39,8 @@ const input = {
 };
 test("review validates bounded plain text, rating and strict command fields", () => {
   assert.equal(commandInput(input, "save").text, longText);
+  // Any length goes (migration 0083): a short recommendation is a review too.
+  assert.equal(commandInput({ ...input, text: "Topla preporuka" }, "save").text, "Topla preporuka");
   for (const value of [
     { ...input, rating: 0 },
     { ...input, rating: 6 },
@@ -46,7 +48,6 @@ test("review validates bounded plain text, rating and strict command fields", ()
     { ...input, text: "" },
     { ...input, text: "a".repeat(2001) },
     { ...input, text: `<script>${longText}` },
-    { ...input, text: "Kratko." },
     { ...input, visitDate: undefined },
     { ...input, visitDate: "2019-12-31" },
     { ...input, text: "abc\u202e" },
@@ -233,7 +234,7 @@ test("readers accept the visit day, the proof mark and a guest author", () => {
   assert.deepEqual(page.items[0]?.guest, { confirmed: false });
   assert.deepEqual(page.items[0]?.proof, { decision: null });
 });
-test("a guest's review needs a two-word name, an address, 40 characters and a past visit day", () => {
+test("a guest's review needs a two-word name, an address, some text and a past visit day", () => {
   const today = "2026-11-30";
   const good = {
     name: "  Amra   Primjer ",
@@ -253,7 +254,7 @@ test("a guest's review needs a two-word name, an address, 40 characters and a pa
     [{ name: "A <b>" }, "name"],
     [{ email: "nije-adresa" }, "email"],
     [{ rating: 6 }, "rating"],
-    [{ text: "a".repeat(39) }, "text"],
+    [{ text: "   " }, "text"],
     [{ visitDate: "2026-12-01" }, "visitDate"],
     [{ visitDate: "2019-12-31" }, "visitDate"],
   ] as const) {

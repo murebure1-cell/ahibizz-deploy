@@ -51,7 +51,7 @@ function reason(error: unknown) {
     if (error.code === "ACCOUNT_IDENTITY_CHANGED")
       return msg("Nalog je promijenjen. Osvježi prikaz.");
     if (error.code === "REVIEW_HIDDEN") return msg("Recenziju provjerava administracija.");
-    if (error.code === "REVIEW_TOO_SHORT") return msg("Opis mora imati najmanje 40 znakova.");
+    if (error.code === "REVIEW_TOO_SHORT") return msg("Upiši opis.");
     if (error.code === "VISIT_DATE_INVALID") return msg("Upiši datum posjete, najkasnije danas.");
     if (error.status === 401) return msg("Prijavi se ponovo.");
     if (error.status === 403) return msg("Ova radnja nije dostupna tvom nalogu.");

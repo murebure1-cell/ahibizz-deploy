@@ -16,7 +16,7 @@ const fieldErrors: Record<GuestReviewField, string> = {
   name: msg("Upiši ime i prezime."),
   email: msg("Upiši ispravnu email adresu."),
   rating: msg("Odaberi ocjenu."),
-  text: msg("Opis mora imati najmanje 40 znakova."),
+  text: msg("Upiši opis."),
   visitDate: msg("Upiši datum posjete, najkasnije danas."),
 };
 
