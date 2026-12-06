@@ -94,11 +94,30 @@ export const mapPoints: Messages = {
     "عُثر على المكان فقط، لا على العنوان",
     "Yalnızca yer bulundu, adres değil",
   ],
-  "Pronađena je druga ulica": [
-    "A different street was found",
-    "Eine andere Straße wurde gefunden",
-    "عُثر على شارع آخر",
-    "Başka bir sokak bulundu",
+  "Pronađena je samo ulica, bez kućnog broja": [
+    "Only the street was found, without the house number",
+    "Nur die Straße wurde gefunden, ohne Hausnummer",
+    "عُثر على الشارع فقط، دون رقم المبنى",
+    "Yalnızca sokak bulundu, kapı numarası yok",
+  ],
+  "Adresa je pronađena samo približno": [
+    "The address was found only approximately",
+    "Die Adresse wurde nur ungefähr gefunden",
+    "عُثر على العنوان بشكل تقريبي فقط",
+    "Adres yalnızca yaklaşık olarak bulundu",
+  ],
+  "Adresa se samo djelimično podudara": [
+    "The address matches only partly",
+    "Die Adresse stimmt nur teilweise überein",
+    "العنوان مطابق جزئيًا فقط",
+    "Adres yalnızca kısmen eşleşiyor",
+  ],
+  "do kuće": ["to the house", "bis zum Haus", "حتى المبنى", "binaya kadar"],
+  "procijenjeno duž ulice": [
+    "estimated along the street",
+    "entlang der Straße geschätzt",
+    "مُقدَّر على امتداد الشارع",
+    "sokak boyunca tahmini",
   ],
   "Grad se ne podudara": [
     "The city does not match",

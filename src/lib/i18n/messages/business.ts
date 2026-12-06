@@ -1162,11 +1162,11 @@ export const business: Messages = {
     "الموقع المحدد",
     "Seçilen konum",
   ],
-  "Upiši barem tri znaka.": [
-    "Type at least three characters.",
-    "Gib mindestens drei Zeichen ein.",
-    "اكتب ثلاثة أحرف على الأقل.",
-    "En az üç karakter yaz.",
+  "Upiši barem dva znaka.": [
+    "Enter at least two characters.",
+    "Gib mindestens zwei Zeichen ein.",
+    "أدخل حرفين على الأقل.",
+    "En az iki karakter gir.",
   ],
   "Nema rezultata. Pokušaj adresu ili označi mjesto na karti.": [
     "No results. Try an address or mark the place on the map.",
@@ -1277,11 +1277,31 @@ export const business: Messages = {
     "اضغط على الخريطة لاختيار مكان.",
     "Yer seçmek için haritaya dokun.",
   ],
-  "Upit i odabrana tačka šalju se servisu": [
-    "The query and chosen point are sent to the service",
-    "Suchanfrage und gewählter Punkt werden an den Dienst gesendet",
-    "يُرسل الاستعلام والنقطة المختارة إلى الخدمة",
-    "Sorgu ve seçilen nokta hizmete gönderilir",
+  "Upit i odabrana tačka šalju se Googleu, koji prikazuje i mapu. Ako Google nije dostupan, adresu traži":
+    [
+      "The query and the chosen point are sent to Google, which also shows the map. If Google is not available, the address is looked up by",
+      "Suchanfrage und gewählter Punkt werden an Google gesendet, das auch die Karte anzeigt. Ist Google nicht erreichbar, sucht die Adresse",
+      "يُرسل الاستعلام والنقطة المختارة إلى Google التي تعرض الخريطة أيضًا. إذا لم تكن Google متاحة، يبحث عن العنوان",
+      "Sorgu ve seçilen nokta, haritayı da gösteren Google'a gönderilir. Google kullanılamıyorsa adresi şu hizmet arar:",
+    ],
+  "Prijedlozi mjesta": ["Place suggestions", "Ortsvorschläge", "اقتراحات الأماكن", "Yer önerileri"],
+  "Prijedloga: {count}. Biraj strelicama i tipkom Enter.": [
+    "Suggestions: {count}. Choose with the arrow keys and Enter.",
+    "Vorschläge: {count}. Mit den Pfeiltasten und Enter auswählen.",
+    "الاقتراحات: {count}. اختر بمفاتيح الأسهم ومفتاح Enter.",
+    "Öneri: {count}. Ok tuşları ve Enter ile seç.",
+  ],
+  "Učitavam mjesto…": [
+    "Loading the place…",
+    "Ort wird geladen…",
+    "جارٍ تحميل المكان…",
+    "Yer yükleniyor…",
+  ],
+  "Mjesto nije učitano. Odaberi ga ponovo ili označi na karti.": [
+    "The place was not loaded. Choose it again or mark it on the map.",
+    "Der Ort wurde nicht geladen. Wähle ihn erneut oder markiere ihn auf der Karte.",
+    "لم يُحمَّل المكان. اختره مجددًا أو حدّده على الخريطة.",
+    "Yer yüklenemedi. Yeniden seç ya da haritada işaretle.",
   ],
   "{count} dana": ["{count|day|days}", "{count} {count|Tag|Tage}", "{count} يوم", "{count} gün"],
   "Iznos:": ["Amount:", "Betrag:", "المبلغ:", "Tutar:"],

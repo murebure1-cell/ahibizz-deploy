@@ -238,12 +238,6 @@ export const directory: Messages = {
     "الخريطة غير متاحة حاليًا.",
     "Harita şu anda kullanılamıyor.",
   ],
-  "Mapu prikazuje Google.": [
-    "The map is shown by Google.",
-    "Die Karte wird von Google angezeigt.",
-    "الخريطة مقدَّمة من Google.",
-    "Haritayı Google gösterir.",
-  ],
   "{count} djelatnost na ovom mjestu": [
     "{count} {count|business|businesses} at this place",
     "{count} {count|Betrieb|Betriebe} an diesem Ort",

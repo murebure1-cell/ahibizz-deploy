@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { searchLocations } from "../../lib/geocoding";
+import { googlePlaceApi } from "../../lib/google-places";
 import { msg } from "../../lib/i18n/translate";
 import {
   lookUpMapPoints,
@@ -10,7 +10,8 @@ import {
   type MapPointVerdict,
   type MapPointWrite,
 } from "../../lib/map-points";
-import { useT } from "../i18n/LocaleProvider";
+import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search";
+import { useI18n } from "../i18n/LocaleProvider";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./map-points.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
@@ -24,8 +25,10 @@ const reasonText: Record<MapPointReason, string> = {
   "no-street": msg("U adresi nema ulice"),
   "no-city": msg("Djelatnost nema upisan grad"),
   "not-found": msg("Adresa nije pronađena"),
+  "street-only": msg("Pronađena je samo ulica, bez kućnog broja"),
   "city-only": msg("Pronađeno je samo mjesto, ne adresa"),
-  "street-mismatch": msg("Pronađena je druga ulica"),
+  imprecise: msg("Adresa je pronađena samo približno"),
+  partial: msg("Adresa se samo djelimično podudara"),
   "city-mismatch": msg("Grad se ne podudara"),
   "country-mismatch": msg("Država se ne podudara"),
   unavailable: msg("Pretraga adresa nije odgovorila"),
@@ -107,7 +110,8 @@ export function MapPoints({
     writes?: MapPointWrite[];
   };
 }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const language = useRef(locale);
   const request = useRef(adminActorRequest(operatorId));
   const [round, setRound] = useState(0);
   const [businesses, setBusinesses] = useState<MapPointBusiness[] | null>(
@@ -143,9 +147,15 @@ export function MapPoints({
         if (controller.signal.aborted) return;
         setBusinesses(list);
         setMore(data.more === true);
+        // Google's Geocoder, loaded once for the run; when it cannot be loaded every question
+        // fails and the rows say that the search did not answer.
+        let google: Promise<GooglePlaceApi> | null = null;
         await lookUpMapPoints({
           businesses: list,
-          search: searchLocations,
+          search: async (query) => {
+            google ??= googlePlaceApi(language.current);
+            return readGeocoderResults(await (await google).geocode(query));
+          },
           signal: controller.signal,
           onVerdict: (id, verdict) => setVerdicts((current) => ({ ...current, [id]: verdict })),
         });
@@ -273,6 +283,8 @@ export function MapPoints({
                     <span dir="auto">{stated(business)}</span>
                     <br />
                     {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
+                    {" · "}
+                    {verdict.precision === "rooftop" ? t("do kuće") : t("procijenjeno duž ulice")}
                     {" · "}
                     <a
                       className={styles.link}

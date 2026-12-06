@@ -1,4 +1,5 @@
 .picker {
+  position: relative;
   margin-top: 17px;
   min-width: 0;
 }
@@ -58,31 +59,59 @@
   background: var(--ui-surface);
   overflow: hidden;
 }
-.results li + li {
-  border-top: 1px solid var(--ui-border);
-}
-.results button {
-  width: 100%;
+/* One suggestion: the place's name, and under it where it is. */
+.option {
   display: flex;
   align-items: center;
   gap: 10px;
-  text-align: left;
-  min-height: 48px;
-  padding: 11px 13px;
-  border: 0;
+  min-height: 52px;
+  padding: 9px 13px;
   background: var(--ui-surface);
-  color: var(--ui-text-secondary);
+  color: var(--ui-text);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 20px;
+  cursor: pointer;
 }
-.results button:hover {
+.option + .option {
+  border-top: 1px solid var(--ui-border);
+}
+.option[data-active] {
   background: var(--ui-surface-hover);
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+:global([dir="rtl"]) .option[data-active] {
+  box-shadow: inset -3px 0 0 var(--ui-accent);
+}
+.results span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.results b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.results small {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
 .results svg {
   width: 17px;
   height: 17px;
   flex-shrink: 0;
   color: var(--ui-accent-text);
+}
+/* Read out, not shown: how many suggestions there are. */
+.count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .mapWrap {
   position: relative;
