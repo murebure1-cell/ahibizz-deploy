@@ -63,3 +63,10 @@
   background: var(--ui-surface);
   color: var(--ui-text);
 }
+/* The screen itself has no side padding; its own parts carry it, like the lead text. */
+.search,
+.check,
+.error,
+.list {
+  margin-inline: 16px;
+}
