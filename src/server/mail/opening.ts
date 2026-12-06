@@ -34,6 +34,10 @@ export function linkLifetime(seconds: number = openingLinkSeconds): string {
   );
 }
 
+const completeSentence = msg(
+  "Tvoj lični profil i djelatnost su javni. Kad uđeš, dodaj svoju fotografiju i dopuni što nedostaje; aplikacija ti pokaže šta.",
+);
+
 const pendingSentence = msg(
   "Administracija ručno odobrava nove naloge. Kad tvoj bude odobren, dobit ćeš email.",
 );
@@ -49,7 +53,9 @@ const pendingSentence = msg(
 export function openingContent(message: OpeningEmail) {
   const paragraphs: string[] = [];
   if (message.variant !== "confirm" && message.businesses.length > 0)
-    paragraphs.push(preparedBusinesses(message.businesses));
+    // A pre-registered person: the profile and the business are public (migration 0080), and
+    // the app lists what the business still lacks.
+    paragraphs.push(preparedBusinesses(message.businesses), bs(completeSentence));
   let actionLabel: string | undefined;
   let note: string | undefined;
   if (message.variant === "set-password") {
