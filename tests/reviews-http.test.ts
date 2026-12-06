@@ -191,10 +191,10 @@ test("CAS and idempotency failures keep explicit conflict response", async () =>
   }
 });
 
-test("a member's save needs 40 characters and a real visit day", async () => {
+test("a member's save needs some text and a real visit day", async () => {
   const f = fixture();
   for (const [change, code] of [
-    [{ text: "Kratko." }, "REVIEW_TOO_SHORT"],
+    [{ text: "   " }, "INVALID_REVIEW_INPUT"],
     [{ visitDate: "2019-12-31" }, "VISIT_DATE_INVALID"],
     [{ visitDate: "2099-01-01" }, "VISIT_DATE_INVALID"],
     [{ visitDate: "2026-02-30" }, "VISIT_DATE_INVALID"],
