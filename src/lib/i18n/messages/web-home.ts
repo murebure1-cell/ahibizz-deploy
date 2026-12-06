@@ -55,6 +55,13 @@ export const webHome: Messages = {
     "لا أعرف ذلك بعد. يمكنني أن أرسلك إلى البحث أو إلى المساعدة.",
     "Bunu henüz bilmiyorum. Seni aramaya ya da yardıma yönlendirebilirim.",
   ],
+  "Razmišljam…": ["Thinking…", "Ich überlege…", "أفكّر…", "Düşünüyorum…"],
+  "Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.": [
+    "You have asked me plenty today. Come back tomorrow; until then search and help are here.",
+    "Du hast mich heute schon viel gefragt. Komm morgen wieder; bis dahin gibt es die Suche und die Hilfe.",
+    "سألتني كثيرًا اليوم. عُد غدًا؛ وحتى ذلك الحين البحث والمساعدة هنا.",
+    "Bugün bana epey soru sordun. Yarın yine gel; o zamana kadar arama ve yardım burada.",
+  ],
   "Više u pomoći": [
     "More in help",
     "Mehr in der Hilfe",
