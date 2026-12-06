@@ -91,8 +91,29 @@ function point(latitude: unknown, longitude: unknown): LocationPoint | null {
     : null;
 }
 
-/** The address fields of the editor from the parts of a place: "Ulica 12", the city, the country. */
-export function placeAddress(components: readonly PlaceComponent[]): PlaceAddress {
+/** Whether the words stand in the text on their own, whatever the case. */
+function holds(text: string, words: string): boolean {
+  const at = text.toLowerCase().indexOf(words.toLowerCase());
+  if (at < 0) return false;
+  const edge = /[\p{L}\d]/u;
+  return !edge.test(text[at - 1] ?? "") && !edge.test(text[at + words.length] ?? "");
+}
+
+/**
+ * The address fields of the editor from a place or a Geocoder result.
+ *
+ * The address line is Google's own formatted address up to the part that names the city, the
+ * postal code or the country: its parts do not always say what they are (a street may arrive
+ * unnamed, with "br" as the route), so "route number" is used only when there is no formatted
+ * address. A city or a country has nothing before that part and gets no address line.
+ *
+ * The city is the settlement's clean name: the Geocoder says "Tuzla Grad" where the address
+ * itself says "Tuzla", and then the address is believed.
+ */
+export function placeAddress(
+  components: readonly PlaceComponent[],
+  formattedAddress: string | null = null,
+): PlaceAddress {
   const part = (...types: string[]) => {
     for (const type of types) {
       const found = components.find((component) => component.types.includes(type));
@@ -100,13 +121,33 @@ export function placeAddress(components: readonly PlaceComponent[]): PlaceAddres
     }
     return null;
   };
+  const formatted = plain(formattedAddress, 240);
+  let city = plain(part("locality", "postal_town", "administrative_area_level_3")?.longText, 100);
+  const bare = city?.replace(/\s+grad$/i, "") ?? "";
+  if (
+    city &&
+    formatted &&
+    bare &&
+    bare !== city &&
+    !holds(formatted, city) &&
+    holds(formatted, bare)
+  )
+    city = bare;
   const route = plain(part("route")?.longText, 180);
   const number = plain(part("street_number")?.longText, 20);
-  return {
-    addressLine: route ? [route, number].filter(Boolean).join(" ") : null,
-    city: plain(part("locality", "postal_town", "administrative_area_level_3")?.longText, 100),
-    countryCode: countryCode(part("country")?.shortText),
-  };
+  let addressLine = route ? [route, number].filter(Boolean).join(" ") : null;
+  if (formatted) {
+    const ends = [
+      city,
+      plain(part("postal_code")?.longText, 20),
+      plain(part("country")?.longText, 100),
+    ].filter((value): value is string => value !== null);
+    const parts = formatted.split(",").map((value) => value.trim());
+    const cut = parts.findIndex((value) => ends.some((end) => holds(value, end)));
+    // Without a part to cut at, the formatted address cannot be read; the parts decide.
+    if (cut >= 0) addressLine = plain(parts.slice(0, cut).filter(Boolean).join(", "), 200);
+  }
+  return { addressLine, city, countryCode: countryCode(part("country")?.shortText) };
 }
 
 /** A chosen place for the editor, or null when Google gave no usable position. */
@@ -127,7 +168,7 @@ export function placeChoice(
       ? { south: view.south, west: view.west, north: view.north, east: view.east }
       : null;
   return {
-    ...placeAddress(fields.addressComponents),
+    ...placeAddress(fields.addressComponents, fields.formattedAddress),
     point: position,
     label: plain(label, 240) ?? name,
     viewport,
@@ -350,7 +391,7 @@ export function createPlaceSearch({
             }),
           );
           const best = results.find((result) => !result.types.includes("plus_code"));
-          return best ? placeAddress(best.components) : null;
+          return best ? placeAddress(best.components, best.formatted) : null;
         } catch {
           off = true;
           session = null;

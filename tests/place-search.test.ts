@@ -320,6 +320,103 @@ test("a place's parts become the editor's address fields; a place without a posi
   );
 });
 
+test("the address line is Google's formatted address up to the city, not the parts it names", () => {
+  // The values Google gave for a real kind of address: the street arrives unnamed, "br" is the
+  // route. Building "route number" would write "br 1".
+  const components = [
+    { longText: "Nesiba Malkića do", shortText: "Nesiba Malkića do", types: [] },
+    { longText: "1", shortText: "1", types: ["street_number"] },
+    { longText: "br", shortText: "br", types: ["route"] },
+    { longText: "Ši Selo", shortText: "Ši Selo", types: ["sublocality_level_1", "sublocality"] },
+    { longText: "Tuzla", shortText: "Tuzla", types: ["locality", "political"] },
+  ];
+  const formatted = "Nesiba Malkića do, br 1, Tuzla 75000";
+  assert.deepEqual(placeAddress(components, formatted), {
+    addressLine: "Nesiba Malkića do, br 1",
+    city: "Tuzla",
+    countryCode: null,
+  });
+  assert.equal(
+    placeChoice(
+      { ...restaurant, addressComponents: components, formattedAddress: formatted },
+      { id: "google:x", main: "Restoran Primjer QA", secondary: "" },
+    )?.addressLine,
+    "Nesiba Malkića do, br 1",
+  );
+  // The Geocoder names the settlement "Tuzla Grad"; the form gets "Tuzla".
+  const geocoded = components.map((part) =>
+    part.longText === "Tuzla" ? { ...part, longText: "Tuzla Grad", shortText: "Tuzla Grad" } : part,
+  );
+  assert.deepEqual(placeAddress(geocoded, formatted), {
+    addressLine: "Nesiba Malkića do, br 1",
+    city: "Tuzla",
+    countryCode: null,
+  });
+  // A town whose name ends in "Grad" keeps it.
+  assert.deepEqual(
+    placeAddress(
+      [
+        { longText: "Primjer ulica", shortText: "Primjer ul.", types: ["route"] },
+        { longText: "3", shortText: "3", types: ["street_number"] },
+        { longText: "Novi Grad", shortText: "Novi Grad", types: ["locality"] },
+      ],
+      "Primjer ulica 3, Novi Grad 79220",
+    ),
+    { addressLine: "Primjer ulica 3", city: "Novi Grad", countryCode: null },
+  );
+  // Cut at the postal code when the city is not in the address; a street that merely begins
+  // like the city ("Tuzlanska") is no city.
+  assert.equal(
+    placeAddress(
+      [
+        { longText: "Tuzla", shortText: "Tuzla", types: ["locality"] },
+        { longText: "75000", shortText: "75000", types: ["postal_code"] },
+      ],
+      "Tuzlanska 5, 75000",
+    ).addressLine,
+    "Tuzlanska 5",
+  );
+  // A city or a country has nothing before its own name.
+  assert.equal(
+    placeAddress(restaurant.addressComponents.slice(2), "Tuzla, Bosna i Hercegovina").addressLine,
+    null,
+  );
+  assert.equal(placeAddress(country.addressComponents, "Bosna i Hercegovina").addressLine, null);
+  // Without a formatted address, or one that cannot be read, the parts decide.
+  assert.equal(placeAddress(restaurant.addressComponents).addressLine, "Primjer ulica 12");
+  assert.equal(
+    placeAddress(restaurant.addressComponents, "Negdje drugo").addressLine,
+    "Primjer ulica 12",
+  );
+});
+
+test("the address at a moved marker follows the same rule", async () => {
+  const search = createPlaceSearch({
+    google: async () => ({
+      newSession: () => ({}),
+      suggestions: async () => [],
+      geocode: async () => [
+        {
+          types: ["street_address"],
+          formatted_address: "Nesiba Malkića do, br 1, Tuzla 75000",
+          geometry: { location: { lat: 44.53, lng: 18.69 }, location_type: "ROOFTOP" },
+          address_components: [
+            { long_name: "1", short_name: "1", types: ["street_number"] },
+            { long_name: "br", short_name: "br", types: ["route"] },
+            { long_name: "Tuzla Grad", short_name: "Tuzla Grad", types: ["locality", "political"] },
+            { long_name: "Bosna i Hercegovina", short_name: "BA", types: ["country", "political"] },
+          ],
+        },
+      ],
+    }),
+    photon: { search: async () => [], reverse: async () => null },
+  });
+  assert.deepEqual(
+    await search.reverse({ latitude: 44.53, longitude: 18.69 }, new AbortController().signal),
+    { addressLine: "Nesiba Malkića do, br 1", city: "Tuzla", countryCode: "BA" },
+  );
+});
+
 test("the arrow keys walk the list and wrap around", () => {
   assert.equal(nextActiveOption(-1, 3, "ArrowDown"), 0);
   assert.equal(nextActiveOption(0, 3, "ArrowDown"), 1);
