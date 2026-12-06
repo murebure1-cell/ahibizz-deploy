@@ -1,26 +1,29 @@
 import { type Database, getDatabase } from "../db";
 
 /**
- * The owner shown on a business's public profile (owner, 2026-12-06): only a person whose
- * personal profile is public, by the same conditions as the person's own page, which already
- * lists their businesses. Anyone else, and a failed read, gives no owner line at all.
+ * The owner named on a business's public profile (owner, 2026-12-06): the name of every approved
+ * owner, and `open` only where the personal profile is public by the conditions of the person's
+ * own page, so the name links there. A failed read gives no owner line at all.
  */
 export async function readBusinessOwner(
   businessId: string,
   database: Pick<Database, "query" | "configured"> = getDatabase(),
-): Promise<{ id: string; name: string } | null> {
+): Promise<{ id: string; name: string; open: boolean } | null> {
   if (!database.configured()) return null;
   try {
     const result = await database.query(
-      `SELECT u.id, u.name FROM directory_business b
-         JOIN auth_user u ON u.id = b.owner_user_id
-         JOIN personal_profile p ON p.user_id = u.id AND p.is_public = true
+      `SELECT u.id, u.name,
+              (u."emailVerified" = true AND EXISTS (SELECT 1 FROM personal_profile p
+                WHERE p.user_id = u.id AND p.is_public = true)) AS open
+         FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
         WHERE b.id = $1 AND b.deleted_at IS NULL AND b.status = 'published'
-          AND u.approval = 'approved' AND u."emailVerified" = true AND u.role IN ('member', 'owner')`,
+          AND u.approval = 'approved' AND u.role IN ('member', 'owner')`,
       [businessId],
     );
-    const row = result.rows[0] as { id: string; name: string | null } | undefined;
-    return row?.name?.trim() ? { id: row.id, name: row.name.trim() } : null;
+    const row = result.rows[0] as { id: string; name: string | null; open: boolean } | undefined;
+    return row?.name?.trim()
+      ? { id: row.id, name: row.name.trim(), open: row.open === true }
+      : null;
   } catch {
     return null;
   }

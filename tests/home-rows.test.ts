@@ -279,7 +279,7 @@ test("every other main category gets its own row, without what a fixed row alrea
   assert.equal(by(school)?.href, `/pretraga?categoryId=${school}&mjesto=Tuzla`);
 });
 
-test("a business names its owner only when the owner's personal profile is public", async () => {
+test("a business names its owner and links the name only to a public personal profile", async () => {
   const seen: string[] = [];
   const database = (rows: unknown[]) => ({
     configured: () => true,
@@ -289,11 +289,21 @@ test("a business names its owner only when the owner's personal profile is publi
     },
   });
   type Db = Parameters<typeof readBusinessOwner>[1];
-  assert.deepEqual(await readBusinessOwner("b", database([{ id: "u", name: " Amra " }]) as Db), {
-    id: "u",
-    name: "Amra",
-  });
+  assert.deepEqual(
+    await readBusinessOwner("b", database([{ id: "u", name: " Amra ", open: true }]) as Db),
+    {
+      id: "u",
+      name: "Amra",
+      open: true,
+    },
+  );
+  // Without a public personal profile the name stands alone, with no link.
+  assert.equal(
+    (await readBusinessOwner("b", database([{ id: "u", name: "Amra", open: false }]) as Db))?.open,
+    false,
+  );
   assert.match(seen[0] ?? "", /p.is_public = true/);
+  assert.match(seen[0] ?? "", /u.approval = 'approved'/);
   assert.match(seen[0] ?? "", /b.status = 'published'/);
   assert.equal(await readBusinessOwner("b", database([]) as Db), null);
   const failing = { configured: () => true, query: async () => Promise.reject(new Error("x")) };
