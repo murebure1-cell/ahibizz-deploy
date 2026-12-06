@@ -137,7 +137,8 @@ export async function readMembershipStanding(
       [userId, reels.per],
     )
   ).rows[0];
-  const cancelling = sub?.cancel_at_period_end ?? false;
+  // Ended at Dodo with paid time left (status "cancelled", still granted) reads as cancelled too.
+  const cancelling = (sub?.cancel_at_period_end ?? false) || sub?.status === "cancelled";
   return {
     // With a subscription the card shows what is paid for, also while a failed charge has the
     // account back on Basic; without one, the package the account holds.

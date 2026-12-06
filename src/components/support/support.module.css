@@ -223,10 +223,12 @@
   border-color: var(--ui-border);
   background: var(--ui-surface);
 }
-.copyButton:hover:not(:disabled) {
-  border-color: var(--ui-border-strong);
-  background: var(--ui-surface-hover);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .copyButton:hover:not(:disabled) {
+    border-color: var(--ui-border-strong);
+    background: var(--ui-surface-hover);
+    transform: translateY(-1px);
+  }
 }
 .copyButton:disabled {
   cursor: wait;

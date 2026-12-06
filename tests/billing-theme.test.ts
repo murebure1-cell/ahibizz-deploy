@@ -12,6 +12,7 @@ import {
   payButtonText,
 } from "../src/lib/billing-theme";
 import { locales } from "../src/lib/i18n/locales";
+import { translator } from "../src/lib/i18n/translate";
 
 const css = readFileSync(join(import.meta.dirname, "..", "src", "app", "globals.css"), "utf8");
 /** The tokens of the block that opens with this selector and defines the text colour. */
@@ -71,6 +72,10 @@ test("the pay button: the amount, the retry, and Basic with free days left", () 
   assert.equal(payButtonText("startup", false, 0), "Plati 25,51 €");
   assert.equal(payButtonText("business", false, 0), "Plati 45,97 €");
   assert.equal(payButtonText("startup", true, 0), "Pokušaj ponovo · 25,51 €");
+  // The frame is forced into the reader's language, so its button follows.
+  assert.equal(payButtonText("startup", false, 0, translator("en")), "Pay 25,51 €");
+  assert.equal(payButtonText("startup", true, 0, translator("de")), "Erneut versuchen · 25,51 €");
+  assert.equal(payButtonText("basic", false, 12, translator("en")), "Pay for Basic");
   assert.equal(payButtonText("basic", true, 0), "Pokušaj ponovo · 15,29 €");
   assert.equal(payButtonText("basic", false, 12), "Plati Basic");
   assert.equal(payButtonText("basic", true, 12), "Plati Basic");

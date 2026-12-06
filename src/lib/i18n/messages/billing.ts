@@ -269,6 +269,18 @@ export const billing: Messages = {
   ],
   "Nije plaćeno": ["Not paid", "Nicht bezahlt", "غير مدفوع", "Ödenmedi"],
   "Plati {name}": ["Pay for {name}", "{name} bezahlen", "ادفع {name}", "{name} öde"],
+  "Plati {amount} €": [
+    "Pay {amount} €",
+    "{amount} € bezahlen",
+    "ادفع {amount} €",
+    "{amount} € öde",
+  ],
+  "Pokušaj ponovo · {amount} €": [
+    "Try again · {amount} €",
+    "Erneut versuchen · {amount} €",
+    "حاول مرة أخرى · {amount} €",
+    "Tekrar dene · {amount} €",
+  ],
   "{price} mjesečno": ["{price} a month", "{price} im Monat", "{price} شهريًا", "aylık {price}"],
   "{price} mjesečno · {limits}": [
     "{price} a month · {limits}",

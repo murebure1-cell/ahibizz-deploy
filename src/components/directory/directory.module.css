@@ -44,9 +44,11 @@
     box-shadow 160ms ease,
     transform 160ms ease;
 }
-.primary:hover:not(:disabled) {
-  box-shadow: 0 6px 16px var(--ui-shadow);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    box-shadow: 0 6px 16px var(--ui-shadow);
+    transform: translateY(-1px);
+  }
 }
 .workspace :where(button, a, input, select, textarea):focus-visible {
   outline: 2px solid var(--ui-focus);
