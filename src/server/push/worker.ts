@@ -1,15 +1,23 @@
 import type { Pool } from "pg";
 import { sendNotification } from "web-push";
 import { getAuthDatabasePool, readAuthConfiguration } from "../auth/service";
+import { type FcmOutcome, type FcmPayload, getFcmSender } from "./fcm";
 import { readPushSubscription, signingKeys } from "./service";
 
 type Job = {
   id: string;
   kind: "test" | "message" | "activity";
-  device_id: string;
+  device_id: string | null;
   attempts: number;
 };
-export async function dispatchDuePush(pool: Pool, contact: string, send = sendNotification) {
+type NativeSend = (token: string, payload: FcmPayload) => Promise<FcmOutcome>;
+export async function dispatchDuePush(
+  pool: Pool,
+  contact: string,
+  send = sendNotification,
+  // Null while the Firebase service account is not configured: native deliveries are dropped.
+  native: NativeSend | null = getFcmSender(),
+) {
   // A short claim survives process death. Concurrent app replicas cannot claim the same work.
   await pool.query(`WITH expired AS (
     DELETE FROM push_delivery WHERE expires_at<=clock_timestamp() RETURNING id
@@ -28,11 +36,18 @@ export async function dispatchDuePush(pool: Pool, contact: string, send = sendNo
         pool.query("DELETE FROM push_delivery WHERE id=$1 AND attempts=$2", [job.id, job.attempts]);
       const device = (
         await pool.query(
-          `SELECT d.endpoint,d.auth_key,d.p256dh,COALESCE(activity.id,thread_activity.id) AS activity_id,
+          `SELECT d.endpoint,d.auth_key,d.p256dh,d.token,d.id AS native_id,queued_message.thread_id,
+        COALESCE(activity.id,thread_activity.id) AS activity_id,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
-      JOIN push_device d ON d.id=q.device_id JOIN auth_user u ON u.id=d.user_id
+      JOIN (
+        SELECT id,user_id,session_id,test_id,endpoint,auth_key,p256dh,NULL::text AS token FROM push_device
+        UNION ALL
+        SELECT id,user_id,session_id,NULL::uuid,NULL::text,NULL::text,NULL::text,token
+          FROM native_push_device WHERE enabled
+      ) d ON (d.token IS NULL AND d.id=q.device_id) OR (d.token IS NOT NULL AND d.id=q.native_device_id)
+      JOIN auth_user u ON u.id=d.user_id
       JOIN auth_session s ON s.id=d.session_id AND s."userId"=u.id
       LEFT JOIN account_activity activity ON activity.id=q.activity_id
       LEFT JOIN message_message queued_message ON queued_message.id=q.message_id
@@ -64,6 +79,21 @@ export async function dispatchDuePush(pool: Pool, contact: string, send = sendNo
         return;
       }
       let outcome: "accepted" | "failed" = "failed";
+      if (typeof device.token === "string") {
+        // The app opens the conversation itself, so it is told which one for every message.
+        const sent = native
+          ? await native(device.token, {
+              kind: job.kind,
+              id: job.id,
+              ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
+              ...(typeof device.thread_id === "string" ? { threadId: device.thread_id } : {}),
+            })
+          : "failed";
+        if (sent === "unregistered")
+          await pool.query("DELETE FROM native_push_device WHERE id=$1", [device.native_id]);
+        else if (sent !== "retry" || job.attempts >= 3) await drop();
+        return;
+      }
       try {
         const subscription = readPushSubscription({
           endpoint: device.endpoint,

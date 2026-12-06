@@ -160,6 +160,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0078_preregistration_publish.sql",
           "0079_dodo_memberships.sql",
           "0080_preregistration_public_profiles.sql",
+          "0081_native_push_devices.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
