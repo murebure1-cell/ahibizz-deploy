@@ -126,7 +126,7 @@ export default async function PrivacyPage() {
         </p>
         <p>
           {t(
-            "Kad uređuješ lokaciju djelatnosti, tvoj preglednik šalje upisanu adresu ili odabranu tačku na karti direktno servisu Photon (komoot), koji pronalazi adresu. Ako tu odabereš „moja lokacija“, šalju se koordinate tvog uređaja. Karte učitava preglednik direktno od Google Maps; Google prima područje karte koje gledaš i tvoju IP adresu.",
+            "Kad uređuješ lokaciju djelatnosti, tvoj preglednik šalje upisani naziv ili adresu i odabranu tačku na karti direktno Googleu (Google Maps), koji pronalazi mjesto i adresu; ako Google nije dostupan, servisu Photon (komoot). Ako tu odabereš „moja lokacija“, šalju se koordinate tvog uređaja. Karte učitava preglednik direktno od Google Maps; Google prima područje karte koje gledaš i tvoju IP adresu.",
           )}
         </p>
         <p>
@@ -154,7 +154,7 @@ export default async function PrivacyPage() {
         <h2>{t("Ko još obrađuje podatke")}</h2>
         <p>
           {t(
-            "OctaDeploy za hosting aplikacije i baze podataka, pružalac email usluge, push servis preglednika ili telefona, Photon (komoot) za adrese te Google Maps za karte. Aplikacija ne koristi oglasni identifikator uređaja.",
+            "OctaDeploy za hosting aplikacije i baze podataka, pružalac email usluge, push servis preglednika ili telefona, Google Maps za karte i pretragu mjesta i adresa te Photon (komoot) kao rezerva za adrese. Aplikacija ne koristi oglasni identifikator uređaja.",
           )}
         </p>
         <p>{t("Aplikacija nema kupovina ni plaćanja.")}</p>

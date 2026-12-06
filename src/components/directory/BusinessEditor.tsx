@@ -318,6 +318,7 @@ export function BusinessEditor({
       <LocationPicker
         value={point}
         disabled={busy}
+        country={country || null}
         onPending={setLocationPending}
         onMapUnavailable={setMapDown}
         onChange={(selection) => {

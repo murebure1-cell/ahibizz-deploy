@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LocationPoint } from "../../lib/business-location";
-import type { GoogleMarker, MapsListener } from "../../lib/google-maps-loader";
+import type { BoundsLiteral, GoogleMarker, MapsListener } from "../../lib/google-maps-loader";
 import { categoryIcon } from "../../lib/home";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -19,6 +19,10 @@ type MapProps = {
   onPoint: (point: LocationPoint) => void;
   /** Told when the map cannot be shown, so the editor can go on with a typed address. */
   onUnavailable?: (unavailable: boolean) => void;
+  /** The area of a chosen place (a city, a country): shown whole instead of a close-up. */
+  fit?: BoundsLiteral | null;
+  /** Told the area the map shows, so a search can lean towards it. */
+  onBounds?: (bounds: BoundsLiteral) => void;
 };
 
 /**
@@ -48,6 +52,8 @@ export function LocationMap({
   category,
   onPoint,
   onUnavailable,
+  fit = null,
+  onBounds,
 }: MapProps) {
   const t = useT();
   const target = useRef<HTMLElement>(null);
@@ -72,6 +78,27 @@ export function LocationMap({
   title.current = t("Odabrana lokacija");
   const latitude = point?.latitude;
   const longitude = point?.longitude;
+  const area = useRef(fit);
+  area.current = fit;
+  const shown = useRef(onBounds);
+  shown.current = onBounds;
+
+  useEffect(() => {
+    if (!map) return;
+    const listener = map.addListener("idle", () => {
+      const bounds = map.getBounds();
+      if (!bounds) return;
+      const northEast = bounds.getNorthEast();
+      const southWest = bounds.getSouthWest();
+      shown.current?.({
+        north: northEast.lat(),
+        east: northEast.lng(),
+        south: southWest.lat(),
+        west: southWest.lng(),
+      });
+    });
+    return () => listener.remove();
+  }, [map]);
 
   useEffect(() => {
     if (!map || readOnly) return;
@@ -124,6 +151,11 @@ export function LocationMap({
       pin.setPosition(position);
       pin.setDraggable(!disabled);
       pin.setMap(map);
+    }
+    // A chosen place brings its own area; a point alone is shown close up.
+    if (area.current) {
+      map.fitBounds(area.current);
+      return;
     }
     map.setCenter(position);
     if ((map.getZoom() ?? 0) < 14) map.setZoom(15);
