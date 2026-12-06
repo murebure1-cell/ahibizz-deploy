@@ -43,8 +43,8 @@
 }
 .heroPhoto {
   object-fit: cover;
-  /* The faces stand in the upper part of the picture. */
-  object-position: center 22%;
+  /* The picture has headroom for the header; the faces stand a third of the way down. */
+  object-position: center 36%;
   z-index: -2;
 }
 .hero::before {
@@ -345,7 +345,7 @@
     min-height: 300px;
   }
   .heroPhoto {
-    object-position: 40% 22%;
+    object-position: 40% 40%;
   }
   .hero h1 {
     line-height: 38px;
