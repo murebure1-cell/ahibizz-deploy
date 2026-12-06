@@ -38,6 +38,25 @@ test("activity links select the right kind of calendar and preserve the booking 
   assert.equal(activityTarget({ ...event, subjectId: "//invalid.test" }), "/nalog/obavijesti");
 });
 
+test("a friend request and its acceptance are named and open the friends screen", () => {
+  const request = {
+    ...event,
+    kind: "connection",
+    action: "request",
+    businessId: null,
+    businessTitle: null,
+    subjectName: null,
+    ownerSide: false,
+  } as const;
+  assert.equal(activityLabel(request), "Novi zahtjev za prijateljstvo");
+  assert.equal(
+    activityLabel({ ...request, action: "accept" }),
+    "Zahtjev za prijateljstvo je prihvaćen",
+  );
+  assert.equal(activityTarget(request), "/nalog?odjeljak=prijatelji");
+  assert.equal(activityTarget({ ...request, action: "accept" }), "/nalog?odjeljak=prijatelji");
+});
+
 test("messages and moderation link to the recorded conversation or Reel", () => {
   assert.equal(
     activityTarget({ ...event, kind: "message", action: "message", personId: "receiver_A" }),

@@ -91,6 +91,68 @@ test("closed worker shows one generic notification, opens the intended app route
   assert.deepEqual(opens, [`${origin}/nalog?odjeljak=postavke`, `${origin}/nalog?odjeljak=poruke`]);
 });
 
+test("a friend request and its acceptance show their own sentence and open the friends screen", async () => {
+  const events = new Map<string, (event: unknown) => void>();
+  const notifications: { options: { body: string; data: unknown } }[] = [],
+    opens: string[] = [];
+  runInNewContext(source, {
+    URL,
+    fetch: async () => new Response("{}"),
+    self: {
+      location: { origin },
+      addEventListener: (name: string, cb: (event: unknown) => void) => events.set(name, cb),
+      registration: {
+        showNotification: async (_title: string, options: { body: string; data: unknown }) => {
+          notifications.push({ options });
+        },
+      },
+      clients: {
+        matchAll: async () => [],
+        openWindow: async (url: string) => {
+          opens.push(url);
+        },
+      },
+    },
+  });
+  async function fire(kind: string, data: unknown) {
+    let completion: Promise<unknown> | undefined;
+    events.get(kind)?.({
+      ...(kind === "push"
+        ? { data: { json: () => data } }
+        : { notification: { data, close() {} } }),
+      waitUntil: (op: Promise<unknown>) => {
+        completion = op;
+      },
+    });
+    await completion;
+  }
+  const activityId = randomUUID();
+  for (const about of ["friend-request", "friend-accepted", "toString", "private text"]) {
+    await fire("push", { id: randomUUID(), kind: "activity", activityId, about });
+    await fire("notificationclick", notifications.at(-1)?.options.data);
+  }
+  // A message never borrows the sentence, whatever it carries.
+  await fire("push", { id: randomUUID(), kind: "message", about: "friend-request" });
+  await fire("notificationclick", notifications.at(-1)?.options.data);
+  assert.deepEqual(
+    notifications.map((shown) => shown.options.body),
+    [
+      "Imaš novi zahtjev za prijateljstvo.",
+      "Tvoj zahtjev za prijateljstvo je prihvaćen.",
+      "Imaš novu obavijest.",
+      "Imaš novu obavijest.",
+      "Imaš novu poruku.",
+    ],
+  );
+  assert.deepEqual(opens, [
+    `${origin}/nalog?odjeljak=prijatelji`,
+    `${origin}/nalog?odjeljak=prijatelji`,
+    `${origin}/nalog/obavijesti?stavka=${activityId}`,
+    `${origin}/nalog/obavijesti?stavka=${activityId}`,
+    `${origin}/nalog?odjeljak=poruke`,
+  ]);
+});
+
 test("a customer's message to the owner's business opens that conversation in the business inbox", async () => {
   const events = new Map<string, (event: unknown) => void>();
   const notifications: { options: { data: unknown } }[] = [],

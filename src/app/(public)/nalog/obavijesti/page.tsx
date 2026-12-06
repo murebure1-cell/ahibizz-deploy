@@ -98,7 +98,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                               ? "message"
                               : item.kind === "reel"
                                 ? "play"
-                                : "calendar"
+                                : item.kind === "connection"
+                                  ? "people"
+                                  : "calendar"
                           }
                         />
                       </span>

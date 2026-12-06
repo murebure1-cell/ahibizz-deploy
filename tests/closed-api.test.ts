@@ -72,6 +72,7 @@ const open = new Set([
   "account/logins",
   "account/menu",
   "account/message-policy/[[...path]]",
+  "account/native-push",
   "account/overview",
   "account/password",
   "account/saved-articles",

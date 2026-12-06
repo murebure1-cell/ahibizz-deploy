@@ -57,6 +57,9 @@ self.addEventListener("fetch", (event) => {
 const settings = "/nalog?odjeljak=postavke";
 const messages = "/nalog?odjeljak=poruke";
 const activityInbox = "/nalog/obavijesti";
+const friends = "/nalog?odjeljak=prijatelji";
+const friendWords = { "friend-request":"Imaš novi zahtjev za prijateljstvo.",
+  "friend-accepted":"Tvoj zahtjev za prijateljstvo je prihvaćen." };
 const pushId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function reportPush(id, event) {
   if (!pushId.test(id)) return;
@@ -73,12 +76,14 @@ self.addEventListener("push", event => {
   const activity = data?.kind === "activity";
   const activityId = !test && pushId.test(data?.activityId) ? data.activityId : "";
   const threadId = !test && pushId.test(data?.threadId) ? data.threadId : "";
+  const about = activity && Object.hasOwn(friendWords, data?.about) ? data.about : "";
   event.waitUntil((async () => {
     await self.registration.showNotification("AhiBizz", {
       body:test ? "Probna obavijest je stigla. Dodirni za povratak u postavke." :
+        about ? friendWords[about] :
         activity ? "Imaš novu obavijest." : "Imaš novu poruku.",
       icon:"/app-icons/icon-192.png", tag:id ? "ahibizz-"+id : "ahibizz-message",
-      data:{kind:test?"test":activity?"activity":"message",id,activityId,threadId}
+      data:{kind:test?"test":activity?"activity":"message",id,activityId,threadId,about}
     });
     if(test) await reportPush(id,"shown");
   })());
@@ -88,6 +93,7 @@ self.addEventListener("notificationclick", event => {
   const data=event.notification.data, test=data?.kind==="test" && pushId.test(data?.id);
   const activityPath=!test && pushId.test(data?.threadId)
     ? messages+"&razgovor="+data.threadId.toLowerCase()
+    : !test && data?.kind==="activity" && Object.hasOwn(friendWords, data?.about) ? friends
     : pushId.test(data?.activityId)
     ? activityInbox+"?stavka="+data.activityId
     : data?.kind==="activity" ? activityInbox : messages;
