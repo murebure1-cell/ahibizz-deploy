@@ -358,9 +358,9 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
     answer: msg("Da. Pretraga, mapa, poruke, termini i rezervacije su za svakoga."),
   },
   {
-    question: msg("Ko odobrava naloge?"),
+    question: msg("Ko pregleda naloge?"),
     answer: msg(
-      "Svaki nalog i svaku djelatnost pregleda čovjek iz administracije prije objave. Tako se zna ko stoji iza svakog profila.",
+      "Nalog je aktivan čim potvrdiš email. Administracija pregleda nove naloge i djelatnosti i uklanja one koji nisu stvarni.",
     ),
   },
   {

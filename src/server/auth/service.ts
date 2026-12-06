@@ -291,12 +291,15 @@ export function createAuthService(options: {
     databaseHooks: {
       user: {
         create: {
-          // Every new account waits for approval. Only an account created in the Google callback
-          // keeps the address Google itself confirmed; email sign-ups confirm by link.
+          // A new account is active at once (the owner's decision of 2026-12-06): it can sign in
+          // as soon as its address is confirmed, and the administration looks at new accounts
+          // afterwards and suspends one that is not genuine. Only an account created in the Google
+          // callback keeps the address Google itself confirmed; email sign-ups confirm by link.
+          // "pending" remains for accounts that waited before that day.
           before: async (user, context) => ({
             data: {
               role: "member",
-              approval: "pending",
+              approval: "approved",
               emailVerified:
                 Boolean(google) &&
                 oauthCallbackProvider(context) === "google" &&
