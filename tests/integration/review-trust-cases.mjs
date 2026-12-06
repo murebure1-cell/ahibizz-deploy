@@ -91,14 +91,8 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     },
   );
 
-  await t.test("a new review needs 40 characters and a visit day", async () => {
-    await sqlRefused(
-      pool.query(
-        "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,5,'Prekratko.',current_date,1)",
-        [randomUUID(), business, admin.user.id],
-      ),
-      "review_too_short",
-    );
+  // Any length goes since migration 0083; the visit day and some text are still asked.
+  await t.test("a new review needs a visit day and some text", async () => {
     await sqlRefused(
       pool.query(
         "INSERT INTO business_review(id,business_id,author_user_id,rating,body,version) VALUES($1,$2,$3,5,$4,1)",
@@ -106,23 +100,16 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
       ),
       "review_visit_date_required",
     );
-    // The old short review cannot be given a new short text either.
-    await sqlRefused(
-      pool.query("UPDATE business_review SET body='Opet kratko.',version=version+1 WHERE id=$1", [
-        oldReview,
-      ]),
-      "review_too_short",
-    );
     await denied(
       service.save(bob.headers, business, {
         rating: 5,
-        text: "Kratko.",
+        text: "   ",
         visitDate: "2025-06-15",
         expectedVersion: 3,
         idempotencyKey: randomUUID(),
       }),
       400,
-      "REVIEW_TOO_SHORT",
+      "INVALID_REVIEW_INPUT",
     );
   });
 

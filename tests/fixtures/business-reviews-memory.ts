@@ -126,8 +126,6 @@ export function createBusinessReviewsMemory() {
         if (row?.review.hidden) throw new ReviewsClientError("REVIEW_HIDDEN", 403);
         if (input.rating < 1 || input.rating > 5 || !input.text.trim() || input.text.length > 2000)
           throw new ReviewsClientError("INVALID_REVIEW_INPUT", 400);
-        if ([...input.text.trim()].length < 40)
-          throw new ReviewsClientError("REVIEW_TOO_SHORT", 400);
         if (row)
           row.review = {
             ...row.review,

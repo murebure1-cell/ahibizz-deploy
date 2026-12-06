@@ -8,7 +8,7 @@ export const proofTypes = "image/jpeg,image/png,image/webp";
 
 /**
  * The fields every review has (board "Opomene, inspekcija i recenzije", R1): stars, a concrete
- * description of at least 40 characters with a live count, the visit day and an optional proof.
+ * description with a live count, the visit day and an optional proof.
  * A guest's own fields (name, e-mail) are added by the guest form around these.
  */
 export function ReviewFields({
@@ -74,9 +74,9 @@ export function ReviewFields({
         />
       </label>
       <p className={styles.hint} id={`${id}-hint`}>
-        <span>{t("Napiši konkretno: šta, kada i kako. Najmanje 40 znakova.")}</span>
+        <span>{t("Napiši konkretno: šta, kada i kako.")}</span>
         <span className={styles.count} data-short={length < reviewTextMin} aria-live="polite">
-          {length < reviewTextMin ? `${length} / ${reviewTextMin}` : length}
+          {length}
         </span>
       </p>
       <label className={styles.field}>
