@@ -100,6 +100,11 @@ export function createAuthService(options: {
    * platform. Only for callers that also enforce per-address limits (handleAuthRequest).
    */
   sharedBucketCeilings?: boolean;
+  /**
+   * Opens a member's personal profile at the first entry (server/people-first-profile.ts). The
+   * running app turns it on; a service built without it leaves profiles as their owners set them.
+   */
+  openProfileAtEntry?: boolean;
   /** Google sign-in; accounts it creates still wait for administrator approval. */
   google?: GoogleConfiguration | null;
 }) {
@@ -340,7 +345,8 @@ export function createAuthService(options: {
             await recordFirstAccess(options.pool, session.userId).catch(() => {});
             await startFreeTerm(options.pool, session.userId).catch(() => {});
             // The personal profile is public from the first entry (server/people-first-profile.ts).
-            await openProfileAtEntry(options.pool, session.userId).catch(() => {});
+            if (options.openProfileAtEntry)
+              await openProfileAtEntry(options.pool, session.userId).catch(() => {});
           },
           // "Prijava s novog uređaja" (migration 0077). The session already stands; a failure
           // here must not undo the sign-in.
@@ -372,6 +378,7 @@ export function getAuthService(): AuthService | null {
   const pool = new Pool(configuration.database);
   pool.on("error", () => console.error("Authentication database reported a background error."));
   service = createAuthService({
+    openProfileAtEntry: true,
     pool,
     ...configuration,
     sendEmail: createSmtpSender(configuration.smtp),

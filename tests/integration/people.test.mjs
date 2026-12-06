@@ -235,12 +235,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           ).status,
           200,
         );
-        // These fixtures stand for accounts from before 2026-12-06: their personal profile is not
-        // opened at entry (server/people-first-profile.ts), so the private-profile rules below
-        // start from no profile row, as they always did.
-        await pool.query(`UPDATE auth_user SET "createdAt"='2026-11-01T00:00:00Z' WHERE email=$1`, [
-          email,
-        ]);
         assert.ok([200, 302].includes((await authRequest("GET", captured.get(email).url)).status));
         // A sign-up is approved at once (2026-12-06). These fixtures stand for accounts that still
         // wait, so the administration's queue and its decision are exercised as before.
