@@ -819,6 +819,19 @@ test("without a webhook the return page's check pays the order, by what Dodo say
   assert.equal(db.ledger.length, 1);
 });
 
+test("a payment with no cart counts when it comes from the order's own checkout session", async () => {
+  const db = database();
+  await place(db);
+  const order = firstOrder(db);
+  assert.deepEqual(
+    await deliver(db, "payment.succeeded", paymentOf(order, { product_cart: null })),
+    { status: "processed", outcome: null },
+  );
+  assert.equal(order.status, "paid");
+  assert.equal(db.ledger.length, 1);
+  assert.equal(db.balance(), order.credits);
+});
+
 test("every mismatch is held for the administration and gives nothing", async () => {
   const cases: [string, Record<string, unknown>, string][] = [
     ["amount", { total_amount: 2555 }, "amount_mismatch"],
@@ -839,7 +852,16 @@ test("every mismatch is held for the administration and gives nothing", async ()
       { product_cart: [{ product_id: "pdt_credits_m", quantity: 2 }] },
       "product_mismatch",
     ],
-    ["no product named", { product_cart: null }, "product_mismatch"],
+    [
+      "no product named, from another session",
+      { product_cart: null, checkout_session_id: "cks_another" },
+      "product_mismatch",
+    ],
+    [
+      "no product named, no session",
+      { product_cart: null, checkout_session_id: null },
+      "product_mismatch",
+    ],
     ["a subscription's payment", { subscription_id: "sub_fixture_1" }, "product_mismatch"],
   ];
   for (const [name, change, reason] of cases) {
