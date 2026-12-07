@@ -84,6 +84,17 @@ export async function readOwnerOverview(
     [accountId, overviewBusinessLimit],
   );
   const limited = role === "member" && !founder && isPackageId(held) ? held : null;
+  const sponsored = role === "member" && creditsOffered() && billing !== null;
+  const credits = !sponsored
+    ? undefined
+    : founder
+      ? ("unlimited" as const)
+      : (
+          await client.query<{ balance: number }>(
+            "SELECT COALESCE(sum(delta),0)::integer AS balance FROM credit_ledger WHERE user_id=$1 AND mode=$2",
+            [accountId, billing.mode],
+          )
+        ).rows[0]?.balance;
   const lapsed =
     billing !== null && limited === "basic" && (await accountLapsed(client, accountId, billing));
   return {
@@ -91,7 +102,8 @@ export async function readOwnerOverview(
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
     ...(limited && billingOffered() ? { billing: true as const } : {}),
-    ...(role === "member" && creditsOffered() ? { sponsored: true as const } : {}),
+    ...(sponsored ? { sponsored: true as const } : {}),
+    ...(credits !== undefined ? { credits } : {}),
     ...(lapsed ? { membershipLapsed: true as const } : {}),
     businessList: list.rows.map(({ id, title, status, ...parts }) => {
       // The reminder is for a business people already see; a draft has its own steps.

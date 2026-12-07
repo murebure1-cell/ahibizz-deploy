@@ -1233,3 +1233,10 @@ body:has([data-design="home-hero"]) .site-header {
 }
 
 /* Page, menu and feedback motion lives in motion.css. */
+/* On a phone a signed-in person has the menu, which holds the same links (screen map, 2026-12-07);
+   a guest keeps the footer and its legal links. SiteHeader sets the mark. */
+@media (max-width: 760px) {
+  :root[data-signed-in] .site-footer {
+    display: none;
+  }
+}

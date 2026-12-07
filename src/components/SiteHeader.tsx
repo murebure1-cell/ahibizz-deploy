@@ -74,6 +74,11 @@ export function SiteHeader({
     signedIn && webAccount && !administration ? webAccount.id : null,
   );
   const webHrefs = new Set(webMenuDestinations(webAccess, administration).map(({ href }) => href));
+  // A signed-in phone reaches the footer's links through the menu (globals.css hides it there).
+  useEffect(() => {
+    if (signedIn) document.documentElement.dataset.signedIn = "";
+    else delete document.documentElement.dataset.signedIn;
+  }, [signedIn]);
   // The phone dock stands apart from the header and follows the account read here.
   useEffect(() => {
     shareAdministrationAccount(administration);

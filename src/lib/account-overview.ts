@@ -39,6 +39,8 @@ export type AccountOverviewFacts = {
   billing?: true;
   /** Ahi credits are offered: "Sponzorisano" leads to its screen instead of "Uskoro". */
   sponsored?: true;
+  /** With "Sponzorisano": the credit balance of this mode, or "unlimited" for the founder. */
+  credits?: number | "unlimited";
   /** The free Basic year ended unpaid: the account cannot add until it pays. */
   membershipLapsed?: true;
 };
@@ -72,6 +74,9 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
         !Number.isFinite(Date.parse(overview.freeUntil)))) ||
     (overview.billing !== undefined && overview.billing !== true) ||
     (overview.sponsored !== undefined && overview.sponsored !== true) ||
+    (overview.credits !== undefined &&
+      overview.credits !== "unlimited" &&
+      !Number.isSafeInteger(overview.credits)) ||
     (overview.membershipLapsed !== undefined && overview.membershipLapsed !== true) ||
     typeof overview.joinedAt !== "string" ||
     !Number.isFinite(Date.parse(overview.joinedAt)) ||

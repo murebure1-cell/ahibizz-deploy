@@ -565,5 +565,12 @@ export const preregistration: Messages = {
     "النشاط التجاري {title} غير مكتمل بعد. افتحه وأكمل ما ينقص.",
     "{title} işletmesi henüz tam değil. Aç ve eksikleri tamamla.",
   ],
+  "Nepotpune djelatnosti: {count}. Otvori svaku i dopuni što nedostaje.": [
+    "Incomplete businesses: {count}. Open each one and add what is missing.",
+    "Unvollständige Betriebe: {count}. Öffne jeden und ergänze, was fehlt.",
+    "أنشطة تجارية غير مكتملة: {count}. افتح كل واحد وأكمل ما ينقص.",
+    "Eksik işletmeler: {count}. Her birini aç ve eksikleri tamamla.",
+  ],
+  Dopuni: ["Complete", "Ergänzen", "أكمل", "Tamamla"],
   "besplatno do": ["free until", "kostenlos bis", "مجانًا حتى", "şu tarihe kadar ücretsiz:"],
 };
