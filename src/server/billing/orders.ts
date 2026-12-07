@@ -305,6 +305,10 @@ export async function readPurchaseFacts(
 export function purchaseExempt(facts: Pick<PurchaseFacts, "role" | "founder">): boolean {
   return facts.role !== "member" || facts.founder;
 }
+/** Ahi credits are a purchase of their own: the founder buys them like a member (his wish, 2026-12-07). */
+export function creditsExempt(facts: Pick<PurchaseFacts, "role">): boolean {
+  return facts.role !== "member";
+}
 const day = 86400000;
 /**
  * Whether the account may order this package now: the refusal's code, or the free days left

@@ -3,7 +3,7 @@ import { AccountAccessError, accountTransaction, createAccountAccess } from "../
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
 import type { BillingConfig } from "../billing/config";
 import { billingService } from "../billing/http";
-import { purchaseExempt, readPurchaseFacts } from "../billing/orders";
+import { creditsExempt, readPurchaseFacts } from "../billing/orders";
 import {
   decideBanner,
   listPendingBanners,
@@ -76,7 +76,7 @@ export function createSwitchOnHandler(
         // The account's row stays locked to the end: one spend at a time per account.
         await access.authority(client, signed);
         const facts = await readPurchaseFacts(client, signed.userId, deps.config);
-        if (!facts || purchaseExempt(facts)) throw new AccountAccessError(409, "NOT_ELIGIBLE");
+        if (!facts || creditsExempt(facts)) throw new AccountAccessError(409, "NOT_ELIGIBLE");
         return switchOnPlace(client, deps.config.mode, signed.userId, input, picture, now());
       });
       return reply(done, 201);
