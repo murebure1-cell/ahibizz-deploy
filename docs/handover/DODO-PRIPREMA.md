@@ -153,3 +153,51 @@ Aplikacija ne šalje nijedan poziv za kupce (`customers:read` nije potreban), za
 - osporena uplata (dispute);
 - instalirana PWA;
 - produkcijski build iza ingress guarda.
+
+## Ahi krediti kroz Dodo (odluka vlasnika 7. 12. 2026.)
+
+Na grani `claude/ahi-credits` je izgrađena kupovina Ahi kredita karticom kroz Dodo, kao jednokratna uplata (ne pretplata). Ništa od toga nije pušteno ni isprobano na pravom Dodo nalogu.
+
+### Šta je izgrađeno
+
+- **Paketi** (`src/lib/credits.ts`, ista tri reda u migraciji `0084_ahi_credits.sql`):
+
+| Paket | Krediti | Cijena | Naplata (jednokratno) |
+|---|---|---|---|
+| small | 200 | 20 KM | 10,23 € |
+| medium | 550 | 50 KM | 25,56 € |
+| large | 1150 | 100 KM | 51,13 € |
+
+- **1 KM = 10 kredita**; dva veća paketa nose više. Krediti ne ističu, ne mogu se prenijeti drugom nalogu ni isplatiti, i troše se kasnije na „Sponzorisano“. Krediti ne daju oznaku provjere ni Halal oznaku.
+- **Baza**: migracija `0084_ahi_credits.sql`: `credit_order` (narudžba jednog paketa) i `credit_ledger` (svaka promjena stanja; red se nikad ne mijenja ni briše). Stanje je zbir knjiženja u trenutnom načinu, pa test kupovina nikad ne daje kredite u Live Mode.
+- **Server**: narudžba i Dodo checkout (`src/server/billing/credits.ts`), uplata i povrat (`src/server/billing/credit-payments.ts`), isti potpisani webhook kao za članarine. Krediti se upisuju samo kad se slažu EUR, iznos paketa, proizvod paketa i kad uplata nije pretplata; inače narudžba čeka provjeru u administraciji. Povrat (samo u Dodo panelu) oduzima srazmjeran dio kredita, zaokružen naviše, najviše koliko je paket dao; stanje tada može pasti ispod nule. Osporena uplata čeka provjeru.
+- **Ekrani**: `/naplata/krediti` (stanje, paketi, historija) i `/naplata/krediti/povratak`; rute `/api/checkout/credits` i `/api/checkout/credits/orders/{id}`.
+
+### Varijable na serveru
+
+Šest novih varijabli, po tri za svaki način; čita se samo onaj način koji je u `AHIBIZZ_BILLING`:
+
+- `DODO_TEST_PRODUCT_CREDITS_SMALL`, `DODO_TEST_PRODUCT_CREDITS_MEDIUM`, `DODO_TEST_PRODUCT_CREDITS_LARGE`
+- `DODO_LIVE_PRODUCT_CREDITS_SMALL`, `DODO_LIVE_PRODUCT_CREDITS_MEDIUM`, `DODO_LIVE_PRODUCT_CREDITS_LARGE`
+
+Krediti se nude **samo kad su postavljena sva tri** proizvoda za taj način, svaki drugačiji i nijedan isti kao proizvod paketa članarine. Ako nedostaje ijedan, krediti se ne nude (rute odgovaraju 404), a članarine rade kao prije.
+
+### Kako napraviti tri proizvoda u Dodo panelu
+
+Za svaki paket, posebno u Test Mode i u Live Mode:
+
+1. Novi proizvod, vrsta **jednokratna uplata (one-time)**, ne pretplata.
+2. Valuta **EUR**, cijena **tačno** 10,23 €, 25,56 € odnosno 51,13 €, porez **uključen u cijenu (tax inclusive)**.
+3. ID proizvoda (`pdt_…`) upisati u odgovarajuću varijablu iznad. ID nije tajna.
+
+Aplikacija pri svakoj narudžbi provjeri proizvod (jednokratan, EUR, tačan iznos, porez uključen); ako se ne slaže, narudžba se ne otvara i kupac vidi da naplata trenutno nije dostupna.
+
+### Provjera u Test Mode prije Live Mode
+
+1. Sa `AHIBIZZ_BILLING=test` i tri testna proizvoda: na `/naplata/krediti` se vide tri paketa i stanje 0.
+2. Kupiti mali paket testnom karticom: povratna stranica javlja da je plaćeno, stanje je 200, u historiji jedno knjiženje.
+3. Osvježiti povratnu stranicu i sačekati webhook: stanje ostaje 200, knjiženje se ne ponavlja.
+4. Odbijena testna kartica: nema kredita, nova kupovina je moguća.
+5. U Dodo panelu vratiti pola uplate, pa ostatak: stanje 100, pa 0; narudžba „vraćena“.
+6. Prebaciti na `AHIBIZZ_BILLING=live` (bez kupovine): testni krediti se ne vide.
+7. Tek tada upisati tri Live proizvoda; prvu pravu kupovinu radi vlasnik.

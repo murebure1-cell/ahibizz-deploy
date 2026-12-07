@@ -64,11 +64,14 @@ export function MembershipScreen({
   accountId,
   initial,
   invoices,
+  credits,
   api,
 }: {
   accountId: string;
   initial: MembershipState;
   invoices: Invoice[];
+  /** The balance of Ahi credits; absent while credits are not offered. */
+  credits?: number;
   api?: MembershipApi;
 }) {
   const t = useT();
@@ -335,6 +338,18 @@ export function MembershipScreen({
             </p>
           )}
           {choices}
+          {credits !== undefined && (
+            <div className={styles.choices}>
+              <Link className={styles.choice} href="/naplata/krediti">
+                <span className={styles.choiceText}>
+                  <strong>
+                    {t("Ahi krediti")} · {credits}
+                  </strong>
+                </span>
+                <Icon name="chevron" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
           {invoices.length > 0 && (
             <section className={styles.group} id="racuni">
               <h2 className={styles.groupTitle}>{t("Računi")}</h2>

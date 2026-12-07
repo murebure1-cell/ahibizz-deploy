@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { type PackageId, packageMonthlyChargeEurCents } from "../../lib/packages";
 import type { BillingConfig } from "./config";
+import { findCreditOrder, recordCreditPayment, recordCreditRefund } from "./credit-payments";
 import {
   createDodoClient,
   type DodoClient,
@@ -485,6 +486,17 @@ async function dispatch(
   if (type === "payment.succeeded" || type === "payment.failed" || type === "payment.cancelled") {
     const payment = readEvent(() => parsePayment(data));
     if (!payment) return invalidEvent;
+    // A payment of an order of Ahi credits goes its own way; everything else is a membership's,
+    // where a payment that names no subscription is still held.
+    const credit = await findCreditOrder(client, config, {
+      orderId: payment.metadata.ahibizz_credit_order_id,
+      sessionId: payment.checkoutSessionId,
+    });
+    if (credit)
+      return {
+        outcome: await recordCreditPayment(client, config, credit, payment),
+        userId: credit.user_id,
+      };
     const refs = await findReferences(client, config, {
       orderId: payment.metadata.ahibizz_order_id,
       sessionId: payment.checkoutSessionId,
@@ -539,11 +551,20 @@ async function dispatch(
       if (refund.amount === null)
         return { outcome: null, userId, waiting: "refund_amount_unknown" };
     }
+    const credit = await findCreditOrder(client, config, { paymentId: refund.paymentId });
+    if (credit)
+      return {
+        outcome: await recordCreditRefund(client, credit, refund),
+        userId: credit.user_id,
+      };
     return { outcome: await recordRefund(client, config, refund, now), userId };
   }
   if (type === "dispute.opened") {
     const paymentId = (data as { payment_id?: unknown }).payment_id;
     if (typeof paymentId !== "string") return invalidEvent;
+    // A disputed payment of Ahi credits is held for the administration, like a membership's.
+    const credit = await findCreditOrder(client, config, { paymentId });
+    if (credit) return { outcome: held("dispute"), userId: credit.user_id };
     const payment = await storedPayment(client, config, paymentId);
     if (!payment) return { outcome: null, userId: null };
     await client.query(
@@ -558,7 +579,8 @@ async function paymentAccount(client: Db, config: BillingConfig, dodoPaymentId: 
   return (
     (
       await client.query<{ user_id: string | null }>(
-        "SELECT user_id FROM billing_payment WHERE mode=$1 AND dodo_payment_id=$2",
+        `SELECT user_id FROM billing_payment WHERE mode=$1 AND dodo_payment_id=$2
+         UNION ALL SELECT user_id FROM credit_order WHERE mode=$1 AND dodo_payment_id=$2`,
         [config.mode, dodoPaymentId],
       )
     ).rows[0]?.user_id ?? null
