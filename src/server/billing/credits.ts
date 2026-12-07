@@ -19,9 +19,9 @@ import {
   checkedProducts,
   checkoutAccepted,
   checkoutRequest,
+  creditsExempt,
   orderLimit,
   type PlacedOrder,
-  purchaseExempt,
   readPurchaseFacts,
   verifyThrottleSeconds,
 } from "./orders";
@@ -119,7 +119,7 @@ export async function placeCreditOrder(
     await authorize(client);
     const facts = await readPurchaseFacts(client, userId, config);
     // The accounts that are never charged buy no credits either.
-    if (!facts || purchaseExempt(facts)) refuse(409, "NOT_ELIGIBLE");
+    if (!facts || creditsExempt(facts)) refuse(409, "NOT_ELIGIBLE");
     const replay = (
       await client.query<CreditOrderRow>(
         `SELECT ${creditOrderColumns} FROM credit_order WHERE user_id=$1 AND request_id=$2`,

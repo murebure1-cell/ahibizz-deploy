@@ -4,7 +4,7 @@ import { SponsoredScreen } from "../../../../components/billing/SponsoredScreen"
 import { sponsoredPath } from "../../../../lib/sponsored";
 import { getAuthService } from "../../../../server/auth/service";
 import { billingService } from "../../../../server/billing/http";
-import { purchaseExempt, readPurchaseFacts } from "../../../../server/billing/orders";
+import { creditsExempt, readPurchaseFacts } from "../../../../server/billing/orders";
 import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { readSponsoredState, type SponsoredState } from "../../../../server/promotions/sponsored";
@@ -17,7 +17,7 @@ export const generateMetadata = titled("Sponzorisano", {
 /**
  * "Sponzorisano" for an owner: the balance of Ahi credits, the four places of one published
  * business and switching a place on. Absent wherever "Ahi krediti" is absent (billing off, the
- * credit products not set, the Play edition, accounts that are never charged).
+ * credit products not set, the Play edition, the administration).
  */
 export default async function SponsoredPage({
   searchParams,
@@ -35,7 +35,7 @@ export default async function SponsoredPage({
   let state: SponsoredState | null = null;
   try {
     const facts = await readPurchaseFacts(service.pool, userId, service.config);
-    if (facts && !purchaseExempt(facts))
+    if (facts && !creditsExempt(facts))
       state = await readSponsoredState(
         service.pool,
         service.config.mode,
