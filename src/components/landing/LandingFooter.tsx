@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { landingPaths } from "../../lib/landing";
+import { advertisingPath } from "../../lib/sponsored";
 import { getSupportConfig } from "../../lib/support";
+import { billingConfiguration } from "../../server/billing/config";
 import { getTranslator } from "../../server/i18n";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LanguagePicker } from "../i18n/LanguagePicker";
@@ -34,6 +36,9 @@ export async function LandingFooter({ closed = false }: { closed?: boolean }) {
           {!IS_PLAY_EDITION && <Link href={landingPaths.ecosystem}>{t("AHI ekosistem")}</Link>}
           {!IS_PLAY_EDITION && <Link href={landingPaths.community}>{t("AHI zajednica")}</Link>}
           {!IS_PLAY_EDITION && <Link href={landingPaths.investment}>{t("AHI Investment")}</Link>}
+          {!IS_PLAY_EDITION && billingConfiguration()?.creditProducts && (
+            <Link href={advertisingPath}>{t("Oglašavanje")}</Link>
+          )}
         </nav>
         <LanguagePicker className={styles.language} />
       </div>

@@ -83,8 +83,9 @@ export function DirectoryResultCard({
         <span className={styles.openStatus}>
           <BusinessOpenStatus details={business.details} checkedAt={checkedAt} />
         </span>
-        {(business.featured || example) && (
+        {(business.featured || business.sponsored || example) && (
           <span className={styles.tags}>
+            {business.sponsored && <span className={styles.tag}>{t("Sponzorisano")}</span>}
             {business.featured && <span className={styles.tag}>{t("Istaknuto")}</span>}
             {example && <span className={styles.tag}>{t("Primjer")}</span>}
           </span>

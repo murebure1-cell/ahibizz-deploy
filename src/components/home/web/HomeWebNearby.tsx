@@ -141,6 +141,7 @@ export function HomeWebNearby({
                         <span className={styles.nearText}>
                           <strong dir="auto">{business.title}</strong>
                           <span className={styles.meta}>
+                            {business.sponsored && <span>{t("Sponzorisano")}</span>}
                             {kind && <span>{t(kind)}</span>}
                             {open && (
                               <span>

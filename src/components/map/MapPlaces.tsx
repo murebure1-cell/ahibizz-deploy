@@ -367,8 +367,13 @@ export function MapPlaces({
                 type="button"
                 className={styles.pin}
                 data-selected={marker.pin.id === selected || undefined}
+                data-sponsored={marker.pin.sponsored || undefined}
                 aria-pressed={marker.pin.id === selected}
-                aria-label={marker.pin.title}
+                aria-label={
+                  marker.pin.sponsored
+                    ? `${marker.pin.title}, ${t("Sponzorisano")}`
+                    : marker.pin.title
+                }
               >
                 <span className={styles.pinMark}>
                   <span className={styles.pinHead}>

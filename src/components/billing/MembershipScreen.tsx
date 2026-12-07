@@ -11,6 +11,7 @@ import {
   packageName,
   packageRank,
 } from "../../lib/packages";
+import { sponsoredPath } from "../../lib/sponsored";
 import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
 import { Icon } from "../Icon";
@@ -345,6 +346,12 @@ export function MembershipScreen({
                   <strong>
                     {t("Ahi krediti")} · {credits}
                   </strong>
+                </span>
+                <Icon name="chevron" aria-hidden="true" />
+              </Link>
+              <Link className={styles.choice} href={sponsoredPath}>
+                <span className={styles.choiceText}>
+                  <strong>{t("Sponzorisano")}</strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>

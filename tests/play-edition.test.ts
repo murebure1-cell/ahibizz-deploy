@@ -23,6 +23,8 @@ test("Play build closes every web-only route while the web build keeps its route
       "/investment",
       "/api/investment",
       "/ahi-investment",
+      // "Oglašavanje na AhiBizzu": Sponzorisano is bought on the web only.
+      "/oglasavanje",
     ]
       .map((path) => `${path}/:path*`)
       .sort(),

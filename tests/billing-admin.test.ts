@@ -335,6 +335,8 @@ test("no address of billing is written outside billing's own files and its liste
   const touchPoints = [
     // `membershipPath`, the one name every other place uses.
     "src/lib/packages.ts",
+    // `sponsoredPath` and `creditsPath` of "Sponzorisano", for the pages outside billing.
+    "src/lib/sponsored.ts",
     // The examples of the three reminder mails.
     "src/server/mail/examples.ts",
   ];
