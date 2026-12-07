@@ -1,3 +1,4 @@
+import { openingState } from "../../lib/opening";
 import { readAuthConfiguration } from "../auth/config";
 import { createSmtpSender } from "../auth/mail";
 import { getAuthDatabasePool } from "../auth/service";
@@ -9,6 +10,7 @@ import { dueInboxEvents, processInboxEvent } from "../billing/webhook";
 import { deliverNextNoticeMail } from "../notice-mail";
 import { deliverNextSponsoredNotice } from "../promotions/notice-mail";
 import { deleteUnconfirmedGuestReviews } from "../reviews/guest";
+import { prepareDuePosts } from "../social-posts";
 import { deliverNextModerationMail } from "./mail";
 
 let started = false;
@@ -31,6 +33,7 @@ export function startModerationMailWorker() {
   const sender = createSmtpSender(config.smtp);
   let sweptAt = 0;
   let sweeping = false;
+  let preparedAt = 0;
   const tick = async () => {
     const billing = billingConfiguration();
     if (billing) {
@@ -73,6 +76,19 @@ export function startModerationMailWorker() {
           .finally(() => {
             sweeping = false;
           });
+      }
+    }
+    // Posts for AhiBizz's networks (0087) are prepared on their day, so their owners are told
+    // (0088) without opening Marketing first. Every ten minutes, and never while the app is closed.
+    if (
+      Date.now() - preparedAt >= 600000 &&
+      !openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed
+    ) {
+      preparedAt = Date.now();
+      try {
+        await prepareDuePosts(pool, new Date(), null);
+      } catch {
+        console.error("Social posts could not be prepared.");
       }
     }
     try {

@@ -105,7 +105,7 @@ export default async function SocialPostsAdminPage({
                   {post.image && (
                     <a
                       className={`button ${styles.secondary}`}
-                      href={post.image}
+                      href={`/api/objave/${post.id}/slika`}
                       download
                       target="_blank"
                       rel="noopener"
