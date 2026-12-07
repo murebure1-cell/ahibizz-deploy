@@ -127,6 +127,8 @@ const openPaths = [
   "/pomoc",
   "/o-nama",
   "/instaliraj",
+  // "Oglašavanje na AhiBizzu" (2026-12-07), beside the landing page.
+  "/oglasavanje",
   "/store-unavailable",
   openingPath,
 ];

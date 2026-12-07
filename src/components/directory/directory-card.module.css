@@ -113,6 +113,12 @@
   font-weight: 700;
   line-height: 16px;
 }
+/* "Sponzorisano" is a plain graphite label, as drawn: never the warm "Istaknuto" colour. */
+.sponsoredTag {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
 .rating {
   position: absolute;
   bottom: 12px;

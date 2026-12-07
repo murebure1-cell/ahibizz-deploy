@@ -29,6 +29,8 @@ export type PublicBusinessView = {
   verified: boolean;
   localFeatured?: boolean;
   featured?: boolean;
+  /** A paid place orders it first here; the card says "Sponzorisano". Never a verification. */
+  sponsored?: boolean;
   /** The owner's paid package: a mark on the card, never a verification. */
   package?: "startup" | "business";
   /** "Vodi sestra": the owner's own statement, shown as its own pill. */

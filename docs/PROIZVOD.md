@@ -182,15 +182,20 @@ njeno ime i oznaku kakvi su bili u trenutku zahtjeva, a vlasnik pri odobravanju 
 
 ## 6. Sponzorisano (bivše „isticanje”)
 
-Stari model je uklonjen 25. 11. 2026. Naziv je „Sponzorisano” **[odlučeno]**; mjesta, trajanja i
-cijene se tek dogovaraju **[pitanje]**. Okvir:
+Stari model je uklonjen 25. 11. 2026. Naziv je „Sponzorisano” **[odlučeno]**. Mjesta, trajanja i
+plaćanje odlučio je vlasnik 7. 12. 2026. **[odlučeno]**; izgrađeno je (migracija 0085), uživo
+tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
 
-- Vlasnik bira mjesto prikaza. Svako mjesto ima ikonu koja kaže gdje se vidi: telefon (mobilna
-  aplikacija) ili ekran (web), i koji dio: početna, pretraga, kategorija, blizina.
-- Na profilu se vidi stanje (čeka uplatu, aktivno do datuma, završeno) i rezultat: koliko puta je
-  prikazano, koliko puta otvoreno, koliko poruka i poziva je iz toga nastalo.
-- U aplikaciji nema plaćanja; piše da se uplata obavlja na `ahibizz.com`.
-- Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen kao sponzorisan.
+- Četiri mjesta, svako na 7, 14 ili 30 dana: „Baner na početnoj” (grad koji vlasnik izabere),
+  „Prvi u blizini” (grad djelatnosti, istaknut marker na mapi), „Prvi u kategoriji” (kategorija
+  djelatnosti), „Prvi u pretrazi”.
+- Plaća se Ahi kreditima (1 KM = 10 kredita); cijene su redovi `promotion_price`. Krediti se
+  skidaju kad vlasnik uključi mjesto. Baner čeka odobrenje administracije; odbijen vraća kredite.
+- Na ekranu `/naplata/sponzorisano` vlasnik vidi stanje kredita i stanje svakog mjesta (aktivno do
+  datuma, čeka odobrenje, nije uključeno). Rezultat (prikazi, otvaranja, poruke i pozivi) još nije
+  izgrađen: prikazi se ne broje **[novo]**.
+- U aplikaciji iz trgovine nema kupovine ni stranice „Oglašavanje na AhiBizzu”.
+- Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen „Sponzorisano”.
 
 ## 7. Analitika
 
@@ -665,7 +670,7 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
 
 1. Od kada teče besplatnih 12 mjeseci Basica, i šta biva s djelatnošću kad isteknu bez uplate.
 2. Postoji li godišnja uplata s popustom i obaveza od 12 mjeseci za Startup i Business.
-3. Mjesta, trajanja i cijene za „Sponzorisano”.
+3. ~~Mjesta, trajanja i cijene za „Sponzorisano”.~~ Odlučeno 7. 12. 2026. (dio 6).
 4. Tačan spisak potkategorija.
 5. Primjeri animacija koje vlasnik želi poslati kao uzor.
 6. Da li vlastitu naslovnu sliku profila dobijaju svi paketi.

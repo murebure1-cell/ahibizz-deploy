@@ -126,6 +126,8 @@ export const homeBannerPath = "/administracija/baner";
  * paid promotion or a package (migration 0075).
  */
 export const homeFeaturedPath = "/administracija/istaknute";
+/** Banners bought with Ahi credits that wait for the administration's approval (0085). */
+export const sponsoredBannersPath = "/administracija/sponzorisano";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const account = "[A-Za-z0-9_-]{1,128}";
 /**
@@ -158,7 +160,8 @@ export function adminReturnPath(value: unknown): string | null {
     value === inspectorsPath ||
     value === reviewReportsPath ||
     value === homeBannerPath ||
-    value === homeFeaturedPath
+    value === homeFeaturedPath ||
+    value === sponsoredBannersPath
   )
     return value;
   if (typeof value !== "string") return null;

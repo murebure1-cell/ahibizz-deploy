@@ -1,0 +1,89 @@
+import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner";
+import { billingMode } from "../billing/config";
+import { getDatabase } from "../db";
+import { publicBusinessWhere } from "../directory/read-service";
+
+/**
+ * "Baner na početnoj" bought with Ahi krediti (migration 0085): the approved banner that stands
+ * now in the viewer's city. It goes in the home's sponsored place before the administration's
+ * own banner (src/server/home-banner.ts), which stays as it was and knows nothing of this.
+ * A test-mode banner is shown only while the server itself runs billing in test mode.
+ */
+function liveSql(by: "city" | "id", blockViewer: boolean) {
+  const test = billingMode() === "test" ? "" : "AND p.credit_mode <> 'test'";
+  return `SELECT p.id, b.id AS "businessId", b.title, btrim(b.city) AS city, i.width, i.height,
+      floor(extract(epoch FROM p.starts_at) * 1000)::bigint::text AS version
+    FROM promotion_order p
+    JOIN directory_business b ON b.id = p.business_id AND b.owner_user_id = p.owner_id
+    JOIN auth_user u ON u.id = b.owner_user_id
+    JOIN promotion_banner_image i ON i.order_id = p.id
+    WHERE p.kind = 'banner' AND p.paid_credits IS NOT NULL AND p.status = 'active'
+      AND p.starts_at <= now() AND p.ends_at > now() ${test} AND ${publicBusinessWhere}
+      AND ${by === "city" ? "p.scope_key = lower(btrim($1))" : "p.id = $1"}${
+        blockViewer
+          ? ` AND NOT EXISTS (SELECT 1 FROM people_block pb
+          WHERE pb.actor_id = $2 AND pb.target_id = b.owner_user_id AND pb.blocked)`
+          : ""
+      }
+    ORDER BY p.starts_at, p.id LIMIT 1`;
+}
+
+export function sponsoredBannerImagePath(id: string, version: string) {
+  return `/api/sponzorisano/${id}/slika?v=${version}`;
+}
+
+/** The credit-paid banner for this city now, as the home draws a banner; null if none. */
+export async function readSponsoredBanner(
+  city: string,
+  blockViewer: string | null,
+): Promise<HomeBannerView | null> {
+  try {
+    const db = getDatabase();
+    if (!city.trim() || !db.configured()) return null;
+    const { rows } = await db.query(
+      liveSql("city", Boolean(blockViewer)),
+      blockViewer ? [city, blockViewer] : [city],
+    );
+    const row = rows[0] as
+      | {
+          id: string;
+          businessId: string;
+          title: string;
+          city: string | null;
+          width: number;
+          height: number;
+          version: string;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      title: row.title,
+      subtitle: null,
+      ctaLabel: homeBannerDefaultCta,
+      href: `/djelatnosti/${row.businessId}`,
+      external: false,
+      businessName: null,
+      businessCity: row.city,
+      image: {
+        src: sponsoredBannerImagePath(row.id, row.version),
+        width: row.width,
+        height: row.height,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The picture of a banner that stands now; any other is not served to the public. */
+export async function readSponsoredBannerImage(id: string): Promise<Buffer | null> {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return null;
+  const db = getDatabase();
+  if (!db.configured()) return null;
+  const { rows } = await db.query(
+    `SELECT i.bytes FROM (${liveSql("id", false)}) l JOIN promotion_banner_image i ON i.order_id = l.id`,
+    [id.toLowerCase()],
+  );
+  return (rows[0] as { bytes: Buffer } | undefined)?.bytes ?? null;
+}

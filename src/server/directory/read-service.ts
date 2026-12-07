@@ -25,6 +25,8 @@ export type MapPinRow = {
   categoryName: string | null;
   subcategoryName: string | null;
   verified: boolean;
+  /** "Prvi u blizini" (0085): the pin stands out on the map. */
+  sponsored: boolean;
   details: DirectoryBusiness["details"];
   reviews: DirectoryBusiness["reviews"];
 };
@@ -263,6 +265,10 @@ export async function listDirectory(
   const all = `(${home} OR ${category} OR ${local})`;
   let highlighted = home;
   if (publicOnly) {
+    // "Prvi u pretrazi" (0085): first in every public list; a place of the category or of the
+    // city below goes before it where it applies.
+    if (!featuredOnly && !options.newestFirst) order = `(${home}) DESC, ${order}`;
+    else if (options.newestFirst) highlighted = "FALSE";
     if (categoryId || subcategoryId || anyCategory || featuredOnly === "category") {
       highlighted = `(${highlighted} OR ${category})`;
       order = `(${category}) DESC, ${order}`;
@@ -278,9 +284,9 @@ export async function listDirectory(
       order = publicationOrder;
     }
   }
-  let selectedColumns = publicOnly
-    ? publicColumns.replace("FALSE AS featured", `(${highlighted}) AS featured`)
-    : columns;
+  // A paid place carries the label "Sponzorisano" (owner 2026-12-07), never "Istaknuto", which
+  // is the administration's own choice (home-featured.ts).
+  let selectedColumns = publicOnly ? `${publicColumns}, (${highlighted}) AS sponsored` : columns;
   if (publicOnly && (nearby || city)) selectedColumns += `, (${local}) AS "localFeatured"`;
   const fromWhere = `FROM directory_business b ${publicOnly ? "JOIN auth_user u ON u.id = b.owner_user_id" : ""} WHERE ${filters.join(" AND ")}`;
   // These chips promise a number of matches above the list.
@@ -402,7 +408,8 @@ export function createPublicDirectoryService({
       return safeRead(async () => {
         const result = await database.query(
           `SELECT b.id, b.title, b.city, b.country_code AS "countryCode", b.latitude, b.longitude,
-                  b.is_verified AS verified, c.name AS "categoryName", s.name AS "subcategoryName",
+                  b.is_verified AS verified, ${activePromotionSql("b", "nearby")} AS sponsored,
+                  c.name AS "categoryName", s.name AS "subcategoryName",
                   (SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details,
                   ${businessMediaProjection} AS media, ${businessReviewsProjection("b")}
              FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id

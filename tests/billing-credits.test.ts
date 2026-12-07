@@ -468,7 +468,7 @@ function database(
     const mine = (row: Entry) => row.user_id === values[0] && row.mode === values[1];
     if (sql.startsWith("SELECT COALESCE(sum(delta),0)::integer AS balance FROM credit_ledger"))
       return answer([{ balance: ledger.filter(mine).reduce((sum, row) => sum + row.delta, 0) }]);
-    if (sql.startsWith("SELECT kind, delta, created_at FROM credit_ledger"))
+    if (sql.startsWith("SELECT l.kind, l.delta, l.created_at, p.kind AS place"))
       return answer(ledger.filter(mine).reverse().slice(0, 20));
     throw new Error(`Unexpected statement: ${sql}`);
   }

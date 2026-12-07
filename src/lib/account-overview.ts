@@ -37,6 +37,8 @@ export type AccountOverviewFacts = {
   freeUntil?: string | null;
   /** Web billing is offered: the overview shows the way to "Moj paket". */
   billing?: true;
+  /** Ahi credits are offered: "Sponzorisano" leads to its screen instead of "Uskoro". */
+  sponsored?: true;
   /** The free Basic year ended unpaid: the account cannot add until it pays. */
   membershipLapsed?: true;
 };
@@ -69,6 +71,7 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
       (typeof overview.freeUntil !== "string" ||
         !Number.isFinite(Date.parse(overview.freeUntil)))) ||
     (overview.billing !== undefined && overview.billing !== true) ||
+    (overview.sponsored !== undefined && overview.sponsored !== true) ||
     (overview.membershipLapsed !== undefined && overview.membershipLapsed !== true) ||
     typeof overview.joinedAt !== "string" ||
     !Number.isFinite(Date.parse(overview.joinedAt)) ||

@@ -38,6 +38,7 @@ import { readMembershipStanding } from "../../src/server/billing/standing.ts";
 import { settleSubscription } from "../../src/server/billing/subscriptions.ts";
 import { billingSweep } from "../../src/server/billing/sweep.ts";
 import { processInboxEvent, receiveWebhook } from "../../src/server/billing/webhook.ts";
+import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
@@ -3113,6 +3114,287 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           [{ body: "{}" }],
         );
       });
+
+      // "Sponzorisano" paid with Ahi credits (migration 0085), on real rows and real triggers.
+      const spCategory = randomUUID();
+      await q(
+        "INSERT INTO directory_category(id,name,slug) VALUES($1,'Restorani','sp-restorani')",
+        [spCategory],
+      );
+      const spBusiness = async (user, city) => {
+        const id = randomUUID();
+        await q(
+          `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,country_code,status,published_at)
+           VALUES($1,$2,$3,$4,$5,'BA','published',now())`,
+          [id, user, `Djelatnost ${user}`, spCategory, city],
+        );
+        return id;
+      };
+      const inTransaction = async (body) => {
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const result = await body(client);
+          await client.query("COMMIT");
+          return result;
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
+      };
+      const give = (user, credits) =>
+        q(
+          "INSERT INTO credit_ledger(user_id,mode,kind,delta,entry_key) VALUES($1,'test','admin',$2,$3)",
+          [user, credits, `admin:${randomUUID()}`],
+        );
+      const place = (user, businessId, kind, extra = {}) =>
+        inTransaction((client) =>
+          switchOnPlace(
+            client,
+            "test",
+            user,
+            {
+              requestId: randomUUID(),
+              businessId,
+              kind,
+              days: 7,
+              city: null,
+              image: null,
+              ...extra,
+            },
+            kind === "banner" ? { bytes: Buffer.from("webp"), width: 1600, height: 1200 } : null,
+            new Date(),
+          ),
+        );
+
+      await t.test(
+        "sponzorisano: the migration relaxed only what credit-paid rows need",
+        async () => {
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM pg_trigger WHERE tgname IN ('promotion_credit_return','promotion_capacity')",
+              )
+            ).n,
+            2,
+          );
+          await member("sp0");
+          const b = await spBusiness("sp0", "Tuzla");
+          const scope = (
+            await one(
+              "INSERT INTO promotion_scope(kind,scope_key) VALUES('home','*') ON CONFLICT (kind,scope_key) DO UPDATE SET kind=EXCLUDED.kind RETURNING id",
+            )
+          ).id;
+          // An order without credits still needs its bank details, as in 0054.
+          await assert.rejects(
+            q(
+              `INSERT INTO promotion_order(id,business_id,owner_id,kind,scope_id,scope_key,duration_days,starts_at,ends_at,
+               amount_bam_minor,amount_eur_minor,payment_reference)
+             VALUES($1,$2,'sp0','home',$3,'*',7,now(),now()+interval '7 days',2500,1278,$4)`,
+              [randomUUID(), b, scope, `AHI-${randomBytes(16).toString("hex")}`],
+            ),
+            /promotion_order_bank_details/,
+          );
+        },
+      );
+
+      await t.test("sponzorisano: the order and its spend are written together, once", async () => {
+        await member("sp1");
+        const b = await spBusiness("sp1", "Sarajevo");
+        await give("sp1", 1000);
+        const requestId = randomUUID();
+        const input = {
+          requestId,
+          businessId: b,
+          kind: "nearby",
+          days: 7,
+          city: null,
+          image: null,
+        };
+        const first = await inTransaction((client) =>
+          switchOnPlace(client, "test", "sp1", input, null, new Date()),
+        );
+        const again = await inTransaction((client) =>
+          switchOnPlace(client, "test", "sp1", input, null, new Date()),
+        );
+        assert.equal(again.orderId, first.orderId);
+        assert.equal(await balance("sp1"), 850);
+        assert.deepEqual(
+          await one(
+            "SELECT status,scope_key,paid_credits,credit_mode,bank_details FROM promotion_order WHERE id=$1",
+            [first.orderId],
+          ),
+          {
+            status: "active",
+            scope_key: "sarajevo",
+            paid_credits: 150,
+            credit_mode: "test",
+            bank_details: null,
+          },
+        );
+        assert.deepEqual(
+          (
+            await q("SELECT kind,delta,entry_key FROM credit_ledger WHERE promotion_order_id=$1", [
+              first.orderId,
+            ])
+          ).rows,
+          [{ kind: "spend", delta: -150, entry_key: `spend:promotion:${first.orderId}` }],
+        );
+        // Not enough credits: nothing is written.
+        await assert.rejects(
+          place("sp1", b, "banner", { city: "Sarajevo", days: 30 }),
+          /Account action/,
+        );
+        assert.equal(await balance("sp1"), 850);
+      });
+
+      await t.test("sponzorisano: a rejected banner returns its credits once", async () => {
+        await member("sp2");
+        const b = await spBusiness("sp2", "Sarajevo");
+        await give("sp2", 400);
+        const done = await place("sp2", b, "banner", { city: "sarajevo" });
+        assert.equal(done.status, "pending");
+        assert.equal(await balance("sp2"), 0);
+        await inTransaction((client) =>
+          decideBanner(client, "owner", done.orderId, false, new Date()),
+        );
+        assert.equal(await balance("sp2"), 400);
+        // Closed is closed, and the reversal's key cannot be used again.
+        await assert.rejects(
+          q("UPDATE promotion_order SET status='pending' WHERE id=$1", [done.orderId]),
+          /promotion_closed/,
+        );
+        await assert.rejects(
+          q(
+            `INSERT INTO credit_ledger(user_id,mode,kind,delta,entry_key,promotion_order_id)
+             VALUES('sp2','test','spend_reversal',400,$1,$2)`,
+            [`reversal:promotion:${done.orderId}`, done.orderId],
+          ),
+          /duplicate key/,
+        );
+        assert.equal(await balance("sp2"), 400);
+        assert.equal(
+          (
+            await one(
+              "SELECT count(*)::integer AS n FROM promotion_banner_image WHERE order_id=$1",
+              [done.orderId],
+            )
+          ).n,
+          0,
+        );
+      });
+
+      await t.test(
+        "sponzorisano: an approved banner starts on approval and holds its city",
+        async () => {
+          await member("sp3");
+          await member("sp4");
+          const b3 = await spBusiness("sp3", "Mostar");
+          const b4 = await spBusiness("sp4", "Mostar");
+          await give("sp3", 400);
+          await give("sp4", 400);
+          const done = await place("sp3", b3, "banner", { city: "Mostar" });
+          const approvedAt = new Date(Date.now() + 1000);
+          await inTransaction((client) =>
+            decideBanner(client, "owner", done.orderId, true, approvedAt),
+          );
+          const row = await one(
+            "SELECT status,starts_at,ends_at,scope_key FROM promotion_order WHERE id=$1",
+            [done.orderId],
+          );
+          assert.equal(row.status, "active");
+          assert.equal(row.scope_key, "mostar");
+          assert.equal(row.starts_at.getTime(), approvedAt.getTime());
+          assert.equal(row.ends_at.getTime() - row.starts_at.getTime(), 7 * 86400000);
+          // One banner per city: the second owner is told it is taken, and keeps the credits.
+          await assert.rejects(
+            place("sp4", b4, "banner", { city: "Mostar" }),
+            (error) => error.code === "PLACE_TAKEN",
+          );
+          assert.equal(await balance("sp4"), 400);
+        },
+      );
+
+      await t.test("sponzorisano: the capacity trigger still holds three per city", async () => {
+        const scopeId = async () =>
+          (await one("SELECT id FROM promotion_scope WHERE kind='nearby' AND scope_key='zenica'"))
+            ?.id;
+        for (const user of ["sp5", "sp6", "sp7", "sp8"]) {
+          await member(user);
+          await give(user, 150);
+        }
+        for (const user of ["sp5", "sp6", "sp7"])
+          await place(user, await spBusiness(user, "Zenica"), "nearby");
+        const b8 = await spBusiness("sp8", "Zenica");
+        // Past the code's own check, the database refuses a fourth.
+        await assert.rejects(
+          q(
+            `INSERT INTO promotion_order(id,business_id,owner_id,kind,scope_id,scope_key,duration_days,starts_at,ends_at,
+               amount_bam_minor,amount_eur_minor,payment_reference,status,confirmed_by,confirmed_at,paid_credits,credit_mode,request_id)
+             VALUES($1,$2,'sp8','nearby',$3,'zenica',7,now(),now()+interval '7 days',1500,767,$4,'active','sp8',now(),150,'test',$5)`,
+            [
+              randomUUID(),
+              b8,
+              await scopeId(),
+              `AHI-${randomBytes(16).toString("hex")}`,
+              randomUUID(),
+            ],
+          ),
+          /promotion_capacity_full/,
+        );
+        await assert.rejects(place("sp8", b8, "nearby"), (error) => error.code === "PLACE_TAKEN");
+        assert.equal(await balance("sp8"), 150);
+      });
+
+      await t.test(
+        "sponzorisano: erasing an owner removes the banner picture and keeps the rows",
+        async () => {
+          await member("sp9");
+          const b = await spBusiness("sp9", "Bihać");
+          await give("sp9", 400);
+          const done = await place("sp9", b, "banner", { city: "Bihać" });
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN");
+            await eraseAccountRows(
+              client,
+              { id: "sp9", email: "sp9@fixture.invalid" },
+              randomUUID(),
+              "owner",
+              config,
+            );
+            await client.query("COMMIT");
+          } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+          } finally {
+            client.release();
+          }
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM promotion_banner_image WHERE order_id=$1",
+                [done.orderId],
+              )
+            ).n,
+            0,
+          );
+          assert.equal(
+            (
+              await one("SELECT count(*)::integer AS n FROM promotion_order WHERE id=$1", [
+                done.orderId,
+              ])
+            ).n,
+            1,
+          );
+          assert.ok(
+            (await q("SELECT 1 FROM credit_ledger WHERE promotion_order_id=$1", [done.orderId]))
+              .rowCount >= 1,
+          );
+        },
+      );
     } finally {
       await pool?.end();
       await administration.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});

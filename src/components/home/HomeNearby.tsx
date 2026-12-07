@@ -339,7 +339,7 @@ function NearbyCards({ exampleId }: { exampleId?: string }) {
   const others = businesses.filter((business) => !business.localFeatured);
   const sample = others.find((business) => business.id === exampleId);
   // "Istaknuto" on the home is the administration's choice only (owner 2026-12-01): a paid
-  // promotion may still order the list but never carries the tag here.
+  // place orders the list and carries "Sponzorisano" (owner 2026-12-07), never "Istaknuto".
   const ordered = (
     sample
       ? [...featured, sample, ...others.filter((business) => business.id !== sample.id)]

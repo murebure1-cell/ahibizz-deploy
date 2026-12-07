@@ -436,6 +436,15 @@
 .pin[data-selected] .pinTip {
   background: var(--ui-accent);
 }
+/* "Prvi u blizini": a paid place stands out in the accent with a soft ring, as drawn. */
+.pin[data-sponsored] .pinHead {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  box-shadow: 0 0 0 6px var(--ui-accent-soft);
+}
+.pin[data-sponsored] .pinTip {
+  background: var(--ui-accent);
+}
 .pinCheck {
   position: absolute;
   top: -5px;

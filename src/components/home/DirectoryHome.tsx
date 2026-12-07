@@ -363,7 +363,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ),
           sponsored: (
             <Suspense fallback={null}>
-              <HomeSponsoredSlot />
+              <HomeSponsoredSlot city={near.then((found) => found.place)} />
             </Suspense>
           ),
           categories: (

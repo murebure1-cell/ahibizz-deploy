@@ -26,6 +26,7 @@ export function publicBusinessView(
     verified: business.verified,
     featured: business.featured === true,
     localFeatured: business.localFeatured === true,
+    ...(business.sponsored === true ? { sponsored: true } : {}),
     ...(paidPackage(business.ownerPackage) ? { package: paidPackage(business.ownerPackage) } : {}),
     ...(business.sisterLed === true ? { sisterLed: true } : {}),
     ...(business.womenOnlyService === true ? { womenOnlyService: true } : {}),
