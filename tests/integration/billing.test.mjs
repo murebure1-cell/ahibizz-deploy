@@ -3429,6 +3429,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         );
         // Basic gets none.
         assert.equal((await posts("so3")).length, 0);
+        // Each prepared post tells its owner, once (migration 0088).
+        const notices = await q(
+          "SELECT subject_id, action, business_id, owner_side FROM account_activity WHERE recipient_id=$1 AND kind=$2",
+          ["so1", "social_post"],
+        );
+        assert.equal(notices.rows.length, 1);
+        assert.equal(notices.rows[0].business_id, s1);
+        assert.equal(notices.rows[0].action, "waiting");
+        assert.equal(notices.rows[0].owner_side, true);
         // The 22nd: Business has all four, its businesses in turn; one account alone is asked.
         await prepareDuePosts(pool, new Date("2031-01-22T10:00:00Z"), "so2");
         assert.deepEqual(

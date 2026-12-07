@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import sharp from "sharp";
 import { type BusinessMediaKind, businessMediaUrl } from "../lib/business-media";
 import { type SocialPost, socialPostLimit } from "../lib/social-posts";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
@@ -198,6 +199,12 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
           [post, user.id, approve ? "approved" : "refused", body],
         );
         if (done.rowCount !== 1) throw new AccountAccessError(409, "POST_DECIDED");
+        // Decided, its notice is read: no push about it goes out any more.
+        await client.query(
+          `UPDATE account_activity SET read_at = clock_timestamp()
+            WHERE recipient_id = $1 AND kind = 'social_post' AND subject_id = $2 AND read_at IS NULL`,
+          [user.id, post],
+        );
       });
     },
     /** The administration's queue: approved posts to publish, then the latest published. */
@@ -222,6 +229,27 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
           waiting: waiting.rows[0]?.count ?? 0,
         };
       });
+    },
+    /**
+     * The post's picture as a JPEG for the administration to download: Instagram on a computer
+     * does not take every WebP. Null when the business has no picture.
+     */
+    async picture(headers: Headers, id: unknown): Promise<Buffer | null> {
+      const post = postId(id);
+      const session = await access.session(headers);
+      const bytes = await accountTransaction(pool, async (client) => {
+        await access.authority(client, session, true, "read");
+        const { rows } = await client.query<{ bytes: Buffer }>(
+          `SELECT i.bytes FROM social_post p JOIN directory_business_image i ON i.business_id = p.business_id
+            WHERE p.id = $1
+            ORDER BY CASE i.kind WHEN 'cover' THEN 0 WHEN 'gallery' THEN 1 ELSE 2 END, i.slot LIMIT 1`,
+          [post],
+        );
+        return rows[0]?.bytes ?? null;
+      });
+      return (
+        bytes && sharp(bytes).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer()
+      );
     },
     /** Marks an approved post published, with the post's address if the administrator has it. */
     async publish(headers: Headers, id: unknown, link: unknown) {

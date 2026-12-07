@@ -1,11 +1,19 @@
 import { businessInquiryPath, businessUuid, ownerCalendarPath } from "./business-today";
 import { msg } from "./i18n/translate";
 import { messageLink } from "./messaging";
+import { marketingPath } from "./social-posts";
 
 export const activityInboxPath = "/nalog/obavijesti";
 export const deviceNotificationSettingsPath = "/nalog?odjeljak=postavke&prikaz=obavijesti";
 export const friendsPath = "/nalog?odjeljak=prijatelji";
-export type ActivityKind = "message" | "service" | "rental" | "stay" | "reel" | "connection";
+export type ActivityKind =
+  | "message"
+  | "service"
+  | "rental"
+  | "stay"
+  | "reel"
+  | "connection"
+  | "social_post";
 export type ActivityAction =
   | "message"
   | "request"
@@ -15,7 +23,8 @@ export type ActivityAction =
   | "cancel"
   | "complete"
   | "published"
-  | "rejected";
+  | "rejected"
+  | "waiting";
 export type ActivityRow = {
   id: string;
   version: number;
@@ -63,6 +72,7 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     return action === "accept"
       ? msg("Zahtjev za prijateljstvo je prihvaćen")
       : msg("Novi zahtjev za prijateljstvo");
+  if (kind === "social_post") return msg("Objava za mreže čeka tvoje odobrenje");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -86,6 +96,7 @@ function calendarDay(startsAt: string | null, timezone: string | null) {
 
 export function activityTarget(row: ActivityRow) {
   if (row.kind === "connection") return friendsPath;
+  if (row.kind === "social_post") return marketingPath;
   if (!businessUuid(row.subjectId)) return activityInboxPath;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))
