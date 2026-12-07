@@ -4,7 +4,7 @@ import { CreditsScreen } from "../../../../components/billing/CreditsScreen";
 import { getAuthService } from "../../../../server/auth/service";
 import { type CreditsState, readCredits } from "../../../../server/billing/credits";
 import { billingService } from "../../../../server/billing/http";
-import { purchaseExempt, readPurchaseFacts } from "../../../../server/billing/orders";
+import { creditsExempt, readPurchaseFacts } from "../../../../server/billing/orders";
 import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
@@ -28,7 +28,7 @@ export default async function CreditsPage() {
   let credits: CreditsState | null = null;
   try {
     const facts = await readPurchaseFacts(service.pool, userId, service.config);
-    if (facts && !purchaseExempt(facts))
+    if (facts && !creditsExempt(facts))
       credits = await readCredits(service.pool, service.config, userId);
   } catch {
     credits = null;

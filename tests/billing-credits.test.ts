@@ -660,14 +660,13 @@ test("who gets no order: no credit products, an account that is never charged, t
   );
   assert.equal(missing.statements.length, 0);
 
-  for (const member of [
-    { role: "owner", founder: false },
-    { role: "member", founder: true },
-  ]) {
-    const db = database({ "member-1": member });
-    await assert.rejects(place(db), refusal(409, "NOT_ELIGIBLE"));
-    assert.equal(db.orders.length, 0);
-  }
+  const administration = database({ "member-1": { role: "owner", founder: false } });
+  await assert.rejects(place(administration), refusal(409, "NOT_ELIGIBLE"));
+  assert.equal(administration.orders.length, 0);
+  // The founder pays no membership but buys credits like any member.
+  const founder = database({ "member-1": { role: "member", founder: true } });
+  await place(founder);
+  assert.equal(founder.orders.length, 1);
   await assert.rejects(place(database({})), refusal(409, "NOT_ELIGIBLE"));
 
   // The same limit as membership orders: the seventh order in ten minutes is refused.

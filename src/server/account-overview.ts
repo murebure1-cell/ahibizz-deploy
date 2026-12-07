@@ -91,7 +91,7 @@ export async function readOwnerOverview(
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
     ...(limited && billingOffered() ? { billing: true as const } : {}),
-    ...(limited && creditsOffered() ? { sponsored: true as const } : {}),
+    ...(role === "member" && creditsOffered() ? { sponsored: true as const } : {}),
     ...(lapsed ? { membershipLapsed: true as const } : {}),
     businessList: list.rows.map(({ id, title, status, ...parts }) => {
       // The reminder is for a business people already see; a draft has its own steps.
