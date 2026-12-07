@@ -328,6 +328,8 @@ export async function verifyCreditOrder(
 export type CreditsState = {
   /** The sum of the account's ledger in the current billing mode; may be below zero. */
   balance: number;
+  /** The founder spends without a balance; the screens show ∞. */
+  unlimited?: true;
   packs: { id: CreditPackId; credits: number; price: number; chargeEurCents: number }[];
   /**
    * The latest twenty changes of the balance, newest first. A spend on "Sponzorisano" and its

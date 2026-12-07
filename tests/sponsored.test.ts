@@ -384,6 +384,22 @@ test("not enough credits is refused with what is missing, and nothing is written
   );
 });
 
+test("the founder switches a banner on with no balance and no approval; the spend is recorded", async () => {
+  const db = database({ credits: 0 });
+  const done = await switchOnPlace(
+    db.client,
+    "test",
+    owner,
+    input({ kind: "banner", days: 14, city: "Sarajevo" }),
+    picture,
+    now,
+    true,
+  );
+  assert.equal(done.status, "active");
+  assert.equal(db.orders.length, 1);
+  assert.equal(db.ledger.filter((row) => row.kind === "spend").length, 1);
+});
+
 test("a full place is refused with the day it frees up", async () => {
   const db = database({ credits: 5000 });
   // Three others already hold "Prvi u blizini" in Sarajevo.

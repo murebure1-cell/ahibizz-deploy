@@ -61,6 +61,9 @@ export function SponsoredScreen({
   const requestId = useRef<string | null>(null);
   const { balance, business, prices } = initial;
   const credits = (count: number) => creditCount(t, locale, count);
+  // The founder spends without a balance (2026-12-07): it reads ∞ and nothing is missing.
+  const unlimited = initial.unlimited === true;
+  const stock = unlimited ? "∞" : credits(balance);
 
   const open = (kind: SponsoredKind) => {
     setChosen(kind);
@@ -75,7 +78,7 @@ export function SponsoredScreen({
     requestId.current = crypto.randomUUID();
   };
   const price = chosen ? prices[chosen][days] : 0;
-  const missing = Math.max(0, price - balance);
+  const missing = unlimited ? 0 : Math.max(0, price - balance);
   const scopeReady =
     chosen === "banner" ? Boolean(city) : chosen === "nearby" ? Boolean(business?.city) : true;
   const ready = chosen !== null && !missing && scopeReady && (chosen !== "banner" || image);
@@ -164,13 +167,13 @@ export function SponsoredScreen({
         <div className={own.balance}>
           <span>
             {t("Ahi krediti")}
-            <strong>{t("Stanje: {credits}", { credits: credits(balance) })}</strong>
+            <strong>{t("Stanje: {credits}", { credits: stock })}</strong>
           </span>
           {buy}
         </div>
         {answer?.kind === "done" && (
           <p role="status" className={styles.note}>
-            {answer.banner
+            {answer.banner && !unlimited
               ? t("Slika je poslana administraciji. Baner se prikazuje kad je odobri.")
               : t("Mjesto je uključeno.")}
           </p>
@@ -319,8 +322,10 @@ export function SponsoredScreen({
               </div>
             ) : (
               <div className={own.sums}>
-                <span>{t("Stanje: {credits}", { credits: credits(balance) })}</span>
-                <span>{t("Poslije: {credits}", { credits: credits(balance - price) })}</span>
+                <span>{t("Stanje: {credits}", { credits: stock })}</span>
+                {!unlimited && (
+                  <span>{t("Poslije: {credits}", { credits: credits(balance - price) })}</span>
+                )}
               </div>
             )}
             {answer?.kind === "taken" && (

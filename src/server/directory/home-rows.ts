@@ -1,5 +1,6 @@
 import { type SearchRow, searchRows } from "../../lib/directory-navigation";
 import { type Database, getDatabase } from "../db";
+import { activePromotionSql } from "../promotions/read";
 import {
   type DirectoryReadDatabase,
   dto,
@@ -222,18 +223,25 @@ export async function readHomeRows(
       `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=$${values.push(blockViewer)} AND pb.target_id=b.owner_user_id AND pb.blocked)`,
     );
   const limit = values.push(homeRowLimit);
+  // A paid place goes first in its row, as in the search: "Prvi u kategoriji" and "Prvi u
+  // pretrazi" everywhere, "Prvi u blizini" where a place is chosen.
+  const sponsored = [
+    activePromotionSql("b", "category"),
+    activePromotionSql("b", "home"),
+    ...(place ? [activePromotionSql("b", "nearby")] : []),
+  ].join(" OR ");
   return safeRead(async () => {
     const result = await database.query(
       `SELECT k.row_key AS "rowKey", x.*
          FROM (VALUES ${keys.join(", ")}) AS k(ord, row_key, category_ids, subcategory_ids, bare_category_ids, women_only)
         CROSS JOIN LATERAL (
-          SELECT ${publicColumns}, ${bookableColumn}
+          SELECT ${publicColumns}, ${bookableColumn}, (${sponsored}) AS sponsored
             FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
            WHERE ${filters.join(" AND ")}
-           ORDER BY b.published_at DESC NULLS LAST, b.id DESC
+           ORDER BY (${sponsored}) DESC, b.published_at DESC NULLS LAST, b.id DESC
            LIMIT $${limit}
         ) x
-        ORDER BY k.ord, x."publishedAt" DESC NULLS LAST, x.id DESC`,
+        ORDER BY k.ord, x.sponsored DESC, x."publishedAt" DESC NULLS LAST, x.id DESC`,
       values,
     );
     for (const { rowKey, bookable, ...row } of result.rows as (Row & {

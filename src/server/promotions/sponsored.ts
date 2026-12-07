@@ -85,6 +85,8 @@ export type SponsoredPlace = {
 };
 export type SponsoredState = {
   balance: number;
+  /** The founder spends without a balance; the screens show ∞. */
+  unlimited?: true;
   businesses: SponsoredBusiness[];
   business: SponsoredBusiness | null;
   prices: SponsoredPrices;
@@ -275,6 +277,8 @@ export async function switchOnPlace(
   input: SwitchOnInput,
   picture: { bytes: Buffer; width: number; height: number } | null,
   now: Date,
+  /** The founder: no balance is needed and a banner needs no approval (his wish, 2026-12-07). */
+  unlimited = false,
 ): Promise<SwitchedOn> {
   const replay = await client.query<{ id: string; status: string }>(
     "SELECT id, status FROM promotion_order WHERE owner_id=$1 AND request_id=$2",
@@ -324,7 +328,7 @@ export async function switchOnPlace(
   );
   if (running.rowCount) refuse(409, "ALREADY_ON");
   const balance = await balanceOf(client, userId, mode);
-  if (balance < credits)
+  if (!unlimited && balance < credits)
     throw new SponsoredRefusal(409, "NOT_ENOUGH_CREDITS", { missing: credits - balance });
   await client.query(
     "INSERT INTO promotion_scope (kind, scope_key) VALUES ($1,$2) ON CONFLICT (kind, scope_key) DO NOTHING",
@@ -348,7 +352,7 @@ export async function switchOnPlace(
   if (taken && taken.taken >= capacity)
     throw new SponsoredRefusal(409, "PLACE_TAKEN", { until: taken.until?.toISOString() ?? null });
   const id = randomUUID();
-  const status = input.kind === "banner" ? "pending" : "active";
+  const status = input.kind === "banner" && !unlimited ? "pending" : "active";
   try {
     await client.query(
       `INSERT INTO promotion_order (id, business_id, owner_id, kind, scope_id, scope_key,

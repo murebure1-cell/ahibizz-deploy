@@ -77,7 +77,15 @@ export function createSwitchOnHandler(
         await access.authority(client, signed);
         const facts = await readPurchaseFacts(client, signed.userId, deps.config);
         if (!facts || creditsExempt(facts)) throw new AccountAccessError(409, "NOT_ELIGIBLE");
-        return switchOnPlace(client, deps.config.mode, signed.userId, input, picture, now());
+        return switchOnPlace(
+          client,
+          deps.config.mode,
+          signed.userId,
+          input,
+          picture,
+          now(),
+          facts.founder,
+        );
       });
       return reply(done, 201);
     } catch (error) {

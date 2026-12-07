@@ -30,6 +30,7 @@ export default async function CreditsPage() {
     const facts = await readPurchaseFacts(service.pool, userId, service.config);
     if (facts && !creditsExempt(facts))
       credits = await readCredits(service.pool, service.config, userId);
+    if (credits && facts?.founder) credits = { ...credits, unlimited: true };
   } catch {
     credits = null;
   }
