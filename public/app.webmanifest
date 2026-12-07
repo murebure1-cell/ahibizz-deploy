@@ -9,8 +9,8 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone"],
-  "background_color": "#0b0d10",
-  "theme_color": "#0b0d10",
+  "background_color": "#090b0e",
+  "theme_color": "#090b0e",
   "categories": ["business", "lifestyle"],
   "prefer_related_applications": false,
   "icons": [
