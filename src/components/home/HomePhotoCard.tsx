@@ -28,7 +28,14 @@ export function HomePhotoCard({
   const image =
     safeBusinessImage(business.image, preview) ?? safeBusinessImage(business.logo, preview);
   const kind = business.subcategoryName || business.categoryName;
-  const facts = [kind ? t(kind) : null, business.city?.trim() || null].filter(Boolean).join(" · ");
+  // A paid place always says so (Sponzorisano rule, 2026-12-07).
+  const facts = [
+    business.sponsored ? t("Sponzorisano") : null,
+    kind ? t(kind) : null,
+    business.city?.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <article className={styles.photoCard} data-design="home-photo-card">
       <span className={styles.photoMedia}>
