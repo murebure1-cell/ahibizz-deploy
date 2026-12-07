@@ -9,7 +9,10 @@
  * Under reduced motion Dot never hops or sways: it keeps its expression (eyes, mouth, tilt)
  * and, where the app lets anything move, only blinks.
  */
-.dot {
+/* The defaults carry no weight (:where), so the size a caller's own class sets always wins,
+   whatever order the production build puts the stylesheets in (the phone home's Dot grew to the
+   whole width live on 2026-12-07 because this rule came after the caller's). */
+:where(.dot) {
   /* How high its hops go; a small Dot hops lower. */
   --j: 1;
   display: block;
