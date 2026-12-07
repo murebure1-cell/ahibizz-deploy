@@ -171,7 +171,10 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   assert.ok(values.includes("viewer-1"));
   assert.ok(values.includes("%Tuzla%"));
   // Only a paid Sponzorisano place moves a card forward (owner, 2026-12-07); no package or payment.
-  assert.doesNotMatch(sql, /wallet_|paypal|account_package p WHERE p\.user_id=b\.owner_user_id\)\s*DESC/);
+  assert.doesNotMatch(
+    sql,
+    /wallet_|paypal|account_package p WHERE p\.user_id=b\.owner_user_id\)\s*DESC/,
+  );
   assert.equal(values.length, specs.length * 5 + 3);
   assert.deepEqual(
     rows.get("restaurants")?.map(({ id }) => id),
