@@ -14,6 +14,7 @@ import { landing } from "./messages/landing";
 import { landingMembers } from "./messages/landing-members";
 import { landingTour } from "./messages/landing-tour";
 import { mapPoints } from "./messages/map-points";
+import { marketing } from "./messages/marketing";
 import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
@@ -1019,6 +1020,7 @@ export const catalogAreas: Record<string, Messages> = {
   landingTour,
   landingMembers,
   investment,
+  marketing,
   preregistration,
   mapPoints,
   opening,
