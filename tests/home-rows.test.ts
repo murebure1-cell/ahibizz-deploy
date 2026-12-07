@@ -160,15 +160,21 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   assert.match(sql, /b\.subcategory_id = ANY\(k\.subcategory_ids\)/);
   assert.match(sql, /b\.subcategory_id IS NULL AND b\.category_id = ANY\(k\.bare_category_ids\)/);
   assert.match(sql, /k\.women_only AND b\.women_only_service/);
-  assert.match(sql, /ORDER BY b\.published_at DESC NULLS LAST, b\.id DESC\s+LIMIT \$\d+/);
+  // A paid place first in its row, then the newest.
+  assert.match(sql, /\) DESC, b\.published_at DESC NULLS LAST, b\.id DESC\s+LIMIT \$\d+/);
+  assert.match(sql, /promotion\.kind='category'[\s\S]*AS sponsored/);
+  assert.match(sql, /ORDER BY k\.ord, x\.sponsored DESC/);
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$\d+/);
   assert.match(sql, /ILIKE \$\d+/);
   assert.equal(values.at(-1), homeRowLimit);
   assert.equal(homeRowLimit, 7);
   assert.ok(values.includes("viewer-1"));
   assert.ok(values.includes("%Tuzla%"));
-  // No promotion, package or payment decides what a row shows.
-  assert.doesNotMatch(sql, /promotion_order|wallet_|paypal/);
+  // Only a paid Sponzorisano place moves a card forward (owner, 2026-12-07); no package or payment.
+  assert.doesNotMatch(
+    sql,
+    /wallet_|paypal|account_package p WHERE p\.user_id=b\.owner_user_id\)\s*DESC/,
+  );
   assert.equal(values.length, specs.length * 5 + 3);
   assert.deepEqual(
     rows.get("restaurants")?.map(({ id }) => id),
