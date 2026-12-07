@@ -88,6 +88,7 @@ export function readHomeCardPage(
       verified: row.verified,
       featured: row.featured === true,
       localFeatured: row.localFeatured === true,
+      ...(row.sponsored === true ? { sponsored: true } : {}),
       ...(paidPackage(row.ownerPackage) ? { package: paidPackage(row.ownerPackage) } : {}),
       ...(row.sisterLed === true ? { sisterLed: true } : {}),
       ...(row.womenOnlyService === true ? { womenOnlyService: true } : {}),

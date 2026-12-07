@@ -19,6 +19,7 @@ import {
 } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
+import { sponsoredPath } from "../../lib/sponsored";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
@@ -367,11 +368,15 @@ export function AccountSummary({
         {inspector && (
           <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
         )}
-        <Row
-          icon="layers"
-          title={t("Sponzorisano")}
-          end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
-        />
+        {facts?.sponsored ? (
+          <Row icon="layers" title={t("Sponzorisano")} href={sponsoredPath} />
+        ) : (
+          <Row
+            icon="layers"
+            title={t("Sponzorisano")}
+            end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
+          />
+        )}
       </nav>
       {children}
     </div>

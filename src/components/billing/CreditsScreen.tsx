@@ -10,6 +10,7 @@ import { accountDate } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
 import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
 import { localNumber } from "../../lib/number-format";
+import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponsored";
 import type { CreditsState } from "../../server/billing/credits";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -31,7 +32,20 @@ export function creditCount(t: Translate, locale: Locale, count: number): string
 const historyTexts: Record<string, string> = {
   purchase: msg("Kupovina kredita"),
   refund: msg("Povrat uplate"),
+  spend: msg("Sponzorisano"),
+  spend_reversal: msg("Sponzorisano, vraćeni krediti"),
+  admin: msg("Promjena stanja"),
 };
+/** A spend names its place and days ("Prvi u blizini, 7 dana"); a reversal says it came back. */
+function historyText(t: Translate, entry: CreditsState["history"][number]): string {
+  if (entry.place && isSponsoredKind(entry.place) && entry.days) {
+    const name = t(sponsoredNames[entry.place]);
+    return entry.kind === "spend_reversal"
+      ? t("{place}, vraćeni krediti", { place: name })
+      : t("{place}, {count} dana", { place: name, count: entry.days });
+  }
+  return t(historyTexts[entry.kind] ?? msg("Promjena stanja"));
+}
 type Problem = "generic" | "limit" | "declined" | "unpaid";
 
 export function CreditsScreen({
@@ -211,7 +225,9 @@ export function CreditsScreen({
               "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
             )}
           </p>
-          <p className={styles.currentLine}>{t("Sponzorisano stiže uskoro.")}</p>
+          <Link className="button" href={sponsoredPath}>
+            {t("Uključi Sponzorisano")}
+          </Link>
         </section>
         {(problem === "declined" || problem === "unpaid") && (
           <div role="alert" className={styles.alert}>
@@ -317,8 +333,7 @@ export function CreditsScreen({
                       {creditCount(t, locale, Math.abs(entry.delta))}
                     </strong>
                     <span>
-                      {accountDate(entry.at)} ·{" "}
-                      {t(historyTexts[entry.kind] ?? msg("Promjena stanja"))}
+                      {accountDate(entry.at)} · {historyText(t, entry)}
                     </span>
                   </span>
                 </li>

@@ -1,0 +1,182 @@
+/* "Sponzorisano" (board Sponzorisano, 2026-12-07): what billing.module.css does not draw. */
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.balance > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+}
+.balance strong {
+  color: var(--ui-text);
+  font-size: 17px;
+}
+.buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.picker {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-weight: 700;
+}
+.state {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.state[data-state="active"] {
+  border-color: var(--ui-accent-border);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.state[data-state="pending"] {
+  border-color: var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-text);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+.panel h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.step legend,
+.stepTitle {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.day span {
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+}
+.day[aria-checked="true"] {
+  border: 2px solid var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+.day[aria-checked="true"] span {
+  color: var(--ui-accent-text);
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 14px;
+  border: 1.5px dashed var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  cursor: pointer;
+}
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.file:focus-within {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.file > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+}
+.file strong {
+  color: var(--ui-text);
+  font-size: 15px;
+}
+.rule {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sums {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.short {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-warning-soft);
+}
+.short strong {
+  font-size: 17px;
+}
+.submit {
+  min-height: 52px;
+}

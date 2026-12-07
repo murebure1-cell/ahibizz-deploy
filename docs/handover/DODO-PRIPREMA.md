@@ -201,3 +201,8 @@ Aplikacija pri svakoj narudžbi provjeri proizvod (jednokratan, EUR, tačan izno
 5. U Dodo panelu vratiti pola uplate, pa ostatak: stanje 100, pa 0; narudžba „vraćena“.
 6. Prebaciti na `AHIBIZZ_BILLING=live` (bez kupovine): testni krediti se ne vide.
 7. Tek tada upisati tri Live proizvoda; prvu pravu kupovinu radi vlasnik.
+
+## Sponzorisano (7. 12. 2026.)
+
+Krediti se troše na četiri mjesta „Sponzorisano” (migracija 0085). Pravila, cijene i povrat su u
+`docs/handover/SPONZORISANO.md`.

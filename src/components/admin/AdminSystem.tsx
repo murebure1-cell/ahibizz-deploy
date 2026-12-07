@@ -15,6 +15,7 @@ import {
   openingMailPath,
   preregistrationsPath,
   reviewReportsPath,
+  sponsoredBannersPath,
 } from "../../lib/admin-navigation";
 import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { Row, RowGroup } from "../ui/Rows";
@@ -52,6 +53,12 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             title="Istaknute na početnoj"
             sub="Bira samo administracija, najviše tri"
             href={homeFeaturedPath}
+          />
+          <Row
+            icon="layers"
+            title="Sponzorisani baneri"
+            sub="Plaćeni Ahi kreditima, čekaju odobrenje"
+            href={sponsoredBannersPath}
           />
         </RowGroup>
       </div>

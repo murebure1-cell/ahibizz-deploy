@@ -329,8 +329,11 @@ export type CreditsState = {
   /** The sum of the account's ledger in the current billing mode; may be below zero. */
   balance: number;
   packs: { id: CreditPackId; credits: number; price: number; chargeEurCents: number }[];
-  /** The latest twenty changes of the balance, newest first. */
-  history: { kind: string; delta: number; at: string }[];
+  /**
+   * The latest twenty changes of the balance, newest first. A spend on "Sponzorisano" and its
+   * reversal name the place and its days.
+   */
+  history: { kind: string; delta: number; at: string; place?: string; days?: number }[];
   /** The order whose checkout is open now, when there is one. */
   openOrder: { orderId: string; pack: CreditPackId } | null;
 };
@@ -345,9 +348,16 @@ export async function readCredits(
       WHERE user_id=$1 AND mode=$2`,
     [userId, config.mode],
   );
-  const history = await client.query<{ kind: string; delta: number; created_at: Date }>(
-    `SELECT kind, delta, created_at FROM credit_ledger WHERE user_id=$1 AND mode=$2
-      ORDER BY id DESC LIMIT 20`,
+  const history = await client.query<{
+    kind: string;
+    delta: number;
+    created_at: Date;
+    place: string | null;
+    days: number | null;
+  }>(
+    `SELECT l.kind, l.delta, l.created_at, p.kind AS place, p.duration_days AS days
+       FROM credit_ledger l LEFT JOIN promotion_order p ON p.id=l.promotion_order_id
+      WHERE l.user_id=$1 AND l.mode=$2 ORDER BY l.id DESC LIMIT 20`,
     [userId, config.mode],
   );
   const open = await client.query<{ id: string; pack: CreditPackId }>(
@@ -361,6 +371,7 @@ export async function readCredits(
       kind: row.kind,
       delta: row.delta,
       at: row.created_at.toISOString(),
+      ...(row.place && row.days ? { place: row.place, days: row.days } : {}),
     })),
     openOrder: open.rows[0] ? { orderId: open.rows[0].id, pack: open.rows[0].pack } : null,
   };

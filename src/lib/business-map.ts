@@ -21,6 +21,8 @@ export type MapPin = {
   /** What the business is, as narrowly as it says: the subcategory, or the category. */
   kind: string | null;
   verified: boolean;
+  /** "Prvi u blizini": a paid place, drawn larger in the accent. Never a verification. */
+  sponsored?: true;
   details: BusinessDetails | null;
   /** The average of the visible reviews, or null when there are none. */
   rating: number | null;
@@ -39,6 +41,7 @@ type PinSource = {
   categoryName?: string | null;
   subcategoryName?: string | null;
   verified?: boolean | null;
+  sponsored?: boolean | null;
   details?: unknown;
   reviews?: unknown;
 };
@@ -95,6 +98,7 @@ export function mapPins(rows: PinSource[]): MapPin[] {
         category,
         kind: pinText(row.subcategoryName) ?? category,
         verified: row.verified === true,
+        ...(row.sponsored === true ? { sponsored: true as const } : {}),
         details: pinDetails(row.details),
         rating: pinRating(row.reviews),
       },

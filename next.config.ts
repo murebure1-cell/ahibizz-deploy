@@ -19,6 +19,8 @@ export function createNextConfig(distribution: string): NextConfig {
         "/investment",
         "/api/investment",
         "/ahi-investment",
+        // "Oglašavanje na AhiBizzu" sells Sponzorisano, bought with Ahi credits on the web only.
+        "/oglasavanje",
       ];
       return {
         beforeFiles:
