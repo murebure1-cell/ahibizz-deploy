@@ -746,4 +746,19 @@ export const billing: Messages = {
     "الأول في نتائج البحث.",
     "Arama sonuçlarında ilk sırada.",
   ],
+  // Phone screens on "Oglašavanje" (board "Sponzorisano: gdje se vidi", 2026-12-07)
+  "Tvoja djelatnost": ["Your business", "Dein Betrieb", "نشاطك التجاري", "İşletmen"],
+  "Restoran · tvoj grad": [
+    "Restaurant · your town",
+    "Restaurant · deine Stadt",
+    "مطعم · مدينتك",
+    "Restoran · şehrin",
+  ],
+  ručak: ["lunch", "Mittagessen", "غداء", "öğle yemeği"],
+  "Ovako te vide posjetioci na telefonu. Svako mjesto nosi oznaku „Sponzorisano”.": [
+    "This is how visitors see you on a phone. Every place carries the label “Sponsored”.",
+    "So sehen dich Besucher auf dem Handy. Jeder Platz trägt die Kennzeichnung „Gesponsert“.",
+    "هكذا يراك الزوار على الهاتف. كل مكان يحمل علامة «مُموَّل».",
+    "Ziyaretçiler seni telefonda böyle görür. Her yerde „Sponsorlu” etiketi bulunur.",
+  ],
 };
