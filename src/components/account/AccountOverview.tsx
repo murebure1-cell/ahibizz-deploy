@@ -19,6 +19,7 @@ import {
 } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
+import { marketingPath } from "../../lib/social-posts";
 import { sponsoredPath } from "../../lib/sponsored";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -376,6 +377,7 @@ export function AccountSummary({
         <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
         <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
+        {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
         {facts?.billing && <Row icon="card" title={t("Moj paket")} href={membershipPath} />}
         {facts?.package && (
           <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />

@@ -17,6 +17,7 @@ import {
   reviewReportsPath,
   sponsoredBannersPath,
 } from "../../lib/admin-navigation";
+import { socialPostsAdminPath } from "../../lib/social-posts";
 import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { Row, RowGroup } from "../ui/Rows";
 import styles from "./admin-web.module.css";
@@ -59,6 +60,12 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             title="Sponzorisani baneri"
             sub="Plaćeni Ahi kreditima, čekaju odobrenje"
             href={sponsoredBannersPath}
+          />
+          <Row
+            icon="share"
+            title="Objave za mreže"
+            sub="Odobrene objave za AhiBizz Facebook i Instagram"
+            href={socialPostsAdminPath}
           />
         </RowGroup>
       </div>
