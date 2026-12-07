@@ -375,6 +375,7 @@ export function AccountSummary({
         />
         <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+        <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
         {facts?.billing && <Row icon="card" title={t("Moj paket")} href={membershipPath} />}
         {facts?.package && (
           <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />

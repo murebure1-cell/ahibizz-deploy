@@ -6,7 +6,7 @@
  * the Business label only.
  */
 :root {
-  --ui-text: #0e1218;
+  --ui-text: #1a1f26;
   /* Dot's eyes on the logo's full stop: graphite on the teal of the light theme. */
   --logo-dot-eye: var(--ui-text);
   --ui-text-secondary: #2a313b;
@@ -14,21 +14,21 @@
   --ui-subtle: #646d7a;
   --ui-surface: #ffffff;
   --ui-surface-raised: #ffffff;
-  --ui-surface-soft: #edf0f3;
-  --ui-surface-hover: #e3e8ed;
+  --ui-surface-soft: #efede8;
+  --ui-surface-hover: #e8e5df;
   --ui-input: #ffffff;
-  --ui-border: #e1e5e9;
-  --ui-border-strong: #b4bcc6;
-  --ui-primary: #0e7a6d;
-  --ui-primary-hover: #0b6459;
+  --ui-border: #e6e3dc;
+  --ui-border-strong: #bdb8ae;
+  --ui-primary: #0e6b60;
+  --ui-primary-hover: #0a564d;
   --ui-on-primary: #ffffff;
-  --ui-inverse: #0e1218;
+  --ui-inverse: #1a1f26;
   --ui-on-inverse: #ffffff;
-  --ui-accent: #0e7a6d;
-  --ui-accent-hover: #0b6459;
-  --ui-accent-text: #0b6459;
-  --ui-accent-soft: #dcf1ec;
-  --ui-accent-border: #a3d0c8;
+  --ui-accent: #0e6b60;
+  --ui-accent-hover: #0a564d;
+  --ui-accent-text: #0a564d;
+  --ui-accent-soft: #e3efec;
+  --ui-accent-border: #9fc9c1;
   --ui-on-accent: #ffffff;
   --ui-success: #0b6459;
   --ui-success-soft: #dcf1ec;
@@ -39,12 +39,12 @@
   --ui-warning: #7a5200;
   --ui-warning-soft: #fbf0d9;
   --ui-warning-border: #e3c98f;
-  --ui-focus: #0e7a6d;
+  --ui-focus: #0e6b60;
   --ui-switch-track: #aeb7c1;
   --ui-glass: #ffffffdb;
   --ui-glass-soft: #ffffffb8;
-  --ui-shadow: #0e121814;
-  --ui-page: #f2f4f6;
+  --ui-shadow: #1a1f261f;
+  --ui-page: #f6f5f2;
   --ui-over: #ffffffe0;
   --ui-over-line: #ffffff99;
   --ui-ink: #0e1218;
@@ -70,6 +70,17 @@
   --muted: var(--ui-muted);
   --line: var(--ui-border);
   --radius: var(--ui-radius-xl);
+  /* Badge medals (board "Bedževi", 2026-12-07): the same metals in both themes. */
+  --badge-gold: linear-gradient(145deg, #fdf0c2 0%, #e9c26a 38%, #b8892e 70%, #7d5a17 100%);
+  --badge-gold-ink: #3d2b05;
+  --badge-gold-edge: #e6cf8f;
+  --badge-silver: linear-gradient(145deg, #f7f8fa 0%, #cfd5dc 40%, #98a1ad 75%, #5f6874 100%);
+  --badge-silver-ink: #1d232b;
+  --badge-purple: linear-gradient(145deg, #efe7ff 0%, #b89cff 35%, #7c4ddb 70%, #46208f 100%);
+  --badge-purple-ink: #ffffff;
+  --badge-purple-edge: #cdbcf5;
+  --badge-rim: rgb(255 255 255 / 0.5);
+  --badge-drop: 0 4px 12px rgb(26 31 38 / 0.18);
   color-scheme: light;
 }
 
@@ -300,13 +311,13 @@
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
   --ui-subtle: #98a1ad;
-  --ui-surface: #14181d;
+  --ui-surface: #151a20;
   --ui-surface-raised: #1a1f26;
   --ui-surface-soft: #1b2027;
   --ui-surface-hover: #232a33;
   --ui-input: #191d23;
   /* Hairlines sit just above the surface, so chips and cards do not each draw their own box. */
-  --ui-border: #262b32;
+  --ui-border: #2a3038;
   --ui-border-strong: #505965;
   --ui-primary: #7be3b7;
   --ui-primary-hover: #8eebc3;
@@ -333,11 +344,14 @@
   --ui-glass: #181c22c7;
   --ui-glass-soft: #14181db8;
   --ui-shadow: #00000052;
-  --ui-page: #0b0d10;
+  --ui-page: #090b0e;
   --ui-over: #0b0d108c;
   --ui-over-line: #ffffff2e;
   --ui-ink: #14181d;
   --ui-ink-raised: #1f252d;
+  --badge-gold-edge: #5c4a1f;
+  --badge-purple-edge: #4a3780;
+  --badge-drop: 0 6px 16px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
