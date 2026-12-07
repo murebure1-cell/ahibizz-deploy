@@ -1,0 +1,114 @@
+/* A post for AhiBizz's networks as its owner and the administration see it (canvas "AhiBizz marketing"). */
+.post {
+  display: flex;
+  flex-direction: column;
+  margin: 12px var(--rows-inset, 20px) 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.head strong {
+  font-weight: 800;
+}
+.head span {
+  margin-inline-start: auto;
+  color: var(--ui-muted);
+}
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--ui-surface-2, var(--ui-border));
+}
+.noPicture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  padding: 0 24px;
+  background: var(--ui-surface-2, var(--ui-border));
+  color: var(--ui-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+.text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.body textarea,
+.body input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+}
+.body textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions > * {
+  flex: 1 1 140px;
+}
+.post .secondary {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.meta {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.notice {
+  margin: 14px var(--rows-inset, 20px) 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notice[data-bad] {
+  border: 1px solid var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}

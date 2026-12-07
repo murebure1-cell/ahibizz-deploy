@@ -43,6 +43,7 @@ import {
   queueSponsoredNotices,
 } from "../../src/server/promotions/notice-mail.ts";
 import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
+import { prepareDuePosts } from "../../src/server/social-posts.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
@@ -3391,6 +3392,56 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
         },
       );
+
+      await t.test("objave za mreže: Startup one a month, Business four by week", async () => {
+        const posts = async (user) =>
+          (
+            await q(
+              "SELECT period, slot, business_id, body, status FROM social_post WHERE account_id=$1 ORDER BY period, slot",
+              [user],
+            )
+          ).rows;
+        const hold = async (user, pkg) =>
+          q("INSERT INTO account_package(user_id,package,version) VALUES($1,$2,1)", [user, pkg]);
+        for (const user of ["so1", "so2", "so3"]) await member(user);
+        await hold("so1", "startup");
+        await hold("so2", "business");
+        const s1 = await spBusiness("so1", "Mostar");
+        const [b1, b2] = [await spBusiness("so2", "Sarajevo"), await spBusiness("so2", "Sarajevo")];
+        await spBusiness("so3", "Tuzla");
+        // 10 January in Sarajevo: Startup has its one, Business its first two (1st and 8th).
+        const jan10 = new Date("2031-01-10T10:00:00Z");
+        await prepareDuePosts(pool, jan10, null);
+        await prepareDuePosts(pool, jan10, null);
+        const one = await posts("so1");
+        assert.deepEqual(
+          one.map((post) => [post.period, post.slot, post.business_id, post.status]),
+          [["2031-01", 1, s1, "waiting"]],
+        );
+        assert.match(one[0].body, /^Djelatnost so1 · Mostar\n/);
+        assert.match(one[0].body, /^#ahibizz .*#mostar$/m);
+        assert.deepEqual(
+          (await posts("so2")).map((post) => [post.slot, post.business_id]),
+          [
+            [1, b1],
+            [2, b2],
+          ],
+        );
+        // Basic gets none.
+        assert.equal((await posts("so3")).length, 0);
+        // The 22nd: Business has all four, its businesses in turn; one account alone is asked.
+        await prepareDuePosts(pool, new Date("2031-01-22T10:00:00Z"), "so2");
+        assert.deepEqual(
+          (await posts("so2")).map((post) => post.business_id),
+          [b1, b2, b1, b2],
+        );
+        assert.equal((await posts("so1")).length, 1);
+        // A waiting post has no decision; a published one has its time.
+        await assert.rejects(
+          q("UPDATE social_post SET status=$1 WHERE account_id=$2", ["published", "so1"]),
+          /check/i,
+        );
+      });
 
       await t.test("sponzorisano: the capacity trigger still holds three per city", async () => {
         const scopeId = async () =>
