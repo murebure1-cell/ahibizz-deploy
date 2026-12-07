@@ -414,7 +414,7 @@ export type PendingBanner = {
 export async function listPendingBanners(client: Query): Promise<PendingBanner[]> {
   const { rows } = await client.query<Omit<PendingBanner, "createdAt"> & { createdAt: Date }>(
     `SELECT p.id, b.id AS "businessId", b.title AS "businessTitle", u.name AS "ownerName",
-            p.scope_key AS city, p.duration_days AS days, p.paid_credits AS credits,
+            initcap(p.scope_key) AS city, p.duration_days AS days, p.paid_credits AS credits,
             i.width, i.height, p.created_at AS "createdAt"
        FROM promotion_order p
        JOIN directory_business b ON b.id=p.business_id
