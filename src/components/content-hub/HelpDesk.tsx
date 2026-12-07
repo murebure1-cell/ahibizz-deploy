@@ -63,7 +63,7 @@ export function HelpDesk({
     <>
       <section className={styles.hero} aria-labelledby="help-title">
         <h1 id="help-title">{t("Kako ti možemo pomoći?")}</h1>
-        <p>{t("Kratak odgovor ili uputstvo korak po korak, na jednom mjestu.")}</p>
+        <p>{t("Kratki odgovori na najčešća pitanja, na jednom mjestu.")}</p>
         <search>
           <form className={styles.search} onSubmit={ask}>
             <input

@@ -1370,11 +1370,11 @@ export const content: Messages = {
     "{count} yeni mesaj",
   ],
   "Pročitaj još": ["Read more", "Weiterlesen", "اقرأ المزيد", "Daha fazla oku"],
-  "Kratak odgovor ili uputstvo korak po korak, na jednom mjestu.": [
-    "A short answer or step-by-step guidance, in one place.",
-    "Eine kurze Antwort oder eine Schritt-für-Schritt-Anleitung an einem Ort.",
-    "إجابة قصيرة أو إرشاد خطوة بخطوة في مكان واحد.",
-    "Kısa bir yanıt ya da adım adım rehber, tek bir yerde.",
+  "Kratki odgovori na najčešća pitanja, na jednom mjestu.": [
+    "Short answers to the most common questions, in one place.",
+    "Kurze Antworten auf die häufigsten Fragen an einem Ort.",
+    "إجابات قصيرة على الأسئلة الأكثر شيوعًا في مكان واحد.",
+    "En sık sorulan sorulara kısa yanıtlar, tek bir yerde.",
   ],
   "Npr. lozinka, termin, članarina": [
     "E.g. password, appointment, membership",
