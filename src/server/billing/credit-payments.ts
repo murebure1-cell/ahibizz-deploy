@@ -95,13 +95,17 @@ export async function recordCreditPayment(
   let reason: string | null = null;
   if (payment.currency !== "EUR") reason = "currency_mismatch";
   else if (payment.totalAmount !== order.amount_minor) reason = "amount_mismatch";
-  // A one-time payment names its product in the cart; without it the product is not proven.
+  // The product is proven by the cart when Dodo sends one. Dodo has also sent payments with no
+  // cart (docs/handover/DODO-PRIPREMA.md, 5. 12.): then only a payment from the checkout session
+  // this order opened counts, since we created that session with the pack's one product.
   else if (
     payment.subscriptionId !== null ||
     !config.creditProducts ||
-    cart?.length !== 1 ||
-    cart[0]?.quantity !== 1 ||
-    cart[0]?.productId !== config.creditProducts[order.pack]
+    (cart === null
+      ? !order.dodo_session_id || payment.checkoutSessionId !== order.dodo_session_id
+      : cart.length !== 1 ||
+        cart[0]?.quantity !== 1 ||
+        cart[0]?.productId !== config.creditProducts[order.pack])
   )
     reason = "product_mismatch";
   if (reason) {
