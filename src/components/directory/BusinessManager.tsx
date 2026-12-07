@@ -1805,14 +1805,24 @@ export function BusinessManager({
                       ? t("Sve objavljene djelatnosti imaju lokaciju na mapi.")
                       : archived
                         ? t("Nema arhiviranih djelatnosti.")
-                        : t("Tvoj sljedeći korak počinje ovdje.")}
+                        : t("Još nemaš djelatnost")}
               </h2>
               {!searchQuery && !reviewOnly && !missingMap && (
                 <p>
                   {archived
                     ? t("Ovdje ćeš pronaći arhivirane profile.")
-                    : t("Dodaj osnovne podatke o svom poslu.")}
+                    : t("Objavi svoj posao. Administracija ga kratko pregleda prije objave.")}
                 </p>
+              )}
+              {/* As drawn (board Nema djelatnosti): the way to the first one, inside the block. */}
+              {!searchQuery && !reviewOnly && !missingMap && !archived && (
+                <Link
+                  className="button button-primary"
+                  href="/nalog?odjeljak=djelatnosti&novo=1"
+                  prefetch={false}
+                >
+                  {t("Objavi djelatnost")}
+                </Link>
               )}
             </div>
           )}

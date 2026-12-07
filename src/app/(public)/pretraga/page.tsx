@@ -285,6 +285,7 @@ export default async function SearchPage({
           ) : (
             <EmptyDirectory
               filtered={filtered}
+              query={query || undefined}
               withoutOpenFilter={
                 openNow && total === 0
                   ? `/pretraga${directorySearchSuffix({ ...params, otvoreno: undefined, page: undefined })}`

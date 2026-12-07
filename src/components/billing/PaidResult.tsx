@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { billingPrice } from "../../lib/billing-theme";
 import type { Translate } from "../../lib/i18n/translate";
 import { type PackageId, packageMonthlyPrice, packageName } from "../../lib/packages";
@@ -20,12 +21,17 @@ export function PaidResult({
   t: Translate;
 }) {
   return (
-    <div className={styles.result}>
-      <span className={styles.mark} aria-hidden="true">
-        <Icon name="check" />
+    // The success motion as drawn (AnimUspjeh, motion.css): ring, the check drawn, words in order.
+    <div className={styles.result} data-success="">
+      <span className={styles.mark} data-success-ring="" aria-hidden="true">
+        <span data-success-check="">
+          <Icon name="check" />
+        </span>
       </span>
-      <h1 className={styles.title}>{t("Paket {name} je aktivan", { name: packageName(pkg) })}</h1>
-      <p className={styles.resultText}>
+      <h1 className={styles.title} data-success-part="" style={{ "--i": 0 } as CSSProperties}>
+        {t("Paket {name} je aktivan", { name: packageName(pkg) })}
+      </h1>
+      <p className={styles.resultText} data-success-part="" style={{ "--i": 1 } as CSSProperties}>
         {paidEurCents
           ? t("Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.", {
               price: billingPrice(packageMonthlyPrice(pkg), paidEurCents),
@@ -33,7 +39,7 @@ export function PaidResult({
           : // Nothing was charged (Basic bought with free days left), so there is no invoice.
             t("Paket se već vidi u aplikaciji.")}
       </p>
-      <div className={styles.actions}>
+      <div className={styles.actions} data-success-part="" style={{ "--i": 2 } as CSSProperties}>
         <Link className="button button-primary" href="/">
           {t("Otvori AhiBizz")}
         </Link>

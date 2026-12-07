@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "../../../../components/EmptyState";
 import { Icon } from "../../../../components/Icon";
 import {
   activityInboxPath,
@@ -123,7 +124,11 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
               ))}
             </ul>
           ) : (
-            <p className={styles.empty}>{t("Još nema obavijesti.")}</p>
+            <EmptyState
+              icon="bell"
+              title={t("Sve je pročitano")}
+              text={t("Nove poruke, termini i odluke administracije pojavit će se ovdje.")}
+            />
           )}
           {(page > 1 || (page < 999 && result.hasMore)) && (
             <nav className={styles.pages} aria-label={t("Stranice obavijesti")}>

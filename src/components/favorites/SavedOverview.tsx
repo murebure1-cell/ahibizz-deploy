@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { type ArticleCategory, articleCategories } from "../../lib/content-hub";
 import type { SavedSearch } from "../../lib/saved-search";
+import { EmptyState } from "../EmptyState";
 import { useT } from "../i18n/LocaleProvider";
 import { Row, RowGroup } from "../ui/Rows";
 import styles from "./favorites.module.css";
@@ -80,73 +81,88 @@ export function SavedOverview({
     { href: "#sacuvane-pretrage", label: t("Pretrage"), count: count(searches) },
     { href: "#sacuvani-clanci", label: t("Članci"), count: count(articles) },
   ];
+  // Nothing saved anywhere: the drawn empty screen (board Ništa sačuvano). The sections stay
+  // mounted, hidden, so the saved businesses still report their count.
+  const empty = (value: Loaded<unknown>) =>
+    Boolean(value && value !== "error" && !value.items.length);
+  const nothing = businesses === 0 && empty(searches) && empty(articles);
   return (
-    <div className={styles.overview}>
-      <nav className={styles.chips} aria-label={t("Sačuvano")}>
-        {chips.map((chip, index) => (
-          <a key={chip.href} href={chip.href} data-first={index === 0 || undefined}>
-            {chip.label}
-            {chip.count ? ` · ${chip.count}` : ""}
-          </a>
-        ))}
-      </nav>
-      <div id="sacuvane-djelatnosti">
-        <SavedBusinesses
-          rows
-          active={active}
-          expectedAccountId={expectedAccountId}
-          onCount={setBusinesses}
+    <>
+      {nothing && (
+        <EmptyState
+          icon="heart"
+          title={t("Ništa još nije sačuvano")}
+          text={t("Dodirni srce na djelatnosti ili sačuvaj pretragu da je brzo nađeš.")}
+          action={{ href: "/pretraga", label: t("Pretraži djelatnosti") }}
         />
-      </div>
-      <div id="sacuvane-pretrage">
-        <RowGroup title={t("Sačuvane pretrage")} stagger>
-          {searches === "error" ? (
-            <Row icon="search" title={t("Pretrage trenutno nisu dostupne.")} />
-          ) : searches && searches.items.length === 0 ? (
-            <Row
-              icon="search"
-              title={t("Sačuvane pretrage će se pojaviti ovdje.")}
-              href="/pretraga"
-            />
-          ) : (
-            searches?.items.map((item) => (
+      )}
+      <div className={styles.overview} hidden={nothing}>
+        <nav className={styles.chips} aria-label={t("Sačuvano")}>
+          {chips.map((chip, index) => (
+            <a key={chip.href} href={chip.href} data-first={index === 0 || undefined}>
+              {chip.label}
+              {chip.count ? ` · ${chip.count}` : ""}
+            </a>
+          ))}
+        </nav>
+        <div id="sacuvane-djelatnosti">
+          <SavedBusinesses
+            rows
+            active={active}
+            expectedAccountId={expectedAccountId}
+            onCount={setBusinesses}
+          />
+        </div>
+        <div id="sacuvane-pretrage">
+          <RowGroup title={t("Sačuvane pretrage")} stagger>
+            {searches === "error" ? (
+              <Row icon="search" title={t("Pretrage trenutno nisu dostupne.")} />
+            ) : searches && searches.items.length === 0 ? (
               <Row
-                key={item.filters}
                 icon="search"
-                title={<span dir="auto">{item.label}</span>}
-                href={`/pretraga${item.filters}`}
+                title={t("Sačuvane pretrage će se pojaviti ovdje.")}
+                href="/pretraga"
               />
-            ))
-          )}
-          {searches && searches !== "error" && searches.items.length > 0 && (
-            <Row icon="sliders" title={t("Uredi sačuvane pretrage")} href="/sacuvane-pretrage" />
-          )}
-        </RowGroup>
+            ) : (
+              searches?.items.map((item) => (
+                <Row
+                  key={item.filters}
+                  icon="search"
+                  title={<span dir="auto">{item.label}</span>}
+                  href={`/pretraga${item.filters}`}
+                />
+              ))
+            )}
+            {searches && searches !== "error" && searches.items.length > 0 && (
+              <Row icon="sliders" title={t("Uredi sačuvane pretrage")} href="/sacuvane-pretrage" />
+            )}
+          </RowGroup>
+        </div>
+        <div id="sacuvani-clanci">
+          <RowGroup title={t("Članci")} stagger>
+            {articles === "error" ? (
+              <Row icon="doc" title={t("Članci trenutno nisu dostupni.")} />
+            ) : articles && articles.items.length === 0 ? (
+              <Row icon="doc" title={t("Još nema sačuvanih članaka.")} href="/blog" />
+            ) : (
+              articles?.items.map((article) => (
+                <Row
+                  key={article.slug}
+                  icon="doc"
+                  title={<span dir="auto">{article.title}</span>}
+                  sub={`${t(articleCategories[article.category])} · ${t("{minutes} min čitanja", {
+                    minutes: article.minutes,
+                  })}`}
+                  href={`/blog/${encodeURIComponent(article.slug)}`}
+                />
+              ))
+            )}
+            {articles && articles !== "error" && articles.more && (
+              <Row icon="book" title={t("Svi sačuvani članci")} href="/blog?sacuvano=1" />
+            )}
+          </RowGroup>
+        </div>
       </div>
-      <div id="sacuvani-clanci">
-        <RowGroup title={t("Članci")} stagger>
-          {articles === "error" ? (
-            <Row icon="doc" title={t("Članci trenutno nisu dostupni.")} />
-          ) : articles && articles.items.length === 0 ? (
-            <Row icon="doc" title={t("Još nema sačuvanih članaka.")} href="/blog" />
-          ) : (
-            articles?.items.map((article) => (
-              <Row
-                key={article.slug}
-                icon="doc"
-                title={<span dir="auto">{article.title}</span>}
-                sub={`${t(articleCategories[article.category])} · ${t("{minutes} min čitanja", {
-                  minutes: article.minutes,
-                })}`}
-                href={`/blog/${encodeURIComponent(article.slug)}`}
-              />
-            ))
-          )}
-          {articles && articles !== "error" && articles.more && (
-            <Row icon="book" title={t("Svi sačuvani članci")} href="/blog?sacuvano=1" />
-          )}
-        </RowGroup>
-      </div>
-    </div>
+    </>
   );
 }

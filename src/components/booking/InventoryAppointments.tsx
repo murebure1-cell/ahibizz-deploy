@@ -22,11 +22,14 @@ function AppointmentsEmpty({ view }: { view: BookingListView }) {
   return (
     <div className={styles.empty}>
       <Icon name="calendar" aria-hidden="true" />
-      <h3>{view === "history" ? t("Još nema ranijih termina.") : t("Nema aktuelnih termina.")}</h3>
+      <h3>{view === "history" ? t("Još nema ranijih termina.") : t("Nemaš zakazanih termina")}</h3>
       {view === "upcoming" && (
-        <Link className={appointmentAction} data-main href="/pretraga">
-          {t("Pronađi djelatnost")}
-        </Link>
+        <>
+          <p>{t("Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine.")}</p>
+          <Link className={appointmentAction} data-main href="/pretraga">
+            {t("Pronađi uslugu")}
+          </Link>
+        </>
       )}
     </div>
   );
