@@ -7,6 +7,7 @@ import { deliverNextBillingNotice } from "../billing/notice-mail";
 import { billingSweep } from "../billing/sweep";
 import { dueInboxEvents, processInboxEvent } from "../billing/webhook";
 import { deliverNextNoticeMail } from "../notice-mail";
+import { deliverNextSponsoredNotice } from "../promotions/notice-mail";
 import { deleteUnconfirmedGuestReviews } from "../reviews/guest";
 import { deliverNextModerationMail } from "./mail";
 
@@ -52,6 +53,15 @@ export function startModerationMailWorker() {
         }
       } catch {
         console.error("Membership reminder queue unavailable.");
+      }
+      try {
+        for (let count = 0; count < 10; count++) {
+          const result = await deliverNextSponsoredNotice(pool, config.baseURL, sender);
+          if (result === "idle") break;
+          if (result === "failed") console.error("Sponsored place mail delivery failed.");
+        }
+      } catch {
+        console.error("Sponsored place mail queue unavailable.");
       }
       // The sweep talks to Dodo and may take long: it is started, never waited for, so mail
       // goes out on time. One at a time here; across processes its own advisory lock holds.

@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { openingState } from "../../lib/opening";
+import { queueSponsoredNotices } from "../promotions/notice-mail";
 import type { BillingConfig } from "./config";
 import { verifyCreditOrder } from "./credits";
 import type { DodoClient } from "./dodo";
@@ -255,6 +256,12 @@ const remind: Step = async ({ pool, config }, now) => {
   await queueFreeTermReminders(pool, config, now);
 };
 
+/** 6. The mails about places paid with Ahi credits (0086); none while closed. */
+const sponsoredNotices: Step = async ({ pool, config }, now) => {
+  if (openingState(process.env.AHIBIZZ_OPENING_AT, now.getTime()).closed) return;
+  await queueSponsoredNotices(pool, config, now);
+};
+
 const steps: [string, Step][] = [
   ["Ended memberships could not be settled.", settleEnded],
   ["Overdue subscriptions could not be read again.", rereadOverdue],
@@ -262,6 +269,7 @@ const steps: [string, Step][] = [
   ["Unfinished credit orders could not be closed.", closeCreditOrders],
   ["Payment fees could not be read.", syncFees],
   ["Membership reminders could not be queued.", remind],
+  ["Sponsored place mails could not be queued.", sponsoredNotices],
   ["Old billing events could not be emptied.", emptyOldBodies],
 ];
 

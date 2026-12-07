@@ -14,6 +14,7 @@ import {
   type PreregistrationMailBusiness,
   preregistrationMailContent,
 } from "../mail/preregistration";
+import { type SponsoredEmail, sponsoredEmailKinds, sponsoredMailContent } from "../mail/sponsored";
 import type { SmtpConfiguration } from "./config";
 
 export type AuthEmail = Readonly<{
@@ -175,7 +176,8 @@ type Outgoing =
   | ApprovalReviewEmail
   | ModerationEmail
   | NoticeEmail
-  | BillingEmail;
+  | BillingEmail
+  | SponsoredEmail;
 
 export class AuthEmailDeliveryError extends Error {
   constructor() {
@@ -199,6 +201,7 @@ const mailKinds = new Set([
   "review-removed",
   ...noticeEmailKinds,
   ...billingEmailKinds,
+  ...sponsoredEmailKinds,
 ]);
 const smtpCodes = new Set([
   "EAUTH",
@@ -379,6 +382,10 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
     case "membership-free-7":
     case "membership-free-ended":
       return { messageId: `<billing-${message.mailId}@${domain}>` };
+    case "sponsored-started":
+    case "sponsored-ending":
+    case "sponsored-ended":
+      return { messageId: `<sponsored-${message.mailId}@${domain}>` };
     default:
       return {};
   }
@@ -415,6 +422,10 @@ export function emailContent(message: Outgoing) {
     case "membership-free-7":
     case "membership-free-ended":
       return billingMailContent(message);
+    case "sponsored-started":
+    case "sponsored-ending":
+    case "sponsored-ended":
+      return sponsoredMailContent(message);
     case "preregistration":
       // No button and no link into the app: it is closed, and nothing is asked of the person.
       return preregistrationMailContent(message);
