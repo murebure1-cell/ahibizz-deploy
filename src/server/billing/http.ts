@@ -7,6 +7,14 @@ import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/s
 import { readFlatJson } from "../flat-json";
 import { type AdminBilling, readAdminBilling, resolveHeldEvent } from "./admin";
 import { type BillingConfig, billingConfiguration } from "./config";
+import {
+  type CreditOrderState,
+  type CreditsState,
+  creditOrderInput,
+  placeCreditOrder,
+  readCredits,
+  verifyCreditOrder,
+} from "./credits";
 import { createDodoClient, type DodoClient, DodoError } from "./dodo";
 import { listInvoices, readInvoice } from "./invoices";
 import {
@@ -293,11 +301,11 @@ type MembersSource = () => { members: BillingMembers; origin: string } | "off" |
  * One interface of "Moj paket". A change needs the app's own origin; one with a body needs JSON
  * (read flat, unknown keys refused by the action), one without a body reads none.
  */
-function memberRoute(
-  source: MembersSource,
+function memberRoute<Members = BillingMembers>(
+  source: () => { members: Members; origin: string } | "off" | null,
   method: "GET" | "POST" | "DELETE",
   body: "json" | "empty" | "none",
-  run: (members: BillingMembers, request: Request, value: unknown) => Promise<Response>,
+  run: (members: Members, request: Request, value: unknown) => Promise<Response>,
 ) {
   return async (request: Request): Promise<Response> => {
     try {
@@ -383,6 +391,78 @@ const runningMembers: MembersSource = () => {
     : { members: createBillingMembers(service), origin: service.origin };
 };
 export const memberHandlers = createMemberHandlers(runningMembers);
+
+/*
+ * "Ahi krediti" (the owner's decision of 2026-12-07): the member's balance and history, a new
+ * order of a pack, and the state of an order. The same session, origin and JSON rules as above.
+ */
+export function createBillingCredits(service: BillingService, now: () => Date = () => new Date()) {
+  const { config, pool, auth, dodo, origin } = service;
+  const access = createAccountAccess(auth);
+  async function signedIn(headers: Headers) {
+    if (!headers.get("X-AhiBizz-Account-ID")) fail(401, "AUTHENTICATION_REQUIRED");
+    const signed = await access.session(headers);
+    if (signed.expectedAccountId !== signed.userId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
+    return signed;
+  }
+  return {
+    async state(headers: Headers): Promise<CreditsState> {
+      const signed = await signedIn(headers);
+      return accountTransaction(pool, async (client) => {
+        await access.authority(client, signed, false, "read");
+        return readCredits(client, config, signed.userId);
+      });
+    },
+    async createOrder(headers: Headers, input: unknown): Promise<PlacedOrder> {
+      const order = creditOrderInput(input);
+      const signed = await signedIn(headers);
+      return placeCreditOrder(
+        { pool, config, dodo, origin },
+        signed.userId,
+        order,
+        requestLocale(headers),
+        (client) => access.authority(client, signed),
+        now(),
+      );
+    },
+    async readOrder(headers: Headers, orderId: string): Promise<CreditOrderState> {
+      if (!uuidPattern.test(orderId)) fail(400, "INVALID_INPUT");
+      const signed = await signedIn(headers);
+      await accountTransaction(pool, (client) => access.authority(client, signed, false, "read"));
+      return verifyCreditOrder({ pool, config, dodo }, orderId.toLowerCase(), signed.userId, now());
+    },
+  };
+}
+export type BillingCredits = ReturnType<typeof createBillingCredits>;
+type CreditsSource = () => { members: BillingCredits; origin: string } | "off" | null;
+
+export function createCreditHandlers(source: CreditsSource) {
+  return {
+    /** `GET /api/checkout/credits` */
+    state: memberRoute(source, "GET", "none", async (credits, request) =>
+      reply(await credits.state(request.headers)),
+    ),
+    /** `POST /api/checkout/credits`: a new order of a pack and its checkout session. */
+    order: memberRoute(source, "POST", "json", async (credits, request, value) => {
+      const placed = await credits.createOrder(request.headers, value);
+      return reply(placed.body, placed.status);
+    }),
+    /** `GET /api/checkout/credits/orders/{id}`: the member's own order, verified with Dodo. */
+    orderState: memberRoute(source, "GET", "none", async (credits, request) => {
+      const url = new URL(request.url);
+      const id = /^\/api\/checkout\/credits\/orders\/([^/]+)$/.exec(url.pathname)?.[1];
+      if (!id || url.search) return reply({ code: "INVALID_INPUT" }, 400);
+      return reply(await credits.readOrder(request.headers, id));
+    }),
+  };
+}
+export const creditHandlers = createCreditHandlers(() => {
+  const service = billingService();
+  if (service === "off" || service === null) return service;
+  // Without the three credit products the interfaces are not there, as with billing off.
+  if (!service.config.creditProducts) return "off";
+  return { members: createBillingCredits(service), origin: service.origin };
+});
 
 /*
  * The administration's view of billing (specification 5.9). Each asks for the administrator's

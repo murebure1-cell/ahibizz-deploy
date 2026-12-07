@@ -370,4 +370,60 @@ export const billing: Messages = {
       "Paket, webde ve uygulamada hesabın tamamı için geçerlidir. Paket ne doğrulama rozeti ne de Helal rozeti verir.",
     ],
   "Sačekaj…": ["Please wait…", "Bitte warten…", "انتظر…", "Bekle…"],
+  // "Ahi krediti" (the owner's decision of 2026-12-07): packs bought by card, spent on
+  // "Sponzorisano". "Ahi" and "Dodo Payments" are names and stay as they are.
+  "Ahi krediti": ["Ahi credits", "Ahi-Credits", "أرصدة Ahi", "Ahi kredileri"],
+  "Stanje: {credits}": [
+    "Balance: {credits}",
+    "Guthaben: {credits}",
+    "الرصيد: {credits}",
+    "Bakiye: {credits}",
+  ],
+  "{count} kredit": [
+    "{count} {count|credit|credits}",
+    "{count} {count|Credit|Credits}",
+    "{count} {count|رصيد|أرصدة}",
+    "{count} kredi",
+  ],
+  "{count} kredita": [
+    "{count} {count|credit|credits}",
+    "{count} {count|Credit|Credits}",
+    "{count} {count|رصيد|أرصدة}",
+    "{count} kredi",
+  ],
+  "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.":
+    [
+      "Ahi credits are spent on Sponsored. They do not expire and cannot be paid out or transferred to another account.",
+      "Ahi-Credits werden für Gesponsert ausgegeben. Sie verfallen nicht und können weder ausgezahlt noch auf ein anderes Konto übertragen werden.",
+      "تُنفَق أرصدة Ahi على «ممول». لا تنتهي صلاحيتها ولا يمكن صرفها نقدًا ولا تحويلها إلى حساب آخر.",
+      "Ahi kredileri Sponsorlu için harcanır. Süreleri dolmaz, nakde çevrilemez ve başka bir hesaba aktarılamaz.",
+    ],
+  "Sponzorisano stiže uskoro.": [
+    "Sponsored is coming soon.",
+    "Gesponsert kommt bald.",
+    "«ممول» قادم قريبًا.",
+    "Sponsorlu yakında geliyor.",
+  ],
+  "Kupi kredite": ["Buy credits", "Credits kaufen", "اشترِ أرصدة", "Kredi satın al"],
+  "Plati karticom": ["Pay by card", "Mit Karte zahlen", "ادفع بالبطاقة", "Kartla öde"],
+  "Kupovina kredita": ["Credits bought", "Credits gekauft", "شراء أرصدة", "Kredi alımı"],
+  "Povrat uplate": ["Payment refunded", "Zahlung erstattet", "استرداد الدفعة", "Ödeme iadesi"],
+  "Promjena stanja": [
+    "Balance change",
+    "Guthabenänderung",
+    "تغيير في الرصيد",
+    "Bakiye değişikliği",
+  ],
+  "Uplata je primljena. Dodali smo {credits}.": [
+    "The payment was received. We added {credits}.",
+    "Die Zahlung ist eingegangen. Wir haben {credits} gutgeschrieben.",
+    "تم استلام الدفعة. أضفنا {credits}.",
+    "Ödeme alındı. {credits} ekledik.",
+  ],
+  "Krediti se dodaju čim uplata prođe.": [
+    "The credits are added as soon as the payment goes through.",
+    "Die Credits werden gutgeschrieben, sobald die Zahlung durch ist.",
+    "تُضاف الأرصدة فور إتمام الدفعة.",
+    "Krediler, ödeme gerçekleşir gerçekleşmez eklenir.",
+  ],
 };
