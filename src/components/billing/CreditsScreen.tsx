@@ -218,7 +218,9 @@ export function CreditsScreen({
         <h1 className={styles.title}>{t("Ahi krediti")}</h1>
         <section className={styles.current}>
           <h2 className={styles.currentName}>
-            {t("Stanje: {credits}", { credits: creditCount(t, locale, initial.balance) })}
+            {t("Stanje: {credits}", {
+              credits: initial.unlimited ? "∞" : creditCount(t, locale, initial.balance),
+            })}
           </h2>
           <p className={styles.currentLine}>
             {t(

@@ -43,6 +43,7 @@ export default async function SponsoredPage({
         typeof asked === "string" ? asked : null,
         new Date(),
       );
+    if (state && facts?.founder) state = { ...state, unlimited: true };
   } catch {
     state = null;
   }
