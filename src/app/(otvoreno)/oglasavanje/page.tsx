@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdvertisingPlaceMock } from "../../../components/landing/AdvertisingPlaceMock";
 import styles from "../../../components/landing/advertising.module.css";
 import { msg } from "../../../lib/i18n/translate";
 import { localNumber } from "../../../lib/number-format";
@@ -56,19 +57,37 @@ export default async function AdvertisingPage() {
     </div>
   );
   const table = prices;
+  const labels = {
+    sponsored: t("Sponzorisano"),
+    yours: t("Tvoja djelatnost"),
+    kind: t("Restoran · tvoj grad"),
+    nearby: t("U blizini"),
+    category: t("Restorani"),
+    query: t("ručak"),
+    find: t("Šta tražiš?"),
+  };
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <section className={styles.hero}>
-        <span className={styles.eyebrow}>{t("Sponzorisano")}</span>
-        <h1>{t("Oglašavanje na AhiBizzu")}</h1>
-        <p>{t("Budi prvi koga vide: na početnoj, u blizini, u kategoriji i u pretrazi.")}</p>
-        {actions}
-      </section>
+      <div className={styles.heroRow}>
+        <section className={styles.hero}>
+          <span className={styles.eyebrow}>{t("Sponzorisano")}</span>
+          <h1>{t("Oglašavanje na AhiBizzu")}</h1>
+          <p>{t("Budi prvi koga vide: na početnoj, u blizini, u kategoriji i u pretrazi.")}</p>
+          {actions}
+        </section>
+        <div className={styles.heroMock}>
+          <AdvertisingPlaceMock kind="banner" labels={labels} />
+        </div>
+      </div>
       <section className={styles.section}>
         <h2>{t("Četiri mjesta")}</h2>
+        <p className={styles.fine}>
+          {t("Ovako te vide posjetioci na telefonu. Svako mjesto nosi oznaku „Sponzorisano”.")}
+        </p>
         <ul className={styles.places}>
           {sponsoredKinds.map((kind) => (
             <li key={kind} className={styles.card}>
+              <AdvertisingPlaceMock kind={kind} labels={labels} />
               <strong>{t(sponsoredNames[kind])}</strong>
               <span>{t(sponsoredLines[kind])}</span>
               <small>{t("od {price} za 7 dana", { price: km(table[kind][7]) })}</small>
