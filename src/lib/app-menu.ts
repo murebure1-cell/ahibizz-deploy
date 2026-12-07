@@ -58,10 +58,10 @@ export function appMenuGroups(
             : [
                 { label: msg("Postavke"), icon: "sliders", href: accountSectionPath("settings") },
                 language,
+                // "Sačuvano" lives on the account page, and "Bedževi" waits until it is built
+                // (screen map, 2026-12-07): the menu holds only what works and is nowhere else.
                 { label: msg("Obavijesti"), icon: "bell", href: accountNotificationsPath },
-                { label: msg("Sačuvano"), icon: "heart", href: accountSectionPath("saved") },
                 ...(options.inspector ? [inspection] : []),
-                { label: msg("Bedževi"), icon: "star" },
               ],
         }
       : { id: "app", title: msg("Aplikacija"), rows: [language] },

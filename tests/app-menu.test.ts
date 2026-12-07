@@ -27,13 +27,7 @@ test("a member gets the account rows and the two ways to delete", () => {
     groups.map((group) => group.id),
     ["account", "ahibizz", "help", "delete"],
   );
-  assert.deepEqual(labels(groups, "account"), [
-    "Postavke",
-    "Jezik",
-    "Obavijesti",
-    "Sačuvano",
-    "Bedževi",
-  ]);
+  assert.deepEqual(labels(groups, "account"), ["Postavke", "Jezik", "Obavijesti"]);
   assert.deepEqual(labels(groups, "delete"), ["Brisanje djelatnosti", "Brisanje profila"]);
   assert.ok(!hrefs(groups).includes("/administracija"));
 });
@@ -57,10 +51,12 @@ test("only a marked personal account gets the inspection row in the mobile menu"
   );
 });
 
-test("what is announced but not built leads nowhere", () => {
+test("on the web every row of a member's menu leads somewhere", () => {
   const rows = appMenuGroups("member", browser).flatMap((group) => group.rows);
-  const soon = rows.filter((row) => row.href === undefined).map((row) => row.label);
-  assert.deepEqual(soon, ["Bedževi"]);
+  assert.deepEqual(
+    rows.filter((row) => row.href === undefined).map((row) => row.label),
+    [],
+  );
 });
 
 test("Ahi zajednica opens its page on the web and leads nowhere in the Play edition", () => {

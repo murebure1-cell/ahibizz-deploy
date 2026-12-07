@@ -31,6 +31,11 @@ test("private account reads reject foreign and malformed account facts", () => {
   // The founder shows Business and keeps no limit.
   const founder = { ...facts, package: "business", businessLimit: null };
   assert.deepEqual(readOverview({ overview: founder }, "member-1"), founder);
+  // The credit balance beside "Sponzorisano": a whole number, or the founder's "unlimited".
+  for (const credits of [0, 550, -20, "unlimited"])
+    assert.equal(readOverview({ overview: { ...facts, credits } }, "member-1").credits, credits);
+  for (const credits of ["550", 1.5, null])
+    assert.throws(() => readOverview({ overview: { ...facts, credits } }, "member-1"));
   for (const wrong of [
     { package: "basic", businessLimit: 3 },
     { package: "premium", businessLimit: 1 },
