@@ -171,7 +171,11 @@ function HomeRowCard({
   const image =
     safeBusinessImage(business.image, preview) ?? safeBusinessImage(business.logo, preview);
   const category = business.subcategoryName || business.categoryName;
-  const meta = [category ? t(category) : null, business.city?.trim() || null]
+  const meta = [
+    business.sponsored ? t("Sponzorisano") : null,
+    category ? t(category) : null,
+    business.city?.trim() || null,
+  ]
     .filter(Boolean)
     .join(" · ");
   return (
