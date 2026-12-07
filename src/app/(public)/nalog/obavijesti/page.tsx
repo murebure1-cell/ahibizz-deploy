@@ -101,7 +101,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                                 ? "play"
                                 : item.kind === "connection"
                                   ? "people"
-                                  : "calendar"
+                                  : item.kind === "social_post"
+                                    ? "share"
+                                    : "calendar"
                           }
                         />
                       </span>

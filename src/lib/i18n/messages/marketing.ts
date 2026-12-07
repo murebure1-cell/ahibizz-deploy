@@ -108,4 +108,10 @@ export const marketing: Messages = {
     "حدّد النص وانسخه",
     "Metni seç ve kopyala",
   ],
+  "Objava za mreže čeka tvoje odobrenje": [
+    "A social post is waiting for your approval",
+    "Ein Social-Media-Beitrag wartet auf deine Freigabe",
+    "منشور للشبكات بانتظار موافقتك",
+    "Bir sosyal medya gönderisi onayını bekliyor",
+  ],
 };
