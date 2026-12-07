@@ -183,6 +183,7 @@ export function AccountSummary({
   const full =
     facts !== null && facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
   const unread = facts?.unreadThreads ?? 0;
+  const incomplete = facts?.businessList.filter((business) => business.gaps) ?? [];
   return (
     <div className={styles.workspace}>
       <div className={styles.top}>
@@ -323,15 +324,28 @@ export function AccountSummary({
                 {t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
               </p>
             )}
-            {facts.businessList
-              .filter((business) => business.gaps)
-              .map((business) => (
-                <p key={business.id} className={styles.note}>
-                  {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
-                    title: `„${business.title}“`,
-                  })}
-                </p>
-              ))}
+            {incomplete.length === 1 && (
+              <p className={styles.note}>
+                {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
+                  title: `„${incomplete[0]?.title}“`,
+                })}
+              </p>
+            )}
+            {/* Several at once read as one line, not a wall of notes (screen map, 2026-12-07). */}
+            {incomplete.length > 1 && (
+              <p className={styles.note}>
+                {t("Nepotpune djelatnosti: {count}. Otvori svaku i dopuni što nedostaje.", {
+                  count: incomplete.length,
+                })}{" "}
+                <button
+                  type="button"
+                  className={styles.all}
+                  onClick={() => onSection("businesses")}
+                >
+                  {t("Dopuni")} <Icon name="chevron" />
+                </button>
+              </p>
+            )}
             {facts?.membershipLapsed ? (
               <p className={styles.note}>
                 {t(membershipLapsedText)}{" "}
@@ -369,7 +383,18 @@ export function AccountSummary({
           <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
         )}
         {facts?.sponsored ? (
-          <Row icon="layers" title={t("Sponzorisano")} href={sponsoredPath} />
+          <Row
+            icon="layers"
+            title={t("Sponzorisano")}
+            href={sponsoredPath}
+            value={
+              facts.credits === "unlimited"
+                ? "∞"
+                : facts.credits !== undefined
+                  ? t("{count} kredita", { count: numbers.format(facts.credits) })
+                  : undefined
+            }
+          />
         ) : (
           <Row
             icon="layers"
