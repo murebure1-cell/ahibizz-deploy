@@ -87,6 +87,11 @@
 .actions > * {
   flex: 1 1 140px;
 }
+.post .secondary {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
 .meta {
   margin: 0;
   color: var(--ui-muted);

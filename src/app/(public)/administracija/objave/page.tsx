@@ -101,9 +101,15 @@ export default async function SocialPostsAdminPage({
                   {post.body}
                 </p>
                 <div className={styles.actions}>
-                  <CopyPostText text={post.body} />
+                  <CopyPostText text={post.body} className={`button ${styles.secondary}`} />
                   {post.image && (
-                    <a className="button" href={post.image} download target="_blank" rel="noopener">
+                    <a
+                      className={`button ${styles.secondary}`}
+                      href={post.image}
+                      download
+                      target="_blank"
+                      rel="noopener"
+                    >
                       {t("Preuzmi sliku")}
                     </a>
                   )}

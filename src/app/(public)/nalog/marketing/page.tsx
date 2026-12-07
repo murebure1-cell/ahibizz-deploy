@@ -131,7 +131,12 @@ export default async function MarketingPage({
                   <button className="button button-primary" type="submit">
                     {t("Odobri")}
                   </button>
-                  <button className="button" type="submit" formAction={refuse} formNoValidate>
+                  <button
+                    className={`button ${styles.secondary}`}
+                    type="submit"
+                    formAction={refuse}
+                    formNoValidate
+                  >
                     {t("Odbij")}
                   </button>
                 </div>

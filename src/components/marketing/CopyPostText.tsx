@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useT } from "../i18n/LocaleProvider";
 
 /** Copies a post's text; where the clipboard refuses, the text stays selectable beside it. */
-export function CopyPostText({ text }: { text: string }) {
+export function CopyPostText({ text, className }: { text: string; className: string }) {
   const t = useT();
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   return (
     <button
-      className="button"
+      className={className}
       type="button"
       onClick={() =>
         navigator.clipboard
