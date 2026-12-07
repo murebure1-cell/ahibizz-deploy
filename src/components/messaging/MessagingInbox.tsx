@@ -1578,8 +1578,17 @@ export function MessagingInbox({
                         ? t("Nema rezultata")
                         : filters.unreadOnly
                           ? t("Nema nepročitanih razgovora")
-                          : t("Još nema razgovora")}
+                          : t("Još nemaš poruka")}
                     </strong>
+                    {/* As drawn (board Nema poruka): the way to a first conversation. */}
+                    {!filters.query && !filters.unreadOnly && (
+                      <>
+                        <span>{t("Piši djelatnosti s njene stranice. Odgovori stižu ovdje.")}</span>
+                        <Link className="button button-primary" href="/pretraga" prefetch={false}>
+                          {t("Pronađi djelatnost")}
+                        </Link>
+                      </>
+                    )}
                   </div>
                 }
               >

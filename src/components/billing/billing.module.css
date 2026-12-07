@@ -710,3 +710,7 @@
     min-height: 56px;
   }
 }
+.mark > span {
+  display: grid;
+  place-items: center;
+}
