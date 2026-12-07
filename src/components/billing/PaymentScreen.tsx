@@ -44,7 +44,7 @@ const lateConfirmation = msg(
 const limitError = msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.");
 
 type Order = { orderId: string; checkoutUrl: string; mode: "test" | "live" };
-function readOrder(value: unknown): Order | null {
+export function readOrder(value: unknown): Order | null {
   if (!value || typeof value !== "object") return null;
   const { orderId, checkoutUrl, mode } = value as Record<string, unknown>;
   return typeof orderId === "string" &&

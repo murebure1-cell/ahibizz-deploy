@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { MembershipScreen } from "../../../components/billing/MembershipScreen";
 import { getAuthService } from "../../../server/auth/service";
+import { readCredits } from "../../../server/billing/credits";
 import { startFreeTerm } from "../../../server/billing/free-term";
 import { billingService } from "../../../server/billing/http";
 import { listInvoices } from "../../../server/billing/invoices";
@@ -34,9 +35,16 @@ export default async function MembershipPage() {
   }
   if (!state || state.standing === "exempt") notFound();
   const invoices = await listInvoices(service.pool, userId, service.config).catch(() => []);
+  // The row to "Ahi krediti", only while credits are offered; a balance that cannot be read now
+  // leaves the row out.
+  const credits = service.config.creditProducts
+    ? await readCredits(service.pool, service.config, userId)
+        .then((read) => read.balance)
+        .catch(() => undefined)
+    : undefined;
   return (
     <main id="glavni-sadrzaj">
-      <MembershipScreen accountId={userId} initial={state} invoices={invoices} />
+      <MembershipScreen accountId={userId} initial={state} invoices={invoices} credits={credits} />
     </main>
   );
 }

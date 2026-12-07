@@ -7,6 +7,11 @@ import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { eraseAccountRows } from "../../src/server/account-erasure.ts";
 import { readBusinessAllowance, readUnitAllowance } from "../../src/server/account-package.ts";
 import { readAdminBilling, resolveHeldEvent } from "../../src/server/billing/admin.ts";
+import {
+  placeCreditOrder,
+  readCredits,
+  verifyCreditOrder,
+} from "../../src/server/billing/credits.ts";
 import { createDodoClient } from "../../src/server/billing/dodo.ts";
 import { accountLapsed, startFreeTerm } from "../../src/server/billing/free-term.ts";
 import { createWebhookHandler } from "../../src/server/billing/http.ts";
@@ -49,17 +54,25 @@ const products = {
   business: "pdt_fixture_business",
 };
 const amounts = { basic: 1529, startup: 2551, business: 4597 };
+// Ahi credits (migration 0084): one-time products, set beside the packages as on the server.
+const creditProducts = {
+  small: "pdt_fixture_credits_small",
+  medium: "pdt_fixture_credits_medium",
+  large: "pdt_fixture_credits_large",
+};
+const creditPrices = { small: 1023, medium: 2556, large: 5113 };
 const config = {
   mode: "test",
   baseUrl: "https://test.dodopayments.com",
   apiKey: "dodo_test_fixture",
   webhookSecret: secret,
   products,
+  creditProducts,
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   test("billing: webhook, inbox, package grant and revoke, sweep, on real rows", {
-    timeout: 170000,
+    timeout: 200000,
   }, async (t) => {
     const configuration = integrationConfiguration(process.env);
     const schema = `ci_billing_${randomBytes(10).toString("hex")}`;
@@ -2746,6 +2759,359 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         );
         assert.equal((await periods("rn1")).length, 2);
         assert.equal((await decisions("rn1")).length, 1);
+      });
+
+      // Ahi credits (migration 0084): Dodo as the credit checkout sees it, one-time products.
+      const creditCheckouts = [];
+      const creditShop = createDodoClient(config, async (url, init) => {
+        const { pathname } = new URL(url);
+        const [, kind, id] = pathname.split("/");
+        if (init.method === "GET" && kind === "products") {
+          const pack = Object.keys(creditProducts).find((key) => creditProducts[key] === id);
+          assert.ok(pack, "only the credit products are read");
+          return Response.json({
+            product_id: id,
+            is_recurring: false,
+            price: {
+              type: "one_time_price",
+              currency: "EUR",
+              price: creditPrices[pack],
+              tax_inclusive: true,
+            },
+          });
+        }
+        assert.equal(`${init.method} ${pathname}`, "POST /checkouts");
+        const body = JSON.parse(init.body);
+        creditCheckouts.push(body);
+        const session = `cks_credit_${creditCheckouts.length}`;
+        return Response.json({
+          session_id: session,
+          checkout_url: `https://test.checkout.dodopayments.com/session/${session}`,
+        });
+      });
+      const creditDeps = { pool, config, dodo: creditShop, origin: "https://ahibizz.example" };
+      /** A member with an open order of a small pack, placed as the route places it. */
+      const creditOrder = async (user) => {
+        await member(user);
+        const made = await placeCreditOrder(
+          creditDeps,
+          user,
+          { requestId: randomUUID(), pack: "small", theme: "dark" },
+          "bs",
+          undefined,
+          t0,
+        );
+        const { dodo_session_id: session } = await one(
+          "SELECT dodo_session_id FROM credit_order WHERE id=$1",
+          [made.body.orderId],
+        );
+        return { made, orderId: made.body.orderId, session };
+      };
+      const creditPayment = (user, n, orderId, session, change = {}) =>
+        payment(user, n, "basic", {
+          total_amount: creditPrices.small,
+          settlement_amount: creditPrices.small,
+          subscription_id: null,
+          metadata: {
+            ahibizz_credit_order_id: orderId,
+            ahibizz_credit_pack: "small",
+            ahibizz_mode: "test",
+          },
+          product_cart: [{ product_id: creditProducts.small, quantity: 1 }],
+          checkout_session_id: session,
+          charge_type: "new",
+          ...change,
+        });
+      const creditRow = (id) =>
+        one("SELECT status,hold_reason,dodo_payment_id FROM credit_order WHERE id=$1", [id]);
+      const ledger = async (user) =>
+        (
+          await q(
+            "SELECT kind,delta,order_id,entry_key FROM credit_ledger WHERE user_id=$1 ORDER BY id",
+            [user],
+          )
+        ).rows;
+      const balance = async (user, mode = config) => (await readCredits(pool, mode, user)).balance;
+
+      await t.test(
+        "credits: the migration made both tables and the append-only guard",
+        async () => {
+          assert.deepEqual(
+            await one(
+              `SELECT to_regclass('credit_order') IS NOT NULL AS orders,
+                    to_regclass('credit_ledger') IS NOT NULL AS ledger,
+                    EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='credit_ledger_append_only') AS guard`,
+            ),
+            { orders: true, ledger: true, guard: true },
+          );
+        },
+      );
+
+      let kr1;
+      await t.test(
+        "credits: an order opens a one-time checkout; its payment gives the pack once",
+        async () => {
+          forgetProductCheck();
+          kr1 = await creditOrder("kr1");
+          assert.equal(kr1.made.status, 201);
+          assert.equal(kr1.made.body.mode, "test");
+          assert.equal(
+            kr1.made.body.checkoutUrl,
+            `https://test.checkout.dodopayments.com/session/${kr1.session}`,
+          );
+          assert.equal((await creditRow(kr1.orderId)).status, "open");
+          const body = creditCheckouts.at(-1);
+          assert.deepEqual(body.product_cart, [{ product_id: creditProducts.small, quantity: 1 }]);
+          assert.deepEqual(body.metadata, {
+            ahibizz_credit_order_id: kr1.orderId,
+            ahibizz_credit_pack: "small",
+            ahibizz_mode: "test",
+          });
+          assert.equal(body.subscription_data, undefined);
+          assert.equal(
+            body.return_url,
+            `https://ahibizz.example/naplata/krediti/povratak?narudzba=${kr1.orderId}`,
+          );
+
+          const paid = await send(
+            "payment.succeeded",
+            creditPayment("kr1", 1, kr1.orderId, kr1.session),
+          );
+          kr1.first = paid;
+          assert.equal(paid.row.status, "processed");
+          assert.equal(paid.row.user_id, "kr1");
+          assert.deepEqual(await creditRow(kr1.orderId), {
+            status: "paid",
+            hold_reason: null,
+            dodo_payment_id: "pay_kr1_1",
+          });
+          assert.deepEqual(await ledger("kr1"), [
+            {
+              kind: "purchase",
+              delta: 200,
+              order_id: kr1.orderId,
+              entry_key: `purchase:${kr1.orderId}`,
+            },
+          ]);
+          assert.equal(await balance("kr1"), 200);
+          // Credits are not a membership: no payment row, no package, no badge.
+          assert.equal(
+            (await one("SELECT count(*)::integer AS n FROM billing_payment WHERE user_id='kr1'")).n,
+            0,
+          );
+          assert.equal(await held("kr1"), "basic");
+          assert.equal(
+            (await one("SELECT profile_verified FROM auth_user WHERE id='kr1'")).profile_verified,
+            false,
+          );
+        },
+      );
+
+      await t.test(
+        "credits: the same event again or under another id gives nothing more",
+        async () => {
+          const { id, raw } = kr1.first;
+          assert.deepEqual(
+            await receiveWebhook({ pool, config, dodo }, signed(id, raw, t0), raw, t0),
+            { status: 200, body: { received: true, duplicate: true } },
+          );
+          const again = await send(
+            "payment.succeeded",
+            creditPayment("kr1", 1, kr1.orderId, kr1.session),
+          );
+          assert.equal(again.row.status, "processed");
+          assert.equal((await ledger("kr1")).length, 1);
+          assert.equal(await balance("kr1"), 200);
+        },
+      );
+
+      await t.test("credits: a test-mode purchase is never a live balance", async () => {
+        const live = {
+          ...config,
+          mode: "live",
+          baseUrl: "https://live.dodopayments.com",
+          apiKey: "dodo_live_fixture",
+        };
+        const state = await readCredits(pool, live, "kr1");
+        assert.equal(state.balance, 0);
+        assert.deepEqual(state.history, []);
+        assert.equal(state.openOrder, null);
+        assert.equal(await balance("kr1"), 200);
+      });
+
+      await t.test(
+        "credits: verification after the webhook, and the webhook after verification, give once",
+        async () => {
+          const after = await verifyCreditOrder(
+            { pool, config, dodo },
+            kr1.orderId,
+            "kr1",
+            at(0, 60),
+          );
+          assert.equal(after.state, "paid");
+          assert.equal((await ledger("kr1")).length, 1);
+
+          // The return page reads the payment from Dodo before the event arrives.
+          const kr2 = await creditOrder("kr2");
+          dodoCheckouts.set(kr2.session, {
+            id: kr2.session,
+            payment_id: "pay_kr2_1",
+            payment_status: "succeeded",
+          });
+          dodoPayments.set("pay_kr2_1", creditPayment("kr2", 1, kr2.orderId, kr2.session));
+          const verified = await verifyCreditOrder(
+            { pool, config, dodo },
+            kr2.orderId,
+            "kr2",
+            at(0, 60),
+          );
+          assert.deepEqual([verified.state, verified.credits], ["paid", 200]);
+          assert.equal((await creditRow(kr2.orderId)).dodo_payment_id, "pay_kr2_1");
+          const late = await send(
+            "payment.succeeded",
+            creditPayment("kr2", 1, kr2.orderId, kr2.session),
+          );
+          assert.equal(late.row.status, "processed");
+          assert.equal((await ledger("kr2")).length, 1);
+          assert.equal(await balance("kr2"), 200);
+        },
+      );
+
+      await t.test("credits: a payment that does not match is held and gives nothing", async () => {
+        const cases = [
+          ["kr3", { total_amount: 1022 }, "amount_mismatch"],
+          ["kr4", { currency: "USD" }, "currency_mismatch"],
+          [
+            "kr5",
+            { product_cart: [{ product_id: creditProducts.medium, quantity: 1 }] },
+            "product_mismatch",
+          ],
+          ["kr6", { subscription_id: "sub_kr6" }, "product_mismatch"],
+        ];
+        for (const [user, change, reason] of cases) {
+          const { orderId, session } = await creditOrder(user);
+          const sent = await send(
+            "payment.succeeded",
+            creditPayment(user, 1, orderId, session, change),
+          );
+          assert.equal(sent.row.status, "held", user);
+          assert.equal(sent.row.outcome, reason, user);
+          assert.deepEqual(
+            await creditRow(orderId),
+            { status: "held", hold_reason: reason, dodo_payment_id: null },
+            user,
+          );
+          assert.deepEqual(await ledger(user), [], user);
+          assert.equal(await balance(user), 0, user);
+        }
+      });
+
+      await t.test(
+        "credits: a refund takes back its share, rounded up, never more than the pack",
+        async () => {
+          const refund = (n, amount) => ({
+            refund_id: `ref_kr1_${n}`,
+            payment_id: "pay_kr1_1",
+            business_id: "bus_fixture",
+            amount,
+            currency: "EUR",
+            is_partial: true,
+            status: "succeeded",
+            reason: null,
+            created_at: at(1).toISOString(),
+          });
+          // Half of 10,23 € is 5,11 €: ceil(200 * 511 / 1023) = 100 credits.
+          const partial = await send("refund.succeeded", refund(1, 511), { when: at(1) });
+          assert.equal(partial.row.status, "processed");
+          assert.equal(partial.row.user_id, "kr1");
+          assert.equal(await balance("kr1"), 100);
+          assert.equal((await creditRow(kr1.orderId)).status, "paid");
+          await send("refund.succeeded", refund(1, 511), { when: at(1) });
+          assert.equal(await balance("kr1"), 100);
+          // The rest would round to 101; only the 100 still held are taken.
+          await send("refund.succeeded", refund(2, 512), { when: at(1) });
+          assert.equal(await balance("kr1"), 0);
+          assert.equal((await creditRow(kr1.orderId)).status, "refunded");
+          await send("refund.succeeded", refund(2, 512), { when: at(1) });
+          assert.equal(await balance("kr1"), 0);
+          assert.deepEqual(
+            (await ledger("kr1")).map(({ kind, delta, entry_key }) => [kind, delta, entry_key]),
+            [
+              ["purchase", 200, `purchase:${kr1.orderId}`],
+              ["refund", -100, "refund:ref_kr1_1"],
+              ["refund", -100, "refund:ref_kr1_2"],
+            ],
+          );
+        },
+      );
+
+      await t.test(
+        "credits: a membership payment goes as before and touches no credits",
+        async () => {
+          await buy("kr7", "startup");
+          assert.equal(await held("kr7"), "startup");
+          assert.equal((await sub("kr7")).granted, true);
+          assert.equal(
+            (
+              await one(
+                "SELECT status,package FROM billing_payment WHERE dodo_payment_id='pay_kr7_1'",
+              )
+            ).package,
+            "startup",
+          );
+          assert.equal(
+            (await one("SELECT count(*)::integer AS n FROM credit_order WHERE user_id='kr7'")).n,
+            0,
+          );
+          assert.deepEqual(await ledger("kr7"), []);
+          assert.equal(await balance("kr7"), 0);
+        },
+      );
+
+      await t.test("credits: the ledger refuses UPDATE and DELETE", async () => {
+        await assert.rejects(
+          q("UPDATE credit_ledger SET delta=1 WHERE user_id='kr1'"),
+          /credit_ledger_is_append_only/,
+        );
+        await assert.rejects(
+          q("DELETE FROM credit_ledger WHERE user_id='kr1'"),
+          /credit_ledger_is_append_only/,
+        );
+        assert.equal((await ledger("kr1")).length, 3);
+      });
+
+      await t.test("credits: an account with credit orders and ledger rows is erased", async () => {
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          await eraseAccountRows(
+            client,
+            { id: "kr1", email: "kr1@fixture.invalid" },
+            randomUUID(),
+            "owner",
+            config,
+          );
+          await client.query("COMMIT");
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
+        assert.notEqual(
+          (await one("SELECT erased_at FROM auth_user WHERE id='kr1'")).erased_at,
+          null,
+        );
+        // The order and the ledger stay; Dodo's event bodies that named them are emptied.
+        assert.equal(
+          (await one("SELECT count(*)::integer AS n FROM credit_order WHERE user_id='kr1'")).n,
+          1,
+        );
+        assert.equal((await ledger("kr1")).length, 3);
+        assert.deepEqual(
+          (await q("SELECT DISTINCT body FROM billing_webhook_inbox WHERE user_id='kr1'")).rows,
+          [{ body: "{}" }],
+        );
       });
     } finally {
       await pool?.end();

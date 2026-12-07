@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { openingState } from "../../lib/opening";
 import type { BillingConfig } from "./config";
+import { verifyCreditOrder } from "./credits";
 import type { DodoClient } from "./dodo";
 import { queueFreeTermReminders } from "./notice-mail";
 import { billingTransaction, verifyOrder } from "./orders";
@@ -154,6 +155,33 @@ const closeOrders: Step = async (deps, now) => {
   }
 };
 
+/** 3b. The same for orders of Ahi credits: never opened, or open and never paid. */
+const closeCreditOrders: Step = async (deps, now) => {
+  const { pool, config } = deps;
+  await pool.query(
+    `UPDATE credit_order SET status='abandoned', updated_at=now()
+      WHERE status='created' AND created_at < $1::timestamptz - interval '2 minutes'`,
+    [now],
+  );
+  const open = await pool.query<{ id: string; user_id: string }>(
+    `SELECT id, user_id FROM credit_order WHERE status='open' AND mode=$2
+        AND created_at < $1::timestamptz - interval '30 minutes' ORDER BY created_at LIMIT 20`,
+    [now, config.mode],
+  );
+  for (const order of open.rows) {
+    try {
+      await verifyCreditOrder(deps, order.id, order.user_id, now);
+      // A payment that still arrives for an abandoned order is recorded all the same.
+      await pool.query(
+        "UPDATE credit_order SET status='abandoned', updated_at=now() WHERE id=$1 AND status='open'",
+        [order.id],
+      );
+    } catch {
+      console.error("An open credit order could not be verified with Dodo.");
+    }
+  }
+};
+
 /** 4. Dodo's fees per payment, for the accounting. Unknown stays unknown, never zero. */
 const syncFees: Step = async ({ pool, config, dodo }, now) => {
   const payments = await pool.query<{ id: string; dodo_payment_id: string }>(
@@ -231,6 +259,7 @@ const steps: [string, Step][] = [
   ["Ended memberships could not be settled.", settleEnded],
   ["Overdue subscriptions could not be read again.", rereadOverdue],
   ["Unfinished orders could not be closed.", closeOrders],
+  ["Unfinished credit orders could not be closed.", closeCreditOrders],
   ["Payment fees could not be read.", syncFees],
   ["Membership reminders could not be queued.", remind],
   ["Old billing events could not be emptied.", emptyOldBodies],

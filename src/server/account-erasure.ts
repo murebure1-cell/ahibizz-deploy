@@ -79,6 +79,10 @@ export async function eraseAccountRows(
            UNION ALL SELECT id::text FROM billing_order WHERE user_id=$1
            UNION ALL SELECT dodo_subscription_id FROM billing_subscription WHERE user_id=$1
            UNION ALL SELECT dodo_payment_id FROM billing_payment WHERE user_id=$1
+           -- Orders of Ahi credits (migration 0084); the orders and the ledger themselves stay.
+           UNION ALL SELECT id::text FROM credit_order WHERE user_id=$1
+           UNION ALL SELECT dodo_payment_id FROM credit_order
+                      WHERE user_id=$1 AND dodo_payment_id IS NOT NULL
          ) known WHERE position(known.ref in i.body) > 0))`,
       [target.id],
     );

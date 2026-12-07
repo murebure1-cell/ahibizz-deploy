@@ -10,7 +10,8 @@ import styles from "./billing.module.css";
 /**
  * The return page while the payment is not settled yet: it asks the server every five seconds,
  * at most 24 times. A paid order redraws the page as "Plaćeno"; a failed one goes back to the
- * payment page. Nothing from the address but the order's id is ever used.
+ * payment page. Nothing from the address but the order's id is ever used. Without a package it
+ * waits for an order of Ahi credits, in the same way.
  */
 export function ReturnStatus({
   accountId,
@@ -21,7 +22,8 @@ export function ReturnStatus({
 }: {
   accountId: string;
   orderId: string;
-  package: PackageId;
+  /** The package being paid; absent for an order of Ahi credits. */
+  package?: PackageId;
   /** The payment is kept for the administration to check. */
   held: boolean;
   /** For the preview pages only: the server is not asked. */
@@ -30,6 +32,7 @@ export function ReturnStatus({
   const t = useT();
   const router = useRouter();
   const [state, setState] = useState<"waiting" | "stopped" | "held">(held ? "held" : "waiting");
+  const back = pkg ? "/naplata" : "/naplata/krediti";
   useEffect(() => {
     if (held || preview) return;
     let active = true;
@@ -39,18 +42,22 @@ export function ReturnStatus({
       count++;
       let outcome: unknown = null;
       try {
-        const response = await fetch(`/api/checkout/membership/orders/${orderId}`, {
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { "X-AhiBizz-Account-ID": accountId },
-        });
+        const response = await fetch(
+          `/api/checkout/${pkg ? "membership" : "credits"}/orders/${orderId}`,
+          {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "X-AhiBizz-Account-ID": accountId },
+          },
+        );
         outcome = response.ok ? ((await response.json()) as { state?: unknown }).state : null;
       } catch {
         outcome = null;
       }
       if (!active) return;
       if (outcome === "paid") router.refresh();
-      else if (outcome === "failed") router.replace(`/naplata/placanje?paket=${pkg}`);
+      else if (outcome === "failed")
+        router.replace(pkg ? `/naplata/placanje?paket=${pkg}` : "/naplata/krediti");
       else if (outcome === "held") setState("held");
       else if (count >= 24) setState("stopped");
       else timer = window.setTimeout(ask, 5000);
@@ -63,12 +70,18 @@ export function ReturnStatus({
   }, [accountId, held, orderId, pkg, preview, router]);
   return (
     <div className={styles.result}>
-      <h1 className={styles.title}>{t("Paket {name}", { name: packageName(pkg) })}</h1>
-      <p className={styles.resultText}>{t("Paket se ne uključuje dok plaćanje ne prođe.")}</p>
+      <h1 className={styles.title}>
+        {pkg ? t("Paket {name}", { name: packageName(pkg) }) : t("Ahi krediti")}
+      </h1>
+      <p className={styles.resultText}>
+        {pkg
+          ? t("Paket se ne uključuje dok plaćanje ne prođe.")
+          : t("Krediti se dodaju čim uplata prođe.")}
+      </p>
       {state !== "waiting" && (
         <div className={styles.actions}>
-          <Link className="button button-primary" href="/naplata">
-            {t("Moj paket")}
+          <Link className="button button-primary" href={back}>
+            {pkg ? t("Moj paket") : t("Ahi krediti")}
           </Link>
           {state === "held" && (
             <Link className={styles.textButton} href={enterpriseOffer.contactHref}>

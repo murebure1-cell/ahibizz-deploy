@@ -1,3 +1,4 @@
+import { type CreditPackId, creditPackIds } from "../../lib/credits";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { openingState } from "../../lib/opening";
 import { type PackageId, packageIds } from "../../lib/packages";
@@ -15,6 +16,11 @@ export type BillingConfig = {
   apiKey: string;
   webhookSecret: string;
   products: Record<PackageId, string>;
+  /**
+   * The one-time products of the Ahi credit packs (src/lib/credits.ts). Absent while they are
+   * not all set: credits are then not offered at all, and memberships work as they did.
+   */
+  creditProducts?: Record<CreditPackId, string>;
 };
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -63,7 +69,21 @@ export function billingConfiguration(env: Environment = process.env): BillingCon
     products[id] = product;
   }
   if (new Set(Object.values(products)).size !== packageIds.length) return incomplete();
-  return { mode, baseUrl: baseUrls[mode], apiKey, webhookSecret, products };
+  const config: BillingConfig = { mode, baseUrl: baseUrls[mode], apiKey, webhookSecret, products };
+  // Ahi credits: all three products, each a different one and none a package's. Anything less
+  // leaves the membership configuration as it is, without credits.
+  const credits = creditPackIds.map(
+    (id) => env[`${prefix}PRODUCT_CREDITS_${id.toUpperCase()}`] ?? "",
+  );
+  if (
+    credits.every((product) => productPattern.test(product)) &&
+    new Set([...credits, ...Object.values(products)]).size ===
+      creditPackIds.length + packageIds.length
+  )
+    config.creditProducts = Object.fromEntries(
+      creditPackIds.map((id, index) => [id, credits[index]]),
+    ) as Record<CreditPackId, string>;
+  return config;
 }
 
 /** The package a Dodo product stands for in this configuration. */
@@ -77,4 +97,9 @@ export function billingOffered(): boolean {
     billingConfiguration() !== null &&
     !openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed
   );
+}
+
+/** Whether Ahi credits can be bought now: billing is offered and the three packs have products. */
+export function creditsOffered(): boolean {
+  return billingOffered() && billingConfiguration()?.creditProducts !== undefined;
 }

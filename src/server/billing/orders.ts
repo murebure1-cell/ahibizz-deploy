@@ -329,18 +329,19 @@ export function purchasable(facts: PurchaseFacts, now: Date): PackageId[] {
   return packageIds.filter((id) => "trialDays" in orderDecision(facts, id, now));
 }
 
-/** The body of `POST /checkouts`, exactly as specified; nothing else is ever sent. */
-export function checkoutBody(input: {
-  orderId: string;
-  package: PackageId;
+export type CheckoutCustomer = { customerId: string } | { email: string; name: string };
+/**
+ * What every checkout of ours sends to `POST /checkouts`: one product, the customer, where the
+ * frame returns to, our own metadata, and how the frame is dressed and worded.
+ */
+export function checkoutRequest(input: {
   productId: string;
+  customer: CheckoutCustomer;
+  returnUrl: string;
+  metadata: Record<string, string>;
   theme: "dark" | "light";
-  retry: boolean;
-  trialDays: number;
-  mode: BillingConfig["mode"];
-  origin: string;
   locale: Locale;
-  customer: { customerId: string } | { email: string; name: string };
+  payButton: string;
 }): Record<string, unknown> {
   return {
     product_cart: [{ product_id: input.productId, quantity: 1 }],
@@ -348,12 +349,8 @@ export function checkoutBody(input: {
       "customerId" in input.customer
         ? { customer_id: input.customer.customerId }
         : { email: input.customer.email, name: input.customer.name },
-    return_url: `${input.origin}/naplata/povratak?narudzba=${input.orderId}`,
-    metadata: {
-      ahibizz_order_id: input.orderId,
-      ahibizz_package: input.package,
-      ahibizz_mode: input.mode,
-    },
+    return_url: input.returnUrl,
+    metadata: input.metadata,
     allowed_payment_method_types: ["credit", "debit"],
     minimal_address: true,
     show_saved_payment_methods: false,
@@ -371,10 +368,43 @@ export function checkoutBody(input: {
       show_order_details: false,
       show_on_demand_tag: false,
       force_language: billingFrameLanguage(input.locale),
-      theme_config: billingThemeConfig(
-        payButtonText(input.package, input.retry, input.trialDays, translator(input.locale)),
-      ),
+      theme_config: billingThemeConfig(input.payButton),
     },
+  };
+}
+
+/** The body of `POST /checkouts`, exactly as specified; nothing else is ever sent. */
+export function checkoutBody(input: {
+  orderId: string;
+  package: PackageId;
+  productId: string;
+  theme: "dark" | "light";
+  retry: boolean;
+  trialDays: number;
+  mode: BillingConfig["mode"];
+  origin: string;
+  locale: Locale;
+  customer: CheckoutCustomer;
+}): Record<string, unknown> {
+  return {
+    ...checkoutRequest({
+      productId: input.productId,
+      customer: input.customer,
+      returnUrl: `${input.origin}/naplata/povratak?narudzba=${input.orderId}`,
+      metadata: {
+        ahibizz_order_id: input.orderId,
+        ahibizz_package: input.package,
+        ahibizz_mode: input.mode,
+      },
+      theme: input.theme,
+      locale: input.locale,
+      payButton: payButtonText(
+        input.package,
+        input.retry,
+        input.trialDays,
+        translator(input.locale),
+      ),
+    }),
     ...(input.trialDays > 0 ? { subscription_data: { trial_period_days: input.trialDays } } : {}),
   };
 }
@@ -417,24 +447,32 @@ export async function verifyProducts(
   now: Date,
 ): Promise<boolean> {
   const key = `${config.mode}:${packageIds.map((id) => config.products[id]).join(":")}`;
+  return checkedProducts(key, now, async () => {
+    for (const id of packageIds) {
+      const product = await dodo.readProduct(config.products[id]);
+      if (
+        product.isRecurring !== true ||
+        product.price.type !== "recurring_price" ||
+        product.price.currency !== "EUR" ||
+        product.price.price !== packageMonthlyChargeEurCents(id) ||
+        product.price.paymentFrequencyInterval !== "Month" ||
+        product.price.paymentFrequencyCount !== 1 ||
+        product.price.taxInclusive !== true
+      )
+        return false;
+    }
+    return true;
+  });
+}
+/** One answer per set of products, kept for ten minutes; an error from `read` is not kept. */
+export async function checkedProducts(
+  key: string,
+  now: Date,
+  read: () => Promise<boolean>,
+): Promise<boolean> {
   const known = productChecks.get(key);
   if (known && now.getTime() - known.at < 600000 && now.getTime() >= known.at) return known.matches;
-  let matches = true;
-  for (const id of packageIds) {
-    const product = await dodo.readProduct(config.products[id]);
-    if (
-      product.isRecurring !== true ||
-      product.price.type !== "recurring_price" ||
-      product.price.currency !== "EUR" ||
-      product.price.price !== packageMonthlyChargeEurCents(id) ||
-      product.price.paymentFrequencyInterval !== "Month" ||
-      product.price.paymentFrequencyCount !== 1 ||
-      product.price.taxInclusive !== true
-    ) {
-      matches = false;
-      break;
-    }
-  }
+  const matches = await read();
   productChecks.set(key, { at: now.getTime(), matches });
   return matches;
 }
