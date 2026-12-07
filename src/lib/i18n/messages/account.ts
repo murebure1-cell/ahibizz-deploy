@@ -2910,4 +2910,72 @@ export const account: Messages = {
     "20 موعدًا تم الالتزام به.",
     "20 tutulmuş randevu.",
   ],
+  // Empty screens as drawn (page "Pomoć, pravila i stanja", 2026-12-07)
+  "Dodirni srce na djelatnosti ili sačuvaj pretragu da je brzo nađeš.": [
+    "Tap the heart on a business or save a search to find it quickly.",
+    "Tippe auf das Herz bei einem Betrieb oder speichere eine Suche, um sie schnell zu finden.",
+    "اضغط على القلب في نشاط تجاري أو احفظ بحثًا لتجده بسرعة.",
+    "Bir işletmede kalbe dokun ya da bir aramayı kaydet, hızlıca bul.",
+  ],
+  "Još nemaš djelatnost": [
+    "You have no business yet",
+    "Du hast noch keinen Betrieb",
+    "ليس لديك نشاط تجاري بعد",
+    "Henüz işletmen yok",
+  ],
+  "Još nemaš poruka": [
+    "You have no messages yet",
+    "Du hast noch keine Nachrichten",
+    "ليس لديك رسائل بعد",
+    "Henüz mesajın yok",
+  ],
+  "Nema rezultata za „{query}“": [
+    "No results for “{query}”",
+    "Keine Ergebnisse für „{query}“",
+    "لا نتائج لـ «{query}»",
+    "„{query}” için sonuç yok",
+  ],
+  "Ništa još nije sačuvano": [
+    "Nothing saved yet",
+    "Noch nichts gespeichert",
+    "لا شيء محفوظ بعد",
+    "Henüz kaydedilen bir şey yok",
+  ],
+  "Nove poruke, termini i odluke administracije pojavit će se ovdje.": [
+    "New messages, appointments and decisions of the administration will appear here.",
+    "Neue Nachrichten, Termine und Entscheidungen der Verwaltung erscheinen hier.",
+    "ستظهر هنا الرسائل الجديدة والمواعيد وقرارات الإدارة.",
+    "Yeni mesajlar, randevular ve yönetim kararları burada görünecek.",
+  ],
+  "Objavi svoj posao. Administracija ga kratko pregleda prije objave.": [
+    "Publish your business. The administration takes a short look before it goes live.",
+    "Veröffentliche deinen Betrieb. Die Verwaltung prüft ihn kurz vor der Veröffentlichung.",
+    "انشر عملك. تراجعه الإدارة سريعًا قبل النشر.",
+    "İşini yayınla. Yönetim yayından önce kısaca inceler.",
+  ],
+  "Piši djelatnosti s njene stranice. Odgovori stižu ovdje.": [
+    "Write to a business from its page. Replies arrive here.",
+    "Schreib einem Betrieb von seiner Seite aus. Antworten kommen hier an.",
+    "راسل النشاط التجاري من صفحته. تصل الردود إلى هنا.",
+    "Bir işletmeye kendi sayfasından yaz. Yanıtlar buraya gelir.",
+  ],
+  "Pogledaj sve kategorije": [
+    "See all categories",
+    "Alle Kategorien ansehen",
+    "اعرض كل الفئات",
+    "Tüm kategorileri gör",
+  ],
+  "Probaj kraću riječ, drugi grad ili ukloni filter „Otvoreno sada“.": [
+    "Try a shorter word, another town or remove the “Open now” filter.",
+    "Versuch ein kürzeres Wort, eine andere Stadt oder entferne den Filter „Jetzt geöffnet“.",
+    "جرّب كلمة أقصر أو مدينة أخرى أو أزل عامل التصفية «مفتوح الآن».",
+    "Daha kısa bir kelime, başka bir şehir dene ya da „Şimdi açık” filtresini kaldır.",
+  ],
+  "Sve je pročitano": ["All caught up", "Alles gelesen", "قرأت كل شيء", "Hepsi okundu"],
+  "Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine.": [
+    "Book a service, a stay or a vehicle with a business that takes appointments.",
+    "Buche eine Leistung, eine Übernachtung oder ein Fahrzeug bei einem Betrieb mit Terminen.",
+    "احجز خدمة أو إقامة أو مركبة لدى نشاط تجاري يقدّم مواعيد.",
+    "Randevu veren bir işletmede hizmet, konaklama ya da araç ayırt.",
+  ],
 };

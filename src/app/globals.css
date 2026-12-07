@@ -1254,3 +1254,7 @@ body:has([data-design="home-hero"]) .site-header {
     display: none;
   }
 }
+.empty-directory .empty-action {
+  min-height: 46px;
+  margin-top: 18px;
+}
