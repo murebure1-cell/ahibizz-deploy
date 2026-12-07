@@ -38,6 +38,10 @@ import { readMembershipStanding } from "../../src/server/billing/standing.ts";
 import { settleSubscription } from "../../src/server/billing/subscriptions.ts";
 import { billingSweep } from "../../src/server/billing/sweep.ts";
 import { processInboxEvent, receiveWebhook } from "../../src/server/billing/webhook.ts";
+import {
+  deliverNextSponsoredNotice,
+  queueSponsoredNotices,
+} from "../../src/server/promotions/notice-mail.ts";
 import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -3314,6 +3318,77 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (error) => error.code === "PLACE_TAKEN",
           );
           assert.equal(await balance("sp4"), 400);
+        },
+      );
+
+      await t.test(
+        "sponzorisano: one mail when a place starts, ends soon and has ended",
+        async () => {
+          await member("spm1");
+          const b = await spBusiness("spm1", "Tuzla");
+          await give("spm1", 1000);
+          const done = await place("spm1", b, "nearby");
+          const day = 86400000;
+          const now = Date.now();
+          const kinds = async () =>
+            (
+              await q("SELECT kind FROM promotion_notice_mail WHERE order_id=$1 ORDER BY kind", [
+                done.orderId,
+              ])
+            ).rows.map((row) => row.kind);
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 1000));
+          assert.deepEqual(await kinds(), ["started"]);
+          // Live places are never mailed about from test credits, and the reverse.
+          await queueSponsoredNotices(pool, { mode: "live" }, new Date(now + 5 * day));
+          assert.deepEqual(await kinds(), ["started"]);
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 5 * day));
+          assert.deepEqual(await kinds(), ["ending", "started"]);
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 8 * day));
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 8 * day));
+          assert.deepEqual(await kinds(), ["ended", "ending", "started"]);
+          // Long after it ended nothing new is queued about it.
+          await q("DELETE FROM promotion_notice_mail WHERE order_id=$1 AND kind='ended'", [
+            done.orderId,
+          ]);
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 30 * day));
+          assert.deepEqual(await kinds(), ["ending", "started"]);
+          await queueSponsoredNotices(pool, { mode: "test" }, new Date(now + 8 * day));
+
+          await q("UPDATE promotion_notice_mail SET next_attempt_at=now() - interval '1 second'");
+          const sent = [];
+          const collect = async (message) => {
+            sent.push(message);
+          };
+          assert.equal(
+            await deliverNextSponsoredNotice(pool, "https://ahibizz.test", collect, true),
+            "idle",
+          );
+          for (let i = 0; i < 10; i++)
+            if (
+              (await deliverNextSponsoredNotice(pool, "https://ahibizz.test", collect, false)) ===
+              "idle"
+            )
+              break;
+          const ours = sent.filter((message) => message.to === "spm1@fixture.invalid");
+          assert.deepEqual(ours.map((message) => message.kind).sort(), [
+            "sponsored-ended",
+            "sponsored-ending",
+            "sponsored-started",
+          ]);
+          for (const message of ours) {
+            assert.equal(message.business, "Djelatnost spm1");
+            assert.equal(message.place, "Prvi u blizini");
+            assert.equal(message.url, `https://ahibizz.test/naplata/sponzorisano?djelatnost=${b}`);
+          }
+          assert.equal(
+            (
+              await one(
+                "SELECT count(*)::integer AS n FROM promotion_notice_mail WHERE accepted_at IS NULL AND order_id=$1",
+                [done.orderId],
+              )
+            ).n,
+            0,
+          );
         },
       );
 
