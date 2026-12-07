@@ -13,6 +13,7 @@ import {
   bookingMailRecipient,
 } from "./booking";
 import { renderAhiEmail } from "./layout";
+import { sponsoredEmailKinds } from "./sponsored";
 
 type MailExample = Readonly<{
   id: string;
@@ -311,6 +312,27 @@ export const mailExamples: readonly MailExample[] = [
           to: demoRecipient,
           mailId: demoId,
           url: new URL("/naplata", origin).href,
+          until: "27. 12. 2026.",
+        }),
+    }),
+  ),
+  // A place paid with Ahi credits (migration 0086); the business and the date are made up.
+  ...sponsoredEmailKinds.map(
+    (kind, index): MailExample => ({
+      id: kind,
+      label: ["Sponzorisano je počelo", "Sponzorisano ističe za 3 dana", "Sponzorisano je isteklo"][
+        index
+      ] as string,
+      group: "Sponzorisano",
+      active: true,
+      render: (origin) =>
+        emailContent({
+          kind,
+          to: demoRecipient,
+          mailId: demoId,
+          url: new URL(`/naplata/sponzorisano?djelatnost=${demoId}`, origin).href,
+          business: "Studio Primjer",
+          place: "Baner na početnoj",
           until: "27. 12. 2026.",
         }),
     }),
