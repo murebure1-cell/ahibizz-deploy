@@ -147,3 +147,22 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The heading beside the banner's phone screen; stacked on a phone. */
+.heroRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 32px;
+}
+.heroRow .hero {
+  flex: 999 1 420px;
+}
+.heroMock {
+  flex: 1 1 220px;
+  max-width: 260px;
+  margin: 0 auto;
+}
+.places .card > div:first-child {
+  margin-bottom: 8px;
+}

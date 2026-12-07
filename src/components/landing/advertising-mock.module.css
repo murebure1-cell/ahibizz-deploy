@@ -1,0 +1,183 @@
+/* Phone screens on "Oglašavanje" (board "Sponzorisano: gdje se vidi", 2026-12-07). */
+.phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 230px;
+  aspect-ratio: 9 / 17;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 30px;
+  background: var(--ui-page);
+  box-shadow: 0 18px 40px var(--ui-shadow);
+}
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 12px 0;
+}
+.title {
+  font-size: 14px;
+  font-weight: 800;
+}
+.search {
+  display: block;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 112px;
+  padding: 10px;
+  border: 2px solid var(--ui-accent);
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--ui-ink-raised) 0%, var(--ui-ink) 100%);
+  color: var(--ui-on-ink);
+  box-shadow: 0 0 0 4px var(--ui-accent-soft);
+}
+.banner strong {
+  font-size: 14px;
+}
+.banner small {
+  color: var(--ui-on-ink-muted);
+  font-size: 10.5px;
+}
+.banner .tag {
+  margin-bottom: auto;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+}
+.chips span {
+  width: 46px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+}
+.map {
+  position: relative;
+  height: 92px;
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, transparent 47%, var(--ui-border) 47% 53%, transparent 53%),
+    linear-gradient(0deg, transparent 47%, var(--ui-border) 47% 53%, transparent 53%),
+    var(--ui-surface-soft);
+}
+.pin {
+  position: absolute;
+  top: 58%;
+  left: 22%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-border-strong);
+}
+.pin + .pin {
+  top: 30%;
+  left: 74%;
+}
+.pin + .pin + .pin {
+  top: 72%;
+  left: 62%;
+}
+.pin[data-own] {
+  top: 34%;
+  left: 40%;
+  width: 18px;
+  height: 18px;
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 5px var(--ui-accent-soft);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+.row[data-own] {
+  border: 2px solid var(--ui-accent);
+  box-shadow: 0 0 0 4px var(--ui-accent-soft);
+}
+.thumb {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ui-surface-soft);
+}
+.row[data-own] .thumb {
+  background: linear-gradient(160deg, var(--ui-ink-raised), var(--ui-ink));
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.rowText strong {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.rowText small {
+  color: var(--ui-muted);
+  font-size: 10px;
+}
+.bar,
+.barShort {
+  display: block;
+  width: 96px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+}
+.barShort {
+  width: 60px;
+}
+.tag {
+  align-self: flex-start;
+  padding: 1px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 8px 10px 10px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: 0 4px 14px var(--ui-shadow);
+}
+.dock span {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--ui-border-strong);
+}
+.dock span[data-main] {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
