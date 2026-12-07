@@ -24,8 +24,8 @@ export function toggledAppearance(theme: ResolvedAppearance): ResolvedAppearance
  * manifest's colours are the dark one, the default.
  */
 export const themeColors: Readonly<Record<ResolvedAppearance, string>> = {
-  light: "#f2f4f6",
-  dark: "#0b0d10",
+  light: "#f6f5f2",
+  dark: "#090b0e",
 };
 
 /** The full-screen viewers (reels, stories) are dark in either theme. */
