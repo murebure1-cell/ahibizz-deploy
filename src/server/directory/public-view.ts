@@ -9,11 +9,16 @@ export function publicBusinessView(
   business: PublicDirectoryBusiness,
   categories: DirectoryCategory[],
 ): PublicBusinessView {
+  const otherKinds = (business.extraSubcategoryIds ?? []).flatMap((id) => {
+    const name = categories.find((item) => item.id === id)?.name;
+    return name ? [{ id, name }] : [];
+  });
   return {
     id: business.id,
     title: business.title,
     categoryName: categories.find((item) => item.id === business.categoryId)?.name ?? null,
     subcategoryName: categories.find((item) => item.id === business.subcategoryId)?.name ?? null,
+    ...(otherKinds.length ? { subcategoryId: business.subcategoryId, otherKinds } : {}),
     description: business.description,
     contactEmail: business.contactEmail,
     contactPhone: business.contactPhone,

@@ -188,6 +188,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0086_sponsored_notice_mail.sql",
           "0087_social_posts.sql",
           "0088_social_post_notice.sql",
+          "0089_business_subcategories.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1873,6 +1874,76 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal((await directory.listPublic({ q: "capljina QA" })).items.length, 0);
         },
       );
+      await t.test(
+        "a business keeps up to three subcategories of its category and is found by each",
+        async () => {
+          const [second, third] = [
+            await directory.createCategory(owner.headers, {
+              name: "Painting",
+              slug: "painting",
+              parentId: root.id,
+            }),
+            await directory.createCategory(owner.headers, {
+              name: "Tiling",
+              slug: "tiling",
+              parentId: root.id,
+            }),
+          ];
+          const foreign = await directory.createCategory(owner.headers, {
+            name: "Bakery",
+            slug: "bakery",
+            parentId: otherRoot.id,
+          });
+          const input = { ...valid(), title: "Three kinds", city: "Kinds QA" };
+          // Not of the business's category, without a main one, the main one again, three more.
+          for (const [extra, status, main = child.id] of [
+            [[foreign.id], 409],
+            [[second.id], 409, null],
+            [[child.id], 409],
+            [[second.id, third.id, foreign.id], 400],
+          ])
+            await denied(
+              () =>
+                directory.create(
+                  owner.headers,
+                  { ...input, subcategoryId: main, extraSubcategoryIds: extra },
+                  randomUUID(),
+                ),
+              status,
+            );
+          const made = await directory.create(
+            owner.headers,
+            { ...input, extraSubcategoryIds: [third.id, second.id] },
+            randomUUID(),
+          );
+          assert.deepEqual(made.extraSubcategoryIds, [third.id, second.id]);
+          await pool.query(
+            "UPDATE directory_business SET status='published', published_at=now(), version=version+1 WHERE id=$1",
+            [made.id],
+          );
+          for (const kind of [child.id, second.id, third.id])
+            assert.ok(
+              (await directory.listPublic({ subcategoryId: kind, q: "Three kinds" })).items.some(
+                (row) => row.id === made.id,
+              ),
+              kind,
+            );
+          assert.ok(
+            (await directory.listPublic({ q: "Tiling Kinds" })).items.some(
+              (row) => row.id === made.id,
+            ),
+          );
+          // Choosing another main category without the list drops the old ones.
+          const moved = await directory.update(owner.headers, made.id, {
+            categoryId: otherRoot.id,
+            subcategoryId: foreign.id,
+            expectedVersion: made.version + 1,
+          });
+          assert.deepEqual(moved.extraSubcategoryIds, []);
+          assert.equal(moved.subcategoryId, foreign.id);
+        },
+      );
+
       await t.test(
         "admin finds published businesses missing a live pin across pages and owners",
         async () => {

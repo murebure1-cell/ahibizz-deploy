@@ -46,6 +46,8 @@ export type BusinessFields = {
   title: string;
   categoryId: string;
   subcategoryId: string | null;
+  /** Up to two more subcategories of the same category (0089). */
+  extraSubcategoryIds?: string[];
   description: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -92,7 +94,18 @@ export function BusinessEditor({
   const [problem, setProblem] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const [category, setCategory] = useState(initial?.categoryId ?? "");
-  const [subcategory, setSubcategory] = useState(initial?.subcategoryId ?? "");
+  // Up to three subcategories of the chosen category; the first is the main one (0089).
+  const [picked, setPicked] = useState<string[]>(() =>
+    [initial?.subcategoryId, ...(initial?.extraSubcategoryIds ?? [])].filter(
+      (id): id is string => typeof id === "string" && id.length > 0,
+    ),
+  );
+  const subcategory = picked[0] ?? "";
+  const setSubcategory = (id: string | null) => setPicked(id ? [id] : []);
+  const togglePick = (id: string) =>
+    setPicked((now) =>
+      now.includes(id) ? now.filter((each) => each !== id) : now.length < 3 ? [...now, id] : now,
+    );
   const [point, setPoint] = useState(() =>
     initialLocationPoint(initial?.latitude, initial?.longitude),
   );
@@ -109,8 +122,12 @@ export function BusinessEditor({
   // The map did not load: the location step goes on with the typed address.
   const [mapDown, setMapDown] = useState(false);
   const knownBooking = bookingEnabled;
-  const rentsCars = hasRentalCategory(categories, category, subcategory);
-  const offersStays = hasStayCategory(categories, category, subcategory);
+  const rentsCars =
+    hasRentalCategory(categories, category) ||
+    picked.some((id) => hasRentalCategory(categories, category, id));
+  const offersStays =
+    hasStayCategory(categories, category) ||
+    picked.some((id) => hasStayCategory(categories, category, id));
   const [bookingChoice, setBookingChoice] = useState(knownBooking);
   const bookingDirty = useRef(false);
   useEffect(() => {
@@ -125,6 +142,38 @@ export function BusinessEditor({
   const roots = categories.filter((item) => item.parentId === null).sort(byName);
   const children = categories.filter((item) => item.parentId === category).sort(byName);
   const pair = creating ? publishStyles.pair : styles.twoColumns;
+  const full = picked.length >= 3;
+  const kindChips = (
+    <>
+      <legend>
+        {t("Potkategorije")} · {t("izabrano {count} od 3", { count: picked.length })}
+      </legend>
+      <p className={publishStyles.kindsNote}>
+        {t("Izaberi sve što radiš, najviše tri. Prva je glavna i piše na tvojoj kartici.")}
+      </p>
+      {children.map((item) => {
+        const at = picked.indexOf(item.id);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={at >= 0}
+            disabled={at < 0 && full}
+            onClick={() => {
+              togglePick(item.id);
+              onDirty?.();
+            }}
+          >
+            {at === 0 && <Icon name="star" />}
+            {t(item.name)}
+          </button>
+        );
+      })}
+      {full && (
+        <p className={publishStyles.kindsNote}>{t("Imaš tri. Ukloni jednu da izabereš drugu.")}</p>
+      )}
+    </>
+  );
   const kinds = useRef<HTMLFieldSetElement>(null);
   // The name and description the proposal is made from. The edit form proposes only after the
   // owner typed in them, so an existing choice is not questioned on opening.
@@ -225,7 +274,8 @@ export function BusinessEditor({
       {
         title: read("title"),
         categoryId: category,
-        subcategoryId: subcategory || null,
+        subcategoryId: picked[0] ?? null,
+        extraSubcategoryIds: picked.slice(1),
         description: optional("description"),
         contactEmail: optional("contactEmail"),
         contactPhone: optional("contactPhone"),
@@ -537,20 +587,7 @@ export function BusinessEditor({
             </div>
             {children.length > 0 && (
               <fieldset ref={kinds} tabIndex={-1} className={publishStyles.kinds}>
-                <legend>{t("Podkategorija")}</legend>
-                {children.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={subcategory === item.id}
-                    onClick={() => {
-                      setSubcategory(subcategory === item.id ? "" : item.id);
-                      onDirty?.();
-                    }}
-                  >
-                    {t(item.name)}
-                  </button>
-                ))}
+                {kindChips}
               </fieldset>
             )}
           </div>
@@ -644,25 +681,12 @@ export function BusinessEditor({
               ))}
             </select>
           </label>
-          <label htmlFor={`${prefix}-subcategory`}>
-            {t("Podkategorija")}
-            <select
-              id={`${prefix}-subcategory`}
-              value={subcategory}
-              onChange={(event) => setSubcategory(event.target.value)}
-              disabled={!category || children.length === 0}
-            >
-              <option value="">
-                {children.length ? t("Izaberi podkategoriju") : t("Bez podkategorije")}
-              </option>
-              {children.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {t(item.name)}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
+        {children.length > 0 && (
+          <fieldset id={`${prefix}-subcategory`} tabIndex={-1} className={publishStyles.kinds}>
+            {kindChips}
+          </fieldset>
+        )}
         {descriptionField}
         {suggestionCard(styles)}
         <div className={styles.formDivider}>

@@ -17,6 +17,9 @@ export type PublicBusinessView = {
   title: string;
   categoryName: string | null;
   subcategoryName: string | null;
+  /** The main subcategory's id and the others the owner chose, in order (0089). */
+  subcategoryId?: string | null;
+  otherKinds?: { id: string; name: string }[];
   description: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
