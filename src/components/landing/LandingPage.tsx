@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
+import { localeMessages } from "../../lib/i18n/translate-catalog";
 import { type LandingSectionId, landingThemeCss } from "../../lib/landing-editor";
 import { getLocale } from "../../server/i18n";
 import { landingDoc, landingTextOverrides } from "../../server/landing-content";
@@ -62,7 +63,7 @@ export async function LandingPage() {
   // His accent colours, already checked for contrast and shape (parseLandingDoc): hex only.
   const themeCss = landingThemeCss(doc.theme);
   return (
-    <LocaleProvider locale={locale} overrides={overrides}>
+    <LocaleProvider locale={locale} messages={localeMessages(locale)} overrides={overrides}>
       {themeCss && (
         // biome-ignore lint/security/noDangerouslySetInnerHtml: Only validated #rrggbb colours reach this rule.
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />

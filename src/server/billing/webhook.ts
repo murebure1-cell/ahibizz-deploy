@@ -551,13 +551,46 @@ async function dispatch(
       if (refund.amount === null)
         return { outcome: null, userId, waiting: "refund_amount_unknown" };
     }
-    const credit = await findCreditOrder(client, config, { paymentId: refund.paymentId });
-    if (credit)
-      return {
-        outcome: await recordCreditRefund(client, credit, refund),
-        userId: credit.user_id,
-      };
-    return { outcome: await recordRefund(client, config, refund, now), userId };
+    return applyRefund(client, config, refund, now, userId);
+  }
+  if (type === "dispute.lost") {
+    // A lost dispute takes the money back as a full refund would, so it takes back what the
+    // payment gave: the credits of a pack, a membership's period. It is recorded as a refund
+    // under the dispute's own id, so a repeated event is counted once.
+    const { payment_id: paymentId, dispute_id: disputeId } = data as {
+      payment_id?: unknown;
+      dispute_id?: unknown;
+    };
+    if (
+      typeof paymentId !== "string" ||
+      typeof disputeId !== "string" ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(disputeId)
+    )
+      return invalidEvent;
+    const userId = await paymentAccount(client, config, paymentId);
+    let paid: { amount: number; currency: string } | null = null;
+    try {
+      const payment = await dodo.readPayment(paymentId);
+      paid = { amount: payment.totalAmount, currency: payment.currency };
+    } catch (error) {
+      if (!(error instanceof DodoError)) throw error;
+    }
+    if (!paid) return { outcome: null, userId, waiting: "refund_amount_unknown" };
+    return applyRefund(
+      client,
+      config,
+      {
+        refundId: `dispute_${disputeId}`,
+        paymentId,
+        status: "succeeded",
+        amount: paid.amount,
+        currency: paid.currency,
+        isPartial: false,
+        createdAt: now,
+      },
+      now,
+      userId,
+    );
   }
   if (type === "dispute.opened") {
     const paymentId = (data as { payment_id?: unknown }).payment_id;
@@ -574,6 +607,19 @@ async function dispatch(
     return { outcome: held("dispute"), userId: payment.user_id };
   }
   return { outcome: ignored, userId: null };
+}
+/** A refund, or a lost dispute counted as one, on a pack of credits or on a membership. */
+async function applyRefund(
+  client: Db,
+  config: BillingConfig,
+  refund: DodoRefund,
+  now: Date,
+  userId: string | null,
+) {
+  const credit = await findCreditOrder(client, config, { paymentId: refund.paymentId });
+  if (credit)
+    return { outcome: await recordCreditRefund(client, credit, refund), userId: credit.user_id };
+  return { outcome: await recordRefund(client, config, refund, now), userId };
 }
 async function paymentAccount(client: Db, config: BillingConfig, dodoPaymentId: string) {
   return (

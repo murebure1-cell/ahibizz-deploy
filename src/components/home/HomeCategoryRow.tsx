@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { homeRowSubtitle } from "../../lib/home-cards";
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
@@ -29,7 +29,7 @@ export function HomeCategoryRow({
   href,
   businesses,
   preview = false,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   id: string;
   title: string;

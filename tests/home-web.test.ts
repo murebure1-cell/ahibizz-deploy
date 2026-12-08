@@ -30,7 +30,7 @@ import {
   tileCountText,
 } from "../src/lib/home-web";
 import { catalog } from "../src/lib/i18n/catalog";
-import { translator } from "../src/lib/i18n/translate";
+import { translator } from "../src/lib/i18n/translate-catalog";
 import type { NextAppointment } from "../src/lib/next-appointment";
 import { homePersonFactsSql } from "../src/server/home-web";
 

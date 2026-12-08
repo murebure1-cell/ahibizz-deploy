@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { overridingTranslator } from "../src/lib/i18n/translate";
+import { overridingTranslator } from "../src/lib/i18n/translate-catalog";
 import {
   accentProblem,
   contrast,

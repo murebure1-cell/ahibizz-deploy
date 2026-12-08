@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner";
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import styles from "./home-sponsored.module.css";
 
 /**
@@ -14,7 +14,7 @@ import styles from "./home-sponsored.module.css";
  */
 export function HomeSponsoredBanner({
   banner,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   banner: HomeBannerView | null;
   t?: Translate;

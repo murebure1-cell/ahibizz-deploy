@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fromInstalledApp, frontPage, homePath, homePlacePath } from "../src/lib/front-page";
 import { headerDestinations } from "../src/lib/header-navigation";
-import { translate } from "../src/lib/i18n/translate";
+import { translate } from "../src/lib/i18n/translate-catalog";
 import {
   businessLimitText,
   chargingNotice,

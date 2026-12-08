@@ -7,7 +7,7 @@ import {
   readBusinessMediaSummary,
 } from "./business-media";
 import type { Locale } from "./i18n/locales";
-import { msg, translate } from "./i18n/translate";
+import { bosnian, msg, type Translate } from "./i18n/translate";
 import type { ReviewSummary } from "./reviews";
 
 export type PublicBusinessView = {
@@ -144,7 +144,11 @@ export function publicBusinessPoint(business: PublicBusinessView) {
   return initialLocationPoint(business.latitude, business.longitude);
 }
 
-export function businessLocationLabel(business: PublicBusinessView, locale: Locale = "bs"): string {
+export function businessLocationLabel(
+  business: PublicBusinessView,
+  locale: Locale = "bs",
+  t: Translate = bosnian,
+): string {
   let country = business.countryCode?.trim().toUpperCase() ?? "";
   if (/^[A-Z]{2}$/.test(country)) {
     country = new Intl.DisplayNames([locale], { type: "region" }).of(country) ?? country;
@@ -155,7 +159,7 @@ export function businessLocationLabel(business: PublicBusinessView, locale: Loca
   const unique = [
     ...new Map(values.map((value) => [value.toLocaleLowerCase("bs"), value])).values(),
   ];
-  return unique.join(", ") || translate(locale, msg("Lokacija nije unesena."));
+  return unique.join(", ") || t(msg("Lokacija nije unesena."));
 }
 
 export function businessDirections(business: PublicBusinessView, mode: "driving" | "walking") {
@@ -175,4 +179,9 @@ export function displayPhone(value: string | null | undefined) {
   const local = /^(?:\+387|00387|0)(\d{8,9})$/.exec(raw.replace(/[\s\-/().]/g, ""))?.[1];
   if (!local) return raw;
   return `+387 ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5)}`;
+}
+
+/** A business picture's address with a smaller copy asked for (business-media-http.ts). */
+export function sizedBusinessImage(src: string, width: 160 | 480 | 960): string {
+  return src.startsWith("/api/business-media/") ? `${src}&w=${width}` : src;
 }

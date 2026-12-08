@@ -7,6 +7,7 @@ import {
   isCurrentBusinessLogoImage,
   readBusinessLogoSurface,
 } from "../../lib/business-logo";
+import { sizedBusinessImage } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import styles from "./business-logo.module.css";
 
@@ -58,7 +59,7 @@ export function BusinessLogo({
         <Image
           key={imageSource}
           ref={imageRef}
-          src={imageSource}
+          src={sizedBusinessImage(imageSource, 160)}
           alt={alt}
           fill
           sizes={sizes}

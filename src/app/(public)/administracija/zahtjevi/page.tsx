@@ -144,9 +144,17 @@ export default async function SupportQueue({
                       ? helpTicketLabel(item.reference)
                       : item.warning
                         ? `${item.warning.title} · ${t("Opomena {count} od 3", { count: item.warning.sequence })}`
-                        : item.reference}
+                        : item.review
+                          ? `${item.review.title} · ${item.review.rating}★`
+                          : item.reference}
                   </p>
+                  {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
                   <p>{item.details}</p>
+                  {item.review && (
+                    <Link href={`/djelatnosti/${item.review.businessId}`}>
+                      Otvori djelatnost s recenzijom
+                    </Link>
+                  )}
                   {item.subject === "reel" && (
                     <Link href={reelPath(item.reference)}>Otvori prijavljeni Reel</Link>
                   )}

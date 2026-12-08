@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import {
   type BusinessMediaKind,
   readBusinessMediaManifest,
@@ -30,14 +31,18 @@ function reply(body: unknown, status = 200) {
 function invalid(): never {
   throw new BusinessMediaAccessError(400, "INVALID_BUSINESS_MEDIA_INPUT");
 }
+/** Smaller copies a page may ask for (w=…): a card's cover, a logo, a gallery thumbnail. */
+export const businessImageWidths = [160, 480, 960] as const;
 function imageVersion(url: URL, image: boolean): number | undefined {
   let version: number | undefined;
   for (const [key, value] of url.searchParams) {
+    if (key === "w" && image && businessImageWidths.some((w) => String(w) === value)) continue;
     if (!image || key !== "v" || version !== undefined || !/^[1-9]\d{0,9}$/.test(value)) invalid();
     version = Number(value);
     if (version > 2147483647) invalid();
   }
   if (image && version === undefined) invalid();
+  if (url.searchParams.getAll("w").length > 1) invalid();
   return version;
 }
 function writeVersion(request: Request): number {
@@ -122,7 +127,15 @@ export function createBusinessMediaHttpHandler({
               );
         if (!image || image.version !== expectedMediaVersion)
           return reply({ code: "MEDIA_NOT_FOUND" }, 404);
-        return new Response(new Uint8Array(image.bytes), {
+        // A smaller copy when asked: the stored picture is up to 1600 px, a card shows 350.
+        const width = Number(url.searchParams.get("w")) || null;
+        const bytes = width
+          ? await sharp(image.bytes)
+              .resize({ width, withoutEnlargement: true })
+              .webp({ quality: 78 })
+              .toBuffer()
+          : image.bytes;
+        return new Response(new Uint8Array(bytes), {
           headers: {
             ...(area === "public" ? publicImageCache : noCache),
             "Content-Type": "image/webp",

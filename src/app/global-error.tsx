@@ -11,8 +11,9 @@ import {
   type ResolvedAppearance,
   resolveAppearance,
 } from "../lib/appearance";
+import { errorMessages } from "../lib/i18n/error-messages";
 import { errorPageLocale, isRtl, type Locale, localeCookie } from "../lib/i18n/locales";
-import { translator } from "../lib/i18n/translate";
+import { messagesTranslator } from "../lib/i18n/translate";
 import "./globals.css";
 import "./motion.css";
 
@@ -48,7 +49,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     setTheme(chosenTheme());
     console.error(error);
   }, [error]);
-  const t = translator(locale);
+  const t = messagesTranslator(locale, errorMessages[locale] ?? null);
   return (
     <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} data-theme={theme}>
       <body>

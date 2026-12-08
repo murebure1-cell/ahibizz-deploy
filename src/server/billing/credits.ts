@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { eurAmount } from "../../lib/billing-theme";
 import { type CreditPackId, creditPack, creditPackIds, isCreditPackId } from "../../lib/credits";
 import type { Locale } from "../../lib/i18n/locales";
-import { translator } from "../../lib/i18n/translate";
+import { translator } from "../../lib/i18n/translate-catalog";
 import { AccountAccessError, accountTransaction } from "../auth/accounts";
 import type { BillingConfig } from "./config";
 import {

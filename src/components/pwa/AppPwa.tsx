@@ -155,11 +155,19 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("click", press, true);
   }, []);
 
-  // "Instaliraj AhiBizz" comes up by itself shortly after entering (lib/pwa-install.ts,
-  // offersInstall). The page settles first, so an install dialog the browser offers late is
-  // already caught; the time is written when the offer shows, not when it is answered.
+  // "Instaliraj AhiBizz" comes up by itself shortly after the visitor starts using the page
+  // (lib/pwa-install.ts, offersInstall): never before the first tap, key or scroll, so it is never
+  // the first thing a phone paints. The page settles first, so an install dialog the browser
+  // offers late is already caught; the time is written when the offer shows, not when answered.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let timer = 0;
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    const begin = () => {
+      for (const name of events) window.removeEventListener(name, begin);
+      timer = window.setTimeout(offerNow, 2500);
+    };
+    for (const name of events) window.addEventListener(name, begin, { passive: true, once: true });
+    const offerNow = () => {
       try {
         if (state.current.stage !== "idle" || document.querySelector("dialog[open]")) return;
         // Never over a field somebody is typing in; the offer comes on the next page.
@@ -184,8 +192,11 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
       } catch {
         // Storage is closed (private mode): no offer, rather than one on every page.
       }
-    }, 2500);
-    return () => window.clearTimeout(timer);
+    };
+    return () => {
+      for (const name of events) window.removeEventListener(name, begin);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   return (

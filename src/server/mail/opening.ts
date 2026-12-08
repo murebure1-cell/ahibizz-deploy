@@ -1,4 +1,5 @@
-import { bosnianForm, msg, translate } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
+import { translate } from "../../lib/i18n/translate-catalog";
 import { openingLinkSeconds } from "../../lib/opening-mail";
 import type { ApprovalReviewEmail, OpeningEmail } from "../auth/mail";
 import { renderAhiEmail } from "./layout";

@@ -1,4 +1,3 @@
-import { catalog } from "./catalog";
 import type { Locale } from "./locales";
 
 export type Vars = Record<string, string | number>;
@@ -41,19 +40,26 @@ export function bosnianForm<T extends string>(count: number, one: T, few: T, oth
   return other;
 }
 
-export function translate(locale: Locale, text: string, vars?: Vars) {
-  if (locale === "bs") return fill(locale, text, vars);
-  return fill(locale, catalog[text]?.[locale] ?? text, vars);
+/** One language's messages: the built Bosnian text → its translation (catalog.ts, per locale). */
+export type LocaleMessages = Readonly<Record<string, string>>;
+
+/**
+ * A translator from one language's messages, without the whole catalogue: what the browser gets
+ * (the visitor's language only; Bosnian needs none). The owner's own texts (the landing editor)
+ * replace the built ones.
+ */
+export function messagesTranslator(
+  locale: Locale,
+  messages: LocaleMessages | null,
+  overrides?: Readonly<Record<string, string>>,
+): Translate {
+  return (text, vars) => {
+    if (overrides && Object.hasOwn(overrides, text))
+      return fill(locale, overrides[text] as string, vars);
+    if (locale === "bs" || !messages) return fill(locale, text, vars);
+    return fill(locale, Object.hasOwn(messages, text) ? (messages[text] as string) : text, vars);
+  };
 }
 
-export function translator(locale: Locale): Translate {
-  return (text, vars) => translate(locale, text, vars);
-}
-
-/** A translator where the owner's own texts (the landing editor) replace the built ones. */
-export function overridingTranslator(locale: Locale, overrides: Record<string, string>): Translate {
-  return (text, vars) =>
-    Object.hasOwn(overrides, text)
-      ? fill(locale, overrides[text] as string, vars)
-      : translate(locale, text, vars);
-}
+/** Bosnian, the language the code is written in: no messages needed. */
+export const bosnian: Translate = messagesTranslator("bs", null);
