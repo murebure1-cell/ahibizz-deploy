@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEmailRateLimiter, emailRateRules } from "../src/server/auth/email-rate-limit";
+import {
+  createEmailRateLimiter,
+  emailRateRules,
+  signInPerAddress,
+} from "../src/server/auth/email-rate-limit";
 
 /** In-memory stand-in for the upsert: same fixed-window arithmetic as the SQL. */
 function fakeTable() {
@@ -57,4 +61,32 @@ test("keys hold a keyed digest, never the address, and unknown paths are not lim
   assert.deepEqual(await limit("/sign-out", "member@fixture.invalid"), { allowed: true });
   assert.deepEqual(await limit("/sign-in/email", undefined), { allowed: true });
   assert.equal(table.rows.size, 1);
+});
+
+test("with a trusted client IP a stranger's wrong passwords lock only the stranger out", async () => {
+  const table = fakeTable();
+  const limit = createEmailRateLimiter(table, "fixture-secret", () => 1_000_000);
+  const rule = emailRateRules["/sign-in/email"];
+  assert.ok(rule);
+  for (let attempt = 0; attempt < rule.max; attempt++)
+    assert.equal(
+      (await limit("/sign-in/email", "member@fixture.invalid", "203.0.113.9")).allowed,
+      true,
+    );
+  for (let attempt = 0; attempt < 20; attempt++)
+    assert.equal(
+      (await limit("/sign-in/email", "member@fixture.invalid", "203.0.113.9")).allowed,
+      false,
+    );
+  // The owner, elsewhere, still gets in; the refused tries above never reached the address.
+  assert.equal(
+    (await limit("/sign-in/email", "member@fixture.invalid", "198.51.100.7")).allowed,
+    true,
+  );
+  // Spread over many visitors the address is still capped.
+  let refused = false;
+  for (let visitor = 0; visitor < signInPerAddress.max && !refused; visitor++)
+    refused = !(await limit("/sign-in/email", "member@fixture.invalid", `192.0.2.${visitor}`))
+      .allowed;
+  assert.equal(refused, true);
 });
