@@ -10,7 +10,8 @@ import {
   packageMonthlyPrice,
   packageName,
 } from "../../lib/packages";
-import { getLocale, getTranslator } from "../../server/i18n";
+import { getLocale } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { AhiLogo } from "../brand/AhiLogo";
 import styles from "./landing-steps.module.css";
 import { StepsPlayer } from "./StepsPlayer";
@@ -26,7 +27,7 @@ const goldMark = "\u0000";
  * limits come from lib/packages.ts; Business is filled into step 3 so it can be gold.
  */
 export async function LandingSteps() {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
   const km = (amount: number) =>
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),

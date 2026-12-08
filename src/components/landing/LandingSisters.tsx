@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { accountShortcuts } from "../../lib/account-shortcuts";
 import { landingAnchors, landingPaths, landingSisters } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { DotCharacter } from "../brand/DotCharacter";
 import shared from "./landing.module.css";
 import styles from "./landing-sisters.module.css";
@@ -28,7 +28,7 @@ const icons = {
  * an account like every other: the account is the same for all.
  */
 export async function LandingSisters() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const items = [
     { icon: "heart", ...landingSisters.womenOnly, action: undefined },
     { icon: "award", ...landingSisters.benefits },

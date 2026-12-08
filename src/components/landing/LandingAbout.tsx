@@ -1,5 +1,5 @@
 import { landingAbout, landingSections } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { LandingClip } from "./LandingClip";
 import shared from "./landing.module.css";
 import styles from "./landing-clip.module.css";
@@ -10,7 +10,7 @@ import styles from "./landing-clip.module.css";
  * also here as text for assistive technology.
  */
 export async function LandingAbout() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   return (
     <section className={`${shared.band} ${styles.about}`} id={landingSections.about}>
       <div className={`${shared.wrap} ${styles.aboutStack}`}>

@@ -4,12 +4,13 @@ import { landingSections } from "../../lib/landing";
 import type { FeatureItem } from "../../lib/landing-tour";
 import { featuresPhone, landingFeatureGroups } from "../../lib/landing-tour";
 import { localNumber } from "../../lib/number-format";
-import { getLocale, getTranslator } from "../../server/i18n";
+import { getLocale } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import shared from "./landing.module.css";
 import styles from "./landing-features.module.css";
 import { TourIcon } from "./tour-icons";
 
-type Translate = Awaited<ReturnType<typeof getTranslator>>;
+type Translate = Awaited<ReturnType<typeof getLandingTranslator>>;
 
 /**
  * "Šta sve možeš" on the landing page (WebPocetna, approved 2026-12-02): four groups of what
@@ -19,7 +20,7 @@ type Translate = Awaited<ReturnType<typeof getTranslator>>;
  * every page behind them is closed until the opening. Nothing here moves.
  */
 export async function LandingFeatures() {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
   const groups = landingFeatureGroups.groups.map((group) => ({
     ...group,
     tone: "warm" in group && group.warm ? styles.warm : undefined,

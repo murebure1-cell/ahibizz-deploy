@@ -1,6 +1,7 @@
 import { landingAnchors, landingBot } from "../../lib/landing";
 import { localNumber } from "../../lib/number-format";
-import { getLocale, getTranslator } from "../../server/i18n";
+import { getLocale } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { DotCharacter, DotLoop } from "../brand/DotCharacter";
 import shared from "./landing.module.css";
 import styles from "./landing-dot.module.css";
@@ -23,7 +24,7 @@ const arc = {
  * thinks before it answers and is glad of the estimate.
  */
 export async function LandingDot() {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
   const km = (amount: number) => t("{amount} KM", { amount: localNumber(locale, amount) });
   const { sample } = landingBot;
   return (

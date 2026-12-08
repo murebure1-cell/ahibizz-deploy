@@ -14,6 +14,7 @@ import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testHomeBanner } from "./home-banner-cases.mjs";
 import { testHomeFeatured } from "./home-featured-cases.mjs";
 import { testInvestorApplications } from "./investment-cases.mjs";
+import { testLandingEditor } from "./landing-editor-cases.mjs";
 import { testMapPoints } from "./map-points-cases.mjs";
 import { testMemberNumbers } from "./member-number-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
@@ -2057,6 +2058,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
       // Before the administration is separated: `owner` still holds the administrator's role.
       await testHomeFeatured(t, { auth, pool, owner, member, other, categoryId: root.id });
+      await testLandingEditor(t, { auth, pool, owner, member });
       await testAccountPackages(t, {
         auth,
         accounts,

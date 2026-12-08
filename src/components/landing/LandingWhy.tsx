@@ -1,6 +1,6 @@
 import { landingAnchors } from "../../lib/landing";
 import { landingWhy } from "../../lib/landing-tour";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import styles from "./landing-why.module.css";
 import { WhyGlobe } from "./WhyGlobe";
 import { whyMap } from "./why-map";
@@ -15,7 +15,7 @@ import { whyMap } from "./why-map";
  * cities across the ocean under it.
  */
 export async function LandingWhy() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const { home, europe } = whyMap;
   // The still map is enlarged and moved so only the box "europe" shows.
   const crop = {

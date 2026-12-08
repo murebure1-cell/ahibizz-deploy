@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { landingAnchors, landingCommunity } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { Icon } from "../Icon";
 import { LogoPattern } from "./LogoPattern";
 import shared from "./landing.module.css";
@@ -12,7 +12,7 @@ import styles from "./landing-hero.module.css";
  * community's page and to the ecosystem. It names no fees, memberships or financing.
  */
 export async function LandingCommunity() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   return (
     <section className={styles.community} id={landingAnchors.community}>
       <div className={shared.wrap}>

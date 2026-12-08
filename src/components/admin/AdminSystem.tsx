@@ -17,6 +17,7 @@ import {
   reviewReportsPath,
   sponsoredBannersPath,
 } from "../../lib/admin-navigation";
+import { landingEditorPath } from "../../lib/landing-editor";
 import { socialPostsAdminPath } from "../../lib/social-posts";
 import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { Row, RowGroup } from "../ui/Rows";
@@ -40,6 +41,12 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             title="Sav sadržaj"
             sub="Članci, izgled, kategorije"
             href={contentPaths.home}
+          />
+          <Row
+            icon="layers"
+            title="Uređivač naslovne"
+            sub="Sekcije, tekstovi i prijevodi naslovne"
+            href={landingEditorPath}
           />
           <Row icon="sliders" title="Izgled aplikacije" href={contentPaths.design} />
           <Row icon="layers" title="Kategorije" href={contentPaths.categories} />

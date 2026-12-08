@@ -33,7 +33,8 @@ import {
   packageUnitLimit,
 } from "../../lib/packages";
 import { billingOffered } from "../../server/billing/config";
-import { getLocale, getTranslator } from "../../server/i18n";
+import { getLocale } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { Icon } from "../Icon";
 import { MemberCard } from "../membership/MemberCard";
 import { CountUp } from "../ui/CountUp";
@@ -54,7 +55,7 @@ export async function LandingMemberships({
   /** For the preview pages only: draws the block as with billing offered, or not. */
   offered?: boolean;
 } = {}) {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
+  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
   // Web billing offered (on, the app open, not the Play edition): each membership can be chosen
   // and paid, and the price says what is charged. Otherwise the block is exactly as it was.
   const offered = shown ?? billingOffered();

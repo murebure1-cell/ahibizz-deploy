@@ -1,5 +1,10 @@
+import type { ReactNode } from "react";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
+import type { LandingSectionId } from "../../lib/landing-editor";
+import { getLocale } from "../../server/i18n";
+import { landingDoc, landingTextOverrides } from "../../server/landing-content";
 import { currentOpening } from "../../server/opening-gate";
+import { LocaleProvider } from "../i18n/LocaleProvider";
 import { LandingAbout } from "./LandingAbout";
 import { LandingCategories } from "./LandingCategories";
 import { LandingClosing } from "./LandingClosing";
@@ -23,10 +28,10 @@ import shared from "./landing.module.css";
  * with the Dot clip, what you can do, the categories, why AhiBizz, the five steps for owners,
  * the part for sisters, Dot the advisor, the memberships ("članarine") with their cards, AHI zajednica
  * (web only), the questions and the closing call with the install card. Each part is its own
- * component; this only puts them in order. Motion is decoration only and stays in five places:
- * the heading, the Dot clip, the globe in "Zašto AhiBizz" (owner, 2026-12-03), the five steps
- * and Dot; their loops run while on the screen (LandingLoops; the globe watches the screen
- * itself, WhyGlobe).
+ * component. Since 2026-12-08 the owner sets their order, hides any of them and gives each a
+ * width, background and motion in the landing editor (lib/landing-editor.ts); his own
+ * texts replace the built ones (server/landing-content.ts). Motion is decoration only; the loops
+ * run while on the screen (LandingLoops; the globe watches the screen itself, WhyGlobe).
  *
  * While the app is closed (lib/opening.ts) no link here leads into it: the main button is
  * "Registruj se", the second "Prijava", and the page says that we open soon and tell a
@@ -35,25 +40,48 @@ import shared from "./landing.module.css";
  */
 export async function LandingPage() {
   const closed = currentOpening().closed;
+  const [doc, overrides, locale] = await Promise.all([
+    landingDoc(),
+    landingTextOverrides(),
+    getLocale(),
+  ]);
+  const parts: Record<LandingSectionId, ReactNode> = {
+    hero: <LandingHero closed={closed} />,
+    about: <LandingAbout />,
+    features: <LandingFeatures />,
+    categories: <LandingCategories />,
+    why: <LandingWhy />,
+    steps: <LandingSteps />,
+    sisters: <LandingSisters />,
+    dot: <LandingDot />,
+    memberships: <LandingMemberships />,
+    community: !IS_PLAY_EDITION && <LandingCommunity />,
+    faq: <LandingFaq closed={closed} />,
+    closing: <LandingClosing closed={closed} />,
+  };
   return (
-    <div className={shared.page}>
-      <LandingHeader onLanding closed={closed} arrive={false} />
-      <main id="glavni-sadrzaj">
-        <LandingHero closed={closed} />
-        <LandingAbout />
-        <LandingFeatures />
-        <LandingCategories />
-        <LandingWhy />
-        <LandingSteps />
-        <LandingSisters />
-        <LandingDot />
-        <LandingMemberships />
-        {!IS_PLAY_EDITION && <LandingCommunity />}
-        <LandingFaq closed={closed} />
-        <LandingClosing closed={closed} />
-      </main>
-      <LandingFooter closed={closed} />
-      <LandingLoops />
-    </div>
+    <LocaleProvider locale={locale} overrides={overrides}>
+      <div className={shared.page}>
+        <LandingHeader onLanding closed={closed} arrive={false} />
+        <main id="glavni-sadrzaj">
+          {doc.sections.map((section) =>
+            section.hidden || !parts[section.id] ? null : (
+              <div
+                key={section.id}
+                className={shared.part}
+                data-landing-part={section.id}
+                data-width={section.width}
+                data-background={section.background}
+                data-motion={section.motion}
+              >
+                {parts[section.id]}
+              </div>
+            ),
+          )}
+        </main>
+        <LandingFooter closed={closed} />
+        <LandingLoops />
+      </div>
+    </LocaleProvider>
   );
 }
