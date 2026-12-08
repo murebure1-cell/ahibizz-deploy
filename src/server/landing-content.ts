@@ -19,11 +19,12 @@ import {
 import {
   type LandingDoc,
   type LandingSectionId,
+  landingImageUrl,
   landingOverrides,
   type TranslatedLocale,
   translatedLocales,
 } from "../lib/landing-editor";
-import { landingFeatureGroups, landingSteps, landingWhy } from "../lib/landing-tour";
+import { featuresPhone, landingFeatureGroups, landingSteps, landingWhy } from "../lib/landing-tour";
 import { getLocale } from "./i18n";
 import { readDraftLanding, readPublishedLanding } from "./landing-editor-store";
 
@@ -71,6 +72,30 @@ export const landingSectionTexts: Record<LandingSectionId, LandingTextField[]> =
   closing: textsOf(landingClosing, landingInstall),
 };
 
+/** The built sample photos of a section (the pictures inside the drawn phones). */
+function photosOf(...sources: unknown[]): string[] {
+  const out = new Set<string>();
+  const walk = (value: unknown, name: string) => {
+    if (typeof value === "string") {
+      if (name === "photo" && value.startsWith("/")) out.add(value);
+    } else if (Array.isArray(value)) for (const item of value) walk(item, name);
+    else if (value && typeof value === "object")
+      for (const [key, item] of Object.entries(value)) walk(item, key);
+  };
+  for (const source of sources) walk(source, "");
+  return [...out];
+}
+export const landingSectionImages: Partial<Record<LandingSectionId, string[]>> = {
+  hero: photosOf(landingHero),
+  features: photosOf(featuresPhone),
+  steps: photosOf(landingSteps),
+};
+let images: ReadonlySet<string> | null = null;
+export const landingEditableImages = () => {
+  images ??= new Set(Object.values(landingSectionImages).flat());
+  return images;
+};
+
 let allowed: ReadonlySet<string> | null = null;
 export const landingEditableTexts = () => {
   allowed ??= new Set(Object.values(landingSectionTexts).flatMap((list) => list.map((f) => f.key)));
@@ -87,6 +112,13 @@ export function showLandingDraft() {
 export const landingDoc = cache(
   async (): Promise<LandingDoc> => (request().draft ? readDraftLanding() : readPublishedLanding()),
 );
+
+/** The picture to draw for a built sample photo: his own when he put one there. */
+export const getLandingImage = cache(async () => {
+  const { images: chosen } = await landingDoc();
+  return (src: string) =>
+    Object.hasOwn(chosen, src) ? landingImageUrl(chosen[src] as string) : src;
+});
 
 /** What this request's visitor reads in place of the built landing texts. */
 export const landingTextOverrides = cache(async () =>

@@ -5,7 +5,7 @@ import type { FeatureItem } from "../../lib/landing-tour";
 import { featuresPhone, landingFeatureGroups } from "../../lib/landing-tour";
 import { localNumber } from "../../lib/number-format";
 import { getLocale } from "../../server/i18n";
-import { getLandingTranslator } from "../../server/landing-content";
+import { getLandingImage, getLandingTranslator } from "../../server/landing-content";
 import shared from "./landing.module.css";
 import styles from "./landing-features.module.css";
 import { TourIcon } from "./tour-icons";
@@ -20,7 +20,11 @@ type Translate = Awaited<ReturnType<typeof getLandingTranslator>>;
  * every page behind them is closed until the opening. Nothing here moves.
  */
 export async function LandingFeatures() {
-  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
+  const [t, locale, image] = await Promise.all([
+    getLandingTranslator(),
+    getLocale(),
+    getLandingImage(),
+  ]);
   const groups = landingFeatureGroups.groups.map((group) => ({
     ...group,
     tone: "warm" in group && group.warm ? styles.warm : undefined,
@@ -38,7 +42,7 @@ export async function LandingFeatures() {
           </h2>
           <p className={styles.lead}>{t(landingFeatureGroups.lead)}</p>
           <div className={styles.phoneSlot}>
-            <ProfilePhone t={t} locale={locale} />
+            <ProfilePhone t={t} locale={locale} image={image} />
           </div>
         </div>
         <div className={styles.groups}>
@@ -117,8 +121,10 @@ function Item({ item, t, tile = false }: { item: FeatureItem; t: Translate; tile
 function ProfilePhone({
   t,
   locale,
+  image,
 }: {
   t: Translate;
+  image: (src: string) => string;
   locale: Awaited<ReturnType<typeof getLocale>>;
 }) {
   const phone = featuresPhone;
@@ -130,7 +136,7 @@ function ProfilePhone({
     <div className={styles.phone} aria-hidden="true">
       <div className={styles.screen}>
         <div className={styles.cover}>
-          <Image src={phone.photo} alt="" width={268} height={168} unoptimized />
+          <Image src={image(phone.photo)} alt="" width={268} height={168} unoptimized />
         </div>
         <div className={styles.profileHead}>
           <b>{phone.name}</b>

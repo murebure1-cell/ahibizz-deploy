@@ -2,7 +2,11 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { AccountAccessError } from "../../server/auth/accounts";
-import { landingEditableTexts, translateLandingText } from "../../server/landing-content";
+import {
+  landingEditableImages,
+  landingEditableTexts,
+  translateLandingText,
+} from "../../server/landing-content";
 import {
   getLandingEditorStore,
   type LandingEditorState,
@@ -14,7 +18,11 @@ export type LandingEditorReply =
   | { ok: false; message: string; conflict?: boolean };
 
 const store = () =>
-  getLandingEditorStore({ allowedTexts: landingEditableTexts, translate: translateLandingText });
+  getLandingEditorStore({
+    allowedTexts: landingEditableTexts,
+    allowedImages: landingEditableImages,
+    translate: translateLandingText,
+  });
 
 /** Runs one change as the owner the page was drawn for, and says what happened in his words. */
 async function run(
@@ -51,11 +59,13 @@ async function run(
       message:
         code === "PLACEHOLDERS_CHANGED"
           ? "Tekst mora zadržati dijelove u vitičastim zagradama, npr. {count}."
-          : status === 400 || status === 404
-            ? "Provjeri unesene vrijednosti."
-            : status === 401 || status === 403
-              ? "Za ovu izmjenu potrebna je administratorska prijava."
-              : "Spremanje nije potvrđeno. Osvježi uređivač i provjeri nacrt.",
+          : code === "INVALID_IMAGE"
+            ? "Slika mora biti JPG, PNG ili WEBP."
+            : status === 400 || status === 404
+              ? "Provjeri unesene vrijednosti."
+              : status === 401 || status === 403
+                ? "Za ovu izmjenu potrebna je administratorska prijava."
+                : "Spremanje nije potvrđeno. Osvježi uređivač i provjeri nacrt.",
     };
   }
 }
@@ -71,4 +81,16 @@ export async function publishLanding(actor: string, revision: number) {
 }
 export async function restoreLanding(actor: string, revision: number, at: string) {
   return run(actor, (service, h) => service.restore(h, revision, at));
+}
+/** A picture for a built sample photo, sent as form data (the editor shrinks it first). */
+export async function uploadLandingImage(
+  actor: string,
+  revision: number,
+  place: string,
+  form: FormData,
+) {
+  const file = form.get("slika");
+  if (!(file instanceof File)) return { ok: false, message: "Izaberi sliku." } as const;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return run(actor, (service, h) => service.uploadImage(h, revision, place, bytes));
 }

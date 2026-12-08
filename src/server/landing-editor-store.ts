@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { unstable_cache } from "next/cache";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { cache } from "react";
+import sharp from "sharp";
 import {
   defaultLandingDoc,
   type LandingDoc,
@@ -61,7 +63,11 @@ type Translate = (key: string, bs: string) => Promise<Partial<Record<TranslatedL
 export function createLandingEditorStore(
   auth: AuthService,
   pool: Pool,
-  options: { allowedTexts: () => ReadonlySet<string>; translate: Translate },
+  options: {
+    allowedTexts: () => ReadonlySet<string>;
+    allowedImages: () => ReadonlySet<string>;
+    translate: Translate;
+  },
 ) {
   const access = createAccountAccess(auth);
   /** Reads the state for update, lets `change` build the next one, and stores it. */
@@ -69,12 +75,14 @@ export function createLandingEditorStore(
     headers: Headers,
     expected: number,
     change: (current: LandingEditorState) => Omit<LandingEditorState, "revision">,
+    /** More to store in the same transaction, as the owner (an uploaded picture). */
+    also?: (client: PoolClient, actorId: string) => Promise<void>,
   ) {
     if (!Number.isSafeInteger(expected) || expected < 0)
       throw new AccountAccessError(400, "INVALID_LANDING");
     const session = await access.session(headers);
     return accountTransaction(pool, async (client) => {
-      await access.authority(client, session, true);
+      const actor = await access.authority(client, session, true);
       await client.query(
         "INSERT INTO platform_settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO NOTHING",
         [settingKey, JSON.stringify(blankState())],
@@ -86,6 +94,7 @@ export function createLandingEditorStore(
       const current = storedState(rows[0].value);
       if (expected !== current.revision) throw new AccountAccessError(409, "LANDING_CHANGED");
       const next: LandingEditorState = { ...change(current), revision: expected + 1 };
+      if (also) await also(client, actor.id);
       await client.query(
         "UPDATE platform_settings SET value=$2::jsonb,updated_at=now() WHERE key=$1",
         [settingKey, JSON.stringify(next)],
@@ -101,7 +110,11 @@ export function createLandingEditorStore(
       throw new AccountAccessError(400, "INVALID_LANDING");
     }
     const allowed = options.allowedTexts();
-    if (Object.keys(doc.texts).some((key) => !allowed.has(key)))
+    const pictures = options.allowedImages();
+    if (
+      Object.keys(doc.texts).some((key) => !allowed.has(key)) ||
+      Object.keys(doc.images).some((key) => !pictures.has(key))
+    )
       throw new AccountAccessError(400, "INVALID_LANDING");
     return doc;
   };
@@ -154,6 +167,46 @@ export function createLandingEditorStore(
         }
         return { ...current, draft: { ...current.draft, texts } };
       });
+    },
+    /**
+     * A picture for a built sample photo: any JPEG, PNG or WebP up to 8 MB, made WebP of at most
+     * 1600 px here (no metadata kept), stored, and put in the draft at that place.
+     */
+    async uploadImage(headers: Headers, expected: number, place: unknown, input: unknown) {
+      if (typeof place !== "string" || !options.allowedImages().has(place))
+        throw new AccountAccessError(400, "INVALID_LANDING");
+      if (!(input instanceof Uint8Array) || input.byteLength < 1 || input.byteLength > 8 << 20)
+        throw new AccountAccessError(400, "INVALID_IMAGE");
+      let image: { data: Buffer; info: { width: number; height: number } };
+      try {
+        const source = sharp(input, { limitInputPixels: 40_000_000 });
+        const { format } = await source.metadata();
+        if (!format || !["jpeg", "png", "webp"].includes(format)) throw new Error("format");
+        image = await source
+          .rotate()
+          .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer({ resolveWithObject: true });
+      } catch {
+        throw new AccountAccessError(400, "INVALID_IMAGE");
+      }
+      if (image.data.byteLength > 1 << 20) throw new AccountAccessError(400, "INVALID_IMAGE");
+      const id = randomUUID();
+      // shortcut: a replaced picture stays stored; few and small, clean up if the table grows.
+      return write(
+        headers,
+        expected,
+        (current) => ({
+          ...current,
+          draft: { ...current.draft, images: { ...current.draft.images, [place]: id } },
+        }),
+        async (client, actorId) => {
+          await client.query(
+            "INSERT INTO landing_image(id,bytes,width,height,created_by) VALUES($1,$2,$3,$4,$5)",
+            [id, image.data, image.info.width, image.info.height, actorId],
+          );
+        },
+      );
     },
     publish(headers: Headers, expected: number) {
       return write(headers, expected, (current) => ({
@@ -216,9 +269,18 @@ export async function readDraftLanding(): Promise<LandingDoc> {
 
 export function getLandingEditorStore(options: {
   allowedTexts: () => ReadonlySet<string>;
+  allowedImages: () => ReadonlySet<string>;
   translate: Translate;
 }) {
   const auth = getAuthService(),
     pool = getAuthDatabasePool();
   return auth && pool ? createLandingEditorStore(auth, pool, options) : null;
+}
+
+/** A landing picture's bytes (public: it is on, or meant for, the public landing page). */
+export async function readLandingImage(id: string): Promise<Buffer | null> {
+  const db = getDatabase();
+  if (!db.configured()) return null;
+  const { rows } = await db.query("SELECT bytes FROM landing_image WHERE id=$1", [id]);
+  return (rows[0] as { bytes?: Buffer } | undefined)?.bytes ?? null;
 }

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
 import { closedNotice, landingEntry, landingHero, landingPaths } from "../../lib/landing";
-import { getLandingTranslator } from "../../server/landing-content";
+import { getLandingImage, getLandingTranslator } from "../../server/landing-content";
 import { Icon } from "../Icon";
 import { LogoPattern } from "./LogoPattern";
 import shared from "./landing.module.css";
@@ -26,7 +26,8 @@ const wordStyle = (index: number) => ({ "--word": index }) as CSSProperties;
  * second "Prijava". With the app open they are "Uđi u AhiBizz" and "Objavi djelatnost".
  */
 export async function LandingHero({ closed }: { closed: boolean }) {
-  const t = await getLandingTranslator();
+  const [t, image] = await Promise.all([getLandingTranslator(), getLandingImage()]);
+  const workerPhoto = image(landingHero.worker.photo);
   const entry = landingEntry(closed);
   const second = closed
     ? { href: landingPaths.signIn, label: t("Prijava") }
@@ -90,7 +91,8 @@ export async function LandingHero({ closed }: { closed: boolean }) {
             <div className={`${styles.label} ${styles.labelWorker}`}>
               <Image
                 className={styles.labelPhoto}
-                src={landingHero.worker.photo}
+                src={workerPhoto}
+                unoptimized={workerPhoto !== landingHero.worker.photo}
                 alt=""
                 width={44}
                 height={44}
