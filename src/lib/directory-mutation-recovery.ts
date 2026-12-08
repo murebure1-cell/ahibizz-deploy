@@ -106,6 +106,12 @@ export function directoryMutationFieldsMatch(
     }
     if (fresh[key] !== wanted) return false;
   }
+  // The subcategory list (0089) compares by its content and order.
+  if (
+    fields.extraSubcategoryIds !== undefined &&
+    JSON.stringify(fields.extraSubcategoryIds) !== JSON.stringify(fresh.extraSubcategoryIds ?? [])
+  )
+    return false;
   return true;
 }
 

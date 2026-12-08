@@ -50,6 +50,7 @@ export const columnMap: Record<keyof BusinessFields, string> = {
   title: "title",
   categoryId: "category_id",
   subcategoryId: "subcategory_id",
+  extraSubcategoryIds: "extra_subcategory_ids",
   description: "description",
   contactEmail: "contact_email",
   contactPhone: "contact_phone",
@@ -200,17 +201,21 @@ export async function listDirectory(
   if (!publicOnly && status === undefined) filters.push("b.status <> 'archived'");
   for (const [column, value] of [
     ["b.category_id", categoryId],
-    ["b.subcategory_id", subcategoryId],
     ["b.status", status],
   ] as const)
     if (value) filters.push(`${column} = $${values.push(value)}`);
+  // A subcategory finds the businesses that chose it as their main one or as one more (0089).
+  if (subcategoryId) {
+    const sub = values.push(subcategoryId);
+    filters.push(`(b.subcategory_id = $${sub} OR $${sub} = ANY(b.extra_subcategory_ids))`);
+  }
   const anyCategory = publicOnly ? options.anyCategory : undefined;
   if (anyCategory) {
     const main = values.push(anyCategory.categoryIds),
       sub = values.push(anyCategory.subcategoryIds),
       bare = values.push(anyCategory.bareCategoryIds ?? []);
     filters.push(
-      `(b.category_id = ANY($${main}::uuid[]) OR b.subcategory_id = ANY($${sub}::uuid[]) OR (b.subcategory_id IS NULL AND b.category_id = ANY($${bare}::uuid[])))`,
+      `(b.category_id = ANY($${main}::uuid[]) OR b.subcategory_id = ANY($${sub}::uuid[]) OR b.extra_subcategory_ids && $${sub}::uuid[] OR (b.subcategory_id IS NULL AND b.category_id = ANY($${bare}::uuid[])))`,
     );
   }
   const publicationOrder = "b.published_at DESC NULLS LAST, b.id DESC";
@@ -224,6 +229,7 @@ export async function listDirectory(
       ? "concat_ws(' ',b.title,b.city,b.description," +
         "(SELECT c.name FROM directory_category c WHERE c.id=b.category_id)," +
         "(SELECT c.name FROM directory_category c WHERE c.id=b.subcategory_id)," +
+        "(SELECT string_agg(c.name,' ') FROM directory_category c WHERE c.id=ANY(b.extra_subcategory_ids))," +
         "(SELECT string_agg(concat_ws(' ',r.title,r.caption),' ') FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id))"
       : "concat_ws(' ',b.title,b.city,b.description,b.editorial_revision#>>'{fields,title}',b.editorial_revision#>>'{fields,city}',b.editorial_revision#>>'{fields,description}')";
     filters.push(`${foldedSearch(searchable)} ILIKE ALL ($${index}::text[])`);

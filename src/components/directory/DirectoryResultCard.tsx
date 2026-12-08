@@ -129,6 +129,14 @@ export function DirectoryResultCard({
             // The owner's own statement: quiet text, never where a verification or package goes.
             <p className={styles.womenOnly}>{t("Samo za žene")}</p>
           )}
+          {!compact && Boolean(business.otherKinds?.length) && (
+            // Why the business is in a search by one of its other subcategories (0089).
+            <p className={styles.womenOnly}>
+              {t("Također: {names}", {
+                names: (business.otherKinds ?? []).map((kind) => t(kind.name)).join(", "),
+              })}
+            </p>
+          )}
           {hasLocation && (
             <p className={styles.location}>
               <Icon name="pin" />

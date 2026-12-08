@@ -231,7 +231,7 @@
 .kinds button {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline, var(--ui-border-strong));
   border-radius: 999px;
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -242,6 +242,26 @@
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+.kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kinds svg {
+  width: 14px;
+  height: 14px;
+}
+.kinds button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.kindsNote {
+  width: 100%;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
 }
 .kinds button[aria-pressed="true"] {
   border-color: var(--ui-accent);

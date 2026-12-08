@@ -1604,4 +1604,31 @@ export const business: Messages = {
     "{count} {count|امرأة|نساء}",
     "{count} kadın",
   ],
+  // Up to three subcategories per business (canvas "AhiBizz potkategorije", 2026-12-08).
+  Potkategorije: ["Subcategories", "Unterkategorien", "الفئات الفرعية", "Alt kategoriler"],
+  "Dodatne potkategorije": [
+    "More subcategories",
+    "Weitere Unterkategorien",
+    "فئات فرعية إضافية",
+    "Ek alt kategoriler",
+  ],
+  "izabrano {count} od 3": [
+    "{count} of 3 chosen",
+    "{count} von 3 gewählt",
+    "تم اختيار {count} من 3",
+    "3 içinden {count} seçildi",
+  ],
+  "Izaberi sve što radiš, najviše tri. Prva je glavna i piše na tvojoj kartici.": [
+    "Choose everything you do, up to three. The first is the main one and shows on your card.",
+    "Wähle alles, was du machst, höchstens drei. Die erste ist die wichtigste und steht auf deiner Karte.",
+    "اختر كل ما تقوم به، ثلاثة كحد أقصى. الأولى هي الرئيسية وتظهر على بطاقتك.",
+    "Yaptığın her şeyi seç, en fazla üç. İlki ana kategoridir ve kartında görünür.",
+  ],
+  "Imaš tri. Ukloni jednu da izabereš drugu.": [
+    "You have three. Remove one to choose another.",
+    "Du hast drei. Entferne eine, um eine andere zu wählen.",
+    "لديك ثلاث. أزل واحدة لتختار غيرها.",
+    "Üç tane var. Başkasını seçmek için birini kaldır.",
+  ],
+  "Također: {names}": ["Also: {names}", "Auch: {names}", "أيضًا: {names}", "Ayrıca: {names}"],
 };

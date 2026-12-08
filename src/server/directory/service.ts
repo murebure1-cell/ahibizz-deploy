@@ -46,6 +46,12 @@ import {
   womenOnlyServiceInput,
 } from "./validation";
 
+/** Field values compare by content: the subcategory list is an array (0089). */
+function same(left: unknown, right: unknown): boolean {
+  return Array.isArray(left) || Array.isArray(right)
+    ? JSON.stringify(left ?? []) === JSON.stringify(right ?? [])
+    : left === right;
+}
 function fields(value: DirectoryBusiness): BusinessFields {
   return Object.fromEntries(businessKeys.map((key) => [key, value[key]])) as BusinessFields;
 }
@@ -136,7 +142,8 @@ async function lockUsers(client: PoolClient, identity: DirectoryIdentity, extraI
   return { actor, businessOwner: result.rows.find((row) => row.id === (extraId ?? actorId)) };
 }
 async function classify(client: PoolClient, value: BusinessFields): Promise<void> {
-  const ids = [value.categoryId, ...(value.subcategoryId ? [value.subcategoryId] : [])];
+  const extras = value.extraSubcategoryIds ?? [];
+  const ids = [value.categoryId, ...(value.subcategoryId ? [value.subcategoryId] : []), ...extras];
   const result = await client.query<{ id: string; parent_id: string | null }>(
     "SELECT id, parent_id FROM directory_category WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE",
     [ids],
@@ -148,7 +155,14 @@ async function classify(client: PoolClient, value: BusinessFields): Promise<void
   if (
     !category ||
     category.parent_id !== null ||
-    (value.subcategoryId && (!subcategory || subcategory.parent_id !== category.id))
+    (value.subcategoryId && (!subcategory || subcategory.parent_id !== category.id)) ||
+    // More subcategories only beside a main one, each of the same category (0089).
+    (extras.length > 0 && !value.subcategoryId) ||
+    extras.some(
+      (id) =>
+        id === value.subcategoryId ||
+        result.rows.find((row) => row.id === id)?.parent_id !== category.id,
+    )
   )
     fail(409, "CATEGORY_CONFLICT");
 }
@@ -584,13 +598,21 @@ export function createDirectoryService({
           ? { ...fields(before), ...before.editorialRevision?.fields }
           : fields(before);
         const next = completeFields({ ...previous, ...patch });
-        if (businessKeys.every((key) => previous[key] === next[key])) return before;
+        // An edit that does not send the list keeps only what still fits the new choice.
+        if (!Object.hasOwn(patch, "extraSubcategoryIds"))
+          next.extraSubcategoryIds =
+            next.categoryId === previous.categoryId && next.subcategoryId
+              ? (previous.extraSubcategoryIds ?? []).filter((id) => id !== next.subcategoryId)
+              : [];
+        if (businessKeys.every((key) => same(previous[key], next[key]))) return before;
         mapPoint(before.status, before.status, fields(before), next);
         await classify(client, next);
         if (reviewing) {
           const revision = { ...before.editorialRevision };
           const differences = Object.fromEntries(
-            businessKeys.filter((key) => before[key] !== next[key]).map((key) => [key, next[key]]),
+            businessKeys
+              .filter((key) => !same(before[key], next[key]))
+              .map((key) => [key, next[key]]),
           );
           if (Object.keys(differences).length) revision.fields = differences;
           else delete revision.fields;

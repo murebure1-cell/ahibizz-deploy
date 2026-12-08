@@ -43,9 +43,16 @@ export function readImportBusiness(value: unknown): DirectoryBusiness {
       "longitude",
     ].map((k) => [k, value[k]]),
   );
+  // The other subcategories (0089) are a list; an older response has none.
+  fields.extraSubcategoryIds = value.extraSubcategoryIds ?? [];
   const normalized = completeFields(businessInput(fields, true) as BusinessFields);
   for (const key of Object.keys(normalized) as (keyof BusinessFields)[])
-    if (value[key] !== normalized[key]) importFail("INVALID_RESPONSE");
+    if (
+      key === "extraSubcategoryIds"
+        ? JSON.stringify(fields[key]) !== JSON.stringify(normalized[key])
+        : value[key] !== normalized[key]
+    )
+      importFail("INVALID_RESPONSE");
   for (const key of ["createdAt", "updatedAt", "publishedAt", "archivedAt"])
     if (
       value[key] !== null &&

@@ -215,7 +215,7 @@ export async function readHomeRows(
   });
   const filters = [
     publicBusinessWhere,
-    "(b.category_id = ANY(k.category_ids) OR b.subcategory_id = ANY(k.subcategory_ids) OR (b.subcategory_id IS NULL AND b.category_id = ANY(k.bare_category_ids)) OR (k.women_only AND b.women_only_service))",
+    "(b.category_id = ANY(k.category_ids) OR b.subcategory_id = ANY(k.subcategory_ids) OR b.extra_subcategory_ids && k.subcategory_ids OR (b.subcategory_id IS NULL AND b.category_id = ANY(k.bare_category_ids)) OR (k.women_only AND b.women_only_service))",
   ];
   if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
   if (blockViewer)
