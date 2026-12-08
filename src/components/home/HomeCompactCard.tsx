@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { businessInitials, homeCardActions } from "../../lib/home-cards";
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
 import { BusinessLogo } from "../directory/BusinessLogo";
 import { BusinessRating } from "../directory/BusinessRating";
@@ -20,7 +20,7 @@ import styles from "./home-cards.module.css";
 export function HomeCompactCard({
   business,
   preview = false,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   business: PublicBusinessView;
   preview?: boolean;

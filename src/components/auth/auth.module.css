@@ -140,7 +140,7 @@
   width: 100%;
   height: 54px;
   padding: 0 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--ui-field-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-input);
   color: var(--ui-text);

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
@@ -19,7 +19,7 @@ import styles from "./home-cards.module.css";
 export function HomePhotoCard({
   business,
   preview = false,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   business: PublicBusinessView;
   preview?: boolean;

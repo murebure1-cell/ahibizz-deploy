@@ -249,3 +249,35 @@ test("device-account routes carry session tokens, so the browser never reaches t
   }
   assert.equal(called, 0);
 });
+
+test("a successful sign-in starts the address's counter afresh; a failed one does not", async () => {
+  const cleared: unknown[] = [];
+  let ok = false;
+  const http = createAuthHttpHandler({
+    baseURL,
+    auth: {
+      handler: async () =>
+        ok
+          ? Response.json({ user: { id: "fixture" } })
+          : Response.json({ code: "INVALID_EMAIL_OR_PASSWORD" }, { status: 401 }),
+    } as unknown as AuthService,
+    readUser: async () => null,
+    limitEmail: async () => ({ allowed: true }),
+    clearEmail: async (_path, email) => {
+      cleared.push(email);
+    },
+  });
+  const signIn = () =>
+    http(
+      new Request(`${baseURL}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { Origin: baseURL, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "member@fixture.invalid", password: "fixture-password" }),
+      }),
+    );
+  assert.equal((await signIn()).status, 401);
+  assert.deepEqual(cleared, []);
+  ok = true;
+  assert.equal((await signIn()).status, 200);
+  assert.deepEqual(cleared, ["member@fixture.invalid"]);
+});

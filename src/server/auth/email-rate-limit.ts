@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { type AttemptRule, countAttempt, pruneAttemptLimits } from "./attempt-limit";
+import { type AttemptRule, clearAttempts, countAttempt, pruneAttemptLimits } from "./attempt-limit";
 
 type Queryable = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
@@ -32,13 +32,31 @@ export function createEmailRateLimiter(
 ): EmailRateLimiter {
   return async (path, email) => {
     const rule = emailRateRules[path];
-    if (!rule || typeof email !== "string") return { allowed: true };
-    const address = email.trim().toLowerCase();
-    if (!address || address.length > 254) return { allowed: true };
-    const digest = createHmac("sha256", secret).update(address).digest("hex");
-    const decision = await countAttempt(pool, `ahibizz-email:${path}:${digest}`, rule, now);
+    const key = emailKey(secret, path, email);
+    if (!rule || !key) return { allowed: true };
+    const decision = await countAttempt(pool, key, rule, now);
     // This is the busiest counter and runs on the pool, so old windows are cleared from here.
     if (Math.random() < 0.02) await pruneAttemptLimits(pool).catch(() => undefined);
     return decision;
+  };
+}
+
+function emailKey(secret: string, path: string, email: unknown): string | null {
+  if (typeof email !== "string") return null;
+  const address = email.trim().toLowerCase();
+  if (!address || address.length > 254) return null;
+  return `ahibizz-email:${path}:${createHmac("sha256", secret).update(address).digest("hex")}`;
+}
+
+/**
+ * After a successful sign-in the address's counter starts afresh, so the owner's own typing
+ * mistakes earlier in the window never add up to a lock-out later.
+ * shortcut: someone who knows the address can still fill its window with wrong passwords; that
+ * needs per-visitor limits, which wait for the ingress to pass the client IP.
+ */
+export function createEmailRateClearer(pool: Queryable, secret: string) {
+  return async (path: string, email: unknown) => {
+    const key = emailKey(secret, path, email);
+    if (key) await clearAttempts(pool, key);
   };
 }

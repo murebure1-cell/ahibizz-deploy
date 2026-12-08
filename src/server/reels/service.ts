@@ -165,8 +165,9 @@ export async function readReelFeed(
 type BusinessChoice = { id: string; title: string };
 /**
  * The account's reels in the current package period. Every reel started counts except one the
- * moderators returned and an upload abandoned for a day; deleting a reel does not give the slot
- * back. The week runs Monday to Sunday on the clock of Sarajevo, as drawn.
+ * moderators returned, an upload abandoned for a day, and an upload deleted before its video ever
+ * passed (a video the server refused); deleting a reel that was sent does not give the slot back.
+ * The week runs Monday to Sunday on the clock of Sarajevo, as drawn.
  */
 export async function readReelAllowance(
   client: Pick<PoolClient, "query">,
@@ -179,6 +180,8 @@ export async function readReelAllowance(
               SELECT (r.created_at AT TIME ZONE 'Europe/Sarajevo') AS at FROM business_reel r
               WHERE r.submitted_by=$1 AND r.status<>'rejected'
                 AND (r.status<>'uploading' OR r.created_at>clock_timestamp()-interval '24 hours')
+                -- An upload whose video never passed (deleted before review) gives its slot back.
+                AND NOT (r.status='withdrawn' AND r.duration_ms IS NULL)
                 AND (r.created_at AT TIME ZONE 'Europe/Sarajevo') >= (SELECT date_trunc('week', now) FROM here))
        SELECT COALESCE((SELECT package FROM account_package WHERE user_id=$1),'basic') AS package,
          COALESCE((SELECT u.role='owner' OR u.founder FROM auth_user u WHERE u.id=$1),false) AS free,

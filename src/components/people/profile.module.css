@@ -398,7 +398,7 @@
   width: 100%;
   min-width: 0;
   min-height: 46px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-field-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-input);
   color: var(--ui-text);
@@ -592,6 +592,11 @@ textarea.input {
  * Uredi profil as drawn (2026-11-27): the cover on top with its button, the photo over its lower
  * edge with a camera button, the fields one under another, the public switch, and a save bar.
  */
+/* While the profile is edited, a field that gets focus scrolls clear of the save bar above
+   the dock (WCAG 2.4.11), not just clear of the dock. */
+:root:has(.editor[data-drawn]) {
+  scroll-padding-bottom: calc(var(--mobile-dock-space, 0px) + 96px);
+}
 .editor[data-drawn] {
   padding: 0 0 8px;
   overflow: visible;

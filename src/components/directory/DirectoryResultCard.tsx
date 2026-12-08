@@ -10,6 +10,7 @@ import {
   type PublicBusinessView,
   publicBusinessPoint,
   safeBusinessImage,
+  sizedBusinessImage,
 } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { BadgeMedal } from "../badges/BadgeMedal";
@@ -72,7 +73,7 @@ export function DirectoryResultCard({
         >
           {image ? (
             <Image
-              src={image.src}
+              src={sizedBusinessImage(image.src, 960)}
               data-design="directory-photo"
               alt={image.alt}
               fill
@@ -150,7 +151,7 @@ export function DirectoryResultCard({
             <p className={styles.location}>
               <Icon name="pin" />
               <span>
-                {(compact && business.city?.trim()) || businessLocationLabel(business, locale)}
+                {(compact && business.city?.trim()) || businessLocationLabel(business, locale, t)}
               </span>
             </p>
           )}

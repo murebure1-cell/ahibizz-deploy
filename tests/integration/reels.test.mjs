@@ -455,12 +455,25 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
             await pool.query(
               `SELECT count(*)::int AS n FROM business_reel WHERE submitted_by=$1 AND status<>'rejected'
                  AND (status<>'uploading' OR created_at>clock_timestamp()-interval '24 hours')
+                 AND NOT (status='withdrawn' AND duration_ms IS NULL)
                  AND (created_at AT TIME ZONE 'Europe/Sarajevo') >= date_trunc('week', clock_timestamp() AT TIME ZONE 'Europe/Sarajevo')`,
               [accounts[0]],
             )
           ).rows[0].n,
         );
         assert.equal(allowance.used, counted);
+        // An upload the server refused (no video ever passed) and then deleted frees its slot; a
+        // deleted reel that was sent does not.
+        const refused = randomUUID();
+        await pool.query(
+          `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,has_poster)
+           VALUES($1,$2,$3,'Refused','withdrawn',32,false)`,
+          [refused, studio, accounts[0]],
+        );
+        assert.equal((await readReelAllowance(pool, accounts[0])).used, allowance.used);
+        await pool.query("UPDATE business_reel SET duration_ms=5000 WHERE id=$1", [refused]);
+        assert.equal((await readReelAllowance(pool, accounts[0])).used, allowance.used + 1);
+        await pool.query("DELETE FROM business_reel WHERE id=$1", [refused]);
         await pool.query(
           "INSERT INTO account_package(user_id,package,version) VALUES($1,'business',1)",
           [accounts[0]],

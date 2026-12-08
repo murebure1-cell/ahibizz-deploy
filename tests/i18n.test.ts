@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { catalog, catalogAreas, shellTexts } from "../src/lib/i18n/catalog";
 import { negotiateLocale, resolveLocale } from "../src/lib/i18n/locales";
-import { translate } from "../src/lib/i18n/translate";
+import { translate } from "../src/lib/i18n/translate-catalog";
 import { sourceTexts } from "./i18n-source";
 
 test("the device language picks the interface language", () => {
@@ -64,4 +64,12 @@ test("every marked interface text has all four translations with the same placeh
     }
   }
   assert.deepEqual(problems, []);
+});
+
+test("the root error page's own texts equal the catalogue", async () => {
+  const { errorMessages } = await import("../src/lib/i18n/error-messages");
+  const { catalog } = await import("../src/lib/i18n/catalog");
+  for (const [locale, messages] of Object.entries(errorMessages))
+    for (const [text, translated] of Object.entries(messages ?? {}))
+      assert.equal(translated, catalog[text]?.[locale as "en"], `${locale}: ${text}`);
 });

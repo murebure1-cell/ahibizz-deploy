@@ -33,7 +33,7 @@
   min-width: 0;
   height: 52px;
   padding-inline: 4px 16px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
+  border: 1px solid var(--ui-field-border);
   border-radius: 18px;
   background: var(--ui-surface);
 }

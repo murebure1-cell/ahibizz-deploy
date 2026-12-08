@@ -12,7 +12,7 @@ import {
   payButtonText,
 } from "../src/lib/billing-theme";
 import { locales } from "../src/lib/i18n/locales";
-import { translator } from "../src/lib/i18n/translate";
+import { translator } from "../src/lib/i18n/translate-catalog";
 
 const css = readFileSync(join(import.meta.dirname, "..", "src", "app", "globals.css"), "utf8");
 /** The tokens of the block that opens with this selector and defines the text colour. */

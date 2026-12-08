@@ -124,7 +124,7 @@
   height: 48px;
   min-width: 0;
   padding: 0 6px 0 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--ui-field-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   color: var(--muted);

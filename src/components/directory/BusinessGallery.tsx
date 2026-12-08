@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import type { PublicBusinessView } from "../../lib/public-business";
+import { type PublicBusinessView, sizedBusinessImage } from "../../lib/public-business";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./public-profile.module.css";
@@ -87,7 +87,7 @@ export function BusinessGallery({
             }}
           >
             <Image
-              src={item.src}
+              src={sizedBusinessImage(item.src, 480)}
               alt={item.alt}
               fill
               sizes="(max-width: 760px) 45vw, 360px"

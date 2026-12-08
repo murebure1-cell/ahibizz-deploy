@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { billingFrameLanguage, billingThemeConfig, payButtonText } from "../../lib/billing-theme";
 import type { Locale } from "../../lib/i18n/locales";
-import { translator } from "../../lib/i18n/translate";
+import { translator } from "../../lib/i18n/translate-catalog";
 import {
   isPackageId,
   type PackageId,

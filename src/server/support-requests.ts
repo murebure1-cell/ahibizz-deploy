@@ -41,6 +41,8 @@ export type OpenSupportRequest = {
   name: string;
   /** For a warning: the business title and the warning number, shown instead of its id. */
   warning: { title: string; sequence: number } | null;
+  /** For a reported review: its business, stars and text, shown instead of its id. */
+  review: { businessId: string; title: string; rating: number; text: string } | null;
 };
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -111,7 +113,11 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email,
              (SELECT json_build_object('title',b.title,'sequence',w.sequence)
               FROM business_warning w JOIN directory_business b ON b.id=w.business_id
-              WHERE r.subject='warning' AND w.id::text=r.reference) AS warning
+              WHERE r.subject='warning' AND w.id::text=r.reference) AS warning,
+             (SELECT json_build_object('businessId',rv.business_id,'title',b.title,
+                'rating',rv.rating,'text',left(rv.body,400))
+              FROM business_review rv JOIN directory_business b ON b.id=rv.business_id
+              WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

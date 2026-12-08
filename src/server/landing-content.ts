@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { cache } from "react";
 import { catalog } from "../lib/i18n/catalog";
-import { overridingTranslator, type Translate } from "../lib/i18n/translate";
+import type { Translate } from "../lib/i18n/translate";
+import { overridingTranslator } from "../lib/i18n/translate-catalog";
 import {
   landingAbout,
   landingBot,
