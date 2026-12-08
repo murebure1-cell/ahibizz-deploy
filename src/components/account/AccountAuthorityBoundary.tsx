@@ -80,18 +80,34 @@ export function AccountAuthorityBoundary({
     });
     boundary.current = current;
     const conceal = () => current.conceal();
+    const leave = () => current.conceal(true);
     const reveal = () => {
-      if (document.visibilityState !== "hidden") void current.revalidate();
+      if (document.visibilityState === "hidden") return;
+      current.pick(false);
+      void current.revalidate();
+    };
+    // Choosing a photo opens the system picker (and on a phone often the camera): the page
+    // loses focus but is not left, so it stays shown and the chosen file reaches the form.
+    const fileInput = (target: EventTarget | null): target is HTMLInputElement =>
+      target instanceof HTMLInputElement && target.type === "file";
+    const pickOpened = (event: Event) => {
+      if (fileInput(event.target) && content.current?.contains(event.target)) current.pick(true);
+    };
+    const pickClosed = (event: Event) => {
+      if (fileInput(event.target)) current.pick(false);
     };
     const visibility = () => {
       if (document.visibilityState === "hidden") conceal();
       else reveal();
     };
     window.addEventListener("blur", conceal);
-    window.addEventListener("pagehide", conceal);
+    window.addEventListener("pagehide", leave);
     window.addEventListener("focus", reveal);
     window.addEventListener("pageshow", reveal);
     document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("click", pickOpened, true);
+    document.addEventListener("change", pickClosed, true);
+    document.addEventListener("cancel", pickClosed, true);
     if (document.visibilityState === "hidden" || !first) {
       conceal();
       reveal();
@@ -100,10 +116,13 @@ export function AccountAuthorityBoundary({
       current.dispose();
       if (boundary.current === current) boundary.current = null;
       window.removeEventListener("blur", conceal);
-      window.removeEventListener("pagehide", conceal);
+      window.removeEventListener("pagehide", leave);
       window.removeEventListener("focus", reveal);
       window.removeEventListener("pageshow", reveal);
       document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("click", pickOpened, true);
+      document.removeEventListener("change", pickClosed, true);
+      document.removeEventListener("cancel", pickClosed, true);
     };
   }, [expectedAccountId, expectedRole, request]);
 
