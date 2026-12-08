@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LandingPage } from "../../../components/landing/LandingPage";
 import { getAccountService } from "../../../server/auth/accounts";
 import { showLandingDraft } from "../../../server/landing-content";
+import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pregled naslovne", robots: { index: false, follow: false } };
@@ -13,6 +14,7 @@ export const metadata = { title: "Pregled naslovne", robots: { index: false, fol
  * but the administration gets "not found".
  */
 export default async function LandingDraftPreview() {
+  await requireOpen();
   const service = getAccountService();
   const profile = service ? await service.read(await headers()).catch(() => null) : null;
   if (profile?.role !== "owner" || profile.approval !== "approved") notFound();
