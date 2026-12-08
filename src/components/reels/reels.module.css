@@ -18,12 +18,17 @@
   gap: clamp(1.35rem, 4vw, 2rem);
 }
 
-.page > header {
+.page > header:not([data-screen-bar]) {
   display: grid;
   gap: 0.65rem;
 }
+/* "Moji reels": the shared screen bar, flush with the cards below it. */
+.page > header[data-screen-bar] {
+  flex-wrap: wrap;
+  padding-inline: 0;
+}
 
-.page > :where(header) h1 {
+.page > :where(header:not([data-screen-bar])) h1 {
   font-size: clamp(2rem, 5vw, 3.65rem);
   line-height: 1.08;
   overflow-wrap: anywhere;

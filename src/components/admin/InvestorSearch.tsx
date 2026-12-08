@@ -67,7 +67,12 @@ export function InvestorSearch({
             aria-describedby={problem ? "investor-search-greska" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={pending}
+            aria-busy={pending}
+          >
             {t("Traži")}
           </button>
         </div>

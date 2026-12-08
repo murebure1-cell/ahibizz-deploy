@@ -225,6 +225,10 @@
 .countries li:last-child button {
   border-bottom: 0;
 }
+.code svg {
+  width: 16px;
+  height: 16px;
+}
 .code {
   display: grid;
   place-items: center;

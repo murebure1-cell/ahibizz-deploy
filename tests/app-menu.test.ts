@@ -63,7 +63,7 @@ test("Ahi zajednica opens its page on the web and leads nowhere in the Play edit
   const row = (playEdition: boolean) =>
     appMenuGroups("guest", { ...browser, playEdition })
       .flatMap((group) => group.rows)
-      .find((item) => item.label === "Ahi zajednica");
+      .find((item) => item.label === "AHI zajednica");
   assert.equal(row(false)?.href, "/zajednica");
   assert.equal(row(true)?.href, undefined);
 });
@@ -72,7 +72,7 @@ test("Ahi investment opens its screen on the web and leads nowhere in the Play e
   const row = (playEdition: boolean) =>
     appMenuGroups("guest", { ...browser, playEdition })
       .flatMap((group) => group.rows)
-      .find((item) => item.label === "Ahi investment");
+      .find((item) => item.label === "AHI Investment");
   assert.equal(row(false)?.href, "/ahi-investment");
   assert.equal(row(true)?.href, undefined);
   // Nothing in the Play edition's menu leads to the web page or to the screen before it.

@@ -389,6 +389,7 @@ function AccountWorkspace({
             </AccountPane>
             <AccountPane selected={section === "appointments"}>
               <CustomerAppointments
+                heading={false}
                 active={hasAccess && section === "appointments"}
                 initialView={
                   searchParams?.get("prikaz") === "historija" &&

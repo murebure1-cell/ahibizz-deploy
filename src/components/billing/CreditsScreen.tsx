@@ -227,7 +227,7 @@ export function CreditsScreen({
               "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
             )}
           </p>
-          <Link className="button" href={sponsoredPath}>
+          <Link className="button button-primary" href={sponsoredPath}>
             {t("Uključi Sponzorisano")}
           </Link>
         </section>

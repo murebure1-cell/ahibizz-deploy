@@ -25,6 +25,7 @@ import {
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
+import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
@@ -75,6 +76,9 @@ function SettingsWorkspace({
   onConfirmed,
 }: Props) {
   const { t, locale } = useI18n();
+  // As on the Jezik screen: "Automatski" while no language was chosen by hand on this device.
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice | null>(null);
+  useEffect(() => setLanguageChoice(chosenLocale()), []);
   const { setAppearance, resetAppearance } = useAppAppearance();
   const [account, setAccount] = useState(initial);
   const scopedRequest = useMemo(
@@ -336,7 +340,12 @@ function SettingsWorkspace({
         </RowGroup>
       )}
       <RowGroup title={t("Jezik i izgled")}>
-        <Row icon="globe" title={t("Jezik")} value={localeNames[locale]} href={languagePath} />
+        <Row
+          icon="globe"
+          title={t("Jezik")}
+          value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
+          href={languagePath}
+        />
         <div className={styles.theme}>
           <span className={styles.themeName} aria-hidden="true">
             <Icon name="moon" />

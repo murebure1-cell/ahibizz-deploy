@@ -333,6 +333,24 @@ export const directory: Messages = {
     "و{count} {count|مدينة|مدن}",
     "ve {count} şehirde",
   ],
+  "u {count} gradu": [
+    "in {count} {count|city|cities}",
+    "in {count} {count|Stadt|Städten}",
+    "في {count} {count|مدينة|مدن}",
+    "{count} şehirde",
+  ],
+  "u {count} grada": [
+    "in {count} {count|city|cities}",
+    "in {count} {count|Stadt|Städten}",
+    "في {count} {count|مدينة|مدن}",
+    "{count} şehirde",
+  ],
+  "u {count} gradova": [
+    "in {count} {count|city|cities}",
+    "in {count} {count|Stadt|Städten}",
+    "في {count} {count|مدينة|مدن}",
+    "{count} şehirde",
+  ],
   "Ovdje će se vidjeti gdje nas sve ima.": [
     "This is where you will see everywhere we are.",
     "Hier wird zu sehen sein, wo es uns überall gibt.",
