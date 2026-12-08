@@ -5,6 +5,7 @@ import {
   createEmailRateLimiter,
   type EmailRateLimiter,
 } from "./auth/email-rate-limit";
+import { authIpAddressHeaders } from "./auth/ingress";
 import { getDatabase } from "./db";
 
 type CurrentUser = {
@@ -82,7 +83,9 @@ export function createAuthHttpHandler(options: {
   /** Per-address attempt limits; production always passes one (see handleAuthRequest). */
   limitEmail?: EmailRateLimiter;
   /** Starts an address's sign-in counter afresh after a successful sign-in. */
-  clearEmail?: (path: string, email: unknown) => Promise<void>;
+  clearEmail?: (path: string, email: unknown, clientIp?: string | null) => Promise<void>;
+  /** The visitor's IP, only when the ingress passes one that can be trusted. */
+  clientIp?: (request: Request) => string | null;
   /** Social providers configured on the server; their start and callback routes open only then. */
   socialProviders?: readonly string[];
   /** The address behind a sign-in name such as "administrator"; null when there is none. */
@@ -148,7 +151,7 @@ export function createAuthHttpHandler(options: {
         if (options.limitEmail) {
           let decision: Awaited<ReturnType<EmailRateLimiter>> = { allowed: true };
           try {
-            decision = await options.limitEmail(path, body.email);
+            decision = await options.limitEmail(path, body.email, options.clientIp?.(request));
           } catch {
             // Fail open: Better Auth's own limits still apply and the database error surfaces there.
           }
@@ -209,7 +212,9 @@ export function createAuthHttpHandler(options: {
         return reply({ code }, response.status, headers);
       }
       if (path === "/sign-in/email" && options.clearEmail)
-        await options.clearEmail(path, signInEmail).catch(() => undefined);
+        await options
+          .clearEmail(path, signInEmail, options.clientIp?.(request))
+          .catch(() => undefined);
       if (path === "/get-session") {
         if (!data?.user?.id) return reply(null, 200, headers);
         const user = await options.readUser(data.user.id);
@@ -249,6 +254,10 @@ export async function handleAuthRequest(request: Request) {
       baseURL: configuration.baseURL,
       limitEmail: createEmailRateLimiter(getDatabase(), configuration.secret),
       clearEmail: createEmailRateClearer(getDatabase(), configuration.secret),
+      clientIp: (incoming) => {
+        const [header] = authIpAddressHeaders(configuration.ingress);
+        return header ? incoming.headers.get(header) : null;
+      },
       socialProviders: configuration.google ? ["google"] : [],
       signInName: (name) => administrationSignInEmail(getDatabase(), name),
       readUser: async (id) => {
