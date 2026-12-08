@@ -75,6 +75,13 @@
 .cover > img {
   object-fit: cover;
 }
+/* Without a photo the light theme keeps the card light: a soft accent field, no shading. */
+:root:not([data-theme="dark"]) .cover:has(> .coverMark) {
+  background: var(--ui-accent-soft);
+}
+:root:not([data-theme="dark"]) .cover:has(> .coverMark)::after {
+  display: none;
+}
 .cover > .coverMark {
   width: 48px;
   height: 48px;

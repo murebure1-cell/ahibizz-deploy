@@ -131,7 +131,6 @@ const shell: Record<string, CatalogEntry> = {
   Bedževi: e("Badges", "Abzeichen", "الشارات", "Rozetler"),
   "Mapa svijeta": e("World map", "Weltkarte", "خريطة العالم", "Dünya haritası"),
   "Ahi zajednica": e("Ahi community", "Ahi-Gemeinschaft", "مجتمع Ahi", "Ahi topluluğu"),
-  "Ahi investment": e("Ahi investment", "Ahi Investment", "Ahi investment", "Ahi investment"),
   Uskoro: e("Coming soon", "Demnächst", "قريبًا", "Yakında"),
   "Pomoć i pravila": e(
     "Help and rules",

@@ -139,6 +139,10 @@
   gap: 18px;
   --rows-inset: 0px;
 }
+/* With nothing saved the empty state stands alone: [hidden] must win over display: flex. */
+.overview[hidden] {
+  display: none;
+}
 .overview .chips {
   display: flex;
   gap: 8px;

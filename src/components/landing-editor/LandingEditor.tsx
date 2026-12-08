@@ -135,9 +135,11 @@ export function LandingEditor({
     for (const part of page.querySelectorAll<HTMLElement>("[data-landing-part]"))
       part.style.outline =
         part.dataset.landingPart === selected ? "3px solid var(--ui-accent)" : "";
-    page
-      .querySelector(`[data-landing-part="${selected}"]`)
-      ?.scrollIntoView({ block: "start", behavior: "instant" });
+    // Scroll the preview only: scrollIntoView would also move the editor's own page.
+    const part = page.querySelector(`[data-landing-part="${selected}"]`);
+    const view = page.defaultView;
+    if (part && view)
+      view.scrollTo({ top: part.getBoundingClientRect().top + view.scrollY, behavior: "instant" });
   }, [selected]);
   useEffect(mark, [mark]);
 

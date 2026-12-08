@@ -63,7 +63,14 @@
   line-height: 1.45;
   color: var(--ui-muted);
 }
-.permissions button {
+/* .action: the same button where the push row stands alone (Postavke, Postavke obavijesti). */
+.permissions button,
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  text-decoration: none;
   min-height: 44px;
   padding: 10px 13px;
   border: 1px solid var(--ui-accent);
@@ -75,11 +82,13 @@
   font-weight: 650;
   cursor: pointer;
 }
-.permissions button:focus-visible {
+.permissions button:focus-visible,
+.action:focus-visible {
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;
 }
-.permissions button:disabled {
+.permissions button:disabled,
+.action:disabled {
   opacity: 0.6;
   cursor: default;
 }

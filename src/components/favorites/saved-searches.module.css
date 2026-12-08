@@ -15,7 +15,8 @@
 }
 .page nav {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 0 16px;
   flex-wrap: wrap;
   font-size: 15px;
 }
