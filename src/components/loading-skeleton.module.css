@@ -5,7 +5,8 @@
 /* Whole-page placeholder: same width and top spacing as the pages it stands in for. */
 .route {
   width: min(1160px, calc(100% - 32px));
-  min-height: 70vh;
+  /* As tall as the screen, so the footer does not show and then jump away when the page lands. */
+  min-height: 100dvh;
   margin: 0 auto;
   padding: 32px 0 96px;
 }

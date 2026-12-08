@@ -1,14 +1,8 @@
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { AhiLogo } from "../brand/AhiLogo";
 import styles from "./home.module.css";
 
-export function HomeLogoMarquee({
-  title,
-  t = translator("bs"),
-}: {
-  title?: string;
-  t?: Translate;
-}) {
+export function HomeLogoMarquee({ title, t = bosnian }: { title?: string; t?: Translate }) {
   return (
     <section
       className={styles.partners}

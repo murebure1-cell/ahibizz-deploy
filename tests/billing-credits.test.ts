@@ -1150,3 +1150,22 @@ test("the credit interfaces answer 404 while credits are not offered, and keep t
     [400, { code: "INVALID_INPUT" }],
   );
 });
+
+test("a lost dispute takes the pack's credits back like a full refund, once", async () => {
+  const db = database();
+  await place(db);
+  const order = firstOrder(db);
+  await deliver(db, "payment.succeeded", paymentOf(order));
+  const dodo = dodoFixture();
+  dodo.payments.set("pay_fixture_1", paymentOf(order));
+  const lost = { payment_id: "pay_fixture_1", dispute_id: "dsp_fixture_1" };
+  assert.equal((await deliver(db, "dispute.lost", lost, dodo)).status, "processed");
+  assert.equal(order.status, "refunded");
+  assert.deepEqual(db.ledger.at(-1)?.entry_key, "refund:dispute_dsp_fixture_1");
+  assert.equal(db.balance(), 0);
+  await deliver(db, "dispute.lost", lost, dodo);
+  assert.equal(db.ledger.length, 2, "a repeated event takes nothing twice");
+  // Without the payment's amount it waits instead of guessing.
+  const unknown = await deliver(db, "dispute.lost", { ...lost, dispute_id: "dsp_2" });
+  assert.notEqual(unknown.status, "processed");
+});

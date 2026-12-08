@@ -1,5 +1,5 @@
 import type { Locale } from "./i18n/locales";
-import { type Translate, translator } from "./i18n/translate";
+import { bosnian, type Translate } from "./i18n/translate";
 import {
   type PackageId,
   packageMonthlyChargeEurCents,
@@ -115,7 +115,7 @@ export function payButtonText(
   id: PackageId,
   retry: boolean,
   trialDays: number,
-  t: Translate = translator("bs"),
+  t: Translate = bosnian,
 ): string {
   if (id === "basic" && trialDays > 0) return t("Plati {name}", { name: packageName(id) });
   const amount = eurAmount(packageMonthlyChargeEurCents(id));

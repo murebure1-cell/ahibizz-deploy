@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { localeCookie, resolveLocale } from "../lib/i18n/locales";
-import { translator } from "../lib/i18n/translate";
+import { translator } from "../lib/i18n/translate-catalog";
 import { publicPageMetadata } from "../lib/seo";
 
 /** The visitor's interface language: a hand-picked one, otherwise the device language. */

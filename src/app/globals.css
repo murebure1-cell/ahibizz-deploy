@@ -17,6 +17,8 @@
   --ui-surface-soft: #efede8;
   --ui-surface-hover: #e8e5df;
   --ui-input: #ffffff;
+  /* A text field's edge: at least 3:1 against the page and the field (WCAG 1.4.11). */
+  --ui-field-border: color-mix(in srgb, var(--ui-text) 52%, transparent);
   --ui-border: #e6e3dc;
   --ui-border-strong: #bdb8ae;
   --ui-primary: #0e6b60;
@@ -316,6 +318,7 @@
   --ui-surface-soft: #1b2027;
   --ui-surface-hover: #232a33;
   --ui-input: #191d23;
+  --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
   /* Hairlines sit just above the surface, so chips and cards do not each draw their own box. */
   --ui-border: #2a3038;
   --ui-border-strong: #505965;
@@ -554,6 +557,11 @@ a {
     :is(.site-header, .site-footer, [data-frame-edge]) {
     display: none;
   }
+}
+/* The world map covers the whole screen with its own close button: the page's header and footer
+   under it are out of sight, so they leave the Tab order too. */
+body:has([data-map-stage]) :is(.site-header, .site-footer) {
+  visibility: hidden;
 }
 /* On the home page the bar has no surface of its own: logo and controls lie over the photo. */
 body:has([data-design="home-hero"]) .site-header {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
-import { type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
@@ -10,7 +10,7 @@ export function HomeCategories({
   categories,
   allHref = "/kategorije",
   title,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   t?: Translate;
   categories: readonly HomeCategory[];

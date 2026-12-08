@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { businessMediaUrl } from "../../lib/business-media";
-import { translator } from "../../lib/i18n/translate";
+import { translator } from "../../lib/i18n/translate-catalog";
 import { reelCardPath } from "../../lib/reel-navigation";
 import { compactCount, type PublicReel, reelDuration, reelMedia } from "../../lib/reels";
 import { getLocale, getTranslator } from "../../server/i18n";

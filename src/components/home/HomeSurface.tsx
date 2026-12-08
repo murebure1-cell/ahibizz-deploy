@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { HomeCategory } from "../../lib/home";
-import { msg, type Translate, translator } from "../../lib/i18n/translate";
+import { bosnian, msg, type Translate } from "../../lib/i18n/translate";
 import {
   defaultVisualDesign,
   type HomeSectionId,
@@ -59,7 +59,7 @@ export function HomeListingsSection({
   kind,
   sub,
   children,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   t?: Translate;
   title: string;
@@ -156,7 +156,7 @@ export function HomeSurface({
   after,
   web,
   phoneTop,
-  t = translator("bs"),
+  t = bosnian,
 }: {
   t?: Translate;
   design?: VisualDesign;
@@ -267,6 +267,7 @@ export function HomeSurface({
             fill
             sizes="(min-width: 1000px) 1px, 100vw"
             fetchPriority="high"
+            loading="eager"
           />
           <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
             <h1 id="home-title" data-design="home-title">

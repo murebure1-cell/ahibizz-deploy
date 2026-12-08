@@ -4,6 +4,7 @@ import { AppProviders } from "../components/design/AppProviders";
 import { LocaleProvider } from "../components/i18n/LocaleProvider";
 import { appearanceBootstrap, themeColors } from "../lib/appearance";
 import { isRtl } from "../lib/i18n/locales";
+import { localeMessages } from "../lib/i18n/translate-catalog";
 import { wwwAliasBootstrap } from "../lib/origin-alias";
 import { installCaptureBootstrap } from "../lib/pwa-install";
 import { configuredOrigin } from "../server/auth-availability";
@@ -95,7 +96,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip-link" href="#glavni-sadrzaj">
           {t("Preskoči na sadržaj")}
         </a>
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale} messages={localeMessages(locale)}>
           <AppProviders>{children}</AppProviders>
         </LocaleProvider>
       </body>

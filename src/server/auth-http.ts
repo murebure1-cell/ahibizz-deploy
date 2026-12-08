@@ -1,6 +1,10 @@
 import { type AuthService, getAuthService, readAuthConfiguration } from "./auth";
 import { administrationSignInEmail } from "./auth/administration";
-import { createEmailRateLimiter, type EmailRateLimiter } from "./auth/email-rate-limit";
+import {
+  createEmailRateClearer,
+  createEmailRateLimiter,
+  type EmailRateLimiter,
+} from "./auth/email-rate-limit";
 import { getDatabase } from "./db";
 
 type CurrentUser = {
@@ -77,6 +81,8 @@ export function createAuthHttpHandler(options: {
   readUser: UserReader;
   /** Per-address attempt limits; production always passes one (see handleAuthRequest). */
   limitEmail?: EmailRateLimiter;
+  /** Starts an address's sign-in counter afresh after a successful sign-in. */
+  clearEmail?: (path: string, email: unknown) => Promise<void>;
   /** Social providers configured on the server; their start and callback routes open only then. */
   socialProviders?: readonly string[];
   /** The address behind a sign-in name such as "administrator"; null when there is none. */
@@ -101,6 +107,7 @@ export function createAuthHttpHandler(options: {
     if (request.url.length > 8192) return reply({ code: "INVALID_REQUEST" }, 400);
     let target = request;
     let provider: string | null = null;
+    let signInEmail: unknown = null;
     if (request.method === "POST") {
       if (request.headers.get("origin") !== new URL(options.baseURL).origin)
         return reply({ code: "INVALID_ORIGIN" }, 403);
@@ -128,6 +135,7 @@ export function createAuthHttpHandler(options: {
           const address = await options.signInName(body.email);
           if (address) body.email = address;
         }
+        if (path === "/sign-in/email") signInEmail = body.email;
         for (const name of redirectFields) {
           const value = body[name];
           if (
@@ -200,6 +208,8 @@ export function createAuthHttpHandler(options: {
             : "AUTH_FAILED";
         return reply({ code }, response.status, headers);
       }
+      if (path === "/sign-in/email" && options.clearEmail)
+        await options.clearEmail(path, signInEmail).catch(() => undefined);
       if (path === "/get-session") {
         if (!data?.user?.id) return reply(null, 200, headers);
         const user = await options.readUser(data.user.id);
@@ -238,6 +248,7 @@ export async function handleAuthRequest(request: Request) {
       auth,
       baseURL: configuration.baseURL,
       limitEmail: createEmailRateLimiter(getDatabase(), configuration.secret),
+      clearEmail: createEmailRateClearer(getDatabase(), configuration.secret),
       socialProviders: configuration.google ? ["google"] : [],
       signInName: (name) => administrationSignInEmail(getDatabase(), name),
       readUser: async (id) => {
