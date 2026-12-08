@@ -280,3 +280,34 @@ test("only explicit loopback health paths bypass a client-address requirement", 
       false,
     );
 });
+
+test("the owner's record of the provider's spoken confirmation can stand in for a captured page", () => {
+  const trusted = trustedEnforcementEnv();
+  const withEvidence = (providerEvidence: Record<string, unknown>) => {
+    const proof = JSON.parse(trusted.AHIBIZZ_INGRESS_TRUST_ATTESTATION);
+    proof.providerEvidence = providerEvidence;
+    const raw = JSON.stringify(proof);
+    return {
+      ...trusted,
+      AHIBIZZ_INGRESS_TRUST_ATTESTATION: raw,
+      AHIBIZZ_INGRESS_TRUST_ATTESTATION_SHA256: createHash("sha256").update(raw).digest("hex"),
+    };
+  };
+  const spoken = {
+    form: "provider_spoken_confirmation",
+    recordedBy: "fixture owner",
+    confirmedUtc: "2026-12-08T18:00:00Z",
+    appId: 213,
+    appSpecific: true,
+    untrustedHostOrTenantReachabilityBlocked: true,
+    authorizedProxyOnly: true,
+  };
+  assert.equal(lib.readIngressEnforcementPolicy(withEvidence(spoken)).trustClientIp, true);
+  for (const changed of [
+    { recordedBy: " " },
+    { confirmedUtc: "sometime" },
+    { authorizedProxyOnly: false },
+    { form: "provider_page" },
+  ])
+    assert.throws(() => lib.readIngressEnforcementPolicy(withEvidence({ ...spoken, ...changed })));
+});

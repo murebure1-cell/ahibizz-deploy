@@ -125,11 +125,24 @@ export function readIngressClientIpTrust(env, policy) {
   )
     invalid();
   let proof;
+  let verbal = false;
   try {
     proof = JSON.parse(raw);
-    const url = new URL(proof.providerEvidence?.url);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-      invalid();
+    // The owner's record of the provider's spoken confirmation (2026-12-08: he knows the
+    // provider's owner and asked to rely on it) stands in for a captured page.
+    verbal = proof.providerEvidence?.form === "provider_spoken_confirmation";
+    if (verbal) {
+      if (
+        typeof proof.providerEvidence.recordedBy !== "string" ||
+        !proof.providerEvidence.recordedBy.trim() ||
+        !Number.isFinite(Date.parse(proof.providerEvidence.confirmedUtc))
+      )
+        invalid();
+    } else {
+      const url = new URL(proof.providerEvidence?.url);
+      if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
+        invalid();
+    }
   } catch {
     invalid();
   }
@@ -146,7 +159,7 @@ export function readIngressClientIpTrust(env, policy) {
     proof.providerEvidence.appSpecific !== true ||
     proof.providerEvidence.untrustedHostOrTenantReachabilityBlocked !== true ||
     proof.providerEvidence.authorizedProxyOnly !== true ||
-    !/^[a-f0-9]{64}$/.test(proof.providerEvidence.captureSha256 ?? "") ||
+    (!verbal && !/^[a-f0-9]{64}$/.test(proof.providerEvidence.captureSha256 ?? "")) ||
     proof.scope !== "app_specific_boundary" ||
     proof.nginxProcessAuthentication !== false
   )

@@ -1,4 +1,7 @@
+import { createHmac } from "node:crypto";
+import { countAttempt } from "../../../server/auth/attempt-limit";
 import { readAuthConfiguration } from "../../../server/auth/config";
+import { authIpAddressHeaders } from "../../../server/auth/ingress";
 import { getAuthDatabasePool, getAuthService } from "../../../server/auth/service";
 import { administrationWhileClosed } from "../../../server/closed-api";
 import { readFlatJson } from "../../../server/flat-json";
@@ -65,6 +68,16 @@ async function handlePost(request: Request) {
   }
   if (!target) return reply(400);
   try {
+    // With a trusted client IP one visitor counts once per half hour for each page or tap, so a
+    // script cannot inflate the numbers. The key holds a keyed digest, never the IP itself.
+    const [header] = authIpAddressHeaders(configuration.ingress);
+    const ip = header ? request.headers.get(header) : null;
+    if (ip) {
+      const visitor = createHmac("sha256", configuration.secret).update(ip).digest("hex");
+      const key = `ahibizz-view:${visitor}:${target.kind}:${target.id}:${touch ?? "view"}`;
+      if (!(await countAttempt(pool, key, { windowSeconds: 30 * 60, max: 1 })).allowed)
+        return reply(204);
+    }
     const session = auth ? await auth.api.getSession({ headers: request.headers }) : null;
     if (touch) await recordTouch(pool, target.id, touch, session?.user?.id ?? null);
     else await recordView(pool, target, session?.user?.id ?? null, source);
