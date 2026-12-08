@@ -290,6 +290,8 @@ export function AccountSummary({
             </button>
           )}
         </header>
+        {/* Room for one row while the list loads, so what stands below moves less. */}
+        {!facts && <div className={`${styles.block} ${styles.blockPending}`} aria-hidden="true" />}
         {facts && (
           <div className={styles.block}>
             {facts.businessList.length > 0 && (

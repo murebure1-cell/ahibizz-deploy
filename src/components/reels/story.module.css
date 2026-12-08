@@ -192,3 +192,8 @@
   width: 22px;
   height: 22px;
 }
+
+/* The story takes focus when it opens; the frame itself needs no ring. */
+.story:focus {
+  outline: none;
+}

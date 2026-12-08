@@ -1895,7 +1895,7 @@ export function BusinessManager({
                     </div>
                   )}
                   {item.status !== "archived" && (
-                    <section className={hub.group} aria-label={t("Podaci")}>
+                    <div className={hub.group}>
                       <h3>{t("Podaci")}</h3>
                       <div className={hub.rows}>
                         <button
@@ -1966,12 +1966,12 @@ export function BusinessManager({
                             </Link>
                           )}
                       </div>
-                    </section>
+                    </div>
                   )}
                   {((item.status === "archived" ? item.hasStayUnits : stays) ||
                     (item.status === "archived" ? item.hasRentalVehicles : cars) ||
                     (item.status !== "archived" && !stays && !cars)) && (
-                    <section className={hub.group} aria-label="Booking">
+                    <div className={hub.group}>
                       <h3>Booking</h3>
                       <div className={hub.rows}>
                         {(item.status === "archived" ? item.hasStayUnits : stays) && (
@@ -2030,10 +2030,10 @@ export function BusinessManager({
                           </button>
                         )}
                       </div>
-                    </section>
+                    </div>
                   )}
                   {item.status === "published" && item.ownerId === expectedAccountId && (
-                    <section className={hub.group} aria-label={t("Vidljivost")}>
+                    <div className={hub.group}>
                       <h3>{t("Vidljivost")}</h3>
                       <div className={hub.rows}>
                         <Link className={hub.row} href={`/nalog/reels?djelatnost=${item.id}`}>
@@ -2042,9 +2042,9 @@ export function BusinessManager({
                           <Icon name="chevron" aria-hidden="true" />
                         </Link>
                       </div>
-                    </section>
+                    </div>
                   )}
-                  <section className={hub.group} aria-label={t("Stanje")}>
+                  <div className={hub.group}>
                     <h3>{t("Stanje")}</h3>
                     <div className={hub.rows}>
                       {(item.status === "draft" || (isOwner && item.status === "pending")) &&
@@ -2144,7 +2144,7 @@ export function BusinessManager({
                         />
                       </div>
                     )}
-                  </section>
+                  </div>
                 </article>
               );
             })}

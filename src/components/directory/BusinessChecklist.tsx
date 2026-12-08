@@ -22,17 +22,21 @@ export function BusinessChecklist({
   const gaps = completenessOfBusiness(business, categories);
   if (gaps.length === 0) return null;
   return (
-    <section className={styles.checklist} aria-label={t("Šta još treba dopuniti")}>
+    <div className={styles.checklist}>
       <h3>
         <Icon name="info" aria-hidden="true" />
         {t("Šta još treba dopuniti")}
       </h3>
-      <p>{t("Profil je vidljiv, ali još nije potpun. Podsjećamo te dok ne dopuniš sve.")}</p>
+      <p>
+        {business.status === "pending"
+          ? t("Dok čeka pregled, dopuni još ovo da profil bude potpun kad izađe.")
+          : t("Profil je vidljiv, ali još nije potpun. Podsjećamo te dok ne dopuniš sve.")}
+      </p>
       <ul>
         {gaps.map((gap) => (
           <li key={gap}>{t(businessGapLabel[gap])}</li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

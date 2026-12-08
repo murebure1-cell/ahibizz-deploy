@@ -153,6 +153,16 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
     },
   };
 }
+/** When the account's open deletion request was sent, so the page shows it instead of the form. */
+export async function openDeletionRequest(accountId: string): Promise<Date | null> {
+  const pool = getAuthDatabasePool();
+  if (!pool) return null;
+  const { rows } = await pool.query<{ created_at: Date }>(
+    "SELECT created_at FROM support_request WHERE actor_id=$1 AND subject='deletion' AND resolved_at IS NULL ORDER BY created_at LIMIT 1",
+    [accountId],
+  );
+  return rows[0]?.created_at ?? null;
+}
 export function getSupportRequests() {
   const auth = getAuthService(),
     pool = getAuthDatabasePool();

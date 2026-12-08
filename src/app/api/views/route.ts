@@ -1,6 +1,7 @@
 import { readAuthConfiguration } from "../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../server/auth/service";
 import { administrationWhileClosed } from "../../../server/closed-api";
+import { readFlatJson } from "../../../server/flat-json";
 import {
   recordTouch,
   recordView,
@@ -38,9 +39,11 @@ async function handlePost(request: Request) {
   let touch: TouchKind | null = null;
   let source: ViewSource = "other";
   try {
-    const text = await request.text();
-    if (text.length > 512) return reply(400);
-    const body = JSON.parse(text) as {
+    // Read in capped pieces: a large body is refused before it is held whole.
+    const refuse = (): never => {
+      throw new Error("invalid view");
+    };
+    const body = (await readFlatJson(request, refuse, refuse)) as {
       kind?: unknown;
       id?: unknown;
       touch?: unknown;

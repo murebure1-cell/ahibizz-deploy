@@ -325,7 +325,6 @@ export function PublicBusinessProfile({
             <Link
               className={styles.primary}
               href={contactMessage}
-              aria-label={t("Pošalji poruku")}
               onClick={preview ? undefined : () => sendTouch(business.id, "message")}
             >
               <Icon name="message" /> {t("Poruka")}

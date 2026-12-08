@@ -21,6 +21,7 @@ import {
 import type { LandingTextField } from "../../server/landing-content";
 import type { LandingEditorState } from "../../server/landing-editor-store";
 import { Icon } from "../Icon";
+import { Sheet } from "../ui/Sheet";
 import {
   type LandingEditorReply,
   publishLanding,
@@ -258,7 +259,11 @@ export function LandingEditor({
               busy={Boolean(busy)}
               onRestore={async (at) => {
                 setBusy("restore");
-                if (take(await restoreLanding(actor, state.revision, at))) setView("edit");
+                // Poništi brings back the draft the restore replaced.
+                if (take(await restoreLanding(actor, state.revision, at))) {
+                  setUndo((list) => [doc, ...list].slice(0, 30));
+                  setView("edit");
+                }
                 setBusy("");
               }}
             />
@@ -444,49 +449,46 @@ export function LandingEditor({
         </aside>
       </div>
 
-      {confirming && (
-        <div className={styles.backdrop}>
-          <div
-            className={styles.dialog}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="objava-naslova"
-          >
-            <h2 id="objava-naslova">Objaviti promjene?</h2>
-            <p>Ovo vide svi posjetioci naslovne čim objaviš.</p>
-            <ul>
-              {summary(doc, state.published).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            {unchecked > 0 && (
-              <p className={styles.warn}>
-                {unchecked === 1
-                  ? "Jedan tekst ima prijevod koji još nisi provjerio."
-                  : `${unchecked} teksta imaju prijevode koje još nisi provjerio.`}{" "}
-                Možeš objaviti i provjeriti ih kasnije.
-              </p>
-            )}
-            <div className={styles.dialogActions}>
-              <button type="button" className={styles.ghost} onClick={() => setConfirming(false)}>
-                Nastavi uređivati
-              </button>
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={Boolean(busy)}
-                onClick={async () => {
-                  setBusy("publish");
-                  if (take(await publishLanding(actor, state.revision))) setConfirming(false);
-                  setBusy("");
-                }}
-              >
-                {busy === "publish" ? "Objavljujem…" : "Objavi sada"}
-              </button>
-            </div>
+      <Sheet
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title="Objaviti promjene?"
+        closeLabel="Zatvori"
+      >
+        <div className={styles.dialog}>
+          <p>Ovo vide svi posjetioci naslovne čim objaviš.</p>
+          <ul>
+            {summary(doc, state.published).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {unchecked > 0 && (
+            <p className={styles.warn}>
+              {unchecked === 1
+                ? "Jedan tekst ima prijevod koji još nisi provjerio."
+                : `${unchecked} teksta imaju prijevode koje još nisi provjerio.`}{" "}
+              Možeš objaviti i provjeriti ih kasnije.
+            </p>
+          )}
+          <div className={styles.dialogActions}>
+            <button type="button" className={styles.ghost} onClick={() => setConfirming(false)}>
+              Nastavi uređivati
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={Boolean(busy)}
+              onClick={async () => {
+                setBusy("publish");
+                if (take(await publishLanding(actor, state.revision))) setConfirming(false);
+                setBusy("");
+              }}
+            >
+              {busy === "publish" ? "Objavljujem…" : "Objavi sada"}
+            </button>
           </div>
         </div>
-      )}
+      </Sheet>
     </main>
   );
 }
@@ -672,20 +674,29 @@ function History({
                 <strong>{bosnianDateTime(version.at)}</strong>
                 {index === 0 && <span className={styles.ok}>Uživo</span>}
               </span>
-              {index > 0 && (
-                <button
-                  type="button"
-                  className={styles.ghost}
-                  disabled={busy}
-                  onClick={() => onRestore(version.at)}
-                >
-                  Vrati ovu
-                </button>
-              )}
+              <button
+                type="button"
+                className={styles.ghost}
+                disabled={busy}
+                onClick={() => onRestore(version.at)}
+              >
+                Vrati ovu
+              </button>
             </li>
           ))}
         </ol>
       )}
+      <p className={styles.note}>
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={busy}
+          onClick={() => onRestore("built")}
+        >
+          Vrati izvornu naslovnu
+        </button>{" "}
+        Stranica kakva je napravljena, bez ijedne izmjene iz uređivača.
+      </p>
       <p className={styles.note}>
         Vraćena verzija postaje nacrt. Uživo ide tek kad je objaviš, pa ništa nije izgubljeno.
       </p>

@@ -229,6 +229,8 @@ test("a checkout answer counts only with a session id and a page on Dodo's own h
     [{ checkoutUrl: "https://test.checkout.dodopayments.com:8443/x" }, "test"],
     // In test mode the host must be the test one.
     [{ checkoutUrl: "https://checkout.dodopayments.com/session/x" }, "test"],
+    // In live mode a test page is refused.
+    [{ checkoutUrl: "https://test.checkout.dodopayments.com/session/x" }, "live"],
     [{ checkoutUrl: "not an address" }, "test"],
     [{ checkoutUrl: `https://test.checkout.dodopayments.com/${"x".repeat(500)}` }, "test"],
   ] as const)

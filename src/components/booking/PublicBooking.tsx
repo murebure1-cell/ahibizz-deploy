@@ -1,6 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   type BookingEntry,
   type BookingSlot,
@@ -32,6 +40,21 @@ import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
 import styles from "./booking-panel.module.css";
 import { DayStrip } from "./DayStrip";
+
+/** Arrow keys move the choice within a row of radio cards, as in a native radio group. */
+function moveChoice(event: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  const radios = [
+    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'),
+  ];
+  const at = radios.indexOf(document.activeElement as HTMLButtonElement);
+  const next = radios[(at + step + radios.length) % radios.length];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+  next.click();
+}
 
 type Props = {
   businessId: string;
@@ -454,7 +477,12 @@ function BookingWorkspace({
             <div className={styles.groupHead}>
               <h3 id={`${prefix}-service`}>{t("Usluga")}</h3>
             </div>
-            <div className={styles.choices} role="radiogroup" aria-labelledby={`${prefix}-service`}>
+            <div
+              className={styles.choices}
+              role="radiogroup"
+              aria-labelledby={`${prefix}-service`}
+              onKeyDown={moveChoice}
+            >
               {configuration.services.map((item) => (
                 // biome-ignore lint/a11y/useSemanticElements: a row of a card with a name and a price is more than a radio input's label can hold.
                 <button
@@ -519,7 +547,12 @@ function BookingWorkspace({
               <div className={styles.groupHead}>
                 <h3 id={`${prefix}-staff`}>{t("Ko radi uslugu")}</h3>
               </div>
-              <div className={styles.choices} role="radiogroup" aria-labelledby={`${prefix}-staff`}>
+              <div
+                className={styles.choices}
+                role="radiogroup"
+                aria-labelledby={`${prefix}-staff`}
+                onKeyDown={moveChoice}
+              >
                 {!only && (
                   // biome-ignore lint/a11y/useSemanticElements: one of the rows of the card below, which hold more than a radio input's label can.
                   <button

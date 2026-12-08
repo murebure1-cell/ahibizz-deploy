@@ -399,28 +399,11 @@
   border-radius: 12px;
   background: var(--ui-surface);
 }
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: color-mix(in srgb, var(--ui-page) 60%, transparent);
-}
+/* The publish confirmation's content, inside the shared Sheet. */
 .dialog {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(520px, 100%);
-  padding: 24px;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-surface);
-}
-.dialog h2 {
-  margin: 0;
-  font-size: 22px;
 }
 .dialog p,
 .dialog ul {

@@ -644,3 +644,18 @@
     margin-inline-start: 0;
   }
 }
+
+/* At 320px (a large zoom) the logo, the theme switch, the main button and the menu button still
+   fit on one row. After the phone rules above, which it narrows further. */
+@media (max-width: 359px) {
+  .headerRow {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .headerActions {
+    gap: 4px;
+  }
+  .headerActions :global(.button) {
+    padding-inline: 12px;
+  }
+}

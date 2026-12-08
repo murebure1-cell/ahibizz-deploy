@@ -36,7 +36,8 @@ export function PublishHead({ step, onClose }: { step: number; onClose: () => vo
 export function PublishIntro({ title, text }: { title: string; text: string }) {
   return (
     <div className={styles.intro}>
-      <h2>{title}</h2>
+      {/* Focused when its step opens, so a screen reader reads where the person now is. */}
+      <h2 tabIndex={-1}>{title}</h2>
       <p>{text}</p>
     </div>
   );

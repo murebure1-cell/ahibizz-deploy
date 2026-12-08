@@ -92,6 +92,18 @@ export function createNextConfig(distribution: string): NextConfig {
           ],
         },
         {
+          // A first policy for the pages, no script rules yet: no framing, no <base>, no plugins.
+          // Not on /api: pictures and files there send their own stricter sandbox policy, which
+          // a header from here would replace.
+          source: "/:path((?!api/).*)",
+          headers: [
+            {
+              key: "Content-Security-Policy",
+              value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+            },
+          ],
+        },
+        {
           // The landing editor's preview of the draft, framed by the editor on the same site.
           source: "/pregled-naslovne",
           headers: [

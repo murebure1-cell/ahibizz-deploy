@@ -103,7 +103,12 @@ function query(url: URL, allowed: readonly string[]) {
 function image(bytes: Buffer | Uint8Array, mime: string) {
   return new Response(new Uint8Array(bytes), {
     status: 200,
-    headers: { ...noStore, "Content-Type": mime, "X-Content-Type-Options": "nosniff" },
+    headers: {
+      ...noStore,
+      "Content-Type": mime,
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    },
   });
 }
 function route(path: string, pattern: string) {

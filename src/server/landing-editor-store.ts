@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import type { Pool, PoolClient } from "pg";
 import { cache } from "react";
-import sharp from "sharp";
 import {
   defaultLandingDoc,
   type LandingDoc,
@@ -14,6 +13,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { getDatabase } from "./db";
+import { normalizeRasterImage } from "./media/normalize-image";
 
 /*
  * The landing editor's store (canvas "AhiBizz uređivač naslovne", 2026-12-08), beside the app's
@@ -177,20 +177,15 @@ export function createLandingEditorStore(
         throw new AccountAccessError(400, "INVALID_LANDING");
       if (!(input instanceof Uint8Array) || input.byteLength < 1 || input.byteLength > 8 << 20)
         throw new AccountAccessError(400, "INVALID_IMAGE");
-      let image: { data: Buffer; info: { width: number; height: number } };
-      try {
-        const source = sharp(input, { limitInputPixels: 40_000_000 });
-        const { format } = await source.metadata();
-        if (!format || !["jpeg", "png", "webp"].includes(format)) throw new Error("format");
-        image = await source
-          .rotate()
-          .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-          .webp({ quality: 80 })
-          .toBuffer({ resolveWithObject: true });
-      } catch {
+      // The shared normaliser: magic bytes, no animation, pixel limit, metadata dropped.
+      const image = await normalizeRasterImage(input, {
+        width: 1600,
+        height: 1200,
+        fit: "inside",
+        withoutEnlargement: true,
+      }).catch(() => {
         throw new AccountAccessError(400, "INVALID_IMAGE");
-      }
-      if (image.data.byteLength > 1 << 20) throw new AccountAccessError(400, "INVALID_IMAGE");
+      });
       const id = randomUUID();
       // shortcut: a replaced picture stays stored; few and small, clean up if the table grows.
       return write(
@@ -203,7 +198,7 @@ export function createLandingEditorStore(
         async (client, actorId) => {
           await client.query(
             "INSERT INTO landing_image(id,bytes,width,height,created_by) VALUES($1,$2,$3,$4,$5)",
-            [id, image.data, image.info.width, image.info.height, actorId],
+            [id, image.bytes, image.width, image.height, actorId],
           );
         },
       );
@@ -218,9 +213,13 @@ export function createLandingEditorStore(
         ),
       }));
     },
-    /** A published version becomes the draft again; nothing is published until he says so. */
+    /**
+     * A published version, or the page as built ("built"), becomes the draft again; nothing is
+     * published until he says so.
+     */
     restore(headers: Headers, expected: number, at: unknown) {
       return write(headers, expected, (current) => {
+        if (at === "built") return { ...current, draft: defaultLandingDoc() };
         const version = current.history.find((item) => item.at === at);
         if (!version) throw new AccountAccessError(404, "VERSION_NOT_FOUND");
         return { ...current, draft: version.doc };
@@ -277,10 +276,20 @@ export function getLandingEditorStore(options: {
   return auth && pool ? createLandingEditorStore(auth, pool, options) : null;
 }
 
-/** A landing picture's bytes (public: it is on, or meant for, the public landing page). */
+/**
+ * A landing picture's bytes, only while the published page or the owner's draft shows it: a
+ * replaced picture is not served on.
+ */
 export async function readLandingImage(id: string): Promise<Buffer | null> {
   const db = getDatabase();
   if (!db.configured()) return null;
-  const { rows } = await db.query("SELECT bytes FROM landing_image WHERE id=$1", [id]);
+  const { rows } = await db.query(
+    `SELECT i.bytes FROM landing_image i JOIN platform_settings s ON s.key=$2
+     WHERE i.id=$1::uuid AND $3::text IN (
+       SELECT value FROM jsonb_each_text(COALESCE(s.value::jsonb #> '{published,images}', '{}'))
+       UNION ALL
+       SELECT value FROM jsonb_each_text(COALESCE(s.value::jsonb #> '{draft,images}', '{}')))`,
+    [id, settingKey, id],
+  );
   return (rows[0] as { bytes?: Buffer } | undefined)?.bytes ?? null;
 }

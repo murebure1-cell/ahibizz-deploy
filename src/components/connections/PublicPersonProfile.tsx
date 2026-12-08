@@ -100,6 +100,8 @@ function PersonProfile({
   const [contact, setContact] = useState<BlockState | null>(null);
   const [stats, setStats] = useState<PublicPersonStats | null>(null);
   const [story, setStory] = useState<string | null>(null);
+  // No such public profile: trying again cannot help, so the way out is the people search.
+  const [missing, setMissing] = useState(false);
   const tabId = useId();
   const [person, setPerson] = useState<PublicPerson | null>(null),
     [relationship, setRelationship] = useState<Relationship | null>(null),
@@ -140,6 +142,7 @@ function PersonProfile({
     }
     setLoading(true);
     setError("");
+    setMissing(false);
     try {
       const path = `people/${encodeURIComponent(personId)}`;
       const options = { signal: nextController.signal };
@@ -178,11 +181,9 @@ function PersonProfile({
           setConfirmRemove(false);
           setPending((intent) => (intent?.uncertain ? intent : null));
         }
-        setError(
-          failure instanceof ConnectionRequestError && failure.status === 404
-            ? t("Ovaj profil nije javno dostupan.")
-            : t(connectionError(failure)),
-        );
+        const gone = failure instanceof ConnectionRequestError && failure.status === 404;
+        setMissing(gone);
+        setError(gone ? t("Ovaj profil nije javno dostupan.") : t(connectionError(failure)));
       }
     } finally {
       if (live.current && current === revision.current) setLoading(false);
@@ -307,14 +308,20 @@ function PersonProfile({
       {!currentPerson && error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={busy || loading}
-            onClick={() => (pending ? void send(pending) : void load())}
-          >
-            {t("Pokušaj ponovo")}
-          </button>
+          {missing ? (
+            <Link href="/ljudi" className={styles.secondary} prefetch={false}>
+              {t("Pronađi ljude")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={busy || loading}
+              onClick={() => (pending ? void send(pending) : void load())}
+            >
+              {t("Pokušaj ponovo")}
+            </button>
+          )}
         </div>
       )}
       {!currentPerson && !error && (
