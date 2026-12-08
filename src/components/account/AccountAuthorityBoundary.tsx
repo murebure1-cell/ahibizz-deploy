@@ -7,6 +7,7 @@ import {
   createAccountAuthorityBoundary,
 } from "../../lib/account-authority";
 import { accountSettingsRequest } from "../../lib/account-settings";
+import { filePickerClosed, filePickerOpen, watchFilePicker } from "../../lib/file-picker";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./authority.module.css";
@@ -79,22 +80,17 @@ export function AccountAuthorityBoundary({
       confirmed: (account) => confirmed.current?.(account),
     });
     boundary.current = current;
-    const conceal = () => current.conceal();
-    const leave = () => current.conceal(true);
+    watchFilePicker();
+    // A photo picker (and on a phone the camera) blurs and hides the page without leaving it:
+    // the page stays shown so the chosen file reaches the form. Leaving (pagehide) conceals.
+    const conceal = () => {
+      if (!filePickerOpen()) current.conceal();
+    };
+    const leave = () => current.conceal();
     const reveal = () => {
       if (document.visibilityState === "hidden") return;
-      current.pick(false);
+      filePickerClosed();
       void current.revalidate();
-    };
-    // Choosing a photo opens the system picker (and on a phone often the camera): the page
-    // loses focus but is not left, so it stays shown and the chosen file reaches the form.
-    const fileInput = (target: EventTarget | null): target is HTMLInputElement =>
-      target instanceof HTMLInputElement && target.type === "file";
-    const pickOpened = (event: Event) => {
-      if (fileInput(event.target) && content.current?.contains(event.target)) current.pick(true);
-    };
-    const pickClosed = (event: Event) => {
-      if (fileInput(event.target)) current.pick(false);
     };
     const visibility = () => {
       if (document.visibilityState === "hidden") conceal();
@@ -105,9 +101,6 @@ export function AccountAuthorityBoundary({
     window.addEventListener("focus", reveal);
     window.addEventListener("pageshow", reveal);
     document.addEventListener("visibilitychange", visibility);
-    document.addEventListener("click", pickOpened, true);
-    document.addEventListener("change", pickClosed, true);
-    document.addEventListener("cancel", pickClosed, true);
     if (document.visibilityState === "hidden" || !first) {
       conceal();
       reveal();
@@ -120,9 +113,6 @@ export function AccountAuthorityBoundary({
       window.removeEventListener("focus", reveal);
       window.removeEventListener("pageshow", reveal);
       document.removeEventListener("visibilitychange", visibility);
-      document.removeEventListener("click", pickOpened, true);
-      document.removeEventListener("change", pickClosed, true);
-      document.removeEventListener("cancel", pickClosed, true);
     };
   }, [expectedAccountId, expectedRole, request]);
 

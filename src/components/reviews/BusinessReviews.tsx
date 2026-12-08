@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { authReturnLinks } from "../../lib/auth-return";
 import { localDate } from "../../lib/display-date";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
+import { filePickerClosed, filePickerOpen, watchFilePicker } from "../../lib/file-picker";
 import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
 import { localNumber } from "../../lib/number-format";
 import {
@@ -285,10 +286,21 @@ export function BusinessReviews({
           if (inFlight.current === token) inFlight.current = null;
         });
     }
+    // The receipt photo's picker (and on a phone the camera) hides the page without leaving it:
+    // the form keeps its photo and text. Leaving the page (pagehide) still conceals.
+    // The photo may arrive before or after the page is shown again, so a page hidden for the
+    // picker is not checked again on its return (that check starts with a reset).
+    let keptForPicker = false;
     const visibility = () => {
-      if (document.visibilityState === "hidden") conceal();
-      else revalidate();
+      if (document.visibilityState === "hidden") {
+        if (filePickerOpen()) keptForPicker = true;
+        else conceal();
+      } else if (keptForPicker) {
+        keptForPicker = false;
+        filePickerClosed();
+      } else revalidate();
     };
+    watchFilePicker();
     window.addEventListener("pagehide", conceal);
     window.addEventListener("pageshow", revalidate);
     document.addEventListener("visibilitychange", visibility);
