@@ -357,6 +357,20 @@
 .phoneBar {
   display: none;
 }
+.deskTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .deskTitle {
+    display: none;
+  }
+}
 /* On a phone "Moj profil" and the settings are screens of their own, as drawn: no sidebar tabs
    and no site header. The profile leads to the menu, the settings lead back to it. */
 @media (max-width: 700px) {

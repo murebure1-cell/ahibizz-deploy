@@ -856,6 +856,12 @@ export const content: Messages = {
     "حذف حساب AhiBizz",
     "AhiBizz hesabını silme",
   ],
+  "Zahtjev za brisanje naloga je poslan {date}. Podrška ga obrađuje.": [
+    "Your account deletion request was sent on {date}. Support is handling it.",
+    "Dein Antrag auf Löschung des Kontos wurde am {date} gesendet. Der Support bearbeitet ihn.",
+    "أُرسل طلب حذف الحساب في {date}. يعمل الدعم على معالجته.",
+    "Hesap silme talebin {date} tarihinde gönderildi. Destek ekibi ilgileniyor.",
+  ],
   "Zahtjev obuhvata cijeli nalog. Podrška provjerava da zahtjev šalje vlasnik naloga i obrađuje ga najkasnije u roku od 30 dana.":
     [
       "The request covers the whole account. Support checks that the account owner sent it and handles it within 30 days at the latest.",

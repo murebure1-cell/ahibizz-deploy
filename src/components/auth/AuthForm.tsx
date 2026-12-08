@@ -531,6 +531,7 @@ export function AuthForm({
                           required
                           minLength={mode === "sign-in" ? 1 : 12}
                           maxLength={128}
+                          aria-describedby={mode !== "sign-in" ? "lozinka-uputa" : undefined}
                           disabled={!available || busy}
                         />
                         <button
@@ -542,7 +543,9 @@ export function AuthForm({
                           {visible ? t("Sakrij") : t("Prikaži")}
                         </button>
                       </span>
-                      {mode !== "sign-in" && <small>{t("Najmanje 12 znakova.")}</small>}
+                      {mode !== "sign-in" && (
+                        <small id="lozinka-uputa">{t("Najmanje 12 znakova.")}</small>
+                      )}
                     </label>
                   )}
                   {mode === "reset-password" && token && (

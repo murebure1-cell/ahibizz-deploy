@@ -278,7 +278,10 @@ export function SiteHeader({
             data-design="app-toggle"
             data-account={webAccount ? "" : undefined}
             type="button"
-            aria-label={open ? t("Zatvori meni") : t("Otvori meni")}
+            // The initials shown on the button lead its name, so saying what one sees works.
+            aria-label={`${webAccount ? `${accountInitials(webAccount.name)} ` : ""}${
+              open ? t("Zatvori meni") : t("Otvori meni")
+            }`}
             aria-expanded={open}
             aria-controls="site-navigation"
             onClick={() => {

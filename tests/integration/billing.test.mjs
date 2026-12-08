@@ -540,6 +540,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         }
       });
 
+      await t.test("a first subscription for another package than its order is held", async () => {
+        await member("m4e");
+        const orderId = await order("m4e", "startup");
+        const sent = await send(
+          "subscription.active",
+          subscription("m4e", "business", { metadata: meta(orderId, "startup") }),
+        );
+        assert.equal(sent.row.status, "held");
+        assert.equal(sent.row.outcome, "product_mismatch");
+        assert.equal(await held("m4e"), "basic");
+        assert.equal(await sub("m4e"), undefined);
+      });
+
       await t.test("renewal: the paid time moves, a second period, no new decision", async () => {
         await send(
           "payment.succeeded",

@@ -559,6 +559,12 @@ export const preregistration: Messages = {
     "الملف الشخصي ظاهر لكنه غير مكتمل بعد. سنذكّرك حتى تستكمل كل شيء.",
     "Profil görünür ama henüz tam değil. Her şeyi tamamlayana kadar hatırlatıyoruz.",
   ],
+  "Dok čeka pregled, dopuni još ovo da profil bude potpun kad izađe.": [
+    "While it waits for review, add these so the profile is complete when it goes live.",
+    "Während es auf die Prüfung wartet, ergänze noch dies, damit das Profil vollständig erscheint.",
+    "أثناء انتظار المراجعة، أضف هذه حتى يكون الملف مكتملًا عند نشره.",
+    "İncelemeyi beklerken bunları da ekle, profil yayınlandığında tam olsun.",
+  ],
   "Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.": [
     "The business {title} is not complete yet. Open it and add what is missing.",
     "Der Betrieb {title} ist noch nicht vollständig. Öffne ihn und ergänze, was fehlt.",

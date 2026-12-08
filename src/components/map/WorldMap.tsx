@@ -222,7 +222,7 @@ export function WorldMap({
           {countries.length ? (
             <>
               <div className={styles.sheetHead}>
-                <h1>{t("Djelatnosti po državama")}</h1>
+                <h2>{t("Djelatnosti po državama")}</h2>
                 {countries.length > shownCountries && (
                   <button type="button" onClick={() => setAllCountries(!allCountries)}>
                     {allCountries ? t("Manje") : t("Svih {count}", { count: countries.length })}
@@ -246,7 +246,7 @@ export function WorldMap({
             </>
           ) : (
             <div className={styles.empty}>
-              <h1>{t("Još nema djelatnosti s lokacijom")}</h1>
+              <h2>{t("Još nema djelatnosti s lokacijom")}</h2>
               <p>
                 {t("Čim prva djelatnost bude objavljena s lokacijom, zasvijetliće na globusu.")}
               </p>

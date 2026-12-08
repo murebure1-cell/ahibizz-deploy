@@ -502,9 +502,11 @@
     opacity: 0;
   }
 }
+/* Not quite invisible at the start: a browser counts the headline as the page's main paint only
+   once it can be seen, and 0.01 looks the same as 0. */
 @keyframes hero-rise {
   from {
-    opacity: 0;
+    opacity: 0.01;
     translate: 0 var(--hero-rise);
   }
 }

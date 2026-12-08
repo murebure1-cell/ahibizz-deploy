@@ -24,6 +24,8 @@
 .bar {
   display: flex;
   gap: 8px;
+  /* A grid item: without this the field's own width would push the bar past a narrow screen. */
+  min-width: 0;
   max-width: 720px;
 }
 .field {

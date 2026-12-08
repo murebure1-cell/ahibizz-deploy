@@ -313,6 +313,12 @@ function AccountWorkspace({
             {/* On a phone every part of the account is a screen of its own with a way back to
                 "Moj profil"; the old card with tabs is gone (see account.module.css). */}
             {current && !["overview", "settings", "messages", "businesses"].includes(section) && (
+              // On a wide screen the phone bar is hidden; its title stays the page's heading.
+              <h1 className={styles.deskTitle}>
+                {section === "profile" ? t("Uredi profil") : t(current.label)}
+              </h1>
+            )}
+            {current && !["overview", "settings", "messages", "businesses"].includes(section) && (
               <div className={styles.phoneBar}>
                 <ScreenBar
                   title={section === "profile" ? t("Uredi profil") : t(current.label)}

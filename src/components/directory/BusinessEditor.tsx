@@ -135,7 +135,11 @@ export function BusinessEditor({
   }, [knownBooking]);
   // A new step starts at its top, not where the previous one was left.
   useEffect(() => {
-    if (creating && step > 1) form.current?.scrollIntoView({ block: "start" });
+    if (!creating) return;
+    if (step > 1) form.current?.scrollIntoView({ block: "start" });
+    form.current
+      ?.querySelector<HTMLElement>(`[data-publish-step="${step}"] h2`)
+      ?.focus({ preventScroll: true });
   }, [creating, step]);
   // Bosnian order (Č, Š and Ž after C, S and Z), whatever the database's collation.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "bs");
@@ -543,7 +547,12 @@ export function BusinessEditor({
       >
         <fieldset disabled={busy}>
           <PublishHead step={step} onClose={onCancel} />
-          <div className={publishStyles.step} hidden={step !== 1} data-step="1">
+          <div
+            className={publishStyles.step}
+            hidden={step !== 1}
+            data-step="1"
+            data-publish-step="1"
+          >
             <PublishIntro
               title={t("Osnovni podaci")}
               text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
@@ -555,7 +564,7 @@ export function BusinessEditor({
               {websiteField}
             </div>
           </div>
-          <div className={publishStyles.step} hidden={step !== 2}>
+          <div className={publishStyles.step} hidden={step !== 2} data-publish-step="2">
             <PublishIntro
               title={t("Čime se baviš?")}
               text={t("Po kategoriji te ljudi nalaze u pretrazi.")}
@@ -591,7 +600,7 @@ export function BusinessEditor({
               </fieldset>
             )}
           </div>
-          <div className={publishStyles.step} hidden={step !== 3}>
+          <div className={publishStyles.step} hidden={step !== 3} data-publish-step="3">
             <PublishIntro
               title={t("Gdje te ljudi nalaze?")}
               text={t("Upiši adresu, pa provjeri mjesto na mapi.")}

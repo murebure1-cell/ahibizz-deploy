@@ -1269,6 +1269,7 @@ function BookingWorkspace({
             <div className={styles.week}>
               {weekdays.map((label, index) => {
                 const rows = draft.windows.filter((window) => window.weekday === index + 1);
+                const filled = draft.windows.find((window) => window.start && window.end);
                 return (
                   <div className={styles.weekday} key={label}>
                     <label className={styles.daySwitch}>
@@ -1284,8 +1285,10 @@ function BookingWorkspace({
                                   {
                                     key: `new-window-${++sequence.current}`,
                                     weekday: index + 1,
-                                    start: "",
-                                    end: "",
+                                    // A day switched on takes the hours of a day already set,
+                                    // or a usual working day, rather than empty fields.
+                                    start: filled?.start ?? "08:00",
+                                    end: filled?.end ?? "16:00",
                                   },
                                 ]
                               : draft.windows.filter((window) => window.weekday !== index + 1),

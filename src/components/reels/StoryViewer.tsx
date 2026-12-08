@@ -32,6 +32,7 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
     [liking, setLiking] = useState(false);
   const video = useRef<HTMLVideoElement>(null),
     bar = useRef<HTMLSpanElement>(null),
+    dialog = useRef<HTMLDivElement>(null),
     pressed = useRef(0),
     viewed = useRef(new Set<string>());
   const reel = reels[index];
@@ -128,16 +129,30 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
       if (event.key === "Escape") close();
       else if (event.key === "ArrowRight") go(1);
       else if (event.key === "ArrowLeft") go(-1);
+      else if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        setHeld((paused) => !paused);
+      }
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, [close, go]);
 
+  // The story opens over the page: a keyboard starts inside it.
+  useEffect(() => dialog.current?.focus(), []);
+
   if (!reel) return null;
   const logo = reel.businessLogo ? businessMediaUrl(reel.businessId, reel.businessLogo) : null;
   const hours = hoursAgo(reel.publishedAt);
   return (
-    <div className={styles.story} role="dialog" aria-modal="true" aria-label={reel.businessTitle}>
+    <div
+      ref={dialog}
+      tabIndex={-1}
+      className={styles.story}
+      role="dialog"
+      aria-modal="true"
+      aria-label={reel.businessTitle}
+    >
       <video
         key={reel.id}
         ref={video}
@@ -176,6 +191,9 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
           if (Date.now() - pressed.current < 250) go(-1);
         }}
         onPointerLeave={() => setHeld(false)}
+        onClick={(event) => {
+          if (event.detail === 0) go(-1);
+        }}
       />
       <button
         type="button"
@@ -190,6 +208,9 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
           if (Date.now() - pressed.current < 250) go(1);
         }}
         onPointerLeave={() => setHeld(false)}
+        onClick={(event) => {
+          if (event.detail === 0) go(1);
+        }}
       />
       <header className={styles.head}>
         <Link href={`/djelatnosti/${reel.businessId}`} className={styles.who}>
@@ -207,6 +228,14 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
             )}
           </span>
         </Link>
+        <button
+          type="button"
+          className={styles.icon}
+          aria-label={held ? t("Pusti video") : t("Pauziraj video")}
+          onClick={() => setHeld(!held)}
+        >
+          <Icon name={held ? "play" : "pause"} />
+        </button>
         <button
           type="button"
           className={styles.icon}

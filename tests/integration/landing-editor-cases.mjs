@@ -96,6 +96,10 @@ export async function testLandingEditor(t, { auth, pool, owner, member }) {
         store.restore(owner.headers, state.revision, "2000-01-01T00:00:00.000Z"),
         (error) => error.status === 404,
       );
+      // The page as built comes back as the draft too, and the restored version again after it.
+      state = await store.restore(owner.headers, state.revision, "built");
+      assert.deepEqual(state.draft, defaultLandingDoc());
+      state = await store.restore(owner.headers, state.revision, firstVersion);
 
       // A picture: any real image is made WebP and put at its place; anything else is refused.
       const png = await sharp({
