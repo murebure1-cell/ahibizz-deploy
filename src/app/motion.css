@@ -82,6 +82,8 @@
   --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-ping: cubic-bezier(0, 0, 0.2, 1);
   --motion-roll: 900ms;
+  /* The reward coin jumps, turns once and lands (LogoAnimSkok, 580 ms). */
+  --motion-coin: 580ms;
   --motion-draw: 1100ms;
   --motion-grow: 700ms;
   --motion-grow-wide: 800ms;

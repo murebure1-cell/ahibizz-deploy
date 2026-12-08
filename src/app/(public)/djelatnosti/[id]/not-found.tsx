@@ -1,18 +1,19 @@
-import Link from "next/link";
 import styles from "../../../../components/directory/public-search.module.css";
+import { EmptyState } from "../../../../components/EmptyState";
 import { getTranslator } from "../../../../server/i18n";
 
+// A business that is gone or not published yet: the empty state as drawn, with a way to search.
 export default async function BusinessNotFound() {
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <section className={styles.unavailable}>
-        <h1>{t("Profil nije pronađen.")}</h1>
-        <p>{t("Možda je uklonjen ili još nije objavljen.")}</p>
-        <Link className="text-link" href="/pretraga">
-          {t("Istraži djelatnosti")}
-        </Link>
-      </section>
+      <EmptyState
+        heading="h1"
+        icon="shop"
+        title={t("Profil nije pronađen.")}
+        text={t("Možda je uklonjen ili još nije objavljen.")}
+        action={{ href: "/pretraga", label: t("Istraži djelatnosti") }}
+      />
     </main>
   );
 }

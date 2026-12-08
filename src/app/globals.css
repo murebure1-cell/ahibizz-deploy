@@ -1053,7 +1053,7 @@ body:has([data-design="home-hero"]) .site-header {
   width: 25px;
   height: 25px;
 }
-.empty-directory h2 {
+.empty-directory :is(h1, h2) {
   max-width: 440px;
   font-size: 21px;
   letter-spacing: -0.025em;
@@ -1198,7 +1198,7 @@ body:has([data-design="home-hero"]) .site-header {
     padding: 32px 21px 27px;
     border-radius: var(--ui-radius-xl);
   }
-  .empty-directory h2 {
+  .empty-directory :is(h1, h2) {
     font-size: 21px;
     max-width: 310px;
   }

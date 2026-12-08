@@ -79,18 +79,27 @@ export function CountUp({
   value,
   format,
   duration,
+  fraction,
   className,
 }: {
   value: number;
   format?: (value: number) => string;
   duration?: number;
+  /** Always this many decimals (a price: 29,90). */
+  fraction?: number;
   className?: string;
 }) {
   const { locale } = useI18n();
   const write =
     format ??
     ((number: number) =>
-      localNumber(locale, number, { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }));
+      localNumber(
+        locale,
+        number,
+        fraction === undefined
+          ? { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }
+          : { minimumFractionDigits: fraction, maximumFractionDigits: fraction },
+      ));
   const { ref, value: shown } = useCountUp(value, { duration });
   return (
     <span ref={ref} className={className} data-count-up="">

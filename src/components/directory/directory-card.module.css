@@ -113,6 +113,16 @@
   font-weight: 700;
   line-height: 16px;
 }
+/* "Top ocjena": the earned gold medal beside its name (board "Bedževi"). */
+.topTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 2px;
+  border: 1px solid var(--badge-gold-edge);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
 /* "Sponzorisano" is a plain graphite label, as drawn: never the warm "Istaknuto" colour. */
 .sponsoredTag {
   border: 1px solid var(--ui-border);

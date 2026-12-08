@@ -271,6 +271,34 @@
   width: 34px;
   height: 34px;
 }
+.coin {
+  width: 76px;
+  height: 76px;
+  animation: billing-coin var(--motion-coin) var(--ease-out) backwards;
+}
+@keyframes billing-coin {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.9) rotateY(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-18%) scale(1.04) rotateY(180deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateY(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin {
+    animation-name: billing-coin-fade;
+  }
+  @keyframes billing-coin-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
 .resultText {
   margin: 0;
   color: var(--ui-text-secondary);

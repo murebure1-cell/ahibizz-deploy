@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type BadgeCounts, badgesFrom } from "../src/lib/badges";
+import { type BadgeCounts, badgesFrom, topRated } from "../src/lib/badges";
 import { createAccountBadgesHandler } from "../src/server/account-badges-http";
 import type { AuthService } from "../src/server/auth/service";
 
@@ -96,4 +96,12 @@ test("the badges are read for the signed-in account only, and nothing sets them"
   assert.equal((await call("POST")).status, 405);
   assert.equal((await call("GET", "u2")).status, 401);
   assert.deepEqual(asked, ["u1"]);
+});
+
+test("a business card shows Top ocjena by the server's rule: 4.7 or more over 20 reviews", () => {
+  assert.equal(topRated(undefined), false);
+  assert.equal(topRated({ count: 19, sum: 95 }), false);
+  assert.equal(topRated({ count: 20, sum: 94 }), true);
+  assert.equal(topRated({ count: 20, sum: 93 }), false);
+  assert.equal(topRated({ count: 30, sum: 141 }), true);
 });
