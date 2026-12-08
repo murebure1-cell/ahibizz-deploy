@@ -39,7 +39,8 @@ test("Enterprise has no price and no checkout: terms by agreement and the contac
   for (const text of texts(landingEnterprise)) assert.doesNotMatch(text, /\d+\s*KM|\d+[.,]\d\d/);
   assert.equal(landingEnterprise.price, "Po dogovoru");
   assert.match(members, /href=\{enterpriseOffer\.contactHref\}/);
-  assert.equal((members.match(/price\(packageMonthlyPrice\(id\)\)/g) ?? []).length, 2);
+  // The three memberships' prices: the counted one and the one after the free year.
+  assert.equal((members.match(/[pP]rice\(packageMonthlyPrice\(id\)\)/g) ?? []).length, 2);
   assert.equal("frameSample" in landingEnterprise, false);
 });
 

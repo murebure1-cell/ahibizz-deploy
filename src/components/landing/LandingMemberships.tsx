@@ -5,7 +5,7 @@ import {
   membershipChoicePath,
   membershipsNoteOfferedText,
 } from "../../lib/billing-texts";
-import { packagePrice } from "../../lib/billing-theme";
+import { eurAmount } from "../../lib/billing-theme";
 import {
   businessLimitText,
   chargingNotice,
@@ -26,6 +26,7 @@ import {
   packageBusinessLimit,
   packageFreeMonths,
   packageIds,
+  packageMonthlyChargeEurCents,
   packageMonthlyPrice,
   packageName,
   packageReels,
@@ -35,6 +36,7 @@ import { billingOffered } from "../../server/billing/config";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
 import { MemberCard } from "../membership/MemberCard";
+import { CountUp } from "../ui/CountUp";
 import shared from "./landing.module.css";
 import styles from "./landing-members.module.css";
 
@@ -60,6 +62,16 @@ export async function LandingMemberships({
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     });
+  // The price counts up from zero when the cards come into view (drawn price roll); the text
+  // around the number stays as the translation writes it.
+  const [before, after] = t("{amount} KM", { amount: "\u0001" }).split("\u0001");
+  const rollingPrice = (amount: number) => (
+    <>
+      {before}
+      <CountUp value={amount} fraction={2} />
+      {after}
+    </>
+  );
   const card = {
     name: sampleMember.name,
     memberNumber: sampleMember.memberNumber,
@@ -104,7 +116,8 @@ export async function LandingMemberships({
                 </div>
                 <p className={styles.price}>
                   <span className={styles.amount}>
-                    {offered ? packagePrice(id) : price(packageMonthlyPrice(id))}
+                    {rollingPrice(packageMonthlyPrice(id))}
+                    {offered && ` (${eurAmount(packageMonthlyChargeEurCents(id))} €)`}
                   </span>
                   <span className={styles.per}>{t(landingMemberships.perMonth)}</span>
                 </p>

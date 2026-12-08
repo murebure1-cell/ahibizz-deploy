@@ -51,6 +51,13 @@ export function badgesFrom(counts: BadgeCounts, now = new Date()): Badge[] {
   ];
 }
 
+/**
+ * "Top ocjena" for one business, by the server's rule: an average of 4.7 or more over at least 20
+ * reviews (in whole numbers, so 4.7 is never missed by a rounding).
+ */
+export const topRated = (summary?: { count: number; sum: number }) =>
+  Boolean(summary && summary.count >= 20 && summary.sum * 10 >= 47 * summary.count);
+
 /** A badge's metal: gold for honour, silver for work on the platform, purple for what is earned. */
 export type BadgeMetal = "gold" | "silver" | "purple";
 
