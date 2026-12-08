@@ -13,7 +13,10 @@ type Row = {
 };
 
 /** What the badges of one account are counted from; null when there is no such account. */
-export async function readBadgeCounts(pool: Pool, userId: string): Promise<BadgeCounts | null> {
+export async function readBadgeCounts(
+  pool: Pick<Pool, "query">,
+  userId: string,
+): Promise<BadgeCounts | null> {
   const row = (
     await pool.query<Row>(
       `SELECT

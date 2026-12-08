@@ -320,3 +320,6 @@ a.portrait {
 a.portrait:active {
   scale: 0.97;
 }
+.medals + ul {
+  margin-top: 14px;
+}

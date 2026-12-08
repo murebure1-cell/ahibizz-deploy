@@ -55,11 +55,18 @@ test("the public profile carries the card's package and never a member number", 
   assert.deepEqual(readPublicPersonStats({ ...base, membership: "startup" }), {
     ...base,
     membership: "startup",
+    badges: [],
   });
   assert.deepEqual(readPublicPersonStats({ ...base, membership: null, memberNumber: 128 }), {
     ...base,
     membership: null,
+    badges: [],
   });
+  // Earned badges pass; an unknown one is dropped.
+  assert.deepEqual(
+    readPublicPersonStats({ ...base, membership: null, badges: ["early", "gold", "top"] })?.badges,
+    ["early", "top"],
+  );
   assert.equal(readPublicPersonStats({ ...base, membership: "enterprise" }), null);
   assert.equal(readPublicPersonStats({ ...base, membership: "gold" }), null);
   assert.equal(readPublicPersonStats(base), null);

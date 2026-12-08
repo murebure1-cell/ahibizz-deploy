@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { badgesFrom } from "../../lib/badges";
 import type {
   ConnectionItem,
   ConnectionPage,
@@ -12,6 +13,7 @@ import type {
 } from "../../lib/connections";
 import { memberCardTier } from "../../lib/member-card";
 import type { ProfileImageKind } from "../../lib/people";
+import { readBadgeCounts } from "../account-badges";
 import { contactBlocked } from "../account-blocks";
 import {
   AccountAccessError,
@@ -149,7 +151,7 @@ async function readPublic(query: Query, id: string): Promise<PublicPerson> {
 async function readPublicStats(query: Query, id: string): Promise<PublicPersonStats> {
   const row = (
     await query.query<
-      Omit<PublicPersonStats, "membership"> & {
+      Omit<PublicPersonStats, "membership" | "badges"> & {
         role: string;
         founder: boolean;
         held: string | null;
@@ -167,6 +169,7 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
     )
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
+  const counts = await readBadgeCounts(query, id);
   // The membership card on the profile: the package by the rule of "Moj nalog", never the
   // member number (owner's decision of 2026-12-01).
   return {
@@ -174,6 +177,11 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
     friends: row.friends,
     joinedYear: row.joinedYear,
     membership: memberCardTier({ package: row.held, role: row.role, founder: row.founder }),
+    badges: counts
+      ? badgesFrom(counts)
+          .filter((badge) => badge.earned)
+          .map((badge) => badge.id)
+      : [],
   };
 }
 async function requirePublicActor(query: Query, id: string) {

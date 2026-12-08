@@ -1445,6 +1445,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           // The drawn profile counts: published businesses, accepted friends, year of joining.
           const stats = await connections.readPublicStats(founderId);
           assert.deepEqual(Object.keys(stats).sort(), [
+            "badges",
             "businesses",
             "friends",
             "joinedYear",

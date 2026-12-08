@@ -353,9 +353,25 @@ export function CreditsPaid({ credits }: { credits: number }) {
   const { t, locale } = useI18n();
   return (
     <div className={styles.result}>
-      <span className={styles.mark} aria-hidden="true">
-        <Icon name="check" />
-      </span>
+      {/* The reward coin (LogoAnimSkok): it jumps up, turns once and lands. */}
+      <svg className={styles.coin} viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18" fill="var(--member-gold)" />
+        <circle
+          cx="20"
+          cy="20"
+          r="13"
+          fill="none"
+          stroke="var(--member-gold-deep)"
+          strokeWidth="2"
+        />
+        <path
+          d="M12.5 17a8 8 0 0 1 6-6"
+          fill="none"
+          stroke="var(--member-gold-light)"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
       <h1 className={styles.title}>{t("Ahi krediti")}</h1>
       <p className={styles.resultText}>
         {t("Uplata je primljena. Dodali smo {credits}.", {

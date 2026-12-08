@@ -12,7 +12,10 @@ export function EmptyState({
   title,
   text,
   action,
+  heading: Heading = "h2",
 }: {
+  /** h1 when the empty state is the whole page (a business that is gone). */
+  heading?: "h1" | "h2";
   icon: IconName;
   title: string;
   text?: string;
@@ -24,7 +27,7 @@ export function EmptyState({
       <span className="empty-icon">
         <Icon name={icon} />
       </span>
-      <h2>{title}</h2>
+      <Heading>{title}</Heading>
       {text && <p>{text}</p>}
       {action && (
         <Link className="button button-primary empty-action" href={action.href} prefetch={false}>

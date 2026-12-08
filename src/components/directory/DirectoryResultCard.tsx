@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { badgeLook, topRated } from "../../lib/badges";
 import { categoryIcon } from "../../lib/home";
 import { messageLink } from "../../lib/messaging";
 import {
@@ -11,6 +12,7 @@ import {
   safeBusinessImage,
 } from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
+import { BadgeMedal } from "../badges/BadgeMedal";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { HomeDistance } from "../home/HomeDistance";
 import { Icon } from "../Icon";
@@ -40,6 +42,7 @@ export function DirectoryResultCard({
 }) {
   const { t, locale } = useI18n();
   const logo = safeBusinessImage(business.logo, preview);
+  const top = topRated(business.reviews);
   const cover = safeBusinessImage(business.image, preview);
   const image = cover && cover.src !== logo?.src ? cover : undefined;
   const profile = `/djelatnosti/${business.id}${searchSuffix}`;
@@ -83,13 +86,19 @@ export function DirectoryResultCard({
         <span className={styles.openStatus}>
           <BusinessOpenStatus details={business.details} checkedAt={checkedAt} />
         </span>
-        {(business.featured || business.sponsored || example) && (
+        {(business.featured || business.sponsored || example || top) && (
           <span className={styles.tags}>
             {business.sponsored && (
               <span className={`${styles.tag} ${styles.sponsoredTag}`}>{t("Sponzorisano")}</span>
             )}
             {business.featured && <span className={styles.tag}>{t("Istaknuto")}</span>}
             {example && <span className={styles.tag}>{t("Primjer")}</span>}
+            {top && (
+              <span className={`${styles.tag} ${styles.topTag}`}>
+                <BadgeMedal metal="gold" icon={badgeLook.top.icon} size="sm" />
+                {t(badgeLook.top.name)}
+              </span>
+            )}
           </span>
         )}
         {Boolean(business.reviews?.count) && (

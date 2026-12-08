@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BlockState } from "../../lib/account-blocks";
+import { badgeLook } from "../../lib/badges";
 import { businessUuid } from "../../lib/business-today";
 import {
   type PublicPerson,
@@ -26,6 +27,8 @@ import { messageLink } from "../../lib/messaging";
 import { workStatusLabels } from "../../lib/people";
 import type { PersonBusinessesRequest } from "../../lib/person-businesses";
 import { reportUrl } from "../../lib/support-requests";
+import { BadgeMedal } from "../badges/BadgeMedal";
+import badgeLooks from "../badges/badges.module.css";
 import { ShareButton } from "../directory/ShareButton";
 import { Icon, type IconName } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -542,19 +545,32 @@ function PersonProfile({
               />
             </section>
           )}
-          {medals.length > 0 && (
+          {(medals.length > 0 || Boolean(stats?.badges.length)) && (
             <section className={look.section} aria-labelledby={`${tabId}-medals`}>
               <h2 id={`${tabId}-medals`}>{t("Značke")}</h2>
-              <ul className={look.medals}>
-                {medals.map((medal) => (
-                  <li key={medal.label}>
-                    <span aria-hidden="true">
-                      <Icon name={medal.icon} />
-                    </span>
-                    {t(medal.label)}
-                  </li>
-                ))}
-              </ul>
+              {medals.length > 0 && (
+                <ul className={look.medals}>
+                  {medals.map((medal) => (
+                    <li key={medal.label}>
+                      <span aria-hidden="true">
+                        <Icon name={medal.icon} />
+                      </span>
+                      {t(medal.label)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* The badges earned on AhiBizz, counted by the server (board "Bedževi"). */}
+              {Boolean(stats?.badges.length) && (
+                <ul className={badgeLooks.chips}>
+                  {stats?.badges.map((id) => (
+                    <li key={id} className={badgeLooks.chip} data-metal={badgeLook[id].metal}>
+                      <BadgeMedal metal={badgeLook[id].metal} icon={badgeLook[id].icon} size="sm" />
+                      {t(badgeLook[id].name)}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
           <div className={look.section}>

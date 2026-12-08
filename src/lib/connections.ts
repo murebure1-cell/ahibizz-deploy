@@ -1,3 +1,4 @@
+import { type Badge, badgeLook } from "./badges";
 import { isPackageId, type PackageId } from "./packages";
 import {
   isProfileCountryCode,
@@ -30,6 +31,8 @@ export type PublicPersonStats = {
   friends: number | null;
   joinedYear: number;
   membership: PackageId | null;
+  /** The badges the person has earned, in the order of the "Bedževi" screen. */
+  badges: Badge["id"][];
 };
 export function readPublicPersonStats(value: unknown): PublicPersonStats | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -44,11 +47,16 @@ export function readPublicPersonStats(value: unknown): PublicPersonStats | null 
     !(row.membership === null || isPackageId(row.membership))
   )
     return null;
+  // An older reply has no badges; an unknown one is left out.
+  const badges = (Array.isArray(row.badges) ? row.badges : []).filter(
+    (id): id is Badge["id"] => typeof id === "string" && Object.hasOwn(badgeLook, id),
+  );
   return {
     businesses: row.businesses as number,
     friends: row.friends as number | null,
     joinedYear: row.joinedYear as number,
     membership: row.membership as PackageId | null,
+    badges,
   };
 }
 export type ProfileVisibility = { isPublic: boolean; profileVersion: number };

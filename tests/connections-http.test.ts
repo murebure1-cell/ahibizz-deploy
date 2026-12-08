@@ -148,7 +148,7 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
     person,
     viewerId: "fixture-viewer",
     relationship,
-    stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup" },
+    stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup", badges: [] },
     storyBusinessId: null,
   });
   const headers = f.calls.find((call) => call.method === "relationship")?.args[0];
@@ -160,7 +160,7 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
       person,
       viewerId: viewer?.id ?? null,
       relationship: { id: null, personId: person.id, status: "none", direction: null, version: 0 },
-      stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup" },
+      stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup", badges: [] },
       storyBusinessId: null,
     });
     assert.equal(

@@ -274,7 +274,9 @@ test("every replacement is chosen by whether billing is offered, so nothing chan
   assert.match(members, /const offered = shown \?\? billingOffered\(\);/);
   assert.match(read("src/components/landing/LandingPage.tsx"), /<LandingMemberships \/>/);
   assert.match(members, /t\(offered \? chargingOfferedText : chargingNotice\)/);
-  assert.match(members, /offered \? packagePrice\(id\) : price\(packageMonthlyPrice\(id\)\)/);
+  // The KM price counts up either way; the euro amount is added only when billing is offered.
+  assert.match(members, /\{rollingPrice\(packageMonthlyPrice\(id\)\)\}/);
+  assert.match(members, /offered && ` \(\$\{eurAmount\(packageMonthlyChargeEurCents\(id\)\)\}/);
   assert.match(members, /t\(offered \? membershipsNoteOfferedText : landingMemberships\.note\)/);
   assert.match(members, /t\(chooseText, \{ name \}\)/);
   // The old way in stays, for the flag-off case: registration, under the old label.
