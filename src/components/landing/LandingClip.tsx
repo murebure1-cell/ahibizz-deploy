@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { landingAbout } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { AhiLogo } from "../brand/AhiLogo";
 import { DotLoop } from "../brand/DotCharacter";
 import { Icon } from "../Icon";
@@ -57,7 +57,7 @@ const at = (x: number, y: number) => ({ "--x": x, "--y": y }) as CSSProperties;
  * words. Only opacity and transform move.
  */
 export async function LandingClip() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const { intro, scenes, end, phone } = landingAbout;
   return (
     <div className={styles.clip} aria-hidden="true" data-loop="">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { payingAnswerOfferedText, payingQuestion } from "../../lib/billing-texts";
 import { landingQuestionsFor, landingQuestionsIntro, landingSections } from "../../lib/landing";
 import { billingOffered } from "../../server/billing/config";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { Icon } from "../Icon";
 import shared from "./landing.module.css";
 import styles from "./landing-hero.module.css";
@@ -12,7 +12,7 @@ import styles from "./landing-hero.module.css";
  * not say AhiBizz already works in the browser (landingQuestionsFor).
  */
 export async function LandingFaq({ closed }: { closed: boolean }) {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   // With web billing offered the answer about paying says where and how; otherwise as before.
   const offered = billingOffered();
   return (
