@@ -101,7 +101,7 @@ const open = new Set([
   "checkout/admin",
   "checkout/admin/resolve",
   // What the open pages use: the app's version, the rules, articles, help and deletion
-  // requests, the investor application, the banner's picture, and health.
+  // requests, the investor application, the banner's and the landing page's pictures, and health.
   "app/version",
   "community-rules",
   "content/articles",
@@ -111,6 +111,7 @@ const open = new Set([
   "health/ready",
   "home-banner/[id]/image",
   "investment/applications",
+  "naslovna/slika/[id]",
   "support/deletion",
   "support/requests",
 ]);

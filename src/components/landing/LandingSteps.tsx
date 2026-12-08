@@ -11,7 +11,7 @@ import {
   packageName,
 } from "../../lib/packages";
 import { getLocale } from "../../server/i18n";
-import { getLandingTranslator } from "../../server/landing-content";
+import { getLandingImage, getLandingTranslator } from "../../server/landing-content";
 import { AhiLogo } from "../brand/AhiLogo";
 import styles from "./landing-steps.module.css";
 import { StepsPlayer } from "./StepsPlayer";
@@ -27,7 +27,11 @@ const goldMark = "\u0000";
  * limits come from lib/packages.ts; Business is filled into step 3 so it can be gold.
  */
 export async function LandingSteps() {
-  const [t, locale] = await Promise.all([getLandingTranslator(), getLocale()]);
+  const [t, locale, image] = await Promise.all([
+    getLandingTranslator(),
+    getLocale(),
+    getLandingImage(),
+  ]);
   const km = (amount: number) =>
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -152,7 +156,7 @@ export async function LandingSteps() {
         <span className={styles.field}>
           <small>{t(b.photosLabel)}</small>
           <span className={styles.photos}>
-            <Image src={b.photo} alt="" width={70} height={70} unoptimized />
+            <Image src={image(b.photo)} alt="" width={70} height={70} unoptimized />
             <span className={styles.addPhoto}>
               <TourIcon name="plus" size={20} stroke={2} />
             </span>
@@ -214,7 +218,13 @@ export async function LandingSteps() {
         <b className={styles.bigTitle}>{t(v.title)}</b>
         <small className={styles.lead}>{t(v.text)}</small>
         <span className={styles.listing}>
-          <Image src={landingSteps.business.photo} alt="" width={44} height={44} unoptimized />
+          <Image
+            src={image(landingSteps.business.photo)}
+            alt=""
+            width={44}
+            height={44}
+            unoptimized
+          />
           <span>
             <b>{v.name}</b>
             <small>{t(v.line)}</small>
@@ -272,7 +282,7 @@ export async function LandingSteps() {
               data-unread={thread.unread || undefined}
             >
               {thread.photo ? (
-                <Image src={thread.photo} alt="" width={36} height={36} unoptimized />
+                <Image src={image(thread.photo)} alt="" width={36} height={36} unoptimized />
               ) : (
                 <span className={styles.initials} data-strong={thread.unread || undefined}>
                   {thread.initials}

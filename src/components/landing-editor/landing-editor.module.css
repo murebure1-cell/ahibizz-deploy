@@ -115,6 +115,8 @@
 }
 .panel {
   flex-basis: 360px;
+  min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   max-height: calc(100dvh - 140px);
   border-left: 1px solid var(--ui-border);
@@ -207,13 +209,14 @@
 }
 .tabs {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--ui-border);
 }
 .tabs button {
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   background: transparent;
   color: var(--ui-muted);
@@ -328,6 +331,7 @@
   font-weight: 800;
 }
 .choice {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -445,4 +449,65 @@
   .stage {
     min-height: 480px;
   }
+}
+.picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.picture img {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.picture label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.accent {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+.accent legend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.accentRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.accentRow input[type="color"] {
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: transparent;
+}
+.accentRow input[type="text"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-page);
+  color: var(--ui-text);
+  font: inherit;
+}
+.note[data-bad] {
+  color: var(--ui-danger);
+  font-weight: 700;
 }

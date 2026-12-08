@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
-import type { LandingSectionId } from "../../lib/landing-editor";
+import { type LandingSectionId, landingThemeCss } from "../../lib/landing-editor";
 import { getLocale } from "../../server/i18n";
 import { landingDoc, landingTextOverrides } from "../../server/landing-content";
 import { currentOpening } from "../../server/opening-gate";
@@ -59,9 +59,15 @@ export async function LandingPage() {
     faq: <LandingFaq closed={closed} />,
     closing: <LandingClosing closed={closed} />,
   };
+  // His accent colours, already checked for contrast and shape (parseLandingDoc): hex only.
+  const themeCss = landingThemeCss(doc.theme);
   return (
     <LocaleProvider locale={locale} overrides={overrides}>
-      <div className={shared.page}>
+      {themeCss && (
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: Only validated #rrggbb colours reach this rule.
+        <style dangerouslySetInnerHTML={{ __html: themeCss }} />
+      )}
+      <div className={shared.page} data-landing-theme="">
         <LandingHeader onLanding closed={closed} arrive={false} />
         <main id="glavni-sadrzaj">
           {doc.sections.map((section) =>
