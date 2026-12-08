@@ -107,6 +107,25 @@ export function PublicBusinessProfile({
       {womenOnly && t("Samo za žene")}
     </p>
   );
+  // Every subcategory the owner chose (0089), the main one first, each opening search.
+  const kindsLine = Boolean(business.otherKinds?.length) && (
+    <p className={styles.kinds}>
+      {[
+        ...(business.subcategoryId && business.subcategoryName
+          ? [{ id: business.subcategoryId, name: business.subcategoryName }]
+          : []),
+        ...(business.otherKinds ?? []),
+      ].map((kind, index) => (
+        <a
+          key={kind.id}
+          href={`/pretraga?${new URLSearchParams({ subcategoryId: kind.id })}`}
+          data-main={index === 0 ? "" : undefined}
+        >
+          {t(kind.name)}
+        </a>
+      ))}
+    </p>
+  );
   const contactMessage =
     messageHref ?? (!preview ? messageLink({ kind: "business", targetId: business.id }) : null);
   const hasContact = Boolean(links.phone || links.email || links.website || contactMessage);
@@ -234,28 +253,13 @@ export function PublicBusinessProfile({
               <div className={sisterStyles.line}>
                 <SisterLedPill />
                 {summaryLine}
-                {Boolean(business.otherKinds?.length) && (
-                  // Every subcategory the owner chose, the main one first, each opening search.
-                  <p className={styles.kinds}>
-                    {[
-                      ...(business.subcategoryId && business.subcategoryName
-                        ? [{ id: business.subcategoryId, name: business.subcategoryName }]
-                        : []),
-                      ...(business.otherKinds ?? []),
-                    ].map((kind, index) => (
-                      <a
-                        key={kind.id}
-                        href={`/pretraga?${new URLSearchParams({ subcategoryId: kind.id })}`}
-                        data-main={index === 0 ? "" : undefined}
-                      >
-                        {t(kind.name)}
-                      </a>
-                    ))}
-                  </p>
-                )}
+                {kindsLine}
               </div>
             ) : (
-              summaryLine
+              <>
+                {summaryLine}
+                {kindsLine}
+              </>
             )}
           </div>
         </div>

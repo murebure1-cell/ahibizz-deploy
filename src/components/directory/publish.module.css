@@ -231,7 +231,7 @@
 .kinds button {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline, var(--ui-border-strong));
   border-radius: 999px;
   background: var(--ui-surface);
   color: var(--ui-text);
