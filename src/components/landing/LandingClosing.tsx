@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { closedInvitation, landingClosing, landingEntry, landingPaths } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { InstallCard } from "./InstallCard";
 import { LogoWatermark } from "./LogoPattern";
 import shared from "./landing.module.css";
@@ -11,7 +11,7 @@ import styles from "./landing-hero.module.css";
  * soon and write by e-mail, and leads to registration and sign-in only.
  */
 export async function LandingClosing({ closed }: { closed: boolean }) {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const entry = landingEntry(closed);
   return (
     <section className={styles.closingBand}>

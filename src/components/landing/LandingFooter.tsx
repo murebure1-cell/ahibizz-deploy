@@ -4,7 +4,7 @@ import { landingPaths } from "../../lib/landing";
 import { advertisingPath } from "../../lib/sponsored";
 import { getSupportConfig } from "../../lib/support";
 import { billingConfiguration } from "../../server/billing/config";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import styles from "./landing.module.css";
@@ -15,7 +15,7 @@ import styles from "./landing.module.css";
  * three AHI pages do not exist in the Play edition, so its footer does not name them.
  */
 export async function LandingFooter({ closed = false }: { closed?: boolean }) {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   return (
     <footer className={styles.footer}>
       <div className={`${styles.wrap} ${styles.footerRow}`}>

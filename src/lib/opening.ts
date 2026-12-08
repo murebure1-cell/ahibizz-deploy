@@ -171,6 +171,7 @@ export const appSections = [
   "naplata",
   "pocetna",
   "podrzi",
+  "pregled-naslovne",
   "pretraga",
   "prijavi-sadrzaj",
   "recenzija",

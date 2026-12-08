@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { landingEntry, landingPaths } from "../../lib/landing";
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LandingHeaderArrival } from "./LandingHeaderArrival";
@@ -30,7 +30,7 @@ export async function LandingHeader({
   closed?: boolean;
   arrive?: boolean;
 }) {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const entry = landingEntry(closed, signedIn);
   return (
     <header className={styles.header} data-landing-header="" data-arrive={arrive || undefined}>

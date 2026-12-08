@@ -22,9 +22,30 @@
 .page main {
   flex: 1;
 }
+/* The owner's choices per section (landing editor, 2026-12-08); "medium" is the page as built. */
+.part[data-width="narrow"] {
+  --landing-wrap: 1040px;
+}
+.part[data-width="full"] {
+  --landing-wrap: 1600px;
+}
+/* The page colour, kept before a highlighted section tints it for everything drawn inside. */
+.page {
+  --landing-ground: var(--ui-page);
+}
+.part[data-background="soft"] {
+  --ui-page: color-mix(in srgb, var(--ui-accent) 7%, var(--landing-ground));
+}
+.part[data-background="soft"] > section {
+  background-color: var(--ui-page);
+}
+.part[data-motion="none"] :is(*, *::before, *::after) {
+  animation: none !important;
+  transition: none !important;
+}
 .wrap {
   width: 100%;
-  max-width: 1280px;
+  max-width: var(--landing-wrap, 1280px);
   margin-inline: auto;
   padding-inline: clamp(20px, 6.25vw, 80px);
 }

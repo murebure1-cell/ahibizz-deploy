@@ -92,6 +92,15 @@ export function createNextConfig(distribution: string): NextConfig {
           ],
         },
         {
+          // The landing editor's preview of the draft, framed by the editor on the same site.
+          source: "/pregled-naslovne",
+          headers: [
+            { key: "X-Frame-Options", value: "SAMEORIGIN" },
+            { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+            { key: "Cache-Control", value: "private, no-store" },
+          ],
+        },
+        {
           source: "/sadrzaj/izgled/pregled",
           headers: [
             { key: "X-Frame-Options", value: "SAMEORIGIN" },

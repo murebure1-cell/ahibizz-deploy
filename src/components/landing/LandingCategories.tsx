@@ -1,6 +1,6 @@
 import { landingCategories } from "../../lib/landing";
 
-import { getTranslator } from "../../server/i18n";
+import { getLandingTranslator } from "../../server/landing-content";
 import shared from "./landing.module.css";
 import styles from "./landing-categories.module.css";
 
@@ -14,7 +14,7 @@ const sectionId = "kategorije";
  * are closed until the opening. A word only changes colour under a fine pointer.
  */
 export async function LandingCategories() {
-  const t = await getTranslator();
+  const t = await getLandingTranslator();
   const titleId = `${sectionId}-naslov`;
   return (
     <section className={styles.section} id={sectionId} aria-labelledby={titleId}>

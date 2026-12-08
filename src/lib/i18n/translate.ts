@@ -49,3 +49,11 @@ export function translate(locale: Locale, text: string, vars?: Vars) {
 export function translator(locale: Locale): Translate {
   return (text, vars) => translate(locale, text, vars);
 }
+
+/** A translator where the owner's own texts (the landing editor) replace the built ones. */
+export function overridingTranslator(locale: Locale, overrides: Record<string, string>): Translate {
+  return (text, vars) =>
+    Object.hasOwn(overrides, text)
+      ? fill(locale, overrides[text] as string, vars)
+      : translate(locale, text, vars);
+}
