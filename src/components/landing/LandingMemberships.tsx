@@ -62,7 +62,7 @@ export async function LandingMemberships({
     t("{amount} KM", {
       amount: localNumber(locale, amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     });
-  // The price counts up from zero when the cards come into view (AnimWebPaketi); the text
+  // The price counts up from zero when the cards come into view (drawn price roll); the text
   // around the number stays as the translation writes it.
   const [before, after] = t("{amount} KM", { amount: "\u0001" }).split("\u0001");
   const rollingPrice = (amount: number) => (
