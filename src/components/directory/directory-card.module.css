@@ -54,6 +54,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* A set width: otherwise the minimum height below widens a narrow card through the ratio. */
+  width: 100%;
   aspect-ratio: 350 / 196;
   min-height: 176px;
   overflow: hidden;

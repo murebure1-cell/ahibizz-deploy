@@ -159,6 +159,9 @@
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
 }
+.blockPending {
+  min-height: 58px;
+}
 .rows {
   margin: 0;
   padding: 0;

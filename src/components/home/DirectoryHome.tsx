@@ -33,7 +33,7 @@ import {
   HomeSurface,
 } from "./HomeSurface";
 import homeStyles from "./home.module.css";
-import { HomePhoneDot } from "./web/HomePhoneDot";
+import { HomePhoneDot, HomePhoneDotPending } from "./web/HomePhoneDot";
 import { HomeWeb } from "./web/HomeWeb";
 
 type Categories = Promise<DirectoryCategory[] | null>;
@@ -321,7 +321,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         placeField="mjesto"
         place={place}
         phoneTop={
-          <Suspense fallback={null}>
+          <Suspense fallback={<HomePhoneDotPending />}>
             <PhoneDot person={person} />
           </Suspense>
         }

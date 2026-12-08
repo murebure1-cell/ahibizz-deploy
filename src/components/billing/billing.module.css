@@ -571,8 +571,9 @@
 .choice:disabled .choiceText .choiceAction {
   color: var(--ui-muted);
 }
+/* The deeper gold on the light page, so "Business" reads on white. */
 .gold {
-  color: var(--ui-gold);
+  color: var(--landing-gold-text, var(--ui-gold));
 }
 .own {
   color: var(--ui-accent-text);

@@ -110,6 +110,7 @@ function proofImage(bytes: Buffer | Uint8Array, mime: string) {
       "Cache-Control": "private, no-store",
       "Content-Type": mime,
       "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
     },
   });
 }

@@ -276,6 +276,8 @@ export async function applySubscriptionSnapshot(
   if (!order) throw new Error("Subscription without its order.");
   const pkg = packageOfProduct(config, data.productId);
   if (!pkg) return held("product_mismatch");
+  // A subscription first heard of must be for the package its order was made for.
+  if (!sub && pkg !== order.package) return held("product_mismatch");
   if (
     await subscriptionConflict(
       client,

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { accountDateInSentence, localDate } from "../../lib/display-date";
 import { reelPath } from "../../lib/reel-navigation";
 import {
   reportUrl,
@@ -9,8 +10,9 @@ import {
   supportSubjects,
 } from "../../lib/support-requests";
 import { getAccountService } from "../../server/auth/accounts";
-import { getTranslator } from "../../server/i18n";
+import { getLocale, getTranslator } from "../../server/i18n";
 import { closedToVisitor } from "../../server/opening-gate";
+import { openDeletionRequest } from "../../server/support-requests";
 import { RequestForm } from "./RequestForm";
 import styles from "./resources.module.css";
 
@@ -25,6 +27,14 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
   const account = await getAccountService()
     ?.read(await headers())
     .catch(() => undefined);
+  // A deletion request already waiting: say so, rather than offer to send it again.
+  const sent = deletion && account ? await openDeletionRequest(account.id).catch(() => null) : null;
+  const locale = await getLocale();
+  const sentOn = sent
+    ? locale === "bs"
+      ? accountDateInSentence(sent)
+      : localDate(sent, locale)
+    : "";
   const subject = deletion
     ? t("AhiBizz – zahtjev za trajno brisanje naloga")
     : warning
@@ -134,7 +144,12 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
           {t("Prijavi se za slanje prijave")}
         </Link>
       )}
-      {account && (
+      {sent && (
+        <p role="status">
+          {t("Zahtjev za brisanje naloga je poslan {date}. Podrška ga obrađuje.", { date: sentOn })}
+        </p>
+      )}
+      {account && !sent && (
         <RequestForm
           key={account.id + target.subject + target.reference}
           actor={account.id}

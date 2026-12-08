@@ -1617,6 +1617,10 @@
   text-align: start;
   cursor: pointer;
 }
+.phoneDotPending {
+  height: 60px;
+  margin: 12px 20px 0;
+}
 .phoneDotFigure {
   flex: none;
   width: 40px;

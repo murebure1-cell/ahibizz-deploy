@@ -36,3 +36,8 @@ export function HomePhoneDot({ accountId }: { accountId: string | null }) {
     </>
   );
 }
+
+/** The row's room while the account is read, so the page below does not jump when it comes. */
+export function HomePhoneDotPending() {
+  return <div className={styles.phoneDotPending} aria-hidden="true" />;
+}

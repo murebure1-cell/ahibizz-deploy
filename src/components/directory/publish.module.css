@@ -69,6 +69,9 @@
   gap: 6px;
   padding: 20px 4px 0;
 }
+.intro h2:focus {
+  outline: none;
+}
 .intro h2 {
   margin: 0;
   font-size: 24px;

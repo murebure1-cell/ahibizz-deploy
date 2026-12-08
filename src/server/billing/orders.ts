@@ -432,7 +432,8 @@ export function checkoutAccepted(
     !url.password &&
     !url.port &&
     url.hostname.endsWith(".dodopayments.com") &&
-    (config.mode !== "test" || url.hostname.startsWith("test."))
+    // Test pages only in test mode, and none in live mode.
+    (config.mode === "test") === url.hostname.startsWith("test.")
   );
 }
 
