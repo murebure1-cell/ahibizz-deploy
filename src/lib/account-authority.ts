@@ -40,6 +40,9 @@ export function createAccountAuthorityBoundary({
     },
     epoch = 0,
     disposed = false,
+    // A photo picker opened from this page: its own blur and hidden page do not conceal (the
+    // picked file would arrive while the page is concealed and be dropped).
+    picking = false,
     controller: AbortController | null = null,
     timer: ReturnType<typeof setTimeout> | null = null;
   const clearTimer = () => {
@@ -50,8 +53,9 @@ export function createAccountAuthorityBoundary({
     state = Object.freeze(next);
     changed(state);
   };
-  const conceal = () => {
-    if (disposed) return;
+  /** `force` conceals even while a picker is open (the page itself is being left). */
+  const conceal = (force = false) => {
+    if (disposed || (picking && !force)) return;
     epoch++;
     clearTimer();
     controller?.abort();
@@ -94,6 +98,9 @@ export function createAccountAuthorityBoundary({
   return {
     conceal,
     revalidate,
+    pick: (open: boolean) => {
+      picking = open;
+    },
     state: () => state,
     dispose: () => {
       disposed = true;

@@ -251,3 +251,30 @@ test("disposing a boundary makes a late reply inert", async () => {
   assert.equal(changed, before);
   assert.equal(gate.state().visible, false);
 });
+
+test("an open photo picker keeps the page shown, leaving the page still conceals", () => {
+  const gate = createAccountAuthorityBoundary({
+    accountId: account.id,
+    request: async () => ({ account }),
+    changed: () => {},
+  });
+  gate.pick(true);
+  // The picker's own blur and the camera hiding the page: the chosen photo must find the form.
+  gate.conceal();
+  assert.equal(gate.state().visible, true);
+  // Leaving the page (pagehide) conceals even while the picker is open.
+  gate.conceal(true);
+  assert.equal(gate.state().visible, false);
+  gate.dispose();
+  const later = createAccountAuthorityBoundary({
+    accountId: account.id,
+    request: async () => ({ account }),
+    changed: () => {},
+  });
+  later.pick(true);
+  later.pick(false);
+  // Once the picker is closed, switching away conceals as before.
+  later.conceal();
+  assert.equal(later.state().visible, false);
+  later.dispose();
+});
