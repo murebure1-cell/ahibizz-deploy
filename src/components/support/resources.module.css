@@ -22,8 +22,9 @@
   color: var(--ui-accent-text);
   text-underline-offset: 0.2em;
 }
+/* inline-grid, not inline-block: a round back button keeps its arrow centred (Privatnost). */
 .page > a:first-child {
-  display: inline-block;
+  display: inline-grid;
   margin-block-end: 1rem;
 }
 .section {

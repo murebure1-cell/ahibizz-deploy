@@ -77,13 +77,13 @@ export function appMenuGroups(
       // The page "AHI zajednica" beside the landing page; the Play edition does not have it, so
       // there the row keeps saying "Uskoro" and leads nowhere.
       options.playEdition
-        ? { label: msg("Ahi zajednica"), icon: "people" }
-        : { label: msg("Ahi zajednica"), icon: "people", href: "/zajednica" },
+        ? { label: msg("AHI zajednica"), icon: "people" }
+        : { label: msg("AHI zajednica"), icon: "people", href: "/zajednica" },
       // Its screen leads to the web page with the application, which the Play edition does not
       // have: there the row keeps saying "Uskoro" and leads nowhere.
       options.playEdition
-        ? { label: msg("Ahi investment"), icon: "chart" }
-        : { label: msg("Ahi investment"), icon: "chart", href: investmentPaths.screen },
+        ? { label: msg("AHI Investment"), icon: "chart" }
+        : { label: msg("AHI Investment"), icon: "chart", href: investmentPaths.screen },
     ],
   });
   if (access === "owner")

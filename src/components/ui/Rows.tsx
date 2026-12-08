@@ -17,7 +17,7 @@ export function ScreenBar({
   children?: ReactNode;
 }) {
   return (
-    <header className={styles.bar}>
+    <header className={styles.bar} data-screen-bar="">
       <Link href={backHref} className={styles.back} aria-label={backLabel} prefetch={false}>
         <Icon name="chevron" />
       </Link>

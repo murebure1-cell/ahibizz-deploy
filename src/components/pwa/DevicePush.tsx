@@ -276,6 +276,7 @@ export function DevicePush({
         {status === "ready" && (
           <button
             type="button"
+            className={styles.action}
             disabled={busy}
             onClick={() => void change(enabled ? "disable" : "enable")}
           >
@@ -283,10 +284,12 @@ export function DevicePush({
           </button>
         )}
         {status === "login" && (
-          <Link href={`/prijava?nastavi=${encodeURIComponent(settings)}`}>{t("Prijava")}</Link>
+          <Link className={styles.action} href={`/prijava?nastavi=${encodeURIComponent(settings)}`}>
+            {t("Prijava")}
+          </Link>
         )}
         {status === "error" && (
-          <button type="button" onClick={() => setReload((n) => n + 1)}>
+          <button type="button" className={styles.action} onClick={() => setReload((n) => n + 1)}>
             {t("Pokušaj ponovo")}
           </button>
         )}

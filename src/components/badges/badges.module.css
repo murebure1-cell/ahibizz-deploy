@@ -169,7 +169,7 @@
   margin-top: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--ui-surface-soft);
+  background: var(--ui-border-strong);
 }
 .track span {
   display: block;

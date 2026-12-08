@@ -144,7 +144,7 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
           aria-label="Naziv djelatnosti"
           maxLength={120}
         />
-        <button type="submit" className="button button-secondary">
+        <button type="submit" className="button button-primary">
           Traži
         </button>
       </form>

@@ -112,3 +112,9 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
+
+/* "Pogledaj objavu" beside the date: in the accent, so it reads as a link. */
+.meta a {
+  color: var(--ui-accent-text);
+  font-weight: 700;
+}

@@ -27,6 +27,10 @@
   height: clamp(268px, 32vw, 400px);
   background: transparent;
 }
+/* Without a photo the light theme keeps the page light: a soft accent band, as on the card. */
+:root:not([data-theme="dark"]) .cover:not([data-photo="true"]) {
+  background: var(--ui-accent-soft);
+}
 
 .cover > img {
   object-fit: cover;

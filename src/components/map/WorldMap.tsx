@@ -164,12 +164,20 @@ export function WorldMap({
                   ),
                 totals.cities > 0 &&
                   t(
-                    bosnianForm(
-                      totals.cities,
-                      msg("i {count} gradu"),
-                      msg("i {count} grada"),
-                      msg("i {count} gradova"),
-                    ),
+                    // "u 1 gradu" when no country is named before it, "i 1 gradu" after one.
+                    totals.countries > 0
+                      ? bosnianForm(
+                          totals.cities,
+                          msg("i {count} gradu"),
+                          msg("i {count} grada"),
+                          msg("i {count} gradova"),
+                        )
+                      : bosnianForm(
+                          totals.cities,
+                          msg("u {count} gradu"),
+                          msg("u {count} grada"),
+                          msg("u {count} gradova"),
+                        ),
                     { count: totals.cities },
                   ),
               ]
@@ -226,7 +234,7 @@ export function WorldMap({
                   <li key={item.code ?? "other"}>
                     <button type="button" onClick={() => openCountry(item)}>
                       <span className={styles.code} aria-hidden="true">
-                        {item.code ?? "··"}
+                        {item.code ?? <Icon name="globe" />}
                       </span>
                       <span className={styles.countryName}>{name(item)}</span>
                       <strong>{item.count}</strong>

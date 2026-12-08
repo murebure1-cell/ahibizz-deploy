@@ -731,13 +731,14 @@ textarea.input {
 }
 .editor[data-drawn] .footer {
   position: sticky;
-  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 76px);
+  /* Down to the screen's edge, its padding under the dock: nothing shows between the two. */
+  bottom: 0;
   z-index: 2;
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 10px;
   margin-top: 18px;
-  padding: 14px var(--rows-inset, 20px);
+  padding: 14px var(--rows-inset, 20px) calc(14px + var(--mobile-dock-space, 0px));
   border-top: 1px solid var(--ui-border);
   background: var(--ui-page);
 }

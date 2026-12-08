@@ -137,6 +137,10 @@
   font-weight: 650;
   color: var(--muted);
 }
+/* The device names ("Računar 1280") stay whole on a narrow screen. */
+.toolbar select {
+  min-width: 8.5rem;
+}
 .toolbar select,
 .textField select,
 .textField textarea,
