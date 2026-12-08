@@ -5,7 +5,7 @@ import {
   membershipChoicePath,
   membershipsNoteOfferedText,
 } from "../../lib/billing-texts";
-import { packagePrice } from "../../lib/billing-theme";
+import { eurAmount } from "../../lib/billing-theme";
 import {
   businessLimitText,
   chargingNotice,
@@ -26,6 +26,7 @@ import {
   packageBusinessLimit,
   packageFreeMonths,
   packageIds,
+  packageMonthlyChargeEurCents,
   packageMonthlyPrice,
   packageName,
   packageReels,
@@ -115,7 +116,8 @@ export async function LandingMemberships({
                 </div>
                 <p className={styles.price}>
                   <span className={styles.amount}>
-                    {offered ? packagePrice(id) : rollingPrice(packageMonthlyPrice(id))}
+                    {rollingPrice(packageMonthlyPrice(id))}
+                    {offered && ` (${eurAmount(packageMonthlyChargeEurCents(id))} €)`}
                   </span>
                   <span className={styles.per}>{t(landingMemberships.perMonth)}</span>
                 </p>
