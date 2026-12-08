@@ -188,6 +188,28 @@ a.coverControl > svg[data-icon="arrow"] {
   line-height: 18px;
   overflow-wrap: anywhere;
 }
+/* The business's subcategories (0089): the main one outlined in the accent. */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.kinds a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.kinds a[data-main] {
+  border-color: var(--ui-accent);
+  font-weight: 700;
+}
 
 .facts {
   display: flex;

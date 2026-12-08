@@ -234,6 +234,25 @@ export function PublicBusinessProfile({
               <div className={sisterStyles.line}>
                 <SisterLedPill />
                 {summaryLine}
+                {Boolean(business.otherKinds?.length) && (
+                  // Every subcategory the owner chose, the main one first, each opening search.
+                  <p className={styles.kinds}>
+                    {[
+                      ...(business.subcategoryId && business.subcategoryName
+                        ? [{ id: business.subcategoryId, name: business.subcategoryName }]
+                        : []),
+                      ...(business.otherKinds ?? []),
+                    ].map((kind, index) => (
+                      <a
+                        key={kind.id}
+                        href={`/pretraga?${new URLSearchParams({ subcategoryId: kind.id })}`}
+                        data-main={index === 0 ? "" : undefined}
+                      >
+                        {t(kind.name)}
+                      </a>
+                    ))}
+                  </p>
+                )}
               </div>
             ) : (
               summaryLine

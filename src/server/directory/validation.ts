@@ -51,6 +51,7 @@ export const businessKeys = [
   "title",
   "categoryId",
   "subcategoryId",
+  "extraSubcategoryIds",
   "description",
   "contactEmail",
   "contactPhone",
@@ -73,7 +74,16 @@ export function businessInput(
   const result: Partial<BusinessFields> & { expectedVersion?: number } = {};
   for (const key of businessKeys) {
     if (!Object.hasOwn(value, key)) {
-      if (create && key !== "title" && key !== "categoryId") Object.assign(result, { [key]: null });
+      if (create && key !== "title" && key !== "categoryId")
+        Object.assign(result, { [key]: key === "extraSubcategoryIds" ? [] : null });
+      continue;
+    }
+    if (key === "extraSubcategoryIds") {
+      const list = value[key];
+      if (!Array.isArray(list) || list.length > 2) fail(400, "INVALID_DIRECTORY_INPUT");
+      const ids = list.map((id) => uuid(id).toLowerCase());
+      if (new Set(ids).size !== ids.length) fail(400, "INVALID_DIRECTORY_INPUT");
+      Object.assign(result, { [key]: ids });
       continue;
     }
     if (key === "categoryId" || key === "subcategoryId") {

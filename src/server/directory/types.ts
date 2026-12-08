@@ -14,6 +14,8 @@ export type BusinessFields = {
   title: string;
   categoryId: string;
   subcategoryId: string | null;
+  /** Up to two more subcategories of the same category, in the order chosen (0089). */
+  extraSubcategoryIds?: string[];
   description: string | null;
   contactEmail: string | null;
   contactPhone: string | null;

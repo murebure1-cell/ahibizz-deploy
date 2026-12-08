@@ -120,10 +120,18 @@ export default async function PublicBusinessPage({
         service.categories().catch(() => ({ categories: [] })),
       ]);
       const rentsCars = categories.some(
-        (c) => c.vehicleRental && (c.id === business.categoryId || c.id === business.subcategoryId),
+        (c) =>
+          c.vehicleRental &&
+          (c.id === business.categoryId ||
+            c.id === business.subcategoryId ||
+            business.extraSubcategoryIds?.includes(c.id)),
       );
       const hostsGuests = categories.some(
-        (c) => c.accommodation && (c.id === business.categoryId || c.id === business.subcategoryId),
+        (c) =>
+          c.accommodation &&
+          (c.id === business.categoryId ||
+            c.id === business.subcategoryId ||
+            business.extraSubcategoryIds?.includes(c.id)),
       );
       // Start each offer once and share it between its link, section, and section.
       const booking = Promise.resolve()

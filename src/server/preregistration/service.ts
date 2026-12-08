@@ -679,6 +679,7 @@ export function createPreregistrations(
         ...record.business,
         categoryId: sub?.parentId ?? root.id,
         subcategoryId: sub?.id ?? null,
+        extraSubcategoryIds: [],
       };
       const values = [businessId, userId, ...businessKeys.map((key) => fields[key])];
       const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];

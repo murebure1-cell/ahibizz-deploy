@@ -9,6 +9,7 @@ const labels: Record<keyof BusinessFields, string> = {
   title: msg("Naziv"),
   categoryId: msg("Kategorija"),
   subcategoryId: msg("Potkategorija"),
+  extraSubcategoryIds: msg("Dodatne potkategorije"),
   description: msg("Opis"),
   contactEmail: "Email",
   contactPhone: msg("Telefon"),
@@ -32,6 +33,11 @@ export function BusinessChanges({
   const details = revision?.details;
   function display(key: keyof BusinessFields, value: BusinessFields[keyof BusinessFields]) {
     if (value === null) return "—";
+    if (Array.isArray(value))
+      return (
+        value.map((id) => t(categories.find((entry) => entry.id === id)?.name ?? id)).join(", ") ||
+        "—"
+      );
     if (key === "categoryId" || key === "subcategoryId")
       return t(categories.find((entry) => entry.id === value)?.name ?? String(value));
     return String(value);
