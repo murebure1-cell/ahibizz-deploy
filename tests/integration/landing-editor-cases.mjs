@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { defaultLandingDoc } from "../../src/lib/landing-editor.ts";
 import { createLandingEditorStore } from "../../src/server/landing-editor-store.ts";
 
@@ -13,6 +14,7 @@ export async function testLandingEditor(t, { auth, pool, owner, member }) {
   const asked = [];
   const store = createLandingEditorStore(auth, pool, {
     allowedTexts: () => new Set([key]),
+    allowedImages: () => new Set(["/preview/service.webp"]),
     translate: async (built, bs) => {
       asked.push([built, bs]);
       return {
@@ -94,6 +96,46 @@ export async function testLandingEditor(t, { auth, pool, owner, member }) {
         store.restore(owner.headers, state.revision, "2000-01-01T00:00:00.000Z"),
         (error) => error.status === 404,
       );
+
+      // A picture: any real image is made WebP and put at its place; anything else is refused.
+      const png = await sharp({
+        create: { width: 3000, height: 2000, channels: 3, background: "#7be3b7" },
+      })
+        .png()
+        .toBuffer();
+      const place = "/preview/service.webp";
+      await assert.rejects(
+        store.uploadImage(member.headers, state.revision, place, png),
+        (error) => error.status === 403,
+      );
+      await assert.rejects(
+        store.uploadImage(owner.headers, state.revision, "/preview/other.webp", png),
+        (error) => error.status === 400,
+      );
+      await assert.rejects(
+        store.uploadImage(owner.headers, state.revision, place, new Uint8Array([1, 2, 3])),
+        (error) => error.status === 400 && error.code === "INVALID_IMAGE",
+      );
+      state = await store.uploadImage(owner.headers, state.revision, place, png);
+      const id = state.draft.images[place];
+      const stored = (
+        await pool.query("SELECT width,height,bytes FROM landing_image WHERE id=$1", [id])
+      ).rows[0];
+      assert.deepEqual([stored.width, stored.height], [1600, 1067]);
+      assert.equal(stored.bytes.subarray(8, 12).toString(), "WEBP");
+      // A colour that would not read is refused; one that reads is kept.
+      await assert.rejects(
+        store.save(owner.headers, state.revision, {
+          ...state.draft,
+          theme: { light: "#9be7c4", dark: null },
+        }),
+        (error) => error.status === 400,
+      );
+      state = await store.save(owner.headers, state.revision, {
+        ...state.draft,
+        theme: { light: "#1d4ed8", dark: null },
+      });
+      assert.equal(state.draft.theme.light, "#1d4ed8");
     },
   );
 }

@@ -5,7 +5,9 @@ import { LandingEditor } from "../../../../components/landing-editor/LandingEdit
 import { landingEditorPath } from "../../../../lib/landing-editor";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import {
+  landingEditableImages,
   landingEditableTexts,
+  landingSectionImages,
   landingSectionTexts,
   translateLandingText,
 } from "../../../../server/landing-content";
@@ -20,12 +22,20 @@ export default async function LandingEditorPage() {
   await requireOpen();
   const service = getLandingEditorStore({
     allowedTexts: landingEditableTexts,
+    allowedImages: landingEditableImages,
     translate: translateLandingText,
   });
   try {
     if (service) {
       const { actor, state } = await service.read(await headers());
-      return <LandingEditor actor={actor} initial={state} sectionTexts={landingSectionTexts} />;
+      return (
+        <LandingEditor
+          actor={actor}
+          initial={state}
+          sectionTexts={landingSectionTexts}
+          sectionImages={landingSectionImages}
+        />
+      );
     }
   } catch (error) {
     if (error instanceof AccountAccessError && error.status === 401)

@@ -4,11 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { bosnianDateTime } from "../../lib/display-date";
 import { localeNames } from "../../lib/i18n/locales";
 import {
+  accentProblem,
+  contrast,
   fullBleedSections,
   type LandingDoc,
   type LandingSection,
   type LandingSectionId,
+  type LandingTheme,
+  landingImageUrl,
   landingPreviewPath,
+  landingSectionIds,
   landingSectionNames,
   translatedLocales,
   uncheckedTexts,
@@ -22,6 +27,7 @@ import {
   restoreLanding,
   saveLanding,
   setLandingText,
+  uploadLandingImage,
 } from "./actions";
 import styles from "./landing-editor.module.css";
 
@@ -31,7 +37,7 @@ const devices = [
   { id: "desktop", label: "Računar", width: 1280 },
 ] as const;
 type Device = (typeof devices)[number]["id"];
-type Tab = "content" | "look" | "motion";
+type Tab = "content" | "look" | "motion" | "theme";
 
 /**
  * The landing editor (canvas "AhiBizz uređivač naslovne", 2026-12-08): the sections on the left
@@ -44,10 +50,12 @@ export function LandingEditor({
   actor,
   initial,
   sectionTexts,
+  sectionImages,
 }: {
   actor: string;
   initial: LandingEditorState;
   sectionTexts: Record<LandingSectionId, LandingTextField[]>;
+  sectionImages: Partial<Record<LandingSectionId, string[]>>;
 }) {
   const [state, setState] = useState(initial);
   const [selected, setSelected] = useState<LandingSectionId>("hero");
@@ -271,13 +279,14 @@ export function LandingEditor({
         </div>
 
         <aside className={styles.panel} aria-label={`Uredi: ${landingSectionNames[section.id]}`}>
-          <h2>Uredi: {landingSectionNames[section.id]}</h2>
+          <h2>{tab === "theme" ? "Tema naslovne" : `Uredi: ${landingSectionNames[section.id]}`}</h2>
           <div className={styles.tabs} role="tablist">
             {(
               [
                 ["content", "Sadržaj"],
                 ["look", "Izgled"],
                 ["motion", "Animacija"],
+                ["theme", "Tema"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -293,6 +302,30 @@ export function LandingEditor({
           </div>
           {tab === "content" && (
             <div className={styles.texts}>
+              {(sectionImages[section.id] ?? []).map((src) => (
+                <PictureField
+                  key={src}
+                  alsoIn={landingSectionIds
+                    .filter((id) => id !== section.id && sectionImages[id]?.includes(src))
+                    .map((id) => landingSectionNames[id])}
+                  current={doc.images[src] ? landingImageUrl(doc.images[src] as string) : src}
+                  replaced={Boolean(doc.images[src])}
+                  busy={Boolean(busy)}
+                  onUpload={async (file) => {
+                    setBusy("image");
+                    setUndo((list) => [doc, ...list].slice(0, 30));
+                    const form = new FormData();
+                    form.set("slika", file);
+                    take(await uploadLandingImage(actor, state.revision, src, form));
+                    setBusy("");
+                  }}
+                  onReset={() => {
+                    const images = { ...doc.images };
+                    delete images[src];
+                    void save({ ...doc, images });
+                  }}
+                />
+              ))}
               {sectionTexts[section.id].length === 0 && (
                 <p className={styles.note}>Ova sekcija nema tekstova koji se ovdje mijenjaju.</p>
               )}
@@ -371,6 +404,13 @@ export function LandingEditor({
                 riječ Business.
               </p>
             </div>
+          )}
+          {tab === "theme" && (
+            <ThemeFields
+              theme={doc.theme}
+              busy={Boolean(busy)}
+              onTheme={(theme) => save({ ...doc, theme })}
+            />
           )}
           {tab === "motion" && (
             <div className={styles.look}>
@@ -648,5 +688,182 @@ function History({
         Vraćena verzija postaje nacrt. Uživo ide tek kad je objaviš, pa ništa nije izgubljeno.
       </p>
     </section>
+  );
+}
+
+/** A phone photo is large: shrink it to at most 1600 px as WebP before it is sent. */
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("image"))),
+      "image/webp",
+      0.85,
+    ),
+  );
+}
+
+function PictureField({
+  alsoIn,
+  current,
+  replaced,
+  busy,
+  onUpload,
+  onReset,
+}: {
+  alsoIn: string[];
+  current: string;
+  replaced: boolean;
+  busy: boolean;
+  onUpload: (file: Blob) => Promise<void>;
+  onReset: () => void;
+}) {
+  const [error, setError] = useState("");
+  return (
+    <div className={styles.text} data-changed={replaced ? "" : undefined}>
+      <span className={styles.fieldLabel}>Slika u nacrtanom telefonu</span>
+      <div className={styles.picture}>
+        {/* biome-ignore lint/performance/noImgElement: A small preview of the chosen picture. */}
+        <img src={current} alt="" width={72} height={72} />
+        <label className={styles.ghost}>
+          Zamijeni sliku
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={styles.hidden}
+            disabled={busy}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setError("");
+              try {
+                await onUpload(await shrink(file));
+              } catch {
+                setError("Ovu sliku nije moguće otvoriti. Izaberi JPG, PNG ili WEBP.");
+              }
+            }}
+          />
+        </label>
+        {replaced && (
+          <button type="button" className={styles.link} disabled={busy} onClick={onReset}>
+            Vrati izvornu
+          </button>
+        )}
+      </div>
+      {alsoIn.length > 0 && (
+        <p className={styles.note}>
+          Ista slika je i u: {alsoIn.join(", ")}. Mijenja se na oba mjesta.
+        </p>
+      )}
+      {error && <p className={styles.note}>{error}</p>}
+    </div>
+  );
+}
+
+const builtAccent = { light: "#0e6b60", dark: "#7be3b7" } as const;
+
+function ThemeFields({
+  theme,
+  busy,
+  onTheme,
+}: {
+  theme: LandingTheme;
+  busy: boolean;
+  onTheme: (theme: LandingTheme) => void;
+}) {
+  return (
+    <div className={styles.look}>
+      <p className={styles.note}>
+        Boja isticanja za cijelu naslovnu: dugmad, linkovi i oznake. Aplikacija ostaje u svojim
+        bojama. Boja se sačuva samo ako se tekst na njoj i oko nje može čitati.
+      </p>
+      {(
+        [
+          ["light", "Svijetla tema", "#f6f5f2"],
+          ["dark", "Tamna tema", "#090b0e"],
+        ] as const
+      ).map(([mode, label, page]) => (
+        <AccentField
+          key={mode}
+          label={label}
+          value={theme[mode] ?? builtAccent[mode]}
+          changed={theme[mode] !== null}
+          problem={(hex) => accentProblem(hex, mode)}
+          ratio={(hex) => contrast(hex, page)}
+          busy={busy}
+          onSave={(hex) => onTheme({ ...theme, [mode]: hex === builtAccent[mode] ? null : hex })}
+          onReset={() => onTheme({ ...theme, [mode]: null })}
+        />
+      ))}
+      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a fontovi ostaju Manrope.</p>
+    </div>
+  );
+}
+
+function AccentField({
+  label,
+  value,
+  changed,
+  problem,
+  ratio,
+  busy,
+  onSave,
+  onReset,
+}: {
+  label: string;
+  value: string;
+  changed: boolean;
+  problem: (hex: string) => string | null;
+  ratio: (hex: string) => number;
+  busy: boolean;
+  onSave: (hex: string) => void;
+  onReset: () => void;
+}) {
+  const [hex, setHex] = useState(value);
+  useEffect(() => setHex(value), [value]);
+  const clean = hex.trim().toLowerCase();
+  const issue = problem(clean);
+  return (
+    <fieldset className={styles.accent}>
+      <legend>{label}</legend>
+      <div className={styles.accentRow}>
+        <input
+          type="color"
+          aria-label={`${label}: boja`}
+          value={/^#[0-9a-f]{6}$/.test(clean) ? clean : value}
+          onChange={(event) => setHex(event.target.value)}
+        />
+        <input
+          type="text"
+          aria-label={`${label}: kod boje`}
+          value={hex}
+          maxLength={7}
+          onChange={(event) => setHex(event.target.value)}
+        />
+        <button
+          type="button"
+          className={styles.primary}
+          disabled={busy || Boolean(issue) || clean === value}
+          onClick={() => onSave(clean)}
+        >
+          Sačuvaj
+        </button>
+      </div>
+      <p className={styles.note} data-bad={issue ? "" : undefined}>
+        {issue ?? `Čitljivo: ${ratio(clean).toFixed(1).replace(".", ",")} : 1 prema stranici.`}
+      </p>
+      {changed && (
+        <button type="button" className={styles.link} disabled={busy} onClick={onReset}>
+          Vrati izvornu boju
+        </button>
+      )}
+    </fieldset>
   );
 }

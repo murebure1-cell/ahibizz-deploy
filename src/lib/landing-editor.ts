@@ -65,7 +65,16 @@ export type LandingText = {
   translations: Partial<Record<TranslatedLocale, LandingTranslation>>;
 };
 
-export type LandingDoc = { sections: LandingSection[]; texts: Record<string, LandingText> };
+/** His accent colour for the landing page, per theme; null keeps the built one. */
+export type LandingTheme = { light: string | null; dark: string | null };
+
+export type LandingDoc = {
+  sections: LandingSection[];
+  texts: Record<string, LandingText>;
+  /** A picture he put in place of a built sample photo: built path → landing_image id. */
+  images: Record<string, string>;
+  theme: LandingTheme;
+};
 
 export function defaultLandingDoc(): LandingDoc {
   return {
@@ -77,7 +86,52 @@ export function defaultLandingDoc(): LandingDoc {
       motion: "built",
     })),
     texts: {},
+    images: {},
+    theme: { light: null, dark: null },
   };
+}
+
+export const landingImageUrl = (id: string) => `/api/naslovna/slika/${id}`;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/*
+ * The accent colour he may choose (canvas board "Tema"): checked against the page it stands on
+ * and the text it carries, 4.5 : 1 at least (WCAG AA), so the landing page stays readable.
+ */
+const pages = { light: "#f6f5f2", dark: "#090b0e" } as const;
+const darkText = "#0b0d10";
+const hexPattern = /^#[0-9a-f]{6}$/;
+function luminance(hex: string) {
+  const channel = (at: number) => {
+    const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+export function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** The text on a button of this colour: white or near-black, whichever reads better. */
+export const onAccent = (hex: string) =>
+  contrast(hex, "#ffffff") >= contrast(hex, darkText) ? "#ffffff" : darkText;
+/** Why a colour cannot be the accent on this theme's page, or null when it can. */
+export function accentProblem(hex: string, theme: keyof typeof pages): string | null {
+  if (!hexPattern.test(hex)) return "Boja mora biti u obliku #1a2b3c.";
+  if (contrast(hex, pages[theme]) < 4.5) return "Premalo se razlikuje od pozadine stranice.";
+  if (contrast(hex, onAccent(hex)) < 4.5) return "Tekst na dugmetu te boje se ne bi mogao čitati.";
+  return null;
+}
+/** The landing page's accent tokens for his colours, scoped to the landing page. */
+export function landingThemeCss(theme: LandingTheme): string {
+  const tokens = (hex: string, mix: string) =>
+    `--ui-accent:${hex};--ui-accent-hover:color-mix(in srgb,${hex} 86%,${mix});--ui-accent-text:${hex};--ui-accent-soft:color-mix(in srgb,${hex} 14%,var(--ui-page));--ui-accent-border:color-mix(in srgb,${hex} 45%,var(--ui-page));--ui-on-accent:${onAccent(hex)};`;
+  let css = "";
+  if (theme.light) css += `[data-landing-theme]{${tokens(theme.light, "#000")}}`;
+  if (theme.dark)
+    css += `:root[data-theme="dark"] [data-landing-theme]{${tokens(theme.dark, "#fff")}}`;
+  if (theme.dark) css += `[data-landing-theme]{--ui-ink-accent:${theme.dark};}`;
+  return css;
 }
 
 const textLimit = 1200;
@@ -109,6 +163,21 @@ export const samePlaceholders = (a: string, b: string) =>
 export function parseLandingDoc(value: unknown): LandingDoc {
   if (!record(value) || !Array.isArray(value.sections) || !record(value.texts))
     throw new Error("invalid");
+  // Documents saved before pictures and colours existed have neither.
+  const images: Record<string, string> = {};
+  for (const [key, id] of Object.entries(record(value.images) ? value.images : {})) {
+    if (!key.startsWith("/") || key.length > 200 || typeof id !== "string" || !uuidPattern.test(id))
+      throw new Error("invalid");
+    images[key] = id;
+  }
+  const rawTheme = record(value.theme) ? value.theme : {};
+  const theme: LandingTheme = { light: null, dark: null };
+  for (const mode of ["light", "dark"] as const) {
+    const hex = rawTheme[mode];
+    if (hex === undefined || hex === null) continue;
+    if (typeof hex !== "string" || accentProblem(hex, mode)) throw new Error("invalid");
+    theme[mode] = hex;
+  }
   const seen = new Set<string>();
   const sections = value.sections.map((item): LandingSection => {
     if (!record(item)) throw new Error("invalid");
@@ -144,7 +213,7 @@ export function parseLandingDoc(value: unknown): LandingDoc {
     }
     texts[key] = { bs, translations };
   }
-  return { sections, texts };
+  return { sections, texts, images, theme };
 }
 
 /** What a visitor in `locale` reads in place of the built texts. */
