@@ -934,6 +934,12 @@ export const account: Messages = {
     "تبدأ المحادثة هنا",
     "Sohbet burada başlıyor",
   ],
+  "Sagovornik piše…": [
+    "The other person is typing…",
+    "Die andere Person schreibt…",
+    "الطرف الآخر يكتب…",
+    "Karşı taraf yazıyor…",
+  ],
   "Pošalji prvu poruku.": [
     "Send the first message.",
     "Sende die erste Nachricht.",

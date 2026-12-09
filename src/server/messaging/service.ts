@@ -558,6 +558,7 @@ export function createMessagingService({
         refuseContact(view.contact);
         if (!view.canSend) fail(409, "CONVERSATION_UNAVAILABLE");
         if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
+        typingUntil.delete(`${id}:${actor.id}`);
         await rate(client, actor.id, "send");
         const next = (
           await client.query<{ latest_sequence: number }>(
@@ -671,6 +672,37 @@ export function createMessagingService({
         return { readSequence: state.readSequence };
       });
     },
+    /**
+     * The "writing…" dots: records the actor's own signal (true or false; left out it only asks)
+     * and says whether the other side is writing now. Nothing of it is stored in the database.
+     */
+    async typing(
+      headers: Headers,
+      inputId: string,
+      writing?: boolean,
+    ): Promise<{ peerTyping: boolean }> {
+      const id = uuid(inputId),
+        signed = await session(headers);
+      const { view, peer } = await transaction(pool, async (client) => {
+        const row = (
+          await client.query<{ left_user_id: string; right_user_id: string }>(
+            "SELECT left_user_id,right_user_id FROM message_thread WHERE id=$1",
+            [id],
+          )
+        ).rows[0];
+        return {
+          view: await threadView(client, signed.userId, id),
+          peer: row?.left_user_id === signed.userId ? row.right_user_id : row?.left_user_id,
+        };
+      });
+      const open = !view.blocked && view.canSend;
+      if (writing && open) markTyping(id, signed.userId);
+      else if (writing === false) typingUntil.delete(`${id}:${signed.userId}`);
+      return {
+        peerTyping:
+          open && peer !== undefined && (typingUntil.get(`${id}:${peer}`) ?? 0) > Date.now(),
+      };
+    },
     async block(
       headers: Headers,
       inputId: string,
@@ -704,6 +736,17 @@ export function createMessagingService({
   };
 }
 export type MessagingService = ReturnType<typeof createMessagingService>;
+// shortcut: held in this one server process; several processes would need a shared store.
+const typingUntil = new Map<string, number>();
+/** A signal lasts a few seconds; the writer's screen renews it while the person types. */
+export const typingSeconds = 6;
+function markTyping(threadId: string, userId: string) {
+  const now = Date.now();
+  if (typingUntil.size > 5000)
+    for (const [key, until] of typingUntil) if (until <= now) typingUntil.delete(key);
+  typingUntil.set(`${threadId}:${userId}`, now + typingSeconds * 1000);
+}
+
 let service: MessagingService | undefined;
 export function getMessagingService(): MessagingService | null {
   if (service) return service;

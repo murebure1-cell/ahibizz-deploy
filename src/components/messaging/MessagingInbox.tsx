@@ -260,6 +260,9 @@ export function MessagingInbox({
   // The list read failed (or took longer than the time limit): the error offers a new try.
   const [listFailed, setListFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // The other side's "writing…" dots, and when this side last told the server it is writing.
+  const [peerTyping, setPeerTyping] = useState(false);
+  const typingSent = useRef(0);
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
   const [reading, setReading] = useState(false);
   const [older, setOlder] = useState(false);
@@ -1118,6 +1121,39 @@ export function MessagingInbox({
       window.removeEventListener(pullRefreshEvent, onPull);
     };
   }, [active, loadConversation, loadList, usable]);
+  // The dots are asked for every few seconds while a conversation is open and in view. When they
+  // go away a message has usually just come, so the conversation is read at once.
+  useEffect(() => {
+    setPeerTyping(false);
+    typingSent.current = 0;
+    if (!active || !usable || !selected || preview) return;
+    let alive = true,
+      was = false;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const now = (await scopedRequest(`threads/${selected}/typing`)).peerTyping === true;
+        if (!alive) return;
+        setPeerTyping(now);
+        if (was && !now) void loadConversation(selected);
+        was = now;
+      } catch {
+        // A courtesy only: a failed check shows no dots.
+      }
+    };
+    void check();
+    const timer = window.setInterval(check, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [active, usable, selected, preview, scopedRequest, loadConversation]);
+  // Dots that appear while the reader is at the bottom stay in view.
+  useEffect(() => {
+    const box = scroll.current;
+    if (peerTyping && box && box.scrollHeight - box.scrollTop - box.clientHeight < 120)
+      box.scrollTo({ top: box.scrollHeight, behavior: "instant" });
+  }, [peerTyping]);
   // While this screen is open it announces new messages in its list itself.
   useEffect(() => (active ? watchInbox() : undefined), [active]);
   // A conversation other than the open one that brings something unread drops in from the top
@@ -1275,8 +1311,20 @@ export function MessagingInbox({
     setHasMore(cached?.hasMore ?? false);
     setListReady(Boolean(cached));
   }
+  /** Tells the other side this one is writing: at most every three seconds, and once when cleared. */
+  function signalTyping(value: string) {
+    if (!selected || !usable || preview) return;
+    const now = Date.now();
+    const writing = value.trim() !== "";
+    if (writing ? now - typingSent.current < 3000 : !typingSent.current) return;
+    typingSent.current = writing ? now : 0;
+    void scopedRequest(`threads/${selected}/typing`, messagingWrite({ typing: writing })).catch(
+      () => undefined,
+    );
+  }
   /** The draft of the open conversation, kept in memory and in this device's storage. */
   function changeDraft(value: string) {
+    signalTyping(value);
     if (selected) {
       const selectedInbox = conversation?.thread.inbox ?? inbox;
       draftCache.current.set(`${selectedInbox}:${selected}`, value);
@@ -1779,6 +1827,16 @@ export function MessagingInbox({
                     </div>
                   );
                 })}
+                {peerTyping && (
+                  <div className={`${styles.messageRow} ${styles.groupStart} ${styles.groupEnd}`}>
+                    <div className={styles.typing} role="status">
+                      <span aria-hidden="true" />
+                      <span aria-hidden="true" />
+                      <span aria-hidden="true" />
+                      <span className={styles.srOnly}>{t("Sagovornik piše…")}</span>
+                    </div>
+                  </div>
+                )}
                 {conversation && conversation.items.length === 0 && !thread?.contact && (
                   <div className={styles.emptyConversation}>
                     <Icon name="message" />
