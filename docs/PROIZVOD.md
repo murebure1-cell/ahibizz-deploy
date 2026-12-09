@@ -74,11 +74,13 @@ novu. Vlasnik vidi „{broj} od {granica}” (na Businessu samo broj), a kad je 
 pravilu paketa umjesto dugmeta „Dodaj”.
 
 Broj Reelsa po paketu je **[odlučeno]**: Basic jedan sedmično, Startup tri sedmično, Business jedan
-svaki dan. Kod to još ne provodi po paketu **[novo]**: danas dopušta najviše 3 aktivna Reela po
-djelatnosti i 12 po nalogu, a objavljeni Reel se prikazuje 24 sata **[postoji]**. Reels se prikazuju
+svaki dan. Kod to provodi od 26. 11. 2026. **[postoji]**: sedmica počinje u ponedjeljak po
+sarajevskom vremenu, osnivač i administracija nemaju ograničenje, a vlasnik u „Moji reels” vidi
+dane sedmice i koliko mu je ostalo. Uz to važi najviše 3 aktivna Reela po djelatnosti i 12 po
+nalogu, a objavljeni Reel se prikazuje 24 sata **[postoji]**. Reels se prikazuju
 na početnoj **[postoji]** i ostaju tamo i u novom izgledu **[odlučeno]**. Broj važi po nalogu, za
-sve njegove djelatnosti zajedno **[odlučeno]**. Nije rečeno kojim danom počinje sedmica ni ostaje
-li prikaz od 24 sata **[pitanje]**.
+sve njegove djelatnosti zajedno **[odlučeno]**. Nije rečeno ostaje li prikaz od 24 sata
+**[pitanje]**.
 
 Pravila koja već važe i ostaju:
 
@@ -674,7 +676,7 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
 4. Tačan spisak potkategorija.
 5. Primjeri animacija koje vlasnik želi poslati kao uzor.
 6. Da li vlastitu naslovnu sliku profila dobijaju svi paketi.
-7. Reels: kojim danom počinje sedmica i ostaje li prikaz od 24 sata.
+7. Reels: ostaje li prikaz od 24 sata (sedmica počinje u ponedjeljak, kako je nacrtano).
 8. Pogodnosti za sestre: djelatnost na listi dopuštenih („Studio Lana · Djelatnost” na nacrtu)
    nije izgrađena, jer djelatnost ne može pisati prva. Ostaje li tako?
 9. Pogodnosti za sestre: filter „Vodi sestra” vide samo nalozi s uključenim prekidačem, a oznaku
