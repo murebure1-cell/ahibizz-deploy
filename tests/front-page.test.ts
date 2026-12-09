@@ -245,7 +245,7 @@ test("the package facts are the owner's terms, priced anew on 2026-11-30", () =>
     [
       ["Basic", 29.9, 12, 1, { count: 1, per: "week" }],
       ["Startup", 49.9, 0, 3, { count: 3, per: "week" }],
-      ["Business", 89.9, 0, 10, { count: 1, per: "day" }],
+      ["Business", 99.9, 0, 10, { count: 1, per: "day" }],
     ],
   );
 });

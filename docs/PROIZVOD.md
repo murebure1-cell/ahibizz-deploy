@@ -39,7 +39,7 @@ Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora 
 |---|---|---|---|
 | Djelatnosti | 1 | do 3 | do 10 |
 | Sobe i apartmani, odnosno automobili, po djelatnosti | 1 | do 3 | koliko želi |
-| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 29,90 KM | 49,90 KM | 89,90 KM |
+| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 29,90 KM | 49,90 KM | 99,90 KM (od 9. 12. 2026; do tada 89,90 KM) |
 | Analitika | osnovna | proširena | puna |
 | Reels | 1 sedmično | 3 sedmično | 1 svaki dan |
 | Oznaka na profilu | „Basic”, neutralna | „Startup” | „Business”, zlatna slova |

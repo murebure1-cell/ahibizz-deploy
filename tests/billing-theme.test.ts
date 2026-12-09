@@ -70,7 +70,7 @@ test("the session theme: radius, size, weight and the button text, and no font",
 test("the pay button: the amount, the retry, and Basic with free days left", () => {
   assert.equal(payButtonText("basic", false, 0), "Plati 15,29 €");
   assert.equal(payButtonText("startup", false, 0), "Plati 25,51 €");
-  assert.equal(payButtonText("business", false, 0), "Plati 45,97 €");
+  assert.equal(payButtonText("business", false, 0), "Plati 51,08 €");
   assert.equal(payButtonText("startup", true, 0), "Pokušaj ponovo · 25,51 €");
   // The frame is forced into the reader's language, so its button follows.
   assert.equal(payButtonText("startup", false, 0, translator("en")), "Pay 25,51 €");
@@ -101,5 +101,5 @@ test("a price is written in marks with the euros actually charged", () => {
   assert.equal(eurAmount(0), "0,00");
   assert.equal(billingPrice(49.9, 2551), "49,90 KM (25,51 €)");
   assert.equal(packagePrice("basic"), "29,90 KM (15,29 €)");
-  assert.equal(packagePrice("business"), "89,90 KM (45,97 €)");
+  assert.equal(packagePrice("business"), "99,90 KM (51,08 €)");
 });
