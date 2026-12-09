@@ -732,7 +732,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.failed", refund(2, 3597, { status: "failed" }), { when: at(1) });
+          await send("refund.failed", refund(2, 4108, { status: "failed" }), { when: at(1) });
           assert.equal(await held("m10"), "business");
           assert.equal(
             (
@@ -742,7 +742,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.succeeded", refund(3, 3597), { when: at(1) });
+          await send("refund.succeeded", refund(3, 4108), { when: at(1) });
           const row = await sub("m10");
           assert.equal(row.granted, false);
           same(row.refund_revoked_at, at(1));
@@ -764,8 +764,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               .rows,
             [
               { status: "succeeded", amount_minor: 1000 },
-              { status: "failed", amount_minor: 3597 },
-              { status: "succeeded", amount_minor: 3597 },
+              { status: "failed", amount_minor: 4108 },
+              { status: "succeeded", amount_minor: 4108 },
             ],
           );
           // A dispute is held for the administration and changes no entitlement.
@@ -1496,7 +1496,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(shop.checkouts[1].customization.force_language, "de");
           assert.equal(
             shop.checkouts[1].customization.theme_config.pay_button_text,
-            "Erneut versuchen · 45,97 €",
+            "Erneut versuchen · 51,08 €",
           );
           await assert.rejects(
             placeOrder(shopDeps, "o1", first, "bs", undefined, t0),
