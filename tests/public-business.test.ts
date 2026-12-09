@@ -146,8 +146,12 @@ test("location labels retain supplied address/city, remove duplicates and do not
     businessLocationLabel(business({ countryCode: "invalid" })),
     "Lokacija nije unesena.",
   );
-  const country = new Intl.DisplayNames(["bs"], { type: "region" }).of("BA");
-  assert.equal(businessLocationLabel(business({ countryCode: " ba " })), country);
+  // Bosnian names come from the app's own list, the same on the server and in the browser.
+  assert.equal(businessLocationLabel(business({ countryCode: " ba " })), "Bosna i Hercegovina");
+  assert.equal(
+    businessLocationLabel(business({ countryCode: "DE", city: "Freilassing" })),
+    "Freilassing, Njemačka",
+  );
 });
 
 test("Google directions use the business destination, a closed mode and no origin/GPS query", () => {
