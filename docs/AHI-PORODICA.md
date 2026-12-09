@@ -91,3 +91,5 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
 - 9. 12. 2026., vlasnikova poruka uz pregled ekrana Članarine: „Članarine moraju ostati … ne na paket”, jer
   osniva udruženje. „Poslovanje može, to mi se sviđa.” Zlatni okvir kartice Business ostaje („i to mi se
   sviđa”), kao i inicijali na Enterprise kartici.
+- 9. 12. 2026., sedam edukativnih videa s TikToka „za tvoje učenje”: naučeno je zapisano u `ahi-media` u
+  `docs/UCENJE.md`. Vlasnik: „ništa sad još ne primjenjuješ”; ništa odatle ne ide u rad dok on ne kaže.
