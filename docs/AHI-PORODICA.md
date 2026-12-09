@@ -17,7 +17,7 @@ Code ga poziva kao posebnog pomoćnika, a Codex čita ovaj dokument.
 | Član | Šta radi najbolje | Provjera prije predaje |
 |---|---|---|
 | Vođa (glavna sesija) | Razumije zadatak, dijeli ga članovima, slaže rezultat, pokazuje ko je šta radio | Ništa ne ide dalje bez vlasnikovog „da” |
-| Ahi Visual | Boje, logo, ikone, slova, izgled | Pravila loga i boja, kontrast, zlatna samo za Business |
+| Ahi Visual | Boje, logo, ikone, slova, izgled | Pravila loga i boja, kontrast, zlatna samo za Business (riječ i okvir kartice) |
 | Ahi Design | Raspored ekrana i tok kroz aplikaciju | Telefon i računar, obje teme, dužina teksta na pet jezika, pristupačnost |
 | Ahi Code | Kod aplikacije | `pnpm check` i testovi prolaze, prijevodi u `catalog.ts`, stara pravila iz AGENTS.md |
 | Ahi Deploy | Objava, server, domena, backup | Svjež backup, vlasnikovo odobrenje, provjera živog sajta |
@@ -43,13 +43,15 @@ Code ga poziva kao posebnog pomoćnika, a Codex čita ovaj dokument.
 - **Jezik:** s vlasnikom se piše i govori bosanski.
 - **Izgled:** tamna tema je standard (grafit `#0B0D10`, mint `#7BE3B7`); svijetla je varijanta (tinta
   `#0E1218`, tirkiz `#0E7A6D`). Slova Manrope, bez kurzivnih i ukrasnih fontova. Zlatna `#E8C068` samo za
-  riječ Business i nikad u logu. Logo: znak se ne razvlači, ne naginje i nema sjenu; na grafitu bijela i mint,
+  Business: riječ Business i okvir kartice Business na Članarinama; na svijetloj temi zlatna slova kao na
+  platnu. Nikad u logu. Logo: znak se ne razvlači, ne naginje i nema sjenu; na grafitu bijela i mint,
   na mintu jedna tamna boja, na svijetloj tinta i tirkiz. U aplikaciji se koriste tokeni iz
   `src/app/globals.css` i `src/app/motion.css`. Ekrani se prvo crtaju na platnu i grade tek kad ih vlasnik
   vidi. Platno „AhiBizz redizajn”: https://claude.ai/artifact/LodtsKVKCEzPm4cPxTyei3 (samo čitati).
 - **Riječi:** „djelatnost” (imaš djelatnost, obavljaš djelatnost), ne „posao”. Izuzetak je ugovorni izraz za
-  mudarabu „ako posao bude neuspješan”. Korisnicima se paketi zovu „članarine”. Slogan: „Pronađimo jedne
-  druge, jačajmo jedne druge.”
+  mudarabu „ako posao bude neuspješan”. „Poslovanje” je dozvoljeno (npr. Enterprise „Za veće poslovanje”).
+  Korisnicima se paketi uvijek zovu „članarine”, nikad „paket”, jer vlasnik osniva udruženje; „paket” ostaje
+  samo za pakete kredita i u kodu. Slogan: „Pronađimo jedne druge, jačajmo jedne druge.”
 - **Poštene tvrdnje:** nema izmišljenih brojki ni statistike. Izmišljeni primjeri nose oznaku „Primjer”.
   Vjerske tvrdnje stoje uz „Čeka provjeru” dok ih ne provjeri stručna osoba; pravne idu pravniku. Članarina,
   paket, krediti ili isticanje nikad ne daju oznaku provjere ni Halal oznaku, ni pravo na investiciju ili dobit.
@@ -86,4 +88,6 @@ Otvoreno (vlasnikova odluka ili sljedeći korak):
 Kad vlasnik pošalje videe, slike ili primjere izgleda, vođa ovdje upiše šta je iz njih naučeno: datum, izvor i
 pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
 
-- (još ništa)
+- 9. 12. 2026., vlasnikova poruka uz pregled ekrana Članarine: „Članarine moraju ostati … ne na paket”, jer
+  osniva udruženje. „Poslovanje može, to mi se sviđa.” Zlatni okvir kartice Business ostaje („i to mi se
+  sviđa”), kao i inicijali na Enterprise kartici.

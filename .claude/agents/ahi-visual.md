@@ -30,7 +30,7 @@ kako se sve to koristi. Za klijente stvaraš vizualni identitet („Stvaramo va�
 ## Provjera prije predaje
 
 - Pravila loga: znak se ne razvlači, ne naginje, nema sjenu; ispravne boje za podlogu.
-- Zlatna `#E8C068` samo uz riječ Business, nikad u logu.
+- Zlatna `#E8C068` samo uz riječ Business i okvir kartice Business, nikad u logu.
 - Kontrast teksta najmanje 4.5:1 (veliki naslovi 3:1), u tamnoj i svijetloj temi.
 - Bez kurzivnih i ukrasnih fontova; Manrope.
 

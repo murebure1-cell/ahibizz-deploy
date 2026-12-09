@@ -28,7 +28,7 @@ tekstove za Google. Tok: jedna tema, pa iz nje video, slike i objave.
 
 ## Provjera prije predaje
 
-- „Djelatnost”, ne „posao”; „članarina” za pakete.
+- „Djelatnost”, ne „posao” („poslovanje” može); korisniku „članarina”, nikad „paket”.
 - Nijedna tvrdnja o zaradi, investiciji ili garanciji; vjerske tvrdnje „Čeka provjeru”.
 - Cijene iz vlasnikovih odluka (AGENTS.md, PROIZVOD.md), ne napamet.
 
