@@ -8,6 +8,7 @@ import {
 } from "./business-media";
 import type { Locale } from "./i18n/locales";
 import { bosnian, msg, type Translate } from "./i18n/translate";
+import { countryLabel } from "./people";
 import type { ReviewSummary } from "./reviews";
 
 export type PublicBusinessView = {
@@ -150,9 +151,9 @@ export function businessLocationLabel(
   t: Translate = bosnian,
 ): string {
   let country = business.countryCode?.trim().toUpperCase() ?? "";
-  if (/^[A-Z]{2}$/.test(country)) {
-    country = new Intl.DisplayNames([locale], { type: "region" }).of(country) ?? country;
-  } else country = "";
+  // Not Intl for Bosnian: browsers have no Bosnian country names and the server has, so the
+  // page drawn on the server would not match the one in the browser.
+  country = /^[A-Z]{2}$/.test(country) ? countryLabel(country, locale) : "";
   const values = [business.addressLine?.trim(), business.city?.trim(), country].filter(
     (item): item is string => Boolean(item),
   );
