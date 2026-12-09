@@ -35,7 +35,7 @@ export type AccountOverviewFacts = {
    * 0078: a pre-registered person's Basic, from her first access). A term, not a payment.
    */
   freeUntil?: string | null;
-  /** Web billing is offered: the overview shows the way to "Moj paket". */
+  /** Web billing is offered: the overview shows the way to "Moja članarina". */
   billing?: true;
   /** Ahi credits are offered: "Sponzorisano" leads to its screen instead of "Uskoro". */
   sponsored?: true;

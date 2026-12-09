@@ -353,7 +353,7 @@ export function AccountSummary({
               <p className={styles.note}>
                 {t(membershipLapsedText)}{" "}
                 <Link href={membershipPath} prefetch={false}>
-                  {t("Moj paket")}
+                  {t("Moja članarina")}
                 </Link>
               </p>
             ) : (
@@ -380,7 +380,7 @@ export function AccountSummary({
         <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
         <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
         {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
-        {facts?.billing && <Row icon="card" title={t("Moj paket")} href={membershipPath} />}
+        {facts?.billing && <Row icon="card" title={t("Moja članarina")} href={membershipPath} />}
         {facts?.package && (
           <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
         )}

@@ -133,7 +133,7 @@ export function SponsoredScreen({
   );
   const rule = (
     <p className={own.rule}>
-      {t("Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.")}
+      {t("Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.")}
     </p>
   );
   const short = answer?.kind === "short" ? answer.missing : missing;

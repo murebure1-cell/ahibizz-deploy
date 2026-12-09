@@ -2835,11 +2835,11 @@ export const account: Messages = {
     "Kişi izin verilenlerden kaldırıldı.",
   ],
   // Badges (board "Bedževi", 2026-12-07)
-  "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s paketom.": [
-    "Badges are earned by what you do on AhiBizz. They cannot be bought and do not come with a package.",
-    "Abzeichen verdienst du durch das, was du auf AhiBizz tust. Man kann sie nicht kaufen, und kein Paket bringt sie mit.",
-    "تُكتسب الشارات بما تفعله على AhiBizz. لا تُشترى ولا تأتي مع باقة.",
-    "Rozetler AhiBizz'de yaptıklarınla kazanılır. Satın alınmaz ve paketle gelmez.",
+  "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s članarinom.": [
+    "Badges are earned by what you do on AhiBizz. They cannot be bought and do not come with a membership.",
+    "Abzeichen verdienst du durch das, was du auf AhiBizz tust. Man kann sie nicht kaufen, und keine Mitgliedschaft bringt sie mit.",
+    "تُكتسب الشارات بما تفعله على AhiBizz. لا تُشترى ولا تأتي مع العضوية.",
+    "Rozetler AhiBizz'de yaptıklarınla kazanılır. Satın alınmaz ve üyelikle gelmez.",
   ],
   Osvojeni: ["Earned", "Verdient", "المكتسبة", "Kazanılanlar"],
   "Još nisu tvoji": ["Not yours yet", "Noch nicht deine", "ليست لك بعد", "Henüz senin değil"],

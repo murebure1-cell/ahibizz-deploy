@@ -211,7 +211,7 @@ export function CreditsScreen({
       <div className={styles.top}>
         <Link className={styles.back} href="/naplata">
           <Icon name="chevron" aria-hidden="true" />
-          {t("Moj paket")}
+          {t("Moja članarina")}
         </Link>
       </div>
       <div className={styles.column}>

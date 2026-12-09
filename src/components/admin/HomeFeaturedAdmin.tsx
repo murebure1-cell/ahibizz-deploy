@@ -68,7 +68,7 @@ export async function HomeFeaturedAdminScreen({
         <>
           <p className={rowStyles.lead}>
             {t(
-              "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s paketom i nije oznaka provjere.",
+              "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s članarinom i nije oznaka provjere.",
             )}
           </p>
           <Notice notice={notice} />

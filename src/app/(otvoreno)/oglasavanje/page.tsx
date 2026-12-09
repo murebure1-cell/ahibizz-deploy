@@ -22,7 +22,7 @@ export const generateMetadata = titled("Oglašavanje na AhiBizzu");
 
 const rules = [
   msg("Uvijek nosi oznaku „Sponzorisano”."),
-  msg("Ne daje značku verifikacije ni Halal oznaku."),
+  msg("Ne daje oznaku provjere ni Halal oznaku."),
   msg("Sliku banera odobrava administracija prije prikaza."),
   msg("Slika banera: 1600 × 1200, do 1 MB."),
 ];

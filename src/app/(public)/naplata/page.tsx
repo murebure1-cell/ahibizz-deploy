@@ -11,10 +11,12 @@ import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Moja članarina", {
+  robots: { index: false, follow: false },
+});
 
 /**
- * "Moj paket": the package the account holds, how it stands, and what can be done with it.
+ * "Moja članarina": the package the account holds, how it stands, and what can be done with it.
  * Absent while billing is off and in the Play edition, and for accounts that are never charged.
  */
 export default async function MembershipPage() {

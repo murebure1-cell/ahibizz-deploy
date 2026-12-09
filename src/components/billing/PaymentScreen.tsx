@@ -39,7 +39,7 @@ const businessCountTexts: Record<PackageId, string> = {
 };
 const genericError = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
 const lateConfirmation = msg(
-  "Plaćanje je primljeno. Potvrda kasni; paket će se uključiti čim stigne.",
+  "Plaćanje je primljeno. Potvrda kasni; članarina će se uključiti čim stigne.",
 );
 const limitError = msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.");
 
@@ -215,7 +215,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           const solved = (answer as { paymentProblem?: unknown } | null)?.paymentProblem === false;
           if (solved || state.count >= 60) {
             stopPolling();
-            if (solved) toast(t("Paket {name} je aktivan", { name }));
+            if (solved) toast(t("Članarina {name} je aktivna", { name }));
             router.replace("/naplata");
           } else state.timer = window.setTimeout(ask, 5000);
           return;
@@ -311,7 +311,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
       </div>
       {delayed ? (
         <p role="status" className={styles.calm}>
-          {t(lateConfirmation)} <Link href="/naplata">{t("Moj paket")}</Link>
+          {t(lateConfirmation)} <Link href="/naplata">{t("Moja članarina")}</Link>
         </p>
       ) : problem ? (
         <p role="alert" className={styles.problem}>
@@ -350,7 +350,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
         </div>
         <div className={styles.columns}>
           <div className={`${styles.column} ${styles.desktopOnly}`}>
-            <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
+            <h1 className={styles.title}>{t("Članarina {name}", { name })}</h1>
             <div className={styles.card}>
               <div className={styles.row}>
                 <span>
@@ -401,7 +401,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
             </p>
             <p className={`${styles.note} ${styles.desktopOnly}`}>
               {t("Ako se ponovi,")} <Link href={support}>{t("piši podršci")}</Link>.{" "}
-              {t("Paket se ne uključuje dok plaćanje ne prođe.")}
+              {t("Članarina se ne uključuje dok plaćanje ne prođe.")}
             </p>
           </div>
         </div>
@@ -413,14 +413,14 @@ export function PaymentScreen(props: PaymentScreenProps) {
       <div className={styles.top}>
         <Link className={`${styles.back} ${styles.desktopOnly}`} href="/naplata">
           <Icon name="chevron" aria-hidden="true" />
-          {t("Nazad na pakete")}
+          {t("Nazad na članarine")}
         </Link>
         <span className={styles.phoneOnly} />
         {secure}
       </div>
       <div className={styles.columns}>
         <div className={styles.column}>
-          <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
+          <h1 className={styles.title}>{t("Članarina {name}", { name })}</h1>
           <div className={styles.switch} hidden={cardUpdate}>
             {packageIds.map((id) => {
               const label = (
@@ -462,13 +462,13 @@ export function PaymentScreen(props: PaymentScreenProps) {
             <div>
               <strong>{props.name}</strong>
               <p className={styles.fine}>
-                {t("{email} · paket ide na ovaj nalog", { email: props.email })}
+                {t("{email} · članarina ide na ovaj nalog", { email: props.email })}
               </p>
             </div>
           </div>
           <div className={styles.card}>
             <div className={`${styles.row} ${styles.phoneOnly}`}>
-              <span>{t("Paket")}</span>
+              <span>{t("Članarina")}</span>
               <span>{name}</span>
             </div>
             <div className={`${styles.row} ${styles.phoneOnly}`}>
@@ -510,7 +510,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           <h2 className={`${styles.heading} ${styles.desktopOnly}`}>{t("Plaćanje karticom")}</h2>
           {frameCard}
           {dodoLine}
-          <p className={styles.note}>{t("Paket ne daje oznaku provjere ni Halal oznaku.")}</p>
+          <p className={styles.note}>{t("Članarina ne daje oznaku provjere ni Halal oznaku.")}</p>
         </div>
       </div>
     </div>

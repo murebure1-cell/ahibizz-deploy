@@ -79,7 +79,7 @@ export async function HomeBannerAdminScreen({
         <>
           <p className={rowStyles.lead}>
             {t(
-              "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s paketom.",
+              "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.",
             )}
           </p>
           <Notice notice={notice} fields={fields} />

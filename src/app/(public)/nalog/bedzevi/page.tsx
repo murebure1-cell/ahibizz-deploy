@@ -29,7 +29,9 @@ export default async function BadgesPage() {
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Bedževi")} backHref="/nalog" backLabel={t("Nazad")} />
       <p className={styles.lead}>
-        {t("Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s paketom.")}
+        {t(
+          "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s članarinom.",
+        )}
       </p>
       {!counts ? (
         <p className={styles.lead}>{t("Podaci trenutno nisu dostupni.")}</p>

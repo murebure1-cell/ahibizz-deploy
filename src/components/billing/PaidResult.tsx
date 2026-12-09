@@ -29,22 +29,22 @@ export function PaidResult({
         </span>
       </span>
       <h1 className={styles.title} data-success-part="" style={{ "--i": 0 } as CSSProperties}>
-        {t("Paket {name} je aktivan", { name: packageName(pkg) })}
+        {t("Članarina {name} je aktivna", { name: packageName(pkg) })}
       </h1>
       <p className={styles.resultText} data-success-part="" style={{ "--i": 1 } as CSSProperties}>
         {paidEurCents
-          ? t("Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.", {
+          ? t("Plaćeno {price}. Račun je poslan na email. Članarina se već vidi u aplikaciji.", {
               price: billingPrice(packageMonthlyPrice(pkg), paidEurCents),
             })
           : // Nothing was charged (Basic bought with free days left), so there is no invoice.
-            t("Paket se već vidi u aplikaciji.")}
+            t("Članarina se već vidi u aplikaciji.")}
       </p>
       <div className={styles.actions} data-success-part="" style={{ "--i": 2 } as CSSProperties}>
         <Link className="button button-primary" href="/">
           {t("Otvori AhiBizz")}
         </Link>
         <Link className={`button ${styles.outline}`} href="/naplata">
-          {t("Moj paket")}
+          {t("Moja članarina")}
         </Link>
       </div>
     </div>
