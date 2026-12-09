@@ -438,6 +438,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.equal(JSON.stringify(view).includes(other.user.email), false);
           assert.equal(JSON.stringify(view).includes("1990-01-01"), false);
+          // The writing dots: the other side sees them, the writer does not, a stranger cannot ask.
+          assert.deepEqual(await messaging.typing(member.headers, personal.threadId, true), {
+            peerTyping: false,
+          });
+          assert.deepEqual(await messaging.typing(other.headers, personal.threadId), {
+            peerTyping: true,
+          });
+          await messaging.typing(member.headers, personal.threadId, false);
+          assert.deepEqual(await messaging.typing(other.headers, personal.threadId), {
+            peerTyping: false,
+          });
+          await deny(
+            () => messaging.typing(owner.headers, personal.threadId),
+            404,
+            "THREAD_NOT_FOUND",
+          );
           assert.equal(JSON.stringify(view).includes("Private fixture bio"), false);
           const before = await snapshot();
           for (const method of [
