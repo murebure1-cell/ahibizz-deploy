@@ -93,3 +93,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   sviđa”), kao i inicijali na Enterprise kartici.
 - 9. 12. 2026., sedam edukativnih videa s TikToka „za tvoje učenje”: naučeno je zapisano u `ahi-media` u
   `docs/UCENJE.md`. Vlasnik: „ništa sad još ne primjenjuješ”; ništa odatle ne ide u rad dok on ne kaže.
+- 9. 12. 2026., vlasnikova poruka uz prvu verziju redizajna: kartice članarina ostaju, „da mi se prikazuju … u
+  nekoj animaciji da se presijevaju”. Na Početnoj ostaje „Reels danas” kao video, a na profilu djelatnosti se
+  Reel ili story otvara dodirom na profilnu sliku, „poput storija”. Izgled mu je „malo monoton … previše na AI
+  vuče”: treba više boje i poliranja. „Probaj sad uključiti one iz videoklipova što si naučio”: od ove poruke se
+  naučeno iz `docs/UCENJE.md` primjenjuje u redizajnu ekrana (ne u objavama na mrežama).
