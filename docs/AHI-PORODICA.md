@@ -98,3 +98,6 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   Reel ili story otvara dodirom na profilnu sliku, „poput storija”. Izgled mu je „malo monoton … previše na AI
   vuče”: treba više boje i poliranja. „Probaj sad uključiti one iz videoklipova što si naučio”: od ove poruke se
   naučeno iz `docs/UCENJE.md` primjenjuje u redizajnu ekrana (ne u objavama na mrežama).
+- 9. 12. 2026., vlasnik o drugoj verziji redizajna (fotografije, boje kategorija iz palete porodice, staklo,
+  članske kartice s odsjajem, story na profilnoj slici; `redizajn/visual-v2.md` u `ahi-media`): „Ovo je samo
+  mnogo bolje. Sviđa mi se ovo.” Odgovore na otvorena pitanja daje kasnije; do tada se ništa ne gradi.
