@@ -92,7 +92,8 @@ export function createNextConfig(distribution: string): NextConfig {
           ],
         },
         {
-          // A first policy for the pages, no script rules yet: no framing, no <base>, no plugins.
+          // No framing, no <base>, no plugins. On a page src/proxy.ts sends the whole policy in
+          // place of this one (server/page-policy.ts); this stays for the files it does not see.
           // Not on /api: pictures and files there send their own stricter sandbox policy, which
           // a header from here would replace.
           source: "/:path((?!api/).*)",
@@ -108,7 +109,6 @@ export function createNextConfig(distribution: string): NextConfig {
           source: "/pregled-naslovne",
           headers: [
             { key: "X-Frame-Options", value: "SAMEORIGIN" },
-            { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
             { key: "Cache-Control", value: "private, no-store" },
           ],
         },
@@ -116,10 +116,6 @@ export function createNextConfig(distribution: string): NextConfig {
           source: "/sadrzaj/izgled/pregled",
           headers: [
             { key: "X-Frame-Options", value: "SAMEORIGIN" },
-            {
-              key: "Content-Security-Policy",
-              value: "frame-ancestors 'self'; form-action 'none'; connect-src 'none'",
-            },
             { key: "Cache-Control", value: "private, no-store" },
           ],
         },
