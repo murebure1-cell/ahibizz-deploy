@@ -18,7 +18,7 @@ const noCache = {
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
-    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block))?)?)$`,
+    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block|typing))?)?)$`,
     "i",
   );
 function reply(body: unknown, status = 200) {
@@ -103,6 +103,12 @@ export function createMessagingHttpHandler({
         asking = url.pathname.toLowerCase() === "/api/messaging/requests";
       if (request.method === "GET") {
         if (asking) return reply({ code: "NOT_FOUND" }, 404);
+        if (action === "typing" && id) {
+          query(url, []);
+          return reply({
+            peerTyping: (await service.typing(request.headers, id)).peerTyping === true,
+          });
+        }
         if (action) return reply({ code: "NOT_FOUND" }, 404);
         if (!id) {
           query(url, ["inbox", "page", "q", "unread"]);
@@ -151,7 +157,7 @@ export function createMessagingHttpHandler({
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
       const key = request.headers.get("idempotency-key") ?? "";
       // A request to write is the same row however often it is sent, so it needs no key.
-      if (action !== "read" && !asking && !uuid.test(key)) invalid();
+      if (action !== "read" && action !== "typing" && !asking && !uuid.test(key)) invalid();
       const value = await body(request);
       if (asking) {
         const input = object(value, ["personId"]);
@@ -186,6 +192,14 @@ export function createMessagingHttpHandler({
           receipt: readChatReceipt(
             await service.send(request.headers, id, input, key.toLowerCase()),
           ),
+        });
+      }
+      if (action === "typing") {
+        const input = object(value, ["typing"]);
+        if (typeof input.typing !== "boolean") invalid();
+        return reply({
+          peerTyping:
+            (await service.typing(request.headers, id as string, input.typing)).peerTyping === true,
         });
       }
       if (action === "block") {

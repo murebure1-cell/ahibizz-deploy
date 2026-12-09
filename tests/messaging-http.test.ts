@@ -35,7 +35,7 @@ const conversation: ChatConversation = {
   hasMore: false,
 };
 const receipt: ChatReceipt = { threadId: id, messageId: null, sequence: null };
-type Method = "list" | "open" | "read" | "send" | "markRead" | "block" | "request";
+type Method = "list" | "open" | "read" | "send" | "markRead" | "block" | "request" | "typing";
 function fixture(
   options: {
     failure?: { method: Method; error: Error };
@@ -45,39 +45,44 @@ function fixture(
 ) {
   const calls: { method: Method; args: unknown[] }[] = [];
   const service = Object.fromEntries(
-    (["list", "open", "read", "send", "markRead", "block", "request"] as const).map((method) => [
-      method,
-      async (...args: unknown[]) => {
-        calls.push({ method, args });
-        if (options.failure?.method === method) throw options.failure.error;
-        if (options.malformed === method) return { secret: "Never serialized" };
-        if (method === "list")
+    (["list", "open", "read", "send", "markRead", "block", "request", "typing"] as const).map(
+      (method) => [
+        method,
+        async (...args: unknown[]) => {
+          calls.push({ method, args });
+          if (options.failure?.method === method) throw options.failure.error;
+          if (options.malformed === method) return { secret: "Never serialized" };
+          if (method === "list")
+            return {
+              items: [
+                options.extraPrivate ? { ...thread, actorSecret: "Never serialized" } : thread,
+              ],
+              page: 1,
+              hasMore: false,
+              privateToken: "Never serialized",
+            };
+          if (method === "read")
+            return options.extraPrivate
+              ? {
+                  ...conversation,
+                  ownerEmail: "Never serialized",
+                  items: conversation.items.map((item) => ({
+                    ...item,
+                    senderEmail: "Never serialized",
+                  })),
+                }
+              : conversation;
+          if (method === "typing") return { peerTyping: true, privateToken: "Never serialized" };
+          if (method === "markRead") return { readSequence: 1, privateToken: "Never serialized" };
+          if (method === "request") return { status: "requested", ownerPolicy: "Never serialized" };
           return {
-            items: [options.extraPrivate ? { ...thread, actorSecret: "Never serialized" } : thread],
-            page: 1,
-            hasMore: false,
+            ...receipt,
+            ...(method === "send" ? { messageId, sequence: 1 } : {}),
             privateToken: "Never serialized",
           };
-        if (method === "read")
-          return options.extraPrivate
-            ? {
-                ...conversation,
-                ownerEmail: "Never serialized",
-                items: conversation.items.map((item) => ({
-                  ...item,
-                  senderEmail: "Never serialized",
-                })),
-              }
-            : conversation;
-        if (method === "markRead") return { readSequence: 1, privateToken: "Never serialized" };
-        if (method === "request") return { status: "requested", ownerPolicy: "Never serialized" };
-        return {
-          ...receipt,
-          ...(method === "send" ? { messageId, sequence: 1 } : {}),
-          privateToken: "Never serialized",
-        };
-      },
-    ]),
+        },
+      ],
+    ),
   ) as unknown as MessagingService;
   const http = createMessagingHttpHandler({ service, baseURL });
   async function send(
@@ -484,4 +489,37 @@ test("her choice of who may write reaches the sender as its own code on open, se
     name: "Amra Begić",
     requested: true,
   });
+});
+
+test("the writing dots: a GET asks, a POST of true or false tells, both without a command key", async () => {
+  const f = fixture();
+  const asked = await f.send("GET", `/api/messaging/threads/${id}/typing`);
+  assert.deepEqual(await asked.json(), { peerTyping: true });
+  const told = await f.send("POST", `/api/messaging/threads/${id}/typing`, {
+    body: JSON.stringify({ typing: true }),
+    key: null,
+  });
+  assert.deepEqual(await told.json(), { peerTyping: true });
+  for (const body of ['{"typing":"yes"}', '{"typing":true,"extra":1}', "{}"])
+    assert.equal(
+      (await f.send("POST", `/api/messaging/threads/${id}/typing`, { body, key: null })).status,
+      400,
+    );
+  assert.equal((await f.send("GET", `/api/messaging/threads/${id}/typing?x=1`)).status, 400);
+  assert.equal(
+    (
+      await f.send("POST", `/api/messaging/threads/${id}/typing`, {
+        body: '{"typing":true}',
+        origin: "https://other.invalid",
+      })
+    ).status,
+    403,
+  );
+  assert.deepEqual(
+    f.calls.map((call) => [call.method, ...call.args.slice(1)]),
+    [
+      ["typing", id],
+      ["typing", id, true],
+    ],
+  );
 });

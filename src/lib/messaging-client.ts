@@ -12,7 +12,7 @@ export class MessagingRequestError extends Error {
   }
 }
 const id = "[A-Za-z0-9_-]{1,128}";
-const route = new RegExp(`^(?:requests|threads(?:/(${id})(?:/(messages|read|block))?)?)$`);
+const route = new RegExp(`^(?:requests|threads(?:/(${id})(?:/(messages|read|block|typing))?)?)$`);
 function validPath(path: string): boolean {
   if (typeof path !== "string" || path.length > 1500 || path.includes("#")) return false;
   const [pathname, query, ...extra] = path.split("?");
