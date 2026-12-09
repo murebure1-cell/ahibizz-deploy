@@ -7,6 +7,7 @@ Codex and Claude Code use `origin/integration/ahibizz` in the private `murebure1
 1. Fetch `origin` and check existing worktrees and open pull requests before picking a task. Record the task, owner, intended scope and branch in a draft pull request when both agents are active. Keep one owner per task and coordinate before touching the same files.
 2. Start a `codex/<task>` or `claude/<task>` branch from `origin/integration/ahibizz` in a separate worktree. Preserve uncommitted work in other worktrees. Keep each change focused on its task.
 3. Target `integration/ahibizz` for pull requests. Record the changed flows, checks actually run and known gaps. Confirm the combined result before marking the task done.
+4. Work is split among the Ahi family members by the owner's decision of 2026-12-09: read `docs/AHI-PORODICA.md` for the roles, the rules every member follows and the handoff format. Claude Code calls a member as a subagent from `.claude/agents/ahi-*.md`; the same document and descriptions live in `ahi-media` and change together.
 
 ## Asking Claude Code from Codex
 
