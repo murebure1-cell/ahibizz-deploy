@@ -199,11 +199,18 @@ test("the wider administration's sections have their own values and old links ke
   }
   // "pregled" was the business review queue before the new menu and stays so.
   assert.equal(adminSection("pregled"), "businessQueue");
-  assert.equal(adminMenuItem("businessQueue"), "people");
-  assert.equal(adminMenuItem("approvalQueue"), "people");
+  // The six items of 2026-12-11: each old section lights up the item it now stands under.
+  assert.equal(adminMenuItem("businessQueue"), "businesses");
+  assert.equal(adminMenuItem("businesses"), "businesses");
+  assert.equal(adminMenuItem("approvalQueue"), "members");
+  assert.equal(adminMenuItem("accounts"), "members");
   assert.equal(adminMenuItem("reviews"), "content");
   assert.equal(adminMenuItem("today"), "today");
-  assert.equal(adminMenuItem("alerts"), "alerts");
+  assert.equal(adminMenuItem("decisions"), "today");
+  assert.equal(adminMenuItem("alerts"), "today");
+  assert.equal(adminMenuItem("memberships"), "numbers");
+  assert.equal(adminMenuItem("statistics"), "numbers");
+  assert.equal(adminMenuItem("system"), "system");
 });
 
 test("Otvori on a business in Odluke leads to that business in the review queue", () => {
