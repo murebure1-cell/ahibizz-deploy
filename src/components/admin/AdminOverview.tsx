@@ -42,7 +42,7 @@ import { type Resource, useAdminResource } from "./admin-data";
 import { CountUp } from "./admin-motion";
 import { ReturnSheet } from "./DecisionBoard";
 import { DecisionDrawer, kindIds, outcomeName } from "./DecisionDrawer";
-import { kindLabels } from "./decision-actions";
+import { decisionTitle, kindLabels } from "./decision-actions";
 import { MessagePreview, type PreparedMessage } from "./MessagePreview";
 import look from "./today.module.css";
 
@@ -454,10 +454,10 @@ export function AdminOverview({
                     <div>
                       <h3>
                         <button type="button" onClick={() => setOpen(key)}>
-                          {row.title}
+                          {decisionTitle(row, t)}
                         </button>
                       </h3>
-                      <p>{row.detail}</p>
+                      <p>{t(row.detail)}</p>
                     </div>
                   </div>
                   <div className={look.decisionFoot}>

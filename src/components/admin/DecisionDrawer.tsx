@@ -5,12 +5,12 @@ import { type ReactNode, useEffect, useState } from "react";
 import { alertRules } from "../../lib/admin-alerts";
 import type { DecisionKind, DecisionRow } from "../../lib/admin-overview";
 import { bosnianDateTime } from "../../lib/display-date";
-import { msg } from "../../lib/i18n/translate";
+import { bosnian, bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
 import { packageName } from "../../lib/packages";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { Avatar, Facts, type KindId, kit, Note, SidePanel, State } from "./AdminKit";
-import { decide, decidesHere, decisionHref, kindLabels } from "./decision-actions";
+import { decide, decidesHere, decisionHref, decisionTitle, kindLabels } from "./decision-actions";
 import { errorMessage } from "./responses";
 
 const columnNames = {
@@ -41,27 +41,36 @@ export const kindIds: Record<DecisionKind, KindId> = {
 };
 
 /** What the drawer checks before a business is published, from its own fields. */
-export function publishChecks(row: DecisionRow) {
+export function publishChecks(row: DecisionRow, t: Translate = bosnian) {
   const facts = row.business;
   if (!facts) return [];
+  const short = facts.descriptionLength < alertRules.shortDescription;
   return [
-    { label: "Tačka na mapi", ok: facts.hasPin, text: facts.hasPin ? "postavljena" : "nedostaje" },
-    { label: "Kategorija", ok: true, text: facts.category },
     {
-      label: "Opis",
-      ok: facts.descriptionLength >= alertRules.shortDescription,
+      label: t("Tačka na mapi"),
+      ok: facts.hasPin,
+      text: facts.hasPin ? t("postavljena") : t("nedostaje"),
+    },
+    { label: t("Kategorija"), ok: true, text: facts.category },
+    {
+      label: t("Opis"),
+      ok: !short,
       text:
         facts.descriptionLength === 0
-          ? "nema opisa"
-          : `${facts.descriptionLength} znakova${facts.descriptionLength < alertRules.shortDescription ? ", kratak" : ""}`,
+          ? t("nema opisa")
+          : short
+            ? t("{n} znakova, kratak", { n: facts.descriptionLength })
+            : t("{n} znakova", { n: facts.descriptionLength }),
     },
     {
-      label: "Slike",
+      label: t("Slike"),
       ok: facts.photos > 0,
       text:
         facts.photos === 0
-          ? "nema slika"
-          : `${facts.photos} ${facts.photos === 1 ? "slika" : facts.photos < 5 ? "slike" : "slika"}`,
+          ? t("nema slika")
+          : t(bosnianForm(facts.photos, msg("{n} slika"), msg("{n} slike"), msg("{n} slika")), {
+              n: facts.photos,
+            }),
     },
   ];
 }
@@ -127,7 +136,7 @@ export function DecisionDrawer({
     }
   }
   const card = row ?? shown;
-  const checks = card ? publishChecks(card) : [];
+  const checks = card ? publishChecks(card, t) : [];
   const done = checks.filter((check) => check.ok).length;
   const href = card ? decisionHref(card) : null;
   const tone = card?.column === "rijeseno" ? "ok" : card?.column === "dopuna" ? "wait" : "wait";
@@ -170,7 +179,11 @@ export function DecisionDrawer({
           </>
         ) : href ? (
           <Link href={href} className="button button-primary" prefetch={false}>
-            {card.column === "novo" ? t("Otvori odluku") : t("Otvori")}
+            {card.kind === "djelatnost"
+              ? t("Otvori pregled djelatnosti")
+              : card.column === "novo"
+                ? t("Otvori odluku")
+                : t("Otvori")}
           </Link>
         ) : null)
       }
@@ -183,9 +196,9 @@ export function DecisionDrawer({
               <State tone={tone}>
                 {card.column === "rijeseno" ? t(outcomeName(card)) : t(columnNames[card.column])}
               </State>
-              <h2>{card.title}</h2>
+              <h2>{decisionTitle(card, t)}</h2>
               <p className={kit.panelSub}>
-                {t(kindLabels[card.kind])} · {card.detail}
+                {t(kindLabels[card.kind])} · {t(card.detail)}
               </p>
             </div>
           </div>
@@ -245,8 +258,8 @@ export function DecisionDrawer({
                 {t("{n} od {ukupno} je u redu", { n: done, ukupno: checks.length })}
               </p>
               <div
-                className={kit.progress}
-                style={{ marginTop: 10, ["--n" as string]: `${(done / checks.length) * 100}%` }}
+                className={`${kit.progress} ${kit.spaced}`}
+                style={{ ["--n" as string]: `${(done / checks.length) * 100}%` }}
                 role="img"
                 aria-label={t("{n} od {ukupno} je u redu", { n: done, ukupno: checks.length })}
               >
