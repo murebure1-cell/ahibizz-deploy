@@ -98,32 +98,51 @@ export async function ReelCards({
   );
 }
 
-async function Shelf({ businessId }: { businessId: string | null }) {
-  const reels = await listPublicReels(
-    businessId,
-    businessId ? 3 : 10,
+/**
+ * "Reels danas" on Istraži (prototype v5, .storyji): one ring for each business with live Reels,
+ * newest first, its logo inside and its name under it; a tap opens the business's story and
+ * closing it comes back here. Without live Reels the row is left out.
+ */
+export async function RecentReels() {
+  const reels = await listPublicReels(null, 24, 0, await currentReelViewer()).catch(() => []);
+  const businesses = [...new Map(reels.map((reel) => [reel.businessId, reel])).values()].slice(
     0,
-    await currentReelViewer(),
-  ).catch(() => []);
-  if (!reels.length) return null;
+    12,
+  );
+  if (!businesses.length) return null;
   const t = await getTranslator();
-  const listUrl = businessId ? `/reels?djelatnost=${businessId}` : "/reels";
   return (
-    <section
-      className={styles.shelf}
-      aria-label={businessId ? t("Reels ove djelatnosti") : t("Reels djelatnosti")}
-    >
-      <header className={styles.sectionHeading}>
-        <h2>{businessId ? "Reels" : t("Reels djelatnosti")}</h2>
-        <Link href={listUrl} prefetch={false} aria-label={t("Sve Reels objave")}>
-          {t("Sve objave")}
-        </Link>
-      </header>
-      <ReelCards reels={reels} shelf businessScope={businessId} />
+    <section className={styles.today} aria-labelledby="reels-today-heading">
+      <h2 id="reels-today-heading">{t("Reels danas")}</h2>
+      <ul className={styles.circles}>
+        {businesses.map((reel) => (
+          <li key={reel.businessId}>
+            <Link
+              href={`/story/${reel.businessId}?iz=pocetna`}
+              className={styles.circle}
+              prefetch={false}
+              aria-label={t("Reels: {name}", { name: reel.businessTitle })}
+            >
+              <span className={styles.ring}>
+                <span className={styles.ringFace}>
+                  <BusinessLogo
+                    src={
+                      reel.businessLogo
+                        ? businessMediaUrl(reel.businessId, reel.businessLogo)
+                        : undefined
+                    }
+                    alt=""
+                    sizes="60px"
+                  />
+                </span>
+              </span>
+              <span className={styles.circleName} dir="auto">
+                {reel.businessTitle}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
-}
-
-export function RecentReels() {
-  return <Shelf businessId={null} />;
 }

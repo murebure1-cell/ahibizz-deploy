@@ -10,10 +10,13 @@ import styles from "./business-rating.module.css";
 export function BusinessRating({
   summary,
   inline = false,
+  brief = false,
 }: {
   summary?: ReviewSummary | null;
   /** One star, the value and the count on a single line, for a row of facts. */
   inline?: boolean;
+  /** The card's line (prototype v5): one star, the value and the bare count in brackets. */
+  brief?: boolean;
 }) {
   const { t, locale } = useI18n();
   if (
@@ -36,6 +39,18 @@ export function BusinessRating({
     ),
     { count: summary.count },
   );
+  if (brief)
+    return (
+      <span
+        role="img"
+        className={styles.brief}
+        aria-label={`${t("{value} od 5", { value: label })} · ${count}`}
+      >
+        <Icon name="star" />
+        <strong aria-hidden="true">{label}</strong>
+        <small aria-hidden="true">({localNumber(locale, summary.count)})</small>
+      </span>
+    );
   if (inline)
     return (
       <span

@@ -89,3 +89,28 @@
     transition: opacity 160ms ease-out;
   }
 }
+
+/* The phone (prototype v5, .kartice-v4): a rail runs to the screen's edges, its first card in
+   line with the text, 14 px between cards; no fades at the ends. */
+@media (max-width: 999px) {
+  .rail {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .track,
+  .rail[data-listings] .track {
+    gap: 14px;
+    padding: 12px var(--gutter) 4px;
+    scroll-padding-inline: var(--gutter);
+  }
+  .track > * {
+    flex: none;
+    width: 168px;
+  }
+  .rail[data-listings] .track > * {
+    width: auto;
+  }
+  .viewport::before,
+  .viewport::after {
+    display: none;
+  }
+}

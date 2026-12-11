@@ -49,6 +49,62 @@
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
 }
+/* The fifth version (prototype v5, .srce-foto): over a photo the heart stands bare, a white
+   outline with a dark veil inside that the photo shows through; saved, it fills in the accent.
+   The photo is the same in both themes, so the white and the veil are too. */
+.button[data-look="heart"] {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ui-on-photo);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.button[data-look="heart"]:hover:not(:disabled) {
+  background: none;
+  color: var(--ui-on-photo);
+}
+.button[data-look="heart"] svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 2px var(--ui-photo-chip));
+}
+.button[data-look="heart"] .icon > svg:not([data-fill]) {
+  fill: color-mix(in srgb, var(--ui-photo-scrim) 43%, transparent);
+}
+.button[data-look="heart"] .icon > [data-fill] {
+  color: var(--ui-accent);
+  stroke: var(--ui-on-photo);
+}
+/* The profile's cover (prototype v5, .traka-gore.na-foto .kruzno): a white circle, ink inside. */
+.button[data-look="round"] {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+  box-shadow: var(--ui-shadow-photo);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.button[data-look="round"]:hover:not(:disabled) {
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+}
+.button[data-look="round"] svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+.button[data-look="round"] .icon > [data-fill] {
+  color: var(--ui-accent);
+}
 .button:focus-visible {
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;

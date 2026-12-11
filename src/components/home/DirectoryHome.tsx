@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { mapCities, mapPins } from "../../lib/business-map";
 import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import { getDatabase } from "../../server/db";
@@ -20,8 +21,9 @@ import { readPublishedDesign } from "../../server/visual-design-store";
 import { LogoColdOpen } from "../brand/LogoColdOpen";
 import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
-import { HomeMapBanner } from "../map/HomeMapBanner";
+import { Icon } from "../Icon";
 import { RecentReels } from "../reels/ReelShelf";
+import { categoryToneClass } from "./category-tone";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
@@ -33,7 +35,7 @@ import {
   HomeSurface,
 } from "./HomeSurface";
 import homeStyles from "./home.module.css";
-import { HomePhoneDot, HomePhoneDotPending } from "./web/HomePhoneDot";
+import { SearchSheet } from "./SearchSheet";
 import { HomeWeb } from "./web/HomeWeb";
 
 type Categories = Promise<DirectoryCategory[] | null>;
@@ -237,15 +239,63 @@ async function HomeLocalDirectory({
           <HomeNearbyResults exampleId={homeExampleId} />
         </HomeNearbySection>
       </HomeNearbyProvider>
-      {/* A box of its own, as before, so the phone's section spacing stays as it was. */}
-      <div className={homeStyles.phoneOnly}>
-        <HomeMapBanner />
-      </div>
     </>
   );
 }
 
 const homeExampleId = "d0914355-b85e-40cd-b570-95eea243dc26";
+
+/** The pill on Istraži before its search screen has its choices (the categories and places). */
+function HomeSearchPill({ t }: { t: Translate }) {
+  return (
+    <a href="/pretraga" className={homeStyles.searchPill}>
+      <Icon name="search" />
+      <span>{t("Šta tražiš?")}</span>
+    </a>
+  );
+}
+
+/**
+ * The pill that opens the search screen (SearchSheet): the main categories with their counts
+ * and the places the published businesses name, so a choice never promises what search lacks.
+ */
+async function HomeSearch({
+  data,
+  counts,
+  place,
+  t,
+}: {
+  data: Categories;
+  counts: Counts;
+  place: string;
+  t: Translate;
+}) {
+  const service = getPublicDirectoryService();
+  const [categories, numbers, pins] = await Promise.all([
+    data,
+    counts,
+    service ? service.mapPins().catch(() => []) : Promise.resolve([]),
+  ]);
+  return (
+    <SearchSheet
+      triggerClassName={homeStyles.searchPill}
+      initial={{ place }}
+      categories={(categories ?? [])
+        .filter((category) => category.parentId === null)
+        .map((category) => ({
+          id: category.id,
+          label: category.name,
+          icon: homeCategories([category])[0]?.icon ?? "shop",
+          tone: categoryToneClass(category.name),
+          count: numbers ? (numbers.byCategory.get(category.id) ?? 0) : null,
+        }))}
+      places={mapCities(mapPins(pins)).map(({ name, count }) => ({ name, count }))}
+    >
+      <Icon name="search" />
+      <span>{t("Šta tražiš?")}</span>
+    </SearchSheet>
+  );
+}
 
 /**
  * The directory home: search, categories, featured and newest businesses and what is nearby.
@@ -320,9 +370,9 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         searchAction="/pretraga"
         placeField="mjesto"
         place={place}
-        phoneTop={
-          <Suspense fallback={<HomePhoneDotPending />}>
-            <PhoneDot person={person} />
+        search={
+          <Suspense fallback={<HomeSearchPill t={t} />}>
+            <HomeSearch data={classification} counts={counts} place={place} t={t} />
           </Suspense>
         }
         web={
@@ -412,10 +462,4 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
       />
     </>
   );
-}
-
-/** "Pitaj AhiDota" on the phone home; it asks the server only for a signed-in person. */
-async function PhoneDot({ person }: { person: Promise<{ id: string } | null> }) {
-  const who = await person;
-  return <HomePhoneDot accountId={who?.id ?? null} />;
 }

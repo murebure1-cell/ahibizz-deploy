@@ -69,3 +69,26 @@
   position: absolute;
   inset: 0;
 }
+/* The card's rating (prototype v5, .vk-red .ocjena-red): a small ink star, the value in bold
+   and the count in brackets, quieter. */
+.brief {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.brief svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  stroke: none;
+}
+.brief small {
+  color: var(--ui-muted);
+  font-size: inherit;
+  font-weight: var(--fw-semibold);
+}
