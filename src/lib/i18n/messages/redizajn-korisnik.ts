@@ -2,7 +2,6 @@ import type { Messages } from "./types";
 
 // Texts added by the fifth redesign (owner, 2026-12-11) for the user's screens: Istraži, search, map, business profile, Reels, people, blog, saved, appointments, messages (prototype v5/korisnik.html).
 export const redizajnKorisnik: Messages = {
-  "Očisti sve": ["Clear all", "Alles löschen", "امسح الكل", "Tümünü temizle"],
   "Gdje?": ["Where?", "Wo?", "أين؟", "Nerede?"],
   "Kada?": ["When?", "Wann?", "متى؟", "Ne zaman?"],
   "Bilo kad": ["Any time", "Jederzeit", "أي وقت", "Herhangi bir zaman"],
@@ -92,8 +91,6 @@ export const redizajnKorisnik: Messages = {
     "Bu işletme uygulamada randevu almıyor",
   ],
   "Kako doći": ["Directions", "Anfahrt", "الاتجاهات", "Yol tarifi"],
-  "Prikaži manje": ["Show less", "Weniger anzeigen", "عرض أقل", "Daha az göster"],
-  "Prikaži više": ["Show more", "Mehr anzeigen", "عرض المزيد", "Daha fazla göster"],
   "Bez plaćanja u aplikaciji": [
     "No payment in the app",
     "Keine Zahlung in der App",
