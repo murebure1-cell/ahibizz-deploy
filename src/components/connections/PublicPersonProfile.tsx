@@ -372,7 +372,12 @@ function PersonProfile({
         </section>
       )}
       {person && currentPerson && (
-        <article className={look.page} data-founder={person.platformFounder ? "" : undefined}>
+        // A screen under Ljudi, as drawn: the tab bar steps aside (navigation/tab-bar.module.css).
+        <article
+          className={look.page}
+          data-founder={person.platformFounder ? "" : undefined}
+          data-hides-tab-bar=""
+        >
           {!preview && viewerId !== person.id && <ViewBeacon kind="person" id={person.id} />}
           {/* The top row as drawn (prototype "pushani"): back, the name once the card has
               scrolled away, share and the person's options. */}
