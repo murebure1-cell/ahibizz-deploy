@@ -1,8 +1,9 @@
 /*
  * "Uskoro otvaramo" in the fifth version (prototype "Web i ulaz", uskoro): one calm column in
  * the middle of the screen, without header, footer or bottom bar. The one motion is the tile
- * under the symbol breathing slowly. The page is always on the dark palette (lib/appearance.ts);
- * sizes are the prototype's, colours, radii and curves are tokens.
+ * under the symbol breathing slowly. The page follows the chosen theme like every other (the
+ * owner's decision of 2026-12-11), light by default; the symbol's tile stays dark in both, as the
+ * logo is drawn white on graphite. Sizes are the prototype's, colours, radii and curves tokens.
  */
 .screen {
   position: relative;
@@ -30,7 +31,7 @@
   height: 28px;
 }
 
-/* The symbol on its dark tile, ringed in the accent's soft colour. */
+/* The symbol on its dark tile in either theme, ringed in the accent's soft colour. */
 .mark {
   position: relative;
   display: grid;

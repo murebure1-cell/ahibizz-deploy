@@ -130,8 +130,8 @@ function SignOut() {
  * A guest is asked to register or sign in. A signed-in person is told that her account is made
  * and that we write to her when we open, and can sign out. Under them the language, installing
  * from the browser and, for a signed-in person, how to delete the account; then the slogan. No
- * header, footer or bottom bar, and no link into the app. The page is always drawn on the dark
- * palette (pageTheme in lib/appearance.ts).
+ * header, footer or bottom bar, and no link into the app. It follows the chosen theme like every
+ * page, light by default (the owner's decision of 2026-12-11; it used to be always dark).
  */
 export function UnderConstruction({
   opensAt,
