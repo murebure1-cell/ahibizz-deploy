@@ -161,4 +161,16 @@ export const redizajnKorisnik: Messages = {
     "العودة إلى المحفوظات",
     "Kaydedilenlere dön",
   ],
+  "Blokiraj razgovor": [
+    "Block conversation",
+    "Unterhaltung blockieren",
+    "حظر المحادثة",
+    "Sohbeti engelle",
+  ],
+  "Odblokiraj razgovor": [
+    "Unblock conversation",
+    "Unterhaltung entsperren",
+    "إلغاء حظر المحادثة",
+    "Sohbetin engelini kaldır",
+  ],
 };

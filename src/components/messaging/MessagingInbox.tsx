@@ -1792,8 +1792,9 @@ export function MessagingInbox({
                           });
                         }}
                       >
-                        {thread.blockedByMe ? t("Odblokiraj") : t("Blokiraj")}{" "}
-                        {thread.kind === "person" ? "korisnika" : "razgovor"}
+                        {thread.kind === "person"
+                          ? t(thread.blockedByMe ? "Odblokiraj korisnika" : "Blokiraj korisnika")
+                          : t(thread.blockedByMe ? "Odblokiraj razgovor" : "Blokiraj razgovor")}
                       </button>
                       {!preview && (
                         <Link href={reportUrl("conversation", thread.id)} className={styles.report}>
