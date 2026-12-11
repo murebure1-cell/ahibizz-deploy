@@ -150,6 +150,8 @@ export function createAccountHttpHandler({
         const denied = await checkContribution(request);
         if (denied) return denied;
       }
+      if (target && value && typeof value === "object" && Object.hasOwn(value, "send"))
+        return reply(await service.sendAccountMail(request.headers, target, value));
       return reply({
         account: target
           ? await service.decide(request.headers, target, value)

@@ -1250,7 +1250,7 @@
   gap: 18px;
 }
 
-/* Ljudi i djelatnosti: the four views as tabs. */
+/* Članovi i djelatnosti: the views as tabs. */
 .tabs {
   display: flex;
   flex-wrap: wrap;

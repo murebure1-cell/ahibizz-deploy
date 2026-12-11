@@ -26,7 +26,7 @@ export function decidesHere(row: DecisionRow): boolean {
 }
 
 export function decisionHref(row: DecisionRow): string | null {
-  if (row.kind === "nalog") return adminSectionPath("approvalQueue");
+  if (row.kind === "nalog") return adminSectionPath("accounts");
   if (row.kind === "djelatnost") return row.businessId ? adminBusinessPath(row.businessId) : null;
   if (row.kind === "reel") return "/administracija/reels";
   if (row.kind === "investitor") return `${investorApplicationsPath}/${encodeURIComponent(row.id)}`;

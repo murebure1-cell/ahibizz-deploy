@@ -3,6 +3,7 @@ import test from "node:test";
 import nodemailer from "nodemailer";
 import {
   AuthEmailDeliveryError,
+  authMailOutcome,
   createSmtpSender,
   emailContent,
   guardedAuthEmailSender,
@@ -125,4 +126,20 @@ test("a delivery outage emits at most five diagnostic entries per minute per kin
   };
   for (let i = 0; i < 7; i++) await assert.rejects(send(approval), AuthEmailDeliveryError);
   assert.equal(log.mock.callCount(), 5);
+});
+
+test("a caller that asks learns that a swallowed auth mail failed; a sent one stays unmarked", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const failing = guardedAuthEmailSender(origin, async () => {
+    throw new Error("smtp down");
+  });
+  const outcome = { failed: false };
+  // better-auth catches the error itself; the store still records it.
+  await authMailOutcome.run(outcome, () => failing(failedReset).catch(() => {}));
+  assert.equal(outcome.failed, true);
+  const working = guardedAuthEmailSender(origin, async () => {});
+  const sent = { failed: false };
+  await authMailOutcome.run(sent, () => working(failedReset));
+  assert.equal(sent.failed, false);
+  await assert.rejects(failing(failedReset));
 });

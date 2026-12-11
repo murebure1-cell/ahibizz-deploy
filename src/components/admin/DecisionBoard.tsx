@@ -120,7 +120,7 @@ export function ReturnSheet({
             </>
           ) : (
             <p className={styles.messageNote}>
-              Nalog ostaje neaktivan i odjavljen. Odluku možeš promijeniti u Ljudima i
+              Nalog ostaje neaktivan i odjavljen. Odluku možeš promijeniti u Članovima i
               djelatnostima.
             </p>
           )}
