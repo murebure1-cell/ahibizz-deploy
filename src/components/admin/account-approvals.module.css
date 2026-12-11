@@ -1,4 +1,5 @@
-/* "Nalozi" as drawn (AdminNalozi): chips, one search field, a card per account. */
+/* "Ljudi" as drawn on 2026-12-11: one search over every state, chips with counts, a list of
+   people and the card of the chosen person beside it (under it on a phone). */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -25,25 +26,141 @@
   min-height: 48px;
   border-radius: 16px;
 }
+.count {
+  margin-left: 6px;
+  opacity: 0.75;
+}
+.workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
 .list {
   display: flex;
+  flex: 999 1 420px;
   flex-direction: column;
-  gap: 10px;
-}
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-glass);
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  list-style: none;
+}
+.list li + li {
+  border-top: 1px solid var(--ui-border);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--ui-surface-hover);
+}
+.row[aria-pressed="true"] {
+  background: var(--ui-accent-soft);
+}
+.row:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.meta {
+  flex-basis: 100%;
+  padding-left: 56px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.panel {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.panelHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.panelHead h3 {
+  margin: 0 0 2px;
+  color: var(--ui-text);
+  font-size: 20px;
+}
+.state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.state[data-kind="ok"] {
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+}
+.state[data-kind="wait"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.state[data-kind="bad"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.panelActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid var(--ui-border);
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 14px;
+}
+.facts dt {
+  color: var(--ui-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.dangerButton {
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
 }
 .avatar {
   display: grid;

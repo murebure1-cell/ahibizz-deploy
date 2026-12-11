@@ -4,11 +4,13 @@ import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type AdminAccountApproval,
+  type AdminAccountCounts,
   type AdminAccountPage,
   type AdminAccountQuery,
   adminAccountPath,
   adminAccountQuery,
   readAdminAccountDecision,
+  readAdminAccountMail,
   readAdminAccountPage,
 } from "../../lib/admin-accounts";
 import { accountWarningsPath } from "../../lib/moderation";
@@ -32,18 +34,57 @@ import {
 
 export type AdminAccountRequest = AdminRequest;
 type ReadState = { key: string; data: AdminAccountPage | null; loading: boolean; error: string };
-const filters: { approval: AdminAccountApproval; label: string; empty: string }[] = [
-  { approval: "pending", label: "Na čekanju", empty: "Nema prijava na čekanju." },
-  { approval: "approved", label: "Odobreni", empty: "Nema odobrenih naloga." },
-  { approval: "suspended", label: "Suspendirani", empty: "Nema suspendiranih naloga." },
+const filters: {
+  approval: AdminAccountApproval;
+  label: string;
+  empty: string;
+  count: keyof AdminAccountCounts;
+}[] = [
+  { approval: "all", label: "Svi", empty: "Nema naloga.", count: "all" },
+  {
+    approval: "unverified",
+    label: "E-mail nije potvrđen",
+    empty: "Svi su potvrdili e-mail.",
+    count: "unverified",
+  },
+  { approval: "active", label: "Aktivni", empty: "Nema aktivnih naloga.", count: "active" },
+  {
+    approval: "pending",
+    label: "Na čekanju",
+    empty: "Nema naloga na čekanju.",
+    count: "pending",
+  },
+  {
+    approval: "suspended",
+    label: "Suspendovani",
+    empty: "Nema suspendovanih naloga.",
+    count: "suspended",
+  },
 ];
-const initialView = adminAccountQuery("pending", 1);
+const packageNames: Record<string, string> = {
+  basic: "Basic",
+  startup: "Startup",
+  business: "Business",
+};
+/** "11. 12. 2026." without Intl, which has no Bosnian data on every device. */
+function day(value: string): string {
+  const date = new Date(value);
+  return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}.`;
+}
+function stateOf(account: SafeAccountProfile): { label: string; kind: string } {
+  if (account.role === "owner") return { label: "Administracija", kind: "off" };
+  if (account.approval === "suspended") return { label: "Suspendovan", kind: "bad" };
+  if (!account.emailVerified) return { label: "E-mail nije potvrđen", kind: "wait" };
+  if (account.approval === "pending") return { label: "Čeka odobrenje", kind: "wait" };
+  return { label: "Aktivan", kind: "ok" };
+}
 
 type Props = {
   request?: AdminAccountRequest;
   expectedAccountId?: string;
   embedded?: boolean;
-  readyOnly?: boolean;
+  /** "pending" when the screen is opened from an older link to the approval queue. */
+  initialFilter?: AdminAccountApproval;
   active?: boolean;
 };
 export function AccountApprovals(props: Props) {
@@ -53,9 +94,10 @@ function ApprovalWorkspace({
   request = browserAdminRequest,
   expectedAccountId,
   embedded = false,
-  readyOnly = false,
+  initialFilter = "all",
   active = true,
 }: Props) {
+  const initialView = adminAccountQuery(initialFilter, 1);
   const t = useT();
   const scopedRequest = useMemo(
     () => adminActorRequest(expectedAccountId, request),
@@ -75,6 +117,8 @@ function ApprovalWorkspace({
   );
   const [notice, setNotice] = useState("");
   const [needsReview, setNeedsReview] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mail, setMail] = useState<"verification" | "password" | null>(null);
   const searchId = useId();
   const live = useRef(false),
     authority = useRef(0),
@@ -137,8 +181,7 @@ function ApprovalWorkspace({
       reading.current = true;
       setRead({ key: nextKey, data: cached, loading: true, error: "" });
       try {
-        const path = readyOnly ? nextKey.replace("/accounts?", "/accounts/ready?") : nextKey;
-        const response = await transport(path, {
+        const response = await transport(nextKey, {
           signal: controller.signal,
           cache: "no-store",
           credentials: "same-origin",
@@ -197,7 +240,7 @@ function ApprovalWorkspace({
           reading.current = false;
       }
     },
-    [scopedRequest, clearPrivate, readyOnly],
+    [scopedRequest, clearPrivate],
   );
 
   useEffect(() => {
@@ -302,7 +345,7 @@ function ApprovalWorkspace({
             : "Nalog je odobren."
           : target.approval === "pending"
             ? "Prijava je odbijena."
-            : "Nalog je suspendiran.",
+            : "Nalog je suspendovan.",
       );
       refresh = true;
     } catch (failure) {
@@ -342,18 +385,66 @@ function ApprovalWorkspace({
     }
   }
 
-  const disabled = pending !== null || loading || needsReview || !!error;
+  async function sendMail(target: SafeAccountProfile, send: "verification" | "password") {
+    if (writing.current || mail || target.role !== "member") return;
+    if (send === "verification" && target.emailVerified) return;
+    writing.current = true;
+    const generation = authority.current,
+      transport = scopedRequest;
+    setMail(send);
+    setNotice("");
+    setInputError("");
+    try {
+      const response = await transport(`/api/admin/accounts/${encodeURIComponent(target.id)}`, {
+        method: "PATCH",
+        credentials: "same-origin",
+        redirect: "error",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ send }),
+      });
+      const body = await responseData(response);
+      try {
+        readAdminAccountMail(body, send);
+      } catch {
+        throw new AdminRequestError(502);
+      }
+      if (!live.current || generation !== authority.current) return;
+      setNotice(
+        send === "verification"
+          ? `Novi link za potvrdu e-maila je poslan na ${target.email}.`
+          : `Link za novu lozinku je poslan na ${target.email}.`,
+      );
+    } catch (failure) {
+      if (!live.current || generation !== authority.current) return;
+      if (adminAccessDenied(failure)) {
+        clearPrivate(failure);
+        return;
+      }
+      setInputError(
+        failure instanceof AdminRequestError && failure.status === 409
+          ? "Ova osoba je već potvrdila e-mail. Osvježi listu."
+          : "E-mail nije poslan. Pokušaj ponovo za minut.",
+      );
+    } finally {
+      writing.current = false;
+      if (live.current && generation === authority.current) setMail(null);
+    }
+  }
+
+  const disabled = pending !== null || mail !== null || loading || needsReview || !!error;
+  const selected = data?.accounts.find((item) => item.id === selectedId) ?? null;
+  const selectedDetail = selected ? data?.details[selected.id] : undefined;
   return (
     <section
       className={styles.card}
-      aria-label={embedded ? "Nalozi" : undefined}
+      aria-label={embedded ? "Ljudi" : undefined}
       aria-labelledby={embedded ? undefined : "admin-approval-heading"}
     >
       <div className={embedded ? styles.cardToolbar : styles.cardHeading}>
         {!embedded && (
           <div>
-            <h2 id="admin-approval-heading">Nalozi</h2>
-            <p>Prijave i pristup korisnika.</p>
+            <h2 id="admin-approval-heading">Ljudi</h2>
+            <p>Svi nalozi na jednom mjestu.</p>
           </div>
         )}
         <button
@@ -363,36 +454,20 @@ function ApprovalWorkspace({
             setNotice("");
             void load(view, true);
           }}
-          disabled={loading || pending !== null}
+          disabled={loading || pending !== null || mail !== null}
         >
           Osvježi
         </button>
       </div>
-      {!readyOnly && (
-        <fieldset className={`${styles.accountFilters} ${look.chips}`}>
-          <legend>Status naloga</legend>
-          {filters.map((item) => (
-            <button
-              key={item.approval}
-              type="button"
-              aria-pressed={view.approval === item.approval}
-              disabled={pending !== null}
-              onClick={() => changeView(adminAccountQuery(item.approval, 1, view.q))}
-            >
-              {item.label}
-            </button>
-          ))}
-        </fieldset>
-      )}
       <form className={`${styles.accountSearch} ${look.search}`} onSubmit={searchAccounts}>
-        <label htmlFor={searchId}>Pretraži naloge</label>
+        <label htmlFor={searchId}>Pretraži ljude</label>
         <div>
           <input
             id={searchId}
             type="search"
             value={search}
             maxLength={80}
-            placeholder="Ime ili email"
+            placeholder="Ime ili e-mail, u svim stanjima"
             disabled={pending !== null}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -412,6 +487,28 @@ function ApprovalWorkspace({
           )}
         </div>
       </form>
+      <fieldset className={`${styles.accountFilters} ${look.chips}`}>
+        <legend>Stanje naloga</legend>
+        {filters
+          .filter(
+            (item) =>
+              item.approval !== "pending" ||
+              view.approval === "pending" ||
+              (data?.counts.pending ?? 0) > 0,
+          )
+          .map((item) => (
+            <button
+              key={item.approval}
+              type="button"
+              aria-pressed={view.approval === item.approval}
+              disabled={pending !== null}
+              onClick={() => changeView(adminAccountQuery(item.approval, 1, view.q))}
+            >
+              {item.label}
+              {data && <span className={look.count}>{data.counts[item.count]}</span>}
+            </button>
+          ))}
+      </fieldset>
       {(inputError || error) && (
         <p className={styles.error} role="alert">
           {inputError || error}
@@ -433,117 +530,162 @@ function ApprovalWorkspace({
           <h3>{view.q ? "Nema rezultata pretrage." : filter?.empty}</h3>
         </div>
       )}
-      {view.approval === "pending" && !readyOnly && !!data?.accounts.length && (
-        // "Danas" counts only accounts that can be approved now; this list also shows the rest.
-        <p className={styles.notice}>
-          Odobriti možeš samo nalog s potvrđenim emailom. Ostali čekaju da korisnik otvori link iz
-          emaila za potvrdu.
-        </p>
-      )}
-      <div className={`${styles.queue} ${look.list}`} aria-busy={loading} data-stagger="">
-        {data?.accounts.map((account) => (
-          <article key={account.id} className={look.item}>
-            <div className={look.who}>
-              <span className={look.avatar} aria-hidden="true">
-                {profileInitials(account.name)}
-              </span>
-              <span className={look.whoText}>
-                <strong>{account.name}</strong>
-                <span>{account.email}</span>
-              </span>
-            </div>
-            <div className={look.pills}>
-              <span data-kind={account.emailVerified ? "ok" : "wait"}>
-                {account.emailVerified ? "Email potvrđen" : "Email nije potvrđen"}
-              </span>
-              <span
-                data-kind={
-                  account.approval === "approved"
-                    ? "ok"
-                    : account.approval === "suspended"
-                      ? "bad"
-                      : "off"
-                }
-              >
-                {account.role === "owner"
-                  ? "Administracija"
-                  : account.approval === "approved"
-                    ? "Odobren"
-                    : account.approval === "suspended"
-                      ? "Odbijen ili suspendovan"
-                      : "Čeka odobrenje"}
-              </span>
-            </div>
-            <div className={`${styles.actions} ${look.actions}`}>
-              {expectedAccountId && active && (
-                <ProfileVerification
-                  kind="person"
-                  id={account.id}
-                  actorId={expectedAccountId}
-                  request={request}
-                  disabled={disabled}
-                  canGrant={account.emailVerified && account.approval === "approved"}
-                  onAccessDenied={clearPrivate}
-                />
-              )}
-              {account.role === "owner" ? (
-                <span className={styles.accountReadOnly}>Administrator</span>
-              ) : (
-                <>
-                  {expectedAccountId && active && account.approval === "approved" && (
-                    <AccountPackage
-                      id={account.id}
-                      actorId={expectedAccountId}
-                      request={request}
-                      disabled={disabled}
-                      onAccessDenied={clearPrivate}
-                    />
-                  )}
-                  <Link
-                    className={styles.secondary}
-                    href={accountWarningsPath(account.id)}
-                    prefetch={false}
+      {!!data?.accounts.length && (
+        <div className={look.workspace}>
+          <ul className={look.list} aria-busy={loading}>
+            {data.accounts.map((account) => {
+              const state = stateOf(account);
+              const detail = data.details[account.id];
+              return (
+                <li key={account.id}>
+                  <button
+                    type="button"
+                    className={look.row}
+                    aria-pressed={account.id === selectedId}
+                    onClick={() => setSelectedId(account.id)}
                   >
-                    {t("Opomene")}
-                  </Link>
-                  {account.approval !== "approved" && (
-                    <button
-                      className={styles.primary}
-                      type="button"
-                      disabled={disabled || !account.emailVerified}
-                      onClick={() => void decide(account, "approved")}
-                    >
-                      {pending?.id === account.id && pending.approval === "approved"
-                        ? "Spremanje…"
-                        : account.approval === "suspended"
-                          ? "Aktiviraj"
-                          : "Odobri"}
-                    </button>
-                  )}
-                  {account.approval !== "suspended" && (
+                    <span className={look.avatar} aria-hidden="true">
+                      {profileInitials(account.name)}
+                    </span>
+                    <span className={look.whoText}>
+                      <strong>{account.name}</strong>
+                      <span>{account.email}</span>
+                    </span>
+                    <span className={look.pills}>
+                      <span data-kind={state.kind}>{state.label}</span>
+                    </span>
+                    {detail && (
+                      <span className={look.meta}>
+                        {packageNames[detail.package]} · djelatnosti: {detail.businesses} ·{" "}
+                        {day(detail.createdAt)}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <aside className={look.panel} aria-label="Osoba">
+            {!selected ? (
+              <p className={look.hint}>Izaberi osobu da vidiš sve radnje za nju.</p>
+            ) : (
+              <>
+                <div className={look.panelHead}>
+                  <h3>{selected.name}</h3>
+                  <span>{selected.email}</span>
+                  {selectedDetail && <span>Registrovan {day(selectedDetail.createdAt)}</span>}
+                </div>
+                <p className={look.state} data-kind={stateOf(selected).kind}>
+                  {selected.role === "owner"
+                    ? "Nalog administracije. Ovdje se ne mijenja."
+                    : selected.approval === "suspended"
+                      ? "Nalog je suspendovan. Osoba se ne može prijaviti."
+                      : !selected.emailVerified
+                        ? "Nije potvrdio e-mail, pa se ne može prijaviti. Pošalji mu novi link."
+                        : selected.approval === "pending"
+                          ? "Čeka odobrenje. Nalog je otvoren prije 6. 12. 2026."
+                          : "Aktivan nalog. E-mail je potvrđen."}
+                </p>
+                {selected.role === "member" && (
+                  <div className={look.panelActions}>
+                    {!selected.emailVerified && (
+                      <button
+                        className={styles.primary}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => void sendMail(selected, "verification")}
+                      >
+                        {mail === "verification" ? "Šaljem…" : "Pošalji ponovo potvrdu e-maila"}
+                      </button>
+                    )}
                     <button
                       className={styles.secondary}
                       type="button"
                       disabled={disabled}
-                      onClick={() => void decide(account, "suspended")}
+                      onClick={() => void sendMail(selected, "password")}
                     >
-                      {pending?.id === account.id && pending.approval === "suspended"
-                        ? "Spremanje…"
-                        : account.approval === "pending"
-                          ? "Odbij"
-                          : "Suspendiraj"}
+                      {mail === "password" ? "Šaljem…" : "Pošalji link za novu lozinku"}
                     </button>
+                  </div>
+                )}
+                {selectedDetail && (
+                  <dl className={look.facts}>
+                    <div>
+                      <dt>Članarina</dt>
+                      <dd>{packageNames[selectedDetail.package]}</dd>
+                    </div>
+                    <div>
+                      <dt>Djelatnosti</dt>
+                      <dd>{selectedDetail.businesses}</dd>
+                    </div>
+                  </dl>
+                )}
+                <div className={`${styles.actions} ${look.actions}`}>
+                  {expectedAccountId && active && (
+                    <ProfileVerification
+                      kind="person"
+                      id={selected.id}
+                      actorId={expectedAccountId}
+                      request={request}
+                      disabled={disabled}
+                      canGrant={selected.emailVerified && selected.approval === "approved"}
+                      onAccessDenied={clearPrivate}
+                    />
                   )}
-                </>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-      <p className={look.note}>
-        <Icon name="info" aria-hidden="true" />
-        Novi nalozi su aktivni odmah. Ovdje čekaju samo nalozi otvoreni prije 6. 12. 2026.
-      </p>
+                  {selected.role === "member" && (
+                    <>
+                      {expectedAccountId && active && selected.approval === "approved" && (
+                        <AccountPackage
+                          id={selected.id}
+                          actorId={expectedAccountId}
+                          request={request}
+                          disabled={disabled}
+                          onAccessDenied={clearPrivate}
+                        />
+                      )}
+                      <Link
+                        className={styles.secondary}
+                        href={accountWarningsPath(selected.id)}
+                        prefetch={false}
+                      >
+                        {t("Opomene")}
+                      </Link>
+                      {selected.approval !== "approved" && (
+                        <button
+                          className={styles.primary}
+                          type="button"
+                          disabled={disabled || !selected.emailVerified}
+                          onClick={() => void decide(selected, "approved")}
+                        >
+                          {pending?.id === selected.id && pending.approval === "approved"
+                            ? "Spremanje…"
+                            : selected.approval === "suspended"
+                              ? "Vrati nalog"
+                              : "Odobri"}
+                        </button>
+                      )}
+                      {selected.approval !== "suspended" && (
+                        <button
+                          className={`${styles.secondary} ${look.dangerButton}`}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => void decide(selected, "suspended")}
+                        >
+                          {pending?.id === selected.id && pending.approval === "suspended"
+                            ? "Spremanje…"
+                            : selected.approval === "pending"
+                              ? "Odbij"
+                              : "Suspenduj nalog"}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
       {data && (view.page > 1 || data.hasMore) && (
         <nav className={styles.accountPagination} aria-label="Stranice naloga">
           <button

@@ -1947,15 +1947,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             assert.deepEqual(Object.keys(result.data).sort(), [
               "accounts",
               "approval",
+              "counts",
+              "details",
               "hasMore",
               "limit",
               "page",
             ]);
+            assert.deepEqual(
+              Object.keys(result.data.details).sort(),
+              result.data.accounts.map((account) => account.id).sort(),
+            );
             assert.equal(result.data.approval, approval);
             assert.equal(result.data.page, number);
             assert.equal(result.data.limit, 30);
             for (const account of result.data.accounts) {
-              assert.equal(account.approval, approval);
+              if (approval === "unverified") assert.equal(account.emailVerified, false);
+              else if (approval !== "all") assert.equal(account.approval, approval);
               assert.deepEqual(Object.keys(account).sort(), [
                 "appearance",
                 "approval",
@@ -1987,6 +1994,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(approvedFirst.hasMore, true);
           assert.equal((await page("approved", 2, "Fixture listing")).accounts.length, 1);
           assert.equal((await page("suspended", 1, "Fixture listing")).accounts.length, 2);
+          // "Ljudi": one search over every state, with the count of each state beside it.
+          const everyone = await page("all", 1, "Fixture listing");
+          assert.equal(everyone.counts.all, 105 + 31 + 2);
+          assert.equal(everyone.counts.pending, 105);
+          assert.equal(everyone.counts.suspended, 2);
+          assert.equal(everyone.accounts.length, 30);
           assert.deepEqual(
             (await page("pending", 1, "%_!")).accounts.map((account) => account.id).sort(),
             ["listing-email-match", "listing-literal-match"],

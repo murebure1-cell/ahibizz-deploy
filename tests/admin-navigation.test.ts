@@ -244,6 +244,6 @@ test("each card in Odluke opens its own screen; a business opens itself", async 
   assert.equal(decisionHref(row), `/administracija?odjeljak=pregled&djelatnost=${id}`);
   assert.equal(
     decisionHref({ ...row, kind: "nalog", businessId: null }),
-    "/administracija?odjeljak=odobrenja",
+    "/administracija?odjeljak=nalozi",
   );
 });

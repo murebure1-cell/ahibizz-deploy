@@ -31,7 +31,7 @@ import { Memberships } from "./Memberships";
 const titles: Record<AdminSection, string> = {
   today: "Pregled",
   decisions: "Odluke",
-  approvalQueue: "Nalozi za odobrenje",
+  approvalQueue: "Ljudi i djelatnosti",
   businessQueue: "Djelatnosti i izmjene za pregled",
   accounts: "Ljudi i djelatnosti",
   businesses: "Ljudi i djelatnosti",
@@ -153,8 +153,7 @@ export function AdminDashboard({
             <nav className={styles.tabs} aria-label="Ljudi i djelatnosti">
               {(
                 [
-                  ["accounts", "Nalozi"],
-                  ["approvalQueue", "Čekaju odobrenje"],
+                  ["accounts", "Ljudi"],
                   ["businesses", "Djelatnosti"],
                   ["businessQueue", "Za pregled"],
                 ] as const
@@ -162,7 +161,11 @@ export function AdminDashboard({
                 <a
                   key={id}
                   href={adminSectionPath(id)}
-                  aria-current={section === id ? "page" : undefined}
+                  aria-current={
+                    section === id || (id === "accounts" && section === "approvalQueue")
+                      ? "page"
+                      : undefined
+                  }
                   onClick={(event) => {
                     event.preventDefault();
                     navigate(id);
@@ -184,7 +187,7 @@ export function AdminDashboard({
                 <AccountApprovals
                   key={`${initial.id}:${accountsQueue}`}
                   expectedAccountId={initial.id}
-                  readyOnly={accountsQueue}
+                  initialFilter={accountsQueue ? "pending" : "all"}
                   active={accountsActive}
                   embedded
                 />

@@ -18,12 +18,18 @@ const member = {
   appearance: "system",
 };
 const query = adminAccountQuery("pending", 1);
+const counts = { all: 3, unverified: 1, active: 1, pending: 1, suspended: 0 };
+const details = {
+  member_1: { createdAt: "2026-12-10T08:00:00.000Z", businesses: 1, package: "basic" },
+};
 const page = {
   accounts: [member],
   approval: "pending",
   page: 1,
   hasMore: false,
   limit: 30,
+  counts,
+  details,
 };
 
 test("account search emits bounded, explicit filters and literal encoded user input", () => {
@@ -50,7 +56,10 @@ test("account pages reject foreign filters, unknown statuses, duplicate IDs and 
   assert.deepEqual(readAdminAccountPage(page, query), page);
   const owner = { ...member, id: "owner_1", role: "owner" };
   assert.equal(
-    readAdminAccountPage({ ...page, accounts: [owner] }, query).accounts[0]?.role,
+    readAdminAccountPage(
+      { ...page, accounts: [owner], details: { owner_1: details.member_1 } },
+      query,
+    ).accounts[0]?.role,
     "owner",
   );
   for (const value of [
@@ -72,6 +81,11 @@ test("account pages reject foreign filters, unknown statuses, duplicate IDs and 
     { ...page, accounts: [{ ...member, emailVerified: 1 }] },
     { ...page, accounts: [{ ...member, locale: { toString: () => "bs" } }] },
     { ...page, privateToken: "private" },
+    { ...page, counts: { ...counts, all: -1 } },
+    { ...page, counts: { ...counts, hidden: 1 } },
+    { ...page, details: {} },
+    { ...page, details: { member_1: { ...details.member_1, package: "enterprise" } } },
+    { ...page, details: { ...details, someone_else: details.member_1 } },
     null,
     [],
   ])
@@ -90,4 +104,29 @@ test("account decision cannot acknowledge another user, owner or different reque
     { ok: true },
   ])
     assert.throws(() => readAdminAccountDecision(value, member.id, "approved"));
+});
+
+test("each filter of Ljudi accepts only the people it names", () => {
+  const unverified = { ...member, approval: "approved", emailVerified: false };
+  const active = { ...member, id: "member_2", approval: "approved" };
+  const both = {
+    ...page,
+    accounts: [unverified, active],
+    details: { member_1: details.member_1, member_2: details.member_1 },
+  };
+  assert.equal(
+    readAdminAccountPage({ ...both, approval: "all" }, adminAccountQuery("all", 1)).accounts.length,
+    2,
+  );
+  for (const filter of ["unverified", "active"] as const)
+    assert.throws(() =>
+      readAdminAccountPage({ ...both, approval: filter }, adminAccountQuery(filter, 1)),
+    );
+  assert.equal(
+    readAdminAccountPage(
+      { ...page, approval: "unverified", accounts: [unverified] },
+      adminAccountQuery("unverified", 1),
+    ).accounts[0]?.emailVerified,
+    false,
+  );
 });
