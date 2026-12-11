@@ -380,4 +380,13 @@ export const redizajnKorisnik: Messages = {
   ],
   Ranije: ["Earlier", "Früher", "سابقًا", "Daha önce"],
   Blokirani: ["Blocked", "Blockiert", "المحظورون", "Engellenenler"],
+  "Drugi dan": ["Another day", "Anderer Tag", "يوم آخر", "Başka gün"],
+  Nastavi: ["Continue", "Weiter", "تابع", "Devam et"],
+  "Objavljujem…": ["Publishing…", "Wird veröffentlicht…", "جارٍ النشر…", "Yayımlanıyor…"],
+  "Hvala. Tvoja recenzija je sada na profilu djelatnosti.": [
+    "Thank you. Your review is now on the business profile.",
+    "Danke. Deine Bewertung steht jetzt im Profil des Betriebs.",
+    "شكرًا. تقييمك الآن على ملف النشاط.",
+    "Teşekkürler. Yorumun artık işletmenin profilinde.",
+  ],
 };
