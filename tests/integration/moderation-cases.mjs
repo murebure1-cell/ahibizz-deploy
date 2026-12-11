@@ -156,6 +156,32 @@ export async function testModeration(
   assert.ok(reelIds(await listPublicReels(null, 100, 0, null, pool)).includes(reels.shop));
   assert.ok((await saved()).includes(shop));
 
+  await t.test(
+    "the administration counts a category's businesses as the public search finds them",
+    async () => {
+      // Owner, 2026-12-11 ("DA"): Kategorije shows a count per main category; only a read.
+      const counts = await directory.categoryCounts(admin);
+      assert.ok(counts.items.length <= 500);
+      let found = 0;
+      for (let page = 1; page <= 50; page += 1) {
+        const listed = await publicDirectory.listPublic({ categoryId, page, pageSize: 50 });
+        found += listed.items.length;
+        if (!listed.hasMore) break;
+      }
+      assert.ok(found >= 2);
+      assert.equal(counts.items.find((item) => item.categoryId === categoryId)?.count, found);
+      assert.ok(counts.items.every((item) => Number.isInteger(item.count) && item.count >= 1));
+      await assert.rejects(
+        directory.categoryCounts(bound(member)),
+        (error) => error.status === 403 && error.code === "OWNER_REQUIRED",
+      );
+      await assert.rejects(
+        directory.categoryCounts(new Headers()),
+        (error) => error.status === 401,
+      );
+    },
+  );
+
   await t.test("warnings 1, 2 and 3 suspend only that business, once confirmed", async () => {
     assert.ok((await publicDirectory.listPublic({ q: "Opomene QA radnja" })).items.length >= 1);
     const first = warning(shop);
@@ -689,6 +715,42 @@ export async function testModeration(
     assert.deepEqual(
       account.businesses.find((item) => item.id === place).warnings.map((item) => item.source),
       ["inspector"],
+    );
+    // Owner, 2026-12-11 ("DA"): the administration also reads the owner's e-mail, membership and
+    // the warning's evidence photos; a member and a signed-out visitor do not.
+    assert.equal(account.email, `${watched}@moderation-fixture.invalid`);
+    assert.equal(account.membership, "basic");
+    assert.deepEqual(
+      account.businesses.find((item) => item.id === place).warnings.map((item) => item.images),
+      [[1]],
+    );
+    await refused(moderation.account(bound(member), watched), 403, "OWNER_REQUIRED");
+    await refused(moderation.account(new Headers(), watched), 401, "AUTHENTICATION_REQUIRED");
+    const draft = await moderation.warningDraft(admin, { business: calm });
+    assert.equal(draft.business.ownerName, "Vlasnik Inspekcija QA");
+    // The picker for "Nova opomena": found by the owner's name, with the count to three.
+    const picked = await moderation.warningBusinesses(admin, 0, "Vlasnik Inspekcija QA");
+    assert.deepEqual(
+      picked.items
+        .filter((item) => item.ownerId === watched)
+        .map((item) => [item.id, item.ownerName, item.count])
+        .sort(),
+      [
+        [calm, "Vlasnik Inspekcija QA", 0],
+        [place, "Vlasnik Inspekcija QA", 1],
+      ].sort(),
+    );
+    assert.ok(picked.items.length <= 30);
+    assert.ok(
+      (await moderation.warningBusinesses(admin, 0, null)).items.every(
+        (item) => item.ownerId !== owner.user.id,
+      ),
+    );
+    await refused(moderation.warningBusinesses(bound(member), 0, null), 403, "OWNER_REQUIRED");
+    await refused(
+      moderation.warningBusinesses(new Headers(), 0, null),
+      401,
+      "AUTHENTICATION_REQUIRED",
     );
 
     // Cancelling a task, and removing the mark, send its report back to the queue.

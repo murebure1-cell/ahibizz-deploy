@@ -186,10 +186,16 @@ test("Nova opomena without a business picks one first; a finding or report still
     new URL("../src/components/moderation/WarningBusinessPicker.tsx", import.meta.url),
     "utf8",
   );
-  // The picker only reads published businesses and leads to the existing new-warning screen.
-  assert.match(picker, /status: "published"/);
+  // The picker only reads published businesses (the administration's own read, owner
+  // 2026-12-11) and leads to the existing new-warning screen.
+  assert.match(picker, /api\.current\.warningBusinesses\(/);
   assert.match(picker, /href: newWarningPath\(business\.id\)/);
   assert.doesNotMatch(picker, /method:/);
+  const service = readFileSync(
+    new URL("../src/server/moderation/service.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(service, /WHERE b\.status = 'published' AND b\.deleted_at IS NULL/);
   const warnings = adminGroupOf(issuedWarningsPath, new URLSearchParams())?.group;
   assert.equal(warnings?.action?.href, "/administracija/opomene/nova");
 });

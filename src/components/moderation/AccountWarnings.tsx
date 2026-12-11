@@ -7,6 +7,7 @@ import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
   type AccountWarnings as Account,
+  type AccountWarning,
   createModerationAdminApi,
   moderationLimits,
   moderationPaths,
@@ -14,6 +15,7 @@ import {
   newWarningPath,
   warningSources,
 } from "../../lib/moderation";
+import { type PackageId, packageName } from "../../lib/packages";
 import { AdminScreen, Avatar, Empty, Facts, Note, SidePanel, State } from "../admin/AdminKit";
 import kit from "../admin/kit.module.css";
 import { Icon } from "../Icon";
@@ -30,6 +32,41 @@ const approvalLabels = {
   suspended: msg("Nalog suspendovan"),
   pending: msg("Nalog čeka odobrenje"),
 } as const;
+
+/**
+ * The account's membership as the administration reads it (owner, 2026-12-11): gold only for
+ * the word Business; an account the memberships do not limit says so.
+ */
+export function MembershipName({ membership }: { membership: PackageId | null }) {
+  const { t } = useI18n();
+  if (membership === null) return <span>{t("Bez ograničenja")}</span>;
+  return (
+    <span className={membership === "business" ? kit.business : undefined}>
+      {packageName(membership)}
+    </span>
+  );
+}
+
+/** The evidence photos of one warning, for the administration only; an unreadable one is left out. */
+function WarningEvidence({ warning }: { warning: AccountWarning }) {
+  const { t } = useI18n();
+  const [missing, setMissing] = useState<number[]>([]);
+  const slots = warning.images.filter((slot) => !missing.includes(slot));
+  if (!slots.length) return <p className={kit.quiet}>{t("Bez slika.")}</p>;
+  return (
+    <div className={styles.gallery}>
+      {slots.map((slot) => (
+        // biome-ignore lint/performance/noImgElement: a private, uncached evidence photo
+        <img
+          key={slot}
+          src={api.imagePath("warning", warning.id, slot)}
+          alt={t("Fotografija {count}", { count: slot })}
+          onError={() => setMissing((current) => [...current, slot])}
+        />
+      ))}
+    </div>
+  );
+}
 
 /** Three dots, as many full as the business has warnings (prototype "tri"). */
 export function WarningDots({ count, suspended }: { count: number; suspended: boolean }) {
@@ -84,19 +121,24 @@ export function AccountWarnings({ account }: { account: Account }) {
   const open = shownIndex >= 0 ? warnings[shownIndex] : null;
   return (
     <AdminScreen
-      title={account.name}
+      title={<bdi>{account.name}</bdi>}
       description={
-        <State
-          tone={
-            account.approval === "suspended"
-              ? "error"
-              : account.approval === "pending"
-                ? "wait"
-                : "ok"
-          }
-        >
-          {t(approvalLabels[account.approval])}
-        </State>
+        <span className={look.accountFacts}>
+          <bdi>{account.email}</bdi>
+          <span aria-hidden="true">·</span>
+          <MembershipName membership={account.membership} />
+          <State
+            tone={
+              account.approval === "suspended"
+                ? "error"
+                : account.approval === "pending"
+                  ? "wait"
+                  : "ok"
+            }
+          >
+            {t(approvalLabels[account.approval])}
+          </State>
+        </span>
       }
       backHref={moderationPaths.queue}
       backLabel={t("Nazad na opomene")}
@@ -250,6 +292,8 @@ export function AccountWarnings({ account }: { account: Account }) {
             <p className={kit.quote} dir="auto">
               {open.finding}
             </p>
+            <h3>{t("Dokaz")}</h3>
+            <WarningEvidence key={open.id} warning={open} />
             <Note>{t("Vlasnik je dobio email s ovim razlogom kad je opomena data.")}</Note>
           </div>
         )}

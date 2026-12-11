@@ -127,3 +127,9 @@
     padding: 20px 16px;
   }
 }
+/* What the count under each main category means (owner, 2026-12-11). */
+.countNote {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
