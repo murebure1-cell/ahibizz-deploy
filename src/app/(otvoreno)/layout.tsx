@@ -12,22 +12,18 @@ import { closedToVisitor, openingVisitor } from "../../server/opening-gate";
  * closed app (see server/opening-gate.ts); the list of open addresses is in lib/opening.ts.
  *
  * With the app open, and for the administration always, they stand in the app's frame. While
- * the app is closed for the visitor they stand between the landing pages' header and footer
- * instead: the app's header, dock and footer lead into pages that visitor cannot open.
+ * the app is closed for the visitor they stand in the web frame of the landing pages instead
+ * (header, footer and the phone's bar of the prototype "Web i ulaz"): the app's header, bar and
+ * footer lead into pages that visitor cannot open.
  */
 export default async function OpenLayout({ children }: { children: ReactNode }) {
   if (!(await closedToVisitor())) return <PublicFrame>{children}</PublicFrame>;
   const signedIn = (await openingVisitor()) !== "guest";
   return (
     <div className={landing.page}>
-      {/* The screens that carry their own way back hide both edges on a phone (globals.css). */}
-      <div data-frame-edge>
-        <LandingHeader signedIn={signedIn} closed />
-      </div>
-      {children}
-      <div data-frame-edge>
-        <LandingFooter closed />
-      </div>
+      <LandingHeader signedIn={signedIn} closed />
+      <div className={landing.content}>{children}</div>
+      <LandingFooter closed signedIn={signedIn} />
     </div>
   );
 }

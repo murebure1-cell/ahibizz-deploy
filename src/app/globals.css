@@ -726,6 +726,66 @@
   --home-map-water: rgb(123 227 183 / 0.07);
 }
 
+/*
+ * The web frame of the fifth version (prototype "Web i ulaz", redizajn/ekrani/v5/web.html): the
+ * landing page and the pages beside it, sign-in and the open pages while the app is closed. Its
+ * own --w-* names point at the shared tokens, as in the prototype; only sizes are the web's own.
+ */
+:root {
+  --w-bg: var(--ui-screen);
+  --w-povrsina: var(--ui-surface);
+  --w-meko: var(--ui-page);
+  --w-hover: var(--ui-hover);
+  --w-linija: var(--ui-line);
+  --w-okvir: var(--ui-rub);
+  --w-rub: var(--ui-field-border);
+  --w-tinta: var(--ui-text);
+  --w-sjena-1: var(--ui-shadow-1);
+  --w-sjena-2: var(--ui-shadow-2);
+  --w-sjena-prozor: var(--ui-shadow-3);
+  --w-zastor: var(--ui-scrim-modal);
+  --w-podnozje: var(--ui-page);
+  --w-strana: 80px;
+  --w-max: 1280px;
+  --w-vrh: 80px;
+  --w-pretraga: 88px;
+  --w-fs-hero: 44px;
+  --w-lh-hero: 50px;
+  --w-fs-h1: 34px;
+  --w-lh-h1: 40px;
+  --w-fs-odjeljak: 26px;
+  --w-lh-odjeljak: 32px;
+  --w-fs-tekst: 16px;
+  --w-lh-tekst: 24px;
+  --w-fs-sitno: 14px;
+  --w-lh-sitno: 20px;
+  --w-radius-polje: var(--ui-radius-field);
+  --w-radius-dugme: var(--ui-radius-button);
+  --w-radius-prozor: var(--ui-radius-sheet);
+}
+:root[data-theme="dark"] {
+  --w-meko: var(--ui-surface-soft);
+  /* One step above graphite, below the card. */
+  --w-podnozje: color-mix(in srgb, var(--ui-surface) 30%, var(--ui-page));
+}
+@media (max-width: 1127px) {
+  :root {
+    --w-strana: 40px;
+  }
+}
+@media (max-width: 743px) {
+  :root {
+    --w-strana: 20px;
+    --w-vrh: 56px;
+    --w-fs-hero: 32px;
+    --w-lh-hero: 38px;
+    --w-fs-h1: 28px;
+    --w-lh-h1: 34px;
+    --w-fs-odjeljak: 22px;
+    --w-lh-odjeljak: 28px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

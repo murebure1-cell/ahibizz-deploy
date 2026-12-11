@@ -1,183 +1,48 @@
 /*
- * The landing pages ("/", "/ekosistem", "/zajednica", "/investment"), as drawn on "Web početna": their own
- * header and footer and the pieces the three pages share. Colours, radii and curves are the
- * app's tokens, so both themes follow on their own. Sizes are the drawing's at 1280 and at 390,
- * with one fluid layout between them. Layout uses logical properties, so Arabic mirrors.
+ * The web frame of the fifth version (prototype "Web i ulaz", redizajn/ekrani/v5/web.html):
+ * Airbnb's web with our colours. The header carries the logo, the four AHI tabs, "Oglašavanje",
+ * the language and the menu; on the landing page itself the large search sits under it and
+ * draws itself in as the page scrolls. Then the page, the footer with its three columns, and on
+ * a phone the bottom bar. Sizes are the prototype's --w-* tokens (globals.css); colours, radii
+ * and curves the shared tokens, so both themes and Arabic follow on their own.
  */
 .page {
-  --landing-line: color-mix(in srgb, var(--ui-text) 10%, transparent);
-  --landing-line-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
-  /* The two large panels and the phone in the picture are rounder than any single card. */
-  --landing-radius-panel: calc(var(--ui-radius-xl) + 8px);
-  --landing-radius-device: calc(var(--ui-radius-xl) + 20px);
-  /* The light that crosses the main button now and then, on either accent. */
-  --landing-sheen: rgb(255 255 255 / 0.42);
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
-  background: var(--ui-screen);
-  color: var(--ui-text);
+  background: var(--w-bg);
+  color: var(--w-tinta);
   font-family: var(--font-sans);
+  font-size: var(--w-fs-tekst);
+  line-height: var(--w-lh-tekst);
+  /* The page colour, kept before a highlighted section tints it for everything drawn inside. */
+  --landing-ground: var(--w-bg);
 }
-.page main {
+.content {
   flex: 1;
+  min-height: 70vh;
+  padding-top: var(--w-vrh);
+}
+.page[data-search] .content {
+  padding-top: calc(var(--w-vrh) + var(--w-pretraga));
+}
+.content:focus {
+  outline: none;
 }
 /* The owner's choices per section (landing editor, 2026-12-08); "medium" is the page as built. */
 .part[data-width="narrow"] {
-  --landing-wrap: 1040px;
+  --w-max: 1040px;
 }
 .part[data-width="full"] {
-  --landing-wrap: 1600px;
-}
-/* The page colour, kept before a highlighted section tints it for everything drawn inside. */
-.page {
-  --landing-ground: var(--ui-screen);
+  --w-max: 1600px;
 }
 .part[data-background="soft"] {
-  --ui-screen: color-mix(in srgb, var(--ui-accent) 7%, var(--landing-ground));
-}
-.part[data-background="soft"] > section {
-  background-color: var(--ui-screen);
+  --w-bg: color-mix(in srgb, var(--ui-accent) 7%, var(--landing-ground));
+  background-color: var(--w-bg);
 }
 .part[data-motion="none"] :is(*, *::before, *::after) {
   animation: none !important;
   transition: none !important;
-}
-.wrap {
-  width: 100%;
-  max-width: var(--landing-wrap, 1280px);
-  margin-inline: auto;
-  padding-inline: clamp(20px, 6.25vw, 80px);
-}
-
-/* Header */
-.header {
-  position: relative;
-  z-index: 5;
-  border-block-end: 1px solid var(--landing-line);
-}
-/*
- * The gaps are a little under the drawing's 36 and 22 and close further towards the fold, so the
- * longest menu (German, Turkish) still stands beside the two buttons.
- */
-.headerRow {
-  display: flex;
-  align-items: center;
-  gap: clamp(16px, calc(24px + (100vw - 1280px) * 0.25), 24px);
-  height: 76px;
-}
-.brand,
-.footerBrand {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 44px;
-}
-.brand svg {
-  width: auto;
-  height: 30px;
-}
-/*
- * Tapping the logo (LogoAnimStanja): it presses to 0.97 (data-press) and a soft accent ring
- * round the symbol widens from 1 to 1.25 as it fades. The logo is not mirrored in Arabic, so
- * the ring sits on the physical left, where the symbol is.
- */
-.brand {
-  position: relative;
-}
-.brand::after {
-  position: absolute;
-  inset-block: 0;
-  left: -7px;
-  aspect-ratio: 1;
-  border: 2px solid var(--ui-accent);
-  border-radius: 50%;
-  opacity: 0;
-  scale: 1.25;
-  pointer-events: none;
-  content: "";
-}
-.menu {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-.menu a:not(.menuSignIn) {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ui-text-secondary);
-  white-space: nowrap;
-  transition: color var(--motion-fast) var(--ease-out);
-}
-/* The longer English and German menus stand a little closer and smaller beside the buttons. */
-@media (min-width: 1180px) {
-  :global(:is([lang="en"], [lang="de"], [lang="tr"])) .menu {
-    gap: 16px;
-    font-size: 14px;
-  }
-}
-/*
- * The three AHI pages under one "AHI" button (approved drawing of 2026-12-02). On a wide screen
- * they open as a small list under it; in the phone's panel they stand under their own heading.
- */
-.menuGroup {
-  position: relative;
-}
-.menuGroupToggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ui-text-secondary);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-out);
-}
-.menuGroupToggle svg {
-  width: 16px;
-  height: 16px;
-  rotate: 90deg;
-  transition: rotate var(--motion-base) var(--ease-out);
-}
-.menuGroup[data-open] .menuGroupToggle svg {
-  rotate: -90deg;
-}
-/* Up and down are the same in Arabic; the app's mirroring of this icon would turn it over. */
-:global([dir="rtl"]) .menuGroupToggle svg {
-  scale: 1;
-}
-.menuGroupHeading {
-  display: none;
-}
-.menuGroupList {
-  position: absolute;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-start: -16px;
-  display: none;
-  min-width: 220px;
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: 0 24px 48px -22px var(--ui-shadow);
-  list-style: none;
-}
-.menuGroup[data-open] .menuGroupList {
-  display: block;
-}
-.menuGroupList a:not(.menuSignIn) {
-  padding-inline: 12px;
-  border-radius: var(--ui-radius-sm);
 }
 /*
  * Paused loops (LandingLoops): an element marked data-loop holds its animations while it is off
@@ -187,475 +52,1207 @@
 .page :global([data-loop="wait"] *),
 .page :global([data-loop="wait"] *::before),
 .page :global([data-loop="wait"] *::after) {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
 }
-.menu a:not(.menuSignIn)[aria-current="page"] {
-  color: var(--ui-accent-text);
+.wrap {
+  width: 100%;
+  max-width: calc(var(--w-max) + 2 * var(--w-strana));
+  margin-inline: auto;
+  padding-inline: var(--w-strana);
 }
-.menu .menuSignIn,
-.menuToggle {
-  display: none;
+.press {
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) linear,
+    border-color var(--motion-fast) linear,
+    color var(--motion-fast) linear,
+    box-shadow var(--motion-base) var(--ease-out);
 }
-.headerActions {
-  display: flex;
-  flex: none;
-  gap: 8px;
+.press:active:not(:disabled) {
+  transform: scale(0.96);
 }
-.headerActions :global(.button) {
+
+/* ---------------- Header ---------------- */
+.header {
+  position: fixed;
+  z-index: 50;
+  inset: 0 0 auto;
+  background: var(--w-bg);
+  transition:
+    box-shadow var(--motion-base) linear,
+    background-color var(--motion-base) linear;
+}
+.header[data-line] {
+  box-shadow: 0 1px 0 var(--w-linija);
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: var(--w-vrh);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
   min-height: 44px;
-  padding-block: 8px;
-  padding-inline: 16px;
-  font-size: 14px;
+  border-radius: var(--ui-radius-sm);
 }
-.headerEnter {
-  font-weight: 800;
+.brand svg {
+  width: auto;
+  height: 28px;
 }
-/* "Prijava" in the header is a plain word beside the main button, as drawn. */
-.headerActions .signIn {
-  padding-inline: 6px;
-  border-color: transparent;
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: var(--w-vrh);
+}
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--motion-fast) linear,
+    opacity var(--motion-slow) var(--ease-out),
+    transform var(--motion-slow) var(--ease-out);
+}
+.tab svg {
+  width: 22px;
+  height: 22px;
+}
+.tab:hover {
+  color: var(--w-tinta);
+}
+.tab::after {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--w-tinta);
+  transform: scaleX(0);
+  transition: transform var(--motion-base) var(--ease-out);
+  content: "";
+}
+.tab:hover::after {
+  background: var(--w-linija);
+  transform: scaleX(0.4);
+}
+.tab[aria-current="page"] {
+  color: var(--w-tinta);
+}
+.tab[aria-current="page"]::after {
+  background: var(--w-tinta);
+  transform: scaleX(1);
+}
+.right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  gap: 4px;
+}
+.textLink,
+.mainLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
   background: transparent;
-  color: var(--ui-text);
-  font-weight: 700;
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.ghost {
-  border-color: var(--landing-line-strong);
-  background: transparent;
-  color: var(--ui-text);
+.textLink:hover {
+  background: var(--w-hover);
 }
-.menuToggle {
+.mainLink {
+  margin-inline-start: 6px;
+  padding: 0 18px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.mainLink:hover {
+  background: var(--ui-accent-hover);
+}
+.round {
+  display: grid;
   flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: var(--ui-radius-md);
+  border: 1px solid transparent;
+  border-radius: 50%;
   background: transparent;
-  color: var(--ui-text);
+  color: var(--w-tinta);
 }
-.menuToggle svg {
+.round:hover {
+  background: var(--w-hover);
+}
+.round svg {
+  width: 20px;
+  height: 20px;
+}
+.round[data-look="outline"] {
+  border-color: var(--w-linija);
+  background: var(--w-povrsina);
+}
+.round[data-look="outline"]:hover {
+  box-shadow: var(--w-sjena-1);
+}
+.round:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin-inline-start: 4px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
+  color: var(--w-tinta);
+}
+.menuButton:hover,
+.menuButton[aria-expanded="true"] {
+  box-shadow: var(--w-sjena-1);
+}
+.menuButton > svg {
+  width: 20px;
+  height: 20px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ui-muted);
+  color: var(--w-bg);
+}
+.avatar svg {
+  width: 18px;
+  height: 18px;
+}
+.avatar[data-member] {
+  background: var(--w-tinta);
+}
+
+/* The large search (landing page only); it draws itself into the header's row on scrolling. */
+.search {
+  height: var(--w-pretraga);
+  transition: height var(--motion-slow) var(--ease-out);
+}
+.pill {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.2fr 1px 1fr auto;
+  align-items: center;
+  width: min(100%, 760px);
+  height: 66px;
+  margin: 4px auto 0;
+  padding-inline-end: 8px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
+  box-shadow: var(--w-sjena-1);
+  transform-origin: 50% 0;
+  transition:
+    transform var(--motion-slow) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) linear;
+}
+.pill[data-active] {
+  background: var(--w-meko);
+}
+.segment {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 66px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: transparent;
+  color: var(--w-tinta);
+  text-align: start;
+  transition:
+    background-color var(--motion-fast) linear,
+    box-shadow var(--motion-base) var(--ease-out);
+}
+.segment:hover {
+  background: var(--w-hover);
+}
+.segment[aria-expanded="true"] {
+  background: var(--w-povrsina);
+  box-shadow: var(--w-sjena-2);
+}
+.segmentName {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-label);
+}
+.segmentValue {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.segmentValue[data-chosen] {
+  color: var(--w-tinta);
+  font-weight: var(--fw-semibold);
+}
+.segmentLine {
+  width: 1px;
+  height: 32px;
+  background: var(--w-linija);
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: var(--fw-bold);
+  transition:
+    background-color var(--motion-fast) linear,
+    padding var(--motion-base) var(--ease-out);
+}
+.go:hover {
+  background: var(--ui-accent-hover);
+}
+.go svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+.goLabel {
+  display: none;
+}
+.pill[data-active] .go {
+  padding: 0 20px 0 16px;
+}
+.pill[data-active] .goLabel {
+  display: inline;
+}
+/* The small pill in the header's row, shown once the page has scrolled. */
+.smallPill {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
+  box-shadow: var(--w-sjena-1);
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.35) translateY(28px);
+  translate: -50% -50%;
+  transition:
+    transform var(--motion-slow) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out);
+}
+[dir="rtl"] .smallPill {
+  translate: 50% -50%;
+}
+.smallPart {
+  max-width: 160px;
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.smallPart + .smallPart {
+  border-inline-start: 1px solid var(--w-linija);
+  color: var(--ui-muted);
+  font-weight: var(--fw-semibold);
+}
+.smallGo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.smallGo svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.header[data-collapsed] .smallPill {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.header[data-collapsed] .tabs .tab {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-12px) scale(0.92);
+}
+.header[data-collapsed] .search {
+  height: 0;
+}
+.header[data-collapsed] .pill {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-74px) scale(0.56);
+}
+.telPill,
+.telTabs {
+  display: none;
+}
+
+/* The search panel: under the pill on a wide screen, the whole screen on a phone. */
+.panel {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--w-vrh) + 82px);
+  inset-inline-start: 50%;
+  width: min(760px, calc(100vw - 2 * var(--w-strana)));
+  margin: 0;
+  padding: 28px 32px 24px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--ui-surface-raised);
+  box-shadow: var(--w-sjena-prozor);
+  color: var(--w-tinta);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+}
+[dir="rtl"] .panel {
+  translate: 50% 0;
+}
+.panel[hidden] {
+  display: none;
+}
+.panel h2 {
+  margin: 0 0 14px;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-heavy);
+  line-height: var(--w-lh-sitno);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+}
+.choice:hover {
+  border-color: var(--ui-rub-jak);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
+.panelNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--w-meko);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
+}
+.panelNote svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.panelHead,
+.panelFoot {
+  display: none;
+}
+@media (min-width: 744px) {
+  .panelCard:not([data-active]) {
+    display: none;
+  }
+}
+
+/* ---------------- The menu under the menu button ---------------- */
+.dropdown {
+  position: fixed;
+  z-index: 70;
+  top: calc(var(--w-vrh) - 6px);
+  inset-inline-end: var(--w-strana);
+  width: 280px;
+  padding: 8px 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-raised);
+  box-shadow: var(--w-sjena-prozor);
+  transform-origin: 100% 0;
+}
+[dir="rtl"] .dropdown {
+  transform-origin: 0 0;
+}
+.dropdown[hidden] {
+  display: none;
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
+  text-align: start;
+  text-decoration: none;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--w-hover);
+}
+.menuItem > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.menuItem[data-strong] {
+  font-weight: var(--fw-heavy);
+}
+.menuItem small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  line-height: 18px;
+}
+.menuRule {
+  height: 1px;
+  margin: 8px 0;
+  border: 0;
+  background: var(--w-linija);
+}
+.themeSwitch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin-inline-start: auto;
+  border-radius: 13px;
+  background: var(--ui-switch-off);
+  transition: background-color var(--motion-fast) linear;
+}
+.themeSwitch::after {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ui-switch-knob);
+  box-shadow: var(--ui-shadow-1);
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) linear;
+  content: "";
+}
+[aria-checked="true"] > .themeSwitch {
+  background: var(--ui-switch-on);
+}
+[aria-checked="true"] > .themeSwitch::after {
+  background: var(--ui-switch-knob-on);
+  transform: translateX(18px);
+}
+[dir="rtl"] [aria-checked="true"] > .themeSwitch::after {
+  transform: translateX(-18px);
+}
+
+/* ---------------- Footer ---------------- */
+.footer {
+  margin-top: 24px;
+  border-top: 1px solid var(--w-linija);
+  background: var(--w-podnozje);
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+}
+.footerColumns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding-block: 48px 24px;
+}
+.footer h2 {
+  margin: 0 0 4px;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-heavy);
+  line-height: var(--w-lh-sitno);
+}
+.footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footer li :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text-secondary);
+  font-size: var(--w-fs-sitno);
+  text-decoration: none;
+}
+.footer li :is(a, button):hover {
+  color: var(--w-tinta);
+  text-decoration: underline;
+}
+.footerSlogan {
+  margin: 0;
+  padding-bottom: 8px;
+  color: var(--ui-muted);
+  font-weight: var(--fw-semibold);
+}
+.footerBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-block: 20px 28px;
+  border-top: 1px solid var(--w-linija);
+}
+.footerLegal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  color: var(--ui-text-secondary);
+}
+.footerLegal > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.footerLegal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.footerLegal a:hover {
+  text-decoration: underline;
+}
+.footerTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.tool:hover {
+  background: var(--w-hover);
+}
+.tool svg {
   width: 20px;
   height: 20px;
 }
 
-/* Sections */
-.band {
-  position: relative;
-  padding-block: 72px;
-  border-block-start: 1px solid var(--landing-line);
-}
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-}
-.intro {
-  display: flex;
-  max-width: 720px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  text-align: start;
-}
-.introCentre {
-  align-self: center;
-  align-items: center;
-  text-align: center;
-}
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ui-accent-text);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.title {
-  font-size: clamp(28px, 3.2vw, 40px);
-  line-height: 1.12;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  /* A long word (German) breaks rather than widen a phone's page. */
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-/* Arabic letters join: spacing them apart or together breaks the words. */
-:global([lang="ar"]) :is(.eyebrow, .title) {
-  letter-spacing: 0;
-}
-.lead {
-  color: var(--ui-text-secondary);
-  font-size: clamp(15px, 1.4vw, 17px);
-  line-height: 1.6;
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 800;
-}
-.soon {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
+/* ---------------- Bottom bar (phone) ---------------- */
+.bar {
+  display: none;
 }
 
-/* The small live dot: the ring around it widens and fades. At rest the ring is not there. */
-.ping {
-  position: relative;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ui-accent);
+/* ---------------- Sections and rows (shared by the web pages) ---------------- */
+.section {
+  padding-block: 56px;
 }
-.ping span {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  opacity: 0;
+.section + .section,
+.part + .part > .section {
+  border-top: 1px solid var(--w-linija);
 }
-
-/* Cards */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+.section[data-plain] {
+  border-top: 0;
 }
-.card {
+.rowHead {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  border: 1px solid var(--landing-line);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
-  transition:
-    translate var(--motion-lift) var(--ease-out),
-    box-shadow var(--motion-lift) var(--ease-out);
-}
-/* A card that stands on a panel takes the page colour, so it reads against the panel. */
-.cardPlain {
-  background: var(--ui-screen);
-}
-.card h3 {
-  font-size: 19px;
-  line-height: 26px;
-  font-weight: 800;
-  letter-spacing: 0;
-}
-.card p {
-  color: var(--ui-text-secondary);
-  font-size: 15px;
-  line-height: 1.6;
-}
-.cardTop {
-  display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
-.cardIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+.rowHead h2,
+.sectionTitle {
+  margin: 0;
+  font-size: var(--w-fs-odjeljak);
+  font-weight: var(--fw-heavy);
+  line-height: var(--w-lh-odjeljak);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-.cardIcon svg {
-  width: 22px;
-  height: 22px;
+.rowHead p,
+.sectionLead {
+  max-width: 64ch;
+  margin: 6px 0 0;
+  color: var(--ui-muted);
 }
-
-/* The large buttons */
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  margin-top: 28px;
 }
-.cta {
-  position: relative;
+.big {
   min-height: 56px;
-  padding-inline: 26px;
-  border-radius: var(--ui-radius-lg);
-  font-size: 16px;
+  padding: 0 28px;
 }
-.cta:global(.button-primary) {
-  font-weight: 800;
-}
-
-/* Holds a soft pattern behind the top of a band; the band's own content stays above it. */
-.bandPattern {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: -1;
-  overflow: hidden;
-  height: 460px;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
-}
-.bandPatterned {
-  isolation: isolate;
-}
-/* Footer */
-.footer {
-  border-block-start: 1px solid var(--landing-line);
+.smallNote {
+  margin: 32px 0 0;
   color: var(--ui-muted);
-  font-size: 14px;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
 }
-.footerRow {
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 64px;
+  align-items: start;
+}
+.sticky {
+  position: sticky;
+  top: calc(var(--w-vrh) + 32px);
+}
+.panelBox {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
-  padding-block: 20px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-lg);
+  background: var(--w-povrsina);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
 }
-.footerBrand {
-  color: var(--ui-text);
+.panelBox h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--fw-heavy);
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
-.footerBrand svg {
-  width: auto;
+.panelBox p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+}
+.iconBox {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--w-meko);
+  color: var(--w-tinta);
+}
+.iconBox svg {
+  width: 24px;
   height: 24px;
 }
-.footerNav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 28px;
-  margin-inline-start: auto;
+.grid2,
+.grid3,
+.grid4 {
+  display: grid;
+  gap: 24px;
 }
-.footerNav a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  transition: color var(--motion-fast) var(--ease-out);
+.grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.language {
+.grid3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.linkText {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-.language select {
+  gap: 6px;
   min-height: 44px;
-  padding-block: 4px;
-  padding-inline: 10px;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-tinta);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.linkText:hover {
+  color: var(--ui-accent-text);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 8px;
+}
+.smallChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-meko);
+  color: var(--w-tinta);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-label);
+}
+.smallChip[data-tone="accent"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.smallChip[data-tone="wait"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+/* The closing block: ink in the light theme (Airbnb's dark block), a raised surface in the dark. */
+.closing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: stretch;
+}
+.closing[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.closingText {
+  padding: 40px;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+:root[data-theme="dark"] .closingText {
+  background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-surface));
+  box-shadow: var(--ui-shadow-1);
   color: var(--ui-text);
-  font: inherit;
-  font-size: 14px;
+}
+.closingText h2 {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: var(--fw-heavy);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.closingText p {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  opacity: 0.86;
+}
+.closingText .actions {
+  margin-top: 24px;
+}
+.closingText :global(.button):not(:global(.button-primary)) {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.closingText :global(.button):not(:global(.button-primary)):hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    box-shadow: var(--shadow-lift);
-  }
-  .menu a:not(.menuSignIn):hover,
-  .menuGroupToggle:hover,
-  .footerNav a:hover {
-    color: var(--ui-text);
-  }
-  .ghost:hover {
-    background: var(--ui-surface-hover);
-  }
-}
-/* The lift itself only moves when motion is welcome; under reduced motion the card stays put. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .card:hover {
-    translate: 0 calc(-1 * var(--lift));
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /*
-   * On the pages beside the landing page the header fades in a moment after the page
-   * (AnimWebUlaz wu-head: 240 ms after 100 ms), on the first load only: LandingHeaderArrival
-   * marks <html> once it has, so moving between them, which draws the header again, keeps it
-   * standing. On the landing page itself it stands still (data-arrive is not set).
-   */
-  :global(html:not([data-landing-header="shown"])) .header[data-arrive] {
-    animation: ahibizz-fade var(--motion-base) var(--ease-out) var(--landing-header-delay) backwards;
-  }
-  .brand::after {
-    transition:
-      opacity var(--motion-slow) ease,
-      scale var(--motion-slow) var(--ease-out);
-  }
-  .brand:active::after {
-    opacity: 0.42;
-    scale: 1;
-    transition-duration: 0s;
-  }
-  .ping span {
-    animation: landing-ping var(--motion-ping) var(--ease-out) infinite;
-  }
-  .menu[data-open] {
-    animation: landing-menu-in var(--motion-base) var(--ease-out) backwards;
-  }
-}
-@keyframes landing-ping {
-  from {
-    opacity: 0.55;
-    scale: 1;
-  }
-  70%,
-  to {
-    opacity: 0;
-    scale: 2.8;
-  }
-}
-@keyframes landing-menu-in {
-  from {
-    opacity: 0;
-    translate: 0 -6px;
-  }
-}
-
-/*
- * The menu folds into a button once its five anchors and the AHI button no longer fit beside the
- * two ways in, reckoned for the longest of the five languages.
- */
-@media (max-width: 1179px) {
-  .headerRow {
-    gap: 8px;
-  }
-  .headerActions {
-    order: 1;
-    margin-inline-start: auto;
-  }
-  .menuToggle {
-    display: grid;
-    order: 2;
-  }
-  .menu {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline: 0;
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding-block: 8px 16px;
-    padding-inline: clamp(20px, 6.25vw, 80px);
-    border-block-end: 1px solid var(--landing-line);
-    background: var(--ui-screen);
-    box-shadow: 0 24px 40px -24px var(--ui-shadow);
-    font-size: 16px;
-  }
-  .menu[data-open] {
-    display: flex;
-  }
-  .menu a:not(.menuSignIn) {
-    min-height: 48px;
-    border-block-end: 1px solid var(--landing-line);
-  }
-  .menuGroupToggle {
+@media (max-width: 1127px) {
+  .tab svg {
     display: none;
   }
-  .menuGroupHeading {
-    display: block;
-    padding-block: 18px 4px;
-    color: var(--ui-muted);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+  .tab {
+    padding: 0 10px;
   }
-  .menuGroupList {
-    position: static;
-    display: block;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+  .tab::after {
+    inset-inline: 10px;
   }
-  .menuGroupList a:not(.menuSignIn) {
-    padding-inline: 0;
-    border-radius: 0;
-  }
-}
-@media (max-width: 960px) {
-  .band {
-    padding-block: 36px;
-  }
-  .stack {
-    gap: 24px;
-  }
-  .cards {
+  .grid4,
+  .grid3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .sticky {
+    position: static;
+  }
+  .closing {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px) {
-  .headerRow {
-    height: 64px;
+@media (max-width: 980px) and (min-width: 744px) {
+  .tabs {
+    display: none;
+  }
+}
+
+/* ---------------- Phone ---------------- */
+@media (max-width: 743px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    height: 56px;
+  }
+  .tabs,
+  .textLink,
+  .mainLink,
+  .smallPill,
+  .avatar,
+  .search {
+    display: none;
+  }
+  .menuButton {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
   }
   .brand svg {
     height: 24px;
   }
-  /* On a phone the header keeps the main button and the menu button; "Prijava" moves to the
-     menu's panel (and stands in the heading). */
-  .headerActions .signIn {
+  .telBrandRow {
+    height: 56px;
+    overflow: hidden;
+    transition:
+      height var(--motion-slow) var(--ease-out),
+      opacity var(--motion-base) linear;
+  }
+  .telPill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 52px;
+    margin: 4px 0 8px;
+    border: 1px solid var(--w-okvir);
+    border-radius: var(--ui-radius-pill);
+    background: var(--w-povrsina);
+    box-shadow: var(--w-sjena-1);
+    color: var(--w-tinta);
+    font-size: var(--w-fs-sitno);
+    font-weight: var(--fw-bold);
+  }
+  .telPill svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.4;
+  }
+  .telTabs {
+    display: flex;
+    gap: 4px;
+    height: 64px;
+    margin-inline: calc(-1 * var(--w-strana));
+    padding-inline: calc(var(--w-strana) - 8px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    transition:
+      height var(--motion-slow) var(--ease-out),
+      opacity var(--motion-base) linear;
+  }
+  .telTabs::-webkit-scrollbar {
     display: none;
   }
-  .headerActions :global(.button) {
-    padding-inline: 14px;
+  .telTab {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 76px;
+    padding: 0 10px;
+    color: var(--ui-muted);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+    text-decoration: none;
+    white-space: nowrap;
   }
-  .menu .menuSignIn {
-    display: inline-flex;
-    margin-block-start: 16px;
+  .telTab svg {
+    width: 24px;
+    height: 24px;
   }
-  .cards {
+  .telTab::after {
+    position: absolute;
+    inset-inline: 12px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--w-tinta);
+    transform: scaleX(0);
+    transition: transform var(--motion-base) var(--ease-out);
+    content: "";
+  }
+  .telTab[aria-current="page"] {
+    color: var(--w-tinta);
+  }
+  .telTab[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+  .header[data-collapsed] .telBrandRow,
+  .header[data-collapsed] .telTabs {
+    height: 0;
+    opacity: 0;
+  }
+  .page[data-search] .content {
+    padding-top: 188px;
+  }
+  .panel {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border-radius: 0;
+    background: var(--w-meko);
+    translate: none;
+  }
+  [dir="rtl"] .panel {
+    translate: none;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .panelHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+  }
+  .panelBody {
+    flex: 1;
+    padding: 0 12px 16px;
+    overflow-y: auto;
+  }
+  .panelCard {
+    margin-bottom: 12px;
+    padding: 20px;
+    border-radius: var(--ui-radius-xl);
+    background: var(--w-povrsina);
+    box-shadow: var(--w-sjena-1);
+  }
+  .panelCard h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .panelFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--w-linija);
+    background: var(--w-povrsina);
+  }
+  .footerColumns {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: 24px 8px;
   }
-  .actions {
-    flex-direction: column;
-    align-self: stretch;
+  .footerColumns > div {
+    padding-block: 16px;
+    border-bottom: 1px solid var(--w-linija);
   }
-  .footerRow {
-    flex-direction: column;
+  .footerBottom {
+    flex-direction: column-reverse;
     align-items: flex-start;
-    gap: 6px;
-    padding-block: 24px 36px;
   }
-  .footerNav {
-    gap: 0 18px;
-    margin-inline-start: 0;
+  .footer {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .bar {
+    position: fixed;
+    z-index: 45;
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--w-linija);
+    background: var(--w-bg);
+    transition: transform var(--motion-slow) var(--ease-out);
+  }
+  .bar[data-hidden] {
+    transform: translateY(110%);
+  }
+  .bar[data-hidden]:focus-within {
+    transform: none;
+  }
+  .barItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--ui-muted);
+    font-size: 11px;
+    font-weight: var(--fw-bold);
+    line-height: 14px;
+    text-align: center;
+    text-decoration: none;
+  }
+  .barItem svg {
+    width: 24px;
+    height: 24px;
+  }
+  .barItem[aria-current="page"] {
+    color: var(--ui-accent-text);
+  }
+  .grid2,
+  .grid3,
+  .grid4 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .closingText {
+    padding: 28px 24px;
+  }
+  .section {
+    padding-block: 40px;
+  }
+}
+@media (min-width: 744px) {
+  .telBrandRow,
+  .telSearch {
+    display: contents;
   }
 }
 
-/* At 320px (a large zoom) the logo, the theme switch, the main button and the menu button still
-   fit on one row. After the phone rules above, which it narrows further. */
-@media (max-width: 359px) {
-  .headerRow {
-    gap: 8px;
-    padding-inline: 10px;
+/* Motion: the menu, the panel and the active bar item, only when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown:not([hidden]) {
+    animation: landing-drop var(--motion-base) var(--ease-out);
   }
-  .headerActions {
-    gap: 4px;
+  .panel:not([hidden]) {
+    animation: landing-drop var(--motion-base) var(--ease-out);
   }
-  .headerActions :global(.button) {
-    padding-inline: 12px;
+  .barItem[aria-current="page"] svg {
+    animation: landing-hop var(--motion-slow) var(--ease-pop);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 743px) {
+  .panel:not([hidden]) {
+    animation: landing-rise var(--motion-base) var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header,
+  .header *,
+  .bar,
+  .press {
+    transition: none !important;
+  }
+}
+@keyframes landing-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes landing-hop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18) translateY(-2px);
+  }
+  100% {
+    transform: none;
   }
 }
