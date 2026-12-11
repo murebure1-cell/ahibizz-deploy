@@ -403,6 +403,7 @@ export function BusinessEditor({
       <LocationPicker
         value={point}
         disabled={busy}
+        framed={creating}
         country={country || null}
         onPending={setLocationPending}
         onMapUnavailable={setMapDown}
