@@ -382,7 +382,6 @@ export const redizajnKorisnik: Messages = {
   Blokirani: ["Blocked", "Blockiert", "المحظورون", "Engellenenler"],
   "Drugi dan": ["Another day", "Anderer Tag", "يوم آخر", "Başka gün"],
   Nastavi: ["Continue", "Weiter", "تابع", "Devam et"],
-  "Objavljujem…": ["Publishing…", "Wird veröffentlicht…", "جارٍ النشر…", "Yayımlanıyor…"],
   "Hvala. Tvoja recenzija je sada na profilu djelatnosti.": [
     "Thank you. Your review is now on the business profile.",
     "Danke. Deine Bewertung steht jetzt im Profil des Betriebs.",
