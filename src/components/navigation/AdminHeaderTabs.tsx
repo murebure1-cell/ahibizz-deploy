@@ -30,6 +30,7 @@ import { languagePath } from "../../lib/app-menu";
 import { homePath } from "../../lib/front-page";
 import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { Sheet } from "../ui/Sheet";
@@ -210,5 +211,30 @@ export function AdminHeaderTabs({
         />
       </Sheet>
     </div>
+  );
+}
+
+/**
+ * The administration's header end on a computer (prototype v5): the theme and the bell stand
+ * before the profile button, which this block draws as the round avatar (the button and its
+ * menu stay SiteHeader's). The bell leads to Danas; its dot shows only while decisions wait.
+ */
+export function AdminHeaderEnd() {
+  const t = useT();
+  const counts = useSyncExternalStore(subscribeAdminCounts, adminCountsShown, () => noAdminCounts);
+  const waiting = counts.decisions ?? 0;
+  return (
+    <span className={styles.end}>
+      <ThemeSwitch account className={styles.round} />
+      <Link
+        href={adminSectionPath("today")}
+        prefetch={false}
+        className={styles.round}
+        aria-label={waiting ? t("Čeka tvoju odluku: {n}", { n: waiting }) : t("Obavijesti")}
+      >
+        <Icon name="bell" aria-hidden="true" />
+        {waiting > 0 && <span className={styles.bellDot} aria-hidden="true" />}
+      </Link>
+    </span>
   );
 }

@@ -1,0 +1,202 @@
+/*
+ * Opomene naloga (prototype v5 "opomene/nalog" and "opomene/opomena"): each business with its
+ * three dots and its warnings, the whole account below, one warning in the side panel. Tokens.
+ */
+.section + .section {
+  margin-top: 40px;
+}
+.section > h2 {
+  margin-bottom: var(--space-4);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+}
+.board {
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.business {
+  display: grid;
+  gap: var(--space-2);
+  padding: 20px var(--space-6);
+}
+.business + .business {
+  border-top: 1px solid var(--ui-line);
+}
+.businessHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-line);
+}
+.dots i[data-full] {
+  background: var(--ui-warning);
+}
+.dots[data-suspended] i[data-full] {
+  background: var(--ui-danger);
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: 12px;
+  border-radius: var(--ui-radius-md);
+}
+.rows li[aria-current="true"] {
+  background: var(--ui-surface-soft);
+  box-shadow: 0 0 0 8px var(--ui-surface-soft);
+}
+.rows li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ui-surface-soft);
+}
+.mark svg {
+  width: 18px;
+  height: 18px;
+}
+.none {
+  padding-block: var(--space-2);
+}
+.add {
+  justify-self: start;
+  margin-top: var(--space-2);
+  background: var(--ui-surface-soft);
+  border-color: transparent;
+}
+.add svg {
+  width: 16px;
+  height: 16px;
+}
+.rule {
+  max-width: 720px;
+  margin-top: var(--space-4);
+}
+.whole {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.whole p {
+  max-width: 640px;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-medium);
+}
+.panel {
+  display: grid;
+  gap: var(--space-3);
+}
+.panel h2 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: var(--fw-bold);
+}
+.panel h3 {
+  margin-top: var(--space-3);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+}
+.reason {
+  min-height: 108px;
+  resize: vertical;
+}
+
+@media (max-width: 743px) {
+  .business {
+    padding: 16px;
+  }
+  .whole {
+    padding: 20px 16px;
+  }
+  .rows li {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Nova opomena (prototype v5 "opomene/nova") ---------- */
+.form {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+.sheetCard {
+  padding: var(--space-6);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 743px) {
+  .sheetCard {
+    padding: 20px 16px;
+  }
+}
+
+/* Izdate opomene and Nova opomena's choice: the search beside its button, the count in a row. */
+.searchForm {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+.searchForm > label {
+  flex: 1;
+  min-width: 0;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}

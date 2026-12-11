@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -14,11 +15,21 @@ import {
   investorListPath,
   investorStatuses,
   investorStatusLabel,
-  investorStatusPill,
 } from "../../lib/investment";
 import { getLocale, getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
-import { AdminScreen, AdminTable, Empty, ErrorBox, Note, State, type Tone, Who } from "./AdminKit";
+import { Icon } from "../Icon";
+import {
+  AdminScreen,
+  AdminTable,
+  Avatar,
+  Empty,
+  ErrorBox,
+  Facts,
+  Note,
+  State,
+  type Tone,
+  Who,
+} from "./AdminKit";
 import { InvestorSearch, type InvestorSearchAction } from "./InvestorSearch";
 import styles from "./investor-applications.module.css";
 import kit from "./kit.module.css";
@@ -243,15 +254,53 @@ export async function InvestorApplicationDetail({
         detail
       >
         {unavailable ? (
-          <p className={styles.notice} data-bad="" role="alert">
-            {t("Prijave trenutno nisu dostupne.")}
-          </p>
+          <ErrorBox text={t("Prijave trenutno nisu dostupne.")} />
         ) : (
-          <p className={styles.empty}>{t("Ove prijave više nema.")}</p>
+          <Empty icon="doc" title={t("Ove prijave više nema.")} />
         )}
       </AdminScreen>
     );
   const mail = `mailto:${encodeURIComponent(application.email).replace("%40", "@")}`;
+  const facts: [ReactNode, ReactNode][] = [
+    [t("Ime i prezime"), <bdi key="n">{application.name}</bdi>],
+    [
+      t("Email"),
+      <span key="e" dir="ltr">
+        {application.email}
+      </span>,
+    ],
+    [
+      t("Telefon"),
+      <span key="p" dir="ltr">
+        {application.phone}
+      </span>,
+    ],
+    [t("Grad"), <bdi key="g">{application.town}</bdi>],
+    [t("Okvirni iznos"), t(investmentAmountLabel(application.amount))],
+    [
+      t("Modeli koji te zanimaju"),
+      <span key="m" className={styles.models}>
+        {application.models.map((id) => (
+          <span key={id}>{t(investmentModelName(id))}</span>
+        ))}
+      </span>,
+    ],
+    [t("Poslano"), localDate(application.createdAt, locale)],
+    [t("Saglasnost za kontakt"), localDate(application.consentAt, locale)],
+  ];
+  if (application.updatedAt)
+    facts.push([
+      t("Zadnja izmjena"),
+      <span key="z">
+        {localDate(application.updatedAt, locale)}
+        {application.updatedBy && (
+          <>
+            {" · "}
+            <bdi>{application.updatedBy}</bdi>
+          </>
+        )}
+      </span>,
+    ]);
   return (
     <AdminScreen
       title={t("Prijava investitora")}
@@ -261,94 +310,97 @@ export async function InvestorApplicationDetail({
       detail
     >
       <Notice notice={notice} />
-      <RowGroup title={t("Podaci iz prijave")}>
-        <Row
-          title={t("Ime i prezime")}
-          sub={<span dir="auto">{application.name}</span>}
-          end={
-            <RowPill kind={investorStatusPill[application.status]}>
-              {t(investorStatusLabel(application.status))}
-            </RowPill>
-          }
-        />
-        <Row title={t("Email")} sub={<span dir="ltr">{application.email}</span>} />
-        <Row title={t("Telefon")} sub={<span dir="ltr">{application.phone}</span>} />
-        <Row title={t("Grad")} sub={<span dir="auto">{application.town}</span>} />
-        <Row title={t("Okvirni iznos")} sub={t(investmentAmountLabel(application.amount))} />
-        <Row
-          title={t("Modeli koji te zanimaju")}
-          sub={application.models.map((id) => t(investmentModelName(id))).join(", ")}
-        />
-        <Row title={t("Poslano")} sub={localDate(application.createdAt, locale)} />
-        <Row title={t("Saglasnost za kontakt")} sub={localDate(application.consentAt, locale)} />
-        {application.updatedAt && (
-          <Row
-            title={t("Zadnja izmjena")}
-            sub={
-              <>
-                {localDate(application.updatedAt, locale)}
-                {application.updatedBy && (
-                  <>
-                    {" · "}
-                    <span dir="auto">{application.updatedBy}</span>
-                  </>
-                )}
-              </>
-            }
-          />
-        )}
-      </RowGroup>
-      <p className={styles.link}>
-        <a className="text-link" href={mail}>
-          {t("Piši emailom")}
-        </a>
-      </p>
+      <div className={styles.detail}>
+        <section className={styles.sheet} aria-labelledby="investitor-ime">
+          <div className={styles.person}>
+            <Avatar name={application.name} size={64} />
+            <div className={kit.whoText}>
+              <span>
+                <State tone={statusTone[application.status]}>
+                  {t(investorStatusLabel(application.status))}
+                </State>
+              </span>
+              <h2 id="investitor-ime">
+                <bdi>{application.name}</bdi>
+              </h2>
+              <span>{t("Prijava investitora")}</span>
+            </div>
+          </div>
+          <Note>
+            {t("Prijava nije ugovor ni obaveza ulaganja. Kroz AhiBizz se ne uplaćuje novac.")}
+          </Note>
+          <Facts rows={facts} />
+        </section>
 
-      <form action={save} className={styles.form}>
-        <input type="hidden" name="operator" value={operatorId} />
-        <input type="hidden" name="id" value={application.id} />
-        <label htmlFor="investor-status">{t("Stanje prijave")}</label>
-        <select id="investor-status" name="status" defaultValue={application.status}>
-          {investorStatuses.map((item) => (
-            <option key={item.id} value={item.id}>
-              {t(item.label)}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="investor-note">{t("Bilješka administracije")}</label>
-        <textarea
-          id="investor-note"
-          name="note"
-          rows={4}
-          maxLength={investorLimits.note}
-          defaultValue={application.note}
-          aria-describedby="investor-note-hint"
-        />
-        <small id="investor-note-hint">{t("Bilješku vidi samo administracija.")}</small>
-        <button className="button button-primary" type="submit">
-          {t("Sačuvaj")}
-        </button>
-      </form>
+        <div className={styles.side}>
+          <form action={save} className={styles.sheet}>
+            <input type="hidden" name="operator" value={operatorId} />
+            <input type="hidden" name="id" value={application.id} />
+            <fieldset className={styles.choice}>
+              <legend>{t("Stanje prijave")}</legend>
+              {investorStatuses.map((item) => (
+                <label key={item.id}>
+                  <input
+                    type="radio"
+                    name="status"
+                    value={item.id}
+                    defaultChecked={application.status === item.id}
+                  />
+                  <span>{t(item.label)}</span>
+                </label>
+              ))}
+            </fieldset>
+            <label className={kit.field} htmlFor="investor-note">
+              <span className={kit.fieldLabel}>{t("Bilješka administracije")}</span>
+              <textarea
+                id="investor-note"
+                className={`${kit.input} ${styles.note}`}
+                name="note"
+                rows={4}
+                maxLength={investorLimits.note}
+                defaultValue={application.note}
+                aria-describedby="investor-note-hint"
+              />
+              <small id="investor-note-hint" className={kit.quiet}>
+                {t("Bilješku vidi samo administracija.")}
+              </small>
+            </label>
+            <div>
+              <button className="button button-ink" type="submit">
+                {t("Sačuvaj")}
+              </button>
+            </div>
+          </form>
 
-      <details className={styles.remove}>
-        <summary>{t("Obriši prijavu")}</summary>
-        <p>
-          {t(
-            "Brisanje je trajno: prijava i bilješka nestaju i ne mogu se vratiti. Radi se na zahtjev osobe koja je prijavu poslala.",
-          )}
-        </p>
-        <form action={remove}>
-          <input type="hidden" name="operator" value={operatorId} />
-          <input type="hidden" name="id" value={application.id} />
-          <label>
-            <input type="checkbox" name="confirm" required />
-            <span>{t("Potvrđujem trajno brisanje ove prijave.")}</span>
-          </label>
-          <button className={`button ${styles.danger}`} type="submit">
-            {t("Trajno obriši prijavu")}
-          </button>
-        </form>
-      </details>
+          <a className={`button ${styles.mail}`} href={mail}>
+            <Icon name="mail" />
+            {t("Piši emailom")}
+          </a>
+
+          <details className={styles.remove}>
+            <summary>
+              <Icon name="trash" />
+              {t("Obriši prijavu")}
+            </summary>
+            <p>
+              {t(
+                "Brisanje je trajno: prijava i bilješka nestaju i ne mogu se vratiti. Radi se na zahtjev osobe koja je prijavu poslala.",
+              )}
+            </p>
+            <form action={remove}>
+              <input type="hidden" name="operator" value={operatorId} />
+              <input type="hidden" name="id" value={application.id} />
+              <label>
+                <input type="checkbox" name="confirm" required />
+                <span>{t("Potvrđujem trajno brisanje ove prijave.")}</span>
+              </label>
+              <button className={`button ${kit.dangerOutline}`} type="submit">
+                {t("Trajno obriši prijavu")}
+              </button>
+            </form>
+          </details>
+        </div>
+      </div>
     </AdminScreen>
   );
 }

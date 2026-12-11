@@ -17,7 +17,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 /**
  * One warning, named by the owner's "Piši podršci" in the support queue: the page finds the
- * account it was given to and opens that account's warnings (screen 1).
+ * account it was given to and opens that account's warnings (screen 1) with this one beside them.
  */
 export default async function WarningPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOpen();
@@ -26,7 +26,7 @@ export default async function WarningPage({ params }: { params: Promise<{ id: st
   const read = await readAdministrationPage(warningRedirectPath(id), ({ admin }, headers) =>
     admin.warningOwner(headers, id),
   );
-  if (read.value) redirect(accountWarningsPath(read.value));
+  if (read.value) redirect(`${accountWarningsPath(read.value)}?opomena=${encodeURIComponent(id)}`);
   return (
     <ModerationUnavailable
       title={msg("Opomena")}
