@@ -2359,4 +2359,40 @@ export const redizajnAdmin: Messages = {
     "عُلّق النشاط بالإنذار الثالث.",
     "İşletme üçüncü uyarıyla askıya alındı.",
   ],
+  "Djelatnosti se nisu učitale. Pokušaj ponovo.": [
+    "The businesses did not load. Try again.",
+    "Die Betriebe wurden nicht geladen. Versuche es erneut.",
+    "لم يتم تحميل الأنشطة التجارية. حاول مرة أخرى.",
+    "İşletmeler yüklenmedi. Tekrar dene.",
+  ],
+  "Izaberi objavljenu djelatnost. Opomena se daje djelatnosti, ne cijelom nalogu.": [
+    "Choose a published business. A warning is given to a business, not to the whole account.",
+    "Wähle einen veröffentlichten Betrieb. Eine Verwarnung gilt dem Betrieb, nicht dem ganzen Konto.",
+    "اختر نشاطًا تجاريًا منشورًا. يُعطى الإنذار للنشاط التجاري لا للحساب كله.",
+    "Yayımlanmış bir işletme seç. Uyarı tüm hesaba değil, işletmeye verilir.",
+  ],
+  "Naziv djelatnosti ili grad": [
+    "Business name or city",
+    "Name des Betriebs oder Stadt",
+    "اسم النشاط التجاري أو المدينة",
+    "İşletme adı veya şehir",
+  ],
+  "Na ovoj stranici nema djelatnosti.": [
+    "There are no businesses on this page.",
+    "Auf dieser Seite gibt es keine Betriebe.",
+    "لا توجد أنشطة تجارية في هذه الصفحة.",
+    "Bu sayfada işletme yok.",
+  ],
+  "Opomena se daje samo objavljenoj djelatnosti.": [
+    "A warning is given only to a published business.",
+    "Eine Verwarnung gibt es nur für einen veröffentlichten Betrieb.",
+    "يُعطى الإنذار للنشاط التجاري المنشور فقط.",
+    "Uyarı yalnızca yayımlanmış bir işletmeye verilir.",
+  ],
+  "Objavljene djelatnosti": [
+    "Published businesses",
+    "Veröffentlichte Betriebe",
+    "الأنشطة التجارية المنشورة",
+    "Yayımlanmış işletmeler",
+  ],
 };

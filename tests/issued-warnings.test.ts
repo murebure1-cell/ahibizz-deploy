@@ -161,3 +161,28 @@ test("Izdate opomene is a page of the administration under Opomene", () => {
     adminMenuGroups.some((group) => group.items.some((item) => item.href === issuedWarningsPath)),
   );
 });
+
+test("Nova opomena without a business picks one first; a finding or report still names it", () => {
+  const page = readFileSync(
+    new URL("../src/app/(public)/administracija/opomene/nova/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(page, /\{\s*await requireOpen\(\);/);
+  // Only the administration (role owner) sees the picker; others go to sign-in or the account.
+  assert.match(page, /readEligibleNavigationRole\(profile\) !== "owner"\) redirect\("\/nalog"\)/);
+  assert.match(
+    page,
+    /query\.inspekcija !== undefined \|\| query\.prijava !== undefined\) notFound\(\)/,
+  );
+  assert.match(page, /<WarningBusinessPicker /);
+  const picker = readFileSync(
+    new URL("../src/components/moderation/WarningBusinessPicker.tsx", import.meta.url),
+    "utf8",
+  );
+  // The picker only reads published businesses and leads to the existing new-warning screen.
+  assert.match(picker, /status: "published"/);
+  assert.match(picker, /href: newWarningPath\(business\.id\)/);
+  assert.doesNotMatch(picker, /method:/);
+  const warnings = adminGroupOf(issuedWarningsPath, new URLSearchParams())?.group;
+  assert.equal(warnings?.action?.href, "/administracija/opomene/nova");
+});

@@ -107,6 +107,11 @@ na `ahibizz.com`.
   vezom na sve opomene tog naloga. Stranica samo čita postojeću tabelu `business_warning` (bez
   migracije), ništa ne daje i ne mijenja, i vidi je samo administracija, kao ostale stranice
   opomena. Stoji u podkarticama Opomena i u Meniju.
+- **Nova opomena bez djelatnosti `/administracija/opomene/nova` (odluka vlasnika od 11. 12.
+  2026.):** prvo se bira objavljena djelatnost (pretraga po nazivu ili gradu, po 50 na stranici),
+  a red otvara postojeći ekran nove opomene za tu djelatnost. Lista je administracijino obično
+  čitanje objavljenih djelatnosti; pravila opomena i ono što se upisuje ostaju ista. Adresa s
+  nalazom ili prijavom i dalje mora navesti djelatnost.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 

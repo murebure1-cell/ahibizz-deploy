@@ -221,6 +221,8 @@ export type AdminGroup = {
   title: string;
   description: string;
   items: readonly AdminSubTab[];
+  /** The group's own button beside its title, as in the prototype (Opomene: "Nova opomena"). */
+  action?: NavigationDestination;
 };
 export const adminGroups: readonly AdminGroup[] = [
   {
@@ -253,6 +255,7 @@ export const adminGroups: readonly AdminGroup[] = [
       { href: issuedWarningsPath, label: msg("Izdate opomene") },
       { href: inspectorsPath, label: msg("Inspektori") },
     ],
+    action: { href: `${moderationQueuePath}/nova`, label: msg("Nova opomena"), icon: "plus" },
   },
   {
     id: "home",
