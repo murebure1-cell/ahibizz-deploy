@@ -192,7 +192,9 @@ export const landingCategories = {
  */
 export const landingSisters = {
   title: msg("Za sestre."),
-  lead: msg("Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode posao."),
+  lead: msg(
+    "Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode djelatnost.",
+  ),
   womenOnly: {
     title: msg("Usluga samo za žene"),
     text: msg(
