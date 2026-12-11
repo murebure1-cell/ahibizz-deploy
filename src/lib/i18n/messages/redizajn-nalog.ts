@@ -311,4 +311,11 @@ export const redizajnNalog: Messages = {
     "Şu an baş harflerin görünüyor",
   ],
   "AhiBizz naslovnica": ["AhiBizz cover", "AhiBizz-Titelbild", "غلاف AhiBizz", "AhiBizz kapağı"],
+  // Marketing
+  "Još nema objava": [
+    "No posts yet",
+    "Noch keine Beiträge",
+    "لا توجد منشورات بعد",
+    "Henüz gönderi yok",
+  ],
 };
