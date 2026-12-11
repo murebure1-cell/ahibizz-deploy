@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createReviewsApi, type ReviewsApi, ReviewsClientError } from "../../lib/reviews";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import support from "../support/resources.module.css";
-import styles from "./business-reviews.module.css";
+import styles from "../ui/flow-screen.module.css";
+import { SuccessMark } from "../ui/SuccessMark";
 
 type State =
   | { step: "reading" }
@@ -15,7 +16,14 @@ type State =
   | { step: "expired" }
   | { step: "failed"; token: string };
 
-/** Reads `#k=` once, removes it from the address bar and publishes on one tap. */
+/**
+ * The guest's review published from the link in the e-mail, as the fifth version draws the last
+ * step of writing a review (prototype v5, Potvrdi recenziju and Recenzija je objavljena): a close
+ * at the top, the large title, what the tap does, and the action in a foot that stays at the
+ * bottom. The page knows only the link, not the review, so it shows no summary of it.
+ *
+ * Reads `#k=` once, removes it from the address bar and publishes on one tap.
+ */
 export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
   const t = useT();
   const api = useMemo(() => provided ?? createReviewsApi(), [provided]);
@@ -48,42 +56,79 @@ export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
       );
     }
   }
+  const published = state.step === "published";
   return (
-    <main id="glavni-sadrzaj" className={support.page} data-design="guest-review-confirm">
-      <h1>{t("Potvrdi recenziju")}</h1>
-      {state.step === "published" ? (
-        <>
-          <p className={support.confirmed} role="status">
-            {t("Recenzija je objavljena.")}
-          </p>
-          <Link href={`/djelatnosti/${state.businessId}#recenzije`} className={styles.signin}>
-            {t("Pogledaj djelatnost")}
-          </Link>
-        </>
+    <main
+      id="glavni-sadrzaj"
+      className={styles.screen}
+      data-design="guest-review-confirm"
+      data-hides-tab-bar=""
+    >
+      <div className={styles.top}>
+        <Link href="/" className="ui-round" aria-label={t("Zatvori")} prefetch={false}>
+          <Icon name="close" />
+        </Link>
+      </div>
+      <h1 className={published ? styles.hidden : styles.title}>{t("Potvrdi recenziju")}</h1>
+      {published ? (
+        <SuccessMark
+          title={t("Recenzija je objavljena.")}
+          focusTitle
+          status
+          className={styles.done}
+        >
+          {/* The link names no business, so neither does the thanks. */}
+          {t("Hvala. Tvoja recenzija je sada na profilu djelatnosti.")}
+        </SuccessMark>
       ) : state.step === "expired" ? (
-        <p role="alert">
+        <p className={styles.lead} role="alert">
           {t(
             "Link je istekao ili je već iskorišten. Ako je recenzija objavljena, vidi je na stranici djelatnosti.",
           )}
         </p>
       ) : state.step === "reading" ? null : (
         <>
-          <p>{t("Recenzija se objavljuje kad dodirneš dugme.")}</p>
+          <p className={styles.lead}>{t("Recenzija se objavljuje kad dodirneš dugme.")}</p>
+          <p className={styles.note}>
+            <Icon name="user" aria-hidden="true" />
+            <span>{t("Recenzija se objavljuje s tvojim imenom.")}</span>
+          </p>
           {state.step === "failed" && (
             <p role="alert" className={styles.error}>
               {t("Recenzije trenutno nisu dostupne. Pokušaj ponovo.")}
             </p>
           )}
+        </>
+      )}
+      <div className={styles.foot}>
+        {published ? (
+          <>
+            <Link
+              href={`/djelatnosti/${state.businessId}#recenzije`}
+              className={`button ${styles.grow}`}
+              prefetch={false}
+            >
+              {t("Pogledaj djelatnost")}
+            </Link>
+            <Link href="/" className={`button button-ink ${styles.grow}`} prefetch={false}>
+              {t("Gotovo")}
+            </Link>
+          </>
+        ) : state.step === "expired" ? (
+          <Link href="/" className={`button button-ink ${styles.end}`} prefetch={false}>
+            {t("Gotovo")}
+          </Link>
+        ) : state.step === "reading" ? null : (
           <button
             type="button"
-            className={styles.primary}
+            className={`button button-primary ${styles.end}`}
             disabled={state.step === "busy"}
             onClick={() => void publish()}
           >
-            {t("Objavi recenziju")}
+            {state.step === "busy" ? t("Objavljujem…") : t("Objavi recenziju")}
           </button>
-        </>
-      )}
+        )}
+      </div>
     </main>
   );
 }

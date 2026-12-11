@@ -60,7 +60,7 @@ export default async function CategoriesPage({
           return (
             <li key={category.id}>
               <Link
-                className={`${styles.tile} ${categoryToneClass(category.name)}`}
+                className={`${styles.tile} ${categoryToneClass(category.name, category.slug)}`}
                 href={search({ categoryId: category.id })}
               >
                 <span className={styles.icon} aria-hidden="true">

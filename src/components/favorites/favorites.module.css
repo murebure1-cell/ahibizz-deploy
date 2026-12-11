@@ -563,19 +563,6 @@
 .sheetFoot :global(.button-link) {
   min-height: var(--tap);
 }
-.sheetBack {
-  align-self: flex-start;
-  min-height: var(--tap);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ui-text);
-  font: inherit;
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 /* Rows in a sheet stand on its own edges, under its hairline, with no group gap above. */
 .sheetRows {
   --rows-inset: 0px;

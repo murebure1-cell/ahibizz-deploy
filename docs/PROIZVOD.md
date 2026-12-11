@@ -135,6 +135,21 @@ Sačuvano dobija prave liste kao Airbnb: korisnik ih sam pravi, imenuje i uređu
 - **Tehnička granica**, ne pravilo članarine: 50 lista po nalogu i 200 djelatnosti po listi. Ista
   je za sve članarine.
 
+### Profil osobe u Ljudima (odluka vlasnika od 11. 12. 2026.)
+
+Javni profil osobe (`/ljudi/[id]`) je u petoj verziji kao u prototipu **[postoji]**: jednostavna
+kartica (fotografija, ime, mjesto i oznake ispod imena), dugme za prijateljstvo i „Poruka”, „O
+meni” s vještinama i „Prijavi profil”. Blokiranje, povlačenje zahtjeva i uklanjanje prijatelja su
+u listu „Još opcija” (tri tačke gore desno), uz pitanje prije blokiranja. Oznaka osnivača i
+akcent oko fotografije ostaju (dio 9a).
+
+- Naslovna slika, brojke (djelatnosti, prijatelji, „član od”), članska kartica i značke su s tog
+  ekrana skinuti 11. 12. 2026. po vlasnikovoj odluci za petu verziju („DA ukloni pa ćemo poslije
+  vidjeti šta ću vraćati”). Server ih i dalje šalje, a komponente ostaju u kodu, pa vlasnik može
+  odlučiti da ih vrati.
+- Objavljene djelatnosti osobe ostaju ispod „O meni”, iako ih prototip ne crta **[pitanje: ostaju
+  li]**. Osoba bez objavljene djelatnosti ne prikazuje taj dio.
+
 ## 4. Postavke
 
 U postavkama danas stoje **[postoji]**: podaci naloga i lozinka; verifikacija profila (stanje i

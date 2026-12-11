@@ -62,26 +62,39 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--ui-text) 22%, transparent);
 }
+/*
+ * The top row as drawn (prototype .lg-glava): the way back or an empty place, the title in the
+ * middle, the close button, under a hairline.
+ */
 .head {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   margin-inline: calc(var(--space-6) * -1);
-  padding-block: 2px 10px;
-  padding-inline: var(--space-6) var(--space-4);
+  padding: 2px var(--space-3) 10px;
   border-bottom: 1px solid var(--ui-line);
 }
 .head h2 {
   min-width: 0;
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
   font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-/* A round soft control, 44 px, as on every sheet of the prototype. */
-.close {
+.head h2:focus {
+  outline: none;
+}
+.head h2:focus-visible {
+  border-radius: var(--ui-radius-xs);
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* A bare round control, 44 px, filled only under the pointer (prototype .kruzno). */
+.round {
   display: grid;
   place-items: center;
   flex: none;
@@ -90,22 +103,28 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ui-meko);
+  background: transparent;
   color: var(--ui-text);
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out);
 }
-.close:hover {
-  background: var(--ui-meko-jace);
+.round:hover {
+  background: var(--ui-meko);
 }
-.close:active {
+.round:active {
   scale: 0.9;
 }
-.close svg {
+.round svg {
   width: 20px;
   height: 20px;
+}
+.backIcon {
+  rotate: 180deg;
+}
+:global([dir="rtl"]) .backIcon {
+  rotate: none;
 }
 
 /* On a wide screen the sheet is the prototype's dialog: a card in the middle that rises a little. */
