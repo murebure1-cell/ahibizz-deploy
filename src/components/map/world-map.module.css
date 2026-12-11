@@ -963,13 +963,12 @@
 }
 
 @media (max-width: 760px) {
-  /* On the streets the app's dock comes back over the map, as drawn, a little above the edge. */
+  /* On the streets the app's bar comes back over the map, along the bottom edge as everywhere. */
   .foot {
-    --dock-room: 76px;
+    --dock-room: 62px;
   }
   :global(html):has(.screen[data-stage="city"]) :global([data-mobile-dock]) {
     z-index: 2001;
-    inset-block-end: max(30px, env(safe-area-inset-bottom, 0px));
   }
 }
 

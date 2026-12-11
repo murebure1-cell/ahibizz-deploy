@@ -123,3 +123,20 @@ test("the administration account gets no personal rows and no deleting", () => {
     ["account", "ahibizz", "admin", "help", "delete"],
   );
 });
+
+test("the business owner's Meni puts the owner's places first, Reel publishing among them", () => {
+  const groups = appMenuGroups("member", { ...browser, host: true });
+  assert.equal(groups[0]?.id, "host");
+  assert.deepEqual(
+    groups[0]?.rows.map((row) => row.href),
+    ["/nalog?odjeljak=djelatnosti&novo=1", "/nalog/reels", "/nalog/analitika"],
+  );
+  assert.ok(!groups.some((group) => group.id === "ahibizz"));
+  // A guest and the administration account have no owner's mode.
+  for (const groupsWithout of [
+    appMenuGroups("guest", { ...browser, host: true }),
+    appMenuGroups("owner", { ...browser, host: true, administration: true }),
+    appMenuGroups("member", browser),
+  ])
+    assert.ok(!groupsWithout.some((group) => group.id === "host"));
+});

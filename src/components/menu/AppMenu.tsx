@@ -5,6 +5,7 @@ import { useState } from "react";
 import { type AppMenuAccess, appMenuGroups } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { homePath } from "../../lib/front-page";
+import { navigation } from "../../lib/header-navigation";
 import { localeNames } from "../../lib/i18n/locales";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
@@ -29,17 +30,20 @@ export type MenuAccount = {
 };
 
 /**
- * The menu screen: who is signed in, then every place that is not in the dock, in groups. A
+ * The menu screen: who is signed in, then every place that is not in the bar, in groups. A
  * function that is announced but not built shows "Uskoro" and leads nowhere.
  */
 export function AppMenu({
   account,
   packageId,
   supportAvailable,
+  host = false,
 }: {
   account: MenuAccount | null;
   packageId: PackageId | null;
   supportAvailable: boolean;
+  /** Opened as the business owner's Meni tab (`/meni?nacin=vlasnik`). */
+  host?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { resetAppearance } = useAppAppearance();
@@ -56,6 +60,7 @@ export function AppMenu({
     supportAvailable,
     administration,
     inspector: account?.inspector,
+    host,
   });
   async function signOut() {
     if (leaving || !account) return;
@@ -81,7 +86,7 @@ export function AppMenu({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
         title={t("Meni")}
-        backHref={account ? accountHome : homePath}
+        backHref={account ? (host && !administration ? navigation.today : accountHome) : homePath}
         backLabel={t("Nazad")}
       />
       {account ? (

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fromInstalledApp, frontPage, homePath, homePlacePath } from "../src/lib/front-page";
-import { headerDestinations } from "../src/lib/header-navigation";
+import { userTabs } from "../src/lib/header-navigation";
 import { translate } from "../src/lib/i18n/translate-catalog";
 import {
   businessLimitText,
@@ -162,12 +162,9 @@ test("the installed app is known by its start address and by nothing else", () =
 test("the way into the app from the landing page, and the app's own Početna, is the directory home", () => {
   assert.equal(homePath, "/pocetna");
   assert.equal(landingPaths.enter, homePath);
-  for (const access of ["guest", "unknown", "member", "owner"] as const)
-    assert.equal(
-      headerDestinations(access, { installed: false, playEdition: false, supportAvailable: true })
-        .primary[0]?.href,
-      homePath,
-    );
+  // Istraži, the first tab of the bar every visitor sees, is the directory home.
+  assert.equal(userTabs[0]?.id, "explore");
+  assert.equal(userTabs[0]?.href, homePath);
 });
 
 test("the landing menu jumps within the landing page and leads back to it from the other pages", () => {

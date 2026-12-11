@@ -72,6 +72,7 @@ export function AdminDashboard({
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+  // Which workspace is open: the queues and sub-views share the one they belong to.
   const menu = adminMenuItem(section);
   const decisions = useAdminResource(
     initial.id,
@@ -120,14 +121,7 @@ export function AdminDashboard({
   const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <AdminShell
-        accountId={initial.id}
-        name={initial.name}
-        current={menu}
-        decisions={decisions.data?.open ?? null}
-        alerts={attention}
-        onNavigate={navigate}
-      >
+      <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
         <header className={styles.heading}>
           <h1 data-design="admin-heading">{titles[section]}</h1>
           <AdminBell count={attention} onOpen={() => navigate("alerts")} />
