@@ -26,6 +26,9 @@ import { msg } from "./i18n/translate";
  * Odobrenja · Opomene · Sadržaj · Meni, in place of the sidebar. Everything else stands in Meni,
  * so every place the sidebar and the overview led to stays one tap away.
  */
+/** Izdate opomene (owner, 2026-12-11): every warning given, under Opomene. */
+export const issuedWarningsPath = `${moderationQueuePath}/izdate`;
+
 export type AdminTabId = "today" | "approvals" | "warnings" | "content" | "menu";
 export type AdminTab = NavigationDestination & { id: Exclude<AdminTabId, "menu"> };
 
@@ -91,7 +94,10 @@ export const adminMenuGroups: readonly AdminMenuGroup[] = [
   {
     id: "warnings",
     title: msg("Opomene"),
-    items: [{ href: inspectorsPath, label: msg("Inspektori"), icon: "shield" }],
+    items: [
+      { href: issuedWarningsPath, label: msg("Izdate opomene"), icon: "warning" },
+      { href: inspectorsPath, label: msg("Inspektori"), icon: "shield" },
+    ],
   },
   {
     id: "content",
@@ -244,6 +250,7 @@ export const adminGroups: readonly AdminGroup[] = [
     description: msg("Prijave, nalazi inspektora i opomene. Treća opomena suspenduje djelatnost."),
     items: [
       { href: moderationQueuePath, label: msg("Nalazi i prijave") },
+      { href: issuedWarningsPath, label: msg("Izdate opomene") },
       { href: inspectorsPath, label: msg("Inspektori") },
     ],
   },

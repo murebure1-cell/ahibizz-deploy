@@ -214,6 +214,27 @@ export async function testModeration(
       409,
       "BUSINESS_SUSPENDED",
     );
+    // Izdate opomene (owner, 2026-12-11): the administration reads the three, newest first,
+    // with the business suspended; a member and an unbound session do not.
+    const issued = await moderation.issued(admin, 0, null);
+    const ofShop = issued.items.filter((item) => item.businessId === shop);
+    assert.deepEqual(
+      ofShop.map((item) => item.sequence),
+      [3, 2, 1],
+    );
+    assert.ok(ofShop.every((item) => item.suspended && item.count === 3));
+    assert.equal(ofShop[2].id, one.id);
+    assert.equal(typeof ofShop[0].issuedAt, "string");
+    const title = (await pool.query("SELECT title FROM directory_business WHERE id = $1", [shop]))
+      .rows[0].title;
+    assert.ok(
+      (await moderation.issued(admin, 0, title.slice(0, 6))).items.some(
+        (item) => item.businessId === shop,
+      ),
+    );
+    assert.equal((await moderation.issued(admin, 0, "%_nema_takve_%")).items.length, 0);
+    await refused(moderation.issued(bound(member), 0, null), 403, "OWNER_REQUIRED");
+    await refused(moderation.issued(admin, -1, null), 400, "INVALID_REQUEST");
     await sqlRefused(insertWarning(shop, holder, 4), /business_warning_invalid|check/);
     await sqlRefused(insertWarning(shop, holder, 3), /business_warning_invalid|unique/);
     await sqlRefused(

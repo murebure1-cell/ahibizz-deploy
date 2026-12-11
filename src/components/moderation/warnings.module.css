@@ -181,3 +181,22 @@
     padding: 20px 16px;
   }
 }
+
+/* Izdate opomene and Nova opomena's choice: the search beside its button, the count in a row. */
+.searchForm {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+.searchForm > label {
+  flex: 1;
+  min-width: 0;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
