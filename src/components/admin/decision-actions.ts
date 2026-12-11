@@ -25,6 +25,27 @@ export function decidesHere(row: DecisionRow): boolean {
   return row.column === "novo" && !row.readOnly && (row.kind === "nalog" || row.kind === "reel");
 }
 
+/**
+ * A new account that has not confirmed its address: it is already approved, so the one thing
+ * to do is send a new link. Accounts still pending with no confirmation wait in "dopuna".
+ */
+export function needsConfirmationLink(row: DecisionRow): boolean {
+  return row.kind === "nalog" && row.column === "novo" && row.readOnly;
+}
+
+/** Sends the person a new link to confirm her address, as "Članovi" does. */
+export async function sendConfirmationLink(accountId: string, row: DecisionRow): Promise<void> {
+  const request = adminActorRequest(accountId);
+  const body = await responseData(
+    await request(`/api/admin/accounts/${encodeURIComponent(row.id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ send: "verification" }),
+    }),
+  );
+  if (body.sent !== "verification") throw new AdminRequestError(502);
+}
+
 export function decisionHref(row: DecisionRow): string | null {
   if (row.kind === "nalog") return adminSectionPath("accounts");
   if (row.kind === "djelatnost") return row.businessId ? adminBusinessPath(row.businessId) : null;

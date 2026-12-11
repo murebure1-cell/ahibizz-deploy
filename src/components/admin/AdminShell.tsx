@@ -19,8 +19,8 @@ const groups: { title: string | null; items: Item[] }[] = [
       {
         id: "today",
         target: "today",
-        label: "Pregled",
-        sub: "Danas na jednom ekranu",
+        label: "Danas",
+        sub: "Šta čeka tebe danas",
         icon: "home",
       },
       {

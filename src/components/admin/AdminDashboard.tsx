@@ -29,7 +29,7 @@ import { DecisionBoard } from "./DecisionBoard";
 import { Memberships } from "./Memberships";
 
 const titles: Record<AdminSection, string> = {
-  today: "Pregled",
+  today: "Danas",
   decisions: "Odluke",
   approvalQueue: "Članovi i djelatnosti",
   businessQueue: "Djelatnosti i izmjene za pregled",
