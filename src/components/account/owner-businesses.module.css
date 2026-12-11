@@ -77,8 +77,9 @@
   text-align: start;
   cursor: pointer;
 }
-.card + .card {
-  margin-top: 28px;
+.cards {
+  display: grid;
+  gap: 28px;
 }
 .card:disabled {
   cursor: default;
@@ -295,6 +296,10 @@
   }
 }
 @media (min-width: 761px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8) var(--space-6);
+  }
   .strip {
     height: 280px;
     margin-inline: 0;

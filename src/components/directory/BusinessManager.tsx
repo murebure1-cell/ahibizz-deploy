@@ -57,6 +57,7 @@ import { sponsoredPath } from "../../lib/sponsored";
 import { timeoutSignal } from "../../lib/timeout-signal";
 import type { DirectoryBusiness } from "../../server/directory/types";
 import {
+  BusinessCards,
   BusinessHead,
   BusinessPhotoCard,
   BusinessQuota,
@@ -1897,7 +1898,7 @@ export function BusinessManager({
             </div>
           )}
           {member && !opened ? (
-            <div data-design="owner-businesses">
+            <BusinessCards>
               {items?.map((item) => (
                 <BusinessPhotoCard
                   key={item.id}
@@ -1916,7 +1917,7 @@ export function BusinessManager({
                   onOpen={() => openBusiness(item.id)}
                 />
               ))}
-            </div>
+            </BusinessCards>
           ) : (
             <div className={styles.list}>
               {(opened ? [opened] : items)?.map((item) => {

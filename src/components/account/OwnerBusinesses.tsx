@@ -73,6 +73,15 @@ export function StateChip({ state }: { state: BusinessState }) {
   );
 }
 
+/** The owner's photo cards: one under another on the phone, two side by side on a computer. */
+export function BusinessCards({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.cards} data-design="owner-businesses">
+      {children}
+    </div>
+  );
+}
+
 /** One of the owner's businesses as a photo card: the photo, its state, the name and the place. */
 export function BusinessPhotoCard({
   id,
