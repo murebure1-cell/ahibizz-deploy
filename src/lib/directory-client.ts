@@ -7,6 +7,9 @@ export type DirectoryReply = {
   items?: DirectoryBusiness[];
   categories?: { id: string; name: string; parentId: string | null }[];
   hasMore?: boolean;
+  /** The administration's list only: who owns each business, and how many each state holds. */
+  owners?: Record<string, { name: string; email: string }>;
+  counts?: Record<string, number>;
 };
 /**
  * Whether the third warning suspended this business (migration 0071). Only the owner's and the
@@ -85,6 +88,14 @@ function validDirectoryPath(path: string): boolean {
       case "map":
         if (route !== "admin" || value !== "missing") return false;
         if (params.has("status") && params.get("status") !== "published") return false;
+        break;
+      case "id":
+        if (route !== "admin" || !/^[0-9a-f-]{36}$/i.test(value)) return false;
+        if (params.has("status") || params.has("map") || params.has("changes")) return false;
+        break;
+      case "changes":
+        if (route !== "admin" || value !== "1" || params.has("status") || params.has("map"))
+          return false;
         break;
       default:
         return false;

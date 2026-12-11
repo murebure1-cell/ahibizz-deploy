@@ -147,16 +147,20 @@
 .facts div {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--ui-border);
   font-size: 14px;
 }
 .facts dt {
+  flex: none;
   color: var(--ui-muted);
 }
 .facts dd {
   margin: 0;
   font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 /* Doubled so it outweighs the shared secondary button whatever order the build loads them in. */
 .dangerButton.dangerButton {

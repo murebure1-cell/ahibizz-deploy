@@ -165,6 +165,14 @@ export function searchPattern(text: string) {
   return `%${folded.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
 
+/** What a private list searches: the fields, their waiting changes and the owner's name and address. */
+export const privateSearchable =
+  "concat_ws(' ',b.title,b.city,b.description,b.editorial_revision#>>'{fields,title}',b.editorial_revision#>>'{fields,city}',b.editorial_revision#>>'{fields,description}',(SELECT concat_ws(' ',u.name,u.email) FROM auth_user u WHERE u.id=b.owner_user_id))";
+/** Every word of the query must match, as the private lists search. */
+export function privateSearchWords(q: string): string[] {
+  return [...new Set(q.split(/\s+/).filter(Boolean).map(searchPattern))];
+}
+
 export async function listDirectory(
   database: DirectoryReadDatabase,
   input: unknown,
@@ -231,7 +239,7 @@ export async function listDirectory(
         "(SELECT c.name FROM directory_category c WHERE c.id=b.subcategory_id)," +
         "(SELECT string_agg(c.name,' ') FROM directory_category c WHERE c.id=ANY(b.extra_subcategory_ids))," +
         "(SELECT string_agg(concat_ws(' ',r.title,r.caption),' ') FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id))"
-      : "concat_ws(' ',b.title,b.city,b.description,b.editorial_revision#>>'{fields,title}',b.editorial_revision#>>'{fields,city}',b.editorial_revision#>>'{fields,description}')";
+      : privateSearchable;
     filters.push(`${foldedSearch(searchable)} ILIKE ALL ($${index}::text[])`);
     order = `(${foldedSearch("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
   }
