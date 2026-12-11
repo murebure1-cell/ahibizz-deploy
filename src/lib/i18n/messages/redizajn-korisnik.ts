@@ -378,4 +378,5 @@ export const redizajnKorisnik: Messages = {
     "تبقى الأنشطة التجارية فيها محفوظة، لكنها لن تكون في هذه القائمة بعد الآن.",
     "İçindeki işletmeler kayıtlı kalır, yalnızca artık bu listede olmaz.",
   ],
+  Ranije: ["Earlier", "Früher", "سابقًا", "Daha önce"],
 };
