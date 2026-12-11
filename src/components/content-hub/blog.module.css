@@ -23,10 +23,10 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
 }
 .round {
   display: grid;
@@ -150,7 +150,7 @@
   color: var(--ui-on-ink);
 }
 .tint[data-category="poslovanje"] {
-  --tint: var(--ui-gold);
+  --tint: var(--ton-plava);
 }
 .tint[data-category="sigurnost"] {
   --tint: var(--ui-danger);
@@ -160,56 +160,67 @@
 }
 
 .featured {
-  position: relative;
   display: flex;
-  min-height: 220px;
-  overflow: hidden;
+  min-width: 0;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border-radius: 26px;
+  gap: var(--space-3);
+  color: var(--ui-text);
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
 }
-.featured:active {
-  transform: scale(0.99);
+.featuredArt {
+  position: relative;
+  display: grid;
+  aspect-ratio: 358 / 262;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.featured > svg {
-  position: absolute;
-  inset-block-start: 22px;
-  inset-inline-end: 22px;
-  width: 56px;
-  height: 56px;
-  opacity: 0.35;
+.featured:active .featuredArt {
+  scale: 0.98;
+}
+.featured:focus-visible {
+  outline: none;
+}
+.featured:focus-visible .featuredArt {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.featuredArt > svg {
+  width: 64px;
+  height: 64px;
+  opacity: 0.5;
 }
 .label {
-  width: fit-content;
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
   padding: 4px 12px;
-  border: 1px solid color-mix(in srgb, var(--ui-on-ink) 22%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-ink) 45%, transparent);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  backdrop-filter: blur(14px);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
 }
 .featuredText {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .featuredText strong {
-  font-size: 21px;
-  line-height: 26px;
-  font-weight: 800;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .featuredText span {
-  color: var(--ui-on-ink-muted);
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
 }
 
 .section {
@@ -228,27 +239,29 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 14px;
 }
+/* A row per article under a hairline, as drawn: the square picture, the title, topic and time. */
 .row {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--ui-line);
   color: var(--ui-text);
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .row:active {
-  transform: scale(0.99);
+  scale: 0.99;
 }
 .thumb {
   display: grid;
   flex: none;
-  width: 76px;
-  height: 76px;
+  width: 84px;
+  height: 84px;
   place-items: center;
-  border-radius: 18px;
+  border-radius: var(--ui-radius-sm);
 }
 .thumb svg {
   width: 26px;
@@ -261,23 +274,18 @@
   flex-direction: column;
   gap: 4px;
 }
-.topic {
-  color: var(--ui-accent-text);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-}
 .rowText strong {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   overflow-wrap: anywhere;
 }
 .rowText > span:last-child,
 .meta {
   color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
 }
 .note {
   margin: 0;
@@ -319,20 +327,18 @@
   padding-bottom: 120px;
   color: var(--ui-text);
 }
+/* The article's picture as drawn (prototype v5, Članak): a rounded tile inside the margins. */
 .band {
   position: relative;
   display: flex;
-  height: 200px;
+  aspect-ratio: 358 / 262;
+  max-height: 420px;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 18px 20px;
-}
-.band::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 60%;
-  background: linear-gradient(180deg, transparent, var(--ui-screen));
-  content: "";
+  margin: var(--space-2) 20px 0;
+  padding: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
 }
 .band > svg {
   position: absolute;
@@ -351,23 +357,23 @@
 }
 .onBand {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-on-ink) 22%, transparent);
+  border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-ink) 45%, transparent);
-  color: var(--ui-on-ink);
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+  box-shadow: var(--ui-shadow-photo);
   cursor: pointer;
-  backdrop-filter: blur(14px);
 }
 .onBand svg {
   width: 18px;
   height: 18px;
 }
 .onBand[aria-pressed="true"] {
-  color: var(--ui-accent);
+  color: var(--ui-accent-text);
 }
 .back {
   position: relative;
@@ -380,14 +386,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: -24px;
+  margin-top: var(--space-5);
   padding: 0 20px;
 }
 .body h1 {
   margin: 0;
-  font-size: 26px;
-  line-height: 32px;
-  font-weight: 800;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -433,7 +439,6 @@
 }
 .round:focus-visible,
 .pills a:focus-visible,
-.featured:focus-visible,
 .row:focus-visible,
 .onBand:focus-visible {
   outline: 2px solid var(--ui-focus);
@@ -443,7 +448,7 @@
 @media (prefers-reduced-motion: reduce) {
   .round,
   .pills a,
-  .featured,
+  .featuredArt,
   .row {
     transition: none;
   }
