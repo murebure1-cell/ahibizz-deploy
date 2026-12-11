@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import type { StatisticsPeriod } from "../../lib/admin-overview";
+import { defaultAppearance, isAppearance } from "../../lib/appearance";
 import { readOwnerOverview } from "../account-overview";
 import { readAdminAlertItems } from "../admin-alerts";
 import { readAdminDecisionRows } from "../admin-decisions";
@@ -51,8 +52,13 @@ export class AccountAccessError extends Error {
   }
 }
 const approvals: AccountApproval[] = ["pending", "approved", "suspended"];
-const profileColumns =
-  "u.id, u.name, u.email, u.\"emailVerified\", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, 'dark') AS appearance";
+/**
+ * The theme of an account that never saved one is the app's default (src/lib/appearance.ts): the
+ * light one since 2026-12-11. It was a literal 'dark' before, so /nalog turned dark for such an
+ * account. The value is one of three fixed words, never input, so it can stand in the SQL text.
+ */
+const appearanceFallback = `'${isAppearance(defaultAppearance) ? defaultAppearance : "system"}'`;
+const profileColumns = `u.id, u.name, u.email, u."emailVerified", u.role, u.approval, COALESCE(p.locale, 'bs') AS locale, COALESCE(p.appearance, ${appearanceFallback}) AS appearance`;
 const profileJoin = "auth_user u LEFT JOIN auth_account_preferences p ON p.user_id = u.id";
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -415,7 +421,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         }
         if (value.locale !== undefined || value.appearance !== undefined) {
           await client.query(
-            "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'dark')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
+            `INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, ${appearanceFallback})) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()`,
             [user.id, value.locale ?? null, value.appearance ?? null],
           );
         }
