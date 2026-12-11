@@ -1,11 +1,10 @@
 /*
- * The sheet that comes up from the foot of the screen. It moves as a drawer does: up in half a
- * second, away in half of that, and a press beside it interrupts either way. Browsers that
- * cannot animate a dialog's coming and going simply show and hide it.
+ * The sheet that comes up from the foot of the screen (the fifth version's "list"): 24 px top
+ * corners on the raised surface, the sheet's shadow and a scrim behind it. It moves as a drawer
+ * does: up in --motion-sheet, away in --motion-sheet-out, and a press beside it interrupts either
+ * way. Browsers that cannot animate a dialog's coming and going simply show and hide it.
  */
 .sheet {
-  --hairline: color-mix(in srgb, var(--ui-text) 10%, transparent);
-  --hairline-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
   width: 100%;
   max-width: none;
   max-height: 88dvh;
@@ -14,19 +13,19 @@
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-top: 1px solid var(--hairline);
-  border-radius: 28px 28px 0 0;
-  background: var(--ui-surface);
+  border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+  background: var(--ui-surface-raised);
   color: var(--ui-text);
+  box-shadow: var(--ui-shadow-sheet);
   translate: 0 100%;
   transition:
-    translate 250ms var(--ease-drawer),
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
+    translate var(--motion-sheet-out) var(--ease-drawer),
+    overlay var(--motion-sheet-out) allow-discrete,
+    display var(--motion-sheet-out) allow-discrete;
 }
 .sheet[open] {
   translate: 0 0;
-  transition-duration: 500ms;
+  transition-duration: var(--motion-sheet);
 }
 @starting-style {
   .sheet[open] {
@@ -36,12 +35,12 @@
 .sheet::backdrop {
   background: transparent;
   transition:
-    background-color 250ms ease,
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
+    background-color var(--motion-sheet-out) var(--ease-out),
+    overlay var(--motion-sheet-out) allow-discrete,
+    display var(--motion-sheet-out) allow-discrete;
 }
 .sheet[open]::backdrop {
-  background: color-mix(in srgb, var(--ui-ink) 60%, transparent);
+  background: var(--ui-scrim);
 }
 @starting-style {
   .sheet[open]::backdrop {
@@ -51,82 +50,103 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 20px max(24px, env(safe-area-inset-bottom, 0px));
+  gap: var(--space-4);
+  padding: 0 var(--space-6) max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
+/* The handle: 40 by 5 in the top 20 px, the text colour at 22 %. */
 .handle {
   align-self: center;
   width: 40px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--hairline-strong);
+  height: 5px;
+  margin-block: 8px -9px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ui-text) 22%, transparent);
 }
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-6) * -1);
+  padding-block: 2px 10px;
+  padding-inline: var(--space-6) var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
 }
 .head h2 {
   min-width: 0;
   margin: 0;
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
+/* A round soft control, 44 px, as on every sheet of the prototype. */
 .close {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
-  border: 1px solid var(--hairline);
+  border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-text) 5%, transparent);
+  background: var(--ui-meko);
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.close:hover {
+  background: var(--ui-meko-jace);
 }
 .close:active {
-  scale: 0.94;
+  scale: 0.9;
 }
 .close svg {
   width: 20px;
   height: 20px;
 }
 
-/* Wide screens were not drawn: the sheet is a card in the middle that rises a little. */
+/* On a wide screen the sheet is the prototype's dialog: a card in the middle that rises a little. */
 @media (min-width: 761px) {
   .sheet {
-    width: min(440px, calc(100% - 48px));
+    width: min(560px, calc(100% - 32px));
+    max-height: calc(100dvh - 48px);
     margin: auto;
-    border: 1px solid var(--hairline);
-    border-radius: 28px;
+    border-radius: var(--ui-radius-sheet);
+    box-shadow: var(--ui-shadow-3);
     opacity: 0;
-    translate: 0 16px;
+    translate: 0 2%;
+    scale: 0.98;
     transition:
-      translate 250ms var(--ease-out),
-      opacity 250ms var(--ease-out),
-      overlay 250ms allow-discrete,
-      display 250ms allow-discrete;
+      translate var(--motion-slow) var(--ease-out),
+      scale var(--motion-slow) var(--ease-out),
+      opacity var(--motion-base) var(--ease-out),
+      overlay var(--motion-base) allow-discrete,
+      display var(--motion-base) allow-discrete;
   }
   .sheet[open] {
     opacity: 1;
     translate: 0 0;
-    transition-duration: 250ms;
+    scale: 1;
+    transition-duration: var(--motion-slow), var(--motion-slow), var(--motion-base);
   }
   @starting-style {
     .sheet[open] {
       opacity: 0;
-      translate: 0 16px;
+      translate: 0 2%;
+      scale: 0.98;
     }
+  }
+  .sheet[open]::backdrop {
+    background: var(--ui-scrim-modal);
   }
   .handle {
     display: none;
   }
-  .body {
-    padding-top: 20px;
+  .head {
+    min-height: 64px;
+    padding-block: 10px;
   }
 }
