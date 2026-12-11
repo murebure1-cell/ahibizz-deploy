@@ -13,12 +13,12 @@ import { creditsPath } from "../../lib/sponsored";
 import { ListGroup, ListRow } from "../account/AccountRows";
 import { AccountSwitch } from "../account/AccountSwitch";
 import screen from "../account/screen.module.css";
-import { UnreadDot } from "../account/UnreadDot";
 import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
 import { MembershipTitle } from "../membership/MembershipTitle";
+import { HeaderBell } from "../messaging/HeaderBell";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { RowPill } from "../ui/Rows";
 import type { MenuAccount } from "./AppMenu";
@@ -64,15 +64,8 @@ export function HostMenu({
         <h1 className={screen.big} tabIndex={-1}>
           {t("Meni")}
         </h1>
-        <Link
-          href={accountShortcuts.notifications}
-          className={`${screen.round} ${screen.phoneOnly}`}
-          aria-label={t("Obavijesti")}
-          prefetch={false}
-        >
-          <Icon name="bell" />
-          <UnreadDot placement="corner" />
-        </Link>
+        {/* On a computer the site header already has the bell. */}
+        <HeaderBell className={screen.phoneOnly} />
       </header>
 
       <Link href={accountShortcuts.profile} className={styles.person} prefetch={false}>

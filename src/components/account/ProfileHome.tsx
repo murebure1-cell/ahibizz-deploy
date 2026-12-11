@@ -24,13 +24,13 @@ import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
+import { HeaderBell } from "../messaging/HeaderBell";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { VerificationBadge } from "../VerificationBadge";
 import { ListGroup, ListRow } from "./AccountRows";
 import styles from "./profile-home.module.css";
 import screen from "./screen.module.css";
-import { UnreadDot } from "./UnreadDot";
 
 /**
  * "Profil", the fifth version's account root (Airbnb's Profile): the person's card with the
@@ -79,15 +79,8 @@ export function ProfileHome({
         <h1 className={screen.big} tabIndex={-1}>
           {t("Profil")}
         </h1>
-        <Link
-          href={accountShortcuts.notifications}
-          className={`${screen.round} ${screen.phoneOnly}`}
-          aria-label={t("Obavijesti")}
-          prefetch={false}
-        >
-          <Icon name="bell" />
-          <UnreadDot placement="corner" />
-        </Link>
+        {/* On a computer the site header already has the bell. */}
+        <HeaderBell className={screen.phoneOnly} />
       </header>
 
       <button
