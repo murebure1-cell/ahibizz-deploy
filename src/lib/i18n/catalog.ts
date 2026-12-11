@@ -19,6 +19,10 @@ import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
+import { redizajnAdmin } from "./messages/redizajn-admin";
+import { redizajnKorisnik } from "./messages/redizajn-korisnik";
+import { redizajnNalog } from "./messages/redizajn-nalog";
+import { redizajnWeb } from "./messages/redizajn-web";
 import type { Messages } from "./messages/types";
 import { webHome } from "./messages/web-home";
 import { webMenu } from "./messages/web-menu";
@@ -1031,6 +1035,10 @@ export const catalogAreas: Record<string, Messages> = {
   webHome,
   homeCards,
   categories,
+  redizajnWeb,
+  redizajnKorisnik,
+  redizajnNalog,
+  redizajnAdmin,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };
