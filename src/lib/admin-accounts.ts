@@ -30,6 +30,8 @@ export type AdminAccountPage = {
   limit: 30;
   counts: AdminAccountCounts;
   details: Record<string, AdminAccountDetail>;
+  /** Rows left out because they did not read as a safe account; the rest of the page stands. */
+  skipped: number;
 };
 /** Whether an account belongs in the list a filter asked for. */
 export function accountMatchesFilter(
@@ -150,12 +152,27 @@ export function readAdminAccountPage(value: unknown, query: AdminAccountQuery): 
     row.accounts.length > 30
   )
     invalid();
-  const accounts = row.accounts.map(readSafeAccountProfile);
-  if (
-    accounts.some((item) => !accountMatchesFilter(item, query.approval)) ||
-    new Set(accounts.map((item) => item.id)).size !== accounts.length
-  )
-    invalid();
+  // One row that does not read as a safe account of this filter is left out on its own: the
+  // rest of the page is still shown, and nothing of the bad row reaches the screen.
+  const accounts: SafeAccountProfile[] = [];
+  let skipped = 0;
+  for (const value of row.accounts) {
+    let account: SafeAccountProfile;
+    try {
+      account = readSafeAccountProfile(value);
+    } catch {
+      skipped++;
+      continue;
+    }
+    if (
+      !accountMatchesFilter(account, query.approval) ||
+      accounts.some((item) => item.id === account.id)
+    ) {
+      skipped++;
+      continue;
+    }
+    accounts.push(account);
+  }
   const countRow = record(row.counts, ["all", "unverified", "active", "pending", "suspended"]);
   const counts = {} as AdminAccountCounts;
   for (const key of ["all", "unverified", "active", "pending", "suspended"] as const) {
@@ -163,14 +180,17 @@ export function readAdminAccountPage(value: unknown, query: AdminAccountQuery): 
     if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) invalid();
     counts[key] = n;
   }
-  const detailRow = record(
-    row.details,
-    accounts.map((item) => item.id),
-  );
+  if (!row.details || typeof row.details !== "object" || Array.isArray(row.details)) invalid();
+  const detailRow = row.details as Record<string, unknown>;
+  // Only the details of the accounts shown are read; a missing or odd one is simply not shown.
   const details: Record<string, AdminAccountDetail> = {};
   for (const account of accounts) {
-    const item = record(detailRow[account.id], ["createdAt", "businesses", "package"]);
+    if (!Object.hasOwn(detailRow, account.id)) continue;
+    const item = detailRow[account.id] as Record<string, unknown> | null;
     if (
+      !item ||
+      typeof item !== "object" ||
+      Object.keys(item).some((key) => !["createdAt", "businesses", "package"].includes(key)) ||
       typeof item.createdAt !== "string" ||
       Number.isNaN(Date.parse(item.createdAt)) ||
       typeof item.businesses !== "number" ||
@@ -178,7 +198,7 @@ export function readAdminAccountPage(value: unknown, query: AdminAccountQuery): 
       item.businesses < 0 ||
       (item.package !== "basic" && item.package !== "startup" && item.package !== "business")
     )
-      invalid();
+      continue;
     details[account.id] = {
       createdAt: item.createdAt,
       businesses: item.businesses,
@@ -193,6 +213,7 @@ export function readAdminAccountPage(value: unknown, query: AdminAccountQuery): 
     limit: 30,
     counts,
     details,
+    skipped,
   };
 }
 

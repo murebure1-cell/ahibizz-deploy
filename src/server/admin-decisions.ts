@@ -247,8 +247,10 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
     `SELECT r.id, r.business_id, b.title AS business, r.title, r.duration_ms, r.status,
             r.review_reason AS reason, CASE WHEN r.status='pending' THEN r.created_at ELSE r.reviewed_at END AS at
      FROM business_reel r JOIN directory_business b ON b.id=r.business_id
-     WHERE r.status='pending'
-        OR (r.status='rejected' AND r.reviewed_at > clock_timestamp() - interval '14 days')
+     -- A deleted business's Reels leave the board, as they leave the Reels queue (reels/service.ts).
+     WHERE b.deleted_at IS NULL
+       AND (r.status='pending'
+        OR (r.status='rejected' AND r.reviewed_at > clock_timestamp() - interval '14 days'))
      ORDER BY 8, r.id LIMIT ${perKind * 2 + 1}`,
   );
   const pendingReels = reels.rows.filter((row) => row.status === "pending");
