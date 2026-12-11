@@ -112,19 +112,20 @@ label:has(> .check:checked)::before {
 .actions {
   margin: 16px var(--rows-inset, 20px) 0;
 }
+/* "Pripremi arhivu" as the ink button, as drawn ("podaci"). */
 .primary {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 52px;
-  border-radius: 16px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 15px;
-  font-weight: 700;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
   text-decoration: none;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .primary:active {
   scale: 0.98;
@@ -143,7 +144,6 @@ label:has(> .check:checked)::before {
   border-top: 0;
 }
 
-/* Ko ti može pisati, as drawn (2026-11-29): the accent card, the choice, and lists of people. */
 /* "Pogodnosti za sestre" as a plain line with its switch, as drawn ("pisati"). */
 .benefit {
   display: flex;
