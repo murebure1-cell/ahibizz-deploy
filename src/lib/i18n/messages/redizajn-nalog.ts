@@ -362,4 +362,49 @@ export const redizajnNalog: Messages = {
     "شاهد كيف يراك الناس في البحث، ثم أرسله إلى الإدارة.",
     "İnsanların seni aramada nasıl gördüğüne bak, sonra yöneticiye gönder.",
   ],
+  // Članarine: kartice u redu i lista
+  Besplatno: ["Free", "Kostenlos", "مجانًا", "Ücretsiz"],
+  "prvih {count} mjeseci, zatim {price} mjesečno": [
+    "first {count} months, then {price} a month",
+    "die ersten {count} Monate, danach {price} im Monat",
+    "أول {count} شهرًا، ثم {price} شهريًا",
+    "ilk {count} ay, sonra aylık {price}",
+  ],
+  "Do {count}": ["Up to {count}", "Bis zu {count}", "حتى {count}", "En fazla {count}"],
+  "{count} po djelatnosti": [
+    "{count} per business",
+    "{count} pro Betrieb",
+    "{count} لكل نشاط",
+    "İşletme başına {count}",
+  ],
+  "Do {count} po djelatnosti": [
+    "Up to {count} per business",
+    "Bis zu {count} pro Betrieb",
+    "حتى {count} لكل نشاط",
+    "İşletme başına en fazla {count}",
+  ],
+  "Osnovna: pregledi za 30 dana": [
+    "Basic: views for 30 days",
+    "Einfach: Aufrufe für 30 Tage",
+    "أساسية: المشاهدات لمدة 30 يومًا",
+    "Temel: 30 günlük görüntülenme",
+  ],
+  "Proširena: po danima i odakle ljudi dolaze": [
+    "Extended: by day and where people come from",
+    "Erweitert: nach Tagen und woher die Leute kommen",
+    "موسّعة: حسب الأيام ومن أين يأتي الناس",
+    "Genişletilmiş: günlere göre ve insanların nereden geldiği",
+  ],
+  "Puna: poređenja, gradovi, sati i izvoz": [
+    "Full: comparisons, cities, hours and export",
+    "Voll: Vergleiche, Städte, Uhrzeiten und Export",
+    "كاملة: مقارنات ومدن وساعات وتصدير",
+    "Tam: karşılaştırmalar, şehirler, saatler ve dışa aktarma",
+  ],
+  "Ne daje ni pravo na investiciju ili dobit.": [
+    "It gives no right to investment or profit either.",
+    "Sie gibt auch kein Recht auf Investition oder Gewinn.",
+    "ولا تمنح حقًا في استثمار أو ربح.",
+    "Yatırım ya da kâr hakkı da vermez.",
+  ],
 };
