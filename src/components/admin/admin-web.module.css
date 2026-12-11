@@ -1242,7 +1242,7 @@
   background: var(--ui-surface-soft);
 }
 
-/* Lists of links (Sadržaj, Sistem). */
+/* Lists of links (Sadržaj, Alati). */
 .rowsWide {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

@@ -30,18 +30,62 @@ import { Memberships } from "./Memberships";
 
 const titles: Record<AdminSection, string> = {
   today: "Danas",
-  decisions: "Odluke",
-  approvalQueue: "Članovi i djelatnosti",
-  businessQueue: "Djelatnosti i izmjene za pregled",
-  accounts: "Članovi i djelatnosti",
-  businesses: "Članovi i djelatnosti",
+  decisions: "Danas",
+  alerts: "Danas",
+  approvalQueue: "Članovi",
+  accounts: "Članovi",
+  businessQueue: "Djelatnosti",
+  businesses: "Djelatnosti",
   content: "Sadržaj",
   reviews: "Sadržaj",
-  memberships: "Članarine",
-  statistics: "Statistika",
-  alerts: "Upozorenja i poruke",
-  system: "Sistem",
+  memberships: "Članarine i brojke",
+  statistics: "Članarine i brojke",
+  system: "Alati",
 };
+const todayTabs = [
+  ["today", "Pregled"],
+  ["decisions", "Odluke"],
+  ["alerts", "Upozorenja"],
+] as const;
+const numbersTabs = [
+  ["memberships", "Članarine"],
+  ["statistics", "Statistika"],
+] as const;
+
+/** The tabs inside one menu item: each is its own address, as the item's sections were before. */
+function SectionTabs({
+  label,
+  tabs,
+  section,
+  onNavigate,
+  counts = {},
+}: {
+  label: string;
+  tabs: readonly (readonly [AdminSection, string])[];
+  section: AdminSection;
+  onNavigate: (section: AdminSection) => void;
+  counts?: Partial<Record<AdminSection, number | null>>;
+}) {
+  return (
+    <nav className={styles.tabs} aria-label={label}>
+      {tabs.map(([id, text]) => (
+        <a
+          key={id}
+          href={adminSectionPath(id)}
+          aria-current={section === id ? "page" : undefined}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+            event.preventDefault();
+            onNavigate(id);
+          }}
+        >
+          {text}
+          {counts[id] ? ` · ${counts[id]}` : ""}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 /** The server page authorizes access; each endpoint independently checks the current owner. */
 export function AdminDashboard({
@@ -133,6 +177,15 @@ export function AdminDashboard({
           <AdminBell count={attention} onOpen={() => navigate("alerts")} />
         </header>
 
+        {menu === "today" && (
+          <SectionTabs
+            label="Danas"
+            tabs={todayTabs}
+            section={section}
+            onNavigate={navigate}
+            counts={{ decisions: decisions.data?.open ?? null, alerts: attention }}
+          />
+        )}
         {section === "today" && (
           <AdminOverview
             accountId={initial.id}
@@ -147,64 +200,33 @@ export function AdminDashboard({
           <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
         )}
 
-        {(menu === "people" ||
-          seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
-          <div hidden={menu !== "people"}>
-            <nav className={styles.tabs} aria-label="Članovi i djelatnosti">
-              {(
-                [
-                  ["accounts", "Članovi"],
-                  ["businesses", "Djelatnosti"],
-                ] as const
-              ).map(([id, label]) => (
-                <a
-                  key={id}
-                  href={adminSectionPath(id)}
-                  aria-current={
-                    section === id ||
-                    (id === "accounts" && section === "approvalQueue") ||
-                    (id === "businesses" && section === "businessQueue")
-                      ? "page"
-                      : undefined
-                  }
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigate(id);
-                  }}
-                >
-                  {label}
-                </a>
-              ))}
-              {businessesActive && (
-                <span className={styles.tabLinks}>
-                  <Link href={businessImportPath}>Uvezi prijave</Link>
-                  <Link href={preregistrationsPath}>Pretprijave</Link>
-                  <Link href={businessLocationBatchPath}>Lokacije</Link>
-                </span>
-              )}
+        {(menu === "members" || seen("accounts", "approvalQueue")) && (
+          <div hidden={!accountsActive}>
+            <AccountApprovals
+              key={`${initial.id}:${accountsQueue}`}
+              expectedAccountId={initial.id}
+              initialFilter={accountsQueue ? "pending" : "all"}
+              active={accountsActive}
+              embedded
+            />
+          </div>
+        )}
+        {(menu === "businesses" || seen("businesses", "businessQueue")) && (
+          <div hidden={!businessesActive}>
+            <nav className={styles.tabs} aria-label="Alati za djelatnosti">
+              <span className={styles.tabLinks}>
+                <Link href={businessImportPath}>Uvezi prijave</Link>
+                <Link href={preregistrationsPath}>Pretprijave</Link>
+                <Link href={businessLocationBatchPath}>Lokacije</Link>
+              </span>
             </nav>
-            <div hidden={!accountsActive}>
-              {seen("accounts", "approvalQueue") && (
-                <AccountApprovals
-                  key={`${initial.id}:${accountsQueue}`}
-                  expectedAccountId={initial.id}
-                  initialFilter={accountsQueue ? "pending" : "all"}
-                  active={accountsActive}
-                  embedded
-                />
-              )}
-            </div>
-            <div hidden={!businessesActive}>
-              {seen("businesses", "businessQueue") && (
-                <AdminBusinesses
-                  key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
-                  expectedAccountId={initial.id}
-                  active={businessesActive}
-                  initialFilter={businessesQueue ? "pending" : "all"}
-                  openBusinessId={businessesQueue ? focusBusiness : null}
-                />
-              )}
-            </div>
+            <AdminBusinesses
+              key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
+              expectedAccountId={initial.id}
+              active={businessesActive}
+              initialFilter={businessesQueue ? "pending" : "all"}
+              openBusinessId={businessesQueue ? focusBusiness : null}
+            />
           </div>
         )}
 
@@ -212,6 +234,14 @@ export function AdminDashboard({
           <div hidden={menu !== "content"}>
             <AdminContent accountId={initial.id} active={menu === "content"} />
           </div>
+        )}
+        {menu === "numbers" && (
+          <SectionTabs
+            label="Članarine i brojke"
+            tabs={numbersTabs}
+            section={section}
+            onNavigate={navigate}
+          />
         )}
         {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
         {section === "statistics" && <AdminStatistics accountId={initial.id} />}

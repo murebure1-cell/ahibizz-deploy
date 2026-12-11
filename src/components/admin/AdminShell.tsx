@@ -12,88 +12,42 @@ import { Pulse } from "./admin-motion";
 import styles from "./admin-shell.module.css";
 
 type Item = { id: AdminMenuItem; target: AdminSection; label: string; sub: string; icon: IconName };
-const groups: { title: string | null; items: Item[] }[] = [
+const items: Item[] = [
+  { id: "today", target: "today", label: "Danas", sub: "Šta čeka tebe", icon: "home" },
+  { id: "members", target: "accounts", label: "Članovi", sub: "Svi nalozi", icon: "people" },
   {
-    title: null,
-    items: [
-      {
-        id: "today",
-        target: "today",
-        label: "Danas",
-        sub: "Šta čeka tebe danas",
-        icon: "home",
-      },
-      {
-        id: "decisions",
-        target: "decisions",
-        label: "Odluke",
-        sub: "Sve što čeka odobrenje",
-        icon: "check",
-      },
-    ],
+    id: "businesses",
+    target: "businesses",
+    label: "Djelatnosti",
+    sub: "Sve djelatnosti i pregled",
+    icon: "shop",
   },
   {
-    title: "Upravljanje",
-    items: [
-      {
-        id: "people",
-        target: "accounts",
-        label: "Članovi i djelatnosti",
-        sub: "Nalozi, djelatnosti, verifikacije",
-        icon: "people",
-      },
-      {
-        id: "content",
-        target: "content",
-        label: "Sadržaj",
-        sub: "Reels, blog, recenzije",
-        icon: "play",
-      },
-      {
-        id: "memberships",
-        target: "memberships",
-        label: "Članarine",
-        sub: "Ko ima koju članarinu",
-        icon: "layers",
-      },
-    ],
+    id: "content",
+    target: "content",
+    label: "Sadržaj",
+    sub: "Reels, blog, recenzije",
+    icon: "play",
   },
   {
-    title: "Uvid",
-    items: [
-      {
-        id: "statistics",
-        target: "statistics",
-        label: "Statistika",
-        sub: "Posjete, registracije, termini",
-        icon: "chart",
-      },
-      {
-        id: "alerts",
-        target: "alerts",
-        label: "Upozorenja",
-        sub: "Čeka, ističe, nedostaje",
-        icon: "bell",
-      },
-    ],
+    id: "numbers",
+    target: "memberships",
+    label: "Članarine i brojke",
+    sub: "Članarine i statistika",
+    icon: "chart",
   },
   {
-    title: null,
-    items: [
-      {
-        id: "system",
-        target: "system",
-        label: "Sistem",
-        sub: "Mailovi, uvoz, otvaranje, investitori",
-        icon: "sliders",
-      },
-    ],
+    id: "system",
+    target: "system",
+    label: "Alati",
+    sub: "Mailovi, uvoz, otvaranje, investitori",
+    icon: "sliders",
   },
 ];
 
 /**
- * The wide web administration: one sidebar with eight items, the open count on Odluke and the
- * alerts on Upozorenja, and the switch back to the personal profile. On a phone the menu folds
+ * The wide web administration: one sidebar with six items, the open count and the alerts on
+ * Danas, and the switch back to the personal profile. On a phone the menu folds
  * under one button.
  */
 export function AdminShell({
@@ -145,41 +99,34 @@ export function AdminShell({
           {alerts ? <span className={styles.toggleCount}>{alerts}</span> : null}
         </button>
         <nav id="admin-menu" aria-label="Administracija" data-open={open} className={styles.nav}>
-          {groups.map((group, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the groups are fixed.
-            <div key={index} className={styles.group}>
-              {group.title && <span className={styles.groupTitle}>{group.title}</span>}
-              {group.items.map((item) => (
-                <a
-                  key={item.id}
-                  href={adminSectionPath(item.target)}
-                  aria-current={current === item.id ? "page" : undefined}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-                      return;
-                    event.preventDefault();
-                    go(item.target);
-                  }}
-                >
-                  <Icon name={item.icon} />
-                  <span className={styles.itemText}>
-                    <span>{item.label}</span>
-                    <small>{item.sub}</small>
-                  </span>
-                  {item.id === "decisions" && decisions ? (
-                    <span className={styles.count}>
-                      {decisions}
-                      <span className={styles.srOnly}> čeka</span>
-                    </span>
-                  ) : null}
-                  {item.id === "alerts" && alerts ? (
-                    <span className={styles.alertCount}>
-                      <Pulse tone="danger" label={`${alerts}`} />
-                    </span>
-                  ) : null}
-                </a>
-              ))}
-            </div>
+          {items.map((item) => (
+            <a
+              key={item.id}
+              href={adminSectionPath(item.target)}
+              aria-current={current === item.id ? "page" : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                event.preventDefault();
+                go(item.target);
+              }}
+            >
+              <Icon name={item.icon} />
+              <span className={styles.itemText}>
+                <span>{item.label}</span>
+                <small>{item.sub}</small>
+              </span>
+              {item.id === "today" && decisions ? (
+                <span className={styles.count}>
+                  {decisions}
+                  <span className={styles.srOnly}> čeka</span>
+                </span>
+              ) : null}
+              {item.id === "today" && alerts ? (
+                <span className={styles.alertCount}>
+                  <Pulse tone="danger" label={`${alerts}`} />
+                </span>
+              ) : null}
+            </a>
           ))}
         </nav>
         <div className={styles.foot}>
