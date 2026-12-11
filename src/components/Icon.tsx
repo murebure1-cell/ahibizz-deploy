@@ -68,7 +68,10 @@ export type IconName =
   | "grid"
   | "ball"
   | "paddle"
-  | "board";
+  | "board"
+  | "clipboard"
+  | "approve"
+  | "warning";
 
 const paths: Record<IconName, ReactNode> = {
   // A tennis ball, a table-tennis paddle and a board for talks (the headquarters on /zajednica).
@@ -86,6 +89,25 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   board: <path d="M3 4h18M4.5 4v10.5h15V4M12 14.5V18m-4 3 4-3 4 3" />,
+  // The owner's "Danas", the administration's "Odobrenja" and "Opomene" (fifth redesign).
+  clipboard: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2.5" />
+      <path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4" />
+    </>
+  ),
+  approve: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m8.5 12.2 2.4 2.4 4.6-5" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6Z" />
+      <path d="M12 8.5V13m0 3h.01" />
+    </>
+  ),
   knife: <path d="M4 20 15 9l3 3-6 6H6Zm11-11 3-5 2 2-2 6" />,
   wrench: <path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3Zm0 0L17 4l3 3-2.3 2.3" />,
   // Zdravstvo: a medical cross, so it differs from the heart of Ljepota i njega.

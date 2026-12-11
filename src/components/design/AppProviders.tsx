@@ -6,8 +6,8 @@ import { contentPaths } from "../../lib/admin-navigation";
 import { AppAppearance } from "../appearance/AppAppearance";
 import { FavoritesProvider } from "../favorites/FavoritesProvider";
 import { DeviceLocationProvider } from "../location/DeviceLocation";
-import { MobileDock } from "../MobileDock";
 import { NavigationProgress } from "../NavigationProgress";
+import { TabBar } from "../navigation/TabBar";
 import { PageTransitions } from "../PageTransitions";
 import { PullToRefresh } from "../PullToRefresh";
 import { AppPwaProvider } from "../pwa/AppPwa";
@@ -57,7 +57,7 @@ export function PublicShell({
         <PullToRefresh />
       </Suspense>
       <Suspense>
-        <MobileDock />
+        <TabBar />
       </Suspense>
     </>
   );

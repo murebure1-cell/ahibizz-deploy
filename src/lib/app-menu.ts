@@ -1,13 +1,14 @@
 import type { IconName } from "../components/Icon";
 import { accountNotificationsPath, accountSectionPath } from "./account-return";
+import { accountShortcuts } from "./account-shortcuts";
 import { msg } from "./i18n/translate";
 import { investmentPaths } from "./investment";
 import { moderationPaths } from "./moderation";
 
 /**
- * The menu screen: everything that is not one of the five places in the dock. It is one list for
+ * The menu screen: everything that is not one of the five places in the bar. It is one list for
  * a guest, a member and the owner, so a place is added here once and is reachable by all who may
- * open it.
+ * open it. The business owner's mode (docs/DEFINICIJA.md, part 8) opens it as its Meni tab.
  */
 export type AppMenuAccess = "guest" | "member" | "owner";
 export type AppMenuRow = {
@@ -19,6 +20,8 @@ export type AppMenuRow = {
 export type AppMenuGroup = { id: string; title: string; rows: AppMenuRow[] };
 
 export const menuPath = "/meni";
+/** The business owner's Meni (the fifth tab of the owner's bar): the same screen in that mode. */
+export const hostMenuQuery = "nacin=vlasnik";
 export const languagePath = "/jezik";
 
 /**
@@ -34,10 +37,13 @@ export function appMenuGroups(
     supportAvailable: boolean;
     administration?: boolean;
     inspector?: boolean;
+    /** The business owner's mode: the owner's own places first, the places of AhiBizz left out. */
+    host?: boolean;
   },
 ): AppMenuGroup[] {
   const signedIn = access !== "guest";
   const administration = signedIn && options.administration === true;
+  const host = signedIn && !administration && options.host === true;
   const language: AppMenuRow = { label: msg("Jezik"), icon: "globe", href: languagePath };
   const inspection: AppMenuRow = {
     label: msg("Inspekcija"),
@@ -66,26 +72,38 @@ export function appMenuGroups(
         }
       : { id: "app", title: msg("Aplikacija"), rows: [language] },
   );
-  groups.push({
-    id: "ahibizz",
-    title: "AhiBizz",
-    rows: [
-      { label: msg("Mapa svijeta"), icon: "pin", href: "/mapa" },
-      { label: msg("Ljudi"), icon: "people", href: "/ljudi" },
-      { label: msg("Reels"), icon: "play", href: "/reels" },
-      { label: msg("Blog"), icon: "doc", href: "/blog" },
-      // The page "AHI zajednica" beside the landing page; the Play edition does not have it, so
-      // there the row keeps saying "Uskoro" and leads nowhere.
-      options.playEdition
-        ? { label: msg("AHI zajednica"), icon: "people" }
-        : { label: msg("AHI zajednica"), icon: "people", href: "/zajednica" },
-      // Its screen leads to the web page with the application, which the Play edition does not
-      // have: there the row keeps saying "Uskoro" and leads nowhere.
-      options.playEdition
-        ? { label: msg("AHI Investment"), icon: "chart" }
-        : { label: msg("AHI Investment"), icon: "chart", href: investmentPaths.screen },
-    ],
-  });
+  // Publishing a Reel left the bar with "Objavi" (fifth redesign); it lives in the owner's mode.
+  if (host)
+    groups.unshift({
+      id: "host",
+      title: msg("Za djelatnosti"),
+      rows: [
+        { label: msg("Dodaj djelatnost"), icon: "plus", href: accountShortcuts.newBusiness },
+        { label: msg("Objavi Reel"), icon: "play", href: accountShortcuts.manageReels },
+        { label: msg("Analitika"), icon: "chart", href: "/nalog/analitika" },
+      ],
+    });
+  if (!host)
+    groups.push({
+      id: "ahibizz",
+      title: "AhiBizz",
+      rows: [
+        { label: msg("Mapa svijeta"), icon: "pin", href: "/mapa" },
+        { label: msg("Ljudi"), icon: "people", href: "/ljudi" },
+        { label: msg("Reels"), icon: "play", href: "/reels" },
+        { label: msg("Blog"), icon: "doc", href: "/blog" },
+        // The page "AHI zajednica" beside the landing page; the Play edition does not have it, so
+        // there the row keeps saying "Uskoro" and leads nowhere.
+        options.playEdition
+          ? { label: msg("AHI zajednica"), icon: "people" }
+          : { label: msg("AHI zajednica"), icon: "people", href: "/zajednica" },
+        // Its screen leads to the web page with the application, which the Play edition does not
+        // have: there the row keeps saying "Uskoro" and leads nowhere.
+        options.playEdition
+          ? { label: msg("AHI Investment"), icon: "chart" }
+          : { label: msg("AHI Investment"), icon: "chart", href: investmentPaths.screen },
+      ],
+    });
   if (access === "owner")
     groups.push({
       id: "admin",

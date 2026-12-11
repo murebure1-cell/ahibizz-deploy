@@ -9,8 +9,14 @@ import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Meni");
 
-export default async function MenuPage() {
+export default async function MenuPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ nacin?: string | string[] }>;
+}) {
   await requireOpen();
+  // The business owner's Meni tab: the same screen in that mode (docs/DEFINICIJA.md, part 8).
+  const { nacin } = await searchParams;
   let account: MenuAccount | null = null;
   let packageId: PackageId | null = null;
   try {
@@ -41,6 +47,7 @@ export default async function MenuPage() {
       account={account}
       packageId={packageId}
       supportAvailable={getSupportConfig() !== null}
+      host={nacin === "vlasnik" && account !== null && !account.administration}
     />
   );
 }
