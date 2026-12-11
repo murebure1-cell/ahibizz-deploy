@@ -913,26 +913,6 @@
 .reading .sent {
   margin-top: 32px;
 }
-/* A confirmation to tick (prototype potvrda). */
-.consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 44px;
-  padding-block: 4px;
-  color: var(--w-tinta);
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
-  cursor: pointer;
-}
-.consent input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--ui-accent);
-  cursor: pointer;
-}
 .email > svg {
   flex: none;
 }
