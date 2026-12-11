@@ -92,3 +92,27 @@
   font-size: inherit;
   font-weight: var(--fw-semibold);
 }
+/* The profile's box of three facts (prototype v5, .tri-podatka): the value, five small stars. */
+.stat {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ui-text);
+}
+.stat > strong {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+.stat .stars {
+  gap: 1px;
+}
+.stat .stars svg {
+  width: 10px;
+  height: 10px;
+}
+.stat .stars > span > svg {
+  opacity: 0.25;
+}

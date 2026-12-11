@@ -196,6 +196,12 @@ export default async function PublicBusinessPage({
       ];
       // Live Reels open as a story from the ring on the logo (drawn 2026-11-27).
       const owner = await ownsBusiness(id);
+      // The bar at the bottom books where the business takes appointments in the app.
+      const configuration = await booking;
+      const bookable =
+        configuration?.enabled && configuration.services.length > 0
+          ? { services: configuration.services.length }
+          : null;
       const storyHref = (await listPublicReels(id, 1, 0, await currentReelViewer()).catch(() => []))
         .length
         ? `/story/${id}`
@@ -207,6 +213,7 @@ export default async function PublicBusinessPage({
             backHref={`/pretraga${directorySearchSuffix(search)}`}
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
+            booking={bookable}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
             ownerPerson={await readBusinessOwner(business.id)}
             offerLinks={offers.map((offer) => (

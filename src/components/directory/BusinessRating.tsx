@@ -11,12 +11,15 @@ export function BusinessRating({
   summary,
   inline = false,
   brief = false,
+  stat = false,
 }: {
   summary?: ReviewSummary | null;
   /** One star, the value and the count on a single line, for a row of facts. */
   inline?: boolean;
   /** The card's line (prototype v5): one star, the value and the bare count in brackets. */
   brief?: boolean;
+  /** The profile's box of three facts (prototype v5, .tri-podatka): the value over five stars. */
+  stat?: boolean;
 }) {
   const { t, locale } = useI18n();
   if (
@@ -51,6 +54,33 @@ export function BusinessRating({
         <small aria-hidden="true">({localNumber(locale, summary.count)})</small>
       </span>
     );
+  const stars = (
+    <span className={styles.stars}>
+      {[0, 1, 2, 3, 4].map((index) => (
+        <span key={index}>
+          <Icon name="star" />
+          <span
+            style={{
+              clipPath: `inset(0 ${100 - Math.min(1, Math.max(0, value - index)) * 100}% 0 0)`,
+            }}
+          >
+            <Icon name="star" />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+  if (stat)
+    return (
+      <span
+        role="img"
+        className={styles.stat}
+        aria-label={`${t("{value} od 5", { value: label })} · ${count}`}
+      >
+        <strong aria-hidden="true">{label}</strong>
+        <span aria-hidden="true">{stars}</span>
+      </span>
+    );
   if (inline)
     return (
       <span
@@ -71,20 +101,7 @@ export function BusinessRating({
     >
       <strong aria-hidden="true">{label}</strong>
       <span aria-hidden="true">
-        <span className={styles.stars}>
-          {[0, 1, 2, 3, 4].map((index) => (
-            <span key={index}>
-              <Icon name="star" />
-              <span
-                style={{
-                  clipPath: `inset(0 ${100 - Math.min(1, Math.max(0, value - index)) * 100}% 0 0)`,
-                }}
-              >
-                <Icon name="star" />
-              </span>
-            </span>
-          ))}
-        </span>
+        {stars}
         <small>{count}</small>
       </span>
     </span>

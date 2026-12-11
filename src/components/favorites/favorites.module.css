@@ -93,6 +93,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+.button[data-look="round"][data-saved="true"],
 .button[data-look="round"]:hover:not(:disabled) {
   background: var(--ui-photo-button);
   color: var(--ui-on-photo-button);
