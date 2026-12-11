@@ -16,6 +16,11 @@ function fixture(error?: AccountAccessError) {
       calls.push({ kind: "legacy", headers });
       return legacy;
     },
+    async sendAccountMail(headers: Headers, target: string, input: unknown) {
+      calls.push({ kind: `mail:${target}`, input, headers });
+      if (error) throw error;
+      return { sent: (input as { send: string }).send };
+    },
     async listAccounts(headers: Headers, input: unknown) {
       calls.push({ kind: "paged", input, headers });
       if (error) throw error;
@@ -46,7 +51,7 @@ test("admin accounts without query retain the legacy pending contract", async ()
 });
 
 test("filtered account requests normalize the closed approval/page/search input", async () => {
-  for (const approval of ["pending", "approved", "suspended"]) {
+  for (const approval of ["all", "unverified", "active", "pending", "approved", "suspended"]) {
     const { request, calls } = fixture();
     const response = await request(`?approval=${approval}&page=2&q=%20%25_%21%20`);
     assert.equal(response.status, 200);
@@ -120,4 +125,41 @@ test("paged listing keeps authentication/authorization failures and cache policy
     assert.deepEqual(await response.json(), { code });
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
+});
+
+test("the administration sends one person a confirmation or password link by PATCH", async () => {
+  const { calls } = fixture();
+  const service = {
+    async sendAccountMail(headers: Headers, target: string, input: unknown) {
+      calls.push({ kind: `mail:${target}`, input, headers });
+      return { sent: (input as { send: string }).send };
+    },
+    async decide() {
+      throw new Error("a mail request must never decide approval");
+    },
+  } as unknown as AccountService;
+  const handler = createAccountHttpHandler({ service, baseURL });
+  const send = (body: string, origin = baseURL) =>
+    handler(
+      new Request(`${baseURL}/api/admin/accounts/member_1`, {
+        method: "PATCH",
+        headers: { origin, "content-type": "application/json", cookie: "fixture-signed-session" },
+        body,
+      }),
+    );
+  for (const kind of ["verification", "password"]) {
+    const response = await send(JSON.stringify({ send: kind }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sent: kind });
+  }
+  assert.deepEqual(
+    calls.map((call) => [call.kind, call.input]),
+    [
+      ["mail:member_1", { send: "verification" }],
+      ["mail:member_1", { send: "password" }],
+    ],
+  );
+  const foreign = await send(JSON.stringify({ send: "password" }), "https://elsewhere.invalid");
+  assert.equal(foreign.status, 403);
+  assert.equal(calls.length, 2);
 });

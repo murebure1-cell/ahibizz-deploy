@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import type { CalendarKind } from "../../lib/business-today";
@@ -281,8 +282,24 @@ function deliveryFailure(
   return new AuthEmailDeliveryError();
 }
 
-export function guardedAuthEmailSender(baseURL: string, sender: AuthEmailSender): AuthEmailSender {
-  return async (message) => {
+/**
+ * better-auth reports a password link as sent even when the mail failed (it swallows the error).
+ * A caller that must know, such as the administration's "Pošalji link za novu lozinku", runs the
+ * request inside this store and reads `failed` afterwards.
+ */
+export const authMailOutcome = new AsyncLocalStorage<{ failed: boolean }>();
+
+export function guardedAuthEmailSender(baseURL: string, deliver: AuthEmailSender): AuthEmailSender {
+  const sender: AuthEmailSender = async (message) => {
+    try {
+      await send(message);
+    } catch (error) {
+      const outcome = authMailOutcome.getStore();
+      if (outcome) outcome.failed = true;
+      throw error;
+    }
+  };
+  const send: AuthEmailSender = async (message) => {
     const target = URL.canParse(message.url) ? new URL(message.url) : null;
     if (
       !target ||
@@ -295,12 +312,13 @@ export function guardedAuthEmailSender(baseURL: string, sender: AuthEmailSender)
     }
     if (/[\r\n]/.test(message.to)) throw deliveryFailure(message.kind, "recipient");
     try {
-      await sender(message);
+      await deliver(message);
     } catch (error) {
       if (error instanceof AuthEmailDeliveryError) throw error;
       throw deliveryFailure(message.kind, "smtp", error);
     }
   };
+  return sender;
 }
 
 /** The SMTP transport is not constructed until an email is actually requested. */

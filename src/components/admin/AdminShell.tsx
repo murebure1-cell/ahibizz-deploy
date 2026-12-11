@@ -38,7 +38,7 @@ const groups: { title: string | null; items: Item[] }[] = [
       {
         id: "people",
         target: "accounts",
-        label: "Ljudi i djelatnosti",
+        label: "Članovi i djelatnosti",
         sub: "Nalozi, djelatnosti, verifikacije",
         icon: "people",
       },

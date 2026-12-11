@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import type { StatisticsPeriod } from "../../lib/admin-overview";
+import { authReturnLinks } from "../../lib/auth-return";
 import { readOwnerOverview } from "../account-overview";
 import { readAdminAlertItems } from "../admin-alerts";
 import { readAdminDecisionRows } from "../admin-decisions";
@@ -13,6 +14,7 @@ import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
+import { authMailOutcome } from "./mail";
 import {
   type AccountApproval,
   type AuthService,
@@ -34,13 +36,42 @@ export type AccountNavigationProfile = {
   /** The administration marked the account "Inspektor": the menus show its tasks. */
   inspector: boolean;
 };
-export type AccountListInput = { approval: AccountApproval; page: number; q: string };
+/**
+ * "Članovi": one list of every account. `all`, `unverified` (no confirmed address, whatever the
+ * approval) and `active` (approved and confirmed) are the filters the screen shows; the three
+ * approval states stay for older callers such as the inspectors' search.
+ */
+export const accountListFilters = [
+  "all",
+  "unverified",
+  "active",
+  "pending",
+  "approved",
+  "suspended",
+] as const;
+export type AccountListFilter = (typeof accountListFilters)[number];
+export type AccountListInput = { approval: AccountListFilter; page: number; q: string };
+export type AccountListCounts = Record<
+  "all" | "unverified" | "active" | "pending" | "suspended",
+  number
+>;
+export type AccountListDetail = { createdAt: string; businesses: number; package: string };
 export type AccountListPage = {
   accounts: SafeAccountProfile[];
-  approval: AccountApproval;
+  approval: AccountListFilter;
   page: number;
   hasMore: boolean;
   limit: 30;
+  counts: AccountListCounts;
+  details: Record<string, AccountListDetail>;
+};
+const filterSql: Record<AccountListFilter, string> = {
+  all: "true",
+  unverified: 'NOT u."emailVerified"',
+  active: "u.approval='approved' AND u.\"emailVerified\"",
+  pending: "u.approval='pending'",
+  approved: "u.approval='approved'",
+  suspended: "u.approval='suspended'",
 };
 export class AccountAccessError extends Error {
   constructor(
@@ -82,7 +113,7 @@ function object(input: unknown, allowed: string[]): Record<string, unknown> {
 export function parseAccountListInput(input: unknown): AccountListInput {
   const value = object(input, ["approval", "page", "q"]);
   if (
-    !approvals.includes(value.approval as AccountApproval) ||
+    !accountListFilters.includes(value.approval as AccountListFilter) ||
     typeof value.page !== "number" ||
     !Number.isSafeInteger(value.page) ||
     value.page < 1 ||
@@ -92,7 +123,7 @@ export function parseAccountListInput(input: unknown): AccountListInput {
   )
     fail(400, "INVALID_ACCOUNT_QUERY");
   return {
-    approval: value.approval as AccountApproval,
+    approval: value.approval as AccountListFilter,
     page: value.page,
     q: typeof value.q === "string" ? value.q.trim() : "",
   };
@@ -482,18 +513,106 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
       return accountTransaction(pool, async (client) => {
         await authority(client, current, true);
         const pattern = value.q ? `%${value.q.replace(/[!%_]/g, "!$&")}%` : null;
-        const result = await client.query<SafeAccountProfile>(
-          `SELECT ${profileColumns} FROM ${profileJoin} WHERE u.erased_at IS NULL AND u.approval=$1 AND (NOT $4::boolean OR (u.role='member' AND u."emailVerified" AND u.approval='pending')) AND ($2::text IS NULL OR u.name ILIKE $2 ESCAPE '!' OR u.email ILIKE $2 ESCAPE '!') ORDER BY CASE WHEN $1='approved' THEN u."createdAt" END DESC NULLS LAST,u."createdAt",u.id LIMIT 31 OFFSET $3`,
-          [value.approval, pattern, (value.page - 1) * 30, readyOnly],
+        const search = `($1::text IS NULL OR u.name ILIKE $1 ESCAPE '!' OR u.email ILIKE $1 ESCAPE '!')`;
+        const where = readyOnly
+          ? `u.role='member' AND u."emailVerified" AND u.approval='pending'`
+          : filterSql[value.approval];
+        // Pending accounts wait oldest first; every other view shows the newest people first.
+        const order = value.approval === "pending" ? "ASC" : "DESC";
+        const result = await client.query<
+          SafeAccountProfile & { created_at: Date; businesses: number; package: string }
+        >(
+          `SELECT ${profileColumns}, u."createdAt" AS created_at,
+                  (SELECT count(*)::int FROM directory_business b WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL) AS businesses,
+                  COALESCE((SELECT package FROM account_package k WHERE k.user_id=u.id),'basic') AS package
+             FROM ${profileJoin} WHERE u.erased_at IS NULL AND ${where} AND ${search}
+             ORDER BY u."createdAt" ${order}, u.id LIMIT 31 OFFSET $2`,
+          [pattern, (value.page - 1) * 30],
         );
+        const counts = (
+          await client.query<AccountListCounts>(
+            `SELECT count(*)::int AS all,
+                    count(*) FILTER (WHERE ${filterSql.unverified})::int AS unverified,
+                    count(*) FILTER (WHERE ${filterSql.active})::int AS active,
+                    count(*) FILTER (WHERE ${filterSql.pending})::int AS pending,
+                    count(*) FILTER (WHERE ${filterSql.suspended})::int AS suspended
+               FROM auth_user u WHERE u.erased_at IS NULL AND ${search}`,
+            [pattern],
+          )
+        ).rows[0] as AccountListCounts;
+        const rows = result.rows.slice(0, 30);
         return {
-          accounts: result.rows.slice(0, 30),
+          accounts: rows.map(
+            ({ created_at: _c, businesses: _b, package: _p, ...account }) => account,
+          ),
           approval: value.approval,
           page: value.page,
           hasMore: result.rows.length > 30,
           limit: 30,
+          counts,
+          details: Object.fromEntries(
+            rows.map((row) => [
+              row.id,
+              {
+                createdAt: row.created_at.toISOString(),
+                businesses: row.businesses,
+                package: row.package,
+              },
+            ]),
+          ),
         };
       });
+    },
+    /**
+     * The administration sends a person the two mails she can ask for herself: a new link to
+     * confirm her address, or a link to set a new password. better-auth makes and sends both,
+     * exactly as on the sign-in page; nothing else about the account changes.
+     */
+    async sendAccountMail(
+      headers: Headers,
+      targetId: string,
+      input: unknown,
+    ): Promise<{ sent: "verification" | "password" }> {
+      const value = object(input, ["send"]);
+      if (
+        (value.send !== "verification" && value.send !== "password") ||
+        typeof targetId !== "string" ||
+        targetId.length < 1 ||
+        targetId.length > 128
+      )
+        fail(400, "INVALID_REQUEST");
+      const current = await session(headers);
+      const target = await accountTransaction(pool, async (client) => {
+        await authority(client, current, true);
+        return (
+          await client.query<{ email: string; emailVerified: boolean; role: string }>(
+            'SELECT email, "emailVerified", role FROM auth_user WHERE id=$1 AND erased_at IS NULL',
+            [targetId],
+          )
+        ).rows[0];
+      });
+      if (!target) fail(404, "ACCOUNT_NOT_FOUND");
+      if (target.role === "owner") fail(403, "OWNER_TARGET_FORBIDDEN");
+      try {
+        if (value.send === "verification") {
+          if (target.emailVerified) fail(409, "EMAIL_ALREADY_VERIFIED");
+          await auth.api.sendVerificationEmail({
+            body: { email: target.email, callbackURL: authReturnLinks(undefined).verification },
+          });
+        } else {
+          const outcome = { failed: false };
+          await authMailOutcome.run(outcome, () =>
+            auth.api.requestPasswordReset({
+              body: { email: target.email, redirectTo: "/nova-lozinka" },
+            }),
+          );
+          if (outcome.failed) fail(503, "MAIL_UNAVAILABLE");
+        }
+      } catch (error) {
+        if (error instanceof AccountAccessError) throw error;
+        fail(503, "MAIL_UNAVAILABLE");
+      }
+      return { sent: value.send };
     },
     async decide(headers: Headers, targetId: string, input: unknown): Promise<SafeAccountProfile> {
       const value = object(input, ["approval", "expected"]);
