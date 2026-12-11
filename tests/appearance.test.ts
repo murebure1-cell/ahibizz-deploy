@@ -6,7 +6,6 @@ import {
   appearanceBootstrap,
   defaultAppearance,
   isAppearance,
-  pageTheme,
   resolveAppearance,
   themeColorFor,
   themeColors,
@@ -107,18 +106,15 @@ test("first-paint bootstrap puts the theme's colour in every theme-color tag", (
   }
 });
 
-test("Uskoro otvaramo is drawn dark whatever the stored choice, and keeps that choice", () => {
-  assert.equal(pageTheme("light", "/uskoro"), "dark");
-  assert.equal(pageTheme("light", "/uskoro/"), "dark");
-  assert.equal(pageTheme("light", "/uskorox"), "light");
-  assert.equal(pageTheme("light", "/"), "light");
-  assert.equal(pageTheme("dark", "/pocetna"), "dark");
-  assert.equal(themeColorFor("light", "/uskoro"), themeColors.dark);
-  for (const [cached, systemDark] of [
-    ["light", false],
-    ["system", false],
-    ["dark", false],
-    [null, false],
+test("Uskoro otvaramo follows the chosen theme like every page (the owner, 2026-12-11)", () => {
+  assert.equal(themeColorFor("light", "/uskoro"), themeColors.light);
+  assert.equal(themeColorFor("dark", "/uskoro"), themeColors.dark);
+  for (const [cached, systemDark, theme] of [
+    ["light", false, "light"],
+    ["system", false, "light"],
+    ["system", true, "dark"],
+    ["dark", false, "dark"],
+    [null, false, "light"],
   ] as const) {
     const dataset: Record<string, string> = {};
     const tags = [{ content: "#000000" }];
@@ -128,10 +124,13 @@ test("Uskoro otvaramo is drawn dark whatever the stored choice, and keeps that c
       location: { pathname: "/uskoro" },
       matchMedia: () => ({ matches: systemDark }),
     });
-    assert.equal(dataset.theme, "dark");
+    assert.equal(dataset.theme, theme);
     assert.equal(dataset.appearance, cached ?? "light");
-    assert.equal(tags[0]?.content, themeColors.dark);
+    assert.equal(tags[0]?.content, themeColors[theme]);
   }
+  // No page is drawn dark against the choice any more: only the full-screen viewers' bar is.
+  const source = readFileSync(new URL("../src/lib/appearance.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /uskoro/);
 });
 
 test("the theme switch works without the appearance provider (the designer's preview)", () => {

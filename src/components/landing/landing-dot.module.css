@@ -1,579 +1,89 @@
 /*
- * Dot, the advisor, on the landing page (WebPocetna and its phone drawing, section #dot,
- * approved 2026-12-02; Dot since 2026-12-03). Colours and the loop (--motion-bot, 11 s) are tokens.
- * Logical properties, so Arabic mirrors.
+ * AhiDot and the business plan in the fifth version (prototype "Web i ulaz", dot-ploca): a soft
+ * board with the topic and "Primjer", the bubbles (yours in ink, AhiDot's on the surface), the
+ * estimate with its share bar and the note. Nothing here moves.
  */
-section.band {
-  padding-block: 128px;
-}
-.band > div {
-  gap: 40px;
-}
-.row {
-  --bot-loop: var(--motion-bot);
-  /* Dot's moods follow the conversation (DotLoop, dot-character.module.css). */
-  --dot-loop: var(--bot-loop);
-  /* The ring's grey part: what the person already has. */
-  --bot-own: var(--ui-border-strong);
-  /* The quiet note under the estimate (WebPocetna calmBg, calmLine). */
-  --bot-calm: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-screen));
-  --bot-calm-line: color-mix(in srgb, var(--ui-accent) 22%, transparent);
-  display: flex;
-  align-items: center;
-  gap: 64px;
-}
-.text {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 32px;
-}
-/* "Uskoro" above the heading, in the accent's outline (WebPocetna accentLine). */
-.chip {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  height: 26px;
-  padding-inline: 10px;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
-  border-radius: 999px;
-  color: var(--ui-accent-text);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: none;
+.title {
+  margin-top: 12px;
 }
 .steps {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+  margin-top: 28px;
+}
+.board {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 24px;
+  border-radius: var(--ui-radius-xl);
+  background: var(--w-meko);
 }
-.steps li {
-  display: flex;
-  gap: 16px;
-}
-.stepNumber {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 16px;
-  font-weight: 800;
-}
-.stepText {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-  padding-block-start: 7px;
-}
-.stepText b {
-  font-size: 19px;
-  line-height: 26px;
-  font-weight: 800;
-}
-.stepText span {
-  color: var(--ui-text-secondary);
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-/*
- * The picture of a conversation, with Dot (DotLoop) 120px across to its left,
- * 14px off and 4px above its foot (WebPocetna am-greet). The steps keep to 520px and give way on
- * a narrower screen, so Dot never covers them.
- */
-.stage {
-  position: relative;
-  display: flex;
-  flex: none;
-  width: 420px;
-  flex-direction: column;
-}
-.stage > .dot {
-  position: absolute;
-  inset-block-end: 4px;
-  inset-inline-end: calc(100% + 18px);
-  width: 120px;
-}
-/* Dot in the conversation's heading and beside its bubbles hops lower. */
-.headDot,
-.bubbleDot {
-  --j: 0.45;
-  flex: none;
-}
-.text .steps {
-  max-width: min(520px, 100% - 110px);
-}
-.mock {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 18px;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: calc(var(--ui-radius-xl) + 4px);
-  background: var(--ui-surface);
-}
-.mockHead {
+.topic {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-block-end: 10px;
-  border-block-end: 1px solid var(--landing-line);
-}
-.mockHead > span {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-.mockHead b {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 800;
-}
-.mockHead small,
-.estimateHead small,
-.legend small {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
 }
 .chat {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.fromBot {
-  display: flex;
-  align-items: flex-end;
   gap: 8px;
-  max-width: 88%;
 }
-.fromBot p,
-.fromYou {
+.bubble {
+  max-width: 84%;
   margin: 0;
-  padding: 9px 13px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ui-text);
+  padding: 10px 14px;
+  border-radius: 18px;
+  border-end-start-radius: 6px;
+  background: var(--w-povrsina);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
 }
-.fromBot p {
-  border: 1px solid var(--landing-line);
-  border-radius: 18px 18px 18px 6px;
-  background: var(--ui-surface-soft);
+.bubble[data-from="you"] {
+  margin-inline-start: auto;
+  border-end-start-radius: 18px;
+  border-end-end-radius: 6px;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
 }
-.fromYou {
-  align-self: flex-end;
-  max-width: 78%;
-  border-radius: 18px 18px 6px 18px;
-  background: var(--ui-accent-soft);
-}
-:global([dir="rtl"]) .fromBot p {
-  border-radius: 18px 18px 6px 18px;
-}
-:global([dir="rtl"]) .fromYou {
-  border-radius: 18px 18px 18px 6px;
-}
-
-/* The estimate */
 .estimate {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-block-start: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--landing-line);
+  margin-top: 16px;
+  padding: 16px;
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-screen);
+  background: var(--w-povrsina);
 }
-.estimateHead {
+.estimateRow {
   display: flex;
-  align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+  font-size: var(--w-fs-sitno);
 }
-.estimateHead > span:first-child {
+.estimateRow + .estimateRow {
+  margin-top: 4px;
+}
+.estimateRow small {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+}
+.estimateRow strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.share {
   display: flex;
-  flex-direction: column;
-}
-.estimateHead small {
-  font-weight: 700;
-}
-.estimateHead b {
-  font-size: 26px;
-  line-height: 32px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.estimateTag {
-  flex: none;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 700;
-}
-.estimateBody {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.ring {
-  position: relative;
-  display: block;
-  flex: none;
-  width: 96px;
-  height: 96px;
-}
-.ring svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.arc {
-  position: absolute;
-  inset: 0;
-}
-.ringOwn,
-.ringNeeded {
-  fill: none;
-  stroke-width: 14;
-}
-.ringOwn {
-  stroke: var(--bot-own);
-}
-.ringNeeded {
-  stroke: var(--ui-accent);
-}
-.ringValue text {
-  fill: var(--ui-text);
-  font-family: var(--font-sans);
-  font-size: 20px;
-  font-weight: 800;
-  text-anchor: middle;
-}
-.ringValue .ringLabel {
-  fill: var(--ui-muted);
-  font-size: 10px;
-  font-weight: 700;
-}
-.legend {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-.legend > span {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.legend > span > span {
-  display: flex;
-  flex-direction: column;
-}
-.legend small {
-  font-size: 13px;
-  line-height: 18px;
-}
-.legend b {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 800;
-}
-.keyOwn,
-.keyNeeded {
-  flex: none;
-  width: 10px;
   height: 10px;
-  margin-block-start: 5px;
-  border-radius: 3px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--w-meko);
 }
-.keyOwn {
-  background: var(--bot-own);
-}
-.keyNeeded {
+.share span {
   background: var(--ui-accent);
 }
-/* The calm note under it */
-.calm {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
-  border: 1px solid var(--bot-calm-line);
-  border-radius: var(--ui-radius-xl);
-  background: var(--bot-calm);
-}
-.calm svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: var(--ui-accent-text);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.calmBody {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.calmText {
-  color: var(--ui-text);
-  font-size: 16px;
-  line-height: 1.55;
-  font-weight: 600;
-}
-.calmSmall {
+.caption {
+  margin-top: 14px;
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-/*
- * The loop (WebPocetna bp-b1 to bp-b5, bp-arc, bp-val): the four bubbles and the estimate come
- * in turn, the accent arc sweeps round the ring, its value fades in, all of it stays a while and
- * fades out together. Only transform, opacity and clip-path move. It runs only while the picture
- * is on the screen (data-loop="run", set by LandingLoops) and holds still otherwise.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .bubble,
-  .ringValue {
-    animation: var(--bot-loop) var(--ease-out) infinite backwards;
-  }
-  .chat > :nth-child(1) {
-    animation-name: bot-bubble-1;
-  }
-  .chat > :nth-child(2) {
-    animation-name: bot-bubble-2;
-  }
-  .chat > :nth-child(3) {
-    animation-name: bot-bubble-3;
-  }
-  .chat > :nth-child(4) {
-    animation-name: bot-bubble-4;
-  }
-  .chat > .estimate {
-    animation-name: bot-bubble-5;
-  }
-  .ringValue {
-    animation-name: bot-value;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .arc {
-    animation: bot-arc var(--bot-loop) linear infinite backwards;
-  }
-}
-/* Under reduced motion the whole conversation and the full ring stand still. */
-@media (prefers-reduced-motion: reduce) {
-  .bubble,
-  .ringValue,
-  .arc {
-    animation: none;
-  }
-}
-@keyframes bot-bubble-1 {
-  0%,
-  2% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-  7%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-@keyframes bot-bubble-2 {
-  0%,
-  13% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-  18%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-@keyframes bot-bubble-3 {
-  0%,
-  25% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-  30%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-@keyframes bot-bubble-4 {
-  0%,
-  36% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-  41%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-@keyframes bot-bubble-5 {
-  0%,
-  46% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.97);
-  }
-  52%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-/* The arc is uncovered clockwise from the top; it ends where the 65 % arc ends. */
-@keyframes bot-arc {
-  0%,
-  53% {
-    clip-path: polygon(50% 50%, 50% 0, 50% 0, 50% 0, 50% 0, 50% 0);
-  }
-  56% {
-    clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 0, 100% 0, 100% 0);
-  }
-  62% {
-    clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 100% 100%, 100% 100%);
-  }
-  68% {
-    clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 100%);
-  }
-  68.6%,
-  100% {
-    clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 86.3%);
-  }
-}
-@keyframes bot-value {
-  0%,
-  64% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  70%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (max-width: 960px) {
-  section.band {
-    padding-block: 64px;
-  }
-  .band > div {
-    gap: 18px;
-  }
-  .row {
-    flex-direction: column;
-    align-items: stretch;
-    /* The phone drawing's section gap between the steps and Dot. */
-    gap: 18px;
-  }
-  .text {
-    gap: 18px;
-  }
-  .steps {
-    gap: 18px;
-  }
-  .steps li {
-    gap: 14px;
-  }
-  .stepNumber {
-    width: 36px;
-    height: 36px;
-    font-size: 15px;
-  }
-  .stepText {
-    padding-block-start: 5px;
-  }
-  .stepText b {
-    font-size: 17px;
-    line-height: 24px;
-  }
-  /* On a phone Dot stands above the conversation, centred (WebPocetnaMobilna). */
-  .stage {
-    width: 100%;
-    max-width: 480px;
-    gap: 18px;
-  }
-  .stage > .dot {
-    position: relative;
-    inset: auto;
-    align-self: center;
-    width: 96px;
-    margin-block-end: -4px;
-  }
-  .text .steps {
-    max-width: none;
-  }
-  .mock {
-    padding: 16px;
-  }
-  .calm {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 18px;
-  }
-  .calmText {
-    font-size: 15px;
-  }
-}
-@media (max-width: 640px) {
-  .stage {
-    max-width: none;
-  }
-  .ring {
-    width: 88px;
-    height: 88px;
-  }
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
 }

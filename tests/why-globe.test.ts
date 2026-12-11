@@ -524,7 +524,7 @@ test("it draws only on the screen, keeps the page scrolling and cleans up after 
   // Up and down stay the page's: no default is ever prevented, the stylesheet lets the page pan.
   assert.doesNotMatch(globe, /preventDefault/);
   assert.doesNotMatch(globe, /three|webgl/i);
-  const css = read("components/landing/landing-why.module.css");
+  const css = read("components/landing/why-globe.module.css");
   assert.match(css, /\.globe \{[^}]*touch-action: pan-y/);
   // The square is kept before any script runs, so nothing moves when the globe arrives.
   assert.match(css, /\.globe \{[^}]*aspect-ratio: 1;/);

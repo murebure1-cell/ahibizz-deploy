@@ -1,47 +1,40 @@
 import { landingCategories } from "../../lib/landing";
-
 import { getLandingTranslator } from "../../server/landing-content";
 import shared from "./landing.module.css";
 import styles from "./landing-categories.module.css";
+import { ShowMore } from "./ShowMore";
 
 /** Where the index stands; no menu link leads here. */
 const sectionId = "kategorije";
 
 /**
- * "Od mesnice do hadža." (WebPocetna, approved 2026-12-02): some of the main categories set as one
- * flowing line of large words, a dot before each. The list is pulled back by one dot and its gap
- * and clipped, so no line starts or ends with a dot. The words are not links: the category pages
- * are closed until the opening. A word only changes colour under a fine pointer.
+ * "Od mesnice do hadža." in the fifth version (prototype "Web i ulaz", kategorije): some of the
+ * main categories as a grid of words, six across, three on a tablet and two on a phone, where
+ * the first eight show until "Prikaži više". The words are not links: the category pages are
+ * closed until the opening.
  */
 export async function LandingCategories() {
   const t = await getLandingTranslator();
   const titleId = `${sectionId}-naslov`;
+  const listId = `${sectionId}-popis`;
   return (
-    <section className={styles.section} id={sectionId} aria-labelledby={titleId}>
-      <div className={`${shared.wrap} ${styles.stack}`}>
-        <div className={styles.intro}>
-          <h2 className={shared.title} id={titleId}>
-            {t(landingCategories.title)}
-          </h2>
-          <p className={styles.lead}>{t(landingCategories.lead)}</p>
+    <section className={shared.section} id={sectionId} aria-labelledby={titleId}>
+      <div className={shared.wrap}>
+        <div className={shared.rowHead}>
+          <div>
+            <h2 id={titleId}>{t(landingCategories.title)}</h2>
+            <p>{t(landingCategories.lead)}</p>
+          </div>
         </div>
-        <div className={styles.clip}>
-          <ul className={styles.list} aria-label={t(landingCategories.label)}>
-            {landingCategories.names.map((category) => (
-              <li key={category.name}>
-                <span className={styles.dot} aria-hidden="true" />
-                {"note" in category && category.note ? (
-                  <span className={styles.withDetail}>
-                    <span className={styles.word}>{t(category.name)}</span>
-                    <span className={styles.detail}>{t(category.note)}</span>
-                  </span>
-                ) : (
-                  <span className={styles.word}>{t(category.name)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className={styles.list} id={listId} aria-label={t(landingCategories.label)}>
+          {landingCategories.names.map((category) => (
+            <li key={category.name}>
+              {t(category.name)}
+              {"note" in category && category.note && <small>{t(category.note)}</small>}
+            </li>
+          ))}
+        </ul>
+        <ShowMore target={listId} className={styles.more} />
       </div>
     </section>
   );

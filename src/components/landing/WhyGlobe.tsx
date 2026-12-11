@@ -26,12 +26,12 @@ import {
   whyGlobeTimes,
 } from "../../lib/why-globe";
 import { loadLandMask } from "../map/land-mask";
-import styles from "./landing-why.module.css";
+import styles from "./why-globe.module.css";
 
 const fullTurn = Math.PI * 2;
 const degree = Math.PI / 180;
 
-/** The globe's colours, read from the names landing-why.module.css gives its tokens. */
+/** The globe's colours, read from the names why-globe.module.css gives its tokens. */
 const paletteNames = {
   ballA: "--why-globe-a",
   ballB: "--why-globe-b",
