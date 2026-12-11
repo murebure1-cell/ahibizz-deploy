@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readOverview } from "../../lib/account-overview";
 import type { BookingSettings } from "../../lib/booking";
 import {
@@ -64,6 +64,7 @@ import {
   ListTools,
   StateChip,
 } from "../account/OwnerBusinesses";
+import { SubScreen } from "../account/SubScreen";
 import screen from "../account/screen.module.css";
 import { useOverviewFacts } from "../account/use-overview-facts";
 import { ProfileVerification } from "../admin/ProfileVerification";
@@ -91,7 +92,13 @@ import { BusinessOwnershipManager } from "./BusinessOwnershipManager";
 import hub from "./business-hub.module.css";
 import { DirectoryResultCard } from "./DirectoryResultCard";
 import styles from "./directory.module.css";
-import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
+import {
+  PublishBar,
+  PublishHead,
+  PublishIntro,
+  publishStyles,
+  type StepMove,
+} from "./PublishSteps";
 import { SisterLedSetting } from "./SisterLedSetting";
 
 const statuses = {
@@ -294,6 +301,8 @@ export function BusinessManager({
   const [publishing, setPublishing] = useState<{
     business: DirectoryBusiness;
     step: 4 | 5;
+    /** The way the flow moved into this step; it slides in from that side. */
+    move?: StepMove;
   } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh business version rekeys the base form and discards its dirty marker.
   useEffect(() => setEditorDirty(false), [editing?.id, editing?.version]);
@@ -974,7 +983,7 @@ export function BusinessManager({
           (business.status === "pending" && (wasNew || editingBusiness?.status === "draft")));
       setHopFor(arrived ? message : "");
       // A new draft goes on to its photographs instead of back to the list.
-      if (wasNew && business.status === "draft") setPublishing({ business, step: 4 });
+      if (wasNew && business.status === "draft") setPublishing({ business, step: 4, move: "next" });
       setEditing(undefined);
     } catch (error) {
       if (!current(access) || controller.signal.aborted) return;
@@ -1246,8 +1255,14 @@ export function BusinessManager({
         }}
       />
     );
-  if (detailsBusiness)
-    return (
+  if (detailsBusiness) {
+    const leaveDetails = () => {
+      setDetailsBusiness(null);
+      if (detailsFromList.current) setEditing(undefined);
+      detailsFromList.current = false;
+      setRefresh((value) => value + 1);
+    };
+    const details = (
       <BusinessDetailsManager
         key={`${detailsBusiness.id}:${expectedAccountId ?? ""}`}
         businessId={detailsBusiness.id}
@@ -1262,14 +1277,21 @@ export function BusinessManager({
           setEditing(row);
           setDetailsBusiness(row);
         }}
-        onBack={() => {
-          setDetailsBusiness(null);
-          if (detailsFromList.current) setEditing(undefined);
-          detailsFromList.current = false;
-          setRefresh((value) => value + 1);
-        }}
+        onBack={leaveDetails}
+        bare={member}
       />
     );
+    // A member's hours open as a screen under the business (fifth version, prototype "radno").
+    return member ? (
+      <div className={screen.screen}>
+        <SubScreen title={t("Radno vrijeme")} onBack={leaveDetails}>
+          {details}
+        </SubScreen>
+      </div>
+    ) : (
+      details
+    );
+  }
   if (publishing) {
     const draft = publishing.business;
     const leave = () => {
@@ -1300,11 +1322,14 @@ export function BusinessManager({
     };
     const pictured = Boolean(card.image || card.logo);
     return (
-      <div className={publishStyles.flow} data-publish-flow="">
-        <PublishHead step={publishing.step} onClose={leave} />
+      <div className={publishStyles.flow} data-publish-flow="" data-hides-tab-bar="">
+        <PublishHead step={publishing.step} onClose={leave} reviewed={!isOwner} />
         {publishing.step === 4 ? (
-          <>
-            <PublishIntro title={t("Slike")} text={t("Logo, naslovna i fotografije galerije.")} />
+          <div key="photos" className={publishStyles.step} data-step-in={publishing.move}>
+            <PublishIntro
+              title={t("Dodaj slike")}
+              text={t("Logo, naslovna i fotografije galerije.")}
+            />
             <BusinessMediaManager
               key={draft.id}
               businessId={draft.id}
@@ -1316,7 +1341,7 @@ export function BusinessManager({
               onAccessDenied={denied}
               onChanged={mediaChanged}
             />
-            <PublishBar>
+            <PublishBar step={4}>
               <button
                 type="button"
                 data-kind="back"
@@ -1327,13 +1352,16 @@ export function BusinessManager({
               >
                 {t("Nazad")}
               </button>
-              <button type="button" onClick={() => setPublishing({ business: draft, step: 5 })}>
+              <button
+                type="button"
+                onClick={() => setPublishing({ business: draft, step: 5, move: "next" })}
+              >
                 {t("Dalje")}
               </button>
             </PublishBar>
-          </>
+          </div>
         ) : (
-          <>
+          <div key="preview" className={publishStyles.step} data-step-in={publishing.move}>
             <PublishIntro
               title={t("Ovako će izgledati")}
               text={
@@ -1356,25 +1384,34 @@ export function BusinessManager({
                 </p>
               )}
             </div>
-            <PublishBar>
+            <PublishBar step={5}>
               <button
                 type="button"
                 data-kind="back"
-                onClick={() => setPublishing({ business: draft, step: 4 })}
+                onClick={() => setPublishing({ business: draft, step: 4, move: "back" })}
               >
                 {t("Nazad")}
               </button>
-              <button type="button" disabled={locked} onClick={() => void move(draft, "publish")}>
+              <button
+                type="button"
+                data-kind="main"
+                disabled={locked}
+                onClick={() => void move(draft, "publish")}
+              >
                 {busy ? t("Spremanje…") : isOwner ? t("Objavi") : t("Pošalji na pregled")}
               </button>
             </PublishBar>
-          </>
+          </div>
         )}
       </div>
     );
   }
-  if (mediaBusiness)
-    return (
+  if (mediaBusiness) {
+    const leaveMedia = () => {
+      setMediaBusiness(null);
+      setRefresh((value) => value + 1);
+    };
+    const media = (
       <BusinessMediaManager
         key={mediaBusiness.id}
         businessId={mediaBusiness.id}
@@ -1385,12 +1422,21 @@ export function BusinessManager({
         imageUrl={mediaImageUrl}
         onAccessDenied={denied}
         onChanged={mediaChanged}
-        onBack={() => {
-          setMediaBusiness(null);
-          setRefresh((value) => value + 1);
-        }}
+        onBack={leaveMedia}
+        bare={member}
       />
     );
+    // A member's photos open as a screen under the business (prototype "slike").
+    return member ? (
+      <div className={screen.screen}>
+        <SubScreen title={t("Slike")} intro={<bdi>{mediaBusiness.title}</bdi>} onBack={leaveMedia}>
+          {media}
+        </SubScreen>
+      </div>
+    ) : (
+      media
+    );
+  }
   if (bookingBusiness) {
     return (
       <div className={styles.workspace}>
@@ -1439,6 +1485,54 @@ export function BusinessManager({
     setBookingNote("");
     window.scrollTo({ top: 0 });
   };
+  // Who runs the business sits beside the basic data: above the form for the administration,
+  // under it on a member's screen, where the form comes first as drawn.
+  const sisterSetting = editing && editing.status !== "archived" && expectedAccountId && (
+    <SisterLedSetting
+      key={editing.id}
+      business={editing}
+      summary={[
+        t(categories.find((item) => item.id === editing.categoryId)?.name ?? ""),
+        editing.city?.trim(),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      own={editing.ownerId === expectedAccountId}
+      disabled={!active || locked}
+      staff={
+        bookingOption?.id === editing.id && bookingOption.enabled ? bookingOption.staff : undefined
+      }
+      staffDisabled={locked || editorDirty}
+      onStaff={() => setBookingBusiness(editing)}
+      request={request}
+      onAccessDenied={denied}
+      onChanged={(row) => {
+        // The version stays, so the form below keeps what is typed in it.
+        cacheBusiness(row);
+        setEditing((open) => (open?.id === row.id ? row : open));
+      }}
+    />
+  );
+  const cancelEditing = () => {
+    if (creation.current.intent || mutation.current) return;
+    setEditing(undefined);
+    setError("");
+    setBookingNote("");
+  };
+  // A member edits a business's basic data on a screen under it (prototype "osnovno").
+  const editFrame = (content: ReactNode) =>
+    member && editing ? (
+      <SubScreen
+        title={t("Osnovni podaci")}
+        intro={<bdi>{editing.title}</bdi>}
+        onBack={cancelEditing}
+        backDisabled={locked}
+      >
+        {content}
+      </SubScreen>
+    ) : (
+      content
+    );
   const closeBusiness = () => {
     const id = openId;
     setOpenId(null);
@@ -1473,7 +1567,7 @@ export function BusinessManager({
             <BusinessQuota facts={memberFacts} />
           </>
         )
-      ) : (
+      ) : member ? null : (
         <div className={styles.header}>
           {!embedded && (
             <div>
@@ -1550,132 +1644,104 @@ export function BusinessManager({
       )}
       {bookingLoading && <p role="status">{t("Dohvaćanje booking postavki…")}</p>}
       {editing !== undefined ? (
-        <>
-          <ReturnedBusinessNote business={editing} />
-          {/* Members reach hours, units and vehicles from the business hub; the old row of
+        editFrame(
+          <>
+            <ReturnedBusinessNote business={editing} />
+            {/* Members reach hours, units and vehicles from the business hub; the old row of
               buttons above the form stays only for the administration. */}
-          {editing && isOwner && (
-            <div className={styles.businessActions}>
-              {(editing.hasStayUnits ||
-                hasStayCategory(categories, editing.categoryId, editing.subcategoryId)) && (
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={locked || editorDirty}
-                  onClick={() => setStayBusiness(editing)}
-                >
-                  <Icon name="bed" /> Smještaj
-                </button>
-              )}
-              {bookingOption?.id === editing.id &&
-                bookingOption.enabled &&
-                hasStayCategory(categories, editing.categoryId, editing.subcategoryId) && (
+            {editing && isOwner && (
+              <div className={styles.businessActions}>
+                {(editing.hasStayUnits ||
+                  hasStayCategory(categories, editing.categoryId, editing.subcategoryId)) && (
                   <button
                     type="button"
                     className={styles.secondary}
                     disabled={locked || editorDirty}
-                    onClick={() => setBookingBusiness(editing)}
+                    onClick={() => setStayBusiness(editing)}
                   >
-                    <Icon name="calendar" /> Termini usluga
+                    <Icon name="bed" /> Smještaj
                   </button>
                 )}
-              {(editing.hasRentalVehicles ||
-                hasRentalCategory(categories, editing.categoryId, editing.subcategoryId)) && (
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={locked || editorDirty}
-                  onClick={() => setRentalBusiness(editing)}
-                >
-                  <Icon name="car" /> Automobili
-                </button>
-              )}
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={locked || editorDirty}
-                title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
-                onClick={() => setDetailsBusiness(editing)}
-              >
-                <Icon name="clock" />
-                {t("Radno vrijeme i sadržaji")}
-              </button>
-              {isOwner && (
+                {bookingOption?.id === editing.id &&
+                  bookingOption.enabled &&
+                  hasStayCategory(categories, editing.categoryId, editing.subcategoryId) && (
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={locked || editorDirty}
+                      onClick={() => setBookingBusiness(editing)}
+                    >
+                      <Icon name="calendar" /> Termini usluga
+                    </button>
+                  )}
+                {(editing.hasRentalVehicles ||
+                  hasRentalCategory(categories, editing.categoryId, editing.subcategoryId)) && (
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={locked || editorDirty}
+                    onClick={() => setRentalBusiness(editing)}
+                  >
+                    <Icon name="car" /> Automobili
+                  </button>
+                )}
                 <button
                   type="button"
                   className={styles.secondary}
                   disabled={locked || editorDirty}
                   title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
-                  onClick={() => setOwnershipBusiness(editing)}
+                  onClick={() => setDetailsBusiness(editing)}
                 >
-                  <Icon name="user" />
-                  {t("Dodijeli vlasnika")}
+                  <Icon name="clock" />
+                  {t("Radno vrijeme i sadržaji")}
                 </button>
-              )}
-              {isOwner && adminVerification && active && expectedAccountId && (
-                <ProfileVerification
-                  kind="business"
-                  id={editing.id}
-                  actorId={expectedAccountId}
-                  disabled={locked || editorDirty}
-                  canGrant={editing.status !== "archived"}
-                  onAccessDenied={denied}
-                />
-              )}
-            </div>
-          )}
-          {editing && editing.status !== "archived" && expectedAccountId && (
-            <SisterLedSetting
-              key={editing.id}
-              business={editing}
-              summary={[
-                t(categories.find((item) => item.id === editing.categoryId)?.name ?? ""),
-                editing.city?.trim(),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              own={editing.ownerId === expectedAccountId}
-              disabled={!active || locked}
-              staff={
-                bookingOption?.id === editing.id && bookingOption.enabled
-                  ? bookingOption.staff
-                  : undefined
+                {isOwner && (
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={locked || editorDirty}
+                    title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
+                    onClick={() => setOwnershipBusiness(editing)}
+                  >
+                    <Icon name="user" />
+                    {t("Dodijeli vlasnika")}
+                  </button>
+                )}
+                {isOwner && adminVerification && active && expectedAccountId && (
+                  <ProfileVerification
+                    kind="business"
+                    id={editing.id}
+                    actorId={expectedAccountId}
+                    disabled={locked || editorDirty}
+                    canGrant={editing.status !== "archived"}
+                    onAccessDenied={denied}
+                  />
+                )}
+              </div>
+            )}
+            {!member && sisterSetting}
+            <BusinessEditor
+              key={editing ? `${editing.id}:${editing.version}` : "new"}
+              initial={editing ? (isOwner ? editing : effectiveBusiness(editing)) : undefined}
+              categories={categories}
+              busy={locked}
+              canPublish={isOwner}
+              currentStatus={editing?.status}
+              bookingEnabled={
+                editing
+                  ? bookingOption?.id === editing.id
+                    ? bookingOption.enabled
+                    : undefined
+                  : false
               }
-              staffDisabled={locked || editorDirty}
-              onStaff={() => setBookingBusiness(editing)}
-              request={request}
-              onAccessDenied={denied}
-              onChanged={(row) => {
-                // The version stays, so the form below keeps what is typed in it.
-                cacheBusiness(row);
-                setEditing((open) => (open?.id === row.id ? row : open));
-              }}
+              onSave={save}
+              onDirty={() => setEditorDirty(true)}
+              onCancel={cancelEditing}
+              bare={member && editing !== null}
             />
-          )}
-          <BusinessEditor
-            key={editing ? `${editing.id}:${editing.version}` : "new"}
-            initial={editing ? (isOwner ? editing : effectiveBusiness(editing)) : undefined}
-            categories={categories}
-            busy={locked}
-            canPublish={isOwner}
-            currentStatus={editing?.status}
-            bookingEnabled={
-              editing
-                ? bookingOption?.id === editing.id
-                  ? bookingOption.enabled
-                  : undefined
-                : false
-            }
-            onSave={save}
-            onDirty={() => setEditorDirty(true)}
-            onCancel={() => {
-              if (creation.current.intent || mutation.current) return;
-              setEditing(undefined);
-              setError("");
-              setBookingNote("");
-            }}
-          />
-        </>
+            {member && sisterSetting}
+          </>,
+        )
       ) : (
         <>
           {returning && (
