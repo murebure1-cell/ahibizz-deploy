@@ -101,3 +101,7 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
 - 9. 12. 2026., vlasnik o drugoj verziji redizajna (fotografije, boje kategorija iz palete porodice, staklo,
   članske kartice s odsjajem, story na profilnoj slici; `redizajn/visual-v2.md` u `ahi-media`): „Ovo je samo
   mnogo bolje. Sviđa mi se ovo.” Odgovore na otvorena pitanja daje kasnije; do tada se ništa ne gradi.
+- 11. 12. 2026., vlasnik je poslao link na Airbnb za iOS na Mobbinu: „redizajn treba da bude poput ovog”. Šta se
+  iz Airbnba uzima, a šta ne (njihov znak, boja, font i ilustracije), zapisano je u `redizajn/airbnb-v4.md` u
+  `ahi-media`. Četvrta verzija se zato prikazuje prvo u svijetloj temi; da li svijetla postaje standard, odlučuje
+  vlasnik.
