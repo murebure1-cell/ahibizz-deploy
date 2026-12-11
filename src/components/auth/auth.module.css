@@ -395,6 +395,16 @@
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
 }
+/* "Poseban nalog" over the administration's heading, 12 px above it as drawn. */
+.pill[data-tone="accent"] {
+  margin-block-end: 12px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.pill[data-tone="accent"] svg {
+  width: 16px;
+  height: 16px;
+}
 .pill[data-tone="wait"]::before {
   width: 8px;
   height: 8px;
