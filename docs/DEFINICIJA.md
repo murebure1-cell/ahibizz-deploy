@@ -114,10 +114,23 @@ na `ahibizz.com`.
   migracije), ništa ne daje i ne mijenja, i vidi je samo administracija, kao ostale stranice
   opomena. Stoji u podkarticama Opomena i u Meniju.
 - **Nova opomena bez djelatnosti `/administracija/opomene/nova` (odluka vlasnika od 11. 12.
-  2026.):** prvo se bira objavljena djelatnost (pretraga po nazivu ili gradu, po 50 na stranici),
-  a red otvara postojeći ekran nove opomene za tu djelatnost. Lista je administracijino obično
-  čitanje objavljenih djelatnosti; pravila opomena i ono što se upisuje ostaju ista. Adresa s
+  2026.):** prvo se bira objavljena djelatnost: kolone Djelatnost, Vlasnik i „{n} od 3”,
+  pretraga po nazivu, gradu ili imenu vlasnika, po 30 na stranici. Red otvara postojeći ekran
+  nove opomene za tu djelatnost, koji pod naslovom piše ime vlasnika. Lista je administracijino
+  čitanje (`/api/admin/moderation/businesses`) objavljenih djelatnosti koje nisu suspendovane i
+  ne pripadaju administraciji; pravila opomena i ono što se upisuje ostaju ista. Adresa s
   nalazom ili prijavom i dalje mora navesti djelatnost.
+- **Podaci koje server šalje samo administraciji (odluka vlasnika od 11. 12. 2026., „DA”):**
+  samo čitanja postojećih podataka, bez migracije i bez novih upisa. Opomene naloga pokazuju
+  email i članarinu vlasnika, a opomena u panelu i fotografije dokaza. Sponzorisano
+  (`/administracija/sponzorisano`) ima pilule Čeka odobrenje, Odobreni i Odbijeni s brojem:
+  odobren je baner koji je potvrdio neko drugi osim vlasnika, a odbijen onaj koji je otkazan
+  prije prikaza i čija je slika obrisana odbijanjem (baner koji je čekao pa otkazan jer djelatnost
+  više nije javna se ne broji kao odbijen); po 30 na stranici. Kategorije (`/sadrzaj/kategorije`)
+  pod svakom glavnom kategorijom pišu broj djelatnosti koje javna pretraga nađe u njoj. Svako
+  čitanje provjerava administraciju na serveru; email i ime vlasnika se ne prikazuju nigdje
+  izvan administracije (`docs/handover/PRIVATNOST.md`). Uređivač naslovne ostaje kakav jest
+  („OSTAJE”): bez teme po dijelu, bez „Meke sive” i bez vlastitog teksta po dijelu.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 

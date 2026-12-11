@@ -1,8 +1,7 @@
 import { IssuedWarnings } from "../../../../../components/moderation/IssuedWarnings";
 import { ModerationUnavailable } from "../../../../../components/moderation/ModerationUnavailable";
-import { issuedWarningsPath } from "../../../../../lib/admin-tabs";
 import { msg } from "../../../../../lib/i18n/translate";
-import { moderationPaths } from "../../../../../lib/moderation";
+import { issuedWarningsPath, moderationPaths } from "../../../../../lib/moderation";
 import { titled } from "../../../../../server/i18n";
 import { readAdministrationPage } from "../../../../../server/moderation/pages";
 import { requireOpen } from "../../../../../server/opening-gate";

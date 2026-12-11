@@ -1,46 +1,23 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { issuedWarningsPath } from "../../lib/admin-tabs";
-import { businessMediaUrl, readBusinessMediaSummary } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
-import { newWarningPath } from "../../lib/moderation";
+import {
+  createModerationAdminApi,
+  issuedWarningsPath,
+  ModerationClientError,
+  newWarningPath,
+  type WarningBusinesses,
+} from "../../lib/moderation";
 import { AdminScreen, AdminTable, Empty, ErrorBox, SkeletonRows, Who } from "../admin/AdminKit";
 import kit from "../admin/kit.module.css";
-import { AdminRequestError, adminActorRequest, record, responseData } from "../admin/responses";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { WarningDots } from "./AccountWarnings";
 import look from "./warnings.module.css";
 
-type Business = { id: string; title: string; city: string | null; photo: string | null };
-
-// The directory read takes 20 or 50 a page.
-const pageSize = 50;
-
-/** The logo, else the cover, as the public profile shows it; none draws the initials. */
-function photoOf(id: string, media: unknown): string | null {
-  try {
-    const summary = readBusinessMediaSummary(media);
-    const asset = summary.logo ?? summary.cover;
-    return asset ? businessMediaUrl(id, asset) : null;
-  } catch {
-    return null;
-  }
-}
-
-function readBusiness(value: unknown): Business {
-  if (!record(value) || typeof value.id !== "string" || typeof value.title !== "string")
-    throw new AdminRequestError(502);
-  return {
-    id: value.id,
-    title: value.title,
-    city: typeof value.city === "string" && value.city.trim() ? value.city : null,
-    photo: photoOf(value.id, value.media),
-  };
-}
-
 function failure(error: unknown): string {
-  const status = error instanceof AdminRequestError ? error.status : 0;
+  const status = error instanceof ModerationClientError ? error.status : 0;
   if (status === 401) return msg("Prijava više nije dostupna. Prijavi se ponovo.");
   if (status === 403) return msg("Nemaš pristup ovoj radnji.");
   return msg("Djelatnosti se nisu učitale. Pokušaj ponovo.");
@@ -49,16 +26,17 @@ function failure(error: unknown): string {
 /**
  * "Nova opomena" without a business (prototype v5 "opomene/nova", owner 2026-12-11): the
  * administration first picks a published business, then the existing new-warning screen opens
- * for it. The list is the administration's ordinary read of published businesses; nothing is
- * written here, and the warning rules are those of the next screen.
+ * for it. Each row names the owner and the count to three (owner, 2026-12-11, "DA"), read by the
+ * administration's own moderation API; nothing is written here, and the warning rules are those
+ * of the next screen.
  */
 export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
   const t = useT();
-  const request = useRef(adminActorRequest(operatorId));
+  const api = useRef(createModerationAdminApi());
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
-  const [page, setPage] = useState(1);
-  const [list, setList] = useState<{ items: Business[]; hasMore: boolean } | null>(null);
+  const [page, setPage] = useState(0);
+  const [list, setList] = useState<WarningBusinesses | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -69,7 +47,7 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
     if (text === asked) return;
     const timer = setTimeout(() => {
       setAsked(text);
-      setPage(1);
+      setPage(0);
     }, 350);
     return () => clearTimeout(timer);
   }, [query, asked]);
@@ -81,20 +59,14 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
     setError("");
     void (async () => {
       try {
-        const data = await responseData(
-          await request.current(
-            `/api/directory/admin?${new URLSearchParams({
-              status: "published",
-              page: String(page),
-              pageSize: String(pageSize),
-              ...(asked ? { q: asked } : {}),
-            })}`,
-            { signal: controller.signal },
-          ),
+        const found = await api.current.warningBusinesses(
+          page,
+          asked,
+          operatorId,
+          controller.signal,
         );
-        if (!Array.isArray(data.items)) throw new AdminRequestError(502);
         if (controller.signal.aborted) return;
-        setList({ items: data.items.map(readBusiness), hasMore: data.hasMore === true });
+        setList(found);
         setLoading(false);
       } catch (cause) {
         if (controller.signal.aborted) return;
@@ -104,12 +76,12 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
       }
     })();
     return () => controller.abort();
-  }, [asked, page, attempt]);
+  }, [asked, page, attempt, operatorId]);
 
   function search(text: string) {
     setQuery(text);
     setAsked(text.trim());
-    setPage(1);
+    setPage(0);
   }
 
   return (
@@ -131,15 +103,15 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
           }}
         >
           <label className={kit.search}>
-            <span className={kit.sr}>{t("Naziv djelatnosti ili grad")}</span>
+            <span className={kit.sr}>{t("Naziv djelatnosti ili vlasnik")}</span>
             <Icon name="search" aria-hidden="true" />
             <input
               className={kit.input}
               type="search"
               value={query}
-              maxLength={120}
+              maxLength={80}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("Naziv djelatnosti ili grad")}
+              placeholder={t("Naziv djelatnosti ili vlasnik")}
             />
           </label>
         </form>
@@ -160,12 +132,12 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
               </button>
             }
           />
-        ) : page > 1 ? (
+        ) : page > 0 ? (
           <Empty
             icon="grid"
             title={t("Na ovoj stranici nema djelatnosti.")}
             action={
-              <button type="button" className="button" onClick={() => setPage(1)}>
+              <button type="button" className="button" onClick={() => setPage(0)}>
                 {t("Na prvu stranicu")}
               </button>
             }
@@ -182,7 +154,7 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
           <AdminTable
             label={t("Objavljene djelatnosti")}
             busy={loading}
-            columns={[{ label: t("Djelatnost") }]}
+            columns={[{ label: t("Djelatnost") }, { label: t("Vlasnik") }, { label: t("Opomene") }]}
             rows={list.items.map((business) => ({
               key: business.id,
               name: business.title,
@@ -195,12 +167,24 @@ export function WarningBusinessPicker({ operatorId }: { operatorId: string }) {
                   href={newWarningPath(business.id)}
                 />
               ),
-              cells: [],
+              cells: [
+                [
+                  business.ownerName ? <bdi key="owner">{business.ownerName}</bdi> : "—",
+                  t("Vlasnik"),
+                ],
+                [
+                  <span key="count" className={look.count}>
+                    <WarningDots count={business.count} suspended={false} />
+                    <span>{t("{count} od 3", { count: business.count })}</span>
+                  </span>,
+                  t("Opomene"),
+                ],
+              ],
             }))}
           />
-          {(page > 1 || list.hasMore) && (
+          {(page > 0 || list.hasMore) && (
             <nav className={kit.pager} aria-label={t("Stranice")}>
-              {page > 1 && (
+              {page > 0 && (
                 <button type="button" className="button" onClick={() => setPage(page - 1)}>
                   {t("Prethodna")}
                 </button>

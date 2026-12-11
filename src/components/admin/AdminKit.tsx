@@ -190,7 +190,7 @@ export function AdminScreen({
   design,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   backHref?: string;
   backLabel?: string;

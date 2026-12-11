@@ -2,6 +2,14 @@
  * Opomene naloga (prototype v5 "opomene/nalog" and "opomene/opomena"): each business with its
  * three dots and its warnings, the whole account below, one warning in the side panel. Tokens.
  */
+/* Under the account's name: e-mail, membership and state, wrapping on a phone (owner, 2026-12-11). */
+.accountFacts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+}
 .section + .section {
   margin-top: 40px;
 }

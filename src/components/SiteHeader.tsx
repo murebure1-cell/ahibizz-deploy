@@ -30,6 +30,7 @@ import {
   navigation,
   tabRoot,
 } from "../lib/header-navigation";
+import { moderationPaths } from "../lib/moderation";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
 import { UnreadDot } from "./account/UnreadDot";
@@ -87,10 +88,20 @@ export function SiteHeader({
   // messages, appointments, businesses or switch of its own. Presentation only.
   const administration = webAccount?.administration === true;
   const personal = signedIn && webAccount !== null && !administration;
+  // The designer's preview draws a header of its own with a made-up guest; it shares nothing.
+  const preview = request !== undefined;
   const root = tabRoot(pathname, params);
   const mode = useNavigationMode(root);
   const host = personal && mode === "host";
-  const adminArea = administrationArea(pathname);
+  // The design simulator's frame lives under /sadrzaj but draws the app a visitor sees, so its
+  // preview header is never the administration's (prototype v5, sadrzaj/izgled).
+  const adminArea = administrationArea(pathname) && !preview;
+  // An inspector's tasks (prototype v5 "Pogled inspektora"): on a computer the header names the
+  // place and leaves the search out. Only the computer's part; the phone stays as is.
+  const inspectionArea =
+    !adminArea &&
+    (pathname === moderationPaths.inspection ||
+      pathname.startsWith(`${moderationPaths.inspection}/`));
   const counts = useAccountCounts(personal ? webAccount.id : null);
   const calendar = useOwnerCalendar(host ? webAccount.id : null);
   // A signed-in phone reaches the footer's links through the menu (globals.css hides it there).
@@ -109,8 +120,6 @@ export function SiteHeader({
         businesses: personal ? counts.businesses : null,
       }
     : null;
-  // The designer's preview draws a header of its own with a made-up guest; it shares nothing.
-  const preview = request !== undefined;
   useEffect(() => {
     if (!preview) shareHeaderAccount(shared);
   });
@@ -263,6 +272,9 @@ export function SiteHeader({
             <AhiLogo decorative loading={navigating} live />
           </Link>
           {adminArea && <span className={styles.area}>{t("Administracija")}</span>}
+          {inspectionArea && (
+            <span className={`${styles.area} ${styles.desktopOnly}`}>{t("Inspekcija")}</span>
+          )}
         </div>
         <div className={styles.center}>
           {adminArea ? (
@@ -292,7 +304,7 @@ export function SiteHeader({
                 </Link>
               ))}
             </nav>
-          ) : (
+          ) : inspectionArea ? null : (
             <SearchPill place={params.get("mjesto")} />
           )}
         </div>

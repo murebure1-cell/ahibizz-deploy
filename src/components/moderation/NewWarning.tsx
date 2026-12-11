@@ -109,7 +109,15 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
 
   const screen = {
     title: business.title,
-    description: business.city ? <bdi>{business.city}</bdi> : undefined,
+    // The owner's name is read for the administration alone (owner, 2026-12-11).
+    description:
+      business.ownerName || business.city ? (
+        <>
+          {business.ownerName && t("Vlasnik: {ime}", { ime: business.ownerName })}
+          {business.ownerName && business.city && ", "}
+          {business.city && <bdi>{business.city}</bdi>}
+        </>
+      ) : undefined,
     backHref: back,
     backLabel: t("Nazad"),
   };

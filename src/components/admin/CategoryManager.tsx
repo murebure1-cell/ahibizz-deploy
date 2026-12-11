@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { msg } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { DirectoryCategory } from "../../server/directory/types";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -16,6 +16,7 @@ import {
   adminActorRequest,
   browserAdminRequest,
   category,
+  categoryCounts,
   categoryList,
   categorySlug,
   errorMessage,
@@ -39,6 +40,8 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
   const currentApi = useRef(api);
   currentApi.current = api;
   const [items, setItems] = useState<DirectoryCategory[] | null>(null);
+  // How many businesses the public search finds in each main category (owner, 2026-12-11).
+  const [counts, setCounts] = useState<ReadonlyMap<string, number> | null>(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
   const [vehicleRental, setVehicleRental] = useState(false);
@@ -67,6 +70,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     writing.current = false;
     reading.current = false;
     setItems(null);
+    setCounts(null);
     setName("");
     setParentId("");
     setVehicleRental(false);
@@ -90,6 +94,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     setLoading(true);
     setError("");
     setItems(null);
+    setCounts(null);
     try {
       const account = await responseData(
         await scoped("/api/account", { signal: controller.signal }),
@@ -122,6 +127,27 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
         return;
       setItems(categoryList(data));
       setUncertain(false);
+      // The counts are the administration's own read; without them the list still stands.
+      try {
+        const counted = await responseData(
+          await scoped("/api/directory/admin/categories", {
+            signal: controller.signal,
+            cache: "no-store",
+            credentials: "same-origin",
+            redirect: "error",
+          }),
+        );
+        if (
+          live.current &&
+          generation === authority.current &&
+          currentApi.current === scoped &&
+          !controller.signal.aborted &&
+          current === revision.current
+        )
+          setCounts(categoryCounts(counted));
+      } catch {
+        if (live.current && current === revision.current) setCounts(null);
+      }
     } catch (failure) {
       if (!live.current || generation !== authority.current || currentApi.current !== scoped)
         return;
@@ -372,6 +398,13 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
             text={t("Počni dodavanjem glavne kategorije.")}
           />
         )}
+        {counts && roots.length > 0 && (
+          <p className={`${kit.quiet} ${styles.countNote}`}>
+            {t(
+              "Broj djelatnosti je koliko objavljenih djelatnosti javna pretraga nađe u kategoriji.",
+            )}
+          </p>
+        )}
         {roots.length > 0 && (
           <ul className={styles.rows}>
             {roots.map((root) => {
@@ -385,6 +418,19 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
                   </span>
                   <div className={styles.text}>
                     <h3>{t(root.name)}</h3>
+                    {counts && (
+                      <span className={kit.quiet}>
+                        {t(
+                          bosnianForm(
+                            counts.get(root.id) ?? 0,
+                            msg("{count} djelatnost"),
+                            msg("{count} djelatnosti"),
+                            msg("{count} djelatnosti"),
+                          ),
+                          { count: counts.get(root.id) ?? 0 },
+                        )}
+                      </span>
+                    )}
                     {(root.vehicleRental || root.accommodation) && (
                       <span className={styles.flags}>
                         {root.vehicleRental && <Chip icon="car">{t("Najam vozila")}</Chip>}

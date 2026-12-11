@@ -46,3 +46,27 @@
 .actions button {
   width: 100%;
 }
+/* The three lists' pills (owner, 2026-12-11) and the line under them. */
+.pills {
+  margin-top: var(--space-4);
+}
+.lead {
+  margin-bottom: var(--space-4);
+}
+/* A rejected banner's picture is removed with the rejection: the card says so in its place. */
+.gone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-width: 220px;
+  padding: var(--space-4);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+.gone svg {
+  width: 28px;
+  height: 28px;
+}
