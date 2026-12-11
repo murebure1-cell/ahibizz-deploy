@@ -42,9 +42,10 @@ Code ga poziva kao posebnog pomoćnika, a Codex čita ovaj dokument.
 
 - **Jezik:** s vlasnikom se piše i govori bosanski.
 - **Izgled:** tamna tema je standard (grafit `#0B0D10`, mint `#7BE3B7`); svijetla je varijanta (tinta
-  `#0E1218`, tirkiz `#0E7A6D`). Slova Manrope, bez kurzivnih i ukrasnih fontova. Zlatna `#E8C068` samo za
-  Business: riječ Business i okvir kartice Business na Članarinama; na svijetloj temi zlatna slova kao na
-  platnu. Nikad u logu. Logo: znak se ne razvlači, ne naginje i nema sjenu; na grafitu bijela i mint,
+  `#0E1218`, tirkiz `#0E7A6D`). Od 11. 12. 2026. aplikacija se otvara u svijetloj, kao prototip pete verzije,
+  dok vlasnik ne odluči o pitanju 45; tamna ostaje u postavkama. Slova Manrope, bez kurzivnih i ukrasnih
+  fontova. Zlatna `#E8C068` samo za Business: riječ Business i okvir kartice Business na Članarinama; na
+  svijetloj temi zlatna slova kao na platnu. Nikad u logu. Logo: znak se ne razvlači, ne naginje i nema sjenu; na grafitu bijela i mint,
   na mintu jedna tamna boja, na svijetloj tinta i tirkiz. U aplikaciji se koriste tokeni iz
   `src/app/globals.css` i `src/app/motion.css`. Ekrani se prvo crtaju na platnu i grade tek kad ih vlasnik
   vidi. Platno „AhiBizz redizajn”: https://claude.ai/artifact/LodtsKVKCEzPm4cPxTyei3 (samo čitati).
@@ -113,3 +114,7 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
 - 11. 12. 2026., vlasnik dok je uživo gledao petu verziju (web gotov, korisnik, nalog i administracija još u
   izradi): „ovo mi se sad sviđa i mnogo je ljepše, bit će neke dorade, ali je već mnogo bolje”. Smjer pete
   verzije ostaje; dorade daje on. Ovo nije „da” za kod.
+- 11. 12. 2026., vlasnik: „aplikacija treba sad da bude u kompletu promijenjena u ovaj stil, znači 1:1 ova
+  tema” i „a ja ću naknadno reći šta se mijenja prema mojim željama”. Ovo je „da” za kod: peta verzija se gradi
+  u `ahibizz-next` 1:1 po prototipu (`redizajn/ekrani/v5/` u `ahi-media`), na posebnoj grani. Ništa ne ide
+  uživo bez njegovog posebnog „da” za izdanje. Nova navigacija je upisana u `docs/DEFINICIJA.md`, dio 8.

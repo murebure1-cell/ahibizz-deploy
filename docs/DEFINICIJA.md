@@ -271,27 +271,42 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   podršci”).
 - Backup prije svakog izdanja; čuva se 30 dana.
 
-## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]
+## 8. Navigacija — jedan model [važi od 11. 12. 2026.]
 
-Današnji meni se uklanja i postavlja iznova po ovome:
+Vlasnik je 11. 12. 2026. tražio da aplikacija bude „u kompletu promijenjena” u petu verziju
+redizajna, 1:1 kao prototip (`redizajn/ekrani/v5/` u `ahi-media`; uzor je Airbnb za iOS, boje su
+naše), a šta se mijenja po njegovim željama kaže naknadno. Raniji model s plutajućim dokom i
+dugmetom „Objavi” time je zamijenjen.
 
-- **Donja traka na telefonu:** Početna · Pretraga · Objavi · Poruke · Nalog. Urađeno
-  25. 11. 2026., po crtežu koji je vlasnik odobrio; traka se prikazuje i gostu.
-- **Zvono u zaglavlju:** obavijesti, s brojem nepročitanih. Zvono je urađeno 25. 11. 2026. za
-  prijavljene; broj nepročitanih još nije.
-- **Stranica djelatnosti na telefonu:** bez zaglavlja; preko fotografije su nazad, podijeli,
-  sačuvaj i opcije. Na računaru zaglavlje ostaje.
-- **Nalog (jedan ekran umjesto menija):** profil, moje djelatnosti, termini, sačuvano, postavke,
-  pomoć, odjava. Jezik i tema su u postavkama.
-- **Gost:** Početna · Pretraga · Ljudi · Prijava.
+- **Donja traka na telefonu (korisnik):** Istraži · Sačuvano · Termini · Poruke · Profil. Puna
+  širina, podloga ekrana, ikone s natpisima ispod; izabrana stavka je u akcentu. Traka se vidi na
+  korijenu svake stavke, a sakriva se na ekranu djelatnosti, u toku korak po korak i u prozorima.
+  Plutajući dok i dugme „Objavi” su uklonjeni; Reel se objavljuje iz načina vlasnika djelatnosti.
+- **Gost:** ista traka (prototip ne crta posebnu); Sačuvano, Termini, Poruke i Profil vode na
+  prijavu ili registraciju.
+- **Pretraga:** pilula „Šta tražiš?” na vrhu Istraži otvara prozor preko cijelog ekrana s
+  odjeljcima Šta, Gdje i Kada. Kategorije su red ikona ispod pilule.
+- **Zvono:** obavijesti su dugme u zaglavlju Poruka i Profila na telefonu i u zaglavlju na
+  računaru, s oznakom kad ima novih.
+- **Stranica djelatnosti na telefonu:** bez zaglavlja i bez trake; preko fotografije su nazad,
+  podijeli i sačuvaj, a na dnu traka s cijenom ili „Zakaži”. Na računaru zaglavlje ostaje.
+- **Profil (jedan ekran umjesto menija):** kartica osobe, „Pređi na vlasnika djelatnosti”,
+  postavke naloga, članarine i krediti, pomoć, pravni tekstovi, odjava. Jezik i tema su u
+  postavkama.
+- **Način vlasnika djelatnosti** (kao Airbnbov način domaćina): svoja donja traka Danas ·
+  Kalendar · Djelatnosti · Poruke · Meni i „Pređi na korisnika” u Meniju. Dodavanje djelatnosti
+  je tok korak po korak s trakom napretka.
+- **Računar:** zaglavlje s logom, pilulom pretrage i menijem profila (krug s inicijalima i
+  hamburger), bez donje trake.
 - **Web početna (`/`, `/ekosistem`, `/zajednica`, `/investment`) ima svoj meni**, urađeno
-  29. 11. 2026. po crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web
-  početne) · AHI ekosistem · AHI zajednica · AHI Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
-  Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
-  Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
-- **Računar:** iste stavke u zaglavlju, bez donje trake.
-- **Administracija i CMS:** svaka adresa ima svoj bočni meni sa svojim stavkama iz dijela 2 i
-  linkom nazad na javnu stranicu.
+  29. 11. 2026. po crtežu i prepravljeno u petoj verziji: Šta je AhiBizz · Za vlasnike ·
+  Članarine · Pitanja (dijelovi same web početne) · AHI ekosistem · AHI zajednica · AHI
+  Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom. Dok je
+  aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”. Zaglavlje,
+  donja traka i podnožje aplikacije se tu ne prikazuju.
+- **Administracija i CMS:** na računaru gornji tabovi (Danas, Odobrenja, Opomene, Sadržaj i
+  ostale stavke iz dijela 2 u meniju), tabele s bočnim detaljem; na telefonu donja traka Danas ·
+  Odobrenja · Opomene · Sadržaj · Meni. Link nazad na javnu stranicu ostaje.
 
 Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
 
@@ -319,8 +334,9 @@ zdravlja i same izmjene uživo.
    25. 11. 2026.; vidi `docs/handover/OPERACIJE.md`.
 3. Odvojiti administraciju i sadržaj. Urađeno 25. 11. 2026. putanjama `/administracija` i
    `/sadrzaj`; poddomene se ne uvode (dio 2).
-4. Nova navigacija po dijelu 8.
-5. Zajedničke komponente (dugme, kartica, polje, lista) i prelazak ekrana na njih.
+4. Nova navigacija po dijelu 8 (peta verzija redizajna, 11. 12. 2026.).
+5. Zajedničke komponente (dugme, kartica, polje, lista) i prelazak ekrana na njih, po
+   prototipu pete verzije.
 6. Pregled koda po cjelinama: prijava, djelatnosti, poruke, termini, Reels, administracija.
 7. Probno okruženje.
 8. Pred puštanje: SEO (sitemap, robots, opisi), pravni tekstovi, provjera emaila s nove domene.
