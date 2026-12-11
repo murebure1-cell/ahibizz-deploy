@@ -61,6 +61,7 @@ import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptySwap } from "../ui/EmptySwap";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
+import { HeaderBell } from "./HeaderBell";
 import styles from "./messaging.module.css";
 
 const messageZone = "Europe/Sarajevo";
@@ -251,6 +252,8 @@ export function MessagingInbox({
   const [businessWaiting, setBusinessWaiting] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  // On a phone the search field waits behind the round button (prototype v5, Poruke).
+  const [searchOpen, setSearchOpen] = useState(false);
   const [filters, setFilters] = useState(baseFilters);
   const [showSafetyTip, setShowSafetyTip] = useState(false);
   const [threads, setThreads] = useState<ChatThread[]>([]);
@@ -1526,9 +1529,30 @@ export function MessagingInbox({
                 >
                   <Icon name="refresh" />
                 </button>
+                <button
+                  type="button"
+                  className={`ui-round ${styles.searchToggle}`}
+                  data-look="soft"
+                  aria-label={t("Pretraži razgovore")}
+                  aria-expanded={searchOpen || Boolean(search)}
+                  aria-controls={`${heading ? "inbox" : "business-inbox"}-search`}
+                  disabled={interactionLocked || !usable}
+                  onClick={() => {
+                    const next = !(searchOpen || Boolean(search));
+                    setSearchOpen(next);
+                    if (next) requestAnimationFrame(() => inboxSearch.current?.focus());
+                  }}
+                >
+                  <Icon name="search" />
+                </button>
+                {heading && <HeaderBell className={styles.inboxBell} />}
               </div>
             </div>
-            <div className={styles.searchField}>
+            <div
+              className={styles.searchField}
+              id={`${heading ? "inbox" : "business-inbox"}-search`}
+              data-open={searchOpen || Boolean(search) || undefined}
+            >
               <span className={styles.searchIcon}>
                 <Icon name="search" />
               </span>
@@ -1562,6 +1586,7 @@ export function MessagingInbox({
               <legend className={styles.srOnly}>{t("Sandučić")}</legend>
               <button
                 type="button"
+                className="ui-pill"
                 aria-pressed={inbox === "personal"}
                 onClick={() => switchInbox("personal")}
                 disabled={interactionLocked}
@@ -1570,6 +1595,7 @@ export function MessagingInbox({
               </button>
               <button
                 type="button"
+                className="ui-pill"
                 aria-pressed={inbox === "business"}
                 onClick={() => {
                   setBusinessWaiting(false);
@@ -1587,6 +1613,7 @@ export function MessagingInbox({
               </button>
               <button
                 type="button"
+                className="ui-pill"
                 data-toggle=""
                 aria-pressed={filters.unreadOnly}
                 onClick={() => filterUnread(!filters.unreadOnly)}
