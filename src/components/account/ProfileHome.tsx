@@ -19,6 +19,7 @@ import {
 } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { creditsPath } from "../../lib/sponsored";
+import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
@@ -72,19 +73,7 @@ export function ProfileHome({
   const pack = facts?.package ?? null;
   const full =
     facts !== null && facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
-  const credits =
-    facts?.credits === "unlimited"
-      ? "∞"
-      : facts?.credits !== undefined
-        ? t(
-            facts.credits % 10 === 1 && facts.credits % 100 !== 11
-              ? "{count} kredit"
-              : "{count} kredita",
-            {
-              count: numbers.format(facts.credits),
-            },
-          )
-        : undefined;
+  const credits = creditBalance(t, locale, facts?.credits);
   const joined = facts ? new Date(facts.joinedAt).getFullYear() : null;
   return (
     <div className={screen.screen} data-root-screen="profile" data-design="profile-home">

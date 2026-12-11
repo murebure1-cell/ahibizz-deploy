@@ -7,14 +7,13 @@ import { frameBreakdown, frameReportsSuccess } from "../../lib/billing-frame";
 import { billingPrice } from "../../lib/billing-theme";
 import type { CreditPackId } from "../../lib/credits";
 import { accountDate } from "../../lib/display-date";
-import type { Locale } from "../../lib/i18n/locales";
-import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
-import { localNumber } from "../../lib/number-format";
+import { msg, type Translate } from "../../lib/i18n/translate";
 import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponsored";
 import type { CreditsState } from "../../server/billing/credits";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./billing.module.css";
+import { creditCount } from "./credit-count";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
 import { readOrder } from "./PaymentScreen";
 
@@ -23,12 +22,6 @@ import { readOrder } from "./PaymentScreen";
  * Like the payment page of a package, the screen creates the order, opens the frame and then only
  * asks the server what happened; nothing the frame says is taken as the outcome.
  */
-export function creditCount(t: Translate, locale: Locale, count: number): string {
-  return t(
-    bosnianForm(count, msg("{count} kredit"), msg("{count} kredita"), msg("{count} kredita")),
-    { count: localNumber(locale, count) },
-  );
-}
 const historyTexts: Record<string, string> = {
   purchase: msg("Kupovina kredita"),
   refund: msg("Povrat uplate"),

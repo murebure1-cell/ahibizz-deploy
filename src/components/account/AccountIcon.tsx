@@ -3,7 +3,8 @@ import type { SVGProps } from "react";
 /**
  * Icons the fifth version's account screens draw that the shared set (components/Icon.tsx) does
  * not have yet, in the same 24px stroke style: Ahi credits (a stack of coins), Reels (a film),
- * Marketing (a megaphone), badges (a medal) and the installed app (a phone in hand).
+ * Marketing (a megaphone, or a tag in the owner's menu), badges (a medal) and the installed app
+ * (a phone in hand).
  */
 const shapes = {
   coin: (
@@ -35,6 +36,12 @@ const shapes = {
     <>
       <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
       <path d="M11 18.5h2" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M4 4h8l8 8-8 8-8-8V4Z" />
+      <circle cx="8.5" cy="8.5" r="1.4" />
     </>
   ),
   today: (

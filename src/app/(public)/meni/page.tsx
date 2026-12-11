@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { AppMenu, type MenuAccount } from "../../../components/menu/AppMenu";
+import type { MenuFacts } from "../../../components/menu/HostMenu";
 import type { PackageId } from "../../../lib/packages";
 import { getSupportConfig } from "../../../lib/support";
 import { getAccountService } from "../../../server/auth/accounts";
@@ -19,6 +20,7 @@ export default async function MenuPage({
   const { nacin } = await searchParams;
   let account: MenuAccount | null = null;
   let packageId: PackageId | null = null;
+  let facts: MenuFacts | null = null;
   try {
     const service = getAccountService();
     if (service) {
@@ -33,11 +35,20 @@ export default async function MenuPage({
         administration: kind === "administration",
       };
       // The package is a detail of the card; the menu still opens when it cannot be read.
-      if (kind === "personal")
-        packageId = await service.overview(request).then(
-          (overview) => overview.package,
-          () => null,
-        );
+      if (kind === "personal") {
+        const overview = await service.overview(request).catch(() => null);
+        packageId = overview?.package ?? null;
+        // The owner's Meni shows the membership's businesses and the credit balance.
+        if (overview)
+          facts = {
+            joinedAt: overview.joinedAt,
+            businesses: overview.businesses,
+            businessLimit: overview.businessLimit,
+            ...(overview.billing ? { billing: overview.billing } : {}),
+            ...(overview.sponsored ? { sponsored: overview.sponsored } : {}),
+            ...(overview.credits !== undefined ? { credits: overview.credits } : {}),
+          };
+      }
     }
   } catch {
     // A guest, or a session that cannot be read now, gets the menu without the account rows.
@@ -46,6 +57,7 @@ export default async function MenuPage({
     <AppMenu
       account={account}
       packageId={packageId}
+      facts={facts}
       supportAvailable={getSupportConfig() !== null}
       host={nacin === "vlasnik" && account !== null && !account.administration}
     />

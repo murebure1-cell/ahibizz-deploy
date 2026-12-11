@@ -18,7 +18,7 @@ import type { SponsoredState } from "../../server/promotions/sponsored";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./billing.module.css";
-import { creditCount } from "./CreditsScreen";
+import { creditCount } from "./credit-count";
 import own from "./sponsored.module.css";
 
 /**
