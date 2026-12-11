@@ -4,14 +4,17 @@ import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { OpeningMail } from "../../../../components/admin/OpeningMail";
 import { rowStyles } from "../../../../components/ui/Rows";
 import { openingMailPath } from "../../../../lib/admin-navigation";
-import type { OpeningMailStatus } from "../../../../lib/opening-mail";
+import type { OpeningMailStatus, OpeningVariant } from "../../../../lib/opening-mail";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
+import { authOrigin } from "../../../../server/auth/config";
 import { getTranslator, titled } from "../../../../server/i18n";
+import { mailExamples } from "../../../../server/mail/examples";
+import { emailPreviewDocument } from "../../../../server/mail/preview";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getOpeningMail } from "../../../../server/opening-mail/service";
 
@@ -54,5 +57,19 @@ export default async function OpeningMailPage() {
   } catch {
     // The screen still opens; it says the numbers are not available.
   }
-  return <OpeningMail key={profile.id} operatorId={profile.id} status={status} />;
+  // The three forms drawn as the e-mail itself, from the made-up examples of /administracija/emailovi.
+  const origin = authOrigin(
+    process.env.BETTER_AUTH_URL ?? "",
+    process.env.NODE_ENV === "production",
+  );
+  const previews: Partial<Record<OpeningVariant, { subject: string; doc: string }>> = {};
+  for (const variant of ["sign-in", "set-password", "confirm"] as const) {
+    const example = mailExamples.find((item) => item.id === `opening-${variant}`);
+    if (!example) continue;
+    const email = example.render(origin);
+    previews[variant] = { subject: email.subject, doc: emailPreviewDocument(email.html, origin) };
+  }
+  return (
+    <OpeningMail key={profile.id} operatorId={profile.id} status={status} previews={previews} />
+  );
 }

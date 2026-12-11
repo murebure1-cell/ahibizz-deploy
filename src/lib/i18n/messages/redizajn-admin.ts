@@ -819,4 +819,38 @@ export const redizajnAdmin: Messages = {
     "ما رآه المفتش",
     "Müfettişin gördüğü",
   ],
+  "Otvaranje je vlasnikova odluka i samo po sebi ne šalje nijedan email.": [
+    "Opening is the owner's decision and does not send any e-mail by itself.",
+    "Die Eröffnung ist die Entscheidung des Inhabers und verschickt von sich aus keine E-Mail.",
+    "الافتتاح قرار المالك ولا يرسل بحد ذاته أي بريد إلكتروني.",
+    "Açılış sahibin kararıdır ve kendi başına hiçbir e-posta göndermez.",
+  ],
+  "Dugme radi tek kad je aplikacija otvorena.": [
+    "The button only works once the app is open.",
+    "Die Schaltfläche funktioniert erst, wenn die App geöffnet ist.",
+    "لا يعمل الزر إلا بعد فتح التطبيق.",
+    "Düğme yalnızca uygulama açıldığında çalışır.",
+  ],
+  "Nije poslano": ["Not sent", "Nicht gesendet", "لم يُرسل", "Gönderilmedi"],
+  "Varijanta emaila": ["Email variant", "E-Mail-Variante", "نوع البريد الإلكتروني", "E-posta türü"],
+  "Pregled emaila: {predmet}": [
+    "E-mail preview: {predmet}",
+    "E-Mail-Vorschau: {predmet}",
+    "معاينة البريد الإلكتروني: {predmet}",
+    "E-posta önizlemesi: {predmet}",
+  ],
+  "Otvori u Email porukama": [
+    "Open in E-mail messages",
+    "In E-Mail-Nachrichten öffnen",
+    "افتح في رسائل البريد الإلكتروني",
+    "E-posta mesajlarında aç",
+  ],
+  "Prima zadatke": ["Takes tasks", "Nimmt Aufgaben an", "يستقبل المهام", "Görev alır"],
+  Prima: ["Taking", "Nimmt an", "يستقبل", "Alıyor"],
+  "Inspektora dodaješ iz odobrenih naloga i upisuješ gradove koje pokriva.": [
+    "You add an inspector from approved accounts and enter the cities they cover.",
+    "Du fügst einen Inspektor aus freigegebenen Konten hinzu und trägst die Städte ein, die er abdeckt.",
+    "تضيف المفتش من الحسابات المعتمدة وتُدخل المدن التي يغطيها.",
+    "Müfettişi onaylı hesaplardan ekler ve kapsadığı şehirleri girersin.",
+  ],
 };
