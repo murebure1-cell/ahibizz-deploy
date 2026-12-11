@@ -248,11 +248,15 @@ export function SearchField({
   value,
   onChange,
   placeholder,
+  maxLength,
+  disabled,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  maxLength?: number;
+  disabled?: boolean;
 }) {
   return (
     <label className={kit.search}>
@@ -263,6 +267,8 @@ export function SearchField({
         type="search"
         value={value}
         placeholder={placeholder ?? label}
+        maxLength={maxLength}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
@@ -391,10 +397,12 @@ export function ErrorBox({
   title,
   text,
   onRetry,
+  retryLabel,
 }: {
   title?: ReactNode;
   text?: ReactNode;
   onRetry?: () => void;
+  retryLabel?: string;
 }) {
   const t = useT();
   return (
@@ -405,7 +413,7 @@ export function ErrorBox({
         <p>{text ?? t("Podaci se nisu učitali. Provjeri vezu i pokušaj ponovo.")}</p>
         {onRetry && (
           <button type="button" className="button button-small" onClick={onRetry}>
-            {t("Pokušaj ponovo")}
+            {retryLabel ?? t("Pokušaj ponovo")}
           </button>
         )}
       </div>
@@ -586,5 +594,133 @@ export function Facts({ rows }: { rows: readonly [ReactNode, ReactNode][] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+export type TableColumn = { label: string; hidden?: boolean };
+export type TableRow = {
+  key: string;
+  /** The name of the row, for the arrow's label and the phone's first line. */
+  name: string;
+  first: ReactNode;
+  cells: [ReactNode, string][];
+  actions?: ReactNode;
+};
+
+/**
+ * The administration's table (Airbnb host lists): on a computer a row opens its detail in the side
+ * panel; on a phone the head goes and each row is a block with its labels, the name opening it.
+ */
+export function AdminTable({
+  label,
+  columns,
+  rows,
+  selected,
+  onOpen,
+  busy,
+}: {
+  label: string;
+  columns: TableColumn[];
+  rows: TableRow[];
+  selected?: string | null;
+  onOpen?: (key: string) => void;
+  busy?: boolean;
+}) {
+  const t = useT();
+  return (
+    <div className={kit.tableWrap}>
+      <table className={kit.table} aria-label={label} aria-busy={busy || undefined}>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column.label} scope="col">
+                {column.hidden ? <span className={kit.sr}>{column.label}</span> : column.label}
+              </th>
+            ))}
+            {onOpen && (
+              <th scope="col">
+                <span className={kit.sr}>{t("Otvori")}</span>
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr
+              key={row.key}
+              data-open={onOpen ? "" : undefined}
+              aria-selected={onOpen ? selected === row.key : undefined}
+              onClick={
+                onOpen
+                  ? (event) => {
+                      if ((event.target as HTMLElement).closest("a, button, input, select, label"))
+                        return;
+                      onOpen(row.key);
+                    }
+                  : undefined
+              }
+            >
+              <td data-first="">{row.first}</td>
+              {row.cells.map(([cell, name], index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the cells keep the columns' order.
+                <td key={index} data-l={name || undefined}>
+                  {cell}
+                </td>
+              ))}
+              {row.actions !== undefined && <td data-actions="">{row.actions}</td>}
+              {onOpen && (
+                <td data-arrow="">
+                  <button
+                    type="button"
+                    className={kit.openButton}
+                    aria-label={t("Otvori {naziv}", { naziv: row.name })}
+                    onClick={() => onOpen(row.key)}
+                  >
+                    <Icon name="chevron" />
+                  </button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A person or a business at the head of a row: the name opens the detail. */
+export function Who({
+  name,
+  sub,
+  src,
+  onOpen,
+  href,
+}: {
+  name: string;
+  sub?: ReactNode;
+  src?: string | null;
+  onOpen?: () => void;
+  href?: string;
+}) {
+  return (
+    <div className={kit.who}>
+      <Avatar name={name} src={src} />
+      <div className={kit.whoText}>
+        <b>
+          {onOpen ? (
+            <button type="button" onClick={onOpen}>
+              <bdi>{name}</bdi>
+            </button>
+          ) : href ? (
+            <Link href={href} prefetch={false}>
+              <bdi>{name}</bdi>
+            </Link>
+          ) : (
+            <bdi>{name}</bdi>
+          )}
+        </b>
+        {sub && <span>{sub}</span>}
+      </div>
+    </div>
   );
 }

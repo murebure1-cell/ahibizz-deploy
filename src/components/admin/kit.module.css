@@ -258,6 +258,10 @@
 }
 
 /* ---------- Search field ---------- */
+/* A form around the field does not take part in the toolbar's layout. */
+.searchForm {
+  display: contents;
+}
 .search {
   position: relative;
   flex: 1 1 280px;
@@ -680,6 +684,24 @@
 }
 [dir="rtl"] .openButton svg {
   transform: scaleX(-1);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.stack > :where(.button, a, button) {
+  justify-content: center;
 }
 
 /* ---------- Rows (lists with a line between) ---------- */
