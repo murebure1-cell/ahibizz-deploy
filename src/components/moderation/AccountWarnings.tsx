@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
@@ -14,13 +14,14 @@ import {
   newWarningPath,
   warningSources,
 } from "../../lib/moderation";
-import { AdminScreen } from "../admin/AdminKit";
-import investor from "../admin/investor-applications.module.css";
+import { AdminScreen, Avatar, Empty, Facts, Note, SidePanel, State } from "../admin/AdminKit";
+import kit from "../admin/kit.module.css";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { idempotencyKey, moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
+import look from "./warnings.module.css";
 
 const api = createModerationAdminApi();
 
@@ -30,14 +31,28 @@ const approvalLabels = {
   pending: msg("Nalog čeka odobrenje"),
 } as const;
 
+/** Three dots, as many full as the business has warnings (prototype "tri"). */
+export function WarningDots({ count, suspended }: { count: number; suspended: boolean }) {
+  return (
+    <span className={look.dots} data-suspended={suspended ? "" : undefined} aria-hidden="true">
+      {[0, 1, 2].map((index) => (
+        <i key={index} data-full={index < count ? "" : undefined} />
+      ))}
+    </span>
+  );
+}
+
 /**
- * Screen 1 ("Opomene po djelatnostima"): each business of one account with its count to three,
- * the warnings themselves, a way to give the next one, and the separate, manual suspension of
- * the whole account with a reason the person reads in the e-mail.
+ * Screen 1 (prototype v5 "opomene/nalog"): each business of one account with its count to
+ * three, the warnings themselves, a way to give the next one, and the separate, manual
+ * suspension of the whole account with a reason the person reads in the e-mail. One warning
+ * opens beside the list ("opomene/opomena"), also when the address names it (`?opomena=`).
  */
 export function AccountWarnings({ account }: { account: Account }) {
   const { t, locale } = useI18n();
   const router = useRouter();
+  const params = useSearchParams();
+  const [shown, setShown] = useState<string | null>(params?.get("opomena") ?? null);
   const [suspending, setSuspending] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,124 +80,180 @@ export function AccountWarnings({ account }: { account: Account }) {
   const warnings = account.businesses.flatMap((business) =>
     business.warnings.map((warning) => ({ ...warning, business })),
   );
+  const shownIndex = warnings.findIndex((warning) => warning.id === shown);
+  const open = shownIndex >= 0 ? warnings[shownIndex] : null;
   return (
     <AdminScreen
-      title={t("Nalog")}
+      title={account.name}
+      description={
+        <State
+          tone={
+            account.approval === "suspended"
+              ? "error"
+              : account.approval === "pending"
+                ? "wait"
+                : "ok"
+          }
+        >
+          {t(approvalLabels[account.approval])}
+        </State>
+      }
       backHref={moderationPaths.queue}
-      backLabel={t("Nazad")}
+      backLabel={t("Nazad na opomene")}
       design="account-warnings"
       detail
     >
-      <div className={styles.who}>
-        <span className={styles.avatar} aria-hidden="true">
-          {account.initials}
-        </span>
-        <div>
-          <strong dir="auto">{account.name}</strong>
-          <span data-tone={account.approval === "suspended" ? "danger" : undefined}>
-            {t(approvalLabels[account.approval])}
-          </span>
-        </div>
-      </div>
       {done && (
-        <p className={investor.notice} role="status">
+        <Note tone="ok" icon="check" role="status">
           {t("Nalog je suspendovan. Vlasnik dobija email s razlogom.")}
-        </p>
+        </Note>
       )}
-      <RowGroup title={t("Opomene po djelatnostima")}>
+      <section className={look.section} aria-labelledby="po-djelatnostima">
+        <h2 id="po-djelatnostima">{t("Opomene po djelatnostima")}</h2>
         {account.businesses.length ? (
-          account.businesses.map((business) => (
-            <Row
-              key={business.id}
-              icon="shop"
-              title={<span dir="auto">{business.title}</span>}
-              sub={
-                <>
-                  {business.city && (
-                    <>
-                      <bdi>{business.city}</bdi>
-                      {" · "}
-                    </>
-                  )}
-                  {business.suspended
-                    ? t("suspendovana")
-                    : business.count
-                      ? t("{count} od 3", { count: business.count })
-                      : t("bez opomena")}
-                </>
-              }
-              end={
-                business.suspended ? (
-                  <RowPill kind="off">{t("Suspendovana")}</RowPill>
+          <div className={look.board}>
+            {account.businesses.map((business) => (
+              <div key={business.id} className={look.business}>
+                <div className={look.businessHead}>
+                  <span className={look.who}>
+                    <Avatar name={business.title} />
+                    <span className={kit.whoText}>
+                      <b dir="auto">{business.title}</b>
+                      {business.city && <span dir="auto">{business.city}</span>}
+                    </span>
+                  </span>
+                  <span className={look.count}>
+                    <WarningDots count={business.count} suspended={business.suspended} />
+                    <span className={kit.quiet}>
+                      {t("{count} od 3", { count: business.count })}
+                    </span>
+                    {business.suspended && <State tone="error">{t("Suspendovana")}</State>}
+                  </span>
+                </div>
+                {business.warnings.length ? (
+                  <ul className={look.rows}>
+                    {business.warnings.map((warning) => (
+                      <li key={warning.id} aria-current={warning.id === shown ? "true" : undefined}>
+                        <span className={look.mark} aria-hidden="true">
+                          <Icon name="shield" />
+                        </span>
+                        <span className={kit.whoText}>
+                          <b>{t("Opomena {count} od 3", { count: warning.sequence })}</b>
+                          <span>
+                            {t(moderationRules[warning.rule])},{" "}
+                            {localDate(warning.issuedAt, locale)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="button button-small"
+                          aria-label={t("Pogledaj: {naziv}", {
+                            naziv: t("Opomena {count} od 3", { count: warning.sequence }),
+                          })}
+                          onClick={() => setShown(warning.id)}
+                        >
+                          {t("Pogledaj")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
+                  <p className={`${kit.quiet} ${look.none}`}>{t("Bez opomena.")}</p>
+                )}
+                {!business.suspended && (
                   <Link
-                    className={styles.button}
-                    data-kind={business.count ? "danger" : undefined}
+                    className={`button button-small ${look.add}`}
                     href={newWarningPath(business.id)}
                     prefetch={false}
                   >
-                    {t("Daj opomenu")}
+                    <Icon name="plus" />
+                    {t("Nova opomena za {naziv}", { naziv: business.title })}
                   </Link>
-                )
-              }
-            />
-          ))
+                )}
+              </div>
+            ))}
+          </div>
         ) : (
-          <Row title={t("Nalog nema djelatnosti.")} />
+          <Empty icon="shop" heading="h3" title={t("Nalog nema djelatnosti.")} />
         )}
-      </RowGroup>
-      <p className={styles.note}>
-        {t(
-          "Opomene se broje za svaku djelatnost posebno. Treća opomena suspenduje tu djelatnost; nalog i ostale djelatnosti ostaju.",
-        )}
-      </p>
-      {warnings.length > 0 && (
-        <RowGroup title={t("Opomene")}>
-          {warnings.map((warning) => (
-            <Row
-              key={warning.id}
-              title={
-                <>
-                  <span dir="auto">{warning.business.title}</span>
-                  {" · "}
-                  {t("Opomena {count} od 3", { count: warning.sequence })}
-                </>
-              }
-              sub={
-                <>
-                  <b>{t(moderationRules[warning.rule])}.</b> <bdi>{warning.finding}</bdi>
-                  {" · "}
-                  {t(warningSources[warning.source])}
-                </>
-              }
-              value={localDate(warning.issuedAt, locale)}
-            />
-          ))}
-        </RowGroup>
-      )}
+        <p className={`${kit.quiet} ${look.rule}`}>
+          {t(
+            "Opomene se broje za svaku djelatnost posebno. Treća opomena suspenduje tu djelatnost; nalog i ostale djelatnosti ostaju.",
+          )}
+        </p>
+      </section>
       {account.approval === "approved" && (
-        <section className={styles.dangerCard} aria-labelledby="whole-account">
+        <section className={look.section} aria-labelledby="whole-account">
           <h2 id="whole-account">{t("Cijeli nalog")}</h2>
-          <p>
-            {t(
-              "Ako se kršenje nastavi i poslije suspenzije djelatnosti, administracija suspenduje cijeli nalog.",
-            )}
-          </p>
-          <button
-            type="button"
-            className={styles.button}
-            data-kind="danger"
-            onClick={() => {
-              key.current = idempotencyKey();
-              setReason("");
-              setError("");
-              setSuspending(true);
-            }}
-          >
-            {t("Suspenduj cijeli nalog")}
-          </button>
+          <div className={look.whole}>
+            <p>
+              {t(
+                "Ako se kršenje nastavi i poslije suspenzije djelatnosti, administracija suspenduje cijeli nalog.",
+              )}
+            </p>
+            <div>
+              <button
+                type="button"
+                className={`button ${kit.dangerOutline}`}
+                onClick={() => {
+                  key.current = idempotencyKey();
+                  setReason("");
+                  setError("");
+                  setSuspending(true);
+                }}
+              >
+                {t("Suspenduj cijeli nalog")}
+              </button>
+            </div>
+          </div>
         </section>
       )}
+      <SidePanel
+        open={open !== null}
+        label={t("Opomena")}
+        onClose={() => setShown(null)}
+        onPrevious={shownIndex > 0 ? () => setShown(warnings[shownIndex - 1]?.id ?? null) : null}
+        onNext={
+          shownIndex >= 0 && shownIndex < warnings.length - 1
+            ? () => setShown(warnings[shownIndex + 1]?.id ?? null)
+            : null
+        }
+        footer={
+          open && !open.business.suspended ? (
+            <Link
+              className="button button-ink"
+              href={newWarningPath(open.business.id)}
+              prefetch={false}
+            >
+              <Icon name="plus" />
+              {t("Nova opomena za {naziv}", { naziv: open.business.title })}
+            </Link>
+          ) : undefined
+        }
+      >
+        {open && (
+          <div className={look.panel}>
+            <WarningDots count={open.sequence} suspended={open.business.suspended} />
+            <h2>{t("Opomena {count} od 3", { count: open.sequence })}</h2>
+            <p className={kit.quiet} dir="auto">
+              {open.business.title}
+            </p>
+            <Facts
+              rows={[
+                [t("Djelatnost"), <bdi key="d">{open.business.title}</bdi>],
+                [t("Pravilo"), t(moderationRules[open.rule])],
+                [t("Ko je utvrdio"), t(warningSources[open.source])],
+                [t("Datum"), localDate(open.issuedAt, locale)],
+              ]}
+            />
+            <h3>{t("Šta je utvrđeno")}</h3>
+            <p className={kit.quote} dir="auto">
+              {open.finding}
+            </p>
+            <Note>{t("Vlasnik je dobio email s ovim razlogom kad je opomena data.")}</Note>
+          </div>
+        )}
+      </SidePanel>
       <Sheet
         open={suspending}
         onClose={() => setSuspending(false)}
@@ -202,37 +273,29 @@ export function AccountWarnings({ account }: { account: Account }) {
               { name: account.name },
             )}
           </p>
-          <div className={styles.field}>
-            <label htmlFor="suspension-reason">{t("Razlog koji vlasnik vidi")}</label>
+          <label className={kit.field} htmlFor="suspension-reason">
+            <span className={kit.fieldLabel}>{t("Razlog koji vlasnik vidi")}</span>
             <textarea
               id="suspension-reason"
+              className={`${kit.input} ${look.reason}`}
               rows={4}
               required
               maxLength={moderationLimits.reason[1]}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
-            <small>{t("Najmanje 10 znakova.")}</small>
-          </div>
+            <small className={kit.quiet}>{t("Najmanje 10 znakova.")}</small>
+          </label>
           {error && (
-            <p className={styles.alert} role="alert">
+            <Note tone="error" icon="warning" role="alert">
               {t(error)}
-            </p>
+            </Note>
           )}
           <div className={styles.sheetActions}>
-            <button
-              type="submit"
-              className={`${styles.button} ${styles.wide}`}
-              data-kind="strong-danger"
-              disabled={!ready}
-            >
+            <button type="submit" className="button button-danger" disabled={!ready}>
               {busy ? t("Spremanje…") : t("Suspenduj nalog")}
             </button>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.wide}`}
-              onClick={() => setSuspending(false)}
-            >
+            <button type="button" className="button" onClick={() => setSuspending(false)}>
               {t("Odustani")}
             </button>
           </div>
