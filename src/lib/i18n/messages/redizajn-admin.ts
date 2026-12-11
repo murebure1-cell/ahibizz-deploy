@@ -1736,7 +1736,6 @@ export const redizajnAdmin: Messages = {
     "لا توجد أنشطة تجارية للعرض.",
     "Gösterilecek işletme yok.",
   ],
-  "Prikaži sve": ["Show all", "Alle anzeigen", "عرض الكل", "Tümünü göster"],
   "Kategorija za {naziv}": [
     "Category for {naziv}",
     "Kategorie für {naziv}",
@@ -2073,7 +2072,6 @@ export const redizajnAdmin: Messages = {
   ],
   "Tema pregleda": ["Preview theme", "Design der Vorschau", "سمة المعاينة", "Önizleme teması"],
   "Svijetla tema": ["Light theme", "Helles Design", "السمة الفاتحة", "Açık tema"],
-  "Tamna tema": ["Dark theme", "Dunkles Design", "السمة الداكنة", "Koyu tema"],
   "Pregled ne mijenja ništa. Izmjene praviš u Izgled.": [
     "The preview changes nothing. You make changes in Look.",
     "Die Vorschau ändert nichts. Änderungen machst du unter Aussehen.",
