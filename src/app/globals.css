@@ -915,6 +915,12 @@ a {
     :is(.site-header, .site-footer) {
     display: none;
   }
+  /* A screen under a list draws its own top row with the way back (SubScreen, ScreenBar, the
+     billing screens), or ends on its own buttons: on the phone the app's header steps aside,
+     as in prototype v5. The landing frame has its own header and keeps it. */
+  body:has([data-design="sub-screen"], [data-screen-bar]) .site-header {
+    display: none;
+  }
 }
 /* The world map covers the whole screen with its own close button: the page's header and footer
    under it are out of sight, so they leave the Tab order too. */

@@ -208,7 +208,7 @@ export function CreditsScreen({
 
   return (
     <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
+      <div className={styles.top} data-screen-bar="">
         <Link
           className={`${styles.round} ${styles.phoneOnly}`}
           href="/naplata"

@@ -22,7 +22,7 @@ export function PaidResult({
 }) {
   return (
     // The success motion as drawn (AnimUspjeh, motion.css): ring, the check drawn, words in order.
-    <div className={styles.result} data-success="">
+    <div className={styles.result} data-success="" data-screen-bar="">
       <span className={styles.mark} data-success-ring="" aria-hidden="true">
         <span data-success-check="">
           <Icon name="check" />

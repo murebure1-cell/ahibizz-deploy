@@ -410,7 +410,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
 
   return (
     <div className={styles.page}>
-      <div className={styles.top}>
+      <div className={styles.top} data-screen-bar="">
         <Link className={`${styles.back} ${styles.desktopOnly}`} href={back}>
           <Icon name="chevron" aria-hidden="true" />
           {t("Nazad na članarine")}
