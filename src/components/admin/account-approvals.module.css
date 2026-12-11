@@ -1,4 +1,4 @@
-/* "Ljudi" as drawn on 2026-12-11: one search over every state, chips with counts, a list of
+/* "Članovi" (drawn as "Ljudi") on 2026-12-11: one search over every state, chips with counts, a list of
    people and the card of the chosen person beside it (under it on a phone). */
 .chips {
   display: flex;

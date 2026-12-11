@@ -1,6 +1,6 @@
 import type { SafeAccountProfile } from "../server/auth/accounts";
 
-/** The filters of "Ljudi"; the three approval states stay for the inspectors' search. */
+/** The filters of "Članovi"; the three approval states stay for the inspectors' search. */
 export type AdminAccountApproval =
   | "all"
   | "unverified"

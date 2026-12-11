@@ -31,10 +31,10 @@ import { Memberships } from "./Memberships";
 const titles: Record<AdminSection, string> = {
   today: "Pregled",
   decisions: "Odluke",
-  approvalQueue: "Ljudi i djelatnosti",
+  approvalQueue: "Članovi i djelatnosti",
   businessQueue: "Djelatnosti i izmjene za pregled",
-  accounts: "Ljudi i djelatnosti",
-  businesses: "Ljudi i djelatnosti",
+  accounts: "Članovi i djelatnosti",
+  businesses: "Članovi i djelatnosti",
   content: "Sadržaj",
   reviews: "Sadržaj",
   memberships: "Članarine",
@@ -150,10 +150,10 @@ export function AdminDashboard({
         {(menu === "people" ||
           seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
           <div hidden={menu !== "people"}>
-            <nav className={styles.tabs} aria-label="Ljudi i djelatnosti">
+            <nav className={styles.tabs} aria-label="Članovi i djelatnosti">
               {(
                 [
-                  ["accounts", "Ljudi"],
+                  ["accounts", "Članovi"],
                   ["businesses", "Djelatnosti"],
                   ["businessQueue", "Za pregled"],
                 ] as const

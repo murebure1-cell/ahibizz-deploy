@@ -106,7 +106,7 @@ test("account decision cannot acknowledge another user, owner or different reque
     assert.throws(() => readAdminAccountDecision(value, member.id, "approved"));
 });
 
-test("each filter of Ljudi accepts only the people it names", () => {
+test("each filter of Članovi accepts only the people it names", () => {
   const unverified = { ...member, approval: "approved", emailVerified: false };
   const active = { ...member, id: "member_2", approval: "approved" };
   const both = {

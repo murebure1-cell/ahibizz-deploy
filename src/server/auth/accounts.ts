@@ -37,7 +37,7 @@ export type AccountNavigationProfile = {
   inspector: boolean;
 };
 /**
- * "Ljudi": one list of every account. `all`, `unverified` (no confirmed address, whatever the
+ * "Članovi": one list of every account. `all`, `unverified` (no confirmed address, whatever the
  * approval) and `active` (approved and confirmed) are the filters the screen shows; the three
  * approval states stay for older callers such as the inspectors' search.
  */

@@ -25,7 +25,7 @@ const sections: Record<
 > = {
   odluke: { target: "decisions", label: "Otvori Odluke" },
   clanarine: { target: "memberships", label: "Otvori Članarine" },
-  ljudi: { target: "accounts", label: "Otvori Ljude" },
+  ljudi: { target: "accounts", label: "Otvori Članove" },
 };
 const day = 86_400_000;
 

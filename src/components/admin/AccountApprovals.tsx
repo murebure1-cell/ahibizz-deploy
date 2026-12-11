@@ -437,13 +437,13 @@ function ApprovalWorkspace({
   return (
     <section
       className={styles.card}
-      aria-label={embedded ? "Ljudi" : undefined}
+      aria-label={embedded ? "Članovi" : undefined}
       aria-labelledby={embedded ? undefined : "admin-approval-heading"}
     >
       <div className={embedded ? styles.cardToolbar : styles.cardHeading}>
         {!embedded && (
           <div>
-            <h2 id="admin-approval-heading">Ljudi</h2>
+            <h2 id="admin-approval-heading">Članovi</h2>
             <p>Svi nalozi na jednom mjestu.</p>
           </div>
         )}
@@ -460,7 +460,7 @@ function ApprovalWorkspace({
         </button>
       </div>
       <form className={`${styles.accountSearch} ${look.search}`} onSubmit={searchAccounts}>
-        <label htmlFor={searchId}>Pretraži ljude</label>
+        <label htmlFor={searchId}>Pretraži članove</label>
         <div>
           <input
             id={searchId}
@@ -565,9 +565,9 @@ function ApprovalWorkspace({
               );
             })}
           </ul>
-          <aside className={look.panel} aria-label="Osoba">
+          <aside className={look.panel} aria-label="Član">
             {!selected ? (
-              <p className={look.hint}>Izaberi osobu da vidiš sve radnje za nju.</p>
+              <p className={look.hint}>Izaberi člana da vidiš sve radnje za njega.</p>
             ) : (
               <>
                 <div className={look.panelHead}>

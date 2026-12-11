@@ -1994,7 +1994,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(approvedFirst.hasMore, true);
           assert.equal((await page("approved", 2, "Fixture listing")).accounts.length, 1);
           assert.equal((await page("suspended", 1, "Fixture listing")).accounts.length, 2);
-          // "Ljudi": one search over every state, with the count of each state beside it.
+          // "Članovi": one search over every state, with the count of each state beside it.
           const everyone = await page("all", 1, "Fixture listing");
           assert.equal(everyone.counts.all, 105 + 31 + 2);
           assert.equal(everyone.counts.pending, 105);
