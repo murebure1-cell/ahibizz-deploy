@@ -363,7 +363,12 @@ test("the landing page says what AhiBizz promotes, that anyone can use it, and n
     "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.";
   assert.ok(landingHero.lead.startsWith(positioning));
   assert.ok(landingHero.lead.endsWith("Koristiti ga može svako."));
-  assert.equal(landingAbout.intro.text, positioning);
+  // "Šta je AhiBizz?" says the same in its own sentence (Dot's clip that repeated it is gone).
+  assert.match(
+    landingAbout.lead,
+    /isključivo za djelatnosti muslimana i muslimanki – praktičara –/,
+  );
+  assert.ok(landingAbout.lead.endsWith("Koristiti je može svako."));
   assert.ok(landingQuestions[0]?.answer.startsWith(positioning));
   const said = JSON.stringify([
     landingHero,

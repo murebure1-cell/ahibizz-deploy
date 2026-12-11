@@ -1,7 +1,6 @@
 /*
  * "Zašto AhiBizz" in the fifth version (prototype "Web i ulaz", slogan and tri-tacke): the slogan
- * as a large heading in two lines and three reasons under it. Nothing here moves; the globe's
- * styles live with WhyGlobe in why-globe.module.css.
+ * as a large heading in two lines and three reasons under it. Nothing here moves.
  */
 .slogan {
   max-width: 18ch;
