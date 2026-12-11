@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { contentPaths } from "../../lib/admin-navigation";
+import { administrationArea } from "../../lib/header-navigation";
 import { AppAppearance } from "../appearance/AppAppearance";
 import { FavoritesProvider } from "../favorites/FavoritesProvider";
 import { DeviceLocationProvider } from "../location/DeviceLocation";
@@ -52,7 +53,8 @@ export function PublicShell({
       {pathname !== contentPaths.design && stylesheet}
       {header}
       <FavoritesProvider>{children}</FavoritesProvider>
-      {footer}
+      {/* The administration and the content have no site footer (prototype v5). */}
+      {!administrationArea(pathname) && footer}
       <Suspense>
         <PullToRefresh />
       </Suspense>

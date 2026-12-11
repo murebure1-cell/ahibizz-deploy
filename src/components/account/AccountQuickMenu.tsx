@@ -15,7 +15,7 @@ import { msg } from "../../lib/i18n/translate";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { moderationPaths } from "../../lib/moderation";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { useOptionalAppAppearance } from "../appearance/AppAppearance";
 import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
@@ -158,7 +158,8 @@ export function AccountMenuFooter({
   close: () => void;
 }) {
   const t = useT();
-  const { resetAppearance } = useAppAppearance();
+  // The design simulator draws the header without the appearance provider.
+  const appearance = useOptionalAppAppearance();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function logout() {
@@ -174,7 +175,7 @@ export function AccountMenuFooter({
       if (!response.ok || (await response.json()).ok !== true) throw new Error("logout");
       clearBrowserMessagingRecovery(account.id);
       forgetRememberedArea();
-      resetAppearance();
+      appearance?.resetAppearance();
       close();
       window.location.assign("/prijava");
     } catch {

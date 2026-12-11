@@ -1,8 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminScreen } from "../../../../components/admin/AdminKit";
+import { AdminScreen, Note } from "../../../../components/admin/AdminKit";
 import { MapPoints } from "../../../../components/admin/MapPoints";
-import { rowStyles } from "../../../../components/ui/Rows";
 import { mapPointsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -36,9 +35,9 @@ export default async function MapPointsPage() {
     const t = await getTranslator();
     return (
       <AdminScreen title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")}>
-        <p className={rowStyles.lead} role="alert">
+        <Note tone="error" icon="warning" role="alert">
           {t("Administracija trenutno nije dostupna.")}
-        </p>
+        </Note>
       </AdminScreen>
     );
   }

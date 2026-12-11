@@ -37,7 +37,7 @@ import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import { useNavigationPending } from "./NavigationProgress";
-import { AdminHeaderTabs } from "./navigation/AdminHeaderTabs";
+import { AdminHeaderEnd, AdminHeaderTabs } from "./navigation/AdminHeaderTabs";
 import { accountInitials, useAccountCounts, useOwnerCalendar } from "./navigation/account-counts";
 import styles from "./navigation/navigation.module.css";
 import { useNavigationMode } from "./navigation/navigation-mode";
@@ -297,6 +297,9 @@ export function SiteHeader({
           )}
         </div>
         <div className={styles.end}>
+          {/* Administration on a computer (prototype v5): the theme and the bell, then the
+              profile button below drawn as the avatar. Only this block; the phone stays as is. */}
+          {adminArea && !preview && <AdminHeaderEnd />}
           {switchTo && (
             <Link className={styles.switch} href={switchTo.href} prefetch={false} data-mode-switch>
               {switchTo.label}

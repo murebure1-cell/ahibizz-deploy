@@ -106,11 +106,25 @@ na `ahibizz.com`.
   na stranici. Upis je isti kao administratorova izmjena djelatnosti (nova verzija, red
   `owner-update` u `directory_moderation_audit` s napomenom), samo u praznu tačku; bez emaila,
   obavijesti i oznaka. Bez migracije.
+- **Izdate opomene `/administracija/opomene/izdate` (odluka vlasnika od 11. 12. 2026.):** sve
+  date opomene, najnovije prve, po 30 na stranici: djelatnost i vlasnik kojem je data, koja je po
+  redu od tri, pravilo, ko je utvrdio i datum, uz pretragu po nazivu djelatnosti ili imenu
+  vlasnika. Na računaru se opomena otvara u bočnom panelu uz tabelu, na telefonu kao list, s
+  vezom na sve opomene tog naloga. Stranica samo čita postojeću tabelu `business_warning` (bez
+  migracije), ništa ne daje i ne mijenja, i vidi je samo administracija, kao ostale stranice
+  opomena. Stoji u podkarticama Opomena i u Meniju.
+- **Nova opomena bez djelatnosti `/administracija/opomene/nova` (odluka vlasnika od 11. 12.
+  2026.):** prvo se bira objavljena djelatnost (pretraga po nazivu ili gradu, po 50 na stranici),
+  a red otvara postojeći ekran nove opomene za tu djelatnost. Lista je administracijino obično
+  čitanje objavljenih djelatnosti; pravila opomena i ono što se upisuje ostaju ista. Adresa s
+  nalazom ili prijavom i dalje mora navesti djelatnost.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 
 - Pregled `/sadrzaj`, članci `/sadrzaj/clanci`, izgled početne `/sadrzaj/izgled`, kategorije
-  `/sadrzaj/kategorije`. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
+  `/sadrzaj/kategorije`. Pregled izgleda `/sadrzaj/izgled?prikaz=pregled` (peta verzija, 11. 12.
+  2026.) samo prikazuje sačuvani radni nacrt uz trenutno objavljeni izgled, u svijetloj ili
+  tamnoj temi; ništa ne sprema. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
   `/administracija?odjeljak=kategorije`) preusmjeravaju ovamo.
 - Tekstovi centra za pomoć su još u kodu i nemaju uređivač.
 

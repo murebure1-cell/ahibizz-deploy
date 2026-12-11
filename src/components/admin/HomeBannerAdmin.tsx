@@ -16,6 +16,7 @@ import {
 import { getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
 import { AdminScreen, AdminTable, ErrorBox, Note, State, Who } from "./AdminKit";
+import { HomePreviewLink } from "./HomeFeaturedAdmin";
 import styles from "./home-banner-admin.module.css";
 import kit from "./kit.module.css";
 
@@ -79,6 +80,7 @@ export async function HomeBannerAdminScreen({
       backHref={editing ? homeBannerPath : "/administracija"}
       backLabel={t("Nazad")}
       design="home-banner-admin"
+      actions={editing ? undefined : <HomePreviewLink />}
     >
       {!data ? (
         <ErrorBox text={t("Administracija trenutno nije dostupna.")} />

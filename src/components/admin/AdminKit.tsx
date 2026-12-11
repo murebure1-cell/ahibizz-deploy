@@ -210,7 +210,15 @@ export function AdminScreen({
           <AdminHead
             title={t(found.group.title)}
             description={t(found.group.description)}
-            actions={actions}
+            actions={
+              actions ??
+              (found.group.action && (
+                <Link href={found.group.action.href} className="button button-ink">
+                  <Icon name={found.group.action.icon} aria-hidden="true" />
+                  {t(found.group.action.label)}
+                </Link>
+              ))
+            }
           />
           <AdminSubTabs group={found.group} current={found.current} />
         </>

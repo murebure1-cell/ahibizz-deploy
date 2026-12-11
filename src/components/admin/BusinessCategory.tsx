@@ -1,9 +1,12 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { rowStyles } from "../ui/Rows";
-import { AdminScreen } from "./AdminKit";
+import { msg } from "../../lib/i18n/translate";
+import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
+import { AdminScreen, AdminTable, Empty, ErrorBox, SkeletonRows, State, Who } from "./AdminKit";
 import styles from "./business-category.module.css";
+import kit from "./kit.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
 type Category = { id: string; name: string; parentId: string | null };
@@ -39,11 +42,12 @@ function readBusiness(value: unknown): Business {
 function failure(error: unknown): string {
   const status = error instanceof AdminRequestError ? error.status : 0;
   const code = error instanceof AdminRequestError ? error.code : "";
-  if (status === 401) return "Prijava više nije dostupna. Prijavi se ponovo.";
-  if (status === 403) return "Nemaš pristup ovoj radnji.";
-  if (code === "VERSION_CONFLICT") return "Djelatnost je u međuvremenu izmijenjena. Učitaj ponovo.";
-  if (code === "REVIEW_REQUIRED") return "Izmjene vlasnika čekaju pregled; prvo njih riješi.";
-  return "Radnja nije uspjela. Ništa nije sačuvano; pokušaj ponovo.";
+  if (status === 401) return msg("Prijava više nije dostupna. Prijavi se ponovo.");
+  if (status === 403) return msg("Nemaš pristup ovoj radnji.");
+  if (code === "VERSION_CONFLICT")
+    return msg("Djelatnost je u međuvremenu izmijenjena. Učitaj ponovo.");
+  if (code === "REVIEW_REQUIRED") return msg("Izmjene vlasnika čekaju pregled; prvo njih riješi.");
+  return msg("Radnja nije uspjela. Ništa nije sačuvano; pokušaj ponovo.");
 }
 
 /**
@@ -51,9 +55,10 @@ function failure(error: unknown): string {
  * published businesses with their category, and a choice of main category and subcategory for
  * each. Saving is the administration's ordinary edit of a business (PATCH /api/directory/mine,
  * audited as "owner-update"); nothing else about the business changes, and no mail is sent.
- * Not drawn on the canvas; built from the list screens' own parts.
+ * Drawn as prototype v5 "katalog/kategorije": a table of businesses, each with its two choices.
  */
 export function BusinessCategory({ operatorId }: { operatorId: string }) {
+  const t = useT();
   const request = useRef(adminActorRequest(operatorId));
   const [categories, setCategories] = useState<Category[]>([]);
   const [businesses, setBusinesses] = useState<Business[] | null>(null);
@@ -64,6 +69,9 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
 
+  const [attempt, setAttempt] = useState(0);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt reads the list again.
   useEffect(() => {
     const controller = new AbortController();
     setBusinesses(null);
@@ -93,7 +101,7 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
       }
     })();
     return () => controller.abort();
-  }, [asked]);
+  }, [asked, attempt]);
 
   async function save(business: Business, categoryId: string, subcategoryId: string | null) {
     if (busy) return;
@@ -124,11 +132,28 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
   const shown = (businesses ?? []).filter(
     (business) => !onlyBare || !business.subcategoryId || saved === business.id,
   );
+  const loading = businesses === null && !error;
   return (
-    <AdminScreen title="Kategorije djelatnosti" backHref="/administracija" backLabel="Nazad">
-      <p className={rowStyles.lead}>
-        Promijeni kategoriju ili potkategoriju objavljene djelatnosti. Vlasnik ne dobija poruku.
-      </p>
+    <AdminScreen
+      title={t("Kategorije djelatnosti")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+    >
+      <div className={kit.toolbar}>
+        <p className={`${kit.quiet} ${styles.lead}`}>
+          {t(
+            "Promijeni kategoriju ili potkategoriju objavljene djelatnosti. Vlasnik ne dobija poruku.",
+          )}
+        </p>
+        <label className={styles.tick}>
+          <input
+            type="checkbox"
+            checked={onlyBare}
+            onChange={(event) => setOnlyBare(event.target.checked)}
+          />
+          <span>{t("Samo djelatnosti bez potkategorije")}</span>
+        </label>
+      </div>
       <form
         className={styles.search}
         onSubmit={(event: FormEvent) => {
@@ -136,77 +161,120 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
           setAsked(query.trim());
         }}
       >
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Naziv djelatnosti"
-          aria-label="Naziv djelatnosti"
-          maxLength={120}
-        />
-        <button type="submit" className="button button-primary">
-          Traži
+        <span className={kit.search}>
+          <Icon name="search" />
+          <input
+            className={kit.input}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("Naziv djelatnosti")}
+            aria-label={t("Naziv djelatnosti")}
+            maxLength={120}
+          />
+        </span>
+        <button type="submit" className="button">
+          {t("Traži")}
         </button>
       </form>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={onlyBare}
-          onChange={(event) => setOnlyBare(event.target.checked)}
-        />
-        Samo djelatnosti bez potkategorije
-      </label>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      {businesses === null && !error && <p className={rowStyles.lead}>Učitavanje…</p>}
-      {businesses !== null && shown.length === 0 && (
-        <p className={rowStyles.lead}>Nema djelatnosti za prikaz.</p>
-      )}
-      <ul className={styles.list}>
-        {shown.map((business) => (
-          <li key={business.id}>
-            <strong>{business.title}</strong>
-            {business.city && <span className={styles.city}>{business.city}</span>}
-            <div className={styles.selects}>
-              <select
-                aria-label={`Kategorija: ${business.title}`}
-                value={business.categoryId}
-                disabled={busy !== ""}
-                onChange={(event) => void save(business, event.target.value, null)}
-              >
-                {main.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={`Potkategorija: ${business.title}`}
-                value={business.subcategoryId ?? ""}
-                disabled={busy !== ""}
-                onChange={(event) =>
-                  void save(business, business.categoryId, event.target.value || null)
-                }
-              >
-                <option value="">Bez potkategorije</option>
-                {categories
-                  .filter((category) => category.parentId === business.categoryId)
-                  .map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-              </select>
+      {error && businesses === null ? (
+        <ErrorBox text={t(error)} onRetry={() => setAttempt((value) => value + 1)} />
+      ) : loading ? (
+        <SkeletonRows />
+      ) : (
+        <>
+          {error && (
+            <p className={styles.error} role="alert">
+              {t(error)}
+            </p>
+          )}
+          {shown.length === 0 ? (
+            <Empty
+              icon="grid"
+              title={
+                onlyBare
+                  ? t("Sve djelatnosti imaju potkategoriju.")
+                  : t("Nema djelatnosti za prikaz.")
+              }
+              action={
+                onlyBare ? (
+                  <button type="button" className="button" onClick={() => setOnlyBare(false)}>
+                    {t("Prikaži sve")}
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className={styles.table}>
+              <AdminTable
+                label={t("Kategorije djelatnosti")}
+                columns={[
+                  { label: t("Djelatnost") },
+                  { label: t("Kategorija") },
+                  { label: t("Potkategorija") },
+                  { label: t("Stanje") },
+                ]}
+                rows={shown.map((business) => ({
+                  key: business.id,
+                  name: business.title,
+                  first: <Who name={business.title} sub={business.city ?? undefined} />,
+                  cells: [
+                    [
+                      <select
+                        key="k"
+                        className={`${kit.input} ${styles.select}`}
+                        aria-label={t("Kategorija za {naziv}", { naziv: business.title })}
+                        value={business.categoryId}
+                        disabled={busy !== ""}
+                        onChange={(event) => void save(business, event.target.value, null)}
+                      >
+                        {main.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {t(category.name)}
+                          </option>
+                        ))}
+                      </select>,
+                      t("Kategorija"),
+                    ],
+                    [
+                      <select
+                        key="p"
+                        className={`${kit.input} ${styles.select}`}
+                        aria-label={t("Potkategorija za {naziv}", { naziv: business.title })}
+                        value={business.subcategoryId ?? ""}
+                        disabled={busy !== ""}
+                        onChange={(event) =>
+                          void save(business, business.categoryId, event.target.value || null)
+                        }
+                      >
+                        <option value="">{t("Bez potkategorije")}</option>
+                        {categories
+                          .filter((category) => category.parentId === business.categoryId)
+                          .map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {t(category.name)}
+                            </option>
+                          ))}
+                      </select>,
+                      t("Potkategorija"),
+                    ],
+                    [
+                      <span key="s" role="status">
+                        {busy === business.id ? (
+                          <span className={kit.quiet}>{t("Čuvam…")}</span>
+                        ) : saved === business.id ? (
+                          <State tone="ok">{t("Sačuvano")}</State>
+                        ) : null}
+                      </span>,
+                      t("Stanje"),
+                    ],
+                  ],
+                }))}
+              />
             </div>
-            <span className={styles.state} role="status">
-              {busy === business.id ? "Čuvam…" : saved === business.id ? "Sačuvano ✓" : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+          )}
+        </>
+      )}
     </AdminScreen>
   );
 }
