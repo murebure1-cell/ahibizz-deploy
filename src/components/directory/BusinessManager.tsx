@@ -1934,6 +1934,7 @@ export function BusinessManager({
                     className={hub.hub}
                     data-design="business-hub"
                     data-screen={opened ? "one" : undefined}
+                    data-hides-tab-bar={opened ? "" : undefined}
                     data-focused={item.id === focusBusinessId || undefined}
                     tabIndex={item.id === focusBusinessId ? -1 : undefined}
                     aria-label={item.id === focusBusinessId ? item.title : undefined}
