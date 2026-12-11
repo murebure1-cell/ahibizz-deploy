@@ -110,3 +110,6 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   „Sve bude ko Airbnb, samo su boje moje”: gdje je kod Airbnba crvena, kod nas je naš naglasak. Svijetla i
   tamna tema ostaju; tamna „mogla biti malo ljepša”. Poslije on mijenja šta želi vratiti. Plan i podjela su u
   `redizajn/airbnb-v5.md` u `ahi-media`; kod se mijenja tek nakon njegovog „da”.
+- 11. 12. 2026., vlasnik dok je uživo gledao petu verziju (web gotov, korisnik, nalog i administracija još u
+  izradi): „ovo mi se sad sviđa i mnogo je ljepše, bit će neke dorade, ali je već mnogo bolje”. Smjer pete
+  verzije ostaje; dorade daje on. Ovo nije „da” za kod.
