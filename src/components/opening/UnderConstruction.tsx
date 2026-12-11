@@ -3,59 +3,27 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
+import { localeNames } from "../../lib/i18n/locales";
 import { closedInvitation, landingInstall } from "../../lib/landing";
 import { countdownParts, dayWord, hourWord, openingSignIn, openingWhen } from "../../lib/opening";
 import { AhiLogo } from "../brand/AhiLogo";
-import { logoSymbol, logoSymbolBody } from "../brand/logo-paths";
-import { LanguagePicker } from "../i18n/LanguagePicker";
+import { logoSymbol } from "../brand/logo-paths";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { LogoPattern } from "../landing/LogoPattern";
+import { WebLanguageSheet } from "../landing/WebLanguageSheet";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import styles from "./under-construction.module.css";
 
-/** The round hole in the corner of the symbol, in the logo's own units: its centre and radius. */
-const hole = { x: 245.34, y: 288.81, r: 13.3 };
-
-/**
- * The symbol with the loading light running along its edge, and the gold coin practising its
- * jump into the hole: two small hops, the jump, a moment in its place, and back down. It stays
- * there on the day of opening.
- */
+/** The logo's symbol on its dark tile, which breathes slowly (prototype uskoro-znak). */
 function PreparingMark({ label }: { label: string }) {
   return (
-    <svg className={styles.mark} viewBox="197 240 174 184" role="img" aria-label={label}>
-      {logoSymbol.map((path) => (
-        <path key={path.transform} transform={path.transform} d={path.d} fill="currentColor" />
-      ))}
-      <path
-        className={`${styles.beam} ${styles.glow}`}
-        pathLength={1}
-        transform={logoSymbolBody.transform}
-        d={logoSymbolBody.d}
-        strokeWidth={8}
-      />
-      <path
-        className={styles.beam}
-        pathLength={1}
-        transform={logoSymbolBody.transform}
-        d={logoSymbolBody.d}
-        strokeWidth={3}
-      />
-      <path className={styles.ground} d="M219.34 417.04H271.34" />
-      <g className={styles.coin}>
-        <g className={styles.squash}>
-          <circle cx={hole.x} cy={hole.y} r={hole.r} fill="#e8c068" />
-          <circle cx={hole.x} cy={hole.y} r="9.31" fill="none" stroke="#b8872b" strokeWidth="1.5" />
-          <path
-            d="M238.94 286.61a7.4 7.4 0 0 1 5.6-5.4"
-            fill="none"
-            stroke="#fff1c4"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-          />
-        </g>
-      </g>
-    </svg>
+    <div className={styles.mark} role="img" aria-label={label}>
+      <svg viewBox="210 240 150 145" aria-hidden="true">
+        {logoSymbol.map((path) => (
+          <path key={path.transform} transform={path.transform} d={path.d} />
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -135,7 +103,14 @@ function SignOut() {
   }
   return (
     <>
-      <button type="button" className={`button ${styles.second}`} disabled={busy} onClick={signOut}>
+      <button
+        type="button"
+        className={`button ${styles.button}`}
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={signOut}
+      >
+        <Icon name="logout" />
         {t("Odjavi se")}
       </button>
       {failed && (
@@ -149,12 +124,14 @@ function SignOut() {
 
 /**
  * "Uskoro otvaramo": what everyone but the administration sees in place of the app until it
- * opens. The logo, the symbol being prepared and a line of text; with a day set, the time left
- * in four tiles and the day; with none, no clock at all. A guest is asked to register or sign
- * in. A signed-in person is told that her account is made and that we write to her when we
- * open, and can sign out, choose the language and find how to delete the account. The page is
- * always drawn on the dark palette (pageTheme in lib/appearance.ts), over the landing hero's
- * logo pattern.
+ * opens, as the fifth version draws it (prototype "Web i ulaz", uskoro): one calm column in the
+ * middle of the screen with the logo, the symbol breathing on its tile, "U izradi", the heading
+ * and one line; with a day set, the time left in four tiles and the day; with none, no clock.
+ * A guest is asked to register or sign in. A signed-in person is told that her account is made
+ * and that we write to her when we open, and can sign out. Under them the language, installing
+ * from the browser and, for a signed-in person, how to delete the account; then the slogan. No
+ * header, footer or bottom bar, and no link into the app. The page is always drawn on the dark
+ * palette (pageTheme in lib/appearance.ts).
  */
 export function UnderConstruction({
   opensAt,
@@ -171,58 +148,67 @@ export function UnderConstruction({
   /** The visitor has an account and is signed in. */
   signedIn?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const signIn = openingSignIn(from);
   // Installing from the browser stays open while closed; not in the installed app or Play edition.
   const installed = useOptionalAppPwa()?.installed ?? false;
+  const [language, setLanguage] = useState(false);
 
   return (
-    <div className={styles.backdrop}>
-      {/* The landing hero's drifting logo pattern; the column stands on the plain page colour. */}
-      <LogoPattern />
-      <span className={styles.fade} aria-hidden="true" />
-      <div className={styles.screen}>
+    <div className={styles.screen}>
+      <div className={styles.column}>
         <AhiLogo className={styles.logo} />
-        <div className={styles.stage}>
-          <PreparingMark label={t("AhiBizz se priprema")} />
-        </div>
-        <span className={styles.pill}>{t("U izradi")}</span>
-        <h1>{t("Uskoro otvaramo")}</h1>
+        <PreparingMark label={t("AhiBizz se priprema")} />
+        <span className={styles.pill}>
+          <span className={styles.dot} aria-hidden="true" />
+          {t("U izradi")}
+        </span>
+        <h1 className={styles.title}>{t("Uskoro otvaramo")}</h1>
         <p className={styles.lead}>
           {signedIn
             ? t("Nalog je napravljen. Javljamo ti emailom kad otvorimo.")
-            : t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")}
+            : `${t("Sređujemo zadnje detalje, da te sve dočeka kako treba.")} ${t(closedInvitation)}`}
         </p>
         {opensAt !== null && <Countdown opensAt={opensAt} now={now} />}
-        {!signedIn && <p className={styles.invitation}>{t(closedInvitation)}</p>}
         <div className={styles.actions}>
           {signedIn ? (
             <SignOut />
           ) : (
             <>
-              <Link className="button button-primary" href="/registracija" prefetch={false}>
+              <Link
+                className={`button button-primary ${styles.button}`}
+                href="/registracija"
+                prefetch={false}
+              >
                 {t("Registruj se")}
               </Link>
-              <Link className={`button ${styles.second}`} href={signIn} prefetch={false}>
+              <Link className={`button ${styles.button}`} href={signIn} prefetch={false}>
                 {t("Prijava")}
               </Link>
             </>
           )}
         </div>
-        <span className={styles.space} />
-        <p className={styles.tagline}>{t("Naša mreža, naša snaga")}.</p>
-        <LanguagePicker className={styles.language} />
-        {!IS_PLAY_EDITION && !installed && (
-          <Link className={styles.quiet} href={landingInstall.href} prefetch={false}>
-            {t("Instaliraj aplikaciju")}
-          </Link>
-        )}
-        {signedIn && (
-          <Link className={styles.quiet} href="/brisanje-naloga" prefetch={false}>
-            {t("Brisanje naloga")}
-          </Link>
-        )}
+        <div className={styles.quiet}>
+          <button type="button" onClick={() => setLanguage(true)}>
+            <Icon name="globe" />
+            <span lang={locale}>{localeNames[locale]}</span>
+          </button>
+          {!IS_PLAY_EDITION && !installed && (
+            <Link href={landingInstall.href} prefetch={false}>
+              <Icon name="download" />
+              {t("Instaliraj aplikaciju")}
+            </Link>
+          )}
+          {signedIn && (
+            <Link href="/brisanje-naloga" prefetch={false}>
+              <Icon name="trash" />
+              {t("Brisanje naloga")}
+            </Link>
+          )}
+        </div>
+        <p className={styles.tagline}>{t("Naša mreža, naša snaga")}</p>
       </div>
+      <WebLanguageSheet open={language} onClose={() => setLanguage(false)} />
     </div>
   );
 }
