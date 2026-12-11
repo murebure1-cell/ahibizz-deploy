@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import type { Translate } from "../../lib/i18n/translate";
 import {
   formatMemberNumber,
@@ -7,13 +7,12 @@ import {
   memberTierNames,
 } from "../../lib/member-card";
 import { qrMatrix, qrPath } from "../../lib/qr";
+import { AhiLogo } from "../brand/AhiLogo";
 import { logoLetters, logoSymbol } from "../brand/logo-paths";
 import styles from "./member-card.module.css";
 
-/** The letters "ahibizz." without the symbol, as on the board's cards. */
+/** The letters "ahibizz." without the symbol, for the back of the card. */
 const wordmarkViewBox = "368 236 468 122";
-/** The symbol alone, for the embossed mark and the pattern. */
-const symbolViewBox = "214 246 140 134";
 
 function Wordmark({ tier }: { tier: MemberTier }) {
   // Business is silver throughout: only its tier name carries gold, so no mint in the letters.
@@ -34,102 +33,41 @@ function Wordmark({ tier }: { tier: MemberTier }) {
   );
 }
 
-function CardSymbol({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox={symbolViewBox} aria-hidden="true" focusable="false">
-      {logoSymbol.map((path) => (
-        <path key={path.transform} transform={path.transform} d={path.d} fill="currentColor" />
-      ))}
-    </svg>
-  );
-}
-
-function Nfc() {
-  return (
-    <svg className={styles.nfcGlyph} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="6" cy="12" r="1.6" fill="currentColor" />
-      <path
-        d="M9.5 8.5a5 5 0 0 1 0 7M12.8 6a8.6 8.6 0 0 1 0 12M16.1 3.5a12.2 12.2 0 0 1 0 17"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** Basic: the symbol pressed into the matte graphite on a tilted grid, a light and a dark copy. */
-function EmbossedPattern() {
+/**
+ * Basic: the symbol in a slanted row over the matte graphite (prototype pattern "Kosi niz": a
+ * tile of 84 at a −18° slant on the 342 wide card), drawn in the card's own units.
+ */
+function SlantedPattern() {
   const id = useId();
   return (
-    <svg className={styles.pattern} aria-hidden="true" focusable="false">
+    <svg
+      className={styles.pattern}
+      viewBox="0 0 342 216"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      focusable="false"
+    >
       <defs>
         <pattern
           id={id}
-          width="46"
-          height="46"
+          width="84"
+          height="84"
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-18)"
         >
-          {[
-            { at: "13 13", tone: styles.patternLo },
-            { at: "12.4 12.4", tone: styles.patternHi },
-          ].map((copy) => (
-            <g
-              key={copy.at}
-              className={copy.tone}
-              transform={`translate(${copy.at}) scale(0.15) translate(-214 -246)`}
-            >
-              {logoSymbol.map((path) => (
-                <path
-                  key={path.transform}
-                  transform={path.transform}
-                  d={path.d}
-                  fill="currentColor"
-                />
-              ))}
-            </g>
-          ))}
+          <g transform="translate(6 7) scale(0.2133) translate(-210 -240)">
+            {logoSymbol.map((path) => (
+              <path
+                key={path.transform}
+                transform={path.transform}
+                d={path.d}
+                fill="currentColor"
+              />
+            ))}
+          </g>
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
-  );
-}
-
-/** Enterprise: a faint mint ring round the embossed mark with a brighter arc that turns. */
-function Ring({ motion }: { motion: boolean }) {
-  const id = useId();
-  return (
-    <svg className={styles.ring} viewBox="0 0 176.96 176.96" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity="1" />
-          <stop offset="0.5" stopColor="currentColor" stopOpacity="0.08" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0.8" />
-        </linearGradient>
-      </defs>
-      <circle
-        className={styles.ringBase}
-        cx="88.48"
-        cy="88.48"
-        r="84.48"
-        fill="none"
-        strokeWidth="1"
-      />
-      <g className={styles.ringArc} data-motion={motion || undefined}>
-        <circle
-          cx="88.48"
-          cy="88.48"
-          r="84.48"
-          fill="none"
-          stroke={`url(#${id})`}
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="164.5 100.9"
-        />
-      </g>
     </svg>
   );
 }
@@ -143,16 +81,14 @@ function TierName({ tier }: { tier: MemberTier }) {
   );
 }
 
-function Material({ tier, motion }: { tier: MemberTier; motion: boolean }) {
-  return (
-    <>
-      {tier === "basic" && <EmbossedPattern />}
-      {tier === "startup" && <span className={styles.edgeLine} aria-hidden="true" />}
-      {tier === "business" && <span className={styles.metalLight} aria-hidden="true" />}
-      {tier === "enterprise" && <span className={styles.holo} aria-hidden="true" />}
-      {tier === "enterprise" && <Ring motion={motion} />}
-    </>
-  );
+/** The two letters of a name, for the ring on the Enterprise card. */
+function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0]?.toLocaleUpperCase() ?? "")
+    .join("");
 }
 
 /** A QR code that opens `url`, dark on light paper with the four-module quiet zone. */
@@ -194,9 +130,17 @@ export type MemberCardProps = {
   profileUrl?: string;
   side?: "front" | "back";
   size?: "sm" | "md" | "lg" | "fill";
+  /**
+   * A membership offered rather than held (the row of "Članarine"): its price under the name and
+   * a condition in place of the member's name and year.
+   */
+  price?: string;
+  condition?: string;
+  /** Stands in the top corner in place of "Članska kartica", as "Tvoja članarina" does. */
+  label?: ReactNode;
   /** A repeat of what the page already says: hidden from assistive technology. */
   decorative?: boolean;
-  /** Showcase motion where it is asked for (the landing): the Enterprise ring turns. */
+  /** Showcase motion where it is asked for (the landing): the Enterprise frame turns. */
   motion?: boolean;
   /**
    * With a fine pointer, hovering the card or an ancestor marked data-card-host tilts it a little
@@ -213,10 +157,12 @@ export type MemberCardProps = {
 };
 
 /**
- * One membership card in the drawn CR80 shape (85.6 × 53.98 mm), front or back, in the material
- * of its tier: Basic matte graphite with the symbol pressed in, Startup deep graphite with a mint
- * edge, Business black brushed metal with "Business" in gold, Enterprise black carbon glass with
- * a mint sheen and a turning ring. Everything scales with the card's width.
+ * One membership card (fifth version, prototype .clanska): the logo and "Članska kartica" at the
+ * top, the membership's name at the bottom with the member's name and year, or with a price and a
+ * condition where memberships are chosen, and the member number at the end. Each membership has
+ * its surface: Basic graphite with the symbol in a slanted row and a mint line, Startup cyan and
+ * blue light, Business dark with a gold frame and "Business" in gold, Enterprise a mint frame that
+ * turns. The back keeps the QR code. Everything scales with the card's width.
  */
 export function MemberCard({
   tier,
@@ -226,6 +172,9 @@ export function MemberCard({
   profileUrl,
   side = "front",
   size = "md",
+  price,
+  condition,
+  label: corner,
   decorative = false,
   motion = false,
   showcase = false,
@@ -238,6 +187,8 @@ export function MemberCard({
     name,
     year: sinceYear,
   });
+  // Where Enterprise is chosen, its card carries the profile frame it brings, round the initials.
+  const initials = tier === "enterprise" && price ? initialsOf(name) : "";
   return (
     <div
       className={`${styles.card}${className ? ` ${className}` : ""}`}
@@ -249,36 +200,42 @@ export function MemberCard({
       aria-label={label}
       aria-hidden={decorative || undefined}
     >
-      <div className={styles.face} data-side={side}>
-        <Material tier={tier} motion={motion && side === "front"} />
+      <div className={styles.face} data-side={side} data-turning={motion || undefined}>
+        {tier === "basic" && <SlantedPattern />}
+        <span className={styles.holo} aria-hidden="true" />
         {side === "front" ? (
-          <>
-            <span className={styles.logo}>
-              <Wordmark tier={tier} />
+          <span className={styles.front}>
+            <span className={styles.head}>
+              <AhiLogo className={styles.logo} decorative />
+              {corner ?? <span className={styles.label}>{t(memberCardTexts.open)}</span>}
             </span>
-            <span className={styles.tierSpot}>
-              <TierName tier={tier} />
-            </span>
-            <span className={styles.nfc}>
-              <Nfc />
-              <span>NFC</span>
-            </span>
-            <span className={styles.emboss} aria-hidden="true">
-              <CardSymbol className={styles.embossHi} />
-              <CardSymbol className={styles.embossLo} />
-              <CardSymbol className={styles.embossBase} />
-            </span>
-            <span className={styles.holder}>
-              {memberNumber !== undefined && (
-                <span className={styles.number}>{formatMemberNumber(memberNumber)}</span>
+            <span className={styles.foot}>
+              <span className={styles.footText}>
+                <span className={styles.title} data-gold={tier === "business" || undefined}>
+                  {memberTierNames[tier]}
+                </span>
+                {price && <span className={styles.price}>{price}</span>}
+                <span className={styles.condition}>
+                  {condition ?? (
+                    <>
+                      <bdi>{name}</bdi> ·{" "}
+                      <bdi>
+                        {t(memberCardTexts.since)} {sinceYear}
+                      </bdi>
+                    </>
+                  )}
+                </span>
+              </span>
+              {initials ? (
+                <span className={styles.initials} aria-hidden="true">
+                  <span>{initials}</span>
+                </span>
+              ) : (
+                memberNumber !== undefined &&
+                !price && <span className={styles.number}>{formatMemberNumber(memberNumber)}</span>
               )}
-              <span className={styles.name}>{name}</span>
             </span>
-            <span className={styles.since}>
-              <span>{t(memberCardTexts.sinceShort)}</span>
-              <span className={styles.year}>{sinceYear}</span>
-            </span>
-          </>
+          </span>
         ) : (
           <>
             <span className={styles.backLogo}>

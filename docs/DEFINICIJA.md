@@ -186,8 +186,9 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
   0066) i kad se djelatnost ukloni.
-- „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije.
-  Ko smije pisati kome u ličnim porukama odlučuje server: `message_policy` primaoca i red
+- „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije
+  pretrage i termina. Izbor „Ko ti može pisati” ima svaki nalog u Privatnosti i vidi se uvijek,
+  s prekidačem ili bez njega (vlasnikova odluka 11. 12. 2026.). Ko smije pisati kome u ličnim porukama odlučuje server: `message_policy` primaoca i red
   „allowed” u `message_permission` (funkcija `message_contact_allowed`). Blokada vrijedi iznad
   toga. Poruke djelatnosti nisu obuhvaćene.
 - „Samo žensko osoblje” je obećanje vlasnika, ne provjera: baza ne prima takav termin bez

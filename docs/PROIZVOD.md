@@ -147,18 +147,21 @@ uređivanju profila); povezani Google nalog; aktivne prijave po uređajima s odj
 **Pogodnosti za sestre [novo; nacrt odobren 29. 11. 2026., migracija 0066].** Nalog je isti za
 sve. U grupi „Privatnost” stoji prekidač „Pogodnosti za sestre”, isključen dok ga osoba sama ne
 uključi. Prekidač samo prikazuje opcije; ništa ne dodjeljuje i ne provjerava, a svako pravilo
-server provodi bez obzira na njega. Uz njega idu tri stvari:
+server provodi bez obzira na njega. Uz njega idu dvije stvari:
 
 - **Pretraga:** filter „Vodi sestra” u pretrazi (oznaka na kartici je javna, vidi dio 5).
 - **Termini:** „Samo žensko osoblje” pri traženju termina kod djelatnosti koja ima označene žene.
-- **Ko ti može pisati** (`/nalog/ko-moze-pisati`): „Svi”, „Samo osobe koje dopustim” ili „Niko”.
-  Vrijedi samo za lične poruke; poruke njenoj djelatnosti stižu odvojeno. Ko nije dopušten može
-  poslati zahtjev bez teksta. Zahtjev ne šalje obavijest i ne pravi poruku; vidi se samo kao broj
-  uz red u postavkama. „Dopusti” stavlja osobu na listu, „Odbij” briše zahtjev (osoba može pitati
-  ponovo kasnije), „Ukloni” briše dozvolu. Prijatelji nisu dopušteni sami od sebe, ali ih može
-  dodati jednim dodirom. Kome ona prva napiše, dodaje se među dopuštene. Pod „Niko” se zahtjev
-  ne prima. Lista dopuštenih je cijela istina o tome ko joj smije pisati; blokada i dalje vrijedi
-  iznad svega.
+
+**Ko ti može pisati [novo; migracija 0066].** Izbor za svaki nalog u „Privatnosti” (grupa
+„Poruke”, `/nalog/ko-moze-pisati`): „Svi”, „Samo osobe koje dopustim” ili „Niko”. Vidi se uvijek,
+s Pogodnostima za sestre ili bez njih (vlasnikova odluka 11. 12. 2026., kao u prototipu pete
+verzije); nov nalog počinje sa „Svi”. Vrijedi samo za lične poruke; poruke njenoj djelatnosti
+stižu odvojeno. Ko nije dopušten može poslati zahtjev bez teksta. Zahtjev ne šalje obavijest i ne
+pravi poruku; vidi se samo kao broj uz red u postavkama. „Dopusti” stavlja osobu na listu, „Odbij”
+briše zahtjev (osoba može pitati ponovo kasnije), „Ukloni” briše dozvolu. Prijatelji nisu
+dopušteni sami od sebe, ali ih može dodati jednim dodirom. Kome ona prva napiše, dodaje se među
+dopuštene. Pod „Niko” se zahtjev ne prima. Lista dopuštenih je cijela istina o tome ko joj smije
+pisati; blokada i dalje vrijedi iznad svega.
 
 ## 5. Dodavanje djelatnosti
 

@@ -270,4 +270,141 @@ export const redizajnNalog: Messages = {
     "ما زال بإمكانك الحصول عليها",
     "Bunları hâlâ kazanabilirsin",
   ],
+  // Jelovnik, Usluge i termini
+  "Usluge i termini": [
+    "Services and appointments",
+    "Leistungen und Termine",
+    "الخدمات والمواعيد",
+    "Hizmetler ve randevular",
+  ],
+  "Online rezervacija": [
+    "Online booking",
+    "Online-Buchung",
+    "الحجز عبر الإنترنت",
+    "Online rezervasyon",
+  ],
+  "Ljudi šalju zahtjev za termin, a ti ga odobriš u Kalendaru.": [
+    "People send an appointment request and you approve it in Calendar.",
+    "Menschen schicken eine Terminanfrage und du nimmst sie im Kalender an.",
+    "يرسل الناس طلب موعد، وأنت توافق عليه في التقويم.",
+    "İnsanlar randevu isteği gönderir, sen Takvim'de onaylarsın.",
+  ],
+  "Sačuvaj usluge": ["Save services", "Leistungen speichern", "احفظ الخدمات", "Hizmetleri kaydet"],
+  "Dodaj uslugu": ["Add service", "Leistung hinzufügen", "أضف خدمة", "Hizmet ekle"],
+  "Zahtjevi, termini i zauzeto vrijeme": [
+    "Requests, appointments and busy time",
+    "Anfragen, Termine und belegte Zeit",
+    "الطلبات والمواعيد والوقت المحجوز",
+    "Talepler, randevular ve dolu zaman",
+  ],
+  // Lični podaci
+  "Ovo vide ljudi na tvom profilu, osim datuma rođenja.": [
+    "People see this on your profile, except your date of birth.",
+    "Das sehen andere auf deinem Profil, außer dem Geburtsdatum.",
+    "يرى الناس هذا في ملفك الشخصي، ما عدا تاريخ الميلاد.",
+    "Doğum tarihin dışında bunları profilinde herkes görür.",
+  ],
+  "Sada se prikazuju inicijali": [
+    "Your initials are shown now",
+    "Derzeit werden Initialen angezeigt",
+    "تظهر الأحرف الأولى حاليًا",
+    "Şu an baş harflerin görünüyor",
+  ],
+  "AhiBizz naslovnica": ["AhiBizz cover", "AhiBizz-Titelbild", "غلاف AhiBizz", "AhiBizz kapağı"],
+  // Marketing
+  "Još nema objava": [
+    "No posts yet",
+    "Noch keine Beiträge",
+    "لا توجد منشورات بعد",
+    "Henüz gönderi yok",
+  ],
+  // Tok dodavanja: uvodni ekrani "Korak N"
+  Počni: ["Start", "Los geht's", "ابدأ", "Başla"],
+  "Reci nam šta radiš": [
+    "Tell us what you do",
+    "Erzähl uns, was du machst",
+    "أخبرنا بما تفعله",
+    "Bize ne yaptığını anlat",
+  ],
+  "Izaberi kategoriju i upiši osnovne podatke, da te ljudi pronađu u pretrazi.": [
+    "Choose a category and add the basics, so people find you in search.",
+    "Wähle eine Kategorie und gib die Grunddaten ein, damit Menschen dich in der Suche finden.",
+    "اختر فئة وأدخل البيانات الأساسية ليجدك الناس في البحث.",
+    "Bir kategori seç ve temel bilgileri gir, insanlar seni aramada bulsun.",
+  ],
+  "Pokaži gdje si i kako izgledaš": [
+    "Show where you are and what you look like",
+    "Zeig, wo du bist und wie es bei dir aussieht",
+    "أرِنا مكانك وكيف يبدو",
+    "Nerede olduğunu ve nasıl göründüğünü göster",
+  ],
+  "Upiši adresu, označi mjesto na mapi i dodaj slike.": [
+    "Enter the address, mark the place on the map and add photos.",
+    "Gib die Adresse ein, markiere den Ort auf der Karte und füge Fotos hinzu.",
+    "أدخل العنوان وحدّد المكان على الخريطة وأضف الصور.",
+    "Adresi gir, yeri haritada işaretle ve fotoğraf ekle.",
+  ],
+  "Još samo pregled": [
+    "Just the preview left",
+    "Nur noch die Vorschau",
+    "تبقّت المعاينة فقط",
+    "Sadece önizleme kaldı",
+  ],
+  "Pogledaj kako te ljudi vide u pretrazi, pa objavi djelatnost.": [
+    "See how people find you in search, then publish your business.",
+    "Sieh dir an, wie Menschen dich in der Suche sehen, und veröffentliche dann deinen Betrieb.",
+    "شاهد كيف يراك الناس في البحث، ثم انشر نشاطك.",
+    "İnsanların seni aramada nasıl gördüğüne bak, sonra işletmeni yayınla.",
+  ],
+  "Pogledaj kako te ljudi vide u pretrazi, pa je pošalji administratoru.": [
+    "See how people find you in search, then send it to the administrator.",
+    "Sieh dir an, wie Menschen dich in der Suche sehen, und sende es dann an die Administration.",
+    "شاهد كيف يراك الناس في البحث، ثم أرسله إلى الإدارة.",
+    "İnsanların seni aramada nasıl gördüğüne bak, sonra yöneticiye gönder.",
+  ],
+  // Članarine: kartice u redu i lista
+  Besplatno: ["Free", "Kostenlos", "مجانًا", "Ücretsiz"],
+  "prvih {count} mjeseci, zatim {price} mjesečno": [
+    "first {count} months, then {price} a month",
+    "die ersten {count} Monate, danach {price} im Monat",
+    "أول {count} شهرًا، ثم {price} شهريًا",
+    "ilk {count} ay, sonra aylık {price}",
+  ],
+  "Do {count}": ["Up to {count}", "Bis zu {count}", "حتى {count}", "En fazla {count}"],
+  "{count} po djelatnosti": [
+    "{count} per business",
+    "{count} pro Betrieb",
+    "{count} لكل نشاط",
+    "İşletme başına {count}",
+  ],
+  "Do {count} po djelatnosti": [
+    "Up to {count} per business",
+    "Bis zu {count} pro Betrieb",
+    "حتى {count} لكل نشاط",
+    "İşletme başına en fazla {count}",
+  ],
+  "Osnovna: pregledi za 30 dana": [
+    "Basic: views for 30 days",
+    "Einfach: Aufrufe für 30 Tage",
+    "أساسية: المشاهدات لمدة 30 يومًا",
+    "Temel: 30 günlük görüntülenme",
+  ],
+  "Proširena: po danima i odakle ljudi dolaze": [
+    "Extended: by day and where people come from",
+    "Erweitert: nach Tagen und woher die Leute kommen",
+    "موسّعة: حسب الأيام ومن أين يأتي الناس",
+    "Genişletilmiş: günlere göre ve insanların nereden geldiği",
+  ],
+  "Puna: poređenja, gradovi, sati i izvoz": [
+    "Full: comparisons, cities, hours and export",
+    "Voll: Vergleiche, Städte, Uhrzeiten und Export",
+    "كاملة: مقارنات ومدن وساعات وتصدير",
+    "Tam: karşılaştırmalar, şehirler, saatler ve dışa aktarma",
+  ],
+  "Ne daje ni pravo na investiciju ili dobit.": [
+    "It gives no right to investment or profit either.",
+    "Sie gibt auch kein Recht auf Investition oder Gewinn.",
+    "ولا تمنح حقًا في استثمار أو ربح.",
+    "Yatırım ya da kâr hakkı da vermez.",
+  ],
 };

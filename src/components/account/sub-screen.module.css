@@ -116,3 +116,15 @@
     display: none;
   }
 }
+@media (max-width: 760px) {
+  /*
+   * Without the tab bar the screen fills the phone, so a foot under short content stands at the
+   * bottom as drawn (prototype .ekran-dno); a form marked form.module.css .fill lets it go there.
+   */
+  .sub[data-hides-tab-bar] {
+    min-height: calc(100dvh - max(var(--space-6), env(safe-area-inset-top, 0px)) - var(--space-10));
+  }
+  .sub[data-hides-tab-bar] > .body {
+    flex: 1 0 auto;
+  }
+}

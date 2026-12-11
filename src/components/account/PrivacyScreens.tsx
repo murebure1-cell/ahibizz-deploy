@@ -232,7 +232,8 @@ function PersonRow({ name, sub, children }: { name: string; sub: string; childre
 /**
  * "Ko ti može pisati" as drawn: the switch for the options for sisters, the choice of who may
  * write, the requests, the allowed people, friends to add, and the way to the blocked people.
- * The choice is kept by the server with the switch on or off; the switch only shows it.
+ * Every account sees the choice, with the switch on or off (the owner's decision of 11. 12. 2026.);
+ * the server keeps it either way.
  */
 export function MessagePolicyScreen({
   accountId,
@@ -302,30 +303,28 @@ export function MessagePolicyScreen({
           onChange={(sistersBenefits) => void change({ sistersBenefits })}
         />
       </div>
-      {(benefits || limited) && (
-        <div>
-          <fieldset className={`${styles.choice} ${styles.cards}`} disabled={!view || saving}>
-            <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
-            {policyOptions.map((option) => (
-              <label key={option.value} className={rowStyles.row} data-two="">
-                <input
-                  type="radio"
-                  name="ko-moze-pisati"
-                  checked={view?.policy === option.value}
-                  onChange={() => {
-                    if (view && view.policy !== option.value) void save({ policy: option.value });
-                  }}
-                />
-                <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
-                <span className={rowStyles.text}>
-                  <span className={rowStyles.title}>{t(option.title)}</span>
-                  <span className={rowStyles.sub}>{t(option.sub)}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      )}
+      <div>
+        <fieldset className={`${styles.choice} ${styles.cards}`} disabled={!view || saving}>
+          <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
+          {policyOptions.map((option) => (
+            <label key={option.value} className={rowStyles.row} data-two="">
+              <input
+                type="radio"
+                name="ko-moze-pisati"
+                checked={view?.policy === option.value}
+                onChange={() => {
+                  if (view && view.policy !== option.value) void save({ policy: option.value });
+                }}
+              />
+              <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
+              <span className={rowStyles.text}>
+                <span className={rowStyles.title}>{t(option.title)}</span>
+                <span className={rowStyles.sub}>{t(option.sub)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
       {(error || choiceError) && (
         <p role="alert" className={styles.error}>
           {error ? t(error) : t("Promjena nije potvrđena. Pokušaj kasnije.")}

@@ -73,6 +73,7 @@ export function MembershipScreen({
   api,
   memberName,
   memberSince,
+  choosing: startChoosing = false,
 }: {
   accountId: string;
   initial: MembershipState;
@@ -83,6 +84,8 @@ export function MembershipScreen({
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
   api?: MembershipApi;
+  /** Opens on "Članarine", the row of cards: the way back from paying for one. */
+  choosing?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
@@ -90,7 +93,7 @@ export function MembershipScreen({
   const [sheet, setSheet] = useState<"change" | "cancel" | null>(null);
   const [chosen, setChosen] = useState<PackageId | null>(null);
   // "Članarine", the row of cards (prototype "clanarine"), opened from "Promijeni članarinu".
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(startChoosing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"sheet" | "page" | null>(null);
   const held = state.package ?? "basic";
@@ -260,13 +263,23 @@ export function MembershipScreen({
       .filter((id) => id === held || offered.includes(id))
       .map((id): CarouselPlan => {
         const own = id === held;
-        const action = own ? null : !paid ? (
+        // The account's own card leads back to "Moja članarina"; the others are a way to them.
+        const action = own ? (
+          <button
+            key={id}
+            type="button"
+            className={`button ${styles.footAction}`}
+            onClick={() => setChoosing(false)}
+          >
+            {t("Moja članarina")}
+          </button>
+        ) : !paid ? (
           <Link
             key={id}
             className={`button button-primary ${styles.footAction}`}
             href={`/naplata/placanje?paket=${id}`}
           >
-            {t("Promijeni na ovu")}
+            {t("Pređi na {name}", { name: packageName(id) })}
           </Link>
         ) : (
           <button
@@ -276,7 +289,7 @@ export function MembershipScreen({
             disabled={!changing || !state.canChange}
             onClick={() => open(id)}
           >
-            {t("Promijeni na ovu")}
+            {t("Pređi na {name}", { name: packageName(id) })}
           </button>
         );
         return { tier: id, own, action };
@@ -286,7 +299,7 @@ export function MembershipScreen({
       own: false,
       action: (
         <Link
-          className={`button button-primary ${styles.footAction}`}
+          className={`button button-ink ${styles.footAction}`}
           href={enterpriseOffer.contactHref}
         >
           {t("Piši nam")}
@@ -402,19 +415,28 @@ export function MembershipScreen({
               plans={plans}
               memberName={memberName ?? ""}
               memberSince={memberSince ?? new Date().getFullYear()}
+              basicFree={held === "basic" && freeYear}
               foot={(plan, planName) => (
                 <SubFoot
                   info={
-                    <>
-                      <strong className={plan.tier === "business" ? styles.gold : undefined}>
-                        {planName}
-                      </strong>
-                      {plan.own
-                        ? t("Tvoja članarina")
-                        : plan.tier === "enterprise"
-                          ? t("Po dogovoru")
-                          : t("{price} mjesečno", { price: packagePrice(plan.tier) })}
-                    </>
+                    plan.own ? (
+                      <>
+                        <strong className={plan.tier === "business" ? styles.gold : undefined}>
+                          {planName}
+                        </strong>
+                        {t("Tvoja članarina")}
+                      </>
+                    ) : plan.tier === "enterprise" ? (
+                      <>
+                        <strong>{t("Po dogovoru")}</strong>
+                        {t("Javi nam se.")}
+                      </>
+                    ) : (
+                      <>
+                        <strong>{packagePrice(plan.tier)}</strong>
+                        {t("mjesečno")}
+                      </>
+                    )
                   }
                 >
                   {plan.action}

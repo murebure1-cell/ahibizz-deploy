@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -10,7 +11,8 @@ import styles from "./publish.module.css";
  * Publishing a business runs in five steps: basic data, category and place are one form that
  * saves a draft; photographs and the preview follow once that draft exists. The fifth version
  * (prototype flow "dodaj", Airbnb's listing flow) groups them in three parts: what the business
- * is (steps 1 and 2), where it is and how it looks (3 and 4), and the preview (5).
+ * is (steps 1 and 2), where it is and how it looks (3 and 4), and the preview (5). Each part opens
+ * with a screen of its own, "Korak 1" to "Korak 3", before its first step (prototype tokUvod).
  */
 export const publishSteps = 5;
 const parts: readonly (readonly number[])[] = [[1, 2], [3, 4], [5]];
@@ -87,6 +89,33 @@ export function PublishIntro({ title, text }: { title: string; text: string }) {
 }
 
 /**
+ * The screen that opens a part: a photograph, "Korak N", a large heading and one line (prototype
+ * .tok-uvod). The photographs are the landing's own, so nothing new is loaded.
+ */
+export function PublishPartIntro({
+  part,
+  title,
+  text,
+  photo,
+}: {
+  part: number;
+  title: string;
+  text: string;
+  photo: string;
+}) {
+  const t = useT();
+  return (
+    <div className={styles.partIntro}>
+      <Image src={photo} alt="" width={720} height={540} unoptimized />
+      <p className={styles.partNumber}>{t("Korak {count}", { count: part })}</p>
+      {/* Focused when the part opens, so a screen reader reads where the person now is. */}
+      <h2 tabIndex={-1}>{title}</h2>
+      <p>{text}</p>
+    </div>
+  );
+}
+
+/**
  * The place step when the map does not load: no dead end. The owner goes on with the typed
  * address; the administration sets the point on the map before the business is published.
  */
@@ -101,12 +130,19 @@ export function PublishMapNote() {
   );
 }
 
-/** How far the flow is, as three parts that fill from the reading direction's start. */
-function PublishProgress({ step }: { step: number }) {
+/**
+ * How far the flow is, as three parts that fill from the reading direction's start. The screen
+ * that opens a part counts as its first place, so "Korak 1" already fills a little.
+ */
+function PublishProgress({ step, intro }: { step: number; intro: boolean }) {
   const t = useT();
   const part = parts.findIndex((steps) => steps.includes(step));
   const fills = parts.map((steps, index) =>
-    index < part ? 1 : index > part ? 0 : (steps.indexOf(step) + 1) / steps.length,
+    index < part
+      ? 1
+      : index > part
+        ? 0
+        : (intro ? 1 : steps.indexOf(step) + 2) / (steps.length + 1),
   );
   const done = fills.reduce((sum, fill) => sum + fill, 0);
   return (
@@ -133,10 +169,19 @@ function PublishProgress({ step }: { step: number }) {
  * the start and the way on at the end (data-kind "back" and "quiet" are text buttons, "main" is
  * the accent's last step, any other is the ink button).
  */
-export function PublishBar({ step, children }: { step: number; children: ReactNode }) {
+export function PublishBar({
+  step,
+  intro = false,
+  children,
+}: {
+  step: number;
+  /** The screen that opens the step's part is shown, not the step itself. */
+  intro?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className={styles.bar}>
-      <PublishProgress step={step} />
+      <PublishProgress step={step} intro={intro} />
       <div className={styles.actions}>{children}</div>
     </div>
   );

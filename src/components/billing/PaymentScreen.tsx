@@ -8,12 +8,11 @@ import { billingPrice, kmAmount, packagePrice } from "../../lib/billing-theme";
 import { msg } from "../../lib/i18n/translate";
 import {
   enterpriseOffer,
+  membershipPath,
   type PackageId,
-  packageIds,
   packageMonthlyChargeEurCents,
   packageMonthlyPrice,
   packageName,
-  packageRank,
 } from "../../lib/packages";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -61,8 +60,6 @@ export type PaymentScreenProps = {
   package: PackageId;
   /** The package the account holds: a lower one cannot be chosen. */
   held: PackageId;
-  /** Whether Basic can be bought now; otherwise its pill leads to the free-year page. */
-  basicOffered: boolean;
   /** Basic bought with free days left: nothing is charged today. */
   trial: boolean;
   /** The next payment's date, already written for the reader. */
@@ -340,6 +337,9 @@ export function PaymentScreen(props: PaymentScreenProps) {
     </p>
   );
   const support = enterpriseOffer.contactHref;
+  // The membership is chosen on "Članarine", so the way back opens that row again; a new card
+  // after a failed charge goes back to "Moja članarina".
+  const back = cardUpdate ? membershipPath : `${membershipPath}?clanarine=1`;
 
   if (failure)
     return (
@@ -411,13 +411,13 @@ export function PaymentScreen(props: PaymentScreenProps) {
   return (
     <div className={styles.page}>
       <div className={styles.top}>
-        <Link className={`${styles.back} ${styles.desktopOnly}`} href="/naplata">
+        <Link className={`${styles.back} ${styles.desktopOnly}`} href={back}>
           <Icon name="chevron" aria-hidden="true" />
           {t("Nazad na članarine")}
         </Link>
         <Link
           className={`${styles.round} ${styles.phoneOnly}`}
-          href="/naplata"
+          href={back}
           aria-label={t("Zatvori")}
         >
           <Icon name="close" aria-hidden="true" />
@@ -430,40 +430,6 @@ export function PaymentScreen(props: PaymentScreenProps) {
           <p className={`${styles.lead} ${styles.phoneOnly}`}>
             {t("{email} · članarina ide na ovaj nalog", { email: props.email })}
           </p>
-          <div className={styles.switch} hidden={cardUpdate}>
-            {packageIds.map((id) => {
-              const label = (
-                <span className={id === "business" && id !== pkg ? styles.gold : undefined}>
-                  {packageName(id)}
-                </span>
-              );
-              if (id === pkg)
-                return (
-                  <button key={id} type="button" className={styles.pillCurrent} aria-pressed="true">
-                    {label}
-                  </button>
-                );
-              if (packageRank(id) < packageRank(props.held))
-                return (
-                  <button key={id} type="button" className={styles.pill} disabled>
-                    {label}
-                  </button>
-                );
-              return (
-                <Link
-                  key={id}
-                  className={styles.pill}
-                  href={
-                    id === "basic" && !props.basicOffered
-                      ? "/naplata/basic"
-                      : `/naplata/placanje?paket=${id}`
-                  }
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
           <div className={`${styles.card} ${styles.account} ${styles.desktopOnly}`}>
             <span className={styles.avatar} aria-hidden="true">
               {props.name.trim().slice(0, 1).toUpperCase()}

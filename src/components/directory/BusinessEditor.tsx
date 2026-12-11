@@ -25,6 +25,7 @@ import {
   PublishHead,
   PublishIntro,
   PublishMapNote,
+  PublishPartIntro,
   publishStyles,
   type StepMove,
   stepIn,
@@ -100,11 +101,14 @@ export function BusinessEditor({
   const prefix = useId();
   const creating = !initial;
   const [step, setStepNow] = useState(1);
+  // Steps 1 and 3 open their part with a screen of its own ("Korak 1", "Korak 2") first.
+  const [intro, setIntro] = useState(creating);
   // Which way the last move went, so the step that comes slides in from that side.
   const [move, setMove] = useState<StepMove>();
-  const setStep = (next: number) => {
-    setMove(next > step ? "next" : "back");
+  const setStep = (next: number, opening = false) => {
+    setMove(next > step || (next === step && intro && !opening) ? "next" : "back");
     setStepNow(next);
+    setIntro(opening);
   };
   const [problem, setProblem] = useState("");
   const form = useRef<HTMLFormElement>(null);
@@ -151,11 +155,13 @@ export function BusinessEditor({
   // A new step starts at its top, not where the previous one was left.
   useEffect(() => {
     if (!creating) return;
-    if (step > 1) form.current?.scrollIntoView({ block: "start" });
+    if (step > 1 || !intro) form.current?.scrollIntoView({ block: "start" });
     form.current
-      ?.querySelector<HTMLElement>(`[data-publish-step="${step}"] h2`)
+      ?.querySelector<HTMLElement>(
+        intro ? `[data-publish-part="${step}"] h2` : `[data-publish-step="${step}"] h2`,
+      )
       ?.focus({ preventScroll: true });
-  }, [creating, step]);
+  }, [creating, step, intro]);
   // Bosnian order (Č, Š and Ž after C, S and Z), whatever the database's collation.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "bs");
   const roots = categories.filter((item) => item.parentId === null).sort(byName);
@@ -236,6 +242,10 @@ export function BusinessEditor({
   }
   function forward() {
     setProblem("");
+    if (intro) {
+      setStep(step);
+      return;
+    }
     if (step === 1) {
       const fields = form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
         '[data-step="1"] :is(input, textarea)',
@@ -247,13 +257,19 @@ export function BusinessEditor({
       setProblem(t("Izaberi kategoriju."));
       return;
     }
-    setStep(step + 1);
+    setStep(step + 1, step + 1 === 3);
+  }
+  function backward() {
+    setProblem("");
+    // The first step goes back to its opening screen; the place step's opening screen to step 2.
+    if (intro) setStep(step - 1);
+    else setStep(step, step === 1 || step === 3);
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || locationPending) return;
     // Enter in a field of an earlier step moves on; only the last step saves.
-    if (creating && step < 3) {
+    if (creating && (step < 3 || intro)) {
       forward();
       return;
     }
@@ -565,10 +581,25 @@ export function BusinessEditor({
           <PublishHead step={step} onClose={onCancel} reviewed={!canPublish} />
           <div
             className={publishStyles.step}
-            hidden={step !== 1}
+            hidden={!(intro && step === 1)}
+            data-publish-part="1"
+            data-step-in={stepIn(intro && step === 1, move)}
+          >
+            <PublishPartIntro
+              part={1}
+              title={t("Reci nam šta radiš")}
+              text={t(
+                "Izaberi kategoriju i upiši osnovne podatke, da te ljudi pronađu u pretrazi.",
+              )}
+              photo="/foto/v4-boravak-fotelje.webp"
+            />
+          </div>
+          <div
+            className={publishStyles.step}
+            hidden={intro || step !== 1}
             data-step="1"
             data-publish-step="1"
-            data-step-in={stepIn(step === 1, move)}
+            data-step-in={stepIn(!intro && step === 1, move)}
           >
             <PublishIntro
               title={t("Kako se zove tvoja djelatnost?")}
@@ -624,9 +655,22 @@ export function BusinessEditor({
           </div>
           <div
             className={publishStyles.step}
-            hidden={step !== 3}
+            hidden={!(intro && step === 3)}
+            data-publish-part="3"
+            data-step-in={stepIn(intro && step === 3, move)}
+          >
+            <PublishPartIntro
+              part={2}
+              title={t("Pokaži gdje si i kako izgledaš")}
+              text={t("Upiši adresu, označi mjesto na mapi i dodaj slike.")}
+              photo="/foto/v4-enterijer-sto.webp"
+            />
+          </div>
+          <div
+            className={publishStyles.step}
+            hidden={intro || step !== 3}
             data-publish-step="3"
-            data-step-in={stepIn(step === 3, move)}
+            data-step-in={stepIn(!intro && step === 3, move)}
           >
             <PublishIntro
               title={t("Gdje se nalazi djelatnost?")}
@@ -642,15 +686,15 @@ export function BusinessEditor({
               {problem}
             </p>
           )}
-          <PublishBar step={step}>
-            {step > 1 && (
-              <button type="button" data-kind="back" onClick={() => setStep(step - 1)}>
+          <PublishBar step={step} intro={intro}>
+            {(step > 1 || !intro) && (
+              <button type="button" data-kind="back" onClick={backward}>
                 {t("Nazad")}
               </button>
             )}
-            {step < 3 ? (
+            {step < 3 || intro ? (
               <button type="button" onClick={forward}>
-                {t("Dalje")}
+                {intro && step === 1 ? t("Počni") : t("Dalje")}
               </button>
             ) : (
               <>

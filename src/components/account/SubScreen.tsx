@@ -16,6 +16,7 @@ import styles from "./sub-screen.module.css";
  */
 export function SubScreen({
   title,
+  small,
   intro,
   onBack,
   backHref,
@@ -26,6 +27,8 @@ export function SubScreen({
   children,
 }: {
   title: string;
+  /** The top row's title once the large one has scrolled away, when it differs from it. */
+  small?: string;
   intro?: ReactNode;
   /** The way back as a button; `backHref` makes it a link instead. */
   onBack?: () => void;
@@ -78,7 +81,7 @@ export function SubScreen({
       <header className={styles.head} data-titled={titled || undefined}>
         {back}
         <p className={styles.small} aria-hidden="true">
-          {title}
+          {small ?? title}
         </p>
         <div className={styles.end}>{end}</div>
       </header>

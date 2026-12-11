@@ -41,31 +41,31 @@
 .slide:focus-visible {
   outline-offset: 4px;
 }
-/* "Tvoja članarina" on the account's own card, as drawn: a light pill over the card. */
+/*
+ * "Tvoja članarina" in the card's top corner, in place of "Članska kartica" (prototype .clanska
+ * .stanje): a mint pill with its dot, measured in the card's own pixels (--p).
+ */
 .own {
-  position: absolute;
-  top: var(--space-4);
-  inset-inline-end: var(--space-4);
-  z-index: 3;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  gap: calc(var(--p, 1px) * 6);
+  height: calc(var(--p, 1px) * 22);
+  padding: 0 calc(var(--p, 1px) * 10);
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-photo-button);
-  color: var(--ui-on-photo-button);
-  font-size: var(--fs-label);
+  background: color-mix(in srgb, var(--member-mint) 18%, transparent);
+  color: var(--member-mint);
+  font-size: calc(var(--p, 1px) * 11);
   line-height: 1;
   font-weight: var(--fw-bold);
   white-space: nowrap;
 }
 .own::before {
   content: "";
-  width: 7px;
-  height: 7px;
+  width: calc(var(--p, 1px) * 7);
+  height: calc(var(--p, 1px) * 7);
   border-radius: 50%;
-  background: var(--ui-accent);
+  background: currentColor;
 }
 .dots {
   display: flex;
@@ -133,6 +133,35 @@
   line-height: var(--lh-body);
   font-weight: var(--fw-bold);
   text-align: end;
+}
+/* Enterprise: what it includes, one line each (prototype .uslov in one column). */
+.includes {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.includes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.includes small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.note {
+  margin: var(--space-4) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 @media (prefers-reduced-motion: reduce) {
   .row {

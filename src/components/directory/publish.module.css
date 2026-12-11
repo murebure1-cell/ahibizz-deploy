@@ -4,7 +4,6 @@
  * aside, the two pills stay at the top and the progress with the step's actions at the bottom.
  */
 .flow {
-  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   display: flex;
   flex-direction: column;
   width: min(640px, 100%);
@@ -12,10 +11,13 @@
   min-height: calc(100dvh - var(--space-8));
   margin-inline: auto;
 }
+/*
+ * The form's fieldset only disables the steps while saving; it draws no box of its own, so the
+ * steps and the foot are the flow's own rows and the foot stays at the bottom of a short step (a
+ * fieldset's inner box does not stretch to the height it is given).
+ */
 .flow > fieldset {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+  display: contents;
 }
 /* The top: the way out and the questions, two small pills at the two ends (prototype .tok-vrh). */
 .head {
@@ -127,8 +129,56 @@
 .step[hidden] {
   display: none;
 }
+/* The screen that opens a part fills the height between the pills and the foot, centred. */
+.step:has(> .partIntro) {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+/* "Korak N": a photograph, the number, a large heading and one line (prototype .tok-uvod). */
+.partIntro {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 20px;
+}
+.partIntro img {
+  width: 100%;
+  height: auto;
+  max-height: 46dvh;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 28px;
+  border-radius: var(--ui-radius-lg);
+  object-fit: cover;
+}
+.partIntro .partNumber {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.partIntro h2 {
+  margin: 10px 0 0;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.partIntro h2:focus {
+  outline: none;
+}
+.partIntro p:last-child {
+  margin: 14px 0 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-card);
+  line-height: 24px;
+  font-weight: var(--fw-medium);
+}
 
-/* The fields of the steps: the label over a tall field, as on the sign-in screens. */
+/*
+ * The fields of the steps: the label sits inside the field's frame, as Airbnb draws it (prototype
+ * .polje). The label element is the frame, so a tap anywhere in it reaches the field.
+ */
 .form fieldset {
   min-width: 0;
   margin: 0;
@@ -140,31 +190,65 @@
   gap: 14px;
 }
 .fields label {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-field-border);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-field-bg);
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  cursor: text;
+  transition:
+    box-shadow var(--motion-fast) linear,
+    border-color var(--motion-fast) linear;
+}
+.fields label:focus-within {
+  border-color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-text);
+}
+.fields label:has(:user-invalid) {
+  border-color: var(--ui-danger);
+  box-shadow: inset 0 0 0 1px var(--ui-danger);
+  background: var(--ui-danger-soft);
 }
 .fields :is(input, select, textarea) {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 54px;
-  padding: 0 16px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-input);
+  min-height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
   color: var(--ui-text);
   font: inherit;
-  font-size: 16px;
-  font-weight: 400;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-semibold);
+}
+/* The frame draws the focus; the field inside it draws no ring of its own. */
+.fields :is(input, select, textarea):focus-visible {
+  outline: none;
+}
+.fields :is(input, textarea)::placeholder {
+  color: var(--ui-muted);
+  font-weight: var(--fw-medium);
+}
+.fields select {
+  cursor: pointer;
 }
 .fields textarea {
-  padding-block: 14px;
-  line-height: 22px;
-  resize: vertical;
+  min-height: 88px;
+  line-height: var(--lh-body);
+  resize: none;
 }
 .pair {
   display: grid;
