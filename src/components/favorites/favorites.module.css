@@ -106,6 +106,11 @@
 .button[data-look="round"] .icon > [data-fill] {
   color: var(--ui-accent);
 }
+/* The white button is white in both themes; the dark theme's mint would melt into it, so the
+   saved heart there is filled in the button's own ink. */
+:global(:root[data-theme="dark"]) .button[data-look="round"] .icon > [data-fill] {
+  color: var(--ui-on-photo-button);
+}
 .button:focus-visible {
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;

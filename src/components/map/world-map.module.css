@@ -559,7 +559,6 @@
 .glassRound,
 .glassPill,
 .field,
-.filters button,
 .card {
   border: 1px solid var(--hairline);
   background: var(--ui-glass);
@@ -624,10 +623,20 @@
   align-items: center;
   gap: 8px;
 }
+/* The head of the streets as drawn (prototype v5, Mapa): a white round back and a white pill,
+   both lifted off the map by a shadow. */
+.searchRow .glassRound,
+.searchRow .field {
+  border-color: transparent;
+  background: var(--ui-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--ui-shadow-2);
+}
 .searchRow .glassRound {
   width: 52px;
   height: 52px;
-  border-radius: 18px;
+  border-radius: 50%;
 }
 .field {
   display: flex;
@@ -635,9 +644,9 @@
   min-width: 0;
   align-items: center;
   gap: 10px;
-  height: 52px;
-  padding: 0 16px;
-  border-radius: 18px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: var(--ui-radius-pill);
 }
 .field:focus-within {
   outline: 2px solid var(--ui-focus);
@@ -677,7 +686,12 @@
   margin-inline: -16px;
   padding-inline: 16px;
 }
-.filters button,
+/* The categories are ui-pill (globals.css), lifted off the map. */
+.filters button {
+  min-height: 40px;
+  font-size: var(--fs-meta);
+  box-shadow: var(--ui-shadow-1);
+}
 .cityChips button {
   flex: none;
   height: 36px;
@@ -691,12 +705,6 @@
   transition:
     background-color 150ms ease,
     color 150ms ease;
-}
-.filters button[aria-pressed="true"] {
-  border-color: transparent;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
 }
 
 /* What floats at the foot of the streets: the way to the person's own place and the chosen
@@ -721,8 +729,14 @@
   flex-direction: column;
   align-self: stretch;
   gap: 12px;
-  padding: 12px;
+  overflow: hidden;
+  padding: 0 0 14px;
+  border-color: transparent;
   border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--ui-shadow-2);
   animation: map-card-in var(--motion-card-in) var(--ease-drawer) backwards;
 }
 /* As drawn: the card comes up whole from below the foot of the map, without a fade. */
@@ -745,6 +759,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 0 16px;
 }
 .cardPhoto,
 .listPhoto {
@@ -755,16 +770,38 @@
   background: var(--ui-surface-soft);
 }
 .cardPhoto {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--ui-radius-md);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8.5;
+  max-height: 200px;
+  color: var(--ui-muted);
+}
+.cardHeart {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+.cardRating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.cardRating svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
 }
 .listPhoto {
   width: 44px;
   height: 44px;
   border-radius: 14px;
 }
-:is(.cardPhoto, .listPhoto) img[src^="/api/"] {
+:is(.cardPhoto, .listPhoto) img[src^="/api/"],
+.cardPhoto > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -816,6 +853,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  padding: 0 14px;
 }
 .cardActions :is(a, button) {
   display: flex;
