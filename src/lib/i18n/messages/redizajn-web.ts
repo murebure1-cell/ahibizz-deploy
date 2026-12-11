@@ -19,4 +19,6 @@ export const redizajnWeb: Messages = {
     "تسجيل الدخول أو التسجيل",
     "Giriş yap veya kaydol",
   ],
+  "Prikaži manje": ["Show less", "Weniger anzeigen", "عرض أقل", "Daha az göster"],
+  "Prikaži više": ["Show more", "Mehr anzeigen", "عرض المزيد", "Daha fazla göster"],
 };

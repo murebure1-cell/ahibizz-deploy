@@ -4,11 +4,10 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
-/** The landing page's own stylesheets written for the drawing approved on 2026-12-02. */
+/** The landing page's own stylesheets, as rebuilt for the fifth version (owner, 2026-12-11). */
 const modules = [
   "landing.module.css",
   "landing-hero.module.css",
-  "landing-clip.module.css",
   "landing-features.module.css",
   "landing-why.module.css",
   "landing-steps.module.css",
@@ -16,6 +15,9 @@ const modules = [
   "landing-sisters.module.css",
   "landing-members.module.css",
   "landing-dot.module.css",
+  "landing-install.module.css",
+  "web-accordion.module.css",
+  "web-language.module.css",
 ];
 
 test("the landing page's motion keeps to the tokens", () => {
@@ -28,13 +30,17 @@ test("the landing page's motion keeps to the tokens", () => {
     // Whatever moves also says what happens when less motion is asked for.
     if (/animation(-name)?:/.test(css)) assert.match(css, /prefers-reduced-motion/, name);
   }
+  // The web header (with its search) and the presses stand still under reduced motion.
   const shell = read("components/landing/landing.module.css");
-  assert.match(shell, /var\(--landing-header-delay\)/);
+  assert.match(
+    shell,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\.header,\s*\.header \*,\s*\.bar,\s*\.press \{\s*transition: none !important;/,
+  );
   // The logo pattern (landing, /uskoro, sign-in) lives in the shared brand stylesheet.
   assert.match(read("components/brand/logo-pattern.module.css"), /var\(--pattern-drift-time\)/);
 });
 
-test("only five places of the landing page move, and its loops wait while off the screen", () => {
+test("few places of the landing page move, and its loops wait while off the screen", () => {
   // The section rise, the rolling prices, the money motif and the turning ring are gone.
   assert.ok(!existsSync(new URL("../src/components/landing/LandingReveal.tsx", import.meta.url)));
   assert.ok(
@@ -46,10 +52,12 @@ test("only five places of the landing page move, and its loops wait while off th
   assert.doesNotMatch(hero, /motion-money|spark|takings|coin/);
   // The header stands still on the landing page itself.
   assert.match(read("components/landing/LandingPage.tsx"), /arrive=\{false\}/);
-  // The loops: the sign-up in the heading's phone and the Ahi clip carry data-loop, which
-  // LandingLoops sets to "run" on the screen and "wait" off it; waiting pauses them.
-  assert.match(read("components/landing/SignUpDemo.tsx"), /data-loop=""/);
-  assert.match(read("components/landing/LandingClip.tsx"), /data-loop=""/);
+  // The one loop, the heading's ping, carries data-loop, which LandingLoops sets to "run" on
+  // the screen and "wait" off it; waiting pauses it. AhiDot's sample stands still.
+  assert.match(read("components/landing/LandingHero.tsx"), /data-loop=""/);
+  assert.doesNotMatch(read("components/landing/LandingDot.tsx"), /data-loop/);
+  const page = read("components/landing/LandingPage.tsx");
+  assert.match(page, /<LandingLoops \/>/);
   const loops = read("components/landing/LandingLoops.tsx");
   assert.match(loops, /"run" : "wait"/);
   assert.match(loops, /prefers-reduced-motion: reduce/);
@@ -57,13 +65,16 @@ test("only five places of the landing page move, and its loops wait while off th
     read("components/landing/landing.module.css"),
     /\[data-loop="wait"\][\s\S]*animation-play-state: paused/,
   );
-  // The clip runs on its own token.
-  assert.match(read("components/landing/landing-clip.module.css"), /var\(--motion-clip\)/);
-  assert.match(read("app/motion.css"), /--motion-clip: 16000ms/);
-  // The fifth, the globe in "Zašto AhiBizz" (owner, 2026-12-03), paints its frames only while it
-  // is on the screen and stands still when less motion is asked for (tests/why-globe.test.ts).
-  const globe = read("components/landing/WhyGlobe.tsx");
-  assert.match(globe, /new IntersectionObserver\(/);
-  assert.match(globe, /prefers-reduced-motion: reduce/);
-  assert.match(read("app/motion.css"), /--motion-why-rock: \d/);
+  // The fifth version draws neither the phone with its sign-up, nor the Ahi clip, nor the globe
+  // (prototype "Web i ulaz"); they stay in the code for the owner's choice, off the page. The
+  // globe keeps its own rules (tests/why-globe.test.ts).
+  for (const gone of ["SignUpDemo", "LandingClip", "WhyGlobe", "StepsPlayer"])
+    assert.doesNotMatch(page, new RegExp(`<${gone}\\b`), gone);
+  for (const part of ["LandingHero", "LandingWhy", "LandingSteps", "LandingDot", "LandingSisters"])
+    assert.doesNotMatch(
+      read(`components/landing/${part}.tsx`).replace(/\/\*[\s\S]*?\*\//g, ""),
+      /SignUpDemo|LandingClip|WhyGlobe|StepsPlayer/,
+      part,
+    );
+  assert.match(read("app/motion.css"), /--motion-ping: \d/);
 });

@@ -11,6 +11,7 @@ import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./landing.module.css";
 import { WebLanguageSheet } from "./WebLanguageSheet";
+import { WebIcon, type WebIconName } from "./web-icons";
 
 /** Places offered under "Gdje", as in the prototype: the country, five cities, the diaspora. */
 const homePlaces = ["Sarajevo", "Tuzla", "Zenica", "Mostar", "Bihać"];
@@ -18,16 +19,16 @@ const farPlaces = ["Beč", "Berlin", "Stockholm", "London", "Istanbul", "Toronto
 const country = "Bosna i Hercegovina";
 const diaspora = "Dijaspora";
 
-export type WebTab = { href: string; label: string; icon: IconName };
+export type WebTab = { href: string; label: string; icon: WebIconName };
 
 /** The four AHI tabs of the web frame; the Play edition has only the first. */
 export function webTabs(pages: boolean): WebTab[] {
-  const first: WebTab = { href: landingPaths.front, label: "AhiBizz", icon: "home" };
+  const first: WebTab = { href: landingPaths.front, label: "AhiBizz", icon: "house" };
   if (!pages) return [first];
   return [
     first,
     { href: landingPaths.ecosystem, label: "AHI ekosistem", icon: "layers" },
-    { href: landingPaths.community, label: "AHI zajednica", icon: "people" },
+    { href: landingPaths.community, label: "AHI zajednica", icon: "users" },
     { href: landingPaths.investment, label: "AHI Investment", icon: "chart" },
   ];
 }
@@ -296,7 +297,7 @@ export function WebHeader({
                     href={tab.href}
                     aria-current={pathname === tab.href ? "page" : undefined}
                   >
-                    <Icon name={tab.icon} />
+                    <WebIcon name={tab.icon} size={22} />
                     <span>{tab.label === "AhiBizz" ? tab.label : t(tab.label)}</span>
                   </Link>
                 ))}
@@ -436,7 +437,7 @@ export function WebHeader({
                     href={tab.href}
                     aria-current={pathname === tab.href ? "page" : undefined}
                   >
-                    <Icon name={tab.icon} />
+                    <WebIcon name={tab.icon} size={22} />
                     <span>{tab.label === "AhiBizz" ? tab.label : t(tab.label)}</span>
                   </Link>
                 ))}

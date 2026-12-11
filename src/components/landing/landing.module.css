@@ -740,7 +740,8 @@
 .part + .part > .section {
   border-top: 1px solid var(--w-linija);
 }
-.section[data-plain] {
+.section[data-plain],
+.part + .part > .section[data-plain] {
   border-top: 0;
 }
 .rowHead {
@@ -770,6 +771,12 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 28px;
+}
+/* On a phone the buttons of a row share its width, as the prototype's hero-radnje do. */
+@media (max-width: 743px) {
+  .actions > :global(.button) {
+    flex: 1 1 140px;
+  }
 }
 .big {
   min-height: 56px;
@@ -890,6 +897,152 @@
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
 }
+/* Icons that point along the line of reading turn over in Arabic. */
+:global([dir="rtl"]) .page [data-turn] {
+  transform: scaleX(-1);
+}
+/* A row of photo cards (prototype red-kartica) with its two arrows (strelice). */
+.arrows {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.cardRow {
+  display: grid;
+  grid-auto-columns: calc((100% - 3 * 24px) / 4);
+  grid-auto-flow: column;
+  gap: 24px;
+  margin: 0 calc(-1 * var(--w-strana));
+  padding: 0 var(--w-strana) 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scroll-padding-inline: var(--w-strana);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.cardRow::-webkit-scrollbar {
+  display: none;
+}
+.cardRow > * {
+  scroll-snap-align: start;
+}
+.card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.cardPhoto {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  background: var(--w-meko);
+  aspect-ratio: 20 / 19;
+}
+.cardPhoto::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--ui-foto-rub);
+  pointer-events: none;
+  content: "";
+}
+.cardPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cardPill {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-photo-button);
+  box-shadow: var(--ui-shadow-photo);
+  color: var(--ui-on-photo-button);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-label);
+}
+.cardText {
+  padding: 12px 2px 0;
+}
+.cardText h3 {
+  margin: 0;
+  font-size: var(--w-fs-tekst);
+  font-weight: var(--fw-bold);
+  line-height: 22px;
+}
+.cardText p {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+}
+/* Numbered steps (prototype koraci): a real order, so the numbers stand in the accent. */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 22px;
+  border-top: 1px solid var(--w-linija);
+  counter-increment: step;
+}
+.steps li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.steps li::before {
+  color: var(--ui-accent-text);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-heavy);
+  line-height: 34px;
+  letter-spacing: -0.03em;
+  content: counter(step);
+}
+.steps h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--fw-heavy);
+  line-height: 24px;
+}
+.steps p {
+  margin: 4px 0 0;
+  color: var(--ui-muted);
+}
+/* The wide soft panel (prototype ploca-siroka): AHI zajednica on the landing page. */
+.panelWide {
+  gap: 14px;
+  padding: 40px;
+  border-color: transparent;
+  background: var(--w-meko);
+}
+.panelWide .iconBox {
+  background: var(--w-povrsina);
+}
+.panelBox .panelText {
+  max-width: 64ch;
+  color: var(--w-tinta);
+  font-size: var(--w-fs-tekst);
+  line-height: var(--w-lh-tekst);
+}
 /* The closing block: ink in the light theme (Airbnb's dark block), a raised surface in the dark. */
 .closing {
   display: grid;
@@ -897,7 +1050,8 @@
   gap: 32px;
   align-items: stretch;
 }
-.closing[data-single] {
+.closing[data-single],
+.closing:not(:has(> :nth-child(2))) {
   grid-template-columns: minmax(0, 1fr);
 }
 .closingText {
@@ -959,6 +1113,10 @@
   .closing {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cardRow {
+    grid-auto-columns: calc((100% - 2 * 20px) / 2.6);
+    gap: 20px;
+  }
 }
 @media (max-width: 980px) and (min-width: 744px) {
   .tabs {
@@ -968,6 +1126,16 @@
 
 /* ---------------- Phone ---------------- */
 @media (max-width: 743px) {
+  .panelWide {
+    padding: 24px;
+  }
+  .cardRow {
+    grid-auto-columns: 78%;
+    gap: 16px;
+  }
+  .arrows {
+    display: none;
+  }
   .row {
     grid-template-columns: 1fr auto;
     gap: 8px;

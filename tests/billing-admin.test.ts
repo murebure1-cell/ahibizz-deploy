@@ -274,8 +274,9 @@ test("every replacement is chosen by whether billing is offered, so nothing chan
   assert.match(members, /const offered = shown \?\? billingOffered\(\);/);
   assert.match(read("src/components/landing/LandingPage.tsx"), /<LandingMemberships \/>/);
   assert.match(members, /t\(offered \? chargingOfferedText : chargingNotice\)/);
-  // The KM price counts up either way; the euro amount is added only when billing is offered.
-  assert.match(members, /\{rollingPrice\(packageMonthlyPrice\(id\)\)\}/);
+  // The KM price stands either way (fifth version: still, as drawn); the euro amount is added
+  // only when billing is offered.
+  assert.match(members, /\{price\(packageMonthlyPrice\(id\)\)\}/);
   assert.match(members, /offered && ` \(\$\{eurAmount\(packageMonthlyChargeEurCents\(id\)\)\}/);
   assert.match(members, /t\(offered \? membershipsNoteOfferedText : landingMemberships\.note\)/);
   assert.match(members, /t\(chooseText, \{ name \}\)/);
