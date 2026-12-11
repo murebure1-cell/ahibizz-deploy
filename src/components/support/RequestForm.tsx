@@ -7,9 +7,9 @@ import { WebIcon } from "../landing/web-icons";
 import { submitSupportRequest } from "./request-actions";
 
 /**
- * A request to support as the fifth version draws it (prototype "Web i ulaz", brisanje-naloga):
- * a card with the confirmation or the reason, and its button; once sent, a note that says so.
- * What it sends is as before.
+ * A report or an appeal to support as the fifth version draws it (prototype "Web i ulaz"): a
+ * card with the reason and its button; once sent, a note that says so. What it sends is as
+ * before. Account deletion asks in its own sheet (DeletionRequest).
  */
 export function RequestForm({ actor, target }: { actor: string; target: SupportTarget }) {
   const t = useT();
@@ -19,7 +19,6 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
     sent: false,
     message: "",
   });
-  const deletion = target.subject === "deletion";
   const warning = target.subject === "warning";
   useEffect(() => {
     if (result.sent) sentTitle.current?.focus();
@@ -47,33 +46,17 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
       <input type="hidden" name="actor" value={actor} />
       <input type="hidden" name="subject" value={target.subject} />
       <input type="hidden" name="reference" value={target.reference} />
-      {deletion ? (
-        <label className={styles.consent}>
-          <input name="confirm" type="checkbox" value="yes" required />
-          <span>{t("Želim trajno obrisati svoj nalog i povezane podatke.")}</span>
-        </label>
-      ) : (
-        <div className={styles.field}>
-          <label htmlFor={`${id}-razlog`}>
-            {warning ? t("Razlog žalbe") : t("Razlog prijave")}
-          </label>
-          <textarea id={`${id}-razlog`} name="details" required rows={4} maxLength={800} />
-        </div>
-      )}
+      <div className={styles.field}>
+        <label htmlFor={`${id}-razlog`}>{warning ? t("Razlog žalbe") : t("Razlog prijave")}</label>
+        <textarea id={`${id}-razlog`} name="details" required rows={4} maxLength={800} />
+      </div>
       <button
         disabled={pending}
         aria-busy={pending || undefined}
         className="button button-primary"
         type="submit"
       >
-        {deletion && !pending && <WebIcon name="trash" />}
-        {pending
-          ? t("Šaljem…")
-          : deletion
-            ? t("Zatraži brisanje")
-            : warning
-              ? t("Pošalji žalbu")
-              : t("Pošalji prijavu")}
+        {pending ? t("Šaljem…") : warning ? t("Pošalji žalbu") : t("Pošalji prijavu")}
       </button>
     </form>
   );
