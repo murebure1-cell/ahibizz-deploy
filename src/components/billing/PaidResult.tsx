@@ -39,12 +39,16 @@ export function PaidResult({
           : // Nothing was charged (Basic bought with free days left), so there is no invoice.
             t("Članarina se već vidi u aplikaciji.")}
       </p>
-      <div className={styles.actions} data-success-part="" style={{ "--i": 2 } as CSSProperties}>
-        <Link className="button button-primary" href="/">
-          {t("Otvori AhiBizz")}
-        </Link>
-        <Link className={`button ${styles.outline}`} href="/naplata">
+      <p className={styles.resultFine} data-success-part="" style={{ "--i": 2 } as CSSProperties}>
+        {t("Članarina ne daje oznaku provjere ni Halal oznaku.")}
+      </p>
+      {/* "Moja članarina" is the way on, as drawn; the app itself stays a step away. */}
+      <div className={styles.actions} data-success-part="" style={{ "--i": 3 } as CSSProperties}>
+        <Link className="button button-primary" href="/naplata">
           {t("Moja članarina")}
+        </Link>
+        <Link className={`button ${styles.outline}`} href="/">
+          {t("Otvori AhiBizz")}
         </Link>
       </div>
     </div>

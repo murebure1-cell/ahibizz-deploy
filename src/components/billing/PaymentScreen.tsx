@@ -415,12 +415,21 @@ export function PaymentScreen(props: PaymentScreenProps) {
           <Icon name="chevron" aria-hidden="true" />
           {t("Nazad na članarine")}
         </Link>
-        <span className={styles.phoneOnly} />
+        <Link
+          className={`${styles.round} ${styles.phoneOnly}`}
+          href="/naplata"
+          aria-label={t("Zatvori")}
+        >
+          <Icon name="close" aria-hidden="true" />
+        </Link>
         {secure}
       </div>
       <div className={styles.columns}>
         <div className={styles.column}>
           <h1 className={styles.title}>{t("Članarina {name}", { name })}</h1>
+          <p className={`${styles.lead} ${styles.phoneOnly}`}>
+            {t("{email} · članarina ide na ovaj nalog", { email: props.email })}
+          </p>
           <div className={styles.switch} hidden={cardUpdate}>
             {packageIds.map((id) => {
               const label = (
@@ -469,7 +478,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           <div className={styles.card}>
             <div className={`${styles.row} ${styles.phoneOnly}`}>
               <span>{t("Članarina")}</span>
-              <span>{name}</span>
+              <span className={pkg === "business" ? styles.gold : undefined}>{name}</span>
             </div>
             <div className={`${styles.row} ${styles.phoneOnly}`}>
               <span>{t("Djelatnosti")}</span>
@@ -495,13 +504,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
               </div>
             )}
             <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
-            <p className={`${styles.fine} ${styles.phoneOnly}`}>
-              {t("Za nalog {email} · sljedeće plaćanje {date}.", {
-                email: props.email,
-                date: props.nextPayment,
-              })}
-            </p>
-            <p className={`${styles.fine} ${styles.desktopOnly}`}>
+            <p className={styles.fine}>
               {t("Sljedeće plaćanje {date}. Račun stiže na email.", { date: props.nextPayment })}
             </p>
           </div>

@@ -204,4 +204,11 @@ export const redizajnNalog: Messages = {
     "غرف أو مركبات",
     "Oda veya araç",
   ],
+  // Ahi krediti
+  "Krediti ne daju oznaku provjere ni Halal oznaku.": [
+    "Credits give neither a verification badge nor a Halal badge.",
+    "Credits verleihen weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+    "الأرصدة لا تمنح شارة التحقق ولا شارة الحلال.",
+    "Krediler ne doğrulama rozeti ne de Helal rozeti verir.",
+  ],
 };
