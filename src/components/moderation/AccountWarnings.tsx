@@ -14,9 +14,10 @@ import {
   newWarningPath,
   warningSources,
 } from "../../lib/moderation";
+import { AdminScreen } from "../admin/AdminKit";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { idempotencyKey, moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -65,8 +66,13 @@ export function AccountWarnings({ account }: { account: Account }) {
     business.warnings.map((warning) => ({ ...warning, business })),
   );
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="account-warnings">
-      <ScreenBar title={t("Nalog")} backHref={moderationPaths.queue} backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Nalog")}
+      backHref={moderationPaths.queue}
+      backLabel={t("Nazad")}
+      design="account-warnings"
+      detail
+    >
       <div className={styles.who}>
         <span className={styles.avatar} aria-hidden="true">
           {account.initials}
@@ -232,6 +238,6 @@ export function AccountWarnings({ account }: { account: Account }) {
           </div>
         </form>
       </Sheet>
-    </main>
+    </AdminScreen>
   );
 }

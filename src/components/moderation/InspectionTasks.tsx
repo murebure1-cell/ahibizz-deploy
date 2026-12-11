@@ -7,8 +7,9 @@ import {
   moderationRules,
 } from "../../lib/moderation";
 import { getLocale, getTranslator } from "../../server/i18n";
+import { AdminScreen } from "../admin/AdminKit";
 import { Icon } from "../Icon";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
 import styles from "./moderation.module.css";
 
 export const taskStates = {
@@ -64,8 +65,12 @@ export async function InspectionTasks({ tasks }: { tasks: InspectionTask[] }) {
     />
   );
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspection-tasks">
-      <ScreenBar title={t("Inspekcija")} backHref="/nalog" backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Inspekcija")}
+      backHref="/nalog"
+      backLabel={t("Nazad")}
+      design="inspection-tasks"
+    >
       <InspectorBadge />
       <RowGroup title={t("Otvoreni zadaci")}>
         {open.length ? open.map(row) : <Row title={t("Nema otvorenih zadataka.")} />}
@@ -74,6 +79,6 @@ export async function InspectionTasks({ tasks }: { tasks: InspectionTask[] }) {
       <p className={styles.note}>
         {t("Zadatke šalje administracija. Ne najavljuj posjetu, a nalaz pošalji odmah nakon nje.")}
       </p>
-    </main>
+    </AdminScreen>
   );
 }

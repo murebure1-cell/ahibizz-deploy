@@ -2,6 +2,7 @@ import Form from "next/form";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { adminMailPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -53,11 +54,7 @@ export default async function AdminMailPage({
   const groups = [...new Set(mailExamples.map((example) => example.group))];
 
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href="/administracija" className={styles.back}>
-        Administracija
-      </Link>
-      <h1>Email poruke</h1>
+    <AdminScreen title="Email poruke">
       <Form action={adminMailPath} scroll={false} className={styles.picker}>
         <label htmlFor="mail-example">Vrsta poruke</label>
         <div className={styles.controls}>
@@ -113,6 +110,6 @@ export default async function AdminMailPage({
           <pre>{email.text}</pre>
         </details>
       </section>
-    </main>
+    </AdminScreen>
   );
 }

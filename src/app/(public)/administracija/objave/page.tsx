@@ -1,9 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { CopyPostText } from "../../../../components/marketing/CopyPostText";
 import { PostHead, PostPicture } from "../../../../components/marketing/SocialPost";
 import styles from "../../../../components/marketing/social-posts.module.css";
-import { RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { RowGroup, rowStyles } from "../../../../components/ui/Rows";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
 import { socialPostsAdminPath } from "../../../../lib/social-posts";
@@ -64,8 +65,7 @@ export default async function SocialPostsAdminPage({
     if (error instanceof AccountAccessError && error.status === 403) redirect("/nalog");
   }
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Objave za mreže")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen title={t("Objave za mreže")} backHref="/administracija" backLabel={t("Nazad")}>
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t("Administracija trenutno nije dostupna.")}
@@ -144,6 +144,6 @@ export default async function SocialPostsAdminPage({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

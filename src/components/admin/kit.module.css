@@ -700,6 +700,23 @@
   display: grid;
   gap: var(--space-2);
 }
+.form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+/* A chip that opens a row: no look of its own, a whole touch target. */
+.bare {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
 .stack > :where(.button, a, button) {
   justify-content: center;
 }
@@ -1257,4 +1274,12 @@
   .skeleton {
     animation: none;
   }
+}
+
+.panelNav {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.spaced {
+  margin-top: var(--space-3);
 }

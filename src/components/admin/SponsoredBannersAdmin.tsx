@@ -2,7 +2,8 @@ import { bosnianDateTime } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { getTranslator } from "../../server/i18n";
 import type { PendingBanner } from "../../server/promotions/sponsored";
-import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { RowGroup, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import styles from "./home-banner-admin.module.css";
 import own from "./sponsored-admin.module.css";
 
@@ -32,12 +33,7 @@ export async function SponsoredBannersAdmin({
   const t = await getTranslator();
   const shown = notice ? notices[notice] : undefined;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Sponzorisani baneri")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
-      />
+    <AdminScreen title={t("Sponzorisani baneri")} backHref="/administracija" backLabel={t("Nazad")}>
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t("Administracija trenutno nije dostupna.")}
@@ -98,6 +94,6 @@ export async function SponsoredBannersAdmin({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

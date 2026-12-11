@@ -32,16 +32,20 @@ export function AdminPage({
   children,
   label,
   className,
+  design,
 }: {
   children: ReactNode;
   label?: string;
   className?: string;
+  /** data-design, which the design checks look for. */
+  design?: string;
 }) {
   return (
     <main
       id="glavni-sadrzaj"
       className={className ? `${kit.page} ${className}` : kit.page}
       aria-label={label}
+      data-design={design}
     >
       <div className={kit.enter}>{children}</div>
     </main>
@@ -168,6 +172,60 @@ export function AdminGroupHead({ actions }: { actions?: ReactNode }) {
       />
       <AdminSubTabs group={found.group} current={found.current} />
     </>
+  );
+}
+
+/**
+ * One screen of the administration or the content: a list screen carries its group's head and
+ * sub-tabs (prototype "glava" and "podkartice"); a detail screen its own title, the group above it
+ * and a way back. A screen in no group has its own head.
+ */
+export function AdminScreen({
+  title,
+  description,
+  backHref,
+  backLabel,
+  actions,
+  detail = false,
+  design,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  backHref?: string;
+  backLabel?: string;
+  actions?: ReactNode;
+  detail?: boolean;
+  design?: string;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const pathname = usePathname() ?? "";
+  const params = useSearchParams();
+  const found = adminGroupOf(pathname, new URLSearchParams(params?.toString() ?? ""));
+  return (
+    <AdminPage design={design}>
+      {found && !detail ? (
+        <>
+          <AdminHead
+            title={t(found.group.title)}
+            description={t(found.group.description)}
+            actions={actions}
+          />
+          <AdminSubTabs group={found.group} current={found.current} />
+        </>
+      ) : (
+        <AdminHead
+          title={title}
+          description={description}
+          kicker={found && detail ? t(found.group.title) : undefined}
+          backHref={detail ? backHref : undefined}
+          backLabel={backLabel}
+          actions={actions}
+        />
+      )}
+      {children}
+    </AdminPage>
   );
 }
 
@@ -539,7 +597,7 @@ export function SidePanel({
             {label}
           </span>
           {(onPrevious !== undefined || onNext !== undefined) && (
-            <span style={{ display: "inline-flex", gap: 4 }}>
+            <span className={kit.panelNav}>
               <button
                 type="button"
                 data-bare=""

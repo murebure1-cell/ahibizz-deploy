@@ -177,14 +177,14 @@ export function DecisionDrawer({
     >
       {card && (
         <div key={`${card.kind}:${card.id}`}>
-          <div className={kit.who} style={{ gap: 16 }}>
+          <div className={`${kit.who} ${kit.person}`}>
             <Avatar name={card.title} size={64} />
             <div className={kit.whoText}>
               <State tone={tone}>
                 {card.column === "rijeseno" ? t(outcomeName(card)) : t(columnNames[card.column])}
               </State>
-              <h2 style={{ marginTop: 4 }}>{card.title}</h2>
-              <p className={kit.panelSub} style={{ marginTop: 0 }}>
+              <h2>{card.title}</h2>
+              <p className={kit.panelSub}>
                 {t(kindLabels[card.kind])} · {card.detail}
               </p>
             </div>
@@ -252,7 +252,7 @@ export function DecisionDrawer({
               >
                 <span />
               </div>
-              <ul className={kit.checks} style={{ marginTop: 8 }}>
+              <ul className={`${kit.checks} ${kit.spaced}`}>
                 {checks.map((check) => (
                   <li key={check.label} data-ok={check.ok}>
                     <Icon name={check.ok ? "check" : "warning"} />

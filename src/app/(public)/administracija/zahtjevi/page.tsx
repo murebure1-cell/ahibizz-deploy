@@ -2,11 +2,9 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import styles from "../../../../components/support/resources.module.css";
-import { helpTicketLabel } from "../../../../lib/help-center";
-import { warningRedirectPath } from "../../../../lib/moderation";
-import { reelPath } from "../../../../lib/reel-navigation";
-import { supportQueueHeading } from "../../../../lib/support-requests";
+import { AdminScreen, ErrorBox, kit, Note } from "../../../../components/admin/AdminKit";
+import { SupportRequests } from "../../../../components/admin/SupportRequests";
+import { msg } from "../../../../lib/i18n/translate";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
@@ -18,12 +16,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Zahtjevi i prijave" };
 const route = "/administracija/zahtjevi";
 const erasureStatuses: Record<string, string> = {
-  potvrda: "Email za potvrdu mora odgovarati nalogu iz zahtjeva.",
-  zasticen: "Brisanje administratorskog naloga treba obraditi kroz podršku.",
-  termini: "Nalog ima buduće aktivne termine. Prvo dogovori njihovu obradu s učesnicima.",
-  djelatnosti: "Prvo prenesi ili ukloni djelatnosti koje su još vezane za ovaj nalog.",
-  zahtjev: "Zahtjev više nije otvoren. Provjeri red zahtjeva.",
-  naplata: "Nalog ima uključenu naplatu. Prvo otkaži pretplatu u Dodo panelu.",
+  potvrda: msg("Email za potvrdu mora odgovarati nalogu iz zahtjeva."),
+  zasticen: msg("Brisanje administratorskog naloga treba obraditi kroz podršku."),
+  termini: msg("Nalog ima buduće aktivne termine. Prvo dogovori njihovu obradu s učesnicima."),
+  djelatnosti: msg("Prvo prenesi ili ukloni djelatnosti koje su još vezane za ovaj nalog."),
+  zahtjev: msg("Zahtjev više nije otvoren. Provjeri red zahtjeva."),
+  naplata: msg("Nalog ima uključenu naplatu. Prvo otkaži pretplatu u Dodo panelu."),
 };
 const erasureErrorStatus: Record<string, string> = {
   INVALID_ERASURE_CONFIRMATION: "potvrda",
@@ -89,106 +87,49 @@ export default async function SupportQueue({
     Object.hasOwn(erasureStatuses, params.status) &&
     erasureStatuses[params.status];
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href="/administracija">Administracija</Link>
-      <h1>Zahtjevi i prijave</h1>
+    <AdminScreen title={t("Zahtjevi i prijave")}>
       {params.status === "provjeri" && (
-        <p role="alert">Provjeri status prijave prije ponovnog pokušaja.</p>
+        <Note tone="error" icon="warning" role="alert">
+          {t("Provjeri status prijave prije ponovnog pokušaja.")}
+        </Note>
       )}
-      {erasureStatus && <p role="alert">{erasureStatus}</p>}
+      {erasureStatus && (
+        <Note tone="error" icon="warning" role="alert">
+          {t(erasureStatus)}
+        </Note>
+      )}
       {params.status === "obrisan" && data && (
-        <p className={styles.confirmed} role="status">
-          Zahtjev za brisanje je obrađen.
-        </p>
+        <Note tone="ok" icon="check" role="status">
+          {t("Zahtjev za brisanje je obrađen.")}
+        </Note>
       )}
       {!data ? (
-        <p role="alert">Zahtjevi trenutno nisu dostupni.</p>
+        <ErrorBox text={t("Zahtjevi trenutno nisu dostupni.")} />
       ) : (
         <>
-          {!data.requests.length && <p>Nema otvorenih zahtjeva na ovoj stranici.</p>}
-          {data.requests.map((item) => (
-            <article key={item.id} className={styles.section}>
-              <h2>{supportQueueHeading(item.subject)}</h2>
-              <p>
-                {item.name} · {item.email}
-              </p>
-              {item.subject === "deletion" ? (
-                <details>
-                  <summary>Obradi zahtjev za brisanje</summary>
-                  <p>
-                    Provjeri vlasništvo naloga. Obrada trajno uklanja pristup i lične podatke.
-                    Evidencija potvrđenih uplata i obrada zahtjeva se čuvaju.
-                  </p>
-                  <form action={eraseAccount} className={styles.form}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="request" value={item.id} />
-                    <label>
-                      Upiši email naloga
-                      <input
-                        name="confirmation"
-                        type="email"
-                        autoComplete="off"
-                        maxLength={254}
-                        required
-                      />
-                    </label>
-                    <button className="button button-primary" type="submit">
-                      Trajno obriši nalog
-                    </button>
-                  </form>
-                </details>
-              ) : (
-                <>
-                  <p>
-                    {item.subject === "help"
-                      ? helpTicketLabel(item.reference)
-                      : item.warning
-                        ? `${item.warning.title} · ${t("Opomena {count} od 3", { count: item.warning.sequence })}`
-                        : item.review
-                          ? `${item.review.title} · ${item.review.rating}★`
-                          : item.reference}
-                  </p>
-                  {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
-                  <p>{item.details}</p>
-                  {item.review && (
-                    <Link href={`/djelatnosti/${item.review.businessId}`}>
-                      Otvori djelatnost s recenzijom
-                    </Link>
-                  )}
-                  {item.subject === "reel" && (
-                    <Link href={reelPath(item.reference)}>Otvori prijavljeni Reel</Link>
-                  )}
-                  {item.subject === "warning" && (
-                    <Link href={warningRedirectPath(item.reference)}>
-                      {t("Otvori opomene djelatnosti")}
-                    </Link>
-                  )}
-                  {item.subject === "help" && (
-                    <a
-                      href={`mailto:${encodeURIComponent(item.email).replace("%40", "@")}?subject=Zahtjev%20AhiBizz`}
-                    >
-                      Odgovori emailom
-                    </a>
-                  )}
-                  <form action={closeReport}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="id" value={item.id} />
-                    <button className="button button-primary" type="submit">
-                      Označi kao obrađeno
-                    </button>
-                  </form>
-                </>
-              )}
-            </article>
-          ))}
+          <SupportRequests
+            key={index}
+            requests={data.requests}
+            operatorId={data.operatorId}
+            closeAction={closeReport}
+            eraseAction={eraseAccount}
+          />
           {(index > 0 || data.more) && (
-            <nav aria-label="Stranice zahtjeva">
-              {index > 0 && <Link href={`${route}?strana=${index}`}>Prethodna</Link>}{" "}
-              {data.more && <Link href={`${route}?strana=${index + 2}`}>Sljedeća</Link>}
+            <nav className={kit.pager} aria-label={t("Stranice zahtjeva")}>
+              {index > 0 && (
+                <Link className="button button-small" href={`${route}?strana=${index}`}>
+                  {t("Prethodna")}
+                </Link>
+              )}
+              {data.more && (
+                <Link className="button button-small" href={`${route}?strana=${index + 2}`}>
+                  {t("Sljedeća")}
+                </Link>
+              )}
             </nav>
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

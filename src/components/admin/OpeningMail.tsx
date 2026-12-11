@@ -5,7 +5,8 @@ import { adminMailPath } from "../../lib/admin-navigation";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { OpeningMailSending, OpeningMailStatus, OpeningVariant } from "../../lib/opening-mail";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import styles from "./preregistration-import.module.css";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
@@ -152,8 +153,12 @@ export function OpeningMail({
   const closed = status?.closed !== false;
   const waiting = status?.waiting ?? 0;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="opening-mail">
-      <ScreenBar title={t("Email o otvaranju")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Email o otvaranju")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="opening-mail"
+    >
       <p className={rowStyles.lead}>
         {t(
           "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.",
@@ -302,6 +307,6 @@ export function OpeningMail({
         )}
         {!status && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
       </section>
-    </main>
+    </AdminScreen>
   );
 }

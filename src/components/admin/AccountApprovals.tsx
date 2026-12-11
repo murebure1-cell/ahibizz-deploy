@@ -655,16 +655,14 @@ function ApprovalWorkspace({
       >
         {card && (
           <div key={card.id}>
-            <div className={kit.who} style={{ gap: 16 }}>
+            <div className={`${kit.who} ${kit.person}`}>
               <Avatar name={card.name} size={64} />
               <div className={kit.whoText}>
                 <State tone={stateOf(card)[0]}>{stateOf(card)[1]}</State>
-                <h2 style={{ marginTop: 4 }}>
+                <h2>
                   <bdi>{card.name}</bdi>
                 </h2>
-                <p className={kit.panelSub} style={{ marginTop: 0 }}>
-                  {card.email}
-                </p>
+                <p className={kit.panelSub}>{card.email}</p>
               </div>
             </div>
             <div className={kit.panelBlock}>

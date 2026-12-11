@@ -656,7 +656,7 @@ export function AdminOverview({
                   title={t("Ništa ne ističe u sljedećih 30 dana.")}
                 />
               )}
-              <p className={kit.quiet} style={{ marginTop: 12 }}>
+              <p className={`${kit.quiet} ${kit.spaced}`}>
                 {billing
                   ? "Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”."
                   : "Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina."}

@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { OpeningMail } from "../../../../components/admin/OpeningMail";
-import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { rowStyles } from "../../../../components/ui/Rows";
 import { openingMailPath } from "../../../../lib/admin-navigation";
 import type { OpeningMailStatus } from "../../../../lib/opening-mail";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
@@ -37,16 +38,11 @@ export default async function OpeningMailPage() {
   if (!profile) {
     const t = await getTranslator();
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title={t("Email o otvaranju")}
-          backHref="/administracija"
-          backLabel={t("Nazad")}
-        />
+      <AdminScreen title={t("Email o otvaranju")} backHref="/administracija" backLabel={t("Nazad")}>
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}
         </p>
-      </main>
+      </AdminScreen>
     );
   }
   let status: OpeningMailStatus | null = null;

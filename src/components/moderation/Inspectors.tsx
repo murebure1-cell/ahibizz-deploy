@@ -18,12 +18,13 @@ import {
   moderationPaths,
 } from "../../lib/moderation";
 import { withRequestTimeout } from "../../lib/timeout-signal";
+import { AdminScreen } from "../admin/AdminKit";
 import investor from "../admin/investor-applications.module.css";
 import { adminActorRequest, responseData } from "../admin/responses";
 import { ConfirmButton } from "../ConfirmButton";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -73,8 +74,12 @@ export function InspectorList({
   }
   const marked = new Set(inspectors.map((inspector) => inspector.id));
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspectors">
-      <ScreenBar title={t("Inspektori")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Inspektori")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="inspectors"
+    >
       <RowGroup title={t("Inspektori")}>
         {inspectors.length ? (
           inspectors.map((inspector) => (
@@ -145,7 +150,7 @@ export function InspectorList({
         </RowGroup>
       )}
       <p className={styles.note}>{t(note)}</p>
-    </main>
+    </AdminScreen>
   );
 }
 
@@ -227,8 +232,13 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
   }
   const canMark = account.eligible || account.marked;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspector">
-      <ScreenBar title={t("Nalog")} backHref={moderationPaths.inspectors} backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Nalog")}
+      backHref={moderationPaths.inspectors}
+      backLabel={t("Nazad")}
+      design="inspector"
+      detail
+    >
       <div className={styles.who}>
         <span className={styles.avatar} aria-hidden="true">
           {account.initials}
@@ -349,6 +359,6 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
         </div>
       )}
       <p className={styles.note}>{t(note)}</p>
-    </main>
+    </AdminScreen>
   );
 }

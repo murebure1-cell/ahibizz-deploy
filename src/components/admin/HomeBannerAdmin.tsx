@@ -14,7 +14,8 @@ import {
   sarajevoField,
 } from "../../lib/home-banner";
 import { getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import styles from "./home-banner-admin.module.css";
 
 type Action = (form: FormData) => Promise<void>;
@@ -65,12 +66,12 @@ export async function HomeBannerAdminScreen({
   const t = await getTranslator();
   const now = Date.now();
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-banner-admin">
-      <ScreenBar
-        title={t("Reklamni baner")}
-        backHref={editing ? homeBannerPath : "/administracija"}
-        backLabel={t("Nazad")}
-      />
+    <AdminScreen
+      title={t("Reklamni baner")}
+      backHref={editing ? homeBannerPath : "/administracija"}
+      backLabel={t("Nazad")}
+      design="home-banner-admin"
+    >
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t("Administracija trenutno nije dostupna.")}
@@ -143,7 +144,7 @@ export async function HomeBannerAdminScreen({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }
 

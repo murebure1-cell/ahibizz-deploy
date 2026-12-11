@@ -12,7 +12,8 @@ import {
 } from "../../lib/map-points";
 import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import styles from "./map-points.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
@@ -215,8 +216,7 @@ export function MapPoints({
 
   const title = (business: MapPointBusiness) => <span dir="auto">{business.title}</span>;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")}>
       <p className={rowStyles.lead}>
         {t(
           "Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa tačna: ulica i kućni broj u navedenom gradu.",
@@ -386,6 +386,6 @@ export function MapPoints({
           </button>
         </div>
       )}
-    </main>
+    </AdminScreen>
   );
 }
