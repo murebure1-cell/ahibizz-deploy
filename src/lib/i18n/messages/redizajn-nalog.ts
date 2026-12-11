@@ -257,4 +257,17 @@ export const redizajnNalog: Messages = {
     "Günlere göre görüntülenmeler",
   ],
   Učitavanje: ["Loading", "Wird geladen", "جارٍ التحميل", "Yükleniyor"],
+  // Bedževi
+  "Tvoji bedževi · {count}": [
+    "Your badges · {count}",
+    "Deine Abzeichen · {count}",
+    "شاراتك · {count}",
+    "Rozetlerin · {count}",
+  ],
+  "Još ih možeš dobiti": [
+    "You can still earn these",
+    "Diese kannst du noch bekommen",
+    "ما زال بإمكانك الحصول عليها",
+    "Bunları hâlâ kazanabilirsin",
+  ],
 };

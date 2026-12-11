@@ -42,14 +42,15 @@ export default async function VerificationPage() {
         backHref="/nalog?odjeljak=postavke"
         backLabel={t("Postavke")}
       />
-      <div className={styles.hero}>
-        <span className={styles.mark} aria-hidden="true">
-          <Icon name="shield" />
-        </span>
-        <strong>
-          {verified ? t("Tvoj profil je verifikovan.") : t("Tvoj profil još nije verifikovan.")}
-        </strong>
-        <p>{t("Oznaka pokazuje da je administracija ručno provjerila ko stoji iza profila.")}</p>
+      {/* Where the profile stands, in a soft card at the top, as drawn ("verifikacija"). */}
+      <div className={styles.info}>
+        <Icon name="shield" aria-hidden="true" />
+        <div>
+          <strong>
+            {verified ? t("Tvoj profil je verifikovan.") : t("Tvoj profil još nije verifikovan.")}
+          </strong>
+          <p>{t("Oznaka pokazuje da je administracija ručno provjerila ko stoji iza profila.")}</p>
+        </div>
       </div>
       <RowGroup title={t("Šta se provjerava")}>
         <Row icon="user" title={t("Identitet")} sub={t("Da si osoba za koju se predstavljaš")} />
@@ -65,9 +66,8 @@ export default async function VerificationPage() {
         )}
       </p>
       {!verified && (
-        <div className={styles.actions}>
+        <div className={styles.foot}>
           <Link href="/pomoc?tema=nalog#kontakt" className={styles.primary} prefetch={false}>
-            <Icon name="shield" />
             {t("Zatraži verifikaciju")}
           </Link>
         </div>
