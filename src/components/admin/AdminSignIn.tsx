@@ -5,6 +5,7 @@ import { type FormEvent, useId, useState } from "react";
 import styles from "../auth/auth.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { WebIcon } from "../landing/web-icons";
 
 /**
  * Signing in to the administration account (prototype "Web i ulaz", ?administracija=1): the same
@@ -64,7 +65,7 @@ export function AdminSignIn({ available }: { available: boolean }) {
         </div>
         <div className={styles.body}>
           <span className={styles.pill} data-tone="accent">
-            <Icon name="shield" />
+            <WebIcon name="shield" />
             {t("Poseban nalog")}
           </span>
           <h2 id="admin-heading" className={styles.title}>
