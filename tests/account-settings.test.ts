@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   AccountSettingsError,
@@ -380,6 +381,21 @@ test("an account without a saved theme reads and keeps the app's default theme, 
   for (const sql of [...reads, insert]) {
     assert.ok(sql.includes(`'${defaultAppearance}'`), sql);
     assert.equal(sql.includes("'dark'"), false, sql);
+  }
+  assert.equal(defaultAppearance, "light");
+});
+
+test("every place that first saves a person's preferences gives the app's default theme", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  for (const file of [
+    "server/auth/initial-owner.ts",
+    "server/account-choices.ts",
+    "server/account-blocks.ts",
+    "server/message-policy.ts",
+  ]) {
+    const source = read(file);
+    assert.doesNotMatch(source, /'dark'/, file);
+    assert.match(source, /'\$\{defaultAppearance\}'/, file);
   }
   assert.equal(defaultAppearance, "light");
 });
