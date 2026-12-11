@@ -331,19 +331,20 @@ test("the landing menu and the page call the paid membership članarina, in the 
   for (const file of readdirSync(dir).filter((name) => /\.tsx?$/.test(name)))
     assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /paket/i, file);
   const page = readFileSync(new URL("LandingPage.tsx", dir), "utf8");
-  // The approved drawing of 2026-12-02, top to bottom.
+  // The fifth version's prototype ("Web i ulaz", owner 2026-12-11: "1:1"), top to bottom; the
+  // editor's built order says the same (tests/landing-editor.test.ts).
   const order = [
     "<LandingHero",
     "<LandingAbout",
     "<LandingFeatures",
     "<LandingCategories",
     "<LandingWhy",
-    "<LandingSteps",
     "<LandingSisters",
+    "<LandingSteps",
     "<LandingDot",
     "<LandingMemberships",
-    "<LandingCommunity",
     "<LandingFaq",
+    "<LandingCommunity",
     "<LandingClosing",
   ].map((part) => page.indexOf(part));
   assert.ok(

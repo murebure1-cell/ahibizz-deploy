@@ -53,12 +53,12 @@ export async function LandingPage() {
     features: <LandingFeatures />,
     categories: <LandingCategories />,
     why: <LandingWhy />,
-    steps: <LandingSteps />,
     sisters: <LandingSisters closed={closed} />,
+    steps: <LandingSteps />,
     dot: <LandingDot />,
     memberships: <LandingMemberships />,
-    community: !IS_PLAY_EDITION && <LandingCommunity />,
     faq: <LandingFaq closed={closed} />,
+    community: !IS_PLAY_EDITION && <LandingCommunity />,
     closing: <LandingClosing closed={closed} />,
   };
   // His accent colours, already checked for contrast and shape (parseLandingDoc): hex only.
