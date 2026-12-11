@@ -71,7 +71,6 @@ export default async function PaymentPage({
           email={facts.email}
           package={charged}
           held={facts.held}
-          basicOffered={false}
           trial={false}
           nextPayment={accountDateInSentence(nextMonth)}
           cardUpdate
@@ -94,7 +93,6 @@ export default async function PaymentPage({
         email={facts.email}
         package={paket}
         held={facts.held}
-        basicOffered={basicOffered}
         trial={trial}
         nextPayment={accountDateInSentence(trial && facts.freeUntil ? facts.freeUntil : nextMonth)}
       />

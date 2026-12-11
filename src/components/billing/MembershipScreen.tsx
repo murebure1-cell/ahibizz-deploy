@@ -73,6 +73,7 @@ export function MembershipScreen({
   api,
   memberName,
   memberSince,
+  choosing: startChoosing = false,
 }: {
   accountId: string;
   initial: MembershipState;
@@ -83,6 +84,8 @@ export function MembershipScreen({
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
   api?: MembershipApi;
+  /** Opens on "Članarine", the row of cards: the way back from paying for one. */
+  choosing?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
@@ -90,7 +93,7 @@ export function MembershipScreen({
   const [sheet, setSheet] = useState<"change" | "cancel" | null>(null);
   const [chosen, setChosen] = useState<PackageId | null>(null);
   // "Članarine", the row of cards (prototype "clanarine"), opened from "Promijeni članarinu".
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(startChoosing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"sheet" | "page" | null>(null);
   const held = state.package ?? "basic";

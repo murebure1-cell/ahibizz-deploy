@@ -57,39 +57,6 @@
   font-size: 18px;
   font-weight: 700;
 }
-.switch {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.pill,
-.pillCurrent {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.pill:active {
-  scale: 0.97;
-}
-.pillCurrent {
-  border-color: var(--ui-inverse);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-.pill:disabled {
-  border-color: var(--ui-border);
-  color: var(--ui-muted);
-  scale: 1;
-}
 .card {
   display: flex;
   flex-direction: column;
@@ -369,16 +336,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pill {
-    transition: none;
-  }
-}
-
 /* "Moja članarina" and "Basic je uključen". */
-.switch[hidden] {
-  display: none;
-}
 .membership .top {
   justify-content: flex-start;
 }
