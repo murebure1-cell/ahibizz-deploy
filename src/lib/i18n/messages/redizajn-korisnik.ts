@@ -379,4 +379,5 @@ export const redizajnKorisnik: Messages = {
     "İçindeki işletmeler kayıtlı kalır, yalnızca artık bu listede olmaz.",
   ],
   Ranije: ["Earlier", "Früher", "سابقًا", "Daha önce"],
+  Blokirani: ["Blocked", "Blockiert", "المحظورون", "Engellenenler"],
 };
