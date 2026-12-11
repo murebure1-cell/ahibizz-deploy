@@ -158,7 +158,8 @@
   margin: 0;
   font-weight: 700;
 }
-.dangerButton {
+/* Doubled so it outweighs the shared secondary button whatever order the build loads them in. */
+.dangerButton.dangerButton {
   border-color: var(--ui-danger-border);
   color: var(--ui-danger);
 }

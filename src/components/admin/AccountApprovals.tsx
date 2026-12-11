@@ -120,6 +120,8 @@ function ApprovalWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mail, setMail] = useState<"verification" | "password" | null>(null);
   const searchId = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const live = useRef(false),
     authority = useRef(0),
     revision = useRef(0),
@@ -532,7 +534,7 @@ function ApprovalWorkspace({
       )}
       {!!data?.accounts.length && (
         <div className={look.workspace}>
-          <ul className={look.list} aria-busy={loading}>
+          <ul ref={list} className={look.list} aria-busy={loading}>
             {data.accounts.map((account) => {
               const state = stateOf(account);
               const detail = data.details[account.id];
@@ -542,7 +544,15 @@ function ApprovalWorkspace({
                     type="button"
                     className={look.row}
                     aria-pressed={account.id === selectedId}
-                    onClick={() => setSelectedId(account.id)}
+                    onClick={() => {
+                      setSelectedId(account.id);
+                      // On a phone the card stands under the list: bring it into view.
+                      const card = panel.current;
+                      if (card && list.current && card.offsetTop > list.current.offsetTop + 8)
+                        requestAnimationFrame(() =>
+                          card.scrollIntoView({ behavior: "smooth", block: "start" }),
+                        );
+                    }}
                   >
                     <span className={look.avatar} aria-hidden="true">
                       {profileInitials(account.name)}
@@ -565,7 +575,7 @@ function ApprovalWorkspace({
               );
             })}
           </ul>
-          <aside className={look.panel} aria-label="Član">
+          <aside ref={panel} className={look.panel} aria-label="Član">
             {!selected ? (
               <p className={look.hint}>Izaberi člana da vidiš sve radnje za njega.</p>
             ) : (
