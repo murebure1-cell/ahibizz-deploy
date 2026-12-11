@@ -204,10 +204,13 @@
 /* Odometer. */
 .roll {
   display: inline-block;
+  unicode-bidi: isolate;
 }
+/* Cifre idu slijeva nadesno i na arapskom; bez ovoga red cifara u RTL-u izlazi obrnut (30 kao 03). */
 .rollDigits {
   display: inline-flex;
   align-items: baseline;
+  direction: ltr;
 }
 .rollWindow {
   display: inline-block;

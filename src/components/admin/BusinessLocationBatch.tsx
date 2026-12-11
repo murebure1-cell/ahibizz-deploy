@@ -17,6 +17,8 @@ import {
   runLocationBatch,
 } from "../../lib/business-location-batch";
 import { accountDate } from "../../lib/display-date";
+import { useT } from "../i18n/LocaleProvider";
+import { AdminScreen } from "./AdminKit";
 import styles from "./business-import.module.css";
 import { AdminRequestError } from "./responses";
 
@@ -46,6 +48,7 @@ export function BusinessLocationBatch({
   storage?: ImportStorage;
   lock?: typeof browserLocationBatchLock;
 }) {
+  const t = useT();
   const [batch, setBatch] = useState<LocationBatch | null>(null);
   const [preview, setPreview] = useState<LocationBatchPreview[] | null>(null);
   const [journal, setJournal] = useState<LocationBatchJournal | null>(null);
@@ -210,11 +213,7 @@ export function BusinessLocationBatch({
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={styles.layout}>
-      <header className={styles.heading}>
-        <Link href="/administracija?odjeljak=djelatnosti">Djelatnosti</Link>
-        <h1>Lokacije djelatnosti</h1>
-      </header>
+    <AdminScreen title={t("Lokacije djelatnosti")}>
       <section className={styles.panel}>
         <label className={styles.label} htmlFor="location-batch-file">
           Pregledane lokacije
@@ -311,6 +310,6 @@ export function BusinessLocationBatch({
           </p>
         </section>
       )}
-    </main>
+    </AdminScreen>
   );
 }

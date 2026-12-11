@@ -18,9 +18,9 @@ import {
   warningLimit,
   warningSources,
 } from "../../lib/moderation";
+import { AdminScreen } from "../admin/AdminKit";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { idempotencyKey, moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -104,11 +104,10 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
     }
   }
 
-  const bar = <ScreenBar title={t("Nova opomena")} backHref={back} backLabel={t("Nazad")} />;
+  const screen = { title: t("Nova opomena"), backHref: back, backLabel: t("Nazad") };
   if (result)
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-        {bar}
+      <AdminScreen {...screen} design="new-warning" detail>
         <p className={investor.notice} role="status">
           {result.suspended
             ? t("Treća opomena je data i djelatnost je suspendovana. Vlasnik dobija email.")
@@ -129,22 +128,20 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
             {t("Nalazi i prijave")}
           </Link>
         </div>
-      </main>
+      </AdminScreen>
     );
   if (business.suspended || (inspection && !fromInspection))
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-        {bar}
+      <AdminScreen {...screen} design="new-warning" detail>
         <p className={investor.notice} data-bad="" role="alert">
           {business.suspended
             ? t("Djelatnost je suspendovana. Nova opomena nije moguća.")
             : t("Ovaj nalaz više ne čeka opomenu.")}
         </p>
-      </main>
+      </AdminScreen>
     );
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-      {bar}
+    <AdminScreen {...screen} design="new-warning" detail>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -293,6 +290,6 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
           </button>
         </div>
       </Sheet>
-    </main>
+    </AdminScreen>
   );
 }

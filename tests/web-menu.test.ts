@@ -96,7 +96,7 @@ test("the administration and the content have their own tabs, with every sidebar
     adminTabs.map(({ id, href, label }) => [id, href, label]),
     [
       ["today", "/administracija?odjeljak=danas", "Danas"],
-      ["approvals", "/administracija?odjeljak=odluke", "Odobrenja"],
+      ["approvals", "/administracija?odjeljak=odobrenja", "Odobrenja"],
       ["warnings", "/administracija/opomene", "Opomene"],
       ["content", "/sadrzaj", "Sadržaj"],
     ],
@@ -131,6 +131,7 @@ test("the administration and the content have their own tabs, with every sidebar
     assert.ok(reachable.has(page), page);
   for (const [path, search, current] of [
     ["/administracija", "", "today"],
+    ["/administracija", "odjeljak=odobrenja", "approvals"],
     ["/administracija", "odjeljak=odluke", "approvals"],
     ["/administracija", "odjeljak=pregled", "approvals"],
     ["/administracija", "odjeljak=statistika", "menu"],

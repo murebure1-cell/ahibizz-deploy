@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { appointmentDate, appointmentTile, outsideThisMonth } from "../../lib/appointment-display";
+import { appointmentDate, appointmentTile } from "../../lib/appointment-display";
 import { bookingDate, bookingMoney } from "../../lib/booking";
 import { dateKey } from "../../lib/booking-time";
 import { msg } from "../../lib/i18n/translate";
@@ -11,6 +11,7 @@ import {
   AppointmentCard,
   type AppointmentTone,
   appointmentAction,
+  appointmentLongDay,
   BusinessActions,
   CancelAppointment,
   OwnerCard,
@@ -83,21 +84,22 @@ export function StayEntry({
       <AppointmentCard
         tile={appointmentTile(entry.checkIn, locale)}
         spoken={starts}
+        day={appointmentLongDay(new Date(`${entry.checkIn}T12:00:00Z`), locale, "UTC")}
+        hours={t("do {when}", { when: until })}
+        icon="bed"
         title={
-          Number.isInteger(nights) && nights > 0
-            ? `${entry.unitName} · ${t(nightsText(nights), { count: nights })}`
-            : entry.unitName
+          <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
+            {entry.businessTitle}
+          </Link>
         }
         detail={
           <>
-            <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
-              {entry.businessTitle}
-            </Link>
-            {` · ${
-              outsideThisMonth(entry.checkIn, today)
-                ? `${appointmentDate(entry.checkIn, locale, year)} – ${until}`
-                : t("do {when}", { when: until })
-            } · ${bookingMoney(entry.totalMinor)}`}
+            <span dir="auto">{entry.unitName}</span>
+            {Number.isInteger(nights) && nights > 0
+              ? ` · ${t(nightsText(nights), { count: nights })}`
+              : ""}
+            {" · "}
+            <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
         }
         state={t(statuses[entry.status])}

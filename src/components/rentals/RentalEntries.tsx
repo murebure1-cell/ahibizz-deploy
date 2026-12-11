@@ -9,6 +9,7 @@ import {
   AppointmentCard,
   type AppointmentTone,
   appointmentAction,
+  appointmentLongDay,
   BusinessActions,
   CancelAppointment,
   OwnerCard,
@@ -74,17 +75,19 @@ export function RentalEntry({
       <AppointmentCard
         tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
         spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
-        title={entry.vehicleName}
+        day={appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone)}
+        hours={rentalSpan(entry, appointmentDay(new Date().toISOString(), entry.timezone), locale)}
+        icon="car"
+        title={
+          <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
+            {entry.businessTitle}
+          </Link>
+        }
         detail={
           <>
-            <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
-              {entry.businessTitle}
-            </Link>
-            {` · ${rentalSpan(
-              entry,
-              appointmentDay(new Date().toISOString(), entry.timezone),
-              locale,
-            )} · ${bookingMoney(entry.totalMinor)}`}
+            <span dir="auto">{entry.vehicleName}</span>
+            {" · "}
+            <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
         }
         state={t(statuses[entry.status])}

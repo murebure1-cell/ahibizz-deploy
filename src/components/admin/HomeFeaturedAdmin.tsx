@@ -8,7 +8,8 @@ import {
   homeFeaturedQueryMax,
 } from "../../lib/home-featured";
 import { getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import banner from "./home-banner-admin.module.css";
 import styles from "./home-featured-admin.module.css";
 
@@ -54,12 +55,12 @@ export async function HomeFeaturedAdminScreen({
   const t = await getTranslator();
   const full = (data?.featured.length ?? 0) >= homeFeaturedLimit;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-featured-admin">
-      <ScreenBar
-        title={t("Istaknute na početnoj")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
-      />
+    <AdminScreen
+      title={t("Istaknute na početnoj")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="home-featured-admin"
+    >
       {!data ? (
         <p className={banner.notice} data-bad="" role="alert">
           {t("Administracija trenutno nije dostupna.")}
@@ -208,6 +209,6 @@ export async function HomeFeaturedAdminScreen({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

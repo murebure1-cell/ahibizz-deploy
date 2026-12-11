@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { BusinessCategory } from "../../../../components/admin/BusinessCategory";
-import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { rowStyles } from "../../../../components/ui/Rows";
 import { businessCategoryPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -34,16 +35,15 @@ export default async function BusinessCategoryPage() {
   if (!profile) {
     const t = await getTranslator();
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title={t("Kategorije djelatnosti")}
-          backHref="/administracija"
-          backLabel={t("Nazad")}
-        />
+      <AdminScreen
+        title={t("Kategorije djelatnosti")}
+        backHref="/administracija"
+        backLabel={t("Nazad")}
+      >
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}
         </p>
-      </main>
+      </AdminScreen>
     );
   }
   return <BusinessCategory key={profile.id} operatorId={profile.id} />;

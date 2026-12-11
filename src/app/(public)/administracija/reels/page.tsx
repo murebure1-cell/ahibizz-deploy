@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { ReelManager } from "../../../../components/reels/ReelManager";
 import styles from "../../../../components/reels/reels.module.css";
 import { AccountAccessError } from "../../../../server/auth/accounts";
@@ -27,13 +28,7 @@ export default async function ReelModerationPage({
     return null;
   });
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <header>
-        <Link href="/administracija" className={styles.back}>
-          Administracija
-        </Link>
-        <h1>Pregled reelova</h1>
-      </header>
+    <AdminScreen title="Pregled reelova">
       {list ? (
         <ReelManager
           key={list.accountId}
@@ -54,6 +49,6 @@ export default async function ReelModerationPage({
           )}
         </nav>
       )}
-    </main>
+    </AdminScreen>
   );
 }

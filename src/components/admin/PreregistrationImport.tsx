@@ -19,7 +19,8 @@ import type {
   RunLine,
 } from "../../server/preregistration/service";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { AdminScreen } from "./AdminKit";
 import styles from "./preregistration-import.module.css";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
@@ -296,8 +297,12 @@ export function PreregistrationImport({
       : `${t("Email")} · ${mail.name}`;
   };
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="preregistrations">
-      <ScreenBar title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen
+      title={t("Pretprijave")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="preregistrations"
+    >
       <p className={rowStyles.lead}>
         {t(
           "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
@@ -704,6 +709,6 @@ export function PreregistrationImport({
           </p>
         )}
       </details>
-    </main>
+    </AdminScreen>
   );
 }
