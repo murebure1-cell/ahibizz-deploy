@@ -105,3 +105,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   iz Airbnba uzima, a šta ne (njihov znak, boja, font i ilustracije), zapisano je u `redizajn/airbnb-v4.md` u
   `ahi-media`. Četvrta verzija se zato prikazuje prvo u svijetloj temi; da li svijetla postaje standard, odlučuje
   vlasnik.
+- 11. 12. 2026., vlasnik traži kompletan redizajn cijele aplikacije, „kako mog admin panela, tako usera”: sve se
+  preuzima od Airbnba, „od flowa, od svega, sve animacije”, a ono čega Airbnb nema prilagođava se u istom duhu.
+  „Sve bude ko Airbnb, samo su boje moje”: gdje je kod Airbnba crvena, kod nas je naš naglasak. Svijetla i
+  tamna tema ostaju; tamna „mogla biti malo ljepša”. Poslije on mijenja šta želi vratiti. Plan i podjela su u
+  `redizajn/airbnb-v5.md` u `ahi-media`; kod se mijenja tek nakon njegovog „da”.
