@@ -27,12 +27,17 @@
     background: var(--ui-tabbar-bg, var(--ui-surface));
     color: var(--ui-muted);
   }
-  /* The page keeps room for the bar, and for the switch above it, instead of the old dock's. */
+  /* The page keeps room for the bar, and for the switch above it, instead of the old dock's:
+     the page ends above them and a field scrolled into view stops above them too. */
   :global(html:root):has(.bar) {
     --mobile-dock-space: calc(62px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--mobile-dock-space);
   }
   :global(html:root):has(.switch) {
     --mobile-dock-space: calc(62px + env(safe-area-inset-bottom, 0px) + 86px);
+  }
+  :global(html:root):has(.bar) :global(body) {
+    padding-bottom: var(--mobile-dock-space);
   }
   .tab {
     position: relative;
@@ -169,6 +174,26 @@
   /* Through a shared card transition the bar stays put instead of fading with the page. */
   :global(html[data-vt]) .bar {
     view-transition-name: ahibizz-dock;
+  }
+  /* While someone types, the keyboard takes the bottom of the screen and the bar steps aside. */
+  :global(html:root):has(
+      :where(
+          textarea,
+          [contenteditable="true"],
+          input:not(
+            [type="checkbox"],
+            [type="radio"],
+            [type="file"],
+            [type="range"],
+            [type="color"],
+            [type="button"],
+            [type="submit"],
+            [type="reset"]
+          )
+        ):focus
+    )
+    .bar {
+    visibility: hidden;
   }
   @media (hover: hover) and (pointer: fine) {
     .tab:not([aria-current="page"]):hover {
