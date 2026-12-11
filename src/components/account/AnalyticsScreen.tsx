@@ -1,19 +1,21 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import {
   type AccountAnalytics,
   type AnalyticsPeriod,
   analyticsPath,
   analyticsPeriods,
 } from "../../lib/account-analytics";
-import { msg } from "../../lib/i18n/translate";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { packageName } from "../../lib/packages";
+import { ChartTable, DailyChart, dayLabel } from "../admin/charts";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
+import { MembershipTitle } from "../membership/MembershipTitle";
 import styles from "./analytics.module.css";
-import look from "./overview.module.css";
+import { SubScreen } from "./SubScreen";
 
 const weekdays = [
   msg("ponedjeljak"),
@@ -25,30 +27,40 @@ const weekdays = [
   msg("nedjelja"),
 ];
 const numbers = new Intl.NumberFormat("de-DE");
+const slot = "{name}";
 
 function change(now: number, before: number) {
   if (before === 0) return null;
   return Math.round(((now - before) / before) * 100);
 }
 
-function Locked({ from, text }: { from: "startup" | "business"; text: string }) {
+/** What a higher membership adds, as drawn ("zakljucano"): a dashed card and the way to it. */
+function Locked({
+  from,
+  title,
+  text,
+}: {
+  from: "startup" | "business";
+  title: string;
+  text: string;
+}) {
   const t = useT();
+  const [before, after = ""] = t("Od članarine {name}", { name: slot }).split(slot);
   return (
     <div className={styles.locked}>
-      <div className={styles.lockedSample} aria-hidden="true">
-        {[40, 62, 48, 75, 58, 82, 66, 90].map((height) => (
-          <span key={height} style={{ height: `${height}%` }} />
-        ))}
-      </div>
-      <div className={styles.lockedText}>
-        <span className={styles.lockIcon}>
-          <Icon name="lock" />
+      <Icon name="lock" aria-hidden="true" />
+      <strong>{title}</strong>
+      <p>{text}</p>
+      <p>
+        {before}
+        <span className={from === "business" ? styles.business : undefined}>
+          {packageName(from)}
         </span>
-        <strong>
-          {from === "startup" ? t("Od članarine Startup") : t("Od članarine Business")}
-        </strong>
-        <span>{text}</span>
-      </div>
+        {after}
+      </p>
+      <Link className={styles.textLink} href="/naplata">
+        {t("Pogledaj članarine")}
+      </Link>
     </div>
   );
 }
@@ -62,7 +74,37 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** "Analitika" as drawn: the numbers of the owner's businesses, as far as the package goes. */
+/** Label and number on one line, the bar under them only shows the size ("trake-lista"). */
+function Bars({ rows }: { rows: { key: string; label: string; value: number; text: string }[] }) {
+  const top = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <ul className={styles.bars}>
+      {rows.map((row, index) => (
+        <li key={row.key}>
+          <span>{row.label}</span>
+          <b>{row.text}</b>
+          <i aria-hidden="true">
+            <span
+              data-admin-anim="bar-x"
+              style={
+                {
+                  "--w": row.value ? `${Math.max(2, (row.value / top) * 100)}%` : "0%",
+                  "--i": index,
+                } as CSSProperties
+              }
+            />
+          </i>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * "Analitika" as drawn in the fifth version (prototype "analitika"): the businesses and the
+ * period as pills, the two totals, the days, the taps and the sources, as far as the membership
+ * goes. Every number comes from the server; nothing is drawn as an example.
+ */
 export function AnalyticsScreen({
   accountId,
   business,
@@ -99,8 +141,9 @@ export function AnalyticsScreen({
   const full = data !== null && (data.package === null || data.package === "business");
   const detailed = full || data?.package === "startup";
   const totalSources = data?.sources ? Object.values(data.sources).reduce((a, b) => a + b, 0) : 0;
-  const maxDay = data?.daily ? Math.max(1, ...data.daily.map((row) => row.views)) : 1;
   const touchesNow = data?.touches ? Object.values(data.touches).reduce((a, b) => a + b, 0) : 0;
+  const empty = data !== null && data.profileViews === 0 && data.businessViews === 0;
+  const period = t("{n} dana", { n: days });
   const csv = `/api/account/analytics?${new URLSearchParams({
     ...(business ? { djelatnost: business } : {}),
     dana: String(days),
@@ -125,134 +168,156 @@ export function AnalyticsScreen({
           ? t("Dodira je {n} % više nego u prošlom periodu", { n: touchChange })
           : t("Dodira je {n} % manje nego u prošlom periodu", { n: -touchChange }),
     });
+  const chosen = data?.businesses.find((item) => item.id === business);
+  const go = (next: string | null, nextDays: AnalyticsPeriod) =>
+    router.replace(analyticsPath(next, nextDays), { scroll: false });
 
   return (
-    <>
-      <ScreenBar title={t("Analitika")} backHref="/nalog" backLabel={t("Moj profil")}>
-        {data?.package && (
-          <span className={look.package} data-package={data.package}>
-            {t("Članarina")} <strong>{packageName(data.package)}</strong>
-          </span>
-        )}
-      </ScreenBar>
+    <SubScreen
+      title={t("Analitika")}
+      intro={
+        <>
+          {chosen ? chosen.title : t("Sve djelatnosti")}
+          {data?.package && (
+            <>
+              {" · "}
+              <MembershipTitle pack={data.package} />
+            </>
+          )}
+        </>
+      }
+      backHref="/nalog"
+      hidesTabBar={false}
+    >
       <div className={styles.screen}>
-        <div className={styles.pickers}>
-          <label>
-            <span className={styles.srOnly}>{t("Djelatnost")}</span>
-            <select
-              value={business ?? ""}
-              onChange={(event) =>
-                router.replace(analyticsPath(event.target.value || null, days), { scroll: false })
-              }
+        {data && data.businesses.length > 1 && (
+          <fieldset className={styles.pills} aria-label={t("Djelatnost")}>
+            {[{ id: null, title: t("Sve djelatnosti") }, ...data.businesses].map((item) => (
+              <button
+                key={item.id ?? "sve"}
+                type="button"
+                aria-pressed={item.id === business}
+                onClick={() => go(item.id, days)}
+              >
+                {item.title}
+              </button>
+            ))}
+          </fieldset>
+        )}
+        <fieldset className={styles.pills} aria-label={t("Period")}>
+          {analyticsPeriods.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={value === days}
+              onClick={() => go(business, value)}
             >
-              <option value="">{t("Sve djelatnosti")}</option>
-              {data?.businesses.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className={styles.srOnly}>{t("Period")}</span>
-            <select
-              value={days}
-              onChange={(event) =>
-                router.replace(
-                  analyticsPath(business, Number(event.target.value) as AnalyticsPeriod),
-                  { scroll: false },
-                )
-              }
-            >
-              {analyticsPeriods.map((value) => (
-                <option key={value} value={value}>
-                  {t("{n} dana", { n: value })}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+              {t("{n} dana", { n: value })}
+            </button>
+          ))}
+        </fieldset>
         {failed && (
-          <p role="alert" className={styles.failure}>
+          <p role="alert" className={styles.note}>
             {t("Podaci trenutno nisu dostupni.")}
           </p>
         )}
-        <div className={styles.totals} aria-busy={!data}>
-          {(
-            [
-              ["profileViews", t("Pregledi profila")],
-              ["businessViews", t("Pregledi djelatnosti")],
-            ] as const
-          ).map(([key, label]) => {
-            const value = data?.[key] ?? 0;
-            const delta = data?.previous ? change(value, data.previous[key]) : null;
-            return (
-              <div key={key}>
-                <strong>{data ? numbers.format(value) : "—"}</strong>
-                <span>{label}</span>
-                {delta !== null && (
-                  <small data-down={delta < 0 || undefined}>
-                    {delta >= 0
-                      ? t("+{n} % prema prošlom periodu", { n: delta })
-                      : t("−{n} % prema prošlom periodu", { n: -delta })}
-                  </small>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {data && (
-          <>
-            <Section title={t("Po danima")}>
-              {detailed && data.daily ? (
-                <div className={styles.chart}>
-                  <div className={styles.bars}>
-                    {data.daily.map((row, index) => (
-                      <span
-                        key={row.day}
-                        data-last={index < 7 || undefined}
-                        style={{ height: `${Math.max(4, (row.views / maxDay) * 100)}%` }}
-                        title={`${row.day}: ${row.views}`}
-                      />
-                    ))}
-                  </div>
-                  <div className={styles.axis}>
-                    <span>{t("prošla sedmica")}</span>
-                    <span>{t("ova sedmica")}</span>
-                  </div>
-                </div>
-              ) : (
-                <Locked
-                  from="startup"
-                  text={t(
-                    "Pregledi po danima, dodiri na poziv, poruku i mapu, i odakle ljudi dolaze.",
-                  )}
-                />
+        {!data && !failed && (
+          <output className={styles.totals} aria-busy="true" aria-label={t("Učitavanje")}>
+            <span className={`ui-skeleton ${styles.skeleton}`} />
+            <span className={`ui-skeleton ${styles.skeleton}`} />
+          </output>
+        )}
+        {data && empty && (
+          <div className={styles.empty}>
+            <span className={styles.emptyIcon}>
+              <Icon name="chart" aria-hidden="true" />
+            </span>
+            <h2>{t("Još nema pregleda")}</h2>
+            <p>
+              {t(
+                "Brojke se pojave kad ljudi otvore tvoju djelatnost. Prvi pregledi stižu nakon objave.",
               )}
-            </Section>
+            </p>
+          </div>
+        )}
+        {data && !empty && (
+          <>
+            <div className={styles.totals}>
+              {(
+                [
+                  ["businessViews", t("Pregledi djelatnosti")],
+                  ["profileViews", t("Pregledi profila")],
+                ] as const
+              ).map(([key, label]) => {
+                const value = data[key];
+                const delta = data.previous ? change(value, data.previous[key]) : null;
+                return (
+                  <div key={key}>
+                    <strong>{numbers.format(value)}</strong>
+                    <span>
+                      {label} · {period}
+                    </span>
+                    {delta !== null && (
+                      <small data-down={delta < 0 || undefined}>
+                        {delta >= 0
+                          ? t("+{n} % prema prošlom periodu", { n: delta })
+                          : t("−{n} % prema prošlom periodu", { n: -delta })}
+                      </small>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {detailed && data.daily ? (
+              <Section title={t("Po danima")}>
+                <DailyChart
+                  rows={data.daily.map((row) => ({ day: row.day, count: row.views }))}
+                  label={t("Pregledi po danima")}
+                  unit={(count) =>
+                    t(bosnianForm(count, msg("pregled"), msg("pregleda"), msg("pregleda")))
+                  }
+                />
+                <ChartTable
+                  label={t("Pregledi po danima")}
+                  columns={[t("Dan"), t("Pregledi")]}
+                  rows={[...data.daily].reverse().map((row) => ({
+                    key: row.day,
+                    cells: [dayLabel(row.day), numbers.format(row.views)],
+                  }))}
+                />
+              </Section>
+            ) : (
+              <Locked
+                from="startup"
+                title={t("Po danima i odakle ljudi dolaze")}
+                text={t(
+                  "Pregledi po danima, dodiri na poziv, poruku i mapu, i odakle ljudi dolaze.",
+                )}
+              />
+            )}
             {detailed && data.touches && (
               <Section title={t("Dodiri")}>
-                <div className={styles.touches}>
-                  {(
+                <p className={styles.note}>
+                  {t("Koliko puta su ljudi dodirnuli dugme na tvojoj djelatnosti")}
+                </p>
+                <Bars
+                  rows={(
                     [
-                      ["call", "phone", t("Poziv")],
-                      ["message", "message", t("Poruka")],
-                      ["map", "pin", t("Mapa")],
+                      ["call", t("Poziv")],
+                      ["message", t("Poruka")],
+                      ["map", t("Mapa")],
                     ] as const
-                  ).map(([key, icon, label]) => (
-                    <div key={key}>
-                      <Icon name={icon} />
-                      <strong>{numbers.format(data.touches?.[key] ?? 0)}</strong>
-                      <span>{label}</span>
-                    </div>
-                  ))}
-                </div>
+                  ).map(([key, label]) => {
+                    const value = data.touches?.[key] ?? 0;
+                    return { key, label, value, text: numbers.format(value) };
+                  })}
+                />
               </Section>
             )}
             {detailed && data.sources && (
               <Section title={t("Odakle dolaze")}>
-                <div className={styles.sources}>
-                  {(
+                <Bars
+                  rows={(
                     [
                       ["search", t("Pretraga")],
                       ["category", t("Kategorija")],
@@ -260,54 +325,46 @@ export function AnalyticsScreen({
                       ["other", t("Ostalo")],
                     ] as const
                   ).map(([key, label]) => {
-                    const share = totalSources
-                      ? Math.round(((data.sources?.[key] ?? 0) / totalSources) * 100)
-                      : 0;
-                    return (
-                      <div key={key}>
-                        <span>{label}</span>
-                        <strong>{share} %</strong>
-                        <i aria-hidden="true">
-                          <b style={{ width: `${share}%` }} />
-                        </i>
-                      </div>
-                    );
+                    const value = data.sources?.[key] ?? 0;
+                    const share = totalSources ? Math.round((value / totalSources) * 100) : 0;
+                    return { key, label, value: share, text: `${share} %` };
                   })}
-                </div>
+                />
               </Section>
             )}
-            <Section title={t("Uvidi")}>
-              {full ? (
-                insights.length > 0 ? (
-                  <div className={styles.insights}>
-                    {insights.map((item) => (
-                      <p key={item.text}>
-                        <Icon name={item.icon} />
-                        {item.text}
-                      </p>
-                    ))}
-                  </div>
-                ) : (
-                  <p className={styles.note}>
-                    {t("Uvidi se pojavljuju kad se skupi dovoljno pregleda.")}
-                  </p>
-                )
-              ) : (
-                <Locked
-                  from="business"
-                  text={t("Uvidi po satima, poređenje s prošlim periodom i izvoz.")}
-                />
-              )}
-            </Section>
-            {full && (
-              <a className={styles.export} href={csv} download>
-                <Icon name="download" />
-                {t("Izvezi podatke")}
-              </a>
+            {full ? (
+              <>
+                <Section title={t("Uvidi")}>
+                  {insights.length > 0 ? (
+                    <ul className={styles.insights}>
+                      {insights.map((item) => (
+                        <li key={item.text}>
+                          <Icon name={item.icon} aria-hidden="true" />
+                          {item.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={styles.note}>
+                      {t("Uvidi se pojavljuju kad se skupi dovoljno pregleda.")}
+                    </p>
+                  )}
+                </Section>
+                <a className={styles.export} href={csv} download>
+                  <Icon name="download" aria-hidden="true" />
+                  {t("Izvezi podatke")}
+                </a>
+              </>
+            ) : (
+              <Locked
+                from="business"
+                title={t("Uvidi, poređenje i izvoz")}
+                text={t("Uvidi po satima, poređenje s prošlim periodom i izvoz.")}
+              />
             )}
           </>
         )}
       </div>
-    </>
+    </SubScreen>
   );
 }

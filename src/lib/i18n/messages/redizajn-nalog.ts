@@ -211,4 +211,50 @@ export const redizajnNalog: Messages = {
     "الأرصدة لا تمنح شارة التحقق ولا شارة الحلال.",
     "Krediler ne doğrulama rozeti ne de Helal rozeti verir.",
   ],
+  // Analitika
+  "Od članarine {name}": [
+    "From the {name} membership",
+    "Ab der Mitgliedschaft {name}",
+    "ابتداءً من عضوية {name}",
+    "{name} üyeliğinden itibaren",
+  ],
+  "Po danima i odakle ljudi dolaze": [
+    "By day and where people come from",
+    "Nach Tagen und woher die Leute kommen",
+    "حسب الأيام ومن أين يأتي الناس",
+    "Günlere göre ve insanların nereden geldiği",
+  ],
+  "Uvidi, poređenje i izvoz": [
+    "Insights, comparison and export",
+    "Einblicke, Vergleich und Export",
+    "رؤى ومقارنة وتصدير",
+    "İçgörüler, karşılaştırma ve dışa aktarma",
+  ],
+  "Koliko puta su ljudi dodirnuli dugme na tvojoj djelatnosti": [
+    "How many times people tapped a button on your business",
+    "Wie oft Leute eine Schaltfläche deines Betriebs angetippt haben",
+    "كم مرة لمس الناس زرًا في نشاطك التجاري",
+    "İnsanların işletmendeki bir düğmeye kaç kez dokunduğu",
+  ],
+  "Još nema pregleda": [
+    "No views yet",
+    "Noch keine Aufrufe",
+    "لا توجد مشاهدات بعد",
+    "Henüz görüntülenme yok",
+  ],
+  "Brojke se pojave kad ljudi otvore tvoju djelatnost. Prvi pregledi stižu nakon objave.": [
+    "The numbers appear when people open your business. The first views come after it is published.",
+    "Die Zahlen erscheinen, wenn Leute deinen Betrieb öffnen. Die ersten Aufrufe kommen nach der Veröffentlichung.",
+    "تظهر الأرقام عندما يفتح الناس نشاطك التجاري. تصل أولى المشاهدات بعد النشر.",
+    "Rakamlar insanlar işletmeni açtığında görünür. İlk görüntülenmeler yayından sonra gelir.",
+  ],
+  pregled: ["view", "Aufruf", "مشاهدة", "görüntülenme"],
+  pregleda: ["views", "Aufrufe", "مشاهدات", "görüntülenme"],
+  "Pregledi po danima": [
+    "Views by day",
+    "Aufrufe nach Tagen",
+    "المشاهدات حسب الأيام",
+    "Günlere göre görüntülenmeler",
+  ],
+  Učitavanje: ["Loading", "Wird geladen", "جارٍ التحميل", "Yükleniyor"],
 };
