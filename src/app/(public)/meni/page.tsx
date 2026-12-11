@@ -35,20 +35,22 @@ export default async function MenuPage({
         administration: kind === "administration",
       };
       // The package is a detail of the card; the menu still opens when it cannot be read.
-      if (kind === "personal") {
-        const overview = await service.overview(request).catch(() => null);
-        packageId = overview?.package ?? null;
-        // The owner's Meni shows the membership's businesses and the credit balance.
-        if (overview)
-          facts = {
-            joinedAt: overview.joinedAt,
-            businesses: overview.businesses,
-            businessLimit: overview.businessLimit,
-            ...(overview.billing ? { billing: overview.billing } : {}),
-            ...(overview.sponsored ? { sponsored: overview.sponsored } : {}),
-            ...(overview.credits !== undefined ? { credits: overview.credits } : {}),
-          };
-      }
+      // The owner's Meni also shows the membership's businesses and the credit balance.
+      if (kind === "personal")
+        packageId = await service.overview(request).then(
+          (overview) => {
+            facts = {
+              joinedAt: overview.joinedAt,
+              businesses: overview.businesses,
+              businessLimit: overview.businessLimit,
+              ...(overview.billing ? { billing: overview.billing } : {}),
+              ...(overview.sponsored ? { sponsored: overview.sponsored } : {}),
+              ...(overview.credits !== undefined ? { credits: overview.credits } : {}),
+            };
+            return overview.package;
+          },
+          () => null,
+        );
     }
   } catch {
     // A guest, or a session that cannot be read now, gets the menu without the account rows.

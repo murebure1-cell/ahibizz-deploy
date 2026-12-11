@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { type AccountOverviewFacts, readOverview } from "../../lib/account-overview";
 import { accountShortcuts } from "../../lib/account-shortcuts";
 import {
   type BusinessAgenda,
@@ -21,6 +20,7 @@ import { AccountIcon } from "./AccountIcon";
 import styles from "./business-today.module.css";
 import screen from "./screen.module.css";
 import { UnreadDot } from "./UnreadDot";
+import { useOverviewFacts } from "./use-overview-facts";
 
 const label: Record<CalendarKind, string> = {
   service: msg("Termini"),
@@ -62,7 +62,8 @@ export function BusinessToday({
   const { t, locale } = useI18n();
   const [choice, setChoice] = useState<string | null | undefined>(undefined);
   const [data, setData] = useState<BusinessTodayData | null>(null);
-  const [facts, setFacts] = useState<AccountOverviewFacts | null>(null);
+  // The overview names a business that still lacks something; without it the card is left out.
+  const facts = useOverviewFacts(accountId, active);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const key = `ahibizz:today-business:${accountId}`;
@@ -75,28 +76,6 @@ export function BusinessToday({
     }
     setChoice(businessUuid(saved) ? saved : null);
   }, [key]);
-
-  // The overview names a business that still lacks something; without it the card is left out.
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    fetch("/api/account/overview", {
-      cache: "no-store",
-      credentials: "same-origin",
-      mode: "same-origin",
-      redirect: "error",
-      headers: { "X-AhiBizz-Account-ID": accountId },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("unavailable");
-        setFacts(readOverview(await response.json(), accountId));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFacts(null);
-      });
-    return () => controller.abort();
-  }, [active, accountId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: retry repeats the authenticated read after a failure.
   useEffect(() => {

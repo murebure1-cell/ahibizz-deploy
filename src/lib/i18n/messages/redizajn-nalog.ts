@@ -113,4 +113,29 @@ export const redizajnNalog: Messages = {
     "أضف نشاطًا تجاريًا وسترى هنا مواعيد اليوم وطلباته.",
     "Bir işletme ekle, bugünün randevularını ve taleplerini burada görürsün.",
   ],
+  "Logo, naslovna i galerija": [
+    "Logo, cover and gallery",
+    "Logo, Titelbild und Galerie",
+    "الشعار والغلاف والمعرض",
+    "Logo, kapak ve galeri",
+  ],
+  Rast: ["Growth", "Wachstum", "النمو", "Büyüme"],
+  "Pregledi, dodiri i odakle ljudi dolaze": [
+    "Views, taps and where people come from",
+    "Aufrufe, Antippen und woher Menschen kommen",
+    "المشاهدات والنقرات ومن أين يأتي الناس",
+    "Görüntülemeler, dokunmalar ve insanların nereden geldiği",
+  ],
+  "Kratki video djelatnosti": [
+    "Short videos of the business",
+    "Kurze Videos des Betriebs",
+    "فيديوهات قصيرة عن النشاط",
+    "İşletmenin kısa videoları",
+  ],
+  "Istakni djelatnost za Ahi kredite": [
+    "Feature the business for Ahi credits",
+    "Betrieb mit Ahi-Credits hervorheben",
+    "أبرز النشاط مقابل أرصدة Ahi",
+    "İşletmeyi Ahi kredileriyle öne çıkar",
+  ],
 };

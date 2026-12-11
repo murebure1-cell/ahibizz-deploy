@@ -202,3 +202,86 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
+
+/*
+ * A member's business on its own screen (fifth version, prototype "djelatnost"): no frame around
+ * it, large section titles, and each part a card of its own, as Airbnb's listing editor.
+ */
+.hub[data-screen="one"] {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.hub[data-screen="one"] > :global(*) + :global(*) {
+  margin-top: var(--space-4);
+}
+.hub[data-screen="one"] .group {
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+.hub[data-screen="one"] .group h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.hub[data-screen="one"] .rows {
+  overflow: visible;
+  gap: var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.hub[data-screen="one"] .row {
+  min-height: 80px;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.hub[data-screen="one"] .row + .row {
+  border-top: 1px solid var(--ui-rub);
+}
+.hub[data-screen="one"] .row:active {
+  scale: 0.98;
+}
+.hub[data-screen="one"] .row > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ui-text);
+}
+.hub[data-screen="one"] .row > svg:last-child {
+  width: 20px;
+  height: 20px;
+}
+.hub[data-screen="one"] .row span {
+  gap: 3px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.hub[data-screen="one"] .row small {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.hub[data-screen="one"] .row[data-main] {
+  border-color: var(--ui-accent);
+}
+.hub[data-screen="one"] .delete {
+  padding: var(--space-2) 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub[data-screen="one"] .row {
+    transition: none;
+  }
+}
