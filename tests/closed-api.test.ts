@@ -164,6 +164,8 @@ test("every interface is either named as open or closed to all but the administr
     "business-menu/[id]/public",
     "booking/[...path]",
     "favorites/[[...path]]",
+    // The account's own lists of saved businesses (migration 0092).
+    "saved-lists/[[...path]]",
     "people/[...path]",
     "public-people/[id]/businesses",
     "reels/[...path]",

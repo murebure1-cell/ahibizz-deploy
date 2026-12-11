@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
+import { testSavedLists } from "./saved-lists-cases.mjs";
 
 const baseURL = "https://favorites-ci.ahibizz.invalid",
   password = "Favorites-only-fixture-password-994!";
@@ -416,6 +417,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(read.status, 200);
         assert.equal(read.headers.get("Cache-Control"), "no-store");
         assert.equal((await read.json()).items.length, 20);
+      });
+      // Lists in Sačuvano (migration 0092), before bob's session is revoked below.
+      await testSavedLists(t, {
+        pool,
+        auth,
+        admin,
+        alice,
+        bob,
+        category,
+        favorites: service,
+        command,
+        baseURL,
       });
       await t.test(
         "session revoked while waiting on authority locks cannot persist a favorite",

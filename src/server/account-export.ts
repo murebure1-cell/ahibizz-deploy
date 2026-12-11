@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import { type ExportPart, exportParts } from "../lib/account-export";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
+import { exportSavedLists } from "./saved-lists";
 
 type Query = Pick<PoolClient, "query">;
 const limit = 20000;
@@ -134,6 +135,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       )
     ).rows;
   },
+  // The saved businesses and the account's own lists of them (migration 0092).
+  saved: (client, user) => exportSavedLists(client, user, limit),
   async reels(client, user) {
     return (
       await client.query(
