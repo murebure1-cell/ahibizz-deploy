@@ -269,6 +269,7 @@ export const adminGroups: readonly AdminGroup[] = [
       { href: contentPaths.articles, label: msg("Članci") },
       { href: contentPaths.categories, label: msg("Kategorije") },
       { href: contentPaths.design, label: msg("Izgled") },
+      { href: `${contentPaths.design}?prikaz=pregled`, label: msg("Pregled izgleda") },
       { href: "/pregled-naslovne", label: msg("Pregled naslovne") },
     ],
   },
