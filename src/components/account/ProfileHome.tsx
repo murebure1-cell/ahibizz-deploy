@@ -173,6 +173,7 @@ export function ProfileHome({
                 sinceYear={joined ?? new Date().getFullYear()}
                 size="fill"
                 decorative
+                shimmer
                 t={t}
               />
             </span>

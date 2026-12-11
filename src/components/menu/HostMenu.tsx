@@ -108,6 +108,7 @@ export function HostMenu({
               sinceYear={sinceYear}
               size="fill"
               decorative
+              shimmer
               t={t}
             />
           </span>

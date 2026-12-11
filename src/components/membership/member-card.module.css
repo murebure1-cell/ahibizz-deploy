@@ -427,6 +427,36 @@
     }
   }
 }
+/*
+ * The card that shimmers by itself (prototype "clanska-odsjaj"): a diagonal band crosses it once
+ * in each cycle; Startup, Business and Enterprise start later, so cards side by side take turns.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .card[data-shimmer] .sheen {
+    opacity: 1;
+    animation: member-shimmer var(--motion-card-float) linear infinite;
+  }
+  .card[data-shimmer][data-tier="startup"] .sheen {
+    animation-delay: calc(var(--motion-card-float) / 4);
+  }
+  .card[data-shimmer][data-tier="business"] .sheen {
+    animation-delay: calc(var(--motion-card-float) / 2);
+  }
+  .card[data-shimmer][data-tier="enterprise"] .sheen {
+    animation-delay: calc(var(--motion-card-float) * 3 / 4);
+  }
+}
+@keyframes member-shimmer {
+  0%,
+  12% {
+    transform: translateX(calc(var(--u) * -200)) skewX(-12deg);
+    animation-timing-function: var(--ease-card);
+  }
+  34%,
+  100% {
+    transform: translateX(calc(var(--u) * 640)) skewX(-12deg);
+  }
+}
 @keyframes member-ring {
   to {
     transform: rotate(360deg);

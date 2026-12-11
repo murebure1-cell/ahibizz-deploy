@@ -46,7 +46,14 @@ export default async function MembershipPage() {
     : undefined;
   return (
     <main id="glavni-sadrzaj">
-      <MembershipScreen accountId={userId} initial={state} invoices={invoices} credits={credits} />
+      <MembershipScreen
+        accountId={userId}
+        initial={state}
+        invoices={invoices}
+        credits={credits}
+        memberName={session.user.name}
+        memberSince={new Date(session.user.createdAt).getFullYear()}
+      />
     </main>
   );
 }

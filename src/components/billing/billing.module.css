@@ -743,3 +743,75 @@
   display: grid;
   place-items: center;
 }
+
+/* The member's own card at the top of "Moja članarina" (prototype), shimmering by itself. */
+.hero {
+  width: min(100%, 420px);
+  margin-bottom: var(--space-6);
+}
+
+/*
+ * "Moja članarina" in the fifth version (prototype "moja-clanarina"): the large title, the
+ * member's card, the membership as a line with its state, what is used in soft cards, then the
+ * rows on the page without a frame, as Airbnb's account screens.
+ */
+.membership .title {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.025em;
+}
+.membership .current {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.membership .badge {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.membership .badgeDanger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.membership .meters {
+  gap: var(--space-3);
+}
+.membership .meter {
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  font-weight: var(--fw-bold);
+}
+.membership .meterBar {
+  background: color-mix(in srgb, var(--ui-text) 14%, transparent);
+}
+.membership .groupTitle {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.membership .choices,
+.membership .invoices {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.membership .choice,
+.membership .invoices li {
+  min-height: 72px;
+  padding-inline: 0;
+  border-bottom-color: var(--ui-line);
+}
+.membership .choice svg,
+.membership .invoices svg {
+  color: var(--ui-text);
+}
+@media (max-width: 760px) {
+  .membership .meters {
+    width: 100%;
+    margin-top: var(--space-3);
+  }
+}

@@ -203,6 +203,11 @@ export type MemberCardProps = {
    * while a sheen passes over it.
    */
   showcase?: boolean;
+  /**
+   * The light passes over the card by itself every few seconds (the owner's wish of 2026-12-09,
+   * "da se presijevaju"); off with reduced motion.
+   */
+  shimmer?: boolean;
   t: Translate;
   className?: string;
 };
@@ -224,6 +229,7 @@ export function MemberCard({
   decorative = false,
   motion = false,
   showcase = false,
+  shimmer = false,
   t,
   className,
 }: MemberCardProps) {
@@ -238,6 +244,7 @@ export function MemberCard({
       data-tier={tier}
       data-size={size}
       data-showcase={showcase || undefined}
+      data-shimmer={shimmer || undefined}
       role="img"
       aria-label={label}
       aria-hidden={decorative || undefined}

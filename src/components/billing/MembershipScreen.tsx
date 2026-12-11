@@ -16,6 +16,7 @@ import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { MemberCard } from "../membership/MemberCard";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
@@ -67,10 +68,15 @@ export function MembershipScreen({
   invoices,
   credits,
   api,
+  memberName,
+  memberSince,
 }: {
   accountId: string;
   initial: MembershipState;
   invoices: Invoice[];
+  /** The member's card at the top (prototype "moja-clanarina"): her name and year of joining. */
+  memberName?: string;
+  memberSince?: number;
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
   api?: MembershipApi;
@@ -206,7 +212,7 @@ export function MembershipScreen({
           <p className={styles.currentLine}>{third}</p>
         </div>
         {paid && (
-          <div className={`${styles.meters} ${styles.desktopOnly}`}>
+          <div className={styles.meters}>
             {meter(t("Djelatnosti"), businesses.used, businesses.limit)}
             {meter(
               reels.per === "day" ? t("Reels danas") : t("Reels ove sedmice"),
@@ -332,6 +338,20 @@ export function MembershipScreen({
           <Link href="/nalog">{t("Nalog")}</Link>
         </nav>
         <div className={styles.column}>
+          {memberName && memberSince && (
+            <div className={styles.hero} data-card-host>
+              <MemberCard
+                tier={held}
+                name={memberName}
+                sinceYear={memberSince}
+                size="fill"
+                showcase
+                shimmer
+                decorative
+                t={t}
+              />
+            </div>
+          )}
           {card}
           {error === "page" && (
             <p role="alert" className={styles.problem}>
