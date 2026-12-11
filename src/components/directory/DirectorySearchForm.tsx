@@ -3,14 +3,24 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { directorySearchSuffix, type SearchRow } from "../../lib/directory-navigation";
+import { categoryIcon } from "../../lib/home";
+import { categoryToneClass } from "../home/category-tone";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import type { CategoryOption } from "./BusinessEditor";
 import styles from "./public-search.module.css";
 
+/**
+ * The head of the results (prototype v5, .glava-rez): back to Istraži, the title pill that opens
+ * the search screen with what is searched now (`search`, drawn on the server), and the filters
+ * button; under it one row of pills: "Sve", "Otvoreno sada", the marks a person can filter by
+ * and the main categories. The filters button opens the panel with the place, the category and
+ * the subcategory; a pill switches its filter on its own and keeps the others.
+ */
 export function DirectorySearchForm({
+  search,
   query,
   city,
   categoryId,
@@ -24,6 +34,9 @@ export function DirectorySearchForm({
   row = null,
   checkedAt,
 }: {
+  /** The title pill: SearchSheet's trigger with the title and the count. Without it (the design
+   * simulator) the pill is a link to search. */
+  search?: ReactNode;
   query: string;
   city: string;
   categoryId: string;
@@ -87,7 +100,7 @@ export function DirectorySearchForm({
   const children = categories.filter((item) => item.parentId === category);
   const featured =
     featuredOnly === "all" ? "sve" : featuredOnly === "category" ? "kategorija" : "1";
-  // A chip switches its filter on its own, keeping every other filter as it is.
+  // A pill switches its filter on its own, keeping every other filter as it is.
   const kept = {
     q: query,
     mjesto: city,
@@ -96,108 +109,149 @@ export function DirectorySearchForm({
     ...(featuredOnly ? { istaknute: featured } : {}),
     ...(row ? { red: row } : {}),
   };
-  const openNowHref = `/pretraga${directorySearchSuffix({
-    ...kept,
+  const toggles = {
+    ...(openNow ? { otvoreno: "1" } : {}),
     ...(sisterLed ? { sestre: "1" } : {}),
     ...(womenOnly ? { zene: "1" } : {}),
-    ...(openNow ? {} : { otvoreno: "1" }),
+  };
+  const openNowHref = `/pretraga${directorySearchSuffix({
+    ...kept,
+    ...toggles,
+    otvoreno: openNow ? undefined : "1",
   })}`;
   const sisterHref = `/pretraga${directorySearchSuffix({
     ...kept,
-    ...(openNow ? { otvoreno: "1" } : {}),
-    ...(womenOnly ? { zene: "1" } : {}),
-    ...(sisterLed ? {} : { sestre: "1" }),
+    ...toggles,
+    sestre: sisterLed ? undefined : "1",
   })}`;
   const womenHref = `/pretraga${directorySearchSuffix({
     ...kept,
-    ...(openNow ? { otvoreno: "1" } : {}),
-    ...(sisterLed ? { sestre: "1" } : {}),
-    ...(womenOnly ? {} : { zene: "1" }),
+    ...toggles,
+    zene: womenOnly ? undefined : "1",
   })}`;
+  // A category pill replaces the category (and a home row's sources); "Sve" clears them.
+  const categoryHref = (id: string) =>
+    `/pretraga${directorySearchSuffix({
+      ...kept,
+      ...toggles,
+      categoryId: id || undefined,
+      subcategoryId: undefined,
+      red: undefined,
+    })}`;
+  const mains = categories.filter((item) => item.parentId === null);
+  const anyCategory = Boolean(categoryId || subcategoryId || row);
+  const pills = useRef<HTMLElement>(null);
+  // The chosen pill is brought into view, as in the prototype.
+  useEffect(() => {
+    const chosen = pills.current?.querySelector<HTMLElement>("[data-chosen]");
+    chosen?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+  }, []);
   return (
-    <Form action="/pretraga" className={styles.form} data-design="search-form">
-      {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
-      {openNow && <input type="hidden" name="otvoreno" value="1" />}
-      {sisterLed && <input type="hidden" name="sestre" value="1" />}
-      {womenOnly && <input type="hidden" name="zene" value="1" />}
-      {row && <input type="hidden" name="red" value={row} />}
-      <div className={styles.bar}>
-        <div className={styles.field}>
-          <button type="submit" aria-label={t("Pretraži")}>
-            <Icon name="search" />
-          </button>
-          <label htmlFor={`${prefix}-query`} className={styles.srOnly}>
-            {t("Naziv ili usluga")}
-          </label>
-          <input
-            id={`${prefix}-query`}
-            name="q"
-            type="search"
-            defaultValue={query}
-            maxLength={120}
-            placeholder={t("Šta tražiš?")}
-          />
-        </div>
+    <div className={styles.head} data-design="search-form">
+      <div className={styles.headRow}>
+        <Link
+          href="/pocetna"
+          className={`ui-round ${styles.back}`}
+          data-look="outline"
+          aria-label={t("Nazad")}
+        >
+          <Icon name="chevron" />
+        </Link>
+        {search ?? (
+          <Link href="/pretraga" className={styles.titlePill} prefetch={false}>
+            <span className={styles.pillTitle} dir="auto">
+              {query || t("Šta tražiš?")}
+            </span>
+          </Link>
+        )}
         <button
           type="button"
-          className={styles.filterToggle}
+          className={`ui-round ${styles.filterToggle}`}
+          data-look="outline"
           aria-controls={`${prefix}-filters`}
           aria-expanded={filtersOpen}
           aria-label={`${t("Filteri")}${appliedFilters > 0 ? ` (${appliedFilters})` : ""}`}
-          onClick={() => setFiltersOpen((value) => !value)}
+          onClick={() => {
+            setFiltersOpen((value) => !value);
+            if (!filtersOpen) requestAnimationFrame(() => cityField.current?.focus());
+          }}
         >
           <Icon name="sliders" />
           {appliedFilters > 0 && <span aria-hidden="true">{appliedFilters}</span>}
         </button>
       </div>
-      <div className={styles.chips}>
-        <button
-          type="button"
-          className={styles.chip}
-          data-active={Boolean(city) || undefined}
-          onClick={() => {
-            setFiltersOpen(true);
-            // The field is in the panel that has just been opened.
-            requestAnimationFrame(() => cityField.current?.focus());
-          }}
-        >
-          <Icon name="pin" />
-          <span dir="auto">{city || t("Grad")}</span>
-        </button>
-        {(sisterChip || sisterLed) && (
-          <Link
-            className={styles.chip}
-            href={sisterHref}
-            prefetch={false}
-            aria-current={sisterLed ? "true" : undefined}
-            data-on={sisterLed || undefined}
-          >
-            <Icon name="sister" />
-            {t("Vodi sestra")}
-          </Link>
-        )}
+      <nav ref={pills} className={styles.pills} aria-label={t("Kategorije")}>
         <Link
-          className={styles.chip}
-          href={womenHref}
+          className={`ui-pill ${styles.pill}`}
+          href={categoryHref("")}
           prefetch={false}
-          aria-current={womenOnly ? "true" : undefined}
-          data-on={womenOnly || undefined}
+          aria-current={anyCategory ? undefined : "true"}
+          data-chosen={anyCategory ? undefined : ""}
         >
-          {t("Za žene")}
+          <Icon name="grid" />
+          <span>{t("Sve")}</span>
         </Link>
         <Link
-          className={styles.chip}
+          className={`ui-pill ${styles.pill}`}
           href={openNowHref}
           prefetch={false}
           aria-current={openNow ? "true" : undefined}
-          data-on={openNow || undefined}
         >
-          {t("Otvoreno sada")}
+          <Icon name="clock" />
+          <span>{t("Otvoreno sada")}</span>
         </Link>
-      </div>
-      <div className={styles.filters} id={`${prefix}-filters`} data-open={filtersOpen}>
-        <label htmlFor={`${prefix}-city`}>
-          {t("Grad ili mjesto")}
+        {(sisterChip || sisterLed) && (
+          <Link
+            className={`ui-pill ${styles.pill}`}
+            href={sisterHref}
+            prefetch={false}
+            aria-current={sisterLed ? "true" : undefined}
+          >
+            <Icon name="sister" />
+            <span>{t("Vodi sestra")}</span>
+          </Link>
+        )}
+        <Link
+          className={`ui-pill ${styles.pill} kat-za-zene`}
+          href={womenHref}
+          prefetch={false}
+          aria-current={womenOnly ? "true" : undefined}
+        >
+          <Icon name="user" />
+          <span>{t("Za žene")}</span>
+        </Link>
+        {mains.map((item) => {
+          const chosen = item.id === categoryId;
+          return (
+            <Link
+              key={item.id}
+              className={`ui-pill ${styles.pill} ${categoryToneClass(item.name)}`}
+              href={categoryHref(item.id)}
+              prefetch={false}
+              aria-current={chosen ? "true" : undefined}
+              data-chosen={chosen ? "" : undefined}
+            >
+              <Icon name={item.accommodation ? "bed" : categoryIcon(item.name)} />
+              <span>{t(item.name)}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <Form
+        action="/pretraga"
+        className={styles.filters}
+        id={`${prefix}-filters`}
+        data-open={filtersOpen}
+        hidden={!filtersOpen}
+      >
+        {query && <input type="hidden" name="q" value={query} />}
+        {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
+        {openNow && <input type="hidden" name="otvoreno" value="1" />}
+        {sisterLed && <input type="hidden" name="sestre" value="1" />}
+        {womenOnly && <input type="hidden" name="zene" value="1" />}
+        {row && <input type="hidden" name="red" value={row} />}
+        <div className="ui-field">
+          <label htmlFor={`${prefix}-city`}>{t("Grad ili mjesto")}</label>
           <input
             ref={cityField}
             id={`${prefix}-city`}
@@ -206,9 +260,9 @@ export function DirectorySearchForm({
             maxLength={100}
             placeholder={t("Npr. Tuzla")}
           />
-        </label>
-        <label htmlFor={`${prefix}-category`}>
-          {t("Kategorija")}
+        </div>
+        <div className="ui-field">
+          <label htmlFor={`${prefix}-category`}>{t("Kategorija")}</label>
           <select
             id={`${prefix}-category`}
             name="categoryId"
@@ -219,18 +273,16 @@ export function DirectorySearchForm({
             }}
           >
             <option value="">{t("Sve kategorije")}</option>
-            {categories
-              .filter((item) => item.parentId === null)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {t(item.name)}
-                </option>
-              ))}
+            {mains.map((item) => (
+              <option key={item.id} value={item.id}>
+                {t(item.name)}
+              </option>
+            ))}
           </select>
-        </label>
+        </div>
         {children.length > 0 && (
-          <label htmlFor={`${prefix}-subcategory`}>
-            {t("Podkategorija")}
+          <div className="ui-field">
+            <label htmlFor={`${prefix}-subcategory`}>{t("Podkategorija")}</label>
             <select
               id={`${prefix}-subcategory`}
               name="subcategoryId"
@@ -244,12 +296,13 @@ export function DirectorySearchForm({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         )}
-        <button type="submit" className={styles.apply}>
+        <button type="submit" className="button button-primary">
+          <Icon name="search" />
           {t("Pretraži")}
         </button>
-      </div>
-    </Form>
+      </Form>
+    </div>
   );
 }

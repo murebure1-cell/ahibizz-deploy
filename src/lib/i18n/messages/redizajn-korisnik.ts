@@ -54,4 +54,6 @@ export const redizajnKorisnik: Messages = {
     "لا توجد صور لهذا النشاط بعد",
     "İşletmenin henüz fotoğrafı yok",
   ],
+  "Rezultati za {q}": ["Results for {q}","Ergebnisse für {q}","نتائج {q}","{q} için sonuçlar"],
+  "Promijeni pretragu: {naslov}": ["Change search: {naslov}","Suche ändern: {naslov}","غيّر البحث: {naslov}","Aramayı değiştir: {naslov}"],
 };

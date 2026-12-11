@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { mapCities, mapPins } from "../../lib/business-map";
 import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import { getDatabase } from "../../server/db";
@@ -23,7 +22,7 @@ import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { Icon } from "../Icon";
 import { RecentReels } from "../reels/ReelShelf";
-import { categoryToneClass } from "./category-tone";
+import { DirectorySearchSheet } from "./DirectorySearchSheet";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
@@ -35,7 +34,6 @@ import {
   HomeSurface,
 } from "./HomeSurface";
 import homeStyles from "./home.module.css";
-import { SearchSheet } from "./SearchSheet";
 import { HomeWeb } from "./web/HomeWeb";
 
 type Categories = Promise<DirectoryCategory[] | null>;
@@ -225,21 +223,19 @@ async function HomeLocalDirectory({
 }) {
   const [businesses, categories] = await Promise.all([data, classification]);
   return (
-    <>
-      <HomeNearbyProvider
-        key={place}
-        categories={categories ?? []}
-        initialBusinesses={(businesses ?? []).map((business) =>
-          publicBusinessView(business, categories ?? []),
-        )}
-        available={place ? businesses !== null : categories !== null}
-        place={place}
-      >
-        <HomeNearbySection title={title} mapLabel={mapLabel} control={<HomeNearbyControl />}>
-          <HomeNearbyResults exampleId={homeExampleId} />
-        </HomeNearbySection>
-      </HomeNearbyProvider>
-    </>
+    <HomeNearbyProvider
+      key={place}
+      categories={categories ?? []}
+      initialBusinesses={(businesses ?? []).map((business) =>
+        publicBusinessView(business, categories ?? []),
+      )}
+      available={place ? businesses !== null : categories !== null}
+      place={place}
+    >
+      <HomeNearbySection title={title} mapLabel={mapLabel} control={<HomeNearbyControl />}>
+        <HomeNearbyResults exampleId={homeExampleId} />
+      </HomeNearbySection>
+    </HomeNearbyProvider>
   );
 }
 
@@ -259,7 +255,7 @@ function HomeSearchPill({ t }: { t: Translate }) {
  * The pill that opens the search screen (SearchSheet): the main categories with their counts
  * and the places the published businesses name, so a choice never promises what search lacks.
  */
-async function HomeSearch({
+function HomeSearch({
   data,
   counts,
   place,
@@ -270,30 +266,16 @@ async function HomeSearch({
   place: string;
   t: Translate;
 }) {
-  const service = getPublicDirectoryService();
-  const [categories, numbers, pins] = await Promise.all([
-    data,
-    counts,
-    service ? service.mapPins().catch(() => []) : Promise.resolve([]),
-  ]);
   return (
-    <SearchSheet
+    <DirectorySearchSheet
+      categories={data}
+      counts={counts}
       triggerClassName={homeStyles.searchPill}
       initial={{ place }}
-      categories={(categories ?? [])
-        .filter((category) => category.parentId === null)
-        .map((category) => ({
-          id: category.id,
-          label: category.name,
-          icon: homeCategories([category])[0]?.icon ?? "shop",
-          tone: categoryToneClass(category.name),
-          count: numbers ? (numbers.byCategory.get(category.id) ?? 0) : null,
-        }))}
-      places={mapCities(mapPins(pins)).map(({ name, count }) => ({ name, count }))}
     >
       <Icon name="search" />
       <span>{t("Šta tražiš?")}</span>
-    </SearchSheet>
+    </DirectorySearchSheet>
   );
 }
 
