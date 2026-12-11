@@ -25,17 +25,23 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+.viewsRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
 .refresh {
   display: grid;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--tap);
+  height: var(--tap);
   margin-inline-start: auto;
   padding: 0;
   place-items: center;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-rub);
   border-radius: 50%;
-  background: var(--ui-glass);
+  background: var(--ui-surface);
   color: var(--ui-text);
   cursor: pointer;
   transition:
@@ -43,8 +49,8 @@
     opacity 150ms ease;
 }
 .refresh svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .refresh:active {
   transform: scale(0.97);
@@ -62,33 +68,14 @@
   padding: 0;
   border: 0;
 }
+/* The two pills are ui-pill (globals.css); here only their size in the row. */
 .views button {
-  flex: none;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 999px;
-  background: var(--ui-glass);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+  min-height: 40px;
+  font-size: var(--fs-meta);
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.views button[aria-pressed="true"] {
-  padding: 0 16px;
-  border-color: transparent;
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-weight: 800;
-}
-.views button:active {
-  transform: scale(0.97);
+.views button:active:not(:disabled) {
+  scale: 0.96;
 }
 .views button:disabled {
   cursor: default;
@@ -431,7 +418,6 @@
     text-decoration: underline;
   }
   .action:not(:disabled, [data-main], [data-asking]):hover,
-  .views button:not(:disabled, [aria-pressed="true"]):hover,
   .pages button:not(:disabled):hover {
     background: var(--ui-surface-hover);
   }
@@ -439,6 +425,7 @@
 @media (prefers-reduced-motion: reduce) {
   .action,
   .views button,
+  .card[data-look="trip"],
   .refresh,
   .pages button {
     transition: none;
@@ -450,4 +437,170 @@
   color: var(--ui-muted);
   font-size: 14px;
   line-height: 20px;
+}
+
+/*
+ * "Termini" of the fifth version (prototype v5): each appointment a card like a trip, with a band
+ * that carries its state, the business in big letters, what it is, then the day in a tile beside
+ * the day written out and the hours, and the actions under them. The owner's cards keep the
+ * compact look above.
+ */
+.cards:has(> .card[data-look="trip"]) {
+  gap: 22px;
+}
+.card[data-look="trip"] {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-2);
+}
+.band {
+  position: relative;
+  display: grid;
+  order: -1;
+  height: 120px;
+  place-items: center;
+  background: var(--ui-meko);
+  color: var(--ui-muted);
+}
+.bandSign svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.4;
+}
+.band .state {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  box-shadow: var(--ui-shadow-1);
+}
+.band .state:not([data-tone="waiting"], [data-tone="confirmed"], [data-tone="refused"]) {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.band .state svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 16px 18px 18px;
+}
+.body h3 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.body h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.body h3 a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.detail {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.when {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-line);
+}
+.card[data-look="trip"] .tile {
+  width: 56px;
+  height: 62px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+}
+.card[data-look="trip"] .tile span {
+  color: var(--ui-text-secondary);
+  text-transform: capitalize;
+}
+.card[data-look="trip"] .tile strong {
+  font-size: 22px;
+  line-height: 26px;
+}
+.whenText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  margin: 0;
+}
+.whenText strong {
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.whenText strong::first-letter {
+  text-transform: uppercase;
+}
+.whenText span[dir] {
+  align-self: flex-start;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.card[data-look="trip"] .actions {
+  margin-top: 16px;
+}
+.card[data-look="trip"] .action {
+  border-color: var(--ui-rub-jak);
+  border-radius: var(--ui-radius-md);
+  font-size: var(--fs-meta);
+}
+.card[data-look="trip"] > .body > .problem {
+  margin-top: 12px;
+}
+/* What is behind keeps its shape and gives up its colour. */
+.card[data-look="trip"][data-past] .tile {
+  background: var(--ui-meko);
+  color: var(--ui-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card[data-look="trip"] {
+    transition: box-shadow var(--motion-fast) var(--ease-out);
+  }
+  .card[data-look="trip"]:hover {
+    box-shadow: var(--ui-shadow-photo);
+  }
+}
+/* A wide screen lays the trips side by side, as Airbnb does. */
+@media (min-width: 900px) {
+  .cards:has(> .card[data-look="trip"]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 760px) {
+  .head h2 {
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: -0.03em;
+  }
 }

@@ -468,13 +468,19 @@ export function MapPlaces({
           </div>
           {categories.length > 1 && (
             <div className={styles.filters}>
-              <button type="button" aria-pressed={!category} onClick={() => setCategory(null)}>
+              <button
+                type="button"
+                className="ui-pill"
+                aria-pressed={!category}
+                onClick={() => setCategory(null)}
+              >
                 {t("Sve")}
               </button>
               {categories.map((item) => (
                 <button
                   key={item}
                   type="button"
+                  className="ui-pill"
                   aria-pressed={category === item}
                   onClick={() => setCategory(category === item ? null : item)}
                 >
@@ -525,14 +531,24 @@ export function MapPlaces({
               data-leaving={card.leaving || departing === cardPin.id || undefined}
               inert={card.leaving || departing === cardPin.id || undefined}
             >
-              <div className={styles.cardTop}>
-                <span className={styles.cardPhoto}>
-                  {cardPhoto ? (
-                    <Image src={cardPhoto.src} alt="" width={64} height={64} unoptimized />
-                  ) : (
-                    <AhiMark size={28} />
-                  )}
+              {/* As drawn (prototype v5, Mapa): the photograph across the card with the heart
+                  on it, the name and the rating under it, then what it is and how far. */}
+              <span className={styles.cardPhoto}>
+                {cardPhoto ? (
+                  <Image src={cardPhoto.src} alt="" width={640} height={340} unoptimized />
+                ) : (
+                  <AhiMark size={28} />
+                )}
+                <span className={styles.cardHeart}>
+                  <FavoriteButton
+                    businessId={cardPin.id}
+                    title={cardPin.title}
+                    compact
+                    look="round"
+                  />
                 </span>
+              </span>
+              <div className={styles.cardTop}>
                 <div>
                   <h2>
                     <Link
@@ -543,6 +559,12 @@ export function MapPlaces({
                       {cardPin.title}
                     </Link>
                     {cardPin.verified && <VerificationBadge kind="business" />}
+                    {cardPin.rating !== null && (
+                      <span className={styles.cardRating}>
+                        <Icon name="star" aria-hidden="true" />
+                        {rating(cardPin.rating)}
+                      </span>
+                    )}
                   </h2>
                   <p>
                     {[
@@ -555,7 +577,6 @@ export function MapPlaces({
                   </p>
                   <BusinessOpenStatus details={cardPin.details} inline />
                 </div>
-                <FavoriteButton businessId={cardPin.id} title={cardPin.title} compact />
               </div>
               <div className={styles.cardActions}>
                 {knowsHours(cardPin) ? (

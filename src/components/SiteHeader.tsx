@@ -42,6 +42,7 @@ import { accountInitials, useAccountCounts, useOwnerCalendar } from "./navigatio
 import styles from "./navigation/navigation.module.css";
 import { useNavigationMode } from "./navigation/navigation-mode";
 import { useOptionalAppPwa } from "./pwa/AppPwa";
+import phone from "./site-header-phone.module.css";
 
 /**
  * The app's header in the fifth redesign (docs/DEFINICIJA.md, part 8; Airbnb's web). On a
@@ -240,7 +241,12 @@ export function SiteHeader({
   const ownerCurrent = !calendar && root === "calendar" ? "today" : root;
 
   return (
-    <header ref={header} className={`site-header ${styles.header}`} data-design="app-header">
+    <header
+      ref={header}
+      // At a tab's root the phone shows the screen's own title instead (site-header-phone).
+      className={`site-header ${styles.header}${root !== null && !adminArea ? ` ${phone.phoneRoot}` : ""}`}
+      data-design="app-header"
+    >
       <Suspense>
         <QueryReporter onQuery={setQuery} />
       </Suspense>

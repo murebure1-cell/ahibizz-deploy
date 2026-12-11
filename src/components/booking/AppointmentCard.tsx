@@ -1,22 +1,50 @@
 "use client";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { appointmentDay } from "../../lib/appointment-display";
+import { homeDayLine } from "../../lib/display-date";
+import type { Locale } from "../../lib/i18n/locales";
 import { messageLink } from "../../lib/messaging";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./appointments.module.css";
 
 /** How a state reads at a glance: agreed, waiting for an answer, turned down, or simply over. */
 export type AppointmentTone = "confirmed" | "waiting" | "refused" | "over";
 
+/** The sign in the state's pill: agreed or over, waiting, or turned down. */
+const toneIcon: Record<AppointmentTone, IconName> = {
+  confirmed: "check",
+  waiting: "clock",
+  refused: "close",
+  over: "check",
+};
+
 /**
- * One appointment as drawn on the board "Moji termini": the day in a tile, what it is and where,
- * its state, and under them what can be done with it. A service, a rented vehicle and a stay all
- * use it, so the list reads as one.
+ * The day an appointment starts on, written out as on the sent screen ("Subota, 5. decembar"),
+ * with the year when it is not this one. Bosnian names are written by hand (homeDayLine).
+ */
+export function appointmentLongDay(value: Date, locale: Locale, timeZone: string): string {
+  const line = homeDayLine(value, locale, timeZone);
+  if (!line) return "—";
+  const year = appointmentDay(value.toISOString(), timeZone)?.slice(0, 4);
+  const now = appointmentDay(new Date().toISOString(), timeZone)?.slice(0, 4);
+  if (!year || year === now) return line;
+  return locale === "bs" ? `${line} ${year}.` : `${line} ${year}`;
+}
+
+/**
+ * One appointment as drawn on "Termini" (prototype v5): a band with its state, the business, what
+ * it is, the day in a tile with the day written out and the hours, and under them what can be done
+ * with it. A service, a rented vehicle and a stay all use it, so the list reads as one. The
+ * appointment carries no photograph of the business, so the band shows the kind's sign.
  */
 export function AppointmentCard({
   tile,
   spoken,
+  day,
+  hours,
+  icon = "calendar",
   title,
   detail,
   state,
@@ -27,42 +55,57 @@ export function AppointmentCard({
 }: {
   /** The short weekday and the day of the month it starts on. */
   tile: { weekday: string; number: string };
-  /** The same day in words, for a reader who cannot see the tile. */
+  /** The same day in words, for a reader who cannot see the tile, when `day` is not given. */
   spoken: string;
+  /** The day written out beside the tile ("Subota, 5. decembar"). */
+  day?: string;
+  /** When on that day, or until when: "10:00–10:45". */
+  hours?: string;
+  /** The sign of the kind in the band: a service, a vehicle or a stay. */
+  icon?: IconName;
   title: ReactNode;
   detail: ReactNode;
   state: string;
   tone: AppointmentTone;
-  /** Behind us: the same card without the tile's colour. */
+  /** Behind us: the same card without the band's colour. */
   past?: boolean;
   problem?: string;
   /** The actions, as `AppointmentAction` buttons and links. */
   children?: ReactNode;
 }) {
   return (
-    <article className={styles.card} data-past={past || undefined}>
-      <div className={styles.top}>
-        <span className={styles.tile} aria-hidden="true">
-          <span>{tile.weekday}</span>
-          <strong>{tile.number}</strong>
-        </span>
-        <div className={styles.what}>
-          <h3 dir="auto">{title}</h3>
-          <p>
-            <span className={styles.spoken}>{spoken} </span>
-            {detail}
+    <article className={styles.card} data-past={past || undefined} data-look="trip">
+      <div className={styles.body}>
+        {/* The business's name keeps its own direction inside (its link); the heading follows
+            the page, so in Arabic it stands on the right like the rest. */}
+        <h3>{title}</h3>
+        <p className={styles.detail}>{detail}</p>
+        <div className={styles.when}>
+          <span className={styles.tile} aria-hidden="true">
+            <span>{tile.weekday}</span>
+            <strong>{tile.number}</strong>
+          </span>
+          <p className={styles.whenText}>
+            {day ? <strong>{day}</strong> : <span className={styles.spoken}>{spoken}</span>}
+            {hours && <span dir="ltr">{hours}</span>}
           </p>
         </div>
+        {children && <div className={styles.actions}>{children}</div>}
+        {problem && (
+          <p role="alert" className={styles.problem}>
+            {problem}
+          </p>
+        )}
+      </div>
+      <div className={styles.band}>
+        <span className={styles.bandSign} aria-hidden="true">
+          <Icon name={icon} />
+        </span>
         <span className={styles.state} data-tone={tone}>
+          <Icon name={toneIcon[tone]} aria-hidden="true" />
           {state}
         </span>
       </div>
-      {children && <div className={styles.actions}>{children}</div>}
-      {problem && (
-        <p role="alert" className={styles.problem}>
-          {problem}
-        </p>
-      )}
     </article>
   );
 }

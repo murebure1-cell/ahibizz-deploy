@@ -13,10 +13,17 @@ export function FavoriteButton({
   businessId,
   title,
   compact = false,
+  look,
 }: {
   businessId: string;
   title: string;
   compact?: boolean;
+  /**
+   * The fifth version (prototype v5): "heart" is the bare heart over a card's photo (white
+   * outline, filled in the accent once saved); "round" is the white circle over the profile's
+   * cover. A compact button without a look keeps the bare heart.
+   */
+  look?: "heart" | "round";
 }) {
   const t = useT();
   const context = useFavorites(),
@@ -68,6 +75,7 @@ export function FavoriteButton({
       <Link
         className={styles.button}
         data-compact={compact}
+        data-look={compact ? (look ?? "heart") : undefined}
         id={compact ? undefined : "sacuvaj"}
         href={authReturnLinks(`/djelatnosti/${businessId}#sacuvaj`).login}
         title={t("Prijavi se i sačuvaj profil")}
@@ -82,6 +90,7 @@ export function FavoriteButton({
       <button
         className={styles.button}
         data-compact={compact}
+        data-look={compact ? (look ?? "heart") : undefined}
         data-saved={Boolean(state?.saved)}
         data-press={compact ? "icon" : undefined}
         type="button"

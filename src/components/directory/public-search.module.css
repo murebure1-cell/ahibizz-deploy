@@ -16,285 +16,228 @@
   border: 0;
 }
 
-/* The bar: what to find, and one button that opens the filters. */
-.form {
-  display: grid;
-  gap: 10px;
+/*
+ * The head of the results (prototype v5, .glava-rez): back, the title pill that opens the search
+ * screen, the filters button, and the pills under them. On a phone it stays at the top, full
+ * width, and lifts off the list once the page moves.
+ */
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-top: calc(env(safe-area-inset-top) + 6px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-surface) 60%, var(--ui-page)) 0%,
+    var(--ui-page) 100%
+  );
 }
-.bar {
-  display: flex;
-  gap: 8px;
-  /* A grid item: without this the field's own width would push the bar past a narrow screen. */
-  min-width: 0;
-  max-width: 720px;
+:global(:root[data-theme="light"]) .head {
+  background: linear-gradient(180deg, var(--ui-page) 0%, var(--ui-surface) 100%);
 }
-.field {
+@supports (animation-timeline: scroll()) {
+  .head {
+    animation: results-head-lift linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 8px;
+  }
+}
+@keyframes results-head-lift {
+  to {
+    box-shadow:
+      0 1px 0 var(--ui-line),
+      0 10px 20px -16px var(--ui-scrim-modal);
+  }
+}
+.headRow {
   display: flex;
-  flex: 1;
   align-items: center;
-  min-width: 0;
-  height: 52px;
-  padding-inline: 4px 16px;
-  border: 1px solid var(--ui-field-border);
-  border-radius: 18px;
-  background: var(--ui-surface);
+  gap: 10px;
+  padding-inline: 16px;
 }
-.field:focus-within {
-  border-color: var(--ui-accent);
+/* The chevron points forward; turned, it points back (and mirrors with the page in Arabic). */
+.back svg {
+  rotate: 180deg;
 }
-.field button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ui-muted);
-}
-.field input {
+.titlePill {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  height: 44px;
-  padding: 0;
+  min-height: 58px;
+  padding: 6px 18px;
   border: 0;
-  outline: 0;
-  background: transparent;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1);
   color: var(--ui-text);
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  text-align: center;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.field input::placeholder {
+.titlePill:active {
+  scale: 0.98;
+}
+.pillTitle,
+.pillSub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pillTitle {
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.pillSub {
   color: var(--ui-muted);
-  font-weight: 400;
-  opacity: 1;
-}
-.field input::-webkit-search-cancel-button {
-  display: none;
-}
-.form svg {
-  width: 20px;
-  height: 20px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
 }
 .filterToggle {
   position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: 18px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
-}
-.filterToggle:active {
-  scale: 0.97;
 }
 .filterToggle[aria-expanded="true"] {
-  border-color: var(--ui-accent);
+  border-color: var(--ui-text);
 }
 /* How many filters are applied, on the button's corner. */
 .filterToggle > span {
   position: absolute;
-  top: -5px;
-  inset-inline-end: -5px;
+  top: -4px;
+  inset-inline-end: -4px;
   display: grid;
   place-items: center;
   min-width: 20px;
   height: 20px;
   padding-inline: 5px;
-  border-radius: 999px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 12px;
-  font-weight: 800;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+  font-size: 11px;
+  font-weight: var(--fw-heavy);
   font-variant-numeric: tabular-nums;
 }
-
-/* Quick filters under the bar. */
-.chips {
+.pills {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
+  padding: 14px var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  height: 36px;
-  padding-inline: 13px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: 999px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+.pills::-webkit-scrollbar {
+  display: none;
+}
+.pill {
+  padding-inline: 12px var(--space-4);
+  text-decoration: none;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    scale 160ms var(--ease-out);
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
-.chip:active {
-  scale: 0.97;
+.pill:active {
+  scale: 0.96;
 }
-.chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.chip svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-.chip[data-active] {
-  border-color: var(--ui-accent-border);
-  color: var(--ui-accent-text);
-}
-.chip[data-on] {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
+.pill > svg {
+  stroke-width: 1.8;
 }
 
-/* The filter panel opens under the chips. */
+/* The filter panel opens under the pills: place, category, subcategory. */
 .filters {
-  display: none;
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   align-items: end;
-  gap: 12px;
-  max-width: 920px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  gap: var(--space-3);
+  margin: 0 var(--gutter) 14px;
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-card);
   background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-2);
 }
-.filters[data-open="true"] {
-  display: grid;
+.filters[hidden] {
+  display: none;
 }
-.filters label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.filters input,
-.filters select {
-  width: 100%;
-  min-width: 0;
-  height: 52px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-input);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 400;
-}
-.apply {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 52px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  transition: scale 160ms var(--ease-out);
-}
-.apply:active {
-  scale: 0.97;
+.filters :global(.button) {
+  min-height: 56px;
 }
 
-/* Results */
-.resultsHeading {
-  display: flex;
-  justify-content: space-between;
+/* The floating "Mapa" over the list (prototype v5, .plutajuca), above the tab bar. */
+.mapButton {
+  position: fixed;
+  z-index: 12;
+  inset-inline-start: 50%;
+  bottom: calc(var(--mobile-dock-space, 0px) + 24px);
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin: 14px 0 12px;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  box-shadow: var(--ui-shadow-2);
+  text-decoration: none;
+  translate: -50% 0;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.resultsHeading h2 {
-  color: var(--ui-muted);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
+:global([dir="rtl"]) .mapButton {
+  translate: 50% 0;
 }
+.mapButton:active {
+  scale: 0.96;
+}
+.mapButton svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
 /* Under the results of the "Vodi sestra" filter: what the mark is and what it is not. */
 .markNote {
   max-width: 640px;
-  margin: 14px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 12px 14px;
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
+  background: var(--ui-meko);
   color: var(--ui-text-secondary);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
-.viewSwitch {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
-}
-.viewSwitch > * {
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  height: 30px;
-  padding-inline: 12px;
-  border-radius: 9px;
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-.viewSwitch > [aria-current] {
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-weight: 700;
-}
+/* "Očisti pretragu", "Sačuvaj pretragu" and the applied filters, quiet under the head. */
 .resultsActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 12px;
-  font-size: 14px;
+  gap: 0 var(--space-4);
+  margin-top: 2px;
+  font-size: var(--fs-body);
 }
 .resultsActions > a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--ui-accent-text);
-  font-weight: 700;
+  min-height: var(--tap);
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .activeFilters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 0;
-  margin: 0 0 12px;
+  margin: 4px 0 0;
   list-style: none;
 }
 .activeFilters li {
@@ -304,61 +247,95 @@
 .activeFilters a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   max-width: 100%;
   min-height: 36px;
-  padding: 4px 13px;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  background: var(--ui-surface-soft);
+  padding: 4px 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
   color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
 }
 .activeFilters a span:first-child {
   overflow-wrap: anywhere;
 }
+/* The list (prototype v5, .vk-lista): one big card under another on a phone. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 30px 20px;
+  padding-top: 18px;
 }
 .unavailable {
+  margin-top: 18px;
   padding: 28px;
-  border-radius: var(--ui-radius-xl);
-  border: 1px solid var(--ui-border);
-  background: var(--ui-surface);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-meko);
 }
 .unavailable h2 {
-  font-size: 20px;
   margin-bottom: 10px;
+  font-size: var(--fs-section);
 }
 .unavailable p {
-  font-size: 15px;
   color: var(--ui-muted);
-  line-height: 1.6;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .pagination {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  margin-top: 24px;
+  gap: var(--space-4);
+  margin-top: 28px;
 }
 .pagination a {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
+  min-height: var(--tap);
   padding: 0 18px;
-  border-radius: var(--ui-radius-md);
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-surface);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
 }
 .pagination span {
-  font-size: 14px;
   color: var(--ui-muted);
+  font-size: var(--fs-body);
+}
+@media (max-width: 760px) {
+  /* Room for the floating "Mapa" under the last card. */
+  .page {
+    width: auto;
+    margin: 0;
+    padding: 0 var(--gutter) 104px;
+  }
+}
+@media (min-width: 761px) {
+  /* The site header stays on a computer; the head is an ordinary row under it. */
+  .head,
+  :global(:root[data-theme="light"]) .head {
+    position: static;
+    margin-inline: 0;
+    padding-top: 0;
+    background: none;
+    animation: none;
+  }
+  .headRow {
+    max-width: 760px;
+    padding-inline: 0;
+  }
+  .pills {
+    padding-inline: 0;
+  }
+  .filters {
+    max-width: 920px;
+    margin-inline: 0;
+  }
+  .mapButton {
+    bottom: 32px;
+  }
 }
 @media (min-width: 1101px) {
   .page {
@@ -371,5 +348,15 @@
 @media (max-width: 650px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titlePill,
+  .pill,
+  .mapButton {
+    transition: none;
+  }
+  .head {
+    animation: none;
   }
 }
