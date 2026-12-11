@@ -908,7 +908,7 @@
 .monthHeading {
   margin-bottom: var(--space-4);
 }
-.monthHeading h2 {
+.calendar .monthHeading h2 {
   order: -1;
   flex: 1;
   font-size: 22px;
@@ -947,11 +947,11 @@
   border-color: transparent;
   font-weight: var(--fw-heavy);
 }
-.days button[aria-pressed="true"] .dayDot {
-  background: var(--ui-on-inverse);
-}
 .dayDot {
   bottom: 6px;
+}
+.days button[aria-pressed="true"] .dayDot {
+  background: var(--ui-on-inverse);
 }
 .today {
   margin: var(--space-4) 0 var(--space-2);
