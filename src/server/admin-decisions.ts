@@ -140,6 +140,27 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       businessId: null,
     });
 
+  // Since the opening (6. 12.) accounts are approved at once; one whose address is not confirmed
+  // cannot sign in. It waits for the administration to send a new link (Danas, Članovi).
+  const unconfirmedNew = await client.query<{ id: string; name: string; email: string; at: Date }>(
+    `SELECT id, name, email, "createdAt" AS at FROM auth_user
+     WHERE approval='approved' AND NOT "emailVerified" AND role='member' AND erased_at IS NULL
+       AND "createdAt" > clock_timestamp() - interval '30 days'
+     ORDER BY "createdAt", id LIMIT ${perKind + 1}`,
+  );
+  for (const row of take(unconfirmedNew.rows))
+    rows.push({
+      kind: "nalog",
+      id: row.id,
+      title: row.name,
+      detail: `Nije potvrdio e-mail · ${row.email}`,
+      at: row.at,
+      column: "novo",
+      outcome: null,
+      reason: null,
+      readOnly: true,
+      businessId: null,
+    });
   const businesses = await client.query<{
     id: string;
     title: string;

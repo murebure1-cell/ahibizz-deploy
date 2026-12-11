@@ -174,7 +174,9 @@ export async function readAdminOverviewFacts(client: Query): Promise<AdminOvervi
       (SELECT count(*)::int FROM auth_user
         WHERE account_kind='personal' AND approval='approved' AND "emailVerified" AND erased_at IS NULL) AS accounts,
       (SELECT count(*)::int FROM auth_user, week
-        WHERE account_kind='personal' AND erased_at IS NULL AND "createdAt" >= week.start) AS accounts_week,
+        -- The same accounts as the total (active, address confirmed), so the week never exceeds it.
+        WHERE account_kind='personal' AND approval='approved' AND "emailVerified" AND erased_at IS NULL
+          AND "createdAt" >= week.start) AS accounts_week,
       (SELECT count(*)::int FROM directory_business
         WHERE status='published' AND deleted_at IS NULL) AS businesses,
       (SELECT count(*)::int FROM directory_business
