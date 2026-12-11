@@ -115,6 +115,26 @@ moje djelatnosti i lista prečica **[postoji]**. Odozgo nadolje:
 
 Sve što danas stoji na profilu, a nije na ovom spisku, uklanja se nakon pregleda ekrana.
 
+### Sačuvano: liste (odluka vlasnika od 11. 12. 2026.)
+
+Sačuvano dobija prave liste kao Airbnb: korisnik ih sam pravi, imenuje i uređuje **[postoji]**.
+
+- **Srce na kartici djelatnosti** otvara list „Sačuvaj u listu”: pločice postojećih lista s
+  kolažem fotografija i dugme „Napravi novu listu” (naziv do 50 znakova, „Vidiš je samo ti.”).
+  Izbor liste sačuva djelatnost i stavi je u tu listu. Djelatnost je u najviše jednoj listi;
+  dodir na puno srce je uklanja iz sačuvanih i iz liste. Ako liste nisu dostupne, list nudi
+  „Sačuvaj bez liste”.
+- **Ekran Sačuvano** (`/nalog?odjeljak=sacuvani`): pločice lista s kolažem, uz njih ostaju
+  postojeće zbirke (sve sačuvane djelatnosti, pretrage, članci). „Uredi” pokazuje brisanje
+  liste na svakoj pločici; „Napravi novu listu” je ispod pločica.
+- **Jedna lista** (`&lista=<id>`): naziv, broj djelatnosti, velike kartice. „Uredi” nudi
+  „Preimenuj listu”, „Ukloni iz liste” na svakoj kartici (djelatnost ostaje sačuvana) i
+  „Obriši listu” uz potvrdu; brisanje liste ne briše sačuvane djelatnosti.
+- Liste su privatne i vidi ih samo vlasnik naloga. Dijeljenje, javne liste i saradnja na listi
+  se ne grade, jer ih vlasnik nije tražio. Gost nema liste; srce ga vodi na prijavu.
+- **Tehnička granica**, ne pravilo članarine: 50 lista po nalogu i 200 djelatnosti po listi. Ista
+  je za sve članarine.
+
 ## 4. Postavke
 
 U postavkama danas stoje **[postoji]**: podaci naloga i lozinka; verifikacija profila (stanje i

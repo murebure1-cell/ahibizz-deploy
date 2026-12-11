@@ -76,6 +76,12 @@ na `ahibizz.com`.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
   `/nalog/obavijesti`, `/nalog/reels`.
+- **Liste u Sačuvanom (odluka vlasnika od 11. 12. 2026.):** u odjeljku sačuvano
+  (`/nalog?odjeljak=sacuvani`) korisnik sam pravi liste, kao Airbnbove liste želja. Jedna lista
+  se otvara na istoj adresi s `&lista=<id liste>`, pa je dugme nazad zatvara. Srce na kartici
+  djelatnosti otvara list „Sačuvaj u listu”; djelatnost je u najviše jednoj listi naloga. Liste
+  su privatne: vidi ih i mijenja samo vlasnik naloga. Dijeljenje i javne liste se ne grade.
+  Gost nema liste i srce ga vodi na prijavu. Liste čita i piše `/api/saved-lists`.
 - Pravne i pomoćne: `/o-nama`, `/privatnost`, `/pravila-zajednice`, `/prijavi-sadrzaj`,
   `/brisanje-naloga`, `/instaliraj`, `/podrzi`.
 
@@ -269,6 +275,17 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   inspektora, emailove tog naloga i ime člana na njegovim prijavama; opomene, zadaci i
   suspenzije ostaju kao historija odluka. Podrška dobija temu „Opomena” (vlasnikovo „Piši
   podršci”).
+- Migracija 0092 (liste u Sačuvanom, odluka vlasnika od 11. 12. 2026.): `saved_list` (nalog,
+  naziv do 50 znakova, kad je napravljena i zadnji put mijenjana) i `saved_list_item` (lista,
+  nalog, djelatnost, kad je dodana). Djelatnost je u najviše jednoj listi istog naloga, i u
+  listi je samo dok je sačuvana (`business_favorite.saved`): uklanjanje srca je skida i iz liste,
+  a dodati se može samo sačuvana i javno vidljiva djelatnost. Tehnička granica protiv punjenja
+  baze, ne pravilo članarine: 50 lista po nalogu i 200 djelatnosti po listi (baza je drži i
+  sama). Brisanje liste briše njene stavke, a djelatnosti ostaju sačuvane. Brisanje naloga
+  briše njegove liste (`erase_account_content`); trajno uklanjanje djelatnosti briše njene
+  stavke iz svih lista (`erase_business_content`). Liste idu u „Preuzmi svoje podatke” (dio
+  „Sačuvano”). Server: `src/server/saved-lists.ts`; svako čitanje i pisanje traži nalog i
+  vlastitu listu, pa tuđa lista izgleda kao da ne postoji (404).
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [važi od 11. 12. 2026.]
