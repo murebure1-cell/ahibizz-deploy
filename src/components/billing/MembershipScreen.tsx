@@ -14,12 +14,15 @@ import {
 import { sponsoredPath } from "../../lib/sponsored";
 import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
+import { ListGroup, ListRow } from "../account/AccountRows";
+import { SubFoot, SubScreen } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
+import { type CarouselPlan, MembershipCarousel } from "./MembershipCarousel";
 import { packageLimitTexts } from "./PaymentScreen";
 
 /**
@@ -86,6 +89,8 @@ export function MembershipScreen({
   const [state, setState] = useState(initial);
   const [sheet, setSheet] = useState<"change" | "cancel" | null>(null);
   const [chosen, setChosen] = useState<PackageId | null>(null);
+  // "Članarine", the row of cards (prototype "clanarine"), opened from "Promijeni članarinu".
+  const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"sheet" | "page" | null>(null);
   const held = state.package ?? "basic";
@@ -230,205 +235,67 @@ export function MembershipScreen({
   const offered = packageIds.filter((id) =>
     paid ? true : freeYear || lapsed ? id !== "basic" : packageRank(id) > packageRank(held),
   );
-  const choices = (
-    <section className={styles.group}>
-      <h2 className={styles.groupTitle}>{t("Promijeni članarinu")}</h2>
-      <div className={styles.choices}>
-        {offered.map((id) => {
-          const own = id === held;
-          const body = (
-            <>
-              <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
-              <span className={styles.choiceText}>
-                <strong className={id === "business" ? styles.gold : undefined}>
-                  {packageName(id)}
-                </strong>
-                <span>
-                  {t("{price} mjesečno · {limits}", {
-                    price: packagePrice(id),
-                    limits: t(packageLimitTexts[id]),
-                  })}
-                </span>
-                <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>
-                  {own ? t("Tvoja članarina") : t("Promijeni na ovu")}
-                </span>
-              </span>
-              {!own && <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />}
-            </>
-          );
-          if (own)
-            return (
-              <div
-                key={id}
-                className={`${styles.choice} ${styles.choiceOwn} ${styles.desktopOnly}`}
-              >
-                {body}
-              </div>
-            );
-          if (!paid)
-            return (
-              <Link key={id} className={styles.choice} href={`/naplata/placanje?paket=${id}`}>
-                {body}
-              </Link>
-            );
-          return (
-            <button
-              key={id}
-              type="button"
-              className={styles.choice}
-              disabled={!changing || !state.canChange}
-              onClick={() => open(id)}
-            >
-              {body}
-            </button>
-          );
-        })}
-        <Link className={styles.choice} href={enterpriseOffer.contactHref}>
-          <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
-          <span className={styles.choiceText}>
-            <strong>{enterpriseOffer.name}</strong>
-            <span className={styles.phoneOnly}>{t("Po dogovoru · piši nam")}</span>
-            <span className={styles.desktopOnly}>{t("Po dogovoru")}</span>
-            <span className={styles.desktopOnly}>{t("Javi nam se.")}</span>
-            <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>{t("Piši nam")}</span>
-          </span>
-          <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />
-        </Link>
-      </div>
-      {paid &&
-        (state.nextPackage && state.nextPackageAt ? (
-          <p className={styles.note}>
-            {t("{name} važi od sljedećeg plaćanja, {date}.", {
-              name: packageName(state.nextPackage),
-              date: accountDateInSentence(state.nextPackageAt),
-            })}{" "}
-            <button
-              type="button"
-              className={styles.inlineButton}
-              disabled={busy}
-              onClick={() => void act("page", (calls) => calls.cancelChange())}
-            >
-              {busy ? t("Sačekaj…") : t("Odustani")}
-            </button>
-          </p>
-        ) : (
-          <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
-        ))}
-    </section>
-  );
-
-  return (
-    <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
-        <Link
-          className={`${styles.round} ${styles.phoneOnly}`}
-          href="/nalog"
-          aria-label={t("Nazad")}
+  const pending =
+    paid &&
+    (state.nextPackage && state.nextPackageAt ? (
+      <p className={styles.note}>
+        {t("{name} važi od sljedećeg plaćanja, {date}.", {
+          name: packageName(state.nextPackage),
+          date: accountDateInSentence(state.nextPackageAt),
+        })}{" "}
+        <button
+          type="button"
+          className={styles.inlineButton}
+          disabled={busy}
+          onClick={() => void act("page", (calls) => calls.cancelChange())}
         >
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <h1 className={styles.title}>{t("Moja članarina")}</h1>
-      </div>
-      <div className={styles.withNav}>
-        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moja članarina")}>
-          <Link href="/naplata" aria-current="page">
-            {t("Članarina")}
+          {busy ? t("Sačekaj…") : t("Odustani")}
+        </button>
+      </p>
+    ) : (
+      <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
+    ));
+  const plans: CarouselPlan[] = [
+    ...packageIds
+      .filter((id) => id === held || offered.includes(id))
+      .map((id): CarouselPlan => {
+        const own = id === held;
+        const action = own ? null : !paid ? (
+          <Link
+            key={id}
+            className={`button button-primary ${styles.footAction}`}
+            href={`/naplata/placanje?paket=${id}`}
+          >
+            {t("Promijeni na ovu")}
           </Link>
-          <Link href="/naplata#racuni">{t("Računi")}</Link>
-          <Link href="/nalog">{t("Nalog")}</Link>
-        </nav>
-        <div className={styles.column}>
-          {memberName && memberSince && (
-            <div className={styles.hero} data-card-host>
-              <MemberCard
-                tier={held}
-                name={memberName}
-                sinceYear={memberSince}
-                size="fill"
-                showcase
-                shimmer
-                decorative
-                t={t}
-              />
-            </div>
-          )}
-          {card}
-          {error === "page" && (
-            <p role="alert" className={styles.problem}>
-              {generic}
-            </p>
-          )}
-          {choices}
-          {credits !== undefined && (
-            <div className={styles.choices}>
-              <Link className={styles.choice} href="/naplata/krediti">
-                <span className={styles.choiceText}>
-                  <strong>
-                    {t("Ahi krediti")} · {credits}
-                  </strong>
-                </span>
-                <Icon name="chevron" aria-hidden="true" />
-              </Link>
-              <Link className={styles.choice} href={sponsoredPath}>
-                <span className={styles.choiceText}>
-                  <strong>{t("Sponzorisano")}</strong>
-                </span>
-                <Icon name="chevron" aria-hidden="true" />
-              </Link>
-            </div>
-          )}
-          {invoices.length > 0 && (
-            <section className={styles.group} id="racuni">
-              <h2 className={styles.groupTitle}>{t("Računi")}</h2>
-              <ul className={styles.invoices}>
-                {invoices.map((invoice) => (
-                  <li key={invoice.id}>
-                    <Icon name="doc" aria-hidden="true" className={styles.phoneOnly} />
-                    <span className={styles.choiceText}>
-                      <strong>
-                        {accountDate(invoice.paidAt)} ·{" "}
-                        {billingPrice(invoice.kmPrice, invoice.eurMinor)}
-                      </strong>
-                      <span>{t("{name} · mjesečno", { name: packageName(invoice.package) })}</span>
-                    </span>
-                    <a
-                      className={styles.pdf}
-                      href={`/api/checkout/membership/invoices/${invoice.id}`}
-                      download
-                    >
-                      <Icon name="download" aria-hidden="true" className={styles.desktopOnly} />
-                      PDF
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {paid && (
-            <p className={styles.cancel}>
-              <button
-                type="button"
-                className={styles.inlineButton}
-                disabled={!state.canCancel}
-                onClick={() => {
-                  setError(null);
-                  setSheet("cancel");
-                }}
-              >
-                {t("Otkaži članarinu")}
-              </button>
-              <span className={styles.fine}>{t("Važi do kraja plaćenog mjeseca.")}</span>
-            </p>
-          )}
-          <p className={styles.fine}>
-            {t(
-              "Članarina vrijedi za cijeli nalog, na webu i u aplikaciji. Članarina ne daje oznaku provjere ni Halal oznaku.",
-            )}{" "}
-            <span className={styles.footRate}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</span>
-          </p>
-        </div>
-      </div>
-
+        ) : (
+          <button
+            key={id}
+            type="button"
+            className={`button button-primary ${styles.footAction}`}
+            disabled={!changing || !state.canChange}
+            onClick={() => open(id)}
+          >
+            {t("Promijeni na ovu")}
+          </button>
+        );
+        return { tier: id, own, action };
+      }),
+    {
+      tier: "enterprise",
+      own: false,
+      action: (
+        <Link
+          className={`button button-primary ${styles.footAction}`}
+          href={enterpriseOffer.contactHref}
+        >
+          {t("Piši nam")}
+        </Link>
+      ),
+    },
+  ];
+  const sheets = (
+    <>
       <Sheet
         open={sheet === "change"}
         onClose={() => setSheet(null)}
@@ -519,6 +386,167 @@ export function MembershipScreen({
           </button>
         </div>
       </Sheet>
+    </>
+  );
+  if (choosing)
+    return (
+      <div className={`${styles.page} ${styles.membership}`}>
+        <div className={styles.chooser}>
+          <SubScreen
+            title={t("Članarine")}
+            intro={t("Izaberi koliko djelatnosti i reelsa ti treba. Prevuci kartice.")}
+            onBack={() => setChoosing(false)}
+            hidesTabBar={false}
+          >
+            <MembershipCarousel
+              plans={plans}
+              memberName={memberName ?? ""}
+              memberSince={memberSince ?? new Date().getFullYear()}
+              foot={(plan, planName) => (
+                <SubFoot
+                  info={
+                    <>
+                      <strong className={plan.tier === "business" ? styles.gold : undefined}>
+                        {planName}
+                      </strong>
+                      {plan.own
+                        ? t("Tvoja članarina")
+                        : plan.tier === "enterprise"
+                          ? t("Po dogovoru")
+                          : t("{price} mjesečno", { price: packagePrice(plan.tier) })}
+                    </>
+                  }
+                >
+                  {plan.action}
+                </SubFoot>
+              )}
+            />
+            {pending}
+          </SubScreen>
+        </div>
+        {sheets}
+      </div>
+    );
+
+  return (
+    <div className={`${styles.page} ${styles.membership}`}>
+      <div className={styles.top}>
+        <Link
+          className={`${styles.round} ${styles.phoneOnly}`}
+          href="/nalog"
+          aria-label={t("Nazad")}
+        >
+          <Icon name="chevron" aria-hidden="true" />
+        </Link>
+        <h1 className={styles.title}>{t("Moja članarina")}</h1>
+      </div>
+      <div className={styles.withNav}>
+        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moja članarina")}>
+          <Link href="/naplata" aria-current="page">
+            {t("Članarina")}
+          </Link>
+          <Link href="/naplata#racuni">{t("Računi")}</Link>
+          <Link href="/nalog">{t("Nalog")}</Link>
+        </nav>
+        <div className={styles.column}>
+          {memberName && memberSince && (
+            <div className={styles.hero} data-card-host>
+              <MemberCard
+                tier={held}
+                name={memberName}
+                sinceYear={memberSince}
+                size="fill"
+                showcase
+                shimmer
+                decorative
+                t={t}
+              />
+            </div>
+          )}
+          {card}
+          {error === "page" && (
+            <p role="alert" className={styles.problem}>
+              {generic}
+            </p>
+          )}
+          <ListGroup>
+            <ListRow
+              icon="star"
+              title={t("Promijeni članarinu")}
+              onClick={() => {
+                setChoosing(true);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+            {invoices.length > 0 && (
+              <ListRow icon="doc" title={t("Računi")} href="/naplata#racuni" />
+            )}
+            {credits !== undefined && (
+              <>
+                <ListRow
+                  icon="coin"
+                  title={t("Ahi krediti")}
+                  value={credits}
+                  href="/naplata/krediti"
+                />
+                <ListRow icon="megaphone" title={t("Sponzorisano")} href={sponsoredPath} />
+              </>
+            )}
+          </ListGroup>
+          {paid && state.nextPackage && pending}
+          {invoices.length > 0 && (
+            <section className={styles.group} id="racuni">
+              <h2 className={styles.groupTitle}>{t("Računi")}</h2>
+              <ul className={styles.invoices}>
+                {invoices.map((invoice) => (
+                  <li key={invoice.id}>
+                    <Icon name="doc" aria-hidden="true" className={styles.phoneOnly} />
+                    <span className={styles.choiceText}>
+                      <strong>
+                        {accountDate(invoice.paidAt)} ·{" "}
+                        {billingPrice(invoice.kmPrice, invoice.eurMinor)}
+                      </strong>
+                      <span>{t("{name} · mjesečno", { name: packageName(invoice.package) })}</span>
+                    </span>
+                    <a
+                      className={styles.pdf}
+                      href={`/api/checkout/membership/invoices/${invoice.id}`}
+                      download
+                    >
+                      <Icon name="download" aria-hidden="true" className={styles.desktopOnly} />
+                      PDF
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {paid && (
+            <p className={styles.cancel}>
+              <button
+                type="button"
+                className={styles.inlineButton}
+                disabled={!state.canCancel}
+                onClick={() => {
+                  setError(null);
+                  setSheet("cancel");
+                }}
+              >
+                {t("Otkaži članarinu")}
+              </button>
+              <span className={styles.fine}>{t("Važi do kraja plaćenog mjeseca.")}</span>
+            </p>
+          )}
+          <p className={styles.fine}>
+            {t(
+              "Članarina vrijedi za cijeli nalog, na webu i u aplikaciji. Članarina ne daje oznaku provjere ni Halal oznaku.",
+            )}{" "}
+            <span className={styles.footRate}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</span>
+          </p>
+        </div>
+      </div>
+
+      {sheets}
     </div>
   );
 }

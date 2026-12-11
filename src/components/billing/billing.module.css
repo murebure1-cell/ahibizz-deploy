@@ -815,3 +815,13 @@
     margin-top: var(--space-3);
   }
 }
+
+/* "Članarine" (MembershipCarousel) inside the page: the screen's width, the foot's button. */
+.chooser {
+  width: min(640px, 100%);
+  margin-inline: auto;
+}
+.footAction {
+  flex: none;
+  min-width: 140px;
+}

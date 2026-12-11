@@ -192,4 +192,16 @@ export const redizajnNalog: Messages = {
     "قدّم نشاطك التجاري.",
     "İşletmeni tanıt.",
   ],
+  "Izaberi koliko djelatnosti i reelsa ti treba. Prevuci kartice.": [
+    "Choose how many businesses and reels you need. Swipe the cards.",
+    "Wähle, wie viele Betriebe und Reels du brauchst. Wische durch die Karten.",
+    "اختر عدد الأنشطة والريلز التي تحتاجها. اسحب البطاقات.",
+    "Kaç işletme ve reels gerektiğini seç. Kartları kaydır.",
+  ],
+  "Sobe ili vozila": [
+    "Rooms or vehicles",
+    "Zimmer oder Fahrzeuge",
+    "غرف أو مركبات",
+    "Oda veya araç",
+  ],
 };

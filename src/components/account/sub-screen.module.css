@@ -95,12 +95,20 @@
   background: var(--ui-screen);
 }
 .footInfo {
+  display: grid;
   min-width: 0;
   margin: 0;
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
+}
+/* The name in the foot over its line (prototype .dno-info strong). */
+.footInfo strong {
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
 }
 @media (max-width: 760px) {
   /* The screen has its own way back, so the site header steps aside, as under Profil. */
