@@ -133,3 +133,5 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   ime vlasnika te fotografije dokaza na opomenama; broj djelatnosti po kategoriji; kolone Vlasnik i broj opomena u
   izboru za Novu opomenu. Vidi ih samo administracija. Uređivač naslovne ne dobija temu po dijelu, pozadinu
   „Meka siva” ni vlastiti tekst po dijelu; čuvanje naslovne ostaje kakvo jest („OSTAJE”).
+- 11. 12. 2026., vlasnik: lista djelatnosti osobe ispod „O meni” na profilu osobe u Ljudima se uklanja
+  („UKLONI”), kao u prototipu.

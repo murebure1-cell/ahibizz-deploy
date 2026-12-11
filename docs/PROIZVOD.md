@@ -147,8 +147,9 @@ akcent oko fotografije ostaju (dio 9a).
   ekrana skinuti 11. 12. 2026. po vlasnikovoj odluci za petu verziju („DA ukloni pa ćemo poslije
   vidjeti šta ću vraćati”). Server ih i dalje šalje, a komponente ostaju u kodu, pa vlasnik može
   odlučiti da ih vrati.
-- Objavljene djelatnosti osobe ostaju ispod „O meni”, iako ih prototip ne crta **[pitanje: ostaju
-  li]**. Osoba bez objavljene djelatnosti ne prikazuje taj dio.
+- Lista objavljenih djelatnosti osobe ispod „O meni” je skinuta 11. 12. 2026., isto po vlasnikovoj
+  odluci („UKLONI”), jer je prototip ne crta. Server je i dalje šalje, a `PublicPersonBusinesses`
+  ostaje u kodu, pa vlasnik može odlučiti da je vrati.
 
 ## 4. Postavke
 

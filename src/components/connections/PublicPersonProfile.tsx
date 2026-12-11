@@ -22,7 +22,6 @@ import {
 import { msg } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
 import { workStatusLabels } from "../../lib/people";
-import type { PersonBusinessesRequest } from "../../lib/person-businesses";
 import { reportUrl } from "../../lib/support-requests";
 import { ShareButton } from "../directory/ShareButton";
 import { Icon } from "../Icon";
@@ -35,7 +34,6 @@ import { ViewBeacon } from "../ViewBeacon";
 import styles from "./connections.module.css";
 import { PersonAvatar, type PersonMediaUrl, personLocation } from "./PeopleSearch";
 import { useProfileBlock } from "./ProfileBlockAction";
-import { PublicPersonBusinesses } from "./PublicPersonBusinesses";
 import look from "./person-profile.module.css";
 
 type Action = "request" | "accept" | "decline" | "cancel" | "remove";
@@ -67,7 +65,6 @@ type ProfileProps = {
   loginHref?: string;
   imageUrl?: PersonMediaUrl;
   messageHref?: string;
-  businessRequest?: PersonBusinessesRequest;
 };
 
 export function PublicPersonProfile(props: ProfileProps) {
@@ -89,7 +86,6 @@ function PersonProfile({
   loginHref,
   imageUrl = publicPersonImageUrl,
   messageHref,
-  businessRequest,
 }: ProfileProps) {
   const { t, locale } = useI18n();
   const [contact, setContact] = useState<BlockState | null>(null);
@@ -544,19 +540,6 @@ function PersonProfile({
               </p>
             )}
           </section>
-          {/* The person's published businesses; the server counts them, so a person without one
-              shows none of this, as drawn. */}
-          {(!stats || stats.businesses > 0) && (
-            <div className={look.businesses}>
-              <PublicPersonBusinesses
-                key={person.id}
-                personId={person.id}
-                request={businessRequest}
-                preview={preview}
-                title={msg("Djelatnosti")}
-              />
-            </div>
-          )}
           {!preview && other && (
             <div className={look.foot}>
               <Link className={look.flag} href={reportUrl("person", person.id)} prefetch={false}>
