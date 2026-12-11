@@ -222,7 +222,7 @@ function AccountWorkspace({
               // On a computer the bar's title stays the page's heading; the way back is the header.
               <div className={styles.phoneBar}>
                 <ScreenBar
-                  title={section === "profile" ? t("Uredi profil") : t(current.label)}
+                  title={section === "profile" ? t("Lični podaci") : t(current.label)}
                   backHref="/nalog"
                   backLabel={t("Profil")}
                 >
