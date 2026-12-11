@@ -1,6 +1,8 @@
 /* "Danas" in the business owner's mode (prototype v5/nalog.html, screen "danas"). */
 .pills {
   display: flex;
+  min-width: 0;
+  border: 0;
   gap: var(--space-2);
   margin: 0 calc(var(--space-6) * -1);
   padding: 0 var(--space-6) var(--space-1);
@@ -193,10 +195,6 @@
   width: 16px;
   height: 16px;
 }
-:global([dir="rtl"]) .more svg,
-:global([dir="rtl"]) .chevron {
-  transform: scaleX(-1);
-}
 .moreCount {
   color: var(--ui-muted);
 }
@@ -313,4 +311,8 @@
 }
 .skeleton > span + span {
   height: 64px;
+}
+:global([dir="rtl"]) .more svg,
+:global([dir="rtl"]) .chevron {
+  transform: scaleX(-1);
 }

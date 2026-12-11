@@ -223,7 +223,8 @@ export function BusinessToday({
       {!failed && data && businessId && (
         <>
           {data.businesses.length > 1 && (
-            <div className={styles.pills} role="group" aria-label={t("Odaberi djelatnost")}>
+            <fieldset className={styles.pills}>
+              <legend className={screen.srOnly}>{t("Odaberi djelatnost")}</legend>
               {data.businesses.map((business) => (
                 <button
                   key={business.id}
@@ -235,7 +236,7 @@ export function BusinessToday({
                   <span dir="auto">{business.title}</span>
                 </button>
               ))}
-            </div>
+            </fieldset>
           )}
           <div aria-busy={changing} className={styles.body} data-changing={changing || undefined}>
             {pendingTotal > 0 && (
