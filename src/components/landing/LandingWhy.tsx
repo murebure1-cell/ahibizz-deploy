@@ -7,8 +7,7 @@ import styles from "./landing-why.module.css";
 /**
  * "Zašto AhiBizz" in the fifth version (prototype "Web i ulaz", zasto-ahibizz): the slogan as a
  * large heading in two lines, three reasons in a row (a column on a phone) and one plain sentence
- * that promises nothing. The fifth version draws no globe here; WhyGlobe stays in the code for the
- * owner's choice (he asked for it on 2026-12-03).
+ * that promises nothing. The fifth version draws no globe here.
  */
 export async function LandingWhy() {
   const t = await getLandingTranslator();

@@ -24,6 +24,24 @@ test("a landing document has every section once, with known options only", () =>
     doc.sections.map((s) => s.id),
     [...landingSectionIds],
   );
+  // The built order is the fifth version's prototype, top to bottom (owner, 2026-12-11: "1:1").
+  assert.deepEqual(
+    [...landingSectionIds],
+    [
+      "hero",
+      "about",
+      "features",
+      "categories",
+      "why",
+      "sisters",
+      "steps",
+      "dot",
+      "memberships",
+      "faq",
+      "community",
+      "closing",
+    ],
+  );
   const twice = { ...doc, sections: [...doc.sections.slice(1), doc.sections[1]] };
   assert.throws(() => parseLandingDoc(twice));
   assert.throws(() => parseLandingDoc({ ...doc, sections: doc.sections.slice(1) }));

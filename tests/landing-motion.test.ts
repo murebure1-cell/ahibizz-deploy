@@ -36,8 +36,9 @@ test("the landing page's motion keeps to the tokens", () => {
     shell,
     /@media \(prefers-reduced-motion: reduce\) \{\s*\.header,\s*\.header \*,\s*\.bar,\s*\.press \{\s*transition: none !important;/,
   );
-  // The logo pattern (landing, /uskoro, sign-in) lives in the shared brand stylesheet.
-  assert.match(read("components/brand/logo-pattern.module.css"), /var\(--pattern-drift-time\)/);
+  // The logo pattern is no longer drawn anywhere; it and its drift token have gone.
+  assert.ok(!existsSync(new URL("../src/components/brand/LogoPattern.tsx", import.meta.url)));
+  assert.doesNotMatch(read("app/motion.css"), /--pattern-drift-time/);
 });
 
 test("few places of the landing page move, and its loops wait while off the screen", () => {
@@ -65,11 +66,17 @@ test("few places of the landing page move, and its loops wait while off the scre
     read("components/landing/landing.module.css"),
     /\[data-loop="wait"\][\s\S]*animation-play-state: paused/,
   );
-  // The fifth version draws neither the phone with its sign-up, nor the Ahi clip, nor the globe
-  // (prototype "Web i ulaz"); they stay in the code for the owner's choice, off the page. The
-  // globe keeps its own rules (tests/why-globe.test.ts).
-  for (const gone of ["SignUpDemo", "LandingClip", "WhyGlobe", "StepsPlayer"])
+  // The fifth version draws neither the phone with its sign-up, nor the Ahi clip, nor the globe,
+  // nor the playing steps (prototype "Web i ulaz"); since 2026-12-11 they have left the code.
+  for (const gone of ["SignUpDemo", "LandingClip", "WhyGlobe", "StepsPlayer"]) {
     assert.doesNotMatch(page, new RegExp(`<${gone}\\b`), gone);
+    assert.ok(!existsSync(new URL(`../src/components/landing/${gone}.tsx`, import.meta.url)), gone);
+  }
+  // Nor do the loops' tokens stay behind: the clip, the sign-up, the phone and the globe.
+  assert.doesNotMatch(
+    read("app/motion.css"),
+    /--motion-(clip|signup|step|phone-float|hero-mock|why-rock|why-light)\b|--why-globe-rest/,
+  );
   for (const part of ["LandingHero", "LandingWhy", "LandingSteps", "LandingDot", "LandingSisters"])
     assert.doesNotMatch(
       read(`components/landing/${part}.tsx`).replace(/\/\*[\s\S]*?\*\//g, ""),

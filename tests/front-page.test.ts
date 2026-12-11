@@ -331,19 +331,20 @@ test("the landing menu and the page call the paid membership članarina, in the 
   for (const file of readdirSync(dir).filter((name) => /\.tsx?$/.test(name)))
     assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /paket/i, file);
   const page = readFileSync(new URL("LandingPage.tsx", dir), "utf8");
-  // The approved drawing of 2026-12-02, top to bottom.
+  // The fifth version's prototype ("Web i ulaz", owner 2026-12-11: "1:1"), top to bottom; the
+  // editor's built order says the same (tests/landing-editor.test.ts).
   const order = [
     "<LandingHero",
     "<LandingAbout",
     "<LandingFeatures",
     "<LandingCategories",
     "<LandingWhy",
-    "<LandingSteps",
     "<LandingSisters",
+    "<LandingSteps",
     "<LandingDot",
     "<LandingMemberships",
-    "<LandingCommunity",
     "<LandingFaq",
+    "<LandingCommunity",
     "<LandingClosing",
   ].map((part) => page.indexOf(part));
   assert.ok(
@@ -363,7 +364,12 @@ test("the landing page says what AhiBizz promotes, that anyone can use it, and n
     "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.";
   assert.ok(landingHero.lead.startsWith(positioning));
   assert.ok(landingHero.lead.endsWith("Koristiti ga može svako."));
-  assert.equal(landingAbout.intro.text, positioning);
+  // "Šta je AhiBizz?" says the same in its own sentence (Dot's clip that repeated it is gone).
+  assert.match(
+    landingAbout.lead,
+    /isključivo za djelatnosti muslimana i muslimanki – praktičara –/,
+  );
+  assert.ok(landingAbout.lead.endsWith("Koristiti je može svako."));
   assert.ok(landingQuestions[0]?.answer.startsWith(positioning));
   const said = JSON.stringify([
     landingHero,

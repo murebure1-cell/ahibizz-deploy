@@ -8,18 +8,23 @@ import { type Locale, locales } from "./i18n/locales";
 export const landingEditorPath = "/administracija/naslovna";
 export const landingPreviewPath = "/pregled-naslovne";
 
+/**
+ * The sections in the order the page is built in: the fifth version's prototype ("Web i ulaz",
+ * owner 2026-12-11: "1:1"), top to bottom. A document he saved keeps his own order; this one is
+ * the start and what "Vrati na izgrađeno" goes back to.
+ */
 export const landingSectionIds = [
   "hero",
   "about",
   "features",
   "categories",
   "why",
-  "steps",
   "sisters",
+  "steps",
   "dot",
   "memberships",
-  "community",
   "faq",
+  "community",
   "closing",
 ] as const;
 export type LandingSectionId = (typeof landingSectionIds)[number];

@@ -591,12 +591,6 @@ const shell: Record<string, CatalogEntry> = {
     "لديك حساب بالفعل؟ {link}",
     "Zaten hesabın var mı? {link}",
   ),
-  "Posao počinje\ndobrim vezama.": e(
-    "Business starts\nwith good connections.",
-    "Geschäft beginnt\nmit guten Kontakten.",
-    "العمل يبدأ\nبعلاقات جيدة.",
-    "İş, iyi bağlantılarla\nbaşlar.",
-  ),
 
   // Business cards and details
   Otvoreno: e("Open", "Geöffnet", "مفتوح", "Açık"),

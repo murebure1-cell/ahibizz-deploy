@@ -244,7 +244,7 @@ export const investmentPage = {
   ],
   modelsEyebrow: msg("Modeli"),
   modelsTitle: msg("Sedam modela finansiranja"),
-  modelsLead: msg("Investitor i poduzetnik biraju model koji odgovara poslu."),
+  modelsLead: msg("Investitor i poduzetnik biraju model koji odgovara djelatnosti."),
   // Not the bare "Prijava": that text is the sign-in's and is translated as "Sign in".
   formEyebrow: msg("Prijava investitora"),
   /** Stands beside the form and under the button of the app's screen, word for word. */

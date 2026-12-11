@@ -636,35 +636,6 @@
 }
 
 /*
- * The globe in "Zašto AhiBizz" (owner, 2026-12-03): a graphite ball on the deep band, dark in both
- * themes like the band itself, a little lighter than the band where the light falls (a) and
- * darker at its rim (c). Its land is light dots; home keeps the band's mint and the diaspora its
- * coral (--landing-deep-accent, --landing-deep-warm). The rim's shade over the dots and the soft
- * mint air round the ball fade out to their -clear values; the light that runs along the arcs
- * has a pale coral head (spark).
- */
-:root {
-  --landing-globe-a: #252d37;
-  --landing-globe-b: #171c23;
-  --landing-globe-c: #0b0e12;
-  --landing-globe-rim: rgb(9 11 14 / 0.78);
-  --landing-globe-rim-clear: rgb(9 11 14 / 0);
-  --landing-globe-dot: rgb(243 245 247 / 0.5);
-  --landing-globe-air: rgb(123 227 183 / 0.13);
-  --landing-globe-air-clear: rgb(123 227 183 / 0);
-  --landing-globe-spark: #ffe4da;
-}
-:root[data-theme="dark"] {
-  --landing-globe-a: #1f262f;
-  --landing-globe-b: #12161c;
-  --landing-globe-c: #07090b;
-  --landing-globe-rim: rgb(5 6 8 / 0.8);
-  --landing-globe-rim-clear: rgb(5 6 8 / 0);
-  --landing-globe-dot: rgb(243 245 247 / 0.46);
-  --landing-globe-air: rgb(123 227 183 / 0.11);
-}
-
-/*
  * Dot, the advisor (DotCharacter, 2026-12-03): its body is the accent and its eyes are
  * --logo-dot-eye, as in the logo; only the soft shadow under it is its own. The word
  * "Business" on the light page is a deeper gold so it reads on white (the drawing's gold).
@@ -1534,32 +1505,6 @@ textarea.ui-input {
   color: #0e1218;
 }
 @media (max-width: 760px) {
-  :root:has([data-mobile-dock]) {
-    --mobile-dock-space: calc(76px + max(16px, env(safe-area-inset-bottom, 0px)));
-    scroll-padding-bottom: var(--mobile-dock-space);
-  }
-  :root:has([data-mobile-dock]) body {
-    padding-bottom: var(--mobile-dock-space);
-  }
-  :root:has(
-      :where(
-          textarea,
-          [contenteditable="true"],
-          input:not(
-            [type="checkbox"],
-            [type="radio"],
-            [type="file"],
-            [type="range"],
-            [type="color"],
-            [type="button"],
-            [type="submit"],
-            [type="reset"]
-          )
-        ):focus
-    )
-    [data-mobile-dock] {
-    visibility: hidden;
-  }
   .container {
     width: calc(100% - 40px);
   }

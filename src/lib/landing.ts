@@ -72,9 +72,6 @@ export const landingAnchors = {
  */
 export type LandingMenuItem = { href: string; label: string; group?: "ahi" };
 
-/** The heading of the menu's AHI group; a name, the same in every language. */
-export const landingMenuGroup = "AHI";
-
 /**
  * The landing pages' own menu. On the landing page itself the five anchors jump within the
  * page; from the pages beside it they lead back to it. A signed-in visitor on those pages does
@@ -108,10 +105,7 @@ export function landingMenu(
   ];
 }
 
-/**
- * The heading. The two labels beside the phone are part of the picture (aria-hidden): a
- * made-up craftsman and a confirmed appointment. Names of businesses are not translated.
- */
+/** The heading: what AhiBizz is, for whom, and its buttons. */
 export const landingHero = {
   eyebrow: msg("Bosna i Hercegovina i dijaspora"),
   title: msg("Djelatnosti muslimana i muslimanki, na jednom mjestu."),
@@ -122,33 +116,20 @@ export const landingHero = {
   ),
   /** The second button while the app is open. */
   publish: msg("Objavi djelatnost"),
-  worker: {
-    name: "Majstor Edin",
-    place: "Zenica",
-    state: msg("otvoreno sada"),
-    photo: "/preview/service.webp",
-  },
-  booking: { title: msg("Termin potvrđen"), when: msg("sutra 10:00") },
 } as const;
 
-/** One scene of the Dot clip: its mark, a headline and one sentence under it. */
-export type LandingClipScene = { pill: string; title: string; text: string };
+/** One card of "Šta je AhiBizz?": its mark, a headline and one sentence under it. */
+export type LandingAboutCard = { pill: string; title: string; text: string };
 
 /**
- * "Šta je AhiBizz?" and the Dot clip under it (16 s, one of the page's four moving places). The
- * clip is a picture (aria-hidden); what it says is on the page as text as well. Dot introduces
- * itself, the phone shows a made-up restaurant visible everywhere, a partnership and the map,
- * and the clip ends on its last card.
+ * "Šta je AhiBizz?": the question, the positioning in one sentence, a card for each thing
+ * AhiBizz does for an owner, a last card for where it leads, and where the name comes from.
  */
 export const landingAbout = {
   title: msg("Šta je AhiBizz?"),
   lead: msg(
     "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.",
   ),
-  intro: {
-    title: msg("Ja sam AhiDot."),
-    text: msg("AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara."),
-  },
   scenes: [
     {
       pill: msg("Vidljiva svugdje"),
@@ -165,29 +146,8 @@ export const landingAbout = {
       title: msg("Nađu te na mapi, bilo gdje u svijetu."),
       text: msg("U tvom gradu ili dok su na putu."),
     },
-  ] satisfies LandingClipScene[],
+  ] satisfies LandingAboutCard[],
   end: { title: msg("Od vlasnika do kupca."), text: msg("Vidimo se na AhiBizzu.") },
-  phone: {
-    business: "Restoran Sofra",
-    line: msg("Restoran · Sarajevo"),
-    open: msg("Otvoreno do 22:00"),
-    message: msg("Poruka"),
-    book: msg("Zakaži"),
-    offer: msg("Ponuda"),
-    offers: [
-      { name: msg("Domaći doručak"), note: msg("Svaki dan od 8:00") },
-      { name: msg("Ketering za skupove"), note: msg("Na upit") },
-    ],
-    network: msg("Umrežavanje"),
-    networkLead: msg("Vlasnici s kojima radiš"),
-    partner: "Majstor Edin",
-    partnerLine: msg("Majstori · Zenica"),
-    partners: msg("Partneri ste"),
-    nearby: msg("Restorani u blizini"),
-    nearbyLine: msg("Otvoreno · 450 m"),
-    world: msg("Cijeli svijet"),
-    cities: ["London", "Toronto", "Istanbul"],
-  },
   origin: msg(
     "Ime dolazi od ahija – bratstava zanatlija i trgovaca koja su stoljećima čuvala pošten rad.",
   ),
@@ -232,7 +192,9 @@ export const landingCategories = {
  */
 export const landingSisters = {
   title: msg("Za sestre."),
-  lead: msg("Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode posao."),
+  lead: msg(
+    "Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode djelatnost.",
+  ),
   womenOnly: {
     title: msg("Usluga samo za žene"),
     text: msg(

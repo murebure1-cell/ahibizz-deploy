@@ -5,11 +5,14 @@
  * way to the other screen as underlined ink. On a phone the card loses its edge and fills the
  * width. Colours, radii and curves are tokens; sizes are the prototype's --w-* values.
  */
+/* The window keeps the web's text size in the app's frame too, as it has in the landing frame. */
 .page {
   display: grid;
   place-items: start center;
   padding: 48px var(--w-strana, 20px) 72px;
   color: var(--w-tinta);
+  font-size: var(--w-fs-tekst);
+  line-height: var(--w-lh-tekst);
 }
 .card {
   width: min(568px, 100%);
@@ -394,6 +397,16 @@
 .pill[data-tone="wait"] {
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
+}
+/* "Poseban nalog" over the administration's heading, 12 px above it as drawn. */
+.pill[data-tone="accent"] {
+  margin-block-end: 12px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.pill[data-tone="accent"] svg {
+  width: 16px;
+  height: 16px;
 }
 .pill[data-tone="wait"]::before {
   width: 8px;

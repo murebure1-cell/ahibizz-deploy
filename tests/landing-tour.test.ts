@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { whyMap } from "../src/components/landing/why-map";
 import { landingAbout, landingAnchors, landingSections } from "../src/lib/landing";
 import {
   type FeatureItem,
@@ -73,44 +72,18 @@ test("Business stands in step 3 only as a name, filled in so it can be gold", ()
   assert.doesNotMatch(steps, /packageMonthlyPrice|\d+[.,]\d\d/);
 });
 
-test("the globe's map still joins home to seven cities; the fifth version shows the slogan instead", () => {
-  assert.equal(whyMap.cities.length, 7);
-  const arcs = new Set(whyMap.cities.map((city) => city.arc));
-  assert.equal(arcs.size, 7);
-  for (const city of whyMap.cities) {
-    assert.ok(city.arc.startsWith(`M${whyMap.home.x} ${whyMap.home.y}Q`), city.name);
-    assert.ok(city.x >= 0 && city.x <= whyMap.width && city.y >= 0 && city.y <= whyMap.height);
-    // On the globe each city stands where it is on the earth, north of the equator.
-    assert.ok(city.latitude > 0 && city.latitude < 90, city.name);
-    assert.ok(Math.abs(city.longitude) <= 180, city.name);
-  }
-  assert.ok(whyMap.home.latitude > 42.5 && whyMap.home.latitude < 45.3);
-  assert.ok(whyMap.home.longitude > 15.7 && whyMap.home.longitude < 19.7);
-  assert.deepEqual(
-    whyMap.cities.map((city) => city.name),
-    ["Beč", "Berlin", "Stockholm", "London", "Istanbul", "Toronto", "Chicago"],
-  );
-  // The label names the same cities, in the same order.
-  assert.match(
-    landingWhy.globeLabel,
-    /^Globus: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom$/,
-  );
-  // The fifth version's "Zašto AhiBizz" (prototype, owner 2026-12-11: "1:1") is the slogan and
-  // three reasons, without the globe; WhyGlobe and its map stay in the code for the owner's choice.
+test('"Zašto AhiBizz" is the slogan and three reasons; the globe and its map are gone', () => {
+  // The fifth version (prototype "Web i ulaz", owner 2026-12-11: "1:1") draws no globe, and the
+  // globe, its still map and their texts have left the code (2026-12-11).
   const why = source("LandingWhy.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(why, /WhyGlobe|whyMap|<svg/);
+  assert.doesNotMatch(why, /WhyGlobe|whyMap|<svg|<canvas/);
   assert.match(why, /landingWhy\.slogan\.map\(/);
   assert.match(why, /landingWhy\.points\.map\(/);
-  assert.match(source("WhyGlobe.tsx"), /export function WhyGlobe/);
-  // The still map's window over Europe holds the five European cities and home.
-  const { europe } = whyMap;
-  const inside = (x: number, y: number) =>
-    x >= europe.x && x <= europe.x + europe.width && y >= europe.y && y <= europe.y + europe.height;
-  assert.ok(inside(whyMap.home.x, whyMap.home.y));
-  assert.deepEqual(
-    whyMap.cities.filter((city) => inside(city.x, city.y)).map((city) => city.name),
-    ["Beč", "Berlin", "Stockholm", "London", "Istanbul"],
-  );
+  assert.equal(landingWhy.points.length, 3);
+  for (const file of ["WhyGlobe.tsx", "why-map.ts", "why-globe.module.css"])
+    assert.ok(!existsSync(join(landingDir, file)), file);
+  assert.ok(!existsSync(join(landingDir, "..", "..", "lib", "why-globe.ts")));
+  assert.deepEqual(Object.keys(landingWhy).sort(), ["points", "slogan", "small"]);
 });
 
 test("the tour links only within the page while the app is closed", () => {
