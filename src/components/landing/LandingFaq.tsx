@@ -14,16 +14,10 @@ import { WebAccordion } from "./WebAccordion";
  */
 export async function LandingFaq({ closed }: { closed: boolean }) {
   const t = await getLandingTranslator();
-  // With web billing offered the answer about paying says where and how; otherwise as before.
-  const offered = billingOffered();
   const titleId = `${landingSections.questions}-naslov`;
-  const items = landingQuestionsFor(closed).map((item) => ({
-    question: t(item.question),
-    answer: (
-      <p>
-        {t(offered && item.question === payingQuestion ? payingAnswerOfferedText : item.answer)}
-      </p>
-    ),
+  const items = (await landingFaqItems(closed)).map((item) => ({
+    question: item.question,
+    answer: <p>{item.answer}</p>,
   }));
   return (
     <section className={shared.section} id={landingSections.questions} aria-labelledby={titleId}>
@@ -43,4 +37,18 @@ export async function LandingFaq({ closed }: { closed: boolean }) {
       </div>
     </section>
   );
+}
+
+/**
+ * The common questions with their answers, translated as the owner set them. Pomoć shows the
+ * same ones (prototype pomoc, "Česta pitanja").
+ */
+export async function landingFaqItems(closed: boolean) {
+  const t = await getLandingTranslator();
+  // With web billing offered the answer about paying says where and how; otherwise as before.
+  const offered = billingOffered();
+  return landingQuestionsFor(closed).map((item) => ({
+    question: t(item.question),
+    answer: t(offered && item.question === payingQuestion ? payingAnswerOfferedText : item.answer),
+  }));
 }
