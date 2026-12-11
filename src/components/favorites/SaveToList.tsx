@@ -82,16 +82,11 @@ export function SaveToList({
       onClose={onClose}
       title={step === "new" ? t("Nova lista") : t("Sačuvaj u listu")}
       closeLabel={t("Zatvori")}
+      onBack={step === "new" && lists !== "error" ? () => setStep("lists") : undefined}
+      backLabel={t("Nazad na liste")}
     >
       {step === "new" ? (
-        <>
-          {lists !== "error" && (
-            <button type="button" className={styles.sheetBack} onClick={() => setStep("lists")}>
-              {t("Nazad na liste")}
-            </button>
-          )}
-          <ListNameForm submit={t("Napravi")} busy={busy} error={error} onSubmit={create} />
-        </>
+        <ListNameForm submit={t("Napravi")} busy={busy} error={error} onSubmit={create} />
       ) : (
         <div className={styles.saveToList}>
           {lists === "error" ? (
