@@ -1,11 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  type ArticleCategory,
-  type ArticleSummary,
-  articleCategories,
-} from "../../lib/content-hub";
+import { type ArticleSummary, articleCategories } from "../../lib/content-hub";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { topicIcons } from "./article-meta";

@@ -200,16 +200,16 @@
   padding: var(--space-2) 0 var(--space-4);
   border-bottom: 1px solid var(--ui-line);
 }
-.option strong {
+.workspace .option strong {
   font-size: var(--fs-card);
   line-height: var(--lh-card);
 }
-.list li {
+.workspace .list li {
   grid-template-columns: 56px minmax(0, 1fr) auto;
   gap: var(--space-4);
   padding: var(--space-3) 0;
 }
-.list li + li {
+.workspace .list li + li {
   border-top: 1px solid var(--ui-line);
 }
 .initials {
@@ -244,7 +244,7 @@
   --avatar-soft: var(--ton-ljubicasta-soft);
   --avatar-ink: var(--ton-ljubicasta);
 }
-.who strong {
+.list .who strong {
   font-size: var(--fs-card);
   line-height: var(--lh-card);
 }
@@ -265,7 +265,7 @@
 }
 /* "Odblokiraj" stays at the end of its row on a phone, as drawn; its confirmation wraps under. */
 @media (max-width: 450px) {
-  .list li {
+  .workspace .list li {
     grid-template-columns: 56px minmax(0, 1fr) auto;
   }
   .actions {
