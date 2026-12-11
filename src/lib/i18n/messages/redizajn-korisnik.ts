@@ -125,4 +125,40 @@ export const redizajnKorisnik: Messages = {
     "الموعد محجوز لك حتى يؤكده {ime} أو يرفضه.",
     "Randevu, {ime} onaylayana veya reddedene kadar senin için ayrıldı.",
   ],
+  "{count} pretraga": [
+    "{count} {count|search|searches}",
+    "{count} {count|Suche|Suchen}",
+    "{count} {count|بحث|عمليات بحث}",
+    "{count} arama",
+  ],
+  "{count} pretrage": [
+    "{count} {count|search|searches}",
+    "{count} {count|Suche|Suchen}",
+    "{count} {count|بحث|عمليات بحث}",
+    "{count} arama",
+  ],
+  "{count} članak": [
+    "{count} {count|article|articles}",
+    "{count} {count|Artikel|Artikel}",
+    "{count} {count|مقال|مقالات}",
+    "{count} makale",
+  ],
+  "{count} članka": [
+    "{count} {count|article|articles}",
+    "{count} {count|Artikel|Artikel}",
+    "{count} {count|مقال|مقالات}",
+    "{count} makale",
+  ],
+  "{count} članaka": [
+    "{count} {count|article|articles}",
+    "{count} {count|Artikel|Artikel}",
+    "{count} {count|مقال|مقالات}",
+    "{count} makale",
+  ],
+  "Nazad na Sačuvano": [
+    "Back to Saved",
+    "Zurück zu Gespeichert",
+    "العودة إلى المحفوظات",
+    "Kaydedilenlere dön",
+  ],
 };

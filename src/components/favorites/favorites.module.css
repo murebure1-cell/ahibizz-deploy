@@ -338,3 +338,138 @@
 .icon[data-filled="true"] > [data-fill] {
   opacity: 1;
 }
+
+/*
+ * "Sačuvano" of the fifth version (prototype v5): collection tiles two by two, a square of
+ * photographs with the name and the count under it, like Airbnb's wishlists.
+ */
+.collections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.collection {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.collection strong {
+  margin-top: 10px;
+  overflow: hidden;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collection small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.collage {
+  display: grid;
+  aspect-ratio: 1;
+  overflow: hidden;
+  place-items: center;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  box-shadow: var(--ui-shadow-1);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.collection:active .collage {
+  scale: 0.97;
+}
+.collection:focus-visible {
+  outline: none;
+}
+.collection:focus-visible .collage {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.collage > svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.4;
+}
+.collage[data-tone="pretrage"] {
+  background: var(--ton-plava-soft);
+  color: var(--ton-plava);
+}
+.collage[data-tone="clanci"] {
+  background: var(--ton-ljubicasta-soft);
+  color: var(--ton-ljubicasta);
+}
+.collage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* One photograph fills the square; two stand side by side; three and four share it, the first
+   one tall when there are three. Thin gaps of the screen's colour between them. */
+.collage:is([data-count="2"], [data-count="3"], [data-count="4"]) {
+  gap: 2px;
+  place-items: stretch;
+  background: var(--ui-screen);
+}
+.collage[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.collage:is([data-count="3"], [data-count="4"]) {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.collage[data-count="3"] img:first-child {
+  grid-row: span 2;
+}
+.collage img {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* An open collection: back to Sačuvano, the name big, the count under it. */
+.collectionHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.collectionHead svg[data-back] {
+  rotate: 180deg;
+}
+.collectionHead h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: 30px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.025em;
+}
+.collectionHead p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.workspace[data-collection] .grid {
+  gap: 30px 20px;
+}
+@media (min-width: 900px) {
+  .collections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collage {
+    transition: none;
+  }
+}

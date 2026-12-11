@@ -29,12 +29,18 @@ export function SavedBusinesses({
   api: provided,
   categories: providedCategories,
   rows = false,
+  collection = false,
   onCount,
+  onPreview,
 }: {
   /** "Sačuvano" as drawn: one card with a row per business and a heart to remove it. */
   rows?: boolean;
+  /** Inside a collection (prototype v5, Kolekcija): the cards alone, the head is the caller's. */
+  collection?: boolean;
   /** How many are saved, once the whole list fits on one page. */
   onCount?: (count: number | null) => void;
+  /** The first photographs of the saved businesses, for the collection's tile. */
+  onPreview?: (images: string[]) => void;
   active?: boolean;
   expectedAccountId: string;
   api?: FavoritesApi;
@@ -156,6 +162,18 @@ export function SavedBusinesses({
   useEffect(() => {
     onCount?.(data && page === 1 && !data.hasMore ? data.items.length : null);
   }, [data, page, onCount]);
+  useEffect(() => {
+    if (!onPreview || !data || page !== 1) return;
+    onPreview(
+      data.items
+        .map((item) => {
+          const business = publicBusinessView(item, categories);
+          return safeBusinessImage(business.image)?.src ?? safeBusinessImage(business.logo)?.src;
+        })
+        .filter((src): src is string => Boolean(src))
+        .slice(0, 4),
+    );
+  }, [data, page, categories, onPreview]);
   // The last answer's emptiness outlives a reload, so an empty list that fills on the next read
   // plays the swap (AnimPraznoPuno) instead of blinking through a skeleton.
   const settledEmpty = data ? data.items.length === 0 : null;
@@ -242,18 +260,24 @@ export function SavedBusinesses({
       </section>
     );
   return (
-    <section className={styles.workspace} aria-busy={busy}>
-      <header className={styles.heading}>
-        <h1>{t("Sačuvani profili")}</h1>
-        <button
-          type="button"
-          className={styles.button}
-          disabled={busy}
-          onClick={() => setRefresh((v) => v + 1)}
-        >
-          {t("Osvježi")}
-        </button>
-      </header>
+    <section
+      className={styles.workspace}
+      aria-busy={busy}
+      data-collection={collection || undefined}
+    >
+      {!collection && (
+        <header className={styles.heading}>
+          <h1>{t("Sačuvani profili")}</h1>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy}
+            onClick={() => setRefresh((v) => v + 1)}
+          >
+            {t("Osvježi")}
+          </button>
+        </header>
+      )}
       {error && <p role="alert">{error}</p>}
       <SkeletonSwap
         loading={skeleton}
