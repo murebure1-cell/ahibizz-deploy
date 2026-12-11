@@ -1191,4 +1191,9 @@ export const redizajnAdmin: Messages = {
     "لم يُحفظ المقال. تحقق من تسجيل الدخول وحاول مرة أخرى.",
     "Makale kaydedilmedi. Girişini kontrol et ve tekrar dene.",
   ],
+  "Dodaj baner": ["Add banner", "Banner hinzufügen", "إضافة لافتة", "Banner ekle"],
+  Baner: ["Banner", "Banner", "لافتة", "Banner"],
+  "Vodi na": ["Leads to", "Führt zu", "يقود إلى", "Götürdüğü yer"],
+  Prikaz: ["View", "Ansicht", "العرض", "Görünüm"],
+  "bez kraja": ["no end", "ohne Ende", "بلا نهاية", "bitişsiz"],
 };

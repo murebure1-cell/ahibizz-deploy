@@ -14,9 +14,10 @@ import {
   sarajevoField,
 } from "../../lib/home-banner";
 import { getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
-import { AdminScreen } from "./AdminKit";
+import { Icon } from "../Icon";
+import { AdminScreen, AdminTable, ErrorBox, Note, State, Who } from "./AdminKit";
 import styles from "./home-banner-admin.module.css";
+import kit from "./kit.module.css";
 
 type Action = (form: FormData) => Promise<void>;
 
@@ -31,10 +32,17 @@ async function Notice({
   const t = await getTranslator();
   const { text, bad } = homeBannerNotices[notice];
   return (
-    <p className={styles.notice} data-bad={bad ? "" : undefined} role={bad ? "alert" : "status"}>
-      {t(text)}
-      {fields.length > 0 && ` ${fields.map((name) => t(homeBannerFieldLabels[name])).join(", ")}.`}
-    </p>
+    <div className={styles.gap}>
+      <Note
+        tone={bad ? "error" : "ok"}
+        icon={bad ? "warning" : "check"}
+        role={bad ? "alert" : "status"}
+      >
+        {t(text)}
+        {fields.length > 0 &&
+          ` ${fields.map((name) => t(homeBannerFieldLabels[name])).join(", ")}.`}
+      </Note>
+    </div>
   );
 }
 
@@ -73,40 +81,73 @@ export async function HomeBannerAdminScreen({
       design="home-banner-admin"
     >
       {!data ? (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t("Administracija trenutno nije dostupna.")}
-        </p>
+        <ErrorBox text={t("Administracija trenutno nije dostupna.")} />
       ) : (
         <>
-          <p className={rowStyles.lead}>
-            {t(
-              "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.",
+          <div className={kit.toolbar}>
+            <p className={kit.quiet}>
+              {t(
+                "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.",
+              )}
+            </p>
+            {!editing && (
+              <div className={kit.toolbarEnd}>
+                <a className="button button-ink" href="#novi-baner">
+                  <Icon name="plus" />
+                  {t("Dodaj baner")}
+                </a>
+              </div>
             )}
-          </p>
+          </div>
           <Notice notice={notice} fields={fields} />
           {!editing && data.banners.length > 0 && (
-            <RowGroup title={t("Baneri")}>
-              {data.banners.map((banner) => {
+            <AdminTable
+              label={t("Baneri")}
+              columns={[
+                { label: t("Baner") },
+                { label: t("Vodi na") },
+                { label: t("Prikaz") },
+                { label: t("Stanje") },
+              ]}
+              rows={data.banners.map((banner) => {
                 const state = homeBannerStates[homeBannerState(banner, now)];
-                return (
-                  <Row
-                    key={banner.id}
-                    icon="layers"
-                    title={<span dir="auto">{banner.title}</span>}
-                    sub={
-                      <>
-                        <span dir="auto">{banner.businessTitle ?? banner.url}</span>
-                        {" · "}
+                return {
+                  key: banner.id,
+                  name: banner.title,
+                  href: editPath(banner.id),
+                  first: (
+                    <Who
+                      name={banner.title}
+                      sub={banner.subtitle || undefined}
+                      href={editPath(banner.id)}
+                    />
+                  ),
+                  cells: [
+                    [<bdi key="v">{banner.businessTitle ?? banner.url}</bdi>, t("Vodi na")],
+                    [
+                      <span key="p" className={kit.quiet}>
                         {bosnianDateTime(banner.startsAt)}
-                        {banner.endsAt && ` – ${bosnianDateTime(banner.endsAt)}`}
-                      </>
-                    }
-                    end={<RowPill kind={state.pill}>{t(state.label)}</RowPill>}
-                    href={editPath(banner.id)}
-                  />
-                );
+                        {banner.endsAt
+                          ? ` – ${bosnianDateTime(banner.endsAt)}`
+                          : ` – ${t("bez kraja")}`}
+                      </span>,
+                      t("Prikaz"),
+                    ],
+                    [
+                      <State
+                        key="s"
+                        tone={
+                          state.pill === "ok" ? "ok" : state.pill === "wait" ? "wait" : undefined
+                        }
+                      >
+                        {t(state.label)}
+                      </State>,
+                      t("Stanje"),
+                    ],
+                  ],
+                };
               })}
-            </RowGroup>
+            />
           )}
           <BannerForm banner={editing} operatorId={data.operatorId} save={save} invalid={fields} />
           {editing && (
@@ -162,7 +203,12 @@ async function BannerForm({
   const t = await getTranslator();
   const bad = (name: HomeBannerField) => (invalid.includes(name) ? true : undefined);
   return (
-    <form action={save} className={styles.form} encType="multipart/form-data">
+    <form
+      action={save}
+      className={styles.form}
+      encType="multipart/form-data"
+      id={banner ? undefined : "novi-baner"}
+    >
       <h2>{banner ? t("Izmjena banera") : t("Novi baner")}</h2>
       <input type="hidden" name="operator" value={operatorId} />
       {banner && <input type="hidden" name="id" value={banner.id} />}
