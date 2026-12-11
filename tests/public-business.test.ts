@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   businessContactLinks,
@@ -146,8 +147,24 @@ test("location labels retain supplied address/city, remove duplicates and do not
     businessLocationLabel(business({ countryCode: "invalid" })),
     "Lokacija nije unesena.",
   );
-  const country = new Intl.DisplayNames(["bs"], { type: "region" }).of("BA");
-  assert.equal(businessLocationLabel(business({ countryCode: " ba " })), country);
+  // Bosnian names the country from the app's own list, so server and browser write the same.
+  assert.equal(businessLocationLabel(business({ countryCode: " ba " })), "Bosna i Hercegovina");
+  assert.equal(
+    businessLocationLabel(business({ city: "Sarajevo", countryCode: "BA" })),
+    "Sarajevo, Bosna i Hercegovina",
+  );
+  // Another language keeps the runtime's own name of the region.
+  assert.equal(
+    businessLocationLabel(business({ countryCode: "BA" }), "en"),
+    new Intl.DisplayNames(["en"], { type: "region" }).of("BA"),
+  );
+});
+
+test("the location line never asks the runtime for Bosnian region names", () => {
+  const source = readFileSync(new URL("../src/lib/public-business.ts", import.meta.url), "utf8");
+  const body = source.slice(source.indexOf("export function businessLocationLabel"));
+  assert.match(body.slice(0, body.indexOf("\n}\n")), /countryLabel\(code, locale\)/);
+  assert.doesNotMatch(body.slice(0, body.indexOf("\n}\n")), /Intl\.DisplayNames/);
 });
 
 test("Google directions use the business destination, a closed mode and no origin/GPS query", () => {
