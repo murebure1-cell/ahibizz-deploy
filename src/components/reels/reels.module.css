@@ -193,12 +193,6 @@
   object-fit: contain;
 }
 
-.businessName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .cardText {
   display: grid;
   align-items: start;
@@ -813,5 +807,151 @@
   }
   .ringFace {
     transition: none;
+  }
+}
+
+/*
+ * "Reels djelatnosti" of the fifth version (prototype v5, Reels): back, the title big and the
+ * 24-hour rule, then tall tiles two by two, each with the business's ring at the top and its name
+ * and the Reel at the foot.
+ */
+.feed {
+  display: flex;
+  width: min(1140px, 100%);
+  flex-direction: column;
+  gap: 18px;
+  margin-inline: auto;
+  padding: 16px var(--gutter) calc(var(--mobile-dock-space, 0px) + 32px);
+  box-sizing: border-box;
+}
+.feedHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.feedHead svg[data-back] {
+  rotate: 180deg;
+}
+.feedHead h1 {
+  margin: 14px 0 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.feedHead p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-medium);
+}
+.feed .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.feed .pagination a {
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+}
+.feedPost {
+  align-self: flex-start;
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.reelCard[data-look="tile"] {
+  display: block;
+  aspect-ratio: 9 / 15;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-ink);
+  color: var(--ui-on-photo);
+  text-decoration: none;
+}
+.reelCard[data-look="tile"]::before {
+  background: linear-gradient(180deg, transparent 40%, var(--ui-photo-scrim) 100%);
+}
+.reelCard[data-look="tile"]:not(:has(.poster)) {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ui-accent) 26%, var(--ui-ink)) 0%,
+    var(--ui-ink) 72%
+  );
+}
+.reelCard[data-look="tile"]:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.tileRing {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 210deg,
+    var(--ui-accent),
+    var(--ton-plava) 40%,
+    var(--ton-cijan) 72%,
+    var(--ui-accent)
+  );
+}
+.tileFace {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 2px solid var(--ui-ink);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--ui-ink);
+}
+.tileFace > * {
+  width: 100%;
+  height: 100%;
+}
+.viewsChip[data-place="corner"] {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 10px;
+}
+.tileFoot {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tileFoot strong {
+  overflow: hidden;
+  font-size: var(--fs-body);
+  line-height: 19px;
+  font-weight: var(--fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tileFoot small {
+  overflow: hidden;
+  color: var(--ui-on-photo-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 760px) {
+  .feed {
+    padding-top: 32px;
+  }
+  .feed .cards {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
   }
 }

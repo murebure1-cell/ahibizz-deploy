@@ -173,4 +173,6 @@ export const redizajnKorisnik: Messages = {
     "إلغاء حظر المحادثة",
     "Sohbetin engelini kaldır",
   ],
+  "Prethodni Reel": ["Previous Reel", "Vorheriges Reel", "الريل السابق", "Önceki Reel"],
+  "Sljedeći Reel": ["Next Reel", "Nächstes Reel", "الريل التالي", "Sonraki Reel"],
 };
