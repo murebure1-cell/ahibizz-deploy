@@ -81,7 +81,11 @@ export function SwitchRow({
   );
 }
 
-/** "Vidljivost profila" as drawn: public or hidden, then what others see. */
+/**
+ * The top of "Privatnost" as drawn: Vidljivost profila (public or hidden) as choice cards, then
+ * what others see. It stood on its own screen before (/nalog/vidljivost now leads here); the
+ * choices and what they mean are the same.
+ */
 export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   const t = useT();
   const { choices, busy, error, change } = useChoices(accountId);
@@ -141,8 +145,12 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   ];
   return (
     <>
-      <RowGroup>
-        <fieldset className={styles.choice} disabled={!visibility || saving}>
+      <section className={rowStyles.group} aria-labelledby="privatnost-vidljivost">
+        <h2 id="privatnost-vidljivost">{t("Vidljivost profila")}</h2>
+        <fieldset
+          className={`${styles.choice} ${styles.cards} ${styles.cardsInGroup}`}
+          disabled={!visibility || saving}
+        >
           <legend className={styles.srOnly}>{t("Vidljivost profila")}</legend>
           {options.map((option) => (
             <label key={String(option.value)} className={rowStyles.row} data-two="">
@@ -152,7 +160,7 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
                 checked={(pending ?? visibility?.isPublic) === option.value}
                 onChange={() => void choose(option.value)}
               />
-              <span className={styles.radio} aria-hidden="true" />
+              <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
               <span className={rowStyles.text}>
                 <span className={rowStyles.title}>{option.title}</span>
                 <span className={rowStyles.sub}>{option.sub}</span>
@@ -160,17 +168,15 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
             </label>
           ))}
         </fieldset>
-      </RowGroup>
+      </section>
       <RowGroup title={t("Šta drugi vide")}>
         <SwitchRow
-          icon="pin"
           title={t("Grad")}
           checked={choices?.showCity ?? true}
           disabled={!choices || busy}
           onChange={(showCity) => void change({ showCity })}
         />
         <SwitchRow
-          icon="people"
           title={t("Broj prijatelja")}
           checked={choices?.showFriendCount ?? true}
           disabled={!choices || busy}

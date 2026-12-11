@@ -31,7 +31,7 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
 import { RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import { ListRow } from "./AccountRows";
-import { SwitchRow } from "./PrivacyScreens";
+import { ProfileVisibilityScreen, SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
 const choices = [
@@ -39,6 +39,8 @@ const choices = [
   { value: "light", label: msg("Svijetla") },
   { value: "dark", label: msg("Tamna") },
 ] as const;
+/** Preuzmi svoje podatke: on the list and again under "Podaci" on Privatnost, as drawn. */
+const dataExportPath = "/nalog/podaci";
 const policyNames: Record<MessagePolicy, string> = {
   everyone: msg("Svi"),
   allowed: msg("Samo osobe koje dopustim"),
@@ -410,10 +412,10 @@ function SettingsWorkspace({
     return (
       <div className={styles.settings} data-settings-view="privacy">
         <ScreenBar title={t("Privatnost")} backHref={listPath} backLabel={t("Nazad")} />
-        <RowGroup title={t("Vidljivost profila")}>
-          <ListRow icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
+        {/* As drawn: Vidljivost profila and Šta drugi vide stand on this screen itself. */}
+        <ProfileVisibilityScreen accountId={initial.id} />
+        <RowGroup>
           <SwitchRow
-            icon="sister"
             title={t("Pogodnosti za sestre")}
             sub={
               benefits === null
@@ -456,6 +458,9 @@ function SettingsWorkspace({
             href={messagePolicyPath}
           />
           <ListRow title={t("Blokirani korisnici")} href={blockedPeoplePath} />
+        </RowGroup>
+        <RowGroup title={t("Podaci")}>
+          <ListRow title={t("Preuzmi svoje podatke")} href={dataExportPath} />
         </RowGroup>
         {benefitsError && (
           <div className={styles.feedback}>
@@ -569,7 +574,7 @@ function SettingsWorkspace({
               sub={t("Objave tvojih djelatnosti na AhiBizz mrežama")}
               href={marketingPath}
             />
-            <ListRow icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
+            <ListRow icon="download" title={t("Preuzmi svoje podatke")} href={dataExportPath} />
             <ListRow
               icon="trash"
               title={t("Brisanje naloga")}
