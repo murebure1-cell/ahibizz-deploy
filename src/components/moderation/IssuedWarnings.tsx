@@ -3,10 +3,10 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useState } from "react";
-import { issuedWarningsPath } from "../../lib/admin-tabs";
 import { localDate } from "../../lib/display-date";
 import {
   accountWarningsPath,
+  issuedWarningsPath,
   moderationPaths,
   moderationRules,
   warningSources,

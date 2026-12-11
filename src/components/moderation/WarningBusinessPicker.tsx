@@ -1,10 +1,9 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { issuedWarningsPath } from "../../lib/admin-tabs";
 import { businessMediaUrl, readBusinessMediaSummary } from "../../lib/business-media";
 import { msg } from "../../lib/i18n/translate";
-import { newWarningPath } from "../../lib/moderation";
+import { issuedWarningsPath, newWarningPath } from "../../lib/moderation";
 import { AdminScreen, AdminTable, Empty, ErrorBox, SkeletonRows, Who } from "../admin/AdminKit";
 import kit from "../admin/kit.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "../admin/responses";

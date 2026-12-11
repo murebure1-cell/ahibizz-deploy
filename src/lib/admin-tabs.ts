@@ -19,6 +19,7 @@ import {
 } from "./admin-navigation";
 import type { NavigationDestination } from "./header-navigation";
 import { msg } from "./i18n/translate";
+import { issuedWarningsPath, moderationPaths } from "./moderation";
 
 /**
  * The administration's and the content's navigation (docs/DEFINICIJA.md, part 8, fifth
@@ -26,8 +27,6 @@ import { msg } from "./i18n/translate";
  * Odobrenja · Opomene · Sadržaj · Meni, in place of the sidebar. Everything else stands in Meni,
  * so every place the sidebar and the overview led to stays one tap away.
  */
-/** Izdate opomene (owner, 2026-12-11): every warning given, under Opomene. */
-export const issuedWarningsPath = `${moderationQueuePath}/izdate`;
 
 export type AdminTabId = "today" | "approvals" | "warnings" | "content" | "menu";
 export type AdminTab = NavigationDestination & { id: Exclude<AdminTabId, "menu"> };
@@ -255,7 +254,7 @@ export const adminGroups: readonly AdminGroup[] = [
       { href: issuedWarningsPath, label: msg("Izdate opomene") },
       { href: inspectorsPath, label: msg("Inspektori") },
     ],
-    action: { href: `${moderationQueuePath}/nova`, label: msg("Nova opomena"), icon: "plus" },
+    action: { href: moderationPaths.newWarning, label: msg("Nova opomena"), icon: "plus" },
   },
   {
     id: "home",

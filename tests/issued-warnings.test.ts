@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { Pool, PoolClient } from "pg";
-import { adminGroupOf, adminMenuGroups, issuedWarningsPath } from "../src/lib/admin-tabs";
-import { moderationPageSize } from "../src/lib/moderation";
+import { adminReturnPath } from "../src/lib/admin-navigation";
+import { adminGroupOf, adminMenuGroups } from "../src/lib/admin-tabs";
+import {
+  accountWarningsPath,
+  issuedWarningsPath,
+  moderationPageSize,
+  moderationPaths,
+} from "../src/lib/moderation";
+import { signedInReturnPath } from "../src/lib/session-navigation";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import type { AuthService } from "../src/server/auth/service";
 import {
@@ -185,4 +192,27 @@ test("Nova opomena without a business picks one first; a finding or report still
   assert.doesNotMatch(picker, /method:/);
   const warnings = adminGroupOf(issuedWarningsPath, new URLSearchParams())?.group;
   assert.equal(warnings?.action?.href, "/administracija/opomene/nova");
+});
+
+test("after signing in, the administration comes back to the warnings screens; a member does not", () => {
+  const warning = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+  const owner = { id: "owner_1", role: "owner", emailVerified: true, approval: "approved" };
+  const member = { id: "member_1", role: "member", emailVerified: true, approval: "approved" };
+  for (const path of [
+    issuedWarningsPath,
+    moderationPaths.newWarning,
+    `${accountWarningsPath("user_ABC-123")}?opomena=${warning}`,
+  ]) {
+    assert.equal(adminReturnPath(path), path);
+    assert.equal(signedInReturnPath(owner, path), path);
+    assert.equal(signedInReturnPath(member, path), "/nalog");
+  }
+  // The account page signs in again to the same open warning.
+  const page = readFileSync(
+    new URL("../src/app/(public)/administracija/opomene/nalog/[id]/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(page, /\{\s*await requireOpen\(\);/);
+  assert.match(page, /\?opomena=\$\{open\}/);
+  assert.match(page, /readAdministrationPage\(back,/);
 });

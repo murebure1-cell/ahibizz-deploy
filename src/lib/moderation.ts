@@ -186,6 +186,8 @@ export const moderationPaths = {
   inspectors: inspectorsPath,
   inspection: "/inspekcija",
 } as const;
+/** Izdate opomene (owner, 2026-12-11): every warning given, newest first, under Opomene. */
+export const issuedWarningsPath = `${moderationQueuePath}/izdate`;
 export const accountWarningsPath = (userId: string) =>
   `${moderationQueuePath}/nalog/${encodeURIComponent(userId)}`;
 export const warningRedirectPath = (warningId: string) =>
