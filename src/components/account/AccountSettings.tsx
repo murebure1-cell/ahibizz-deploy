@@ -568,10 +568,10 @@ function SettingsWorkspace({
         {personalChoices && (
           <>
             <ListRow icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
-            <ListRow extra="medal" title={t("Bedževi")} href="/nalog/bedzevi" />
-            <ListRow extra="mobile" title={t("Prijava u aplikaciju")} href="/nalog/aplikacija" />
+            <ListRow icon="medal" title={t("Bedževi")} href="/nalog/bedzevi" />
+            <ListRow icon="mobile" title={t("Prijava u aplikaciju")} href="/nalog/aplikacija" />
             <ListRow
-              extra="megaphone"
+              icon="megaphone"
               title={t("Marketing")}
               sub={t("Objave tvojih djelatnosti na AhiBizz mrežama")}
               href={marketingPath}

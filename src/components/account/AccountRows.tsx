@@ -2,33 +2,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../Icon";
 import { rowStyles } from "../ui/Rows";
-import { AccountIcon, type AccountIconName } from "./AccountIcon";
 import screen from "./screen.module.css";
 
-type Glyph = { icon?: IconName; extra?: undefined } | { extra: AccountIconName; icon?: undefined };
-
 /**
- * One row of the account's lists, the shared Row (ui/Rows) with room for the account's own icons:
- * an icon, a title with an optional second line, a value and the chevron, a hairline between.
+ * One row of the account's lists, the shared Row (ui/Rows): an icon, a title with an optional
+ * second line, a value and the chevron, a hairline between.
  */
-export function ListRow(
-  props: Glyph & {
-    title: ReactNode;
-    sub?: ReactNode;
-    value?: ReactNode;
-    end?: ReactNode;
-    tone?: "danger";
-    href?: string;
-    onClick?: () => void;
-    disabled?: boolean;
-  },
-) {
-  const { title, sub, value, end, tone, href, onClick, disabled } = props;
-  const glyph = props.extra ? (
-    <AccountIcon name={props.extra} className={rowStyles.icon} />
-  ) : props.icon ? (
-    <Icon name={props.icon} className={rowStyles.icon} />
-  ) : null;
+export function ListRow(props: {
+  icon?: IconName;
+  title: ReactNode;
+  sub?: ReactNode;
+  value?: ReactNode;
+  end?: ReactNode;
+  tone?: "danger";
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  const { icon, title, sub, value, end, tone, href, onClick, disabled } = props;
+  const glyph = icon ? <Icon name={icon} className={rowStyles.icon} /> : null;
   const leads = href !== undefined || onClick !== undefined;
   const inner = (
     <>

@@ -133,20 +133,20 @@ export function HostMenu({
         <ListRow icon="shop" title={t("Moje djelatnosti")} href={accountShortcuts.businesses} />
         <ListRow icon="plus" title={t("Dodaj djelatnost")} href={accountShortcuts.newBusiness} />
         <ListRow icon="chart" title={t("Analitika")} href="/nalog/analitika" />
-        <ListRow extra="film" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+        <ListRow icon="film" title={t("Moji reels")} href={accountShortcuts.manageReels} />
         {facts?.sponsored ? (
           <>
-            <ListRow extra="megaphone" title={t("Sponzorisano")} href={sponsoredPath} />
-            <ListRow extra="coin" title={t("Ahi krediti")} value={credits} href={creditsPath} />
+            <ListRow icon="megaphone" title={t("Sponzorisano")} href={sponsoredPath} />
+            <ListRow icon="coin" title={t("Ahi krediti")} value={credits} href={creditsPath} />
           </>
         ) : (
           <ListRow
-            extra="megaphone"
+            icon="megaphone"
             title={t("Sponzorisano")}
             end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
           />
         )}
-        <ListRow extra="tag" title={t("Marketing")} href={marketingPath} />
+        <ListRow icon="tag" title={t("Marketing")} href={marketingPath} />
       </ListGroup>
 
       <ListGroup title={t("Nalog")}>

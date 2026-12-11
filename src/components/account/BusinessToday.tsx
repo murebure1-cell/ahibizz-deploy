@@ -16,7 +16,6 @@ import { msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { RowPill } from "../ui/Rows";
-import { AccountIcon } from "./AccountIcon";
 import styles from "./business-today.module.css";
 import screen from "./screen.module.css";
 import { UnreadDot } from "./UnreadDot";
@@ -189,7 +188,7 @@ export function BusinessToday({
       {!failed && data && !businessId && (
         <div className={styles.state}>
           <span className={styles.stateIcon}>
-            <AccountIcon name="today" />
+            <Icon name="today" />
           </span>
           <h2>{t("Još nemaš djelatnost")}</h2>
           <p>{t("Dodaj djelatnost i ovdje ćeš vidjeti termine i zahtjeve za danas.")}</p>

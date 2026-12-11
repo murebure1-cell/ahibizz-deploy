@@ -237,7 +237,7 @@ export function ProfileHome({
           />
         )}
         {facts?.sponsored && (
-          <ListRow extra="coin" title={t("Ahi krediti")} value={credits} href={creditsPath} />
+          <ListRow icon="coin" title={t("Ahi krediti")} value={credits} href={creditsPath} />
         )}
         <ListRow
           icon="globe"
@@ -252,7 +252,7 @@ export function ProfileHome({
 
       <ListGroup title="AhiBizz">
         <ListRow icon="user" title={t("Ljudi")} onClick={() => onSection("connections")} />
-        <ListRow extra="film" title={t("Reels")} href="/reels" />
+        <ListRow icon="film" title={t("Reels")} href="/reels" />
         {IS_PLAY_EDITION ? (
           <ListRow icon="heart" title={t("AHI zajednica")} value={t("Uskoro")} />
         ) : (
@@ -274,7 +274,7 @@ export function ProfileHome({
         <ListRow icon="doc" title={t("Pravilnik")} href="/pravila-zajednice" />
         <ListRow icon="shield" title={t("Pravila privatnosti")} href="/privatnost" />
         {!installed && !IS_PLAY_EDITION && (
-          <ListRow extra="mobile" title={t("Instaliraj aplikaciju")} href="/instaliraj" />
+          <ListRow icon="mobile" title={t("Instaliraj aplikaciju")} href="/instaliraj" />
         )}
       </ListGroup>
 
