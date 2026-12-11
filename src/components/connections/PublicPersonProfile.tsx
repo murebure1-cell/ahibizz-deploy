@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BlockState } from "../../lib/account-blocks";
-import { badgeLook } from "../../lib/badges";
 import { businessUuid } from "../../lib/business-today";
 import {
   type PublicPerson,
@@ -22,24 +20,21 @@ import {
   connectionRequest,
 } from "../../lib/connections-client";
 import { msg } from "../../lib/i18n/translate";
-import { memberCardTexts } from "../../lib/member-card";
 import { messageLink } from "../../lib/messaging";
 import { workStatusLabels } from "../../lib/people";
 import type { PersonBusinessesRequest } from "../../lib/person-businesses";
 import { reportUrl } from "../../lib/support-requests";
-import { BadgeMedal } from "../badges/BadgeMedal";
-import badgeLooks from "../badges/badges.module.css";
 import { ShareButton } from "../directory/ShareButton";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { MemberCard } from "../membership/MemberCard";
-import { personalProfileImage } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
+import { Sheet } from "../ui/Sheet";
+import { useToast } from "../ui/Toast";
 import { VerificationBadge } from "../VerificationBadge";
 import { ViewBeacon } from "../ViewBeacon";
 import styles from "./connections.module.css";
 import { PersonAvatar, type PersonMediaUrl, personLocation } from "./PeopleSearch";
-import { ProfileBlockAction } from "./ProfileBlockAction";
+import { useProfileBlock } from "./ProfileBlockAction";
 import { PublicPersonBusinesses } from "./PublicPersonBusinesses";
 import look from "./person-profile.module.css";
 
@@ -110,8 +105,12 @@ function PersonProfile({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [pending, setPending] = useState<PendingWrite | null>(null),
-    [confirmRemove, setConfirmRemove] = useState(false);
+    [pending, setPending] = useState<PendingWrite | null>(null);
+  // The options sheet: its rows, or the question before blocking, unblocking or removing.
+  const [sheet, setSheet] = useState<"rows" | "block" | "unblock" | "remove" | null>(null);
+  const [titled, setTitled] = useState(false);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const toast = useToast();
   const api = useRef(request),
     revision = useRef(0),
     controller = useRef<AbortController | null>(null),
@@ -178,7 +177,6 @@ function PersonProfile({
           setRelationship(null);
           setViewerId(null);
           setNotice("");
-          setConfirmRemove(false);
           setPending((intent) => (intent?.uncertain ? intent : null));
         }
         const gone = failure instanceof ConnectionRequestError && failure.status === 404;
@@ -198,13 +196,25 @@ function PersonProfile({
     setViewerId(null);
     setPending(null);
     setNotice("");
-    setConfirmRemove(false);
     void load();
     return () => {
       revision.current++;
       controller.current?.abort();
     };
   }, [load]);
+
+  // The name in the top row appears once the card's own name has scrolled away (prototype
+  // trakaNaSkrol).
+  const shownId = person?.id;
+  useEffect(() => {
+    const element = nameRef.current;
+    if (!shownId || !element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setTitled(entry ? !entry.isIntersecting : false),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shownId]);
 
   async function send(intent: PendingWrite) {
     if (writing.current || (preview && api.current === connectionRequest)) return;
@@ -214,7 +224,6 @@ function PersonProfile({
     setBusy(true);
     setError("");
     setNotice("");
-    setConfirmRemove(false);
     setPending(intent);
     try {
       const result = await connectionAccountRequest(api.current, intent.actorId, intent.path, {
@@ -241,7 +250,6 @@ function PersonProfile({
           setRelationship(null);
           setViewerId(null);
           setNotice("");
-          setConfirmRemove(false);
         }
         if (
           failure instanceof ConnectionRequestError &&
@@ -262,10 +270,6 @@ function PersonProfile({
 
   function act(action: Action) {
     if (!person || person.id !== personId || !relationship || !viewerId || busy || pending) return;
-    if (action === "remove" && !confirmRemove) {
-      setConfirmRemove(true);
-      return;
-    }
     const path =
       action === "request"
         ? `people/${encodeURIComponent(person.id)}/request`
@@ -288,23 +292,59 @@ function PersonProfile({
     void send(intent);
   }
 
-  const cover = person ? personalProfileImage(imageUrl(person, "cover")) : null;
   const currentPerson = person?.id === personId;
-  // Earned marks, as drawn: the founder's two, then verification and keeping a business.
-  const medals: { icon: IconName; label: string }[] = [];
-  if (person?.platformFounder)
-    medals.push(
-      { icon: "crown", label: msg("Osnivač") },
-      { icon: "star", label: msg("Prvi član") },
-    );
-  if (person?.verified) medals.push({ icon: "shield", label: msg("Verifikovan") });
-  if (stats && stats.businesses > 0) medals.push({ icon: "shop", label: msg("Vlasnik") });
   const disabled = busy || loading || pending !== null;
   const signIn =
     loginHref ?? `/prijava?nastavi=${encodeURIComponent(`/ljudi/${encodeURIComponent(personId)}`)}`;
+  const other = Boolean(person && viewerId !== person.id);
+  const block = useProfileBlock({
+    accountId:
+      !preview && viewerId && viewerId !== personId && request === connectionRequest
+        ? viewerId
+        : null,
+    personId,
+    onContact: setContact,
+  });
+  const canWrite = other && contact?.canContact !== false && (!preview || Boolean(messageHref));
+  const options = !preview && other && viewerId !== null;
+  // The place under the name, as drawn: the city, or the country when no city is given.
+  const location = person ? person.city || personLocation(person, locale) : "";
+  const relation = relationship?.status;
+  // The name inside a translated title keeps its own direction (a Latin name in Arabic).
+  const isolated = person ? `\u2068${person.name}\u2069` : "";
+  const blockedNote =
+    contact?.canContact === false
+      ? contact.blockedByMe
+        ? t("Blokiran korisnik")
+        : t("Kontakt trenutno nije dostupan")
+      : "";
+
+  function closeOptions() {
+    setSheet(null);
+  }
+  async function confirmBlock() {
+    const blocking = !block.state?.blockedByMe;
+    if (await block.change()) {
+      closeOptions();
+      toast(blocking ? t("Korisnik je blokiran.") : t("Korisnik je odblokiran."));
+    }
+  }
+  function fromSheet(action: Action) {
+    closeOptions();
+    act(action);
+  }
+
+  const message = canWrite && person && (
+    <Link
+      className="button"
+      href={messageHref ?? messageLink({ kind: "person", targetId: person.id })}
+    >
+      <Icon name="message" /> {t("Poruka")}
+    </Link>
+  );
 
   return (
-    <section className={styles.workspace} aria-label={t("Javni lični profil")}>
+    <section className={look.root} aria-label={t("Javni lični profil")}>
       {!currentPerson && error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
@@ -332,37 +372,41 @@ function PersonProfile({
         </section>
       )}
       {person && currentPerson && (
-        <article
-          className={`${styles.profile} ${look.page}`}
-          data-founder={person.platformFounder ? "" : undefined}
-        >
+        <article className={look.page} data-founder={person.platformFounder ? "" : undefined}>
           {!preview && viewerId !== person.id && <ViewBeacon kind="person" id={person.id} />}
-          <div className={look.cover}>
-            {cover && (
-              <Image
-                className={look.coverPhoto}
-                src={cover}
-                alt={t("Naslovna fotografija profila")}
-                width={1600}
-                height={600}
-                unoptimized
-              />
-            )}
-            <div className={look.coverBar}>
-              <Link href="/ljudi" className={look.circle} aria-label={t("Nazad")}>
-                <Icon name="arrow" />
-              </Link>
+          {/* The top row as drawn (prototype "pushani"): back, the name once the card has
+              scrolled away, share and the person's options. */}
+          <header className={look.bar} data-titled={titled || undefined}>
+            <Link href="/ljudi" className={look.round} aria-label={t("Nazad")} prefetch={false}>
+              <Icon name="chevron" className={look.backIcon} />
+            </Link>
+            <p className={look.barTitle} aria-hidden="true">
+              <bdi>{person.name}</bdi>
+            </p>
+            <div className={look.barEnd}>
               {!preview && (
                 <ShareButton
                   title={person.name}
                   path={`/ljudi/${encodeURIComponent(person.id)}`}
-                  className={look.circle}
+                  className={look.round}
                   statusClassName={look.shareStatus}
                 />
               )}
+              {options && (
+                <button
+                  type="button"
+                  className={look.round}
+                  aria-label={t("Još opcija")}
+                  aria-haspopup="dialog"
+                  onClick={() => setSheet("rows")}
+                >
+                  <Icon name="more" />
+                </button>
+              )}
             </div>
-          </div>
-          <div className={look.identity}>
+          </header>
+          {/* The person's card: photo, name, place and the marks under the name. */}
+          <div className={look.card}>
             {story && !preview ? (
               <Link
                 href={`/story/${story}?osoba=${encodeURIComponent(person.id)}`}
@@ -372,152 +416,100 @@ function PersonProfile({
                 prefetch={false}
               >
                 <span className={look.storyRing} aria-hidden="true" />
-                <PersonAvatar person={person} imageUrl={imageUrl} large />
+                <PersonAvatar person={person} imageUrl={imageUrl} large toned />
               </Link>
             ) : (
               <span className={look.portrait}>
                 {person.platformFounder && <span className={look.ring} aria-hidden="true" />}
-                <PersonAvatar person={person} imageUrl={imageUrl} large />
+                <PersonAvatar person={person} imageUrl={imageUrl} large toned />
               </span>
             )}
-            <h1 className={look.name}>
-              <bdi>{person.name}</bdi>
-              {person.verified && <VerificationBadge kind="person" />}
-            </h1>
-            <PlatformBadges
-              platformFounder={person.platformFounder}
-              platformAdministrator={person.platformAdministrator}
-            />
-            {person.bio && (
-              <p className={look.bio} dir="auto">
-                {person.bio}
-              </p>
-            )}
-            {(personLocation(person, locale) || person.workStatus !== "not_specified") && (
-              <p className={look.facts}>
-                {personLocation(person, locale) && (
-                  <span>
-                    <Icon name="pin" />
-                    {personLocation(person, locale)}
+            <div className={look.who}>
+              <h1 ref={nameRef} className={look.name} tabIndex={-1}>
+                <bdi>{person.name}</bdi>
+                {person.verified && <VerificationBadge kind="person" />}
+              </h1>
+              {location && <p className={look.place}>{location}</p>}
+              <div className={look.marks}>
+                <PlatformBadges
+                  platformFounder={person.platformFounder}
+                  platformAdministrator={person.platformAdministrator}
+                />
+                {stats && stats.businesses > 0 && person.workStatus !== "business_owner" && (
+                  <span className={look.mark}>
+                    <Icon name="shop" />
+                    {t("Vlasnik")}
                   </span>
                 )}
                 {person.workStatus !== "not_specified" && (
-                  <span>
-                    <Icon name="shop" />
+                  <span
+                    className={look.mark}
+                    data-accent={person.workStatus === "open_to_collaboration" ? "" : undefined}
+                  >
                     {t(workStatusLabels[person.workStatus])}
                   </span>
                 )}
-              </p>
-            )}
+              </div>
+            </div>
           </div>
-          {stats && (
-            <dl className={look.stats}>
-              <div>
-                <dt>{t("djelatnosti")}</dt>
-                <dd>{stats.businesses}</dd>
-              </div>
-              {stats.friends !== null && (
-                <div>
-                  <dt>{t("prijatelja")}</dt>
-                  <dd>{stats.friends}</dd>
-                </div>
-              )}
-              <div>
-                <dt>{t("član od")}</dt>
-                <dd>{stats.joinedYear}.</dd>
-              </div>
-            </dl>
-          )}
-          <div className={look.actions}>
-            {viewerId !== person.id &&
-              contact?.canContact !== false &&
-              (!preview || messageHref) && (
-                <Link
-                  className={styles.secondary}
-                  href={messageHref ?? messageLink({ kind: "person", targetId: person.id })}
-                >
-                  <Icon name="message" /> {t("Poruka")}
+          {blockedNote ? (
+            <p className={look.note}>
+              <Icon name="block" />
+              <span>{blockedNote}</span>
+            </p>
+          ) : (
+            <div className={look.actions}>
+              {viewerId === person.id ? (
+                <Link className="button" href={ownProfileHref}>
+                  <Icon name="sliders" /> {t("Moj profil")}
                 </Link>
-              )}
-            {viewerId === person.id ? (
-              <Link className={styles.secondary} href={ownProfileHref}>
-                <Icon name="sliders" /> Moj profil
-              </Link>
-            ) : viewerId === null ? (
-              <Link className={styles.primary} href={signIn}>
-                {t("Prijavi se za povezivanje")}
-              </Link>
-            ) : contact?.canContact === false ? (
-              <span className={styles.relationship}>
-                {contact.blockedByMe ? t("Blokiran korisnik") : t("Kontakt trenutno nije dostupan")}
-              </span>
-            ) : relationship?.status === "accepted" ? (
-              <>
-                <span className={styles.relationship}>
-                  <Icon name="check" /> Prijatelji
-                </span>
-                <button
-                  type="button"
-                  className={confirmRemove ? styles.dangerButton : styles.quietButton}
-                  disabled={disabled}
-                  onClick={() => act("remove")}
-                >
-                  {confirmRemove ? t("Potvrdi uklanjanje") : t("Ukloni prijatelja")}
-                </button>
-                {confirmRemove && (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={disabled}
-                    onClick={() => setConfirmRemove(false)}
-                  >
-                    {t("Odustani")}
-                  </button>
-                )}
-              </>
-            ) : relationship?.status === "pending" ? (
-              relationship.direction === "incoming" ? (
+              ) : viewerId === null ? (
+                <>
+                  <Link className="button button-primary" href={signIn}>
+                    {t("Prijavi se za povezivanje")}
+                  </Link>
+                  {message}
+                </>
+              ) : relation === "accepted" ? (
+                message
+              ) : relation === "pending" && relationship?.direction === "incoming" ? (
                 <>
                   <button
                     type="button"
-                    className={styles.primary}
+                    className="button button-primary"
                     disabled={disabled}
                     onClick={() => act("accept")}
                   >
-                    <Icon name="check" /> Prihvati prijateljstvo
+                    {t("Prihvati")}
                   </button>
+                  {message}
+                </>
+              ) : relation === "pending" ? (
+                <>
+                  <button type="button" className="button" aria-disabled="true">
+                    <Icon name="check" /> {t("Poslano")}
+                  </button>
+                  {message}
+                </>
+              ) : relationship ? (
+                <>
                   <button
                     type="button"
-                    className={styles.secondary}
+                    className="button"
                     disabled={disabled}
-                    onClick={() => act("decline")}
+                    onClick={() => act("request")}
                   >
-                    {t("Odbij")}
+                    <Icon name="plus" /> {t("Dodaj")}
                   </button>
+                  {message}
                 </>
               ) : (
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={disabled}
-                  onClick={() => act("cancel")}
-                >
-                  {t("Povuci zahtjev")}
-                </button>
-              )
-            ) : relationship ? (
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={disabled}
-                onClick={() => act("request")}
-              >
-                <Icon name="user" /> Dodaj prijatelja
-              </button>
-            ) : null}
-          </div>
+                message
+              )}
+            </div>
+          )}
           {(error || notice) && (
-            <div className={styles.profileStatus}>
+            <div className={look.status}>
               {error && (
                 <div className={styles.error} role="alert">
                   <p>{error}</p>
@@ -538,80 +530,149 @@ function PersonProfile({
               )}
             </div>
           )}
-          {stats?.membership && (
-            // The membership card's front, still: name, package and year, never the number.
-            <section className={look.section} aria-labelledby={`${tabId}-card`}>
-              <h2 id={`${tabId}-card`}>{t(memberCardTexts.open)}</h2>
-              <MemberCard
-                className={look.memberCard}
-                tier={stats.membership}
-                name={person.name}
-                sinceYear={stats.joinedYear}
-                size="sm"
-                t={t}
+          <section className={look.about} aria-labelledby={`${tabId}-about`}>
+            <h2 id={`${tabId}-about`}>{t("O meni")}</h2>
+            <p dir="auto">{person.bio || t("Još nije ništa napisao o sebi.")}</p>
+            {person.skills.length > 0 && (
+              <p>
+                <strong dir="auto">{person.skills.join(" · ")}</strong>
+              </p>
+            )}
+          </section>
+          {/* The person's published businesses; the server counts them, so a person without one
+              shows none of this, as drawn. */}
+          {(!stats || stats.businesses > 0) && (
+            <div className={look.businesses}>
+              <PublicPersonBusinesses
+                key={person.id}
+                personId={person.id}
+                request={businessRequest}
+                preview={preview}
+                title={msg("Djelatnosti")}
               />
-            </section>
-          )}
-          {(medals.length > 0 || Boolean(stats?.badges.length)) && (
-            <section className={look.section} aria-labelledby={`${tabId}-medals`}>
-              <h2 id={`${tabId}-medals`}>{t("Značke")}</h2>
-              {medals.length > 0 && (
-                <ul className={look.medals}>
-                  {medals.map((medal) => (
-                    <li key={medal.label}>
-                      <span aria-hidden="true">
-                        <Icon name={medal.icon} />
-                      </span>
-                      {t(medal.label)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {/* The badges earned on AhiBizz, counted by the server (board "Bedževi"). */}
-              {Boolean(stats?.badges.length) && (
-                <ul className={badgeLooks.chips}>
-                  {stats?.badges.map((id) => (
-                    <li key={id} className={badgeLooks.chip} data-metal={badgeLook[id].metal}>
-                      <BadgeMedal metal={badgeLook[id].metal} icon={badgeLook[id].icon} size="sm" />
-                      {t(badgeLook[id].name)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-          <div className={look.section}>
-            <PublicPersonBusinesses
-              key={person.id}
-              personId={person.id}
-              request={businessRequest}
-              preview={preview}
-              title={msg("Djelatnosti")}
-            />
-          </div>
-          {person.skills.length > 0 && (
-            <section className={look.section} aria-labelledby={`${tabId}-skills`}>
-              <h2 id={`${tabId}-skills`}>{t("Vještine")}</h2>
-              <ul className={styles.skills}>
-                {person.skills.map((skill) => (
-                  <li key={skill}>{skill}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {!preview && viewerId !== person.id && (
-            <div className={styles.profileSafety}>
-              {viewerId && request === connectionRequest && (
-                <ProfileBlockAction
-                  key={viewerId}
-                  accountId={viewerId}
-                  personId={person.id}
-                  disabled={busy}
-                  onContact={setContact}
-                />
-              )}
-              <Link href={reportUrl("person", person.id)}>{t("Prijavi profil")}</Link>
             </div>
+          )}
+          {!preview && other && (
+            <div className={look.foot}>
+              <Link className={look.flag} href={reportUrl("person", person.id)} prefetch={false}>
+                <Icon name="shield" />
+                {t("Prijavi profil")}
+              </Link>
+            </div>
+          )}
+          {options && (
+            <Sheet
+              open={sheet !== null}
+              onClose={closeOptions}
+              title={
+                sheet === "block"
+                  ? t("Blokiraj {ime}?", { ime: isolated })
+                  : sheet === "unblock"
+                    ? t("Odblokiraj {ime}?", { ime: isolated })
+                    : sheet === "remove"
+                      ? t("Ukloni {ime} iz prijatelja?", { ime: isolated })
+                      : person.name
+              }
+              closeLabel={t("Zatvori")}
+              onBack={sheet && sheet !== "rows" ? () => setSheet("rows") : undefined}
+              backLabel={t("Nazad")}
+            >
+              {sheet === "block" || sheet === "unblock" || sheet === "remove" ? (
+                <>
+                  {sheet !== "remove" && (
+                    <p className={look.sheetText}>
+                      {sheet === "block"
+                        ? t(
+                            "Ova osoba ti više ne može slati poruke ni zahtjeve za prijateljstvo. Odblokiraš je u Profilu, pod „Blokirani korisnici”.",
+                          )
+                        : t("Ova osoba ti ponovo može slati poruke i zahtjeve za prijateljstvo.")}
+                    </p>
+                  )}
+                  {block.error && sheet !== "remove" && (
+                    <p className={look.sheetError} role="alert">
+                      {block.error}
+                    </p>
+                  )}
+                  <div className={look.sheetFoot}>
+                    <button
+                      type="button"
+                      className="button-link"
+                      disabled={block.busy}
+                      onClick={() => setSheet("rows")}
+                    >
+                      {t("Odustani")}
+                    </button>
+                    {sheet === "remove" ? (
+                      <button
+                        type="button"
+                        className="button button-danger"
+                        disabled={disabled}
+                        onClick={() => fromSheet("remove")}
+                      >
+                        {t("Ukloni prijatelja")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`button ${sheet === "block" ? "button-danger" : "button-ink"}`}
+                        disabled={block.busy || !block.state}
+                        onClick={() => void confirmBlock()}
+                      >
+                        {sheet === "block" ? t("Blokiraj") : t("Potvrdi odblokiranje")}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className={look.rows}>
+                  <Link href={reportUrl("person", person.id)} prefetch={false}>
+                    <Icon name="shield" />
+                    <span>{t("Prijavi profil")}</span>
+                    <Icon name="chevron" className={look.rowGo} />
+                  </Link>
+                  {relation === "accepted" && (
+                    <button type="button" disabled={disabled} onClick={() => setSheet("remove")}>
+                      <Icon name="user" />
+                      <span>{t("Ukloni prijatelja")}</span>
+                      <Icon name="chevron" className={look.rowGo} />
+                    </button>
+                  )}
+                  {relation === "pending" && relationship?.direction === "outgoing" && (
+                    <button type="button" disabled={disabled} onClick={() => fromSheet("cancel")}>
+                      <Icon name="close" />
+                      <span>{t("Povuci zahtjev")}</span>
+                      <Icon name="chevron" className={look.rowGo} />
+                    </button>
+                  )}
+                  {relation === "pending" && relationship?.direction === "incoming" && (
+                    <button type="button" disabled={disabled} onClick={() => fromSheet("decline")}>
+                      <Icon name="close" />
+                      <span>{t("Odbij zahtjev")}</span>
+                      <Icon name="chevron" className={look.rowGo} />
+                    </button>
+                  )}
+                  {block.state && (
+                    <button
+                      type="button"
+                      data-tone={block.state.blockedByMe ? undefined : "danger"}
+                      onClick={() => setSheet(block.state?.blockedByMe ? "unblock" : "block")}
+                    >
+                      <Icon name="block" />
+                      <span>{block.state.blockedByMe ? t("Odblokiraj") : t("Blokiraj")}</span>
+                      <Icon name="chevron" className={look.rowGo} />
+                    </button>
+                  )}
+                  {block.error && !block.state && (
+                    <p className={look.sheetError} role="alert">
+                      {block.error}{" "}
+                      <button type="button" className="button-link" onClick={block.retry}>
+                        {t("Osvježi")}
+                      </button>
+                    </p>
+                  )}
+                </div>
+              )}
+            </Sheet>
           )}
         </article>
       )}

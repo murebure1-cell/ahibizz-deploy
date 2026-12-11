@@ -480,4 +480,38 @@ export const redizajnKorisnik: Messages = {
     "İşletmenin kısa bir videosunu çek, en fazla 90 saniye.",
   ],
   "(opcionalno)": ["(optional)", "(optional)", "(اختياري)", "(isteğe bağlı)"],
+  "Još nije ništa napisao o sebi.": [
+    "Hasn’t written anything about themselves yet.",
+    "Hat noch nichts über sich geschrieben.",
+    "لم يكتب شيئًا عن نفسه بعد.",
+    "Henüz kendisi hakkında bir şey yazmadı.",
+  ],
+  "Još opcija": ["More options", "Weitere Optionen", "خيارات أخرى", "Diğer seçenekler"],
+  "Blokiraj {ime}?": ["Block {ime}?", "{ime} blockieren?", "حظر {ime}؟", "{ime} engellensin mi?"],
+  "Ova osoba ti više ne može slati poruke ni zahtjeve za prijateljstvo. Odblokiraš je u Profilu, pod „Blokirani korisnici”.":
+    [
+      "This person can no longer send you messages or friend requests. You can unblock them in Profile, under “Blocked users”.",
+      "Diese Person kann dir keine Nachrichten oder Freundschaftsanfragen mehr senden. Die Blockierung hebst du im Profil unter „Blockierte Nutzer“ auf.",
+      "لن يتمكن هذا الشخص من إرسال رسائل أو طلبات صداقة إليك. يمكنك إلغاء الحظر من الملف الشخصي، ضمن «المستخدمون المحظورون».",
+      "Bu kişi artık sana mesaj veya arkadaşlık isteği gönderemez. Engeli Profil’de, “Engellenen kullanıcılar” altında kaldırabilirsin.",
+    ],
+  "Odblokiraj {ime}?": [
+    "Unblock {ime}?",
+    "Blockierung von {ime} aufheben?",
+    "إلغاء حظر {ime}؟",
+    "{ime} engeli kaldırılsın mı?",
+  ],
+  "Ova osoba ti ponovo može slati poruke i zahtjeve za prijateljstvo.": [
+    "This person can send you messages and friend requests again.",
+    "Diese Person kann dir wieder Nachrichten und Freundschaftsanfragen senden.",
+    "سيتمكن هذا الشخص من إرسال رسائل وطلبات صداقة إليك مجددًا.",
+    "Bu kişi sana yeniden mesaj ve arkadaşlık isteği gönderebilir.",
+  ],
+  "Ukloni {ime} iz prijatelja?": [
+    "Remove {ime} from friends?",
+    "{ime} aus den Freunden entfernen?",
+    "إزالة {ime} من الأصدقاء؟",
+    "{ime} arkadaşlardan çıkarılsın mı?",
+  ],
+  "Odbij zahtjev": ["Decline request", "Anfrage ablehnen", "رفض الطلب", "İsteği reddet"],
 };
