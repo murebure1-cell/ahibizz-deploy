@@ -74,7 +74,7 @@ function tile(id: TileId, data: Overview) {
   if (id === "accounts")
     return {
       value: data.accounts.total,
-      sub: `+${groupDigits(data.accounts.thisWeek)} registrovano ove sedmice`,
+      sub: `+${groupDigits(data.accounts.thisWeek)} novih aktivnih ove sedmice`,
     };
   if (id === "businesses")
     return {
@@ -304,12 +304,11 @@ export function AdminOverview({
           <div className={styles.cardHead}>
             <span>
               <h2 id="admin-decide" className={styles.cardTitle}>
-                Za odluku danas
+                Čeka tebe
               </h2>
               <small>
-                Nalozi, djelatnosti, reels, prijave i investitori u jednom redu
-                {decisions.data &&
-                  ` · ${Math.min(8, waiting.length)} od ${decisions.data.open} · najstarije prvo`}
+                Članovi, djelatnosti, reels, prijave i investitori u jednoj listi
+                {decisions.data && ` · ${decisions.data.open} · najstarije prvo`}
               </small>
             </span>
             <button type="button" className={styles.ghost} onClick={() => onNavigate("decisions")}>
@@ -321,11 +320,9 @@ export function AdminOverview({
               {decisions.error}
             </p>
           )}
-          {decisions.data && !waiting.length && (
-            <p className={styles.empty}>Ništa ne čeka odluku.</p>
-          )}
+          {decisions.data && !waiting.length && <p className={styles.empty}>Ništa ne čeka tebe.</p>}
           <ul className={styles.decideList}>
-            {waiting.slice(0, 8).map((row, index) => (
+            {waiting.map((row, index) => (
               <li key={`${row.kind}:${row.id}`} data-admin-anim="rise" style={order(index)}>
                 <span className={styles.kind} data-kind={row.kind}>
                   {kindLabels[row.kind]}
@@ -339,11 +336,6 @@ export function AdminOverview({
               </li>
             ))}
           </ul>
-          {decisions.data && waiting.length > 8 && (
-            <button type="button" className={styles.more} onClick={() => onNavigate("decisions")}>
-              Još {waiting.length - 8} u Odlukama
-            </button>
-          )}
         </section>
 
         <div className={styles.stack}>

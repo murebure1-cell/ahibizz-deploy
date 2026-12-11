@@ -24,8 +24,16 @@ import type { Resource } from "./admin-data";
 import { boardKey, order } from "./admin-motion";
 import styles from "./admin-web.module.css";
 import { DecisionDrawer } from "./DecisionDrawer";
-import { decide, decidesHere, decisionHref, kindLabels, returnLabels } from "./decision-actions";
-import { errorMessage } from "./responses";
+import {
+  decide,
+  decidesHere,
+  decisionHref,
+  kindLabels,
+  needsConfirmationLink,
+  returnLabels,
+  sendConfirmationLink,
+} from "./decision-actions";
+import { AdminRequestError, errorMessage } from "./responses";
 
 const columns: { id: DecisionColumn; title: string; hint: string }[] = [
   { id: "novo", title: "Novo", hint: "Najstarije prvo" },
@@ -161,6 +169,49 @@ export function DecisionCardActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [returning, setReturning] = useState<DecisionRow | null>(null);
+  const [sent, setSent] = useState(false);
+  if (needsConfirmationLink(row)) {
+    const send = async () => {
+      if (busy) return;
+      setBusy(true);
+      setError("");
+      try {
+        await sendConfirmationLink(accountId, row);
+        setSent(true);
+      } catch (failure) {
+        setError(
+          failure instanceof AdminRequestError && failure.status === 409
+            ? "Već je potvrdio e-mail."
+            : "E-mail nije poslan. Pokušaj ponovo za minut.",
+        );
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <span className={styles.cardActions}>
+        {sent ? (
+          <span role="status" className={styles.small}>
+            Link poslan
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.smallPrimary}
+            disabled={busy}
+            onClick={() => void send()}
+          >
+            {busy ? "Šaljem…" : "Pošalji ponovo potvrdu"}
+          </button>
+        )}
+        {error && (
+          <span role="alert" className={styles.errorInline}>
+            {error}
+          </span>
+        )}
+      </span>
+    );
+  }
   if (!decidesHere(row)) {
     const href = decisionHref(row);
     return href ? (
