@@ -216,11 +216,11 @@
   min-height: 44px;
   color: var(--ui-text-secondary);
   font-weight: var(--fw-semibold);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .crumbs a:hover {
   color: var(--w-tinta);
-  text-decoration: underline;
 }
 .crumbs svg {
   width: 14px;
@@ -259,9 +259,23 @@
 .reading strong {
   color: var(--w-tinta);
 }
-.reading a:not(:global(.button)) {
+.reading a:not(:global(.button), .email) {
   color: var(--w-tinta);
   font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reading .rows {
+  margin-top: 32px;
+}
+.reading .links {
+  padding: 0;
+}
+.reading .links li {
+  margin: 0;
+}
+.reading .crumbs a {
+  color: var(--ui-text-secondary);
 }
 .answerText {
   margin: 12px 0 0;
@@ -417,6 +431,8 @@
 .note a {
   color: var(--w-tinta);
   font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Pomoć: the question at the top, its answer, and the page's parts (prototype pomoc-vrh). */
@@ -508,6 +524,7 @@
   display: flex;
   gap: 8px;
   margin-top: 32px;
+  margin-bottom: 28px;
   overflow-x: auto;
   border-bottom: 1px solid var(--w-linija);
   scrollbar-width: none;

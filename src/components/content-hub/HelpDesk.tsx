@@ -202,9 +202,14 @@ export function HelpDesk({
   );
 }
 
+/** A guest's unsent request, kept in this tab while she signs in (sessionStorage). */
+const draftKey = "ahibizz-pomoc-nacrt";
+
 /**
  * Writing to support (prototype kontakt-karta): the heading and the support address on one side,
- * the request on the other. Signed in, the request is sent from here; a guest signs in first.
+ * the request on the other. Signed in, the request is sent from here. A guest sees the same
+ * fields and signs in to send them; what she wrote waits in this tab and is back in the fields
+ * when she returns signed in.
  */
 export function HelpContact({
   actor,
@@ -230,6 +235,7 @@ export function HelpContact({
     sent: false,
     message: "",
   });
+  const member = Boolean(actor && requestId);
 
   useEffect(() => {
     if (!handoff) return;
@@ -241,6 +247,70 @@ export function HelpContact({
   useEffect(() => {
     if (result.sent) sentTitle.current?.focus();
   }, [result.sent]);
+
+  // Signed in: a request a guest began in this tab returns to the fields, once.
+  useEffect(() => {
+    if (!member) return;
+    try {
+      const saved = window.sessionStorage.getItem(draftKey);
+      if (!saved) return;
+      window.sessionStorage.removeItem(draftKey);
+      const draft = JSON.parse(saved) as { topic?: unknown; detail?: unknown };
+      if (typeof draft.detail === "string") setDetail(draft.detail.slice(0, 800));
+      setTopic(helpTopic(draft.topic) ?? "ostalo");
+    } catch {
+      // Storage is optional; the fields simply start empty.
+    }
+  }, [member]);
+
+  function keepDraft() {
+    try {
+      if (detail.trim()) window.sessionStorage.setItem(draftKey, JSON.stringify({ topic, detail }));
+    } catch {
+      // Storage is optional; signing in works without it.
+    }
+  }
+
+  const fields = (
+    <>
+      <div className={styles.field}>
+        <label htmlFor={`${id}-tema`}>{t("Tema")}</label>
+        <select
+          id={`${id}-tema`}
+          value={topic}
+          onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
+        >
+          {helpTopicIds.map((topicId) => (
+            <option key={topicId} value={topicId}>
+              {t(helpTopicContent(topicId, IS_PLAY_EDITION).label)}
+            </option>
+          ))}
+          <option value="ostalo">{t("Ostalo")}</option>
+        </select>
+        <WebIcon name="down" size={18} />
+      </div>
+      <div>
+        <div className={styles.field}>
+          <label htmlFor={`${id}-poruka`}>{t("Poruka")}</label>
+          <textarea
+            ref={detailsField}
+            id={`${id}-poruka`}
+            name="details"
+            required
+            rows={5}
+            maxLength={800}
+            aria-describedby={`${id}-uputa`}
+            value={detail}
+            onChange={(event) => setDetail(event.target.value)}
+            placeholder={t("Kada se desilo i na kojoj stranici?")}
+          />
+        </div>
+        <p className={styles.hint} id={`${id}-uputa`}>
+          {t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}
+        </p>
+      </div>
+    </>
+  );
 
   return (
     <div className={styles.contact}>
@@ -258,7 +328,7 @@ export function HelpContact({
         </a>
       </div>
       <div>
-        {actor && requestId ? (
+        {member && actor && requestId ? (
           result.sent ? (
             <div className={styles.sent} role="status">
               <span className={styles.sentMark}>
@@ -279,42 +349,7 @@ export function HelpContact({
               <input type="hidden" name="actor" value={actor} />
               <input type="hidden" name="subject" value="help" />
               <input type="hidden" name="reference" value={`${topic}--${requestId}`} />
-              <div className={styles.field}>
-                <label htmlFor={`${id}-tema`}>{t("Tema")}</label>
-                <select
-                  id={`${id}-tema`}
-                  value={topic}
-                  onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
-                >
-                  {helpTopicIds.map((topicId) => (
-                    <option key={topicId} value={topicId}>
-                      {t(helpTopicContent(topicId, IS_PLAY_EDITION).label)}
-                    </option>
-                  ))}
-                  <option value="ostalo">{t("Ostalo")}</option>
-                </select>
-                <WebIcon name="down" size={18} />
-              </div>
-              <div>
-                <div className={styles.field}>
-                  <label htmlFor={`${id}-poruka`}>{t("Poruka")}</label>
-                  <textarea
-                    ref={detailsField}
-                    id={`${id}-poruka`}
-                    name="details"
-                    required
-                    rows={5}
-                    maxLength={800}
-                    aria-describedby={`${id}-uputa`}
-                    value={detail}
-                    onChange={(event) => setDetail(event.target.value)}
-                    placeholder={t("Kada se desilo i na kojoj stranici?")}
-                  />
-                </div>
-                <p className={styles.hint} id={`${id}-uputa`}>
-                  {t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}
-                </p>
-              </div>
+              {fields}
               <button
                 className="button button-primary"
                 type="submit"
@@ -327,7 +362,12 @@ export function HelpContact({
           )
         ) : (
           <div className={styles.form}>
-            <Link href="/prijava?nastavi=%2Fpomoc" className="button button-primary">
+            {fields}
+            <Link
+              href="/prijava?nastavi=%2Fpomoc"
+              className="button button-primary"
+              onClick={keepDraft}
+            >
               {t("Prijavi se za slanje zahtjeva")}
             </Link>
           </div>

@@ -72,7 +72,7 @@
 .table td small {
   display: block;
   color: var(--ui-muted);
-  font-size: inherit;
+  font-size: var(--fs-label);
 }
 .srOnly {
   position: absolute;
