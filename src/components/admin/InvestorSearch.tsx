@@ -9,8 +9,9 @@ import {
   investorStatusLabel,
   investorStatusPill,
 } from "../../lib/investment";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { AdminTable, kit, Note, State, Who } from "./AdminKit";
 import styles from "./investor-applications.module.css";
 
 /** What a search answers: the applications from one address, or why there is no answer. */
@@ -49,10 +50,11 @@ export function InvestorSearch({
     <>
       <form action={action} className={styles.search}>
         <input type="hidden" name="operator" value={operatorId} />
-        <label htmlFor="investor-search">{t("Nađi prijavu po emailu")}</label>
-        <div>
+        <label className={kit.search}>
+          <span className={kit.sr}>{t("Nađi prijavu po emailu")}</span>
+          <Icon name="search" aria-hidden="true" />
           <input
-            id="investor-search"
+            className={kit.input}
             name="email"
             type="email"
             inputMode="email"
@@ -61,50 +63,66 @@ export function InvestorSearch({
             spellCheck={false}
             dir="ltr"
             required
+            placeholder={t("Nađi prijavu po emailu")}
             maxLength={investorLimits.email}
             value={email}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problem ? "investor-search-greska" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <button
-            className="button button-primary"
-            type="submit"
-            disabled={pending}
-            aria-busy={pending}
-          >
-            {t("Traži")}
-          </button>
-        </div>
-        {problem && (
-          <p className={styles.searchProblem} id="investor-search-greska" role="alert">
-            {problem}
-          </p>
-        )}
+        </label>
+        <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+          {t("Traži")}
+        </button>
       </form>
-      {state.results &&
-        (state.results.length ? (
-          <RowGroup title={t("Prijave s ove adrese")}>
-            {state.results.map((item) => (
-              <Row
-                key={item.id}
-                icon="user"
-                title={<span dir="auto">{item.name}</span>}
-                sub={localDate(item.createdAt, locale)}
-                value={
-                  <RowPill kind={investorStatusPill[item.status]}>
-                    {t(investorStatusLabel(item.status))}
-                  </RowPill>
-                }
-                href={investorDetailPath(item.id)}
+      {(problem || state.results) && (
+        <div className={styles.found}>
+          {problem && (
+            <Note tone="error" icon="warning" role="alert">
+              <span id="investor-search-greska">{problem}</span>
+            </Note>
+          )}
+          {!problem &&
+            state.results &&
+            (state.results.length ? (
+              <AdminTable
+                label={t("Prijave s ove adrese")}
+                columns={[{ label: t("Ime") }, { label: t("Poslano") }, { label: t("Stanje") }]}
+                rows={state.results.map((item) => ({
+                  key: item.id,
+                  name: item.name,
+                  href: investorDetailPath(item.id),
+                  first: <Who name={item.name} href={investorDetailPath(item.id)} />,
+                  cells: [
+                    [
+                      <span key="p" className={kit.quiet}>
+                        {localDate(item.createdAt, locale)}
+                      </span>,
+                      t("Poslano"),
+                    ],
+                    [
+                      <State
+                        key="s"
+                        tone={
+                          investorStatusPill[item.status] === "ok"
+                            ? "ok"
+                            : item.status === "new"
+                              ? "wait"
+                              : undefined
+                        }
+                      >
+                        {t(investorStatusLabel(item.status))}
+                      </State>,
+                      t("Stanje"),
+                    ],
+                  ],
+                }))}
               />
+            ) : (
+              <Note role="status">{t("Nema prijave s tom email adresom.")}</Note>
             ))}
-          </RowGroup>
-        ) : (
-          <p className={styles.empty} role="status">
-            {t("Nema prijave s tom email adresom.")}
-          </p>
-        ))}
+        </div>
+      )}
     </>
   );
 }

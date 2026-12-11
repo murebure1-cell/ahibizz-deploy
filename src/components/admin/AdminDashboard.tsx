@@ -1,46 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { attentionCount, readAdminAlerts } from "../../lib/admin-alerts";
 import {
   type AdminSection,
   adminMenuItem,
   adminSectionPath,
-  businessImportPath,
   businessLocationBatchPath,
-  preregistrationsPath,
   readAdminBusiness,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
+import { msg } from "../../lib/i18n/translate";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { BusinessManager } from "../directory/BusinessManager";
+import { useT } from "../i18n/LocaleProvider";
 import { AccountApprovals } from "./AccountApprovals";
 import { AdminAlerts } from "./AdminAlerts";
+import { AdminGroupHead, AdminHead, kit, Pills } from "./AdminKit";
 import { AdminOverview } from "./AdminOverview";
-import { AdminBell, AdminShell } from "./AdminShell";
+import { AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
 import { AdminContent, AdminSystem } from "./AdminSystem";
 import { useAdminResource } from "./admin-data";
-import styles from "./admin-web.module.css";
 import { DecisionBoard } from "./DecisionBoard";
 import { Memberships } from "./Memberships";
 
-const titles: Record<AdminSection, string> = {
-  today: "Pregled",
-  decisions: "Odluke",
-  approvalQueue: "Nalozi za odobrenje",
-  businessQueue: "Djelatnosti i izmjene za pregled",
-  accounts: "Ljudi i djelatnosti",
-  businesses: "Ljudi i djelatnosti",
-  content: "Sadržaj",
-  reviews: "Sadržaj",
-  memberships: "Članarine",
-  statistics: "Statistika",
-  alerts: "Upozorenja i poruke",
-  system: "Sistem",
+const titles: Partial<Record<AdminSection, [string, string]>> = {
+  decisions: [
+    msg("Sve odluke"),
+    msg("Nalozi, djelatnosti, reels, prijave i investitori na jednoj ploči, najstarije prvo."),
+  ],
+  memberships: [
+    msg("Članarine"),
+    msg("Ko ima koju članarinu i koliko djelatnosti i Reelsa koristi."),
+  ],
+  statistics: [
+    msg("Statistika"),
+    msg("Registracije, pregledi i pretrage iz baze, za izabrani period."),
+  ],
+  alerts: [
+    msg("Upozorenja i poruke"),
+    msg("Šta čeka predugo, šta ističe i kome je poruka spremna."),
+  ],
+  system: [msg("Sistem"), msg("Postavke i stanje aplikacije.")],
 };
 
 /** The server page authorizes access; each endpoint independently checks the current owner. */
@@ -54,6 +59,8 @@ export function AdminDashboard({
   /** The mode of web billing as the server knows it; null (off): nothing of billing is asked. */
   billing?: "test" | "live" | null;
 }) {
+  const t = useT();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams?.toString();
   const routed = useMemo(
@@ -103,117 +110,98 @@ export function AdminDashboard({
   const accountsActive = section === "accounts" || section === "approvalQueue";
   const businessesActive = section === "businesses" || section === "businessQueue";
   // A focused queue is its own filtered view; switching away keeps the last one mounted as it was.
-  const [queue, setQueue] = useState({
-    accounts: section === "approvalQueue",
-    businesses: section === "businessQueue",
-  });
+  const [queue, setQueue] = useState(section === "businessQueue");
   useEffect(() => {
-    setQueue((last) => {
-      const next = {
-        accounts: accountsActive ? section === "approvalQueue" : last.accounts,
-        businesses: businessesActive ? section === "businessQueue" : last.businesses,
-      };
-      return next.accounts === last.accounts && next.businesses === last.businesses ? last : next;
-    });
-  }, [section, accountsActive, businessesActive]);
-  const accountsQueue = accountsActive ? section === "approvalQueue" : queue.accounts;
-  const businessesQueue = businessesActive ? section === "businessQueue" : queue.businesses;
+    if (businessesActive) setQueue(section === "businessQueue");
+  }, [section, businessesActive]);
+  const businessesQueue = businessesActive ? section === "businessQueue" : queue;
   const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
-        <header className={styles.heading}>
-          <h1 data-design="admin-heading">{titles[section]}</h1>
-          <AdminBell count={attention} onOpen={() => navigate("alerts")} />
-        </header>
-
-        {section === "today" && (
-          <AdminOverview
-            accountId={initial.id}
-            decisions={decisions}
-            alerts={alerts}
-            onNavigate={navigate}
-            onDecided={refresh}
-            billing={billing}
+    <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
+      {section !== "today" &&
+        (titles[section] ? (
+          <AdminHead
+            title={t(titles[section]?.[0] ?? "")}
+            description={t(titles[section]?.[1] ?? "")}
           />
-        )}
-        {section === "decisions" && (
-          <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
-        )}
+        ) : (
+          <AdminGroupHead />
+        ))}
 
-        {(menu === "people" ||
-          seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
-          <div hidden={menu !== "people"}>
-            <nav className={styles.tabs} aria-label="Ljudi i djelatnosti">
-              {(
-                [
-                  ["accounts", "Nalozi"],
-                  ["approvalQueue", "Čekaju odobrenje"],
-                  ["businesses", "Djelatnosti"],
-                  ["businessQueue", "Za pregled"],
-                ] as const
-              ).map(([id, label]) => (
-                <a
-                  key={id}
-                  href={adminSectionPath(id)}
-                  aria-current={section === id ? "page" : undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigate(id);
-                  }}
-                >
-                  {label}
-                </a>
-              ))}
-              {businessesActive && (
-                <span className={styles.tabLinks}>
-                  <Link href={businessImportPath}>Uvezi prijave</Link>
-                  <Link href={preregistrationsPath}>Pretprijave</Link>
-                  <Link href={businessLocationBatchPath}>Lokacije</Link>
-                </span>
-              )}
-            </nav>
-            <div hidden={!accountsActive}>
-              {seen("accounts", "approvalQueue") && (
-                <AccountApprovals
-                  key={`${initial.id}:${accountsQueue}`}
-                  expectedAccountId={initial.id}
-                  readyOnly={accountsQueue}
-                  active={accountsActive}
-                  embedded
-                />
-              )}
-            </div>
-            <div hidden={!businessesActive}>
-              {seen("businesses", "businessQueue") && (
-                <BusinessManager
-                  key={`${initial.id}:${businessesQueue}`}
-                  expectedAccountId={initial.id}
-                  initialReview={businessesQueue}
-                  active={businessesActive}
-                  isOwner
-                  initialAll
-                  adminVerification
-                  embedded
-                  focusBusinessId={businessesQueue ? focusBusiness : null}
-                />
-              )}
-            </div>
-          </div>
-        )}
+      {section === "today" && (
+        <AdminOverview
+          accountId={initial.id}
+          decisions={decisions}
+          alerts={alerts}
+          onNavigate={navigate}
+          onDecided={refresh}
+          billing={billing}
+        />
+      )}
+      {section === "decisions" && (
+        <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
+      )}
 
-        {(menu === "content" || seen("content", "reviews")) && (
-          <div hidden={menu !== "content"}>
-            <AdminContent accountId={initial.id} active={menu === "content"} />
+      {(menu === "people" || seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
+        <div hidden={menu !== "people"}>
+          {businessesActive && (
+            <div className={kit.toolbar}>
+              <Pills
+                label={t("Djelatnosti")}
+                row
+                value={section === "businesses" ? "businesses" : "businessQueue"}
+                onChange={(next) => router.push(adminSectionPath(next))}
+                items={[
+                  { id: "businessQueue", label: t("Za pregled") },
+                  { id: "businesses", label: t("Sve djelatnosti") },
+                ]}
+              />
+              <span className={kit.toolbarEnd}>
+                <Link className={kit.textLink} href={businessLocationBatchPath} prefetch={false}>
+                  {t("Lokacije")}
+                </Link>
+              </span>
+            </div>
+          )}
+          <div hidden={!accountsActive}>
+            {seen("accounts", "approvalQueue") && (
+              <AccountApprovals
+                key={initial.id}
+                expectedAccountId={initial.id}
+                active={accountsActive}
+                embedded
+              />
+            )}
           </div>
-        )}
-        {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
-        {section === "statistics" && <AdminStatistics accountId={initial.id} />}
-        {section === "alerts" && (
-          <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
-        )}
-        {section === "system" && <AdminSystem />}
-      </AdminShell>
-    </main>
+          <div hidden={!businessesActive}>
+            {seen("businesses", "businessQueue") && (
+              <BusinessManager
+                key={`${initial.id}:${businessesQueue}`}
+                expectedAccountId={initial.id}
+                initialReview={businessesQueue}
+                active={businessesActive}
+                isOwner
+                initialAll
+                adminVerification
+                embedded
+                focusBusinessId={businessesQueue ? focusBusiness : null}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {(menu === "content" || seen("content", "reviews")) && (
+        <div hidden={menu !== "content"}>
+          <AdminContent accountId={initial.id} active={menu === "content"} />
+        </div>
+      )}
+      {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
+      {section === "statistics" && <AdminStatistics accountId={initial.id} />}
+      {section === "alerts" && (
+        <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
+      )}
+      {section === "system" && <AdminSystem />}
+    </AdminShell>
   );
 }

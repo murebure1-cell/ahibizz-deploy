@@ -22,6 +22,8 @@ import {
   previewBusinessImport,
   runBusinessImport,
 } from "../../lib/business-import-runner";
+import { useT } from "../i18n/LocaleProvider";
+import { AdminScreen } from "./AdminKit";
 import styles from "./business-import.module.css";
 import { AdminRequestError } from "./responses";
 
@@ -58,6 +60,7 @@ export function BusinessImport({
   storage?: ImportStorage;
   lock?: ImportLock;
 }) {
+  const t = useT();
   const [file, setFile] = useState<ImportFile | null>(null),
     [preview, setPreview] = useState<ImportPreview | null>(null),
     [journal, setJournal] = useState<ImportJournal | null>(null);
@@ -235,13 +238,7 @@ export function BusinessImport({
   const finished =
     !!file && !!journal && journal.rows.every((r) => ["done", "existing"].includes(r.stage));
   return (
-    <main id="glavni-sadrzaj" className={styles.layout}>
-      <header className={styles.heading}>
-        <div>
-          <Link href="/administracija?odjeljak=djelatnosti">Djelatnosti</Link>
-          <h1>Uvoz djelatnosti</h1>
-        </div>
-      </header>
+    <AdminScreen title={t("Uvoz djelatnosti")}>
       <section className={styles.panel} aria-label="Pripremljeni javni podaci">
         <label className={styles.label} htmlFor="business-import-file">
           Pripremljena JSON datoteka
@@ -368,6 +365,6 @@ export function BusinessImport({
           </section>
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

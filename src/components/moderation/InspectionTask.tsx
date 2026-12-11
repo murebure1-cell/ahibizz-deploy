@@ -12,9 +12,9 @@ import {
   moderationRules,
   type InspectionTask as Task,
 } from "../../lib/moderation";
+import { AdminScreen } from "../admin/AdminKit";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
 import { PhotoPicker, type PickedPhoto } from "./PhotoPicker";
@@ -115,12 +115,13 @@ export function InspectionTask({
   }
 
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspection-task">
-      <ScreenBar
-        title={t("Nenajavljena provjera")}
-        backHref={moderationPaths.inspection}
-        backLabel={t("Nazad")}
-      />
+    <AdminScreen
+      title={t("Nenajavljena provjera")}
+      backHref={moderationPaths.inspection}
+      backLabel={t("Nazad")}
+      design="inspection-task"
+      detail
+    >
       {badge}
       <section className={styles.task} aria-labelledby="task-head">
         <h2 id="task-head">{t("Zadatak od administracije")}</h2>
@@ -218,6 +219,6 @@ export function InspectionTask({
           </button>
         )}
       </form>
-    </main>
+    </AdminScreen>
   );
 }
