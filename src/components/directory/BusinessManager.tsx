@@ -224,6 +224,8 @@ export function BusinessManager({
   adminVerification = false,
   mediaImageUrl = businessMediaUrl,
   focusBusinessId = null,
+  onlyBusinessId = null,
+  onCreationClosed,
 }: {
   active: boolean;
   isOwner: boolean;
@@ -241,6 +243,10 @@ export function BusinessManager({
   mediaImageUrl?: (id: string, asset: BusinessMediaAsset, area: "mine" | "public") => string | null;
   /** A business to bring into view once the list holds it ("Otvori" in Odluke). */
   focusBusinessId?: string | null;
+  /** The administration's card of one business ("Djelatnosti"): only it, without the list's controls. */
+  onlyBusinessId?: string | null;
+  /** With startCreation: only the new business's form; called once it closes (saved or not). */
+  onCreationClosed?: () => void;
 }) {
   const t = useT();
   // The owner's warnings by business (screen 6); the administration's list has none of its own.
@@ -402,6 +408,12 @@ export function BusinessManager({
     openedFromLink.current = true;
     openNew();
   }, [startCreation, active, categories.length, busy, editing, openNew]);
+  const creationOpened = useRef(false);
+  useEffect(() => {
+    if (!onCreationClosed) return;
+    if (editing !== undefined) creationOpened.current = true;
+    else if (creationOpened.current && !publishing) onCreationClosed();
+  }, [editing, publishing, onCreationClosed]);
   const request = useMemo(
     () => directoryActorRequest(expectedAccountId, directoryApi),
     [expectedAccountId, directoryApi],
@@ -504,10 +516,11 @@ export function BusinessManager({
   const locked = commandLocked || returning !== null;
   const area = reviewOnly && isOwner ? "review" : all && isOwner ? "admin" : "mine";
   const params = new URLSearchParams({ page: String(page) });
-  if (archived) params.set("status", "archived");
-  if (missingMap && area === "admin") params.set("map", "missing");
-  if (searchQuery) params.set("q", searchQuery);
-  const selection = `${area}?${params}`;
+  if (onlyBusinessId && isOwner) params.set("id", onlyBusinessId);
+  else if (archived) params.set("status", "archived");
+  if (!onlyBusinessId && missingMap && area === "admin") params.set("map", "missing");
+  if (!onlyBusinessId && searchQuery) params.set("q", searchQuery);
+  const selection = onlyBusinessId && isOwner ? `admin?${params}` : `${area}?${params}`;
   const canContinue = items !== null && loadedSelection.current === selection && hasMore;
   function applySearch(value: string) {
     setSearchText(value);
@@ -1412,7 +1425,7 @@ export function BusinessManager({
             <h1>{all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}</h1>
           </div>
         )}
-        {editing === undefined && (
+        {editing === undefined && !onlyBusinessId && !onCreationClosed && (
           <button
             type="button"
             className={styles.primary}
@@ -1607,7 +1620,7 @@ export function BusinessManager({
             }}
           />
         </>
-      ) : (
+      ) : onCreationClosed ? null : (
         <>
           {returning && (
             <form
@@ -1663,7 +1676,10 @@ export function BusinessManager({
               </fieldset>
             </form>
           )}
-          <div className={styles.listControls}>
+          <div
+            className={styles.listControls}
+            style={onlyBusinessId ? { display: "none" } : undefined}
+          >
             {isOwner && (
               <search aria-label={t("Pretraga djelatnosti")}>
                 <form
@@ -1793,7 +1809,10 @@ export function BusinessManager({
           {categories.length === 0 && items && isOwner && (
             <p className={styles.notice}>{t("Prvo dodaj kategoriju u administraciji.")}</p>
           )}
-          {items?.length === 0 && (
+          {items?.length === 0 && onlyBusinessId && (
+            <p role="status">{t("Ove djelatnosti više nema.")}</p>
+          )}
+          {items?.length === 0 && !onlyBusinessId && (
             <div className={styles.empty}>
               <Icon name="shop" />
               <h2>
@@ -1879,7 +1898,8 @@ export function BusinessManager({
                   {ownerWarningsShown(item) && (
                     <OwnerWarnings warnings={ownWarnings.get(item.id)} />
                   )}
-                  <BusinessChecklist business={item} categories={categories} />
+                  {/* The administration's card already names what is missing, in its own words. */}
+                  {!onlyBusinessId && <BusinessChecklist business={item} categories={categories} />}
                   {(item.moderationReturn ||
                     item.revisionRejection ||
                     item.editorialRevision ||
@@ -2149,7 +2169,7 @@ export function BusinessManager({
               );
             })}
           </div>
-          {!loginRequired && (page > 1 || canContinue) && (
+          {!loginRequired && !onlyBusinessId && (page > 1 || canContinue) && (
             <div className={styles.pagination}>
               <button
                 type="button"

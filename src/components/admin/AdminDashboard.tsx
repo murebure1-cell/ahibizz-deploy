@@ -16,9 +16,9 @@ import {
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
-import { BusinessManager } from "../directory/BusinessManager";
 import { AccountApprovals } from "./AccountApprovals";
 import { AdminAlerts } from "./AdminAlerts";
+import { AdminBusinesses } from "./AdminBusinesses";
 import { AdminOverview } from "./AdminOverview";
 import { AdminBell, AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
@@ -155,14 +155,15 @@ export function AdminDashboard({
                 [
                   ["accounts", "Članovi"],
                   ["businesses", "Djelatnosti"],
-                  ["businessQueue", "Za pregled"],
                 ] as const
               ).map(([id, label]) => (
                 <a
                   key={id}
                   href={adminSectionPath(id)}
                   aria-current={
-                    section === id || (id === "accounts" && section === "approvalQueue")
+                    section === id ||
+                    (id === "accounts" && section === "approvalQueue") ||
+                    (id === "businesses" && section === "businessQueue")
                       ? "page"
                       : undefined
                   }
@@ -195,16 +196,12 @@ export function AdminDashboard({
             </div>
             <div hidden={!businessesActive}>
               {seen("businesses", "businessQueue") && (
-                <BusinessManager
-                  key={`${initial.id}:${businessesQueue}`}
+                <AdminBusinesses
+                  key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
                   expectedAccountId={initial.id}
-                  initialReview={businessesQueue}
                   active={businessesActive}
-                  isOwner
-                  initialAll
-                  adminVerification
-                  embedded
-                  focusBusinessId={businessesQueue ? focusBusiness : null}
+                  initialFilter={businessesQueue ? "pending" : "all"}
+                  openBusinessId={businessesQueue ? focusBusiness : null}
                 />
               )}
             </div>
