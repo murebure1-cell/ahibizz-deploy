@@ -12,23 +12,26 @@ import {
   appearanceUpdate,
   readAccountSettings,
 } from "../../lib/account-settings";
-import { languagePath, menuPath } from "../../lib/app-menu";
+import { accountShortcuts } from "../../lib/account-shortcuts";
 import type { Appearance } from "../../lib/appearance";
-import { localeNames } from "../../lib/i18n/locales";
+import { localeNames, locales } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
+import { memberCardPath } from "../../lib/member-card";
 import {
   type MessagePolicy,
   messagePolicyPath,
   messagePolicyRequest,
   messagePolicyRowShown,
 } from "../../lib/message-policy";
+import { marketingPath } from "../../lib/social-posts";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
-import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
+import { chooseLocale, chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { ListRow } from "./AccountRows";
 import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
@@ -43,10 +46,23 @@ const policyNames: Record<MessagePolicy, string> = {
   nobody: msg("Niko"),
 };
 
+export type SettingsView = "list" | "security" | "privacy" | "notifications" | "language";
+const views: Record<string, SettingsView> = {
+  sigurnost: "security",
+  privatnost: "privacy",
+  obavijesti: "notifications",
+  jezik: "language",
+};
+/** The settings' screen named by `?prikaz=`; anything else is the list. */
+export function settingsView(value: string | null | undefined): SettingsView {
+  return value && Object.hasOwn(views, value) ? (views[value] as SettingsView) : "list";
+}
+
 type Props = {
   initial: SafeAccountProfile;
   active?: boolean;
-  focusNotifications?: boolean;
+  /** Which screen of the settings is open: the list or one of its own screens (`?prikaz=`). */
+  view?: SettingsView;
   /** As drawn, Postavke end with Odjava. */
   onLogout?: () => void;
   /**
@@ -68,7 +84,7 @@ export function AccountSettings(props: Props) {
 function SettingsWorkspace({
   initial,
   active = true,
-  focusNotifications = false,
+  view = "list",
   onLogout,
   administration = false,
   verified = null,
@@ -96,13 +112,13 @@ function SettingsWorkspace({
     [notice, setNotice] = useState("");
   const deviceNotifications = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!active || !focusNotifications) return;
+    if (!active || view !== "notifications") return;
     const frame = window.requestAnimationFrame(() => {
       deviceNotifications.current?.focus({ preventScroll: true });
       deviceNotifications.current?.scrollIntoView({ block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [active, focusNotifications]);
+  }, [active, view]);
   const live = useRef(false),
     attempted = useRef(false),
     writing = useRef(false),
@@ -274,154 +290,129 @@ function SettingsWorkspace({
     }
   }
   const openRequests = writers && writers.policy !== "everyone" ? writers.requests : 0;
-  const manual = t("Ručna provjera. Ne dolazi s članarinom.");
-  return (
-    <div className={styles.settings} aria-busy={loading || saving}>
-      <header className={rowStyles.bar}>
-        <Link
-          href={menuPath}
-          className={`${rowStyles.back} ${styles.back}`}
-          aria-label={t("Nazad")}
-          prefetch={false}
-        >
-          <Icon name="chevron" />
-        </Link>
-        <h1>{t("Postavke")}</h1>
-      </header>
-      {own && (
-        <RowGroup title={t("Nalog")}>
-          {administration ? (
-            <Row icon="shield" title={account.name} sub={account.email} />
-          ) : (
-            <Row
-              icon="user"
-              title={t("Podaci naloga")}
-              sub={`${account.name} · ${account.email}`}
-              href="/nalog?odjeljak=profil"
-              end={
-                account.emailVerified ? undefined : (
-                  <RowPill kind="wait">{t("Čeka potvrdu")}</RowPill>
-                )
-              }
-            />
-          )}
-          <Row
-            icon="key"
-            title={t("Lozinka")}
-            value={t("Promijeni lozinku")}
-            href="/nalog/lozinka"
-          />
-          {administration ? (
-            <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
-          ) : (
-            <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />
-          )}
-        </RowGroup>
+  const listPath = accountShortcuts.settings;
+  const feedback = (
+    <div className={styles.feedback}>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
       )}
-      {personalChoices && (
-        <RowGroup title={t("Verifikacija")}>
-          {verified === false ? (
-            <Row
-              icon="shield"
-              title={t("Verifikacija profila")}
-              sub={manual}
-              value={t("Zatraži verifikaciju")}
-              href="/nalog/verifikacija"
-            />
-          ) : (
-            <Row
-              icon="shield"
-              title={t("Verifikacija profila")}
-              sub={manual}
-              href="/nalog/verifikacija"
-              end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
-            />
-          )}
-        </RowGroup>
+      {notice && (
+        <p role="status" className={styles.notice}>
+          {notice}
+        </p>
       )}
-      <RowGroup title={t("Jezik i izgled")}>
-        <Row
-          icon="globe"
-          title={t("Jezik")}
-          value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
-          href={languagePath}
-        />
-        <div className={styles.theme}>
-          <span className={styles.themeName} aria-hidden="true">
-            <Icon name="moon" />
-            {t("Tema aplikacije")}
-          </span>
-          <fieldset className={styles.segments} disabled={loading || saving || !loaded || blocked}>
-            <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
-            {choices.map((choice) => (
-              <label key={choice.value} data-selected={draft === choice.value}>
-                <input
-                  type="radio"
-                  name="appearance"
-                  value={choice.value}
-                  checked={draft === choice.value}
-                  onChange={() => {
-                    setDraft(choice.value);
-                    setNotice("");
-                    void save(choice.value);
-                  }}
-                />
-                {t(choice.label)}
-              </label>
-            ))}
-          </fieldset>
+      {blocked && !accessLost && (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.quiet}
+            disabled={loading || saving}
+            onClick={() => void load()}
+          >
+            {t("Osvježi postavke")}
+          </button>
         </div>
-      </RowGroup>
-      <div className={styles.feedback}>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className={styles.notice}>
-            {notice}
-          </p>
-        )}
-        {blocked && !accessLost && (
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.quiet}
-              disabled={loading || saving}
-              onClick={() => void load()}
+      )}
+      {accessLost && (
+        <Link className={styles.login} href="/prijava?nastavi=%2Fnalog%3Fodjeljak%3Dpostavke">
+          {t("Prijavi se ponovo")}
+        </Link>
+      )}
+    </div>
+  );
+
+  if (view === "language")
+    return (
+      <div className={styles.settings} aria-busy={loading || saving} data-settings-view="language">
+        <ScreenBar title={t("Jezik i izgled")} backHref={listPath} backLabel={t("Nazad")} />
+        <p className={rowStyles.lead}>{t("Sadržaj koji ljudi upišu ne prevodi se.")}</p>
+        <fieldset className={styles.choiceGroup}>
+          <legend>{t("Jezik")}</legend>
+          {(["auto", ...locales] as LanguageChoice[]).map((value) => (
+            <label key={value} className={styles.choice} data-selected={languageChoice === value}>
+              <span lang={value === "auto" ? undefined : value} dir="auto">
+                {value === "auto" ? t("Automatski") : localeNames[value]}
+              </span>
+              <input
+                type="radio"
+                name="language"
+                value={value}
+                checked={languageChoice === value}
+                onChange={() => {
+                  setLanguageChoice(value);
+                  chooseLocale(value);
+                }}
+              />
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className={styles.choiceGroup} disabled={loading || saving || !loaded || blocked}>
+          <legend>{t("Tema aplikacije")}</legend>
+          {choices.map((choice) => (
+            <label
+              key={choice.value}
+              className={styles.choice}
+              data-selected={draft === choice.value}
             >
-              {t("Osvježi postavke")}
-            </button>
-          </div>
-        )}
-        {accessLost && (
-          <Link className={styles.login} href="/prijava?nastavi=%2Fnalog%3Fodjeljak%3Dpostavke">
-            {t("Prijavi se ponovo")}
-          </Link>
+              <span>{t(choice.label)}</span>
+              <input
+                type="radio"
+                name="appearance"
+                value={choice.value}
+                checked={draft === choice.value}
+                onChange={() => {
+                  setDraft(choice.value);
+                  setNotice("");
+                  void save(choice.value);
+                }}
+              />
+            </label>
+          ))}
+        </fieldset>
+        {feedback}
+      </div>
+    );
+
+  if (view === "security")
+    return (
+      <div className={styles.settings} data-settings-view="security">
+        <ScreenBar title={t("Prijava i sigurnost")} backHref={listPath} backLabel={t("Nazad")} />
+        <RowGroup title={t("Prijava")}>
+          <ListRow
+            title={t("Lozinka")}
+            href="/nalog/lozinka"
+            end={<span className={styles.linkWord}>{t("Promijeni lozinku")}</span>}
+          />
+          {!administration && <ListRow title={t("Google nalog")} href="/nalog/google" />}
+          <ListRow title={t("Aktivne prijave")} href="/nalog/prijave" />
+        </RowGroup>
+        <div className={styles.note}>
+          <Icon name="shield" />
+          <p>
+            <strong>{t("Ne prepoznaješ neki uređaj?")}</strong>
+            {t("Odjavi ga i promijeni lozinku.")}
+          </p>
+        </div>
+        {!administration && (
+          <RowGroup title={t("Nalog")}>
+            <ListRow
+              title={t("Brisanje naloga")}
+              sub={t("Šalješ zahtjev podršci. Prije toga vidiš šta se briše.")}
+              href="/brisanje-naloga"
+            />
+          </RowGroup>
         )}
       </div>
-      {personalChoices && (
-        <RowGroup title={t("Obavijesti")}>
-          <section
-            className={styles.push}
-            ref={deviceNotifications}
-            tabIndex={-1}
-            aria-label={t("Obavijesti na uređaju")}
-          >
-            <DevicePush actor={initial.id} />
-          </section>
-          <Row
-            icon="bell"
-            title={t("Vrste obavijesti")}
-            sub={t("Poruke, termini, reels · telefon i email")}
-            href="/nalog/obavijesti/postavke"
-          />
-        </RowGroup>
-      )}
-      {personalChoices && (
-        <RowGroup title={t("Privatnost")}>
-          <Row icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
+    );
+
+  if (view === "privacy" && personalChoices)
+    return (
+      <div className={styles.settings} data-settings-view="privacy">
+        <ScreenBar title={t("Privatnost")} backHref={listPath} backLabel={t("Nazad")} />
+        <RowGroup title={t("Vidljivost profila")}>
+          <ListRow icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
           <SwitchRow
             icon="sister"
             title={t("Pogodnosti za sestre")}
@@ -438,14 +429,15 @@ function SettingsWorkspace({
             disabled={benefits === null || benefitsBusy}
             onChange={(next) => void changeBenefits(next)}
           />
+        </RowGroup>
+        <RowGroup title={t("Poruke")}>
           {/* Shown with the options on, and always while a limit is in force, so it is never hidden. */}
           {messagePolicyRowShown(
             benefits ?? false,
             writers?.policy ?? null,
             !writers && unread.writers,
           ) && (
-            <Row
-              icon="message"
+            <ListRow
               title={t("Ko ti može pisati")}
               sub={
                 writers
@@ -470,23 +462,134 @@ function SettingsWorkspace({
               href={messagePolicyPath}
             />
           )}
-          <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
-          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
-          <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
-          <Row icon="trash" title={t("Brisanje naloga")} href="/brisanje-naloga" />
+          <ListRow title={t("Blokirani korisnici")} href={blockedPeoplePath} />
         </RowGroup>
+        {benefitsError && (
+          <div className={styles.feedback}>
+            <p role="alert" className={styles.error}>
+              {t("Postavka nije sačuvana. Pokušaj ponovo.")}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+
+  if (view === "notifications" && personalChoices)
+    return (
+      <div className={styles.settings} data-settings-view="notifications">
+        <ScreenBar title={t("Obavijesti")} backHref={listPath} backLabel={t("Nazad")} />
+        <section
+          className={styles.push}
+          ref={deviceNotifications}
+          tabIndex={-1}
+          aria-label={t("Obavijesti na uređaju")}
+        >
+          <DevicePush actor={initial.id} />
+        </section>
+        <RowGroup title={t("Vrste obavijesti")}>
+          <ListRow
+            icon="bell"
+            title={t("Vrste obavijesti")}
+            sub={t("Poruke, termini, reels · telefon i email")}
+            href="/nalog/obavijesti/postavke"
+          />
+        </RowGroup>
+      </div>
+    );
+
+  const settingsPath = (screen: string) => `${listPath}&prikaz=${screen}`;
+  return (
+    <div className={styles.settings} aria-busy={loading || saving} data-settings-view="list">
+      <ScreenBar
+        title={t("Postavke naloga")}
+        backHref={administration ? "/administracija" : "/nalog"}
+        backLabel={t("Nazad")}
+      />
+      {own && (
+        <p className={rowStyles.lead} dir="auto">
+          {account.name} · {account.email}
+        </p>
       )}
-      {own && benefitsError && (
-        <div className={styles.feedback}>
-          <p role="alert" className={styles.error}>
-            {t("Postavka nije sačuvana. Pokušaj ponovo.")}
-          </p>
-        </div>
-      )}
-      {onLogout && (
+      <div className={`${rowStyles.card} ${styles.list}`}>
+        {own && !administration && (
+          <ListRow
+            icon="user"
+            title={t("Lični podaci")}
+            href="/nalog?odjeljak=profil"
+            end={
+              account.emailVerified ? undefined : <RowPill kind="wait">{t("Čeka potvrdu")}</RowPill>
+            }
+          />
+        )}
+        {own && (
+          <ListRow
+            icon="lock"
+            title={t("Prijava i sigurnost")}
+            sub={
+              administration
+                ? t("Lozinka, aktivne prijave")
+                : t("Lozinka, Google nalog, aktivne prijave")
+            }
+            href={settingsPath("sigurnost")}
+          />
+        )}
+        {personalChoices && (
+          <ListRow
+            icon="eye"
+            title={t("Privatnost")}
+            sub={t("Vidljivost profila, ko ti može pisati, blokirani")}
+            href={settingsPath("privatnost")}
+          />
+        )}
+        {personalChoices && (
+          <ListRow
+            icon="bell"
+            title={t("Obavijesti")}
+            sub={t("Poruke, termini, reels · telefon i email")}
+            href={settingsPath("obavijesti")}
+          />
+        )}
+        {personalChoices && (
+          <ListRow
+            icon="shield"
+            title={t("Verifikacija profila")}
+            value={
+              verified === null ? undefined : verified ? t("Verifikovan") : t("Nije verifikovan")
+            }
+            href="/nalog/verifikacija"
+          />
+        )}
+        <ListRow
+          icon="globe"
+          title={t("Jezik i izgled")}
+          value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
+          href={settingsPath("jezik")}
+        />
+        {personalChoices && (
+          <>
+            <ListRow icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
+            <ListRow extra="medal" title={t("Bedževi")} href="/nalog/bedzevi" />
+            <ListRow extra="mobile" title={t("Prijava u aplikaciju")} href="/nalog/aplikacija" />
+            <ListRow
+              extra="megaphone"
+              title={t("Marketing")}
+              sub={t("Objave tvojih djelatnosti na AhiBizz mrežama")}
+              href={marketingPath}
+            />
+            <ListRow icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
+            <ListRow
+              icon="trash"
+              title={t("Brisanje naloga")}
+              href="/brisanje-naloga"
+              tone="danger"
+            />
+          </>
+        )}
+      </div>
+      {feedback}
+      {administration && onLogout && (
         <div className={styles.logoutWrap}>
-          <button type="button" className={styles.logoutButton} onClick={onLogout}>
-            <Icon name="logout" />
+          <button type="button" className="button button-ink button-block" onClick={onLogout}>
             {t("Odjava")}
           </button>
         </div>

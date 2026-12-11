@@ -1,9 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   type AccountSection,
   accountSectionPath,
@@ -15,7 +14,7 @@ import { msg } from "../../lib/i18n/translate";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import type { MessageTarget } from "../../lib/messaging";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
-import { type PersonalProfile, profileImageUrl } from "../../lib/people";
+import type { PersonalProfile } from "../../lib/people";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { SavedOverview } from "../favorites/SavedOverview";
@@ -26,8 +25,10 @@ import { CommunityRulesPrompt } from "../support/CommunityRulesPrompt";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import { AccountAuthorityBoundary } from "./AccountAuthorityBoundary";
 import { AccountOverview } from "./AccountOverview";
-import { AccountSettings } from "./AccountSettings";
+import { AccountSettings, type SettingsView, settingsView } from "./AccountSettings";
 import styles from "./account.module.css";
+import { BusinessToday } from "./BusinessToday";
+import screen from "./screen.module.css";
 
 function PaneHeading({ label }: { label: string }) {
   const t = useT();
@@ -120,8 +121,6 @@ function AccountWorkspace({
     if (initial.id) setAppearance(initial.appearance);
   }, [initial.id, initial.appearance, setAppearance]);
   const query = searchParams?.toString();
-  const moreControl = useRef<HTMLButtonElement>(null);
-  const [moreMenu, setMoreMenu] = useState(false);
   const view = useMemo<ReturnType<typeof readAccountNavigation>>(
     () =>
       query === undefined
@@ -130,10 +129,14 @@ function AccountWorkspace({
     [query, initialSection, messageTarget, invalidMessageTarget],
   );
   const section = view.section;
-  const focusNotifications =
-    section === "settings" &&
-    searchParams?.getAll("prikaz").length === 1 &&
-    searchParams.get("prikaz") === "obavijesti";
+  // `/nalog` is Profil; `/nalog?odjeljak=pregled` is the business owner's Danas (DEFINICIJA, 8).
+  const today =
+    section === "overview" &&
+    searchParams?.getAll("odjeljak").length === 1 &&
+    searchParams.get("odjeljak") === "pregled";
+  const prikaz = searchParams?.getAll("prikaz").length === 1 ? searchParams.get("prikaz") : null;
+  const settingsScreen: SettingsView = section === "settings" ? settingsView(prikaz) : "list";
+  const focusNotifications = settingsScreen === "notifications";
   const startBusinessCreation =
     section === "businesses" &&
     searchParams?.getAll("novo").length === 1 &&
@@ -142,43 +145,26 @@ function AccountWorkspace({
     ? accountShortcuts.notificationSettings
     : startBusinessCreation
       ? accountShortcuts.newBusiness
-      : accountSectionPath(section);
-  const photo = personal ? profileImageUrl(personal, "photo") : null;
+      : section === "overview" && !today
+        ? "/nalog"
+        : accountSectionPath(section);
   const menu = administration
     ? accountMenu
         .filter((item) => item.id === "settings")
         .map((item) => ({ ...item, primary: true, group: undefined }))
     : accountMenu.filter((item) => !IS_PLAY_EDITION || !item.digital);
   const current = menu.find((item) => item.id === section);
-  function changeSection(next: AccountSection) {
-    const href = accountSectionPath(next);
+  function go(href: string) {
     if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href)
       window.history.pushState(null, "", href);
     setError("");
-    if (moreMenu && moreControl.current?.getClientRects().length)
-      moreControl.current.focus({ preventScroll: true });
-    setMoreMenu(false);
+    window.scrollTo({ top: 0 });
+  }
+  function changeSection(next: AccountSection) {
+    go(next === "overview" ? "/nalog" : accountSectionPath(next));
   }
   function addBusiness() {
-    const href = accountShortcuts.newBusiness;
-    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href)
-      window.history.pushState(null, "", href);
-    setError("");
-  }
-  function tab(item: (typeof accountMenu)[number]) {
-    return (
-      <button
-        key={item.id}
-        type="button"
-        data-account-section={item.id}
-        aria-current={section === item.id ? "page" : undefined}
-        aria-controls="account-panel"
-        onClick={() => changeSection(item.id)}
-      >
-        <Icon name={item.icon} />
-        <span>{t(item.label)}</span>
-      </button>
-    );
+    go(accountShortcuts.newBusiness);
   }
   async function logout() {
     if (busy) return;
@@ -205,6 +191,9 @@ function AccountWorkspace({
       setBusy(false);
     }
   }
+  // Termini and Sačuvano are roots of the bar: a large title, no way back (DEFINICIJA, part 8).
+  const rootPane = section === "appointments" || section === "saved";
+  const barPane = section === "profile" || section === "connections";
   return (
     <AccountAuthorityBoundary
       expectedAccountId={initial.id}
@@ -213,117 +202,29 @@ function AccountWorkspace({
       onConfirmed={setProfile}
     >
       {(hasAccess) => (
-        <main id="glavni-sadrzaj" className={styles.layout} data-account-pane={section}>
-          <aside className={styles.sidebar} data-design="account-sidebar">
-            <div className={styles.identity}>
-              <span aria-hidden="true">
-                {photo ? (
-                  <Image
-                    src={photo}
-                    alt=""
-                    width={43}
-                    height={43}
-                    unoptimized
-                    style={{
-                      borderRadius: "inherit",
-                      objectFit: "cover",
-                      width: "100%",
-                      height: "100%",
-                    }}
-                  />
-                ) : (
-                  profile.name.slice(0, 1).toLocaleUpperCase("bs")
-                )}
-              </span>
-              <div>
-                <strong dir="auto">{profile.name}</strong>
-                <small>{profile.role === "owner" ? t("Administrator") : t("Moj AhiBizz")}</small>
-              </div>
-            </div>
-            <div className={styles.navigationViewport}>
-              <nav aria-label={t("Moj nalog")}>
-                {menu.filter((item) => item.primary).map(tab)}
-                <button
-                  ref={moreControl}
-                  type="button"
-                  className={styles.moreControl}
-                  data-current={Boolean(current && !current.primary)}
-                  aria-expanded={moreMenu}
-                  aria-controls="account-other-sections"
-                  aria-label={
-                    current && !current.primary
-                      ? t("Više odjeljaka naloga, odabrano: {section}", {
-                          section: t(current.label),
-                        })
-                      : t("Više odjeljaka naloga")
-                  }
-                  onClick={() => setMoreMenu(!moreMenu)}
-                >
-                  <Icon name="menu" />
-                  <span>{t("Više")}</span>
-                </button>
-                <div
-                  id="account-other-sections"
-                  className={styles.otherSections}
-                  data-expanded={moreMenu}
-                >
-                  {([msg("Lični nalog"), msg("Poslovanje")] as const)
-                    // A group without items would show a bare heading above whatever follows it.
-                    .filter((group) => menu.some((item) => item.group === group))
-                    .map((group) => (
-                      <section className={styles.menuGroup} aria-label={t(group)} key={group}>
-                        <span className={styles.groupLabel} aria-hidden="true">
-                          {t(group)}
-                        </span>
-                        {menu.filter((item) => item.group === group).map(tab)}
-                      </section>
-                    ))}
-                  {profile.role === "owner" && (
-                    <section className={styles.menuGroup} aria-label={t("Administracija")}>
-                      <span className={styles.groupLabel} aria-hidden="true">
-                        {t("Administracija")}
-                      </span>
-                      <Link href="/administracija" className={styles.adminLink}>
-                        <Icon name="shield" />
-                        {t("Upravljanje platformom")}
-                      </Link>
-                    </section>
-                  )}
-                </div>
-              </nav>
-            </div>
-            <button
-              className={styles.logout}
-              type="button"
-              aria-label={t("Odjava")}
-              title={t("Odjava")}
-              disabled={busy}
-              onClick={logout}
-            >
-              <Icon name="logout" />
-              <span>{t("Odjava")}</span>
-            </button>
-          </aside>
+        <main
+          id="glavni-sadrzaj"
+          className={styles.shell}
+          data-account-pane={today ? "today" : section}
+        >
           <section
             id="account-panel"
             className={styles.content}
             data-section={section}
             data-design="account-panel"
           >
-            {/* On a phone every part of the account is a screen of its own with a way back to
-                "Moj profil"; the old card with tabs is gone (see account.module.css). */}
-            {current && !["overview", "settings", "messages", "businesses"].includes(section) && (
-              // On a wide screen the phone bar is hidden; its title stays the page's heading.
-              <h1 className={styles.deskTitle}>
-                {section === "profile" ? t("Uredi profil") : t(current.label)}
-              </h1>
+            {current && rootPane && (
+              <div className={screen.rootHead} data-root-screen={section}>
+                <h1 className={screen.big}>{t(current.label)}</h1>
+              </div>
             )}
-            {current && !["overview", "settings", "messages", "businesses"].includes(section) && (
+            {current && barPane && (
+              // On a computer the bar's title stays the page's heading; the way back is the header.
               <div className={styles.phoneBar}>
                 <ScreenBar
                   title={section === "profile" ? t("Uredi profil") : t(current.label)}
                   backHref="/nalog"
-                  backLabel={t("Moj profil")}
+                  backLabel={t("Profil")}
                 >
                   {section === "connections" && (
                     <Link
@@ -348,17 +249,27 @@ function AccountWorkspace({
                 {error}
               </p>
             )}
-            <AccountPane selected={section === "overview"}>
+            <AccountPane selected={section === "overview" && !today}>
               <AccountOverview
                 accountId={initial.id}
                 name={profile.name}
                 administrator={profile.role === "owner"}
                 inspector={inspector}
                 profile={personal}
-                active={hasAccess && section === "overview"}
+                active={hasAccess && section === "overview" && !today}
                 onSection={changeSection}
                 onAddBusiness={addBusiness}
                 onProfile={setPersonal}
+                onLogout={() => void logout()}
+                leaving={busy}
+              />
+            </AccountPane>
+            <AccountPane selected={today}>
+              <BusinessToday
+                key={initial.id}
+                accountId={initial.id}
+                active={hasAccess && today}
+                onAddBusiness={addBusiness}
               />
             </AccountPane>
             <AccountPane selected={section === "profile"}>
@@ -437,7 +348,7 @@ function AccountWorkspace({
                 key={initial.id}
                 initial={initial}
                 active={hasAccess && section === "settings"}
-                focusNotifications={focusNotifications}
+                view={settingsScreen}
                 onLogout={() => void logout()}
                 administration={administration}
                 verified={personal ? personal.verified : null}
