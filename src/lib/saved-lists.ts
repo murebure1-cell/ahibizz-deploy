@@ -190,3 +190,19 @@ export function createSavedListsApi(request: typeof fetch = fetch) {
     },
   };
 }
+
+const quoteMarks: Record<string, [string, string]> = {
+  bs: ["„", "”"],
+  en: ["“", "”"],
+  de: ["„", "“"],
+  ar: ["«", "»"],
+  tr: ["“", "”"],
+};
+/**
+ * A list's name inside a sentence ("Sačuvano u listi „Vikend”"): the reader's quotation marks,
+ * isolated so a name in another script never turns the sentence around.
+ */
+export function quotedListName(name: string, locale: string) {
+  const [open, close] = quoteMarks[locale] ?? quoteMarks.bs ?? ["„", "”"];
+  return `⁨${open}${name}${close}⁩`;
+}

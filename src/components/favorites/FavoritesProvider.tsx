@@ -33,6 +33,10 @@ type Context = {
   busy: ReadonlySet<string>;
   mutation: number;
   register(id: string): () => void;
+  /** The account the hearts belong to, once read; lists in Sačuvano name it on every write. */
+  account(): string | undefined;
+  /** Something about the saved businesses changed elsewhere (a list): readers load again. */
+  touch(): void;
   refresh(): void;
   toggle(id: string): void;
   retry(id: string): void;
@@ -328,6 +332,8 @@ export function FavoritesProvider({
     },
     [dispatch, t],
   );
+  const account = useCallback(() => actor.current, []);
+  const touch = useCallback(() => setMutation((value) => value + 1), []);
   const retry = useCallback(
     (id: string) => {
       const accountId = actor.current;
@@ -340,7 +346,20 @@ export function FavoritesProvider({
   );
   return (
     <FavoritesContext.Provider
-      value={{ api, states, status, errors, busy, mutation, register, refresh, toggle, retry }}
+      value={{
+        api,
+        states,
+        status,
+        errors,
+        busy,
+        mutation,
+        register,
+        account,
+        touch,
+        refresh,
+        toggle,
+        retry,
+      }}
     >
       {children}
     </FavoritesContext.Provider>
