@@ -121,3 +121,5 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   45), a stranica „Uskoro” više nije uvijek tamna („NE”), nego prati temu kao ostatak aplikacije.
 - 11. 12. 2026., vlasnik na pitanja iz administracije pete verzije: ekran „Izdate opomene” se gradi („DA”), „Nova
   opomena” dobija birač djelatnosti („DA”), a uređivač naslovne se prepravlja kao u prototipu („PROTOTIP”).
+- 11. 12. 2026., vlasnik: Sačuvano dobija prave liste kao kod Airbnba, koje korisnik sam pravi i uređuje („DA”),
+  uz novi dio na serveru. Liste su privatne; dijeljenje nije traženo.
