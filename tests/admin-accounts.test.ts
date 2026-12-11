@@ -31,6 +31,7 @@ const page = {
   counts,
   details,
 };
+const shown = { ...page, skipped: 0 };
 
 test("account search emits bounded, explicit filters and literal encoded user input", () => {
   const next = adminAccountQuery("approved", 2, "  A_% & Ć  ");
@@ -53,7 +54,7 @@ test("account search emits bounded, explicit filters and literal encoded user in
 });
 
 test("account pages reject foreign filters, unknown statuses, duplicate IDs and hidden extras", () => {
-  assert.deepEqual(readAdminAccountPage(page, query), page);
+  assert.deepEqual(readAdminAccountPage(page, query), shown);
   const owner = { ...member, id: "owner_1", role: "owner" };
   assert.equal(
     readAdminAccountPage(
@@ -67,29 +68,52 @@ test("account pages reject foreign filters, unknown statuses, duplicate IDs and 
     { ...page, page: 2 },
     { ...page, limit: 100 },
     { ...page, hasMore: "false" },
-    { ...page, accounts: [...page.accounts, ...page.accounts] },
     {
       ...page,
       accounts: Array.from({ length: 31 }, (_, index) => ({ ...member, id: `u${index}` })),
     },
-    { ...page, accounts: [{ ...member, approval: "approved" }] },
-    { ...page, accounts: [{ ...member, approval: "deleted" }] },
-    { ...page, accounts: [{ ...member, role: "administrator" }] },
-    { ...page, accounts: [{ ...member, token: "private" }] },
-    { ...page, accounts: [{ ...member, name: "unsafe\nname" }] },
-    { ...page, accounts: [{ ...member, id: "../../someone" }] },
-    { ...page, accounts: [{ ...member, emailVerified: 1 }] },
-    { ...page, accounts: [{ ...member, locale: { toString: () => "bs" } }] },
     { ...page, privateToken: "private" },
     { ...page, counts: { ...counts, all: -1 } },
     { ...page, counts: { ...counts, hidden: 1 } },
-    { ...page, details: {} },
-    { ...page, details: { member_1: { ...details.member_1, package: "enterprise" } } },
-    { ...page, details: { ...details, someone_else: details.member_1 } },
+    { ...page, details: null },
+    { ...page, details: [] },
     null,
     [],
   ])
     assert.throws(() => readAdminAccountPage(value, query));
+});
+
+test("a bad row is left out on its own and the rest of the page stands", () => {
+  for (const bad of [
+    { ...member, approval: "approved" },
+    { ...member, approval: "deleted" },
+    { ...member, role: "administrator" },
+    { ...member, token: "private" },
+    { ...member, name: "unsafe\nname" },
+    { ...member, id: "../../someone" },
+    { ...member, emailVerified: 1 },
+    { ...member, locale: { toString: () => "bs" } },
+    member,
+  ]) {
+    const read = readAdminAccountPage({ ...page, accounts: [member, bad] }, query);
+    assert.deepEqual(read.accounts, [member], JSON.stringify(bad));
+    assert.equal(read.skipped, 1);
+    assert.equal(JSON.stringify(read).includes("private"), false);
+  }
+  // A detail that is missing or odd is not shown; details of others are never read.
+  for (const value of [
+    {},
+    { member_1: { ...details.member_1, package: "enterprise" } },
+    { member_1: { ...details.member_1, token: "private" } },
+  ])
+    assert.deepEqual(readAdminAccountPage({ ...page, details: value }, query).details, {});
+  assert.deepEqual(
+    readAdminAccountPage(
+      { ...page, details: { ...details, someone_else: details.member_1 } },
+      query,
+    ).details,
+    details,
+  );
 });
 
 test("account decision cannot acknowledge another user, owner or different requested state", () => {
@@ -118,10 +142,11 @@ test("each filter of Članovi accepts only the people it names", () => {
     readAdminAccountPage({ ...both, approval: "all" }, adminAccountQuery("all", 1)).accounts.length,
     2,
   );
-  for (const filter of ["unverified", "active"] as const)
-    assert.throws(() =>
-      readAdminAccountPage({ ...both, approval: filter }, adminAccountQuery(filter, 1)),
-    );
+  for (const filter of ["unverified", "active"] as const) {
+    const read = readAdminAccountPage({ ...both, approval: filter }, adminAccountQuery(filter, 1));
+    assert.equal(read.accounts.length, 1);
+    assert.equal(read.skipped, 1);
+  }
   assert.equal(
     readAdminAccountPage(
       { ...page, approval: "unverified", accounts: [unverified] },

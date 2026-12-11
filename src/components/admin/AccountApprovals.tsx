@@ -521,6 +521,13 @@ function ApprovalWorkspace({
           {notice}
         </p>
       )}
+      {!!data?.skipped && (
+        <p className={styles.notice} role="status">
+          {data.skipped === 1
+            ? "Jedan nalog na ovoj strani nije prikazan jer ima neispravne podatke."
+            : `${data.skipped} naloga na ovoj strani nisu prikazana jer imaju neispravne podatke.`}
+        </p>
+      )}
       {loading && (
         <p className={styles.loading} role="status">
           Dohvaćanje naloga…

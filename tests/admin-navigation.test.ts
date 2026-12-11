@@ -171,6 +171,18 @@ test("login destinations accept only the exact closed administrative paths", () 
     assert.equal(adminReturnPath(value), null, JSON.stringify(value));
 });
 
+test("after sign-in the landing editor, social posts and the separate account page are returned to", () => {
+  for (const path of [
+    "/administracija/naslovna",
+    "/administracija/objave",
+    "/administracija/odvojena",
+  ]) {
+    assert.equal(adminReturnPath(path), path);
+    assert.equal(adminReturnPath(`${path}/`), null);
+    assert.equal(adminReturnPath(`${path}?next=/nalog`), null);
+  }
+});
+
 test("a pane selection produces a canonical address without old query values or anchors", () => {
   const previous = new URL(
     "/administracija?odjeljak=nalozi&next=https://evil.invalid#stale",
