@@ -772,10 +772,14 @@
   gap: 12px;
   margin-top: 28px;
 }
-/* On a phone the buttons of a row share its width, as the prototype's hero-radnje do. */
+/*
+ * On a phone the buttons of a row share its width, as the prototype's hero-radnje do; a button
+ * keeps its label on one line and takes the whole row when two no longer fit side by side.
+ */
 @media (max-width: 743px) {
   .actions > :global(.button) {
     flex: 1 1 140px;
+    white-space: nowrap;
   }
 }
 .big {
@@ -876,6 +880,130 @@
   gap: 4px 20px;
   margin-top: 8px;
 }
+/*
+ * The top of a page beside the landing page (prototype vrh-stranice): a chip, the heading, the
+ * lead and the links or buttons under it.
+ */
+.pageTop {
+  padding-block: 48px 40px;
+}
+.pageTop h1 {
+  max-width: 18ch;
+  margin: 14px 0 0;
+  font-size: var(--w-fs-hero);
+  font-weight: var(--fw-heavy);
+  line-height: var(--w-lh-hero);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.pageLead {
+  max-width: 64ch;
+  margin: 16px 0 0;
+  color: var(--ui-text-secondary);
+  font-size: 18px;
+  line-height: 28px;
+}
+@media (max-width: 743px) {
+  .pageTop {
+    padding-block: 24px;
+  }
+  .pageLead {
+    font-size: var(--w-fs-tekst);
+    line-height: var(--w-lh-tekst);
+  }
+}
+.pageTop .links {
+  margin-top: 16px;
+}
+/* A small label above a heading (prototype hero-oznaka). */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+}
+/* A box that leads somewhere rises a little under a mouse (prototype podigni s-okvirom). */
+@media (hover: hover) and (pointer: fine) {
+  .lift {
+    transition:
+      transform var(--motion-base) var(--ease-out),
+      box-shadow var(--motion-base) var(--ease-out),
+      border-color var(--motion-fast) linear;
+  }
+  .lift:hover {
+    border-color: transparent;
+    box-shadow: var(--w-sjena-2);
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .lift:hover {
+    transform: none;
+    transition: none;
+  }
+}
+/* A plain note on the soft colour, with its icon (prototype obavijest). */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--w-meko);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
+}
+.notice svg {
+  flex: none;
+}
+/* A list of things with an icon each, three across (prototype stavke). */
+.items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.items li > svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  stroke-width: 1.6;
+}
+.items strong {
+  display: block;
+  font-weight: var(--fw-bold);
+}
+.items li span {
+  display: block;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+}
+@media (max-width: 1127px) {
+  .items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 743px) {
+  .items {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
 .smallChip {
   display: inline-flex;
   align-items: center;
@@ -896,6 +1024,13 @@
 .smallChip[data-tone="wait"] {
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
+}
+.chipDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 /* Icons that point along the line of reading turn over in Arabic. */
 :global([dir="rtl"]) .page [data-turn] {
@@ -1364,9 +1499,6 @@
   }
   .closingText {
     padding: 28px 24px;
-  }
-  .section {
-    padding-block: 40px;
   }
 }
 @media (min-width: 744px) {

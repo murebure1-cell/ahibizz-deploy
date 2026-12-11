@@ -188,6 +188,12 @@ const paths = {
       <path d="M8 9h8M8 13h8M8 17h5" />
     </>
   ),
+  credits: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9 12h6M12 9v6" />
+    </>
+  ),
 } as const;
 
 export type WebIconName = keyof typeof paths;
