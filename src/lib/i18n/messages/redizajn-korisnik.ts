@@ -450,4 +450,35 @@ export const redizajnKorisnik: Messages = {
     "لا توجد أنشطة تجارية لهذا الاختيار.",
     "Bu seçim için işletme yok.",
   ],
+  "Članarina {name}: {limits}": [
+    "{name} membership: {limits}",
+    "Mitgliedschaft {name}: {limits}",
+    "عضوية {name}: {limits}",
+    "{name} üyeliği: {limits}",
+  ],
+  "Čekaju pregled · {count}": [
+    "Waiting for review · {count}",
+    "Warten auf Prüfung · {count}",
+    "بانتظار المراجعة · {count}",
+    "İnceleme bekleyen · {count}",
+  ],
+  "Objavljeni reels · {count}": [
+    "Published Reels · {count}",
+    "Veröffentlichte Reels · {count}",
+    "مقاطع Reels المنشورة · {count}",
+    "Yayındaki Reels · {count}",
+  ],
+  "Ostali reels · {count}": [
+    "Other Reels · {count}",
+    "Weitere Reels · {count}",
+    "مقاطع Reels أخرى · {count}",
+    "Diğer Reels · {count}",
+  ],
+  "Snimi kratak video svoje djelatnosti, do 90 sekundi.": [
+    "Record a short video of your business, up to 90 seconds.",
+    "Nimm ein kurzes Video deines Betriebs auf, bis zu 90 Sekunden.",
+    "صوّر فيديو قصيرًا عن نشاطك، حتى 90 ثانية.",
+    "İşletmenin kısa bir videosunu çek, en fazla 90 saniye.",
+  ],
+  "(opcionalno)": ["(optional)", "(optional)", "(اختياري)", "(isteğe bağlı)"],
 };

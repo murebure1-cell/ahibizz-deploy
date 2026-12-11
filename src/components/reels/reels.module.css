@@ -545,151 +545,257 @@
 .packagePill[data-package="business"] strong {
   color: var(--ui-gold);
 }
+/* The week's card (prototype nalog, dozvola): the label, "X od Y" large, a bar for each reel the
+   week allows, filled in ink for each one used, then how the week and the membership count. */
 .allowance {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: 22px;
-  background: var(--ui-accent-soft);
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-meko);
 }
-.allowanceHead {
+.allowanceLabel {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.allowanceCount {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.meter {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
-.allowanceHead strong {
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.meter i {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-rub);
 }
-.allowanceHead span {
-  flex: none;
-  color: var(--ui-accent-text);
-  font-size: 13px;
-  font-weight: 700;
+.meter i[data-full] {
+  background: var(--ui-text);
 }
-.week {
+.allowance p {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+
+/* The reels as tiles, three to a row: the poster, the name over its foot, how long it runs and,
+   while it is not public, its state (prototype nalog, reels-mreza). */
+.tiles {
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.tiles h2 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.week li {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  height: 36px;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 800;
-}
-.week li[data-state="done"] {
-  background: var(--ui-accent);
-  box-shadow: none;
-  color: var(--ui-on-accent);
-}
-.week li[data-state="today"] {
-  box-shadow: inset 0 0 0 2px var(--ui-accent);
-  color: var(--ui-accent-text);
-}
-.week li[data-state="past"] {
-  opacity: 0.5;
-}
-.publishBox {
-  display: grid;
-  gap: 12px;
-}
-.publishButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  border-radius: 16px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 15px;
-  font-weight: 800;
-  list-style: none;
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-on-photo-button);
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.publishButton::-webkit-details-marker {
+.tile:active {
+  scale: 0.97;
+}
+.tile:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tileEmpty {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--ui-muted);
+}
+.tileEmpty svg {
+  width: 28px;
+  height: 28px;
+}
+.tileName {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  padding: var(--space-6) calc(var(--space-10) + var(--space-2)) var(--space-2) var(--space-2);
+  background: linear-gradient(transparent, var(--ui-photo-scrim));
+  color: var(--ui-on-photo);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tileStatus,
+.tileTime {
+  position: absolute;
+  padding: 2px var(--space-2);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-photo-button);
+  box-shadow: var(--ui-shadow-photo);
+  color: var(--ui-on-photo-button);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+/* The state at the top, the length at the foot beside the name (prototype sl-trajanje). */
+.tileStatus {
+  top: var(--space-2);
+  inset-inline-start: var(--space-2);
+  max-width: calc(100% - var(--space-4));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tileTime {
+  bottom: var(--space-2);
+  inset-inline-end: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One reel in its sheet: where and how long, its state, the text and what can be done. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.detailMeta {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.detail .clipPreview {
+  width: 100%;
+}
+.detailActions {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A new reel in its sheet: the app's fields, the files with their hint, and the send. */
+.newReel fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.newReel small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-medium);
+}
+.newReel progress {
+  width: 100%;
+}
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+.picker input {
+  min-height: var(--tap);
+  font: inherit;
+  font-weight: var(--fw-medium);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* "Novi reel" in a foot that stays over the tab bar (prototype nalog, ekran-dno). */
+.ownerFoot {
+  position: sticky;
+  bottom: var(--mobile-dock-space, 0px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) calc(-1 * var(--space-6)) 0;
+  padding: var(--space-3) var(--space-6) max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-screen);
+}
+.ownerFoot :global(.button) {
+  width: 100%;
+}
+/* On a phone the foot stands on the screen's edge (or the tab bar) however short the list is;
+   the space before it keeps the last tiles clear of it. */
+.ownerFootSpace {
   display: none;
 }
-.publishButton:active {
-  transform: scale(0.98);
+@media (max-width: 760px) {
+  .ownerFoot {
+    position: fixed;
+    right: 0;
+    left: 0;
+    margin: 0;
+  }
+  .ownerFootSpace {
+    display: block;
+    height: calc(var(--button-h) + var(--space-8));
+  }
 }
-.publishBox[open] .publishButton {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
-  color: var(--ui-text);
-}
-.packages {
-  display: grid;
-  gap: 8px;
-}
-.packages h2 {
+.ownerFootInfo {
   margin: 0;
-  padding: 0 4px;
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
-}
-.packages ul {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-surface);
-  list-style: none;
-}
-.packages li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 0 16px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.packages li + li {
-  border-top: 1px solid var(--ui-border);
-}
-.packages li span:first-child {
-  flex: 1;
-}
-.packages li span:last-child {
-  color: var(--ui-muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-.packages em {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-}
-.packages p {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 @media (prefers-reduced-motion: reduce) {
-  .publishButton {
+  .tile {
     transition: none;
   }
 }
