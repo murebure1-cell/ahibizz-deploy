@@ -395,7 +395,10 @@ test("every place that first saves a person's preferences gives the app's defaul
   ]) {
     const source = read(file);
     assert.doesNotMatch(source, /'dark'/, file);
-    assert.match(source, /'\$\{defaultAppearance\}'/, file);
+    // The operator command loads initial-owner.ts on plain Node, so there the value is written out.
+    if (file === "server/auth/initial-owner.ts")
+      assert.ok(source.includes(`COALESCE(p.appearance,'${defaultAppearance}')`), file);
+    else assert.match(source, /'\$\{defaultAppearance\}'/, file);
   }
   assert.equal(defaultAppearance, "light");
 });

@@ -128,10 +128,6 @@
   font-weight: var(--fw-bold);
   text-align: end;
 }
-/* The word Business in the summary is gold, as drawn (AHI-PORODICA). */
-.row > .gold {
-  color: var(--ui-gold-text);
-}
 .total {
   font-size: 17px;
   font-weight: 800;
@@ -586,6 +582,10 @@
 .gold {
   color: var(--landing-gold-text, var(--ui-gold));
 }
+/* The word Business in the summary is gold, as drawn (AHI-PORODICA). */
+.row > .gold {
+  color: var(--ui-gold-text);
+}
 .own {
   color: var(--ui-accent-text);
   font-weight: 600;
@@ -975,7 +975,7 @@
   padding: 0;
   list-style: none;
 }
-.history li {
+.membership .history li {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -983,10 +983,10 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--ui-line);
 }
-.history li:last-child {
+.membership .history li:last-child {
   border-bottom: 0;
 }
-.history li > span {
+.membership .history li > span {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -996,7 +996,7 @@
   line-height: var(--lh-meta);
   font-weight: var(--fw-medium);
 }
-.history li > span strong {
+.membership .history li > span strong {
   color: var(--ui-text);
   font-size: var(--fs-card);
   line-height: var(--lh-card);

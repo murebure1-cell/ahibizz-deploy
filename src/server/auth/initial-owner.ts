@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { defaultAppearance } from "../../lib/appearance";
 import type { SafeAccountProfile } from "./accounts";
 
 export class InitialOwnerError extends Error {
@@ -101,10 +100,12 @@ export async function bootstrapInitialOwnerRecord(
        VALUES($1,$2,$2,'bootstrap-owner',$3,'approved','member','owner')`,
       [randomUUID(), target.id, target.approval],
     );
+    // 'light' is defaultAppearance (lib/appearance), written out: the operator command runs this
+    // file on plain Node, which cannot load another module without its extension.
     const profile = (
       await client.query<SafeAccountProfile>(
         `SELECT u.id,u.name,u.email,u."emailVerified",u.role,u.approval,
-         COALESCE(p.locale,'bs') AS locale, COALESCE(p.appearance,'${defaultAppearance}') AS appearance
+         COALESCE(p.locale,'bs') AS locale, COALESCE(p.appearance,'light') AS appearance
          FROM auth_user u LEFT JOIN auth_account_preferences p ON p.user_id=u.id WHERE u.id=$1`,
         [target.id],
       )

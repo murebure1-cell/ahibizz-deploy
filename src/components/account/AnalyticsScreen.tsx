@@ -9,7 +9,7 @@ import {
   analyticsPeriods,
 } from "../../lib/account-analytics";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
-import { packageName } from "../../lib/packages";
+import { membershipPath, packageName } from "../../lib/packages";
 import { ChartTable, DailyChart, dayLabel } from "../admin/charts";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -58,7 +58,7 @@ function Locked({
         </span>
         {after}
       </p>
-      <Link className={styles.textLink} href="/naplata">
+      <Link className={styles.textLink} href={membershipPath}>
         {t("Pogledaj članarine")}
       </Link>
     </div>
