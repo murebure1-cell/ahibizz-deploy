@@ -24,6 +24,7 @@ export function FavoriteButton({
   const toast = useToast();
   // A save started from this button is confirmed once the server has it.
   const pressed = useRef(false);
+  const heart = useRef<HTMLSpanElement>(null);
   const saved = Boolean(context?.states.get(businessId)?.saved),
     failed = Boolean(context?.errors.get(businessId));
   useEffect(() => {
@@ -46,9 +47,18 @@ export function FavoriteButton({
     : state?.saved
       ? t("Ukloni iz sačuvanih")
       : t("Sačuvaj profil");
-  // AnimDodiri dd-fill: the filled heart lies over the outline and fades in or out; no pop.
+  // AnimDodiri dd-fill: the filled heart lies over the outline and fades in or out. A tap that
+  // saves also pops it once (the fifth version, data-pop in motion.css).
   const icon = (
-    <span className={styles.icon} data-filled={Boolean(state?.saved)}>
+    <span
+      ref={heart}
+      className={styles.icon}
+      data-filled={Boolean(state?.saved)}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "ahibizz-heart-pop")
+          event.currentTarget.removeAttribute("data-pop");
+      }}
+    >
       <Icon name="heart" />
       <Icon name="heart" fill="currentColor" data-fill="" />
     </span>
@@ -87,6 +97,7 @@ export function FavoriteButton({
         onClick={() => {
           if (error || status === "unavailable") return refresh();
           pressed.current = !state?.saved;
+          if (pressed.current) heart.current?.setAttribute("data-pop", "heart");
           toggle(businessId);
         }}
       >

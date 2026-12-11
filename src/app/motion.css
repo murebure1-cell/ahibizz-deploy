@@ -50,11 +50,11 @@
   --opening-categories: 90ms;
   --opening-nearby: 120ms;
   /*
-   * Card to business page (AnimKartica): the photo grows into the cover in 250 ms on
-   * --ease-in-out while the list fades in 150 ms; the cover's controls follow 130 ms later and
-   * the title, rating and actions rise 180, 230 and 270 ms after the tap.
+   * Card to business page (AnimKartica; the fifth version's timing, 2026-12-11): the photo grows
+   * into the cover in 520 ms on --ease-drawer while the list fades in 150 ms; the cover's controls
+   * follow 130 ms later and the title, rating and actions rise 180, 230 and 270 ms after the tap.
    */
-  --motion-shared: 250ms;
+  --motion-shared: 520ms;
   --motion-list-out: 150ms;
   --shared-controls: 130ms;
   --shared-title: 180ms;
@@ -108,11 +108,11 @@
 
   /*
    * Animations drawn on the boards and built on 2026-12-01 (owner: "implement all animations
-   * that are drawn"). Skeleton shimmer; a label giving way to a spinner, Kreni/Zaustavi, a turn's
+   * that are drawn"). Skeleton shimmer (one sweep in 1.1 s since the fifth version); a label giving way to a spinner, Kreni/Zaustavi, a turn's
    * text, the old day and a chip's colour crossfade in --motion-swap (AnimUspjeh, AnimKalendar,
    * AnimPutanja); an empty block leaves while the list rises at --stagger-empty (AnimPraznoPuno).
    */
-  --motion-shimmer: 1.4s;
+  --motion-shimmer: 1100ms;
   --motion-swap: 150ms;
   --stagger-empty: 60ms;
   /* The map's place card rises in 400 ms (AnimMapaOznaka); the chosen pin grows to 1.15 in
@@ -222,6 +222,17 @@
   --pattern-drift-time: 75s;
   /* A card lifting under the mouse (AnimRacunar) casts this shadow with --lift. */
   --shadow-lift: 0 24px 48px -28px var(--ui-shadow);
+  /*
+   * The fifth version (redizajn/ekrani/v5, 2026-12-11; Airbnb for iOS). A saved heart pops
+   * (shrinks, overshoots, settles) while a ring in the accent widens off it, in --motion-heart;
+   * the tab bar's chosen icon bounces once in --motion-bounce; a flow's next step slides in
+   * --step-shift of its width in --motion-flow-step (the way back from the other side); a bottom
+   * sheet rises in --motion-sheet (above).
+   */
+  --motion-heart: 460ms;
+  --motion-bounce: 420ms;
+  --motion-flow-step: 420ms;
+  --step-shift: 40%;
 }
 
 /* A rolling digit column rests on its digit: --digit is set per column, the roll starts from 0. */
@@ -480,8 +491,8 @@
 
   /*
    * Card to business page (AnimKartica), started by src/lib/view-transition.ts. The card's photo
-   * and the profile's cover share one name: the photo grows into the cover in 250 ms while its
-   * rounded top corners straighten. The list fades in 150 ms, the cover's controls fade in after
+   * and the profile's cover share one name: the photo grows into the cover in --motion-shared
+   * while its rounded top corners straighten. The list fades in 150 ms, the cover's controls fade in after
    * it, and the title, rating and actions rise 8 px one after another on the live page.
    */
   html[data-vt="card"] [data-vt-part="cover-bar"] {
@@ -502,17 +513,17 @@
   }
   html[data-vt="card"]::view-transition-group(business-cover) {
     animation-duration: var(--motion-shared);
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: var(--ease-drawer);
   }
   html[data-vt="card"]::view-transition-image-pair(business-cover) {
-    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-in-out) both;
+    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-drawer) both;
   }
   html[data-vt="card"]::view-transition-old(business-cover),
   html[data-vt="card"]::view-transition-new(business-cover) {
     height: 100%;
     object-fit: cover;
     animation-duration: var(--motion-shared);
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: var(--ease-drawer);
   }
   html[data-vt="card"]::view-transition-new(business-cover-bar) {
     animation: ahibizz-fade var(--motion-list-out) ease var(--shared-controls) backwards;
@@ -595,17 +606,17 @@
   }
   html[data-vt="card-back"]::view-transition-group(business-cover) {
     animation-duration: var(--motion-shared);
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: var(--ease-drawer);
   }
   html[data-vt="card-back"]::view-transition-image-pair(business-cover) {
-    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-in-out) reverse both;
+    animation: ahibizz-vt-corners var(--motion-shared) var(--ease-drawer) reverse both;
   }
   html[data-vt="card-back"]::view-transition-old(business-cover),
   html[data-vt="card-back"]::view-transition-new(business-cover) {
     height: 100%;
     object-fit: cover;
     animation-duration: var(--motion-shared);
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: var(--ease-drawer);
   }
 
   /*
@@ -782,6 +793,117 @@
     }
   }
 
+  /*
+   * The fifth version's motion (prototypes in redizajn/ekrani/v5). Each one is named by a data
+   * attribute that the component sets when the moment comes and removes on animationend.
+   *
+   * data-pop="heart": a heart that has just been saved (FavoriteButton) shrinks, overshoots and
+   * settles, while a ring in the accent widens off it and fades.
+   */
+  [data-pop="heart"] {
+    position: relative;
+    animation: ahibizz-heart-pop var(--motion-heart) var(--ease-pop);
+  }
+  [data-pop="heart"]::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 2px solid var(--ui-accent);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ahibizz-heart-ring var(--motion-heart) var(--ease-out) forwards;
+  }
+  /* data-bounce: the icon of the tab that has just been chosen bounces once (the tab bar). */
+  [data-bounce] {
+    animation: ahibizz-bounce var(--motion-bounce) var(--ease-pop);
+  }
+  /* .ui-skeleton blocks shimmer from end to start of the reading direction. */
+  .ui-skeleton {
+    background:
+      linear-gradient(90deg, var(--ui-kostur) 0%, var(--ui-kostur-sjaj) 50%, var(--ui-kostur) 100%)
+      0 0 / 200% 100%;
+    animation: ahibizz-kostur var(--motion-shimmer) linear infinite;
+  }
+  [dir="rtl"] .ui-skeleton {
+    animation-direction: reverse;
+  }
+  /*
+   * data-sheet-in: a sheet drawn by a screen itself rises from the foot of the screen. A dialog
+   * marked data-sheet (ConfirmButton) is a bottom sheet on a phone and rises the same way there.
+   */
+  [data-sheet-in] {
+    animation: ahibizz-sheet-up var(--motion-sheet) var(--ease-drawer) backwards;
+  }
+  @media (max-width: 760px) {
+    dialog[open][data-sheet] {
+      animation: ahibizz-sheet-up var(--motion-sheet) var(--ease-drawer) backwards;
+    }
+  }
+  /*
+   * data-step-in="next" or "back": a flow's step that has just come slides in from the side it was
+   * waiting on (next from the end of the reading direction, back from its start) while it fades in.
+   */
+  [data-step-in="next"],
+  [data-step-in="back"] {
+    animation: ahibizz-step-in var(--motion-flow-step) var(--ease-drawer) backwards;
+  }
+  [data-step-in="next"] {
+    --step-from: var(--step-shift);
+  }
+  [data-step-in="back"],
+  [dir="rtl"] [data-step-in="next"] {
+    --step-from: calc(-1 * var(--step-shift));
+  }
+  [dir="rtl"] [data-step-in="back"] {
+    --step-from: var(--step-shift);
+  }
+
+  @keyframes ahibizz-heart-pop {
+    30% {
+      scale: 0.72;
+    }
+    65% {
+      scale: 1.28;
+    }
+  }
+  @keyframes ahibizz-heart-ring {
+    from {
+      opacity: 0.9;
+      scale: 0.4;
+    }
+    to {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+  @keyframes ahibizz-bounce {
+    35% {
+      scale: 1.32;
+    }
+    70% {
+      scale: 0.94;
+    }
+  }
+  @keyframes ahibizz-kostur {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes ahibizz-sheet-up {
+    from {
+      translate: 0 100%;
+    }
+  }
+  @keyframes ahibizz-step-in {
+    from {
+      opacity: 0;
+      translate: var(--step-from) 0;
+    }
+  }
+
   /* Web administration. Each element names its motion with data-admin-anim. */
   [data-admin-digits] {
     transition: translate var(--motion-roll) var(--ease-emphasis);
@@ -911,7 +1033,17 @@
  * their digits, the wipe open, no view transition picture moving) where that rule is overridden.
  */
 @media (prefers-reduced-motion: reduce) {
-  :is([data-empty-leaving], [data-banner], [data-dot-pop], [data-roll-digit], [data-wipe]) {
+  :is(
+    [data-empty-leaving],
+    [data-banner],
+    [data-dot-pop],
+    [data-roll-digit],
+    [data-wipe],
+    [data-pop],
+    [data-bounce],
+    [data-sheet-in],
+    [data-step-in]
+  ) {
     animation: none;
   }
   [data-wipe] {
