@@ -1439,7 +1439,7 @@ export function BusinessManager({
   }
   if (bookingBusiness) {
     return (
-      <div className={styles.workspace}>
+      <div className={member ? screen.screen : styles.workspace}>
         {notice && (
           <p className={styles.notice} role="status">
             {notice === hopFor && <LogoHop />}

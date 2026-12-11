@@ -270,4 +270,45 @@ export const redizajnNalog: Messages = {
     "ما زال بإمكانك الحصول عليها",
     "Bunları hâlâ kazanabilirsin",
   ],
+  // Jelovnik, Usluge i termini
+  "Usluge i termini": [
+    "Services and appointments",
+    "Leistungen und Termine",
+    "الخدمات والمواعيد",
+    "Hizmetler ve randevular",
+  ],
+  "Online rezervacija": [
+    "Online booking",
+    "Online-Buchung",
+    "الحجز عبر الإنترنت",
+    "Online rezervasyon",
+  ],
+  "Ljudi šalju zahtjev za termin, a ti ga odobriš u Kalendaru.": [
+    "People send an appointment request and you approve it in Calendar.",
+    "Menschen schicken eine Terminanfrage und du nimmst sie im Kalender an.",
+    "يرسل الناس طلب موعد، وأنت توافق عليه في التقويم.",
+    "İnsanlar randevu isteği gönderir, sen Takvim'de onaylarsın.",
+  ],
+  "Sačuvaj usluge": ["Save services", "Leistungen speichern", "احفظ الخدمات", "Hizmetleri kaydet"],
+  "Dodaj uslugu": ["Add service", "Leistung hinzufügen", "أضف خدمة", "Hizmet ekle"],
+  "Zahtjevi, termini i zauzeto vrijeme": [
+    "Requests, appointments and busy time",
+    "Anfragen, Termine und belegte Zeit",
+    "الطلبات والمواعيد والوقت المحجوز",
+    "Talepler, randevular ve dolu zaman",
+  ],
+  // Lični podaci
+  "Ovo vide ljudi na tvom profilu, osim datuma rođenja.": [
+    "People see this on your profile, except your date of birth.",
+    "Das sehen andere auf deinem Profil, außer dem Geburtsdatum.",
+    "يرى الناس هذا في ملفك الشخصي، ما عدا تاريخ الميلاد.",
+    "Doğum tarihin dışında bunları profilinde herkes görür.",
+  ],
+  "Sada se prikazuju inicijali": [
+    "Your initials are shown now",
+    "Derzeit werden Initialen angezeigt",
+    "تظهر الأحرف الأولى حاليًا",
+    "Şu an baş harflerin görünüyor",
+  ],
+  "AhiBizz naslovnica": ["AhiBizz cover", "AhiBizz-Titelbild", "غلاف AhiBizz", "AhiBizz kapağı"],
 };
