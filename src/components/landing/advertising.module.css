@@ -1,143 +1,78 @@
-/* "Oglašavanje na AhiBizzu" (board Baner, 2026-12-07). */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-  width: min(1160px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 48px 0 64px;
+/*
+ * "Oglašavanje na AhiBizzu" in the fifth version (prototype "Web i ulaz", oglasavanje): the top
+ * of the page, the four places each with a small drawing of where it shows, the prices in a
+ * table, targeting and the rules, and the closing call. The rest comes from landing.module.css.
+ */
+
+/* Where a place shows, drawn as blocks (prototype mjesto-crtez); only for the eye. */
+.place {
+  position: relative;
+  height: 140px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--w-meko);
 }
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 720px;
+.place i {
+  position: absolute;
+  display: block;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--w-tinta) 10%, transparent);
 }
-.hero h1 {
-  margin: 0;
-  font-size: clamp(34px, 6vw, 52px);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.place i[data-lit] {
+  background: var(--ui-accent-soft);
+  outline: 2px solid var(--ui-accent);
 }
-.hero p {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  font-size: 18px;
-  line-height: 1.5;
-}
-.eyebrow {
+.place b {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
   color: var(--ui-accent-text);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: var(--fw-heavy);
+  line-height: 16px;
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+/* After the drawing, so it outweighs the box's own paragraph colour. */
+.place ~ .from {
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--w-tinta);
+  font-weight: var(--fw-bold);
 }
-.actions :global(.button) {
-  min-height: 48px;
-}
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.section h2,
-.closing h2 {
-  margin: 0;
-  font-size: 26px;
-  letter-spacing: -0.02em;
-}
-.places {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
-}
-.card h2 {
-  margin: 0;
-  font-size: 20px;
-}
-.card p,
-.card > span {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  line-height: 1.5;
-}
-.card small {
-  color: var(--ui-muted);
-}
+
+/* The prices (prototype tabela). */
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-lg);
 }
 .table {
   width: 100%;
-  min-width: 560px;
   border-collapse: collapse;
+  font-size: var(--w-fs-sitno);
 }
 .table th,
 .table td {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--ui-border);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--w-linija);
   text-align: start;
+  white-space: nowrap;
 }
 .table thead th {
-  color: var(--ui-muted);
-  font-size: 13px;
+  background: var(--w-meko);
+  font-weight: var(--fw-heavy);
 }
 .table tbody tr:last-child th,
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table td {
+.table tbody th {
+  font-weight: var(--fw-bold);
+}
+.table td small {
+  display: block;
   color: var(--ui-muted);
-}
-.table td strong {
-  color: var(--ui-text);
-}
-.fine {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-}
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-}
-.rules {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding-inline-start: 20px;
-  color: var(--ui-text-secondary);
-}
-.closing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 28px 32px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-2xl);
-  background: var(--ui-surface-raised);
+  font-size: var(--fs-label);
 }
 .srOnly {
   position: absolute;
@@ -148,21 +83,49 @@
   white-space: nowrap;
 }
 
-/* The heading beside the banner's phone screen; stacked on a phone. */
-.heroRow {
+/* Targeting and the rules side by side (prototype mreza-2, ukljuceno). */
+.pairTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: var(--fw-heavy);
+  line-height: 28px;
+  letter-spacing: -0.02em;
+}
+.pairText {
+  max-width: 64ch;
+  margin: 6px 0 0;
+  color: var(--ui-muted);
+}
+.rules {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 32px;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.heroRow .hero {
-  flex: 999 1 420px;
+.rules li {
+  display: flex;
+  gap: 10px;
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
 }
-.heroMock {
-  flex: 1 1 220px;
-  max-width: 260px;
-  margin: 0 auto;
+.rules svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--ui-accent-text);
+  stroke-width: 2.2;
 }
-.places .card > div:first-child {
-  margin-bottom: 8px;
+@media (max-width: 743px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

@@ -1,245 +1,127 @@
 /*
- * "Uskoro otvaramo", as drawn on the board "U izradi": one calm column in the middle of the
- * screen. The motion is the logo's own: the approved light along the symbol's edge and the gold
- * coin from the opening story. The gold is the coin's alone, as everywhere else.
+ * "Uskoro otvaramo" in the fifth version (prototype "Web i ulaz", uskoro): one calm column in
+ * the middle of the screen, without header, footer or bottom bar. The one motion is the tile
+ * under the symbol breathing slowly. The page follows the chosen theme like every other (the
+ * owner's decision of 2026-12-11), light by default; the symbol's tile stays dark in both, as the
+ * logo is drawn white on graphite. Sizes are the prototype's, colours, radii and curves tokens.
  */
-/*
- * The whole screen, on the dark palette always (lib/appearance.ts): the landing hero's drifting
- * logo pattern behind it, faded out under the column. On a wide screen the column stands on the
- * plain page colour from top to bottom; on a phone the faint pattern shows at the top and bottom
- * edges, behind the logo and the last links.
- */
-.backdrop {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  min-height: 100dvh;
-  background: var(--ui-screen);
-}
-.fade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    to right,
-    transparent 0,
-    var(--ui-screen) calc(50% - 240px),
-    var(--ui-screen) calc(50% + 240px),
-    transparent 100%
-  );
-}
-/* On a phone the column fills the width: the pattern shows faintly at the top and the bottom. */
-@media (max-width: 600px) {
-  .fade {
-    background: linear-gradient(
-      to bottom,
-      transparent 0,
-      var(--ui-screen) 150px,
-      var(--ui-screen) calc(100% - 120px),
-      transparent 100%
-    );
-  }
-}
 .screen {
   position: relative;
-  --hairline: color-mix(in srgb, var(--ui-text) 10%, transparent);
-  --hairline-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
-  display: flex;
-  width: min(390px, 100%);
+  display: grid;
+  place-items: center;
   min-height: 100dvh;
+  padding: max(32px, env(safe-area-inset-top, 0px)) 20px max(32px, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--w-bg);
+  color: var(--w-tinta);
+  font-family: var(--font-sans);
+}
+.column {
+  position: relative;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 auto;
-  padding: max(32px, env(safe-area-inset-top, 0px)) 24px max(28px, env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box;
-  color: var(--ui-text);
-  font-family: var(--font-sans);
+  gap: 16px;
+  width: min(440px, 100%);
   text-align: center;
 }
 .logo {
-  flex: none;
-  width: 132px;
-  height: auto;
-}
-.stage {
-  display: grid;
-  place-items: center;
-  flex: none;
-  height: 250px;
-  margin-top: 40px;
-}
-.mark {
-  display: block;
-  width: 209px;
-  height: 221px;
-  overflow: visible;
+  width: auto;
+  height: 28px;
 }
 
-/* The loading light: a short stroke that runs round the symbol's outline, with a soft twin. */
-.beam {
-  fill: none;
-  stroke: var(--ui-accent);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 0.22 0.78;
-  animation: opening-run var(--motion-logo-run) linear infinite;
+/* The symbol on its dark tile in either theme, ringed in the accent's soft colour. */
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  margin-block: 8px;
 }
-.glow {
-  opacity: 0.75;
-  filter: blur(3px);
+.mark::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 40px;
+  background: var(--ui-ink);
+  box-shadow:
+    0 0 0 1px var(--ui-ink-line),
+    0 0 0 10px var(--ui-accent-soft);
+  content: "";
+  /* At rest the tile stands where its breath begins, as the prototype draws it still. */
+  transform: scale(0.94);
 }
-.ground {
-  fill: none;
-  stroke: var(--hairline-strong);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+.mark svg {
+  position: relative;
+  width: 72px;
+  height: auto;
+  fill: var(--ui-on-ink);
 }
-/* The coin is drawn in its place, the hole; resting, it stands on the line under the symbol. */
-.coin {
-  transform: translateY(113.43px);
-  animation: opening-coin 5600ms linear infinite;
-}
-.squash {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: opening-squash 5600ms linear infinite;
-}
-@keyframes opening-run {
-  to {
-    stroke-dashoffset: -1;
+@media (prefers-reduced-motion: no-preference) {
+  .mark::before {
+    animation: opening-breathe var(--motion-cta-ring) var(--ease-in-out) infinite;
   }
 }
-/* Gravity: rising slows down (0.5, 1, 0.89, 1), falling speeds up (0.11, 0, 0.5, 0). */
-@keyframes opening-coin {
-  0% {
-    transform: translateY(113.43px);
-  }
-  8.929% {
-    transform: translateY(113.43px);
-    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
-  }
-  12.857% {
-    transform: translateY(93.43px);
-    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
-  }
-  16.786% {
-    transform: translateY(113.43px);
-  }
-  19.643% {
-    transform: translateY(113.43px);
-    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
-  }
-  23.929% {
-    transform: translateY(83.43px);
-    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
-  }
-  28.214% {
-    transform: translateY(113.43px);
-  }
-  32.143% {
-    transform: translateY(113.43px);
-    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
-  }
-  40.357% {
-    transform: translateY(0);
-  }
-  48.214% {
-    transform: translateY(0);
-    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
-  }
-  55.714% {
-    transform: translateY(113.43px);
-  }
-  58.214% {
-    transform: translateY(113.43px);
-    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
-  }
-  60.714% {
-    transform: translateY(104.43px);
-    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
-  }
-  63.214%,
-  100% {
-    transform: translateY(113.43px);
+@media (prefers-reduced-motion: reduce) {
+  .mark::before {
+    animation: none;
   }
 }
-/* It flattens a little each time it lands. */
-@keyframes opening-squash {
+@keyframes opening-breathe {
   0%,
-  16.786% {
-    transform: scale(1, 1);
-    animation-timing-function: var(--ease-out);
-  }
-  17.321% {
-    transform: scale(1.12, 0.86);
-    animation-timing-function: var(--ease-out);
-  }
-  19.107%,
-  28.214% {
-    transform: scale(1, 1);
-    animation-timing-function: var(--ease-out);
-  }
-  28.75% {
-    transform: scale(1.14, 0.84);
-    animation-timing-function: var(--ease-out);
-  }
-  30.536%,
-  55.714% {
-    transform: scale(1, 1);
-    animation-timing-function: var(--ease-out);
-  }
-  56.25% {
-    transform: scale(1.2, 0.78);
-    animation-timing-function: var(--ease-out);
-  }
-  58.036%,
-  63.214% {
-    transform: scale(1, 1);
-    animation-timing-function: var(--ease-out);
-  }
-  63.661% {
-    transform: scale(1.08, 0.92);
-    animation-timing-function: var(--ease-out);
-  }
-  65%,
   100% {
-    transform: scale(1, 1);
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.02);
   }
 }
 
 .pill {
-  flex: none;
-  margin-top: 18px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
 }
-.screen h1 {
-  margin: 12px 0 0;
-  font-size: 30px;
-  line-height: 36px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.title {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 48px);
+  font-weight: var(--fw-heavy);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
 }
 .lead {
-  max-width: 300px;
-  margin: 8px 0 0;
-  color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 18px;
+  line-height: 28px;
+}
+@media (max-width: 743px) {
+  .lead {
+    font-size: var(--w-fs-tekst);
+    line-height: var(--w-lh-tekst);
+  }
 }
 
-/* The time left: four tiles, the number above its word. */
+/* The time left, when a day is set: four tiles, the number above its word. */
 .countdown {
   display: flex;
   align-self: stretch;
   gap: 8px;
-  margin-top: 28px;
+  margin-top: 8px;
 }
 .tile {
   display: flex;
@@ -250,130 +132,105 @@
   justify-content: center;
   gap: 4px;
   height: 88px;
-  box-sizing: border-box;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--w-okvir);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
+  background: var(--w-povrsina);
 }
 .number {
   display: block;
   height: 36px;
   overflow: hidden;
   font-size: 30px;
+  font-weight: var(--fw-heavy);
   line-height: 36px;
-  font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .number > span {
   display: block;
 }
-/* Each second the next number slides up into place. */
-.number > span[data-tick] {
-  animation: opening-tick 200ms var(--ease-out) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  /* Each second the next number slides up into place. */
+  .number > span[data-tick] {
+    animation: opening-tick var(--motion-fast) var(--ease-out) backwards;
+  }
 }
 @keyframes opening-tick {
   from {
-    transform: translateY(60%);
     opacity: 0;
+    transform: translateY(60%);
   }
 }
 .unit {
   color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-label);
 }
 .when {
-  margin: 14px 0 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.space {
-  flex: 1;
-  min-height: 28px;
-}
-.tagline {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
 }
-/* What the visitor can do: one button under the other, the whole width of the column. */
-.invitation {
-  max-width: 300px;
-  margin: 20px 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
-}
+
 .actions {
   display: flex;
-  align-self: stretch;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
+  width: 100%;
+  margin-top: 8px;
 }
-.second {
-  border-color: var(--hairline-strong);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-family: inherit;
-  cursor: pointer;
-}
-.second:disabled {
-  opacity: 0.6;
-  cursor: default;
+.button {
+  width: 100%;
+  min-height: 56px;
+  gap: 10px;
 }
 .error {
   margin: 0;
   color: var(--ui-danger);
-  font-size: 13px;
-  line-height: 18px;
-}
-.language {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-top: 6px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.language select {
-  min-height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-}
-.quiet {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.quiet:focus-visible,
-.language select:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-  border-radius: 8px;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
 }
 
-/* Less motion: the coin rests in its place under the symbol and nothing moves. The app's own
-   rule already stops the animations; the light would otherwise freeze as a stray dash. */
-@media (prefers-reduced-motion: reduce) {
-  .beam {
-    display: none;
-  }
+/* The quiet links: underlined, at least 44 px high. */
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+.quiet > a,
+.quiet > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.quiet > a:hover,
+.quiet > button:hover {
+  color: var(--w-tinta);
+}
+.quiet svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.tagline {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
 }

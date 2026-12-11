@@ -3,6 +3,7 @@ import type { Translate } from "../../../lib/i18n/translate";
 import type { CommunityVision, HeadquartersModelContent } from "../../../lib/landing";
 import { Icon } from "../../Icon";
 import shared from "../landing.module.css";
+import { WebIcon } from "../web-icons";
 import { HeadquartersModel } from "./HeadquartersModel";
 import styles from "./vision.module.css";
 
@@ -33,9 +34,10 @@ function translatedModel(t: Translate, model: HeadquartersModelContent): Headqua
 }
 
 /**
- * "Naša vizija" on /zajednica: the plan, the owner's model of the headquarters, the rooms it is
- * planned to have, the plain note that it is a concept and that nothing is collected for it, and
- * for a guest the way to make an account.
+ * "Naša vizija" on /zajednica, as the fifth version draws it (prototype "Web i ulaz", vizija):
+ * the plan, the owner's model of the headquarters (the app's own viewer, unchanged), the rooms
+ * it is planned to have, the plain note that it is a concept and that nothing is collected for
+ * it, and for a guest the way to make an account.
  */
 export function CommunityVisionSection({
   vision,
@@ -48,43 +50,41 @@ export function CommunityVisionSection({
   joinHref: string | null;
 }) {
   return (
-    <section className={shared.band} id="nasa-vizija" aria-labelledby="nasa-vizija-naslov">
-      <div className={`${shared.wrap} ${styles.section}`}>
-        <div className={shared.intro}>
-          <p className={shared.eyebrow}>{t(vision.eyebrow)}</p>
-          <h2 className={shared.title} id="nasa-vizija-naslov">
-            {t(vision.title)}
-          </h2>
-          <p className={shared.lead}>{t(vision.text)}</p>
+    <section className={shared.section} id="nasa-vizija" aria-labelledby="nasa-vizija-naslov">
+      <div className={shared.wrap}>
+        <div className={shared.rowHead}>
+          <div>
+            <h2 id="nasa-vizija-naslov">{t(vision.title)}</h2>
+            <p>{t(vision.text)}</p>
+          </div>
         </div>
 
         <HeadquartersModel labels={translatedModel(t, vision.model)} />
 
-        <div className={styles.spaces}>
-          <h3 className={styles.spacesTitle}>{t(vision.spacesTitle)}</h3>
-          <ul className={styles.spaceList}>
-            {vision.spaces.map((space) => (
-              <li className={styles.space} key={space.title}>
-                <span className={styles.spaceIcon} aria-hidden="true">
-                  <Icon name={space.icon} />
-                </span>
-                <div>
-                  <h4>{t(space.title)}</h4>
-                  <p>{t(space.text)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <h3 className={styles.spacesTitle}>{t(vision.spacesTitle)}</h3>
+        <ul className={shared.items}>
+          {vision.spaces.map((space) => (
+            <li key={space.title}>
+              <Icon name={space.icon} />
+              <div>
+                <strong>{t(space.title)}</strong>
+                <span>{t(space.text)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
 
-        <div className={styles.closing}>
-          <p className={styles.note}>{t(vision.note)}</p>
-          {joinHref && (
-            <Link className={`button button-primary ${shared.cta}`} href={joinHref}>
+        <p className={`${shared.notice} ${styles.note}`}>
+          <WebIcon name="info" />
+          <span>{t(vision.note)}</span>
+        </p>
+        {joinHref && (
+          <div className={shared.actions}>
+            <Link className={`button button-primary ${shared.press}`} href={joinHref}>
               {t(vision.cta)}
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );
