@@ -1,26 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { AccountOverviewFacts } from "../../lib/account-overview";
 import { accountShortcuts } from "../../lib/account-shortcuts";
-import type { AppMenuGroup } from "../../lib/app-menu";
+import { type AppMenuGroup, languageSettingsPath } from "../../lib/app-menu";
 import { localeNames } from "../../lib/i18n/locales";
 import { memberCardPath } from "../../lib/member-card";
-import { moderationPaths } from "../../lib/moderation";
 import { localNumber } from "../../lib/number-format";
 import { membershipPath, type PackageId } from "../../lib/packages";
-import { marketingPath } from "../../lib/social-posts";
-import { creditsPath, sponsoredPath } from "../../lib/sponsored";
+import { creditsPath } from "../../lib/sponsored";
 import { ListGroup, ListRow } from "../account/AccountRows";
 import { AccountSwitch } from "../account/AccountSwitch";
-import { languageSettingsPath } from "../account/ProfileHome";
 import screen from "../account/screen.module.css";
-import { UnreadDot } from "../account/UnreadDot";
 import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
 import { MembershipTitle } from "../membership/MembershipTitle";
+import { HeaderBell } from "../messaging/HeaderBell";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { RowPill } from "../ui/Rows";
 import type { MenuAccount } from "./AppMenu";
@@ -35,22 +33,21 @@ export type MenuFacts = Pick<
 
 /**
  * "Meni", the fifth tab of the business owner's mode (prototype screen "meni", Airbnb's hosting
- * menu): the person and the membership, the owner's own places, the account, help and the rules,
- * and sign-out. "Pređi na korisnika" floats above the bar (navigation/TabBar.tsx).
+ * menu): the person and the membership, then the owner's groups of lib/app-menu.ts (the owner's
+ * own places, the account, administration, help and the rules), and sign-out. "Pređi na
+ * korisnika" floats above the bar (navigation/TabBar.tsx).
  */
 export function HostMenu({
   account,
   packageId,
   facts,
-  help,
-  admin,
+  groups,
 }: {
   account: MenuAccount;
   packageId: PackageId | null;
   facts: MenuFacts | null;
-  /** The help and rules rows, the same list as everywhere (lib/app-menu.ts). */
-  help: AppMenuGroup | undefined;
-  admin: AppMenuGroup | undefined;
+  /** appMenuGroups in the owner's mode: the rows are listed there once. */
+  groups: AppMenuGroup[];
 }) {
   const { t, locale } = useI18n();
   const { leaving, error, signOut } = useSignOut(account.id);
@@ -67,15 +64,8 @@ export function HostMenu({
         <h1 className={screen.big} tabIndex={-1}>
           {t("Meni")}
         </h1>
-        <Link
-          href={accountShortcuts.notifications}
-          className={`${screen.round} ${screen.phoneOnly}`}
-          aria-label={t("Obavijesti")}
-          prefetch={false}
-        >
-          <Icon name="bell" />
-          <UnreadDot placement="corner" />
-        </Link>
+        {/* On a computer the site header already has the bell. */}
+        <HeaderBell className={screen.phoneOnly} />
       </header>
 
       <Link href={accountShortcuts.profile} className={styles.person} prefetch={false}>
@@ -129,45 +119,15 @@ export function HostMenu({
         </Link>
       )}
 
-      <ListGroup title={t("Djelatnosti")}>
-        <ListRow icon="shop" title={t("Moje djelatnosti")} href={accountShortcuts.businesses} />
-        <ListRow icon="plus" title={t("Dodaj djelatnost")} href={accountShortcuts.newBusiness} />
-        <ListRow icon="chart" title={t("Analitika")} href="/nalog/analitika" />
-        <ListRow extra="film" title={t("Moji reels")} href={accountShortcuts.manageReels} />
-        {facts?.sponsored ? (
-          <>
-            <ListRow extra="megaphone" title={t("Sponzorisano")} href={sponsoredPath} />
-            <ListRow extra="coin" title={t("Ahi krediti")} value={credits} href={creditsPath} />
-          </>
-        ) : (
-          <ListRow
-            extra="megaphone"
-            title={t("Sponzorisano")}
-            end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
-          />
-        )}
-        <ListRow extra="tag" title={t("Marketing")} href={marketingPath} />
-      </ListGroup>
-
-      <ListGroup title={t("Nalog")}>
-        <ListRow icon="sliders" title={t("Postavke naloga")} href={accountShortcuts.settings} />
-        {packageId && (
-          <ListRow icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
-        )}
-        <ListRow
-          icon="globe"
-          title={t("Jezik i izgled")}
-          value={localeNames[locale]}
-          href={languageSettingsPath}
-        />
-        {account.inspector && (
-          <ListRow icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
-        )}
-        <AccountSwitch currentId={account.id} />
-      </ListGroup>
-
-      {admin && <MenuGroup group={admin} />}
-      {help && <MenuGroup group={help} />}
+      {groups.map((group) => (
+        <MenuGroup
+          key={group.id}
+          group={group}
+          values={{ [creditsPath]: credits, [languageSettingsPath]: localeNames[locale] }}
+        >
+          {group.id === "account" && <AccountSwitch currentId={account.id} />}
+        </MenuGroup>
+      ))}
 
       <div className={styles.leave}>
         <button
@@ -188,13 +148,29 @@ export function HostMenu({
   );
 }
 
-function MenuGroup({ group }: { group: AppMenuGroup }) {
+/** One group of the menu; a row without an address is announced and says "Uskoro". */
+function MenuGroup({
+  group,
+  values,
+  children,
+}: {
+  group: AppMenuGroup;
+  /** A value shown at the end of the row that leads to this address. */
+  values: Record<string, ReactNode>;
+  children?: ReactNode;
+}) {
   const { t } = useI18n();
   return (
     <ListGroup title={t(group.title)}>
       {group.rows.map((row) =>
         row.href ? (
-          <ListRow key={row.label} icon={row.icon} title={t(row.label)} href={row.href} />
+          <ListRow
+            key={row.label}
+            icon={row.icon}
+            title={t(row.label)}
+            value={values[row.href]}
+            href={row.href}
+          />
         ) : (
           <ListRow
             key={row.label}
@@ -204,6 +180,7 @@ function MenuGroup({ group }: { group: AppMenuGroup }) {
           />
         ),
       )}
+      {children}
     </ListGroup>
   );
 }

@@ -39,6 +39,17 @@
   :global(html:root):has(.bar) :global(body) {
     padding-bottom: var(--mobile-dock-space);
   }
+  /*
+   * One business's own screen and the steps of adding or editing one keep the bottom for their
+   * own controls (prototype screens "djelatnost" and "osnovno"): the bar and the switch step
+   * aside there, and only there (the screen marks itself with data-hides-tab-bar).
+   */
+  :global(html:root):has([data-hides-tab-bar]) :is(.bar, .switch) {
+    display: none;
+  }
+  :global(html:root):has(.bar):has([data-hides-tab-bar]) {
+    --mobile-dock-space: env(safe-area-inset-bottom, 0px);
+  }
   .tab {
     position: relative;
     display: flex;

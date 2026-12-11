@@ -37,19 +37,21 @@ export default async function BadgesPage() {
         <p className={styles.lead}>{t("Podaci trenutno nisu dostupni.")}</p>
       ) : (
         <>
+          {/* Earned first, then the rest, as plain lines with a round mark ("bedzevi"). */}
           <h2 className={styles.heading}>
-            {t("Osvojeni")}{" "}
-            <span>{t("{count} od {total}", { count: earned.length, total: badges.length })}</span>
+            {t("Tvoji bedževi · {count}", { count: earned.length })}
           </h2>
           {earned.length ? (
-            <ul className={styles.grid}>
+            <ul className={styles.list}>
               {earned.map((badge) => {
                 const look = badgeLook[badge.id];
                 return (
-                  <li key={badge.id} className={styles.tile}>
-                    <BadgeMedal metal={look.metal} icon={look.icon} />
-                    <strong>{t(look.name)}</strong>
-                    <span>{t(look.rule)}</span>
+                  <li key={badge.id} className={styles.row}>
+                    <BadgeMedal metal={look.metal} icon={look.icon} size="md" />
+                    <span className={styles.rowText}>
+                      <strong>{t(look.name)}</strong>
+                      <span>{t(look.rule)}</span>
+                    </span>
                   </li>
                 );
               })}
@@ -59,7 +61,7 @@ export default async function BadgesPage() {
           )}
           {open.length > 0 && (
             <>
-              <h2 className={styles.heading}>{t("Još nisu tvoji")}</h2>
+              <h2 className={styles.heading}>{t("Još ih možeš dobiti")}</h2>
               <ul className={styles.list}>
                 {open.map((badge) => {
                   const look = badgeLook[badge.id];

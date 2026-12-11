@@ -1,0 +1,141 @@
+/*
+ * "Članarine": the cards in a row that snaps to the middle (prototype "clanarine"), the dots,
+ * and what the card in the middle gives.
+ */
+.carousel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-6);
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  position: relative;
+  flex: none;
+  width: min(82%, 340px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-lg);
+  background: none;
+  color: inherit;
+  font: inherit;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.slide:active {
+  scale: 0.98;
+}
+.slide:focus-visible {
+  outline-offset: 4px;
+}
+/* "Tvoja članarina" on the account's own card, as drawn: a light pill over the card. */
+.own {
+  position: absolute;
+  top: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.own::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+/* Each dot is pressed over 44px and drawn as a small point; the chosen one is a short bar. */
+.dots button {
+  position: relative;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dots button::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-rub-jak);
+  translate: -50% -50%;
+  transition:
+    width var(--motion-base) var(--ease-out),
+    background-color var(--motion-fast) linear;
+}
+.dots button[aria-current]::after {
+  width: 20px;
+  background: var(--ui-text);
+}
+.details {
+  margin-top: var(--space-4);
+}
+.details h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+}
+/* Gold only for the word Business. */
+.details h2.gold {
+  color: var(--ui-gold-text);
+}
+.details dl {
+  margin: var(--space-3) 0 0;
+}
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+}
+.details dt {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.details dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  text-align: end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    scroll-behavior: auto;
+  }
+}

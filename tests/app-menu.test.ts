@@ -126,12 +126,23 @@ test("the administration account gets no personal rows and no deleting", () => {
 
 test("the business owner's Meni puts the owner's places first, Reel publishing among them", () => {
   const groups = appMenuGroups("member", { ...browser, host: true });
-  assert.equal(groups[0]?.id, "host");
+  assert.deepEqual(
+    groups.map((group) => group.id),
+    ["host", "account", "help"],
+  );
   assert.deepEqual(
     groups[0]?.rows.map((row) => row.href),
-    ["/nalog?odjeljak=djelatnosti&novo=1", "/nalog/reels", "/nalog/analitika"],
+    [
+      "/nalog?odjeljak=djelatnosti",
+      "/nalog?odjeljak=djelatnosti&novo=1",
+      "/nalog/analitika",
+      "/nalog/reels",
+      undefined,
+      "/nalog/marketing",
+    ],
   );
-  assert.ok(!groups.some((group) => group.id === "ahibizz"));
+  assert.deepEqual(labels(groups, "account"), ["Postavke naloga", "Jezik i izgled"]);
+  assert.ok(!groups.some((group) => group.id === "ahibizz" || group.id === "delete"));
   // A guest and the administration account have no owner's mode.
   for (const groupsWithout of [
     appMenuGroups("guest", { ...browser, host: true }),
@@ -139,4 +150,34 @@ test("the business owner's Meni puts the owner's places first, Reel publishing a
     appMenuGroups("member", browser),
   ])
     assert.ok(!groupsWithout.some((group) => group.id === "host"));
+});
+
+test("the owner's Meni leads to sponsored placement, the credits and the card only when they exist", () => {
+  const off = appMenuGroups("member", { ...browser, host: true });
+  const sponsored = off[0]?.rows.find((row) => row.label === "Sponzorisano");
+  assert.equal(sponsored?.href, undefined);
+  assert.ok(!hrefs(off).includes("/naplata/krediti"));
+  assert.ok(!hrefs(off).includes("/nalog/kartica"));
+  const on = appMenuGroups("owner", {
+    ...browser,
+    host: true,
+    sponsored: true,
+    memberCard: true,
+    inspector: true,
+  });
+  assert.deepEqual(
+    on.map((group) => group.id),
+    ["host", "account", "admin", "help"],
+  );
+  assert.deepEqual(labels(on, "host")?.slice(4, 6), ["Sponzorisano", "Ahi krediti"]);
+  assert.ok(hrefs(on).includes("/naplata/sponzorisano"));
+  assert.ok(hrefs(on).includes("/naplata/krediti"));
+  assert.deepEqual(labels(on, "account"), [
+    "Postavke naloga",
+    "Moja članska kartica",
+    "Jezik i izgled",
+    "Inspekcija",
+  ]);
+  const all = hrefs(on);
+  assert.equal(new Set(all).size, all.length);
 });

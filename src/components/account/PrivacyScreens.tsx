@@ -303,8 +303,8 @@ export function MessagePolicyScreen({
         />
       </div>
       {(benefits || limited) && (
-        <RowGroup>
-          <fieldset className={styles.choice} disabled={!view || saving}>
+        <div>
+          <fieldset className={`${styles.choice} ${styles.cards}`} disabled={!view || saving}>
             <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
             {policyOptions.map((option) => (
               <label key={option.value} className={rowStyles.row} data-two="">
@@ -316,7 +316,7 @@ export function MessagePolicyScreen({
                     if (view && view.policy !== option.value) void save({ policy: option.value });
                   }}
                 />
-                <span className={`${styles.radio} ${styles.radioEnd}`} aria-hidden="true" />
+                <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
                 <span className={rowStyles.text}>
                   <span className={rowStyles.title}>{t(option.title)}</span>
                   <span className={rowStyles.sub}>{t(option.sub)}</span>
@@ -324,7 +324,7 @@ export function MessagePolicyScreen({
               </label>
             ))}
           </fieldset>
-        </RowGroup>
+        </div>
       )}
       {(error || choiceError) && (
         <p role="alert" className={styles.error}>
@@ -373,37 +373,32 @@ export function MessagePolicyScreen({
         </>
       )}
       {view && limited && (
-        <>
-          <section className={rowStyles.group}>
-            <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
-            {view.allowed.length > 0 ? (
-              <ul className={`${rowStyles.card} ${styles.people}`}>
-                {view.allowed.map((person) => (
-                  <PersonRow
-                    key={person.id}
-                    name={person.name}
-                    sub={t("Dopuštena {date}", { date: localDate(person.since, locale) })}
+        <section className={rowStyles.group}>
+          <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
+          {view.allowed.length > 0 ? (
+            <ul className={`${rowStyles.card} ${styles.people}`}>
+              {view.allowed.map((person) => (
+                <PersonRow
+                  key={person.id}
+                  name={person.name}
+                  sub={t("Dopuštena {date}", { date: localDate(person.since, locale) })}
+                >
+                  <button
+                    type="button"
+                    className={styles.textAction}
+                    disabled={saving}
+                    aria-label={t("Ukloni {name}", { name: person.name })}
+                    onClick={() => act(person.id, "remove")}
                   >
-                    <button
-                      type="button"
-                      className={styles.textAction}
-                      disabled={saving}
-                      aria-label={t("Ukloni {name}", { name: person.name })}
-                      onClick={() => act(person.id, "remove")}
-                    >
-                      {t("Ukloni")}
-                    </button>
-                  </PersonRow>
-                ))}
-              </ul>
-            ) : (
-              <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nema dopuštenih osoba.")}</p>
-            )}
-          </section>
-          <p className={styles.note}>
-            {t("Vrijedi za lične poruke. Poruke tvojoj djelatnosti stižu odvojeno.")}
-          </p>
-        </>
+                    {t("Ukloni")}
+                  </button>
+                </PersonRow>
+              ))}
+            </ul>
+          ) : (
+            <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nema dopuštenih osoba.")}</p>
+          )}
+        </section>
       )}
       {view && limited && view.friends.length > 0 && (
         <section className={rowStyles.group}>

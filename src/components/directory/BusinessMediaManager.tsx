@@ -111,6 +111,7 @@ export function BusinessMediaManager({
   onBack,
   expectedAccountId,
   onAccessDenied,
+  bare = false,
 }: {
   businessId: string;
   businessTitle: string;
@@ -122,6 +123,8 @@ export function BusinessMediaManager({
   onBack?: () => void;
   expectedAccountId?: string;
   onAccessDenied?: (failure: unknown) => void;
+  /** Inside a sub-screen (account/SubScreen) that carries the title and the way back. */
+  bare?: boolean;
 }) {
   const t = useT();
   const [manifest, setManifest] = useState<BusinessMediaManifest | null>(null),
@@ -441,23 +444,25 @@ export function BusinessMediaManager({
       className={styles.workspace}
       aria-label={loginRequired ? t("Fotografije") : `Fotografije: ${businessTitle}`}
     >
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>{t("FOTOGRAFIJE")}</p>
-          <h2>{loginRequired ? t("Fotografije") : businessTitle}</h2>
-        </div>
-        {onBack && (
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={busy || pending !== null}
-            onClick={onBack}
-          >
-            <Icon name="arrow" />
-            {t("Nazad")}
-          </button>
-        )}
-      </header>
+      {!bare && (
+        <header className={styles.header}>
+          <div>
+            <p className={styles.eyebrow}>{t("FOTOGRAFIJE")}</p>
+            <h2>{loginRequired ? t("Fotografije") : businessTitle}</h2>
+          </div>
+          {onBack && (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={busy || pending !== null}
+              onClick={onBack}
+            >
+              <Icon name="arrow" />
+              {t("Nazad")}
+            </button>
+          )}
+        </header>
+      )}
       {manifest && (
         <p className={styles.status}>
           {t("Status profila:")} <strong>{t(statuses[manifest.status])}</strong>

@@ -1,95 +1,128 @@
 /*
- * Publishing a business, step by step. On a phone the flow is a screen of its own, as drawn: the
- * site header and the account tabs step aside, and the step's actions stay at the bottom edge.
+ * Publishing a business, step by step (fifth version, prototype flow "dodaj"). On a phone the
+ * flow is a screen of its own, as drawn: the site header, the account tabs and the tab bar step
+ * aside, the two pills stay at the top and the progress with the step's actions at the bottom.
  */
 .flow {
   --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   display: flex;
   flex-direction: column;
+  width: min(640px, 100%);
   min-width: 0;
+  min-height: calc(100dvh - var(--space-8));
+  margin-inline: auto;
 }
+.flow > fieldset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+/* The top: the way out and the questions, two small pills at the two ends (prototype .tok-vrh). */
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  background: var(--ui-screen);
 }
-.head strong {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-}
-.head span {
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: 50%;
-  background: var(--ui-surface);
+.pill {
+  position: relative;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-screen);
   color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.close:active {
-  scale: 0.94;
+/* The pill is drawn 40px high and pressed over 46px. */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
 }
-.close svg {
+.pill:active {
+  scale: 0.96;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* "Šta treba za objavu?" */
+.needs {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.needs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.needs svg {
+  flex: none;
   width: 20px;
   height: 20px;
+  color: var(--ui-accent-text);
 }
-/* One long mark for the step in hand, a dot for each of the others. */
-.dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 14px 4px 0;
+.needsNote {
+  margin: var(--space-3) 0 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
-.dots span {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--hairline);
+.needsDone {
+  width: 100%;
+  margin-top: var(--space-5);
 }
-.dots span[data-current] {
-  width: 28px;
-  background: var(--ui-accent);
-}
+/* The step's question: a large heading and a muted line under it (prototype .tok-naslov). */
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 4px 0;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
 }
 .intro h2:focus {
   outline: none;
 }
 .intro h2 {
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .intro p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
 }
 .step {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-top: 18px;
+  padding-block: 18px var(--space-6);
 }
 .step[hidden] {
   display: none;
@@ -158,7 +191,7 @@
   }
 }
 
-/* Step 1: what the business does. */
+/* Step 2: what the business does, as tiles with the icon over the name (prototype .plocica). */
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -167,49 +200,54 @@
 .tiles button {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 8px 12px;
-  border: 2px solid transparent;
-  border-radius: 18px;
-  background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-border);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 96px;
+  padding: var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font: inherit;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
   text-align: start;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    scale var(--motion-press) var(--ease-out);
+}
+.tiles button:active {
+  scale: 0.97;
 }
 .tiles button[aria-pressed="true"] {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent-soft);
-  box-shadow: none;
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+  background: var(--ui-hover);
 }
 .tiles button > span {
-  flex: 1;
   min-width: 0;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
 .tiles svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
 }
 /* The mark of the chosen category sits in the corner, so long names keep their width. */
 .tiles button[aria-pressed="true"] svg:last-child {
   position: absolute;
-  top: 6px;
-  inset-inline-end: 6px;
-  width: 16px;
-  height: 16px;
-  color: var(--ui-accent-text);
+  top: var(--space-3);
+  inset-inline-end: var(--space-3);
+  width: 18px;
+  height: 18px;
+  color: var(--ui-text);
 }
 .kinds {
   display: flex;
@@ -232,15 +270,15 @@
   font-weight: 700;
 }
 .kinds button {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--hairline, var(--ui-border-strong));
-  border-radius: 999px;
-  background: var(--ui-surface);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -266,11 +304,11 @@
   font-size: 13px;
   line-height: 18px;
 }
+/* A chosen subcategory is the ink chip (prototype .cip[aria-pressed]). */
 .kinds button[aria-pressed="true"] {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
 }
 .problem {
   margin: 0;
@@ -333,54 +371,95 @@
   color: var(--ui-warning);
 }
 
+/*
+ * The foot: three parts of progress over the whole width, then "Nazad" as a text button at the
+ * start and the way on at the end (prototype .tok-dno).
+ */
 .bar {
   position: sticky;
   bottom: 0;
   z-index: 5;
-  display: flex;
-  gap: 10px;
-  margin-top: 22px;
-  padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-border);
+  /* At the foot of a short step too. */
+  margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--ui-screen);
 }
-.bar button {
+.progress {
   display: flex;
+  gap: 6px;
+}
+.progress i {
   flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--ui-meko);
+}
+.progress b {
+  display: block;
+  width: calc(var(--fill, 0) * 100%);
+  height: 100%;
+  background: var(--ui-text);
+  transition: width var(--motion-slow) var(--ease-out);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.actions button,
+.ink {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding: 0 16px;
+  min-width: 120px;
+  min-height: 48px;
+  padding: 0 var(--space-6);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.actions button:active,
+.ink:active {
+  scale: 0.97;
+}
+.actions button:only-child {
+  margin-inline-start: auto;
+}
+.actions button[data-kind="main"] {
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
 }
-.bar button[data-kind="back"] {
-  flex: 0 1 auto;
-  min-width: 108px;
-  border: 1px solid var(--hairline);
+.actions button:is([data-kind="back"], [data-kind="quiet"]) {
+  min-width: 44px;
+  padding: 0 var(--space-1);
   background: none;
   color: var(--ui-text);
-  font-size: 15px;
-  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.bar button:disabled {
+.actions button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
+  .head,
   .bar {
-    margin-inline: -16px;
-    padding-inline: 16px;
-    background: var(--ui-glass);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    margin-inline: calc(-1 * var(--space-6));
+    padding-inline: var(--space-6);
+  }
+  /* The progress runs from edge to edge, as drawn. */
+  .bar .progress {
+    margin-inline: calc(-1 * var(--space-6));
   }
   /* The flow has its own way out, so the site header and the account tabs step aside. */
   :global(body):has(.flow[data-publish-flow])
@@ -438,4 +517,13 @@
 }
 .suggestion button:hover {
   background: var(--ui-accent-hover);
+}
+
+/* The basic data of a business on a member's sub-screen: the fields on the screen, not a card. */
+form.bare {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
