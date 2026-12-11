@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminMailPath } from "../../lib/admin-navigation";
 import { businessGapLabel } from "../../lib/business-completeness";
@@ -18,11 +19,12 @@ import type {
   PreregistrationRun,
   RunLine,
 } from "../../server/preregistration/service";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
-import { AdminScreen } from "./AdminKit";
+import { AdminScreen, AdminTable, kit, Note, State } from "./AdminKit";
 import styles from "./preregistration-import.module.css";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
+import look from "./steps.module.css";
 
 const problemText: Record<PreregistrationProblem["code"], string> = {
   FILE_TOO_LARGE: msg("Datoteka je veća od 12 MB."),
@@ -296,6 +298,16 @@ export function PreregistrationImport({
       ? `${t("Email za red {rows}", { rows: numbers.join(", ") })} · ${mail.name}`
       : `${t("Email")} · ${mail.name}`;
   };
+  const tiles = (items: [string, number | string][]) => (
+    <div className={look.tiles}>
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+    </div>
+  );
   return (
     <AdminScreen
       title={t("Pretprijave")}
@@ -303,412 +315,496 @@ export function PreregistrationImport({
       backLabel={t("Nazad")}
       design="preregistrations"
     >
-      <p className={rowStyles.lead}>
-        {t(
-          "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
-        )}
-      </p>
-
-      <section className={styles.panel} aria-labelledby="pretprijave-datoteka">
-        <h2 id="pretprijave-datoteka">{t("1. Uvoz")}</h2>
-        <label htmlFor="pretprijave-file">{t("Pripremljena JSON datoteka")}</label>
-        <input
-          id="pretprijave-file"
-          type="file"
-          accept="application/json,.json"
-          disabled={busy !== "" || Boolean(fixture)}
-          onChange={(event) => void choose(event.target.files?.[0])}
-        />
-        {fileName && <p dir="auto">{fileName}</p>}
-        {busy === "check" && <p role="status">{t("Provjeravamo datoteku…")}</p>}
-      </section>
-      {error && (
-        <div className={styles.notice} data-bad="" role="alert">
-          <p>{t(error)}</p>
-          {checkAgain && (
-            <button
-              type="button"
-              className={styles.retry}
-              disabled={busy !== ""}
-              onClick={() => void choose(checkAgain)}
-            >
-              {t("Pokušaj ponovo")}
-            </button>
-          )}
-        </div>
-      )}
-
-      {problems.length > 0 && (
-        <>
-          <p className={styles.notice} data-bad="" role="alert">
-            {t("Datoteka nije prihvaćena. Ništa nije upisano.")}
-          </p>
-          <ul className={styles.problems}>
-            {problems.map((problem) => (
-              <li key={`${problem.record}:${problem.field}:${problem.code}`}>
-                {problem.record !== null && (
-                  <b>{t("Zapis {number}:", { number: problem.record })} </b>
-                )}
-                {t(problemText[problem.code])} {problem.field && <code>{problem.field}</code>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {plan && !done && (
-        <>
-          {plan.blocked && (
-            <p className={styles.notice} data-bad="" role="alert">
-              {t("Uvoz nije moguć dok se označeni zapisi ne isprave. Ništa nije upisano.")}
-            </p>
-          )}
-          <RowGroup title={t("Šta bi uvoz napravio")}>
-            <Row title={t("Zapisa u datoteci")} value={String(plan.counts.records)} />
-            <Row title={t("Novi nalozi")} value={String(plan.counts.accounts)} />
-            <Row
-              title={t("Nove djelatnosti (objavljene)")}
-              value={String(plan.counts.businesses)}
-            />
-            <Row title={t("Nove kategorije")} value={String(plan.counts.categories)} />
-            <Row title={t("Već uvezeno")} value={String(plan.counts.already)} />
-            <Row title={t("Dopunjeno (ranije uvezeno)")} value={String(plan.counts.upgraded)} />
-            {plan.counts.unpublishable > 0 && (
-              <Row title={t("Ne može se objaviti")} value={String(plan.counts.unpublishable)} />
-            )}
-            <Row title={t("Dobit će obavijest")} value={String(plan.counts.notify)} />
-            <Row title={t("Obavijest zadržana")} value={String(plan.counts.held)} />
-            <Row title={t("Iznad Basic članarine")} value={String(over.length)} />
-          </RowGroup>
-          {over.length > 0 && (
-            <p className={styles.notice} data-warn="" role="status">
+      <div className={look.steps}>
+        <section
+          className={look.step}
+          data-current={!done || undefined}
+          data-done={done?.status === "done" || undefined}
+          aria-labelledby="pretprijave-datoteka"
+        >
+          <i className={look.number} aria-hidden="true">
+            1
+          </i>
+          <div>
+            <h2 id="pretprijave-datoteka">{t("Uvoz pretprijava")}</h2>
+            <p>
               {t(
-                "Basic dozvoljava jednu djelatnost. Redovi iznad toga: {rows}. Uvoz ih ne skriva i ne izostavlja; odluka je tvoja.",
-                { rows: over.join(", ") },
+                "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
               )}
             </p>
-          )}
-          <RowGroup title={t("Zapisi")}>
-            {plan.lines.map((line) => (
-              <Row
-                key={line.sourceId}
-                title={
-                  <span dir="auto">
-                    {line.number}. {line.title}
-                  </span>
-                }
-                sub={
-                  <>
-                    <span dir="auto">{line.owner}</span> ·{" "}
-                    <span className={line.state === "unpublishable" ? styles.warn : undefined}>
-                      {t(lineState(line))}
-                    </span>
-                    {line.newCategories.map((name) => (
-                      <span key={name} dir="auto">
-                        {" · "}
-                        {t("Nova kategorija: {name}", { name })}
-                      </span>
+            <div className={look.body}>
+              <label className={look.file} htmlFor="pretprijave-file">
+                <Icon name="doc" />
+                <div>
+                  <b dir="auto">{fileName || t("Pripremljena JSON datoteka")}</b>
+                  <small>
+                    {fileName ? t("Pripremljena JSON datoteka") : t("Izaberi datoteku s računara.")}
+                  </small>
+                </div>
+                <input
+                  id="pretprijave-file"
+                  type="file"
+                  accept="application/json,.json"
+                  disabled={busy !== "" || Boolean(fixture)}
+                  onChange={(event) => void choose(event.target.files?.[0])}
+                />
+                <span className={kit.textLink}>
+                  {fileName ? t("Izaberi drugu") : t("Izaberi datoteku")}
+                </span>
+              </label>
+              {busy === "check" && (
+                <p role="status" className={kit.quiet}>
+                  {t("Provjeravamo datoteku…")}
+                </p>
+              )}
+              {error && (
+                <Note tone="error" icon="warning" role="alert">
+                  {t(error)}
+                  {checkAgain && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className={kit.textLink}
+                        disabled={busy !== ""}
+                        onClick={() => void choose(checkAgain)}
+                      >
+                        {t("Pokušaj ponovo")}
+                      </button>
+                    </>
+                  )}
+                </Note>
+              )}
+
+              {problems.length > 0 && (
+                <>
+                  <Note tone="error" icon="warning" role="alert">
+                    {t("Datoteka nije prihvaćena. Ništa nije upisano.")}
+                  </Note>
+                  <ul className={styles.problems}>
+                    {problems.map((problem) => (
+                      <li key={`${problem.record}:${problem.field}:${problem.code}`}>
+                        {problem.record !== null && (
+                          <b>{t("Zapis {number}:", { number: problem.record })} </b>
+                        )}
+                        {t(problemText[problem.code])}{" "}
+                        {problem.field && <code>{problem.field}</code>}
+                      </li>
                     ))}
-                    {line.notice === "hold" && <> · {t("Obavijest zadržana")}</>}
-                    {line.overPackage && (
-                      <span className={styles.warn}>
-                        {" · "}
-                        {t("Više djelatnosti nego što članarina dozvoljava")}
-                      </span>
+                  </ul>
+                </>
+              )}
+
+              {plan && !done && (
+                <>
+                  {plan.blocked && (
+                    <Note tone="error" icon="warning" role="alert">
+                      {t("Uvoz nije moguć dok se označeni zapisi ne isprave. Ništa nije upisano.")}
+                    </Note>
+                  )}
+                  <h3>{t("Šta bi uvoz napravio")}</h3>
+                  {tiles([
+                    [t("Zapisa u datoteci"), plan.counts.records],
+                    [t("Novi nalozi"), plan.counts.accounts],
+                    [t("Nove djelatnosti (objavljene)"), plan.counts.businesses],
+                    [t("Nove kategorije"), plan.counts.categories],
+                    [t("Već uvezeno"), plan.counts.already],
+                    [t("Dopunjeno (ranije uvezeno)"), plan.counts.upgraded],
+                    ...(plan.counts.unpublishable > 0
+                      ? ([[t("Ne može se objaviti"), plan.counts.unpublishable]] as [
+                          string,
+                          number,
+                        ][])
+                      : []),
+                    [t("Dobit će obavijest"), plan.counts.notify],
+                    [t("Obavijest zadržana"), plan.counts.held],
+                    [t("Iznad Basic članarine"), over.length],
+                  ])}
+                  {over.length > 0 && (
+                    <Note tone="wait" icon="warning" role="status">
+                      {t(
+                        "Basic dozvoljava jednu djelatnost. Redovi iznad toga: {rows}. Uvoz ih ne skriva i ne izostavlja; odluka je tvoja.",
+                        { rows: over.join(", ") },
+                      )}
+                    </Note>
+                  )}
+                  <h3>{t("Zapisi")}</h3>
+                  <AdminTable
+                    label={t("Zapisi")}
+                    columns={[
+                      { label: t("Zapis") },
+                      { label: t("Šta se radi") },
+                      { label: t("Stanje") },
+                    ]}
+                    rows={plan.lines.map((line) => ({
+                      key: line.sourceId,
+                      name: line.title,
+                      first: (
+                        <div className={kit.whoText}>
+                          <b dir="auto">
+                            {line.number}. {line.title}
+                          </b>
+                          <span dir="auto">{line.owner}</span>
+                        </div>
+                      ),
+                      cells: [
+                        [
+                          <span key="d">
+                            <span
+                              className={line.state === "unpublishable" ? styles.warn : undefined}
+                            >
+                              {t(lineState(line))}
+                            </span>
+                            {line.newCategories.map((name) => (
+                              <span key={name} dir="auto">
+                                {" · "}
+                                {t("Nova kategorija: {name}", { name })}
+                              </span>
+                            ))}
+                            {line.notice === "hold" && <> · {t("Obavijest zadržana")}</>}
+                            {line.overPackage && (
+                              <span className={styles.warn}>
+                                {" · "}
+                                {t("Više djelatnosti nego što članarina dozvoljava")}
+                              </span>
+                            )}
+                            {line.gaps.length > 0 && (
+                              <>
+                                {" · "}
+                                {t("Treba dopuniti: {list}", {
+                                  list: line.gaps.map((gap) => t(businessGapLabel[gap])).join(", "),
+                                })}
+                              </>
+                            )}
+                            {line.problems.map((code) => (
+                              <span key={code} className={styles.bad}>
+                                {" · "}
+                                {t(problemText[code])}
+                              </span>
+                            ))}
+                          </span>,
+                          t("Šta se radi"),
+                        ],
+                        [
+                          line.problems.length ? (
+                            <State key="s" tone="error">
+                              {t("Problem")}
+                            </State>
+                          ) : line.state === "already" ||
+                            line.state === "erased" ||
+                            line.state === "unpublishable" ? (
+                            <State key="s" tone="wait">
+                              {t("Preskače se")}
+                            </State>
+                          ) : (
+                            <State key="s" tone="ok">
+                              {t("Spremno")}
+                            </State>
+                          ),
+                          t("Stanje"),
+                        ],
+                      ],
+                    }))}
+                  />
+                  {planned.length > 0 && (
+                    <section aria-labelledby="pretprijave-emailovi" className={look.body}>
+                      <h3 id="pretprijave-emailovi">{t("Email po redu")}</h3>
+                      <p className={kit.quiet}>
+                        {t(
+                          "Ovako bi glasio email svakoj osobi iz datoteke. Uvoz ga ne šalje; šalješ ga ti u drugom koraku.",
+                        )}
+                      </p>
+                      {planned.map((mail) => (
+                        <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
+                      ))}
+                    </section>
+                  )}
+                  {!plan.blocked && (
+                    <section className={look.body} aria-label={t("Pokretanje uvoza")}>
+                      <label className={styles.tick}>
+                        <input
+                          type="checkbox"
+                          checked={agreed}
+                          disabled={busy !== "" || Boolean(fixture)}
+                          onChange={(event) => setAgreed(event.target.checked)}
+                        />
+                        <span>
+                          {t(
+                            "Potvrđujem uvoz. Novih odobrenih naloga: {accounts}. Novih objavljenih djelatnosti: {businesses}. Do otvaranja ih vidi samo administracija.",
+                            {
+                              accounts: plan.counts.accounts,
+                              businesses: plan.counts.businesses,
+                            },
+                          )}
+                          {plan.counts.upgraded > 0 && (
+                            <>
+                              {" "}
+                              {t("Ranije uvezenih koje se sada objavljuju: {count}.", {
+                                count: plan.counts.upgraded,
+                              })}
+                            </>
+                          )}
+                        </span>
+                      </label>
+                      <div className={`${look.actions} ${styles.split}`}>
+                        <p className={kit.quiet}>{t("Uvoz ne šalje nijedan email.")}</p>
+                        <button
+                          className="button button-ink"
+                          type="button"
+                          disabled={busy !== "" || !agreed || !file}
+                          aria-busy={busy === "run"}
+                          onClick={() => void start()}
+                        >
+                          {busy === "run" ? t("Uvoz je u toku…") : t("Pokreni uvoz")}
+                        </button>
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+
+              {done && (
+                <>
+                  <Note
+                    tone={done.status === "stopped" ? "error" : "ok"}
+                    icon={done.status === "stopped" ? "warning" : "check"}
+                    role={done.status === "stopped" ? "alert" : "status"}
+                  >
+                    {done.status === "stopped"
+                      ? t(
+                          "Uvoz je stao na zapisu {number}. Raniji zapisi su sačuvani; pokreni istu datoteku ponovo.",
+                          { number: failedAt ?? 0 },
+                        )
+                      : t("Uvoz je završen.")}
+                  </Note>
+                  <h3>{t("Rezultat uvoza")}</h3>
+                  <AdminTable
+                    label={t("Rezultat uvoza")}
+                    columns={[
+                      { label: t("Zapis") },
+                      { label: t("Rezultat") },
+                      { label: t("Stanje") },
+                    ]}
+                    rows={done.lines.map((line) => ({
+                      key: String(line.number),
+                      name: line.title,
+                      first: (
+                        <div className={kit.whoText}>
+                          <b dir="auto">
+                            {line.number}. {line.title}
+                          </b>
+                          <span dir="auto">{line.owner}</span>
+                        </div>
+                      ),
+                      cells: [
+                        [t(resultText[line.result]), t("Rezultat")],
+                        [
+                          <State
+                            key="s"
+                            tone={
+                              line.result === "failed" || line.result === "skipped"
+                                ? "error"
+                                : written(line.result)
+                                  ? "ok"
+                                  : "wait"
+                            }
+                          >
+                            {line.result === "failed" || line.result === "skipped"
+                              ? t("Nije upisano")
+                              : written(line.result)
+                                ? t("Upisano")
+                                : t("Preskočeno")}
+                          </State>,
+                          t("Stanje"),
+                        ],
+                      ],
+                    }))}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section
+          className={look.step}
+          data-current={Boolean(done) || undefined}
+          aria-labelledby="pretprijave-obavijest"
+        >
+          <i className={look.number} aria-hidden="true">
+            2
+          </i>
+          <div>
+            <h2 id="pretprijave-obavijest">{t("Obavijest pretprijavljenima")}</h2>
+            <p>
+              {t(
+                "Ovako bi glasio email svakoj osobi iz datoteke. Uvoz ga ne šalje; šalješ ga ti u drugom koraku.",
+              )}
+            </p>
+            <section className={look.body} aria-label={t("Slanje obavijesti")}>
+              {tiles([
+                [t("Čekaju obavijest"), notices ? notices.waiting : "—"],
+                [t("Poslano"), notices ? notices.sent : "—"],
+                [t("Zadržano u datoteci"), notices ? notices.held : "—"],
+              ])}
+              {waiting && waiting.length > 0 && (
+                <>
+                  <p className={kit.quiet}>{t("Tačan tekst svakog emaila koji čeka slanje:")}</p>
+                  {waiting.map((mail) => (
+                    <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
+                  ))}
+                </>
+              )}
+              {!confirming ? (
+                <div className={`${look.actions} ${styles.split}`}>
+                  <Link
+                    className={kit.textLink}
+                    href={`${adminMailPath}?primjer=preregistration`}
+                    prefetch={false}
+                  >
+                    {t("Pogledaj email")}
+                  </Link>
+                  <button
+                    className="button button-ink"
+                    type="button"
+                    disabled={busy !== "" || !notices?.waiting || Boolean(fixture)}
+                    aria-busy={busy === "send"}
+                    onClick={() => {
+                      setSending(null);
+                      setSendError("");
+                      setConfirming(true);
+                    }}
+                  >
+                    <Icon name="mail" />
+                    {busy === "send" ? t("Šaljemo…") : t("Pošalji obavijest pretprijavljenima")}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <Note tone="wait" icon="warning" role="alert">
+                    {t(
+                      bosnianForm(
+                        notices?.waiting ?? 0,
+                        msg(
+                          "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                        ),
+                        msg(
+                          "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                        ),
+                        msg(
+                          "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                        ),
+                      ),
+                      { count: notices?.waiting ?? 0 },
                     )}
-                    {line.gaps.length > 0 && (
-                      <>
-                        {" · "}
-                        {t("Treba dopuniti: {list}", {
-                          list: line.gaps.map((gap) => t(businessGapLabel[gap])).join(", "),
-                        })}
-                      </>
-                    )}
-                    {line.problems.map((code) => (
-                      <span key={code} className={styles.bad}>
-                        {" · "}
-                        {t(problemText[code])}
-                      </span>
-                    ))}
-                  </>
-                }
-                end={
-                  line.problems.length ? (
-                    <RowPill kind="off">{t("Problem")}</RowPill>
-                  ) : line.state === "already" ||
-                    line.state === "erased" ||
-                    line.state === "unpublishable" ? (
-                    <RowPill kind="wait">{t("Preskače se")}</RowPill>
-                  ) : (
-                    <RowPill kind="ok">{t("Spremno")}</RowPill>
-                  )
-                }
-              />
-            ))}
-          </RowGroup>
-          {planned.length > 0 && (
-            <section className={styles.panel} aria-labelledby="pretprijave-emailovi">
-              <h2 id="pretprijave-emailovi">{t("Email po redu")}</h2>
-              <p>
-                {t(
-                  "Ovako bi glasio email svakoj osobi iz datoteke. Uvoz ga ne šalje; šalješ ga ti u drugom koraku.",
-                )}
-              </p>
-              {planned.map((mail) => (
-                <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
-              ))}
+                  </Note>
+                  <div className={look.actions}>
+                    <button className="button button-ink" type="button" onClick={() => void send()}>
+                      {t(
+                        bosnianForm(
+                          notices?.waiting ?? 0,
+                          msg("Pošalji na {count} adresu"),
+                          msg("Pošalji na {count} adrese"),
+                          msg("Pošalji na {count} adresa"),
+                        ),
+                        { count: notices?.waiting ?? 0 },
+                      )}
+                    </button>
+                    <button className="button" type="button" onClick={() => setConfirming(false)}>
+                      {t("Odustani")}
+                    </button>
+                  </div>
+                </>
+              )}
+              {(sending !== null || Boolean(notices?.failed.length)) && (
+                <p role="status" className={kit.quiet}>
+                  {sending !== null && t("Poslano sada: {count}.", { count: sending })}
+                  {notices && notices.failed.length > 0 && (
+                    <> {t("Nije poslano: {count}.", { count: notices.failed.length })}</>
+                  )}
+                </p>
+              )}
+              {notices && notices.failed.length > 0 && (
+                <ul className={styles.problems}>
+                  {notices.failed.map((person) => (
+                    <li key={person.email}>
+                      <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {sendError && (
+                <Note tone="error" icon="warning" role="alert">
+                  {t(sendError)}
+                </Note>
+              )}
+              {!notices && <p className={kit.quiet}>{t("Brojevi trenutno nisu dostupni.")}</p>}
             </section>
-          )}
-          {!plan.blocked && (
-            <section className={styles.panel} aria-label={t("Pokretanje uvoza")}>
+          </div>
+        </section>
+
+        <section className={look.step} aria-labelledby="pretprijave-brisanje">
+          <i className={look.number} aria-hidden="true">
+            <Icon name="trash" />
+          </i>
+          <div>
+            <h2 id="pretprijave-brisanje">{t("Obriši pretprijavu na zahtjev")}</h2>
+            <p>
+              {t(
+                "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i njena djelatnost. Brisanje je trajno.",
+              )}
+            </p>
+            <div className={look.body}>
+              <label className={kit.field} htmlFor="pretprijave-erase">
+                <span className={kit.fieldLabel}>{t("Email adresa iz pretprijave")}</span>
+                <input
+                  id="pretprijave-erase"
+                  className={`${kit.input} ${styles.email}`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  dir="ltr"
+                  maxLength={254}
+                  value={eraseEmail}
+                  disabled={Boolean(fixture)}
+                  onChange={(event) => setEraseEmail(event.target.value)}
+                />
+              </label>
               <label className={styles.tick}>
                 <input
                   type="checkbox"
-                  checked={agreed}
-                  disabled={busy !== "" || Boolean(fixture)}
-                  onChange={(event) => setAgreed(event.target.checked)}
+                  checked={eraseAgreed}
+                  disabled={Boolean(fixture)}
+                  onChange={(event) => setEraseAgreed(event.target.checked)}
                 />
-                <span>
-                  {t(
-                    "Potvrđujem uvoz. Novih odobrenih naloga: {accounts}. Novih objavljenih djelatnosti: {businesses}. Do otvaranja ih vidi samo administracija.",
-                    {
-                      accounts: plan.counts.accounts,
-                      businesses: plan.counts.businesses,
-                    },
-                  )}
-                  {plan.counts.upgraded > 0 && (
-                    <>
-                      {" "}
-                      {t("Ranije uvezenih koje se sada objavljuju: {count}.", {
-                        count: plan.counts.upgraded,
-                      })}
-                    </>
-                  )}
-                </span>
+                <span>{t("Potvrđujem trajno brisanje ove pretprijave.")}</span>
               </label>
-              <div className={styles.actions}>
+              <div className={look.actions}>
                 <button
-                  className="button button-primary"
+                  className={`button ${kit.dangerOutline}`}
                   type="button"
-                  disabled={busy !== "" || !agreed || !file}
-                  aria-busy={busy === "run"}
-                  onClick={() => void start()}
+                  disabled={busy !== "" || !eraseAgreed || !eraseEmail.trim()}
+                  aria-busy={busy === "erase"}
+                  onClick={() => void erase()}
                 >
-                  {busy === "run" ? t("Uvoz je u toku…") : t("Pokreni uvoz")}
+                  {t("Trajno obriši pretprijavu")}
                 </button>
               </div>
-              <p>{t("Uvoz ne šalje nijedan email.")}</p>
-            </section>
-          )}
-        </>
-      )}
-
-      {done && (
-        <>
-          <p
-            className={styles.notice}
-            data-bad={done.status === "stopped" ? "" : undefined}
-            role={done.status === "stopped" ? "alert" : "status"}
-          >
-            {done.status === "stopped"
-              ? t(
-                  "Uvoz je stao na zapisu {number}. Raniji zapisi su sačuvani; pokreni istu datoteku ponovo.",
-                  { number: failedAt ?? 0 },
-                )
-              : t("Uvoz je završen.")}
-          </p>
-          <RowGroup title={t("Rezultat uvoza")}>
-            {done.lines.map((line) => (
-              <Row
-                key={line.number}
-                title={
-                  <span dir="auto">
-                    {line.number}. {line.title}
-                  </span>
-                }
-                sub={
-                  <>
-                    <span dir="auto">{line.owner}</span> · {t(resultText[line.result])}
-                  </>
-                }
-                end={
-                  <RowPill
-                    kind={
-                      line.result === "failed" || line.result === "skipped"
-                        ? "off"
-                        : written(line.result)
-                          ? "ok"
-                          : "wait"
-                    }
-                  >
-                    {line.result === "failed" || line.result === "skipped"
-                      ? t("Nije upisano")
-                      : written(line.result)
-                        ? t("Upisano")
-                        : t("Preskočeno")}
-                  </RowPill>
-                }
-              />
-            ))}
-          </RowGroup>
-        </>
-      )}
-
-      <RowGroup title={t("2. Obavijest pretprijavljenima")}>
-        <Row
-          icon="mail"
-          title={t("Čekaju obavijest")}
-          value={notices ? String(notices.waiting) : "—"}
-        />
-        <Row icon="check" title={t("Poslano")} value={notices ? String(notices.sent) : "—"} />
-        <Row
-          icon="pause"
-          title={t("Zadržano u datoteci")}
-          value={notices ? String(notices.held) : "—"}
-        />
-        <Row
-          icon="eye"
-          title={t("Pogledaj email")}
-          href={`${adminMailPath}?primjer=preregistration`}
-        />
-      </RowGroup>
-      <section className={styles.panel} aria-label={t("Slanje obavijesti")}>
-        {waiting && waiting.length > 0 && (
-          <>
-            <p>{t("Tačan tekst svakog emaila koji čeka slanje:")}</p>
-            {waiting.map((mail) => (
-              <MailPreview key={mail.email} mail={mail} label={rows(mail)} />
-            ))}
-          </>
-        )}
-        {!confirming ? (
-          <div className={styles.actions}>
-            <button
-              className="button button-primary"
-              type="button"
-              disabled={busy !== "" || !notices?.waiting || Boolean(fixture)}
-              aria-busy={busy === "send"}
-              onClick={() => {
-                setSending(null);
-                setSendError("");
-                setConfirming(true);
-              }}
-            >
-              {busy === "send" ? t("Šaljemo…") : t("Pošalji obavijest pretprijavljenima")}
-            </button>
-          </div>
-        ) : (
-          <>
-            <p role="alert">
-              {t(
-                bosnianForm(
-                  notices?.waiting ?? 0,
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                ),
-                { count: notices?.waiting ?? 0 },
+              {eraseNote && (
+                <Note
+                  tone={eraseNote.bad ? "error" : "ok"}
+                  icon={eraseNote.bad ? "warning" : "check"}
+                  role={eraseNote.bad ? "alert" : "status"}
+                >
+                  {t(eraseNote.text)}
+                </Note>
               )}
-            </p>
-            <div className={styles.actions}>
-              <button className="button button-primary" type="button" onClick={() => void send()}>
-                {t(
-                  bosnianForm(
-                    notices?.waiting ?? 0,
-                    msg("Pošalji na {count} adresu"),
-                    msg("Pošalji na {count} adrese"),
-                    msg("Pošalji na {count} adresa"),
-                  ),
-                  { count: notices?.waiting ?? 0 },
-                )}
-              </button>
-              <button className="button" type="button" onClick={() => setConfirming(false)}>
-                {t("Odustani")}
-              </button>
             </div>
-          </>
-        )}
-        {(sending !== null || Boolean(notices?.failed.length)) && (
-          <p role="status">
-            {sending !== null && t("Poslano sada: {count}.", { count: sending })}
-            {notices && notices.failed.length > 0 && (
-              <> {t("Nije poslano: {count}.", { count: notices.failed.length })}</>
-            )}
-          </p>
-        )}
-        {notices && notices.failed.length > 0 && (
-          <ul className={styles.problems}>
-            {notices.failed.map((person) => (
-              <li key={person.email}>
-                <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {sendError && (
-          <p className={styles.bad} role="alert">
-            {t(sendError)}
-          </p>
-        )}
-        {!notices && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
-      </section>
-
-      <details className={`${styles.panel} ${styles.remove}`}>
-        <summary>{t("Obriši pretprijavu na zahtjev")}</summary>
-        <p>
-          {t(
-            "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i njena djelatnost. Brisanje je trajno.",
-          )}
-        </p>
-        <label htmlFor="pretprijave-erase">{t("Email adresa iz pretprijave")}</label>
-        <input
-          id="pretprijave-erase"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          dir="ltr"
-          maxLength={254}
-          value={eraseEmail}
-          disabled={Boolean(fixture)}
-          onChange={(event) => setEraseEmail(event.target.value)}
-        />
-        <label className={styles.tick}>
-          <input
-            type="checkbox"
-            checked={eraseAgreed}
-            disabled={Boolean(fixture)}
-            onChange={(event) => setEraseAgreed(event.target.checked)}
-          />
-          <span>{t("Potvrđujem trajno brisanje ove pretprijave.")}</span>
-        </label>
-        <div className={styles.actions}>
-          <button
-            className={`button ${styles.danger}`}
-            type="button"
-            disabled={busy !== "" || !eraseAgreed || !eraseEmail.trim()}
-            aria-busy={busy === "erase"}
-            onClick={() => void erase()}
-          >
-            {t("Trajno obriši pretprijavu")}
-          </button>
-        </div>
-        {eraseNote && (
-          <p
-            className={eraseNote.bad ? styles.bad : undefined}
-            role={eraseNote.bad ? "alert" : "status"}
-          >
-            {t(eraseNote.text)}
-          </p>
-        )}
-      </details>
+          </div>
+        </section>
+      </div>
     </AdminScreen>
   );
 }
