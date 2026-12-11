@@ -59,19 +59,12 @@ export function AppMenu({
     administration,
     inspector: account?.inspector,
     host,
+    sponsored: facts?.sponsored,
+    memberCard: packageId !== null,
   });
-  // The business owner's Meni tab is its own screen (fifth version); its help and the
-  // administration's rows stay the shared ones.
+  // The business owner's Meni tab is its own screen (fifth version) over the same list.
   if (host && account && !administration)
-    return (
-      <HostMenu
-        account={account}
-        packageId={packageId}
-        facts={facts}
-        help={groups.find((group) => group.id === "help")}
-        admin={groups.find((group) => group.id === "admin")}
-      />
-    );
+    return <HostMenu account={account} packageId={packageId} facts={facts} groups={groups} />;
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar

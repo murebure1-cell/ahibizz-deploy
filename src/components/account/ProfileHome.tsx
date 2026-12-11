@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { AccountOverviewFacts } from "../../lib/account-overview";
 import type { AccountSection } from "../../lib/account-return";
 import { accountShortcuts } from "../../lib/account-shortcuts";
+import { languageSettingsPath } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { localeNames } from "../../lib/i18n/locales";
 import { investmentPaths } from "../../lib/investment";
@@ -30,9 +31,6 @@ import { ListGroup, ListRow } from "./AccountRows";
 import styles from "./profile-home.module.css";
 import screen from "./screen.module.css";
 import { UnreadDot } from "./UnreadDot";
-
-/** The settings' language and look, opened from the profile (prototype screen "jezik"). */
-export const languageSettingsPath = "/nalog?odjeljak=postavke&prikaz=jezik";
 
 /**
  * "Profil", the fifth version's account root (Airbnb's Profile): the person's card with the
