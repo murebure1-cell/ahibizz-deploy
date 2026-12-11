@@ -86,7 +86,8 @@ export function RentalEntry({
         detail={
           <>
             <span dir="auto">{entry.vehicleName}</span>
-            {` · ${bookingMoney(entry.totalMinor)}`}
+            {" · "}
+            <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
         }
         state={t(statuses[entry.status])}

@@ -98,7 +98,8 @@ export function StayEntry({
             {Number.isInteger(nights) && nights > 0
               ? ` · ${t(nightsText(nights), { count: nights })}`
               : ""}
-            {` · ${bookingMoney(entry.totalMinor)}`}
+            {" · "}
+            <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
         }
         state={t(statuses[entry.status])}

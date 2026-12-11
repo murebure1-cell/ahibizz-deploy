@@ -76,7 +76,9 @@ export function AppointmentCard({
   return (
     <article className={styles.card} data-past={past || undefined} data-look="trip">
       <div className={styles.body}>
-        <h3 dir="auto">{title}</h3>
+        {/* The business's name keeps its own direction inside (its link); the heading follows
+            the page, so in Arabic it stands on the right like the rest. */}
+        <h3>{title}</h3>
         <p className={styles.detail}>{detail}</p>
         <div className={styles.when}>
           <span className={styles.tile} aria-hidden="true">

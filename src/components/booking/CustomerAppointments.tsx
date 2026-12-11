@@ -338,8 +338,14 @@ function AppointmentsWorkspace({
                     detail={
                       <>
                         <span dir="auto">{entry.serviceName ?? t("Termin")}</span>
-                        {entry.durationMinutes ? ` · ${entry.durationMinutes} min` : ""}
-                        {` · ${bookingMoney(entry.priceMinor)}`}
+                        {entry.durationMinutes ? (
+                          <>
+                            {" · "}
+                            <bdi>{entry.durationMinutes} min</bdi>
+                          </>
+                        ) : null}
+                        {" · "}
+                        <bdi>{bookingMoney(entry.priceMinor)}</bdi>
                         {entry.staffName && (
                           <>
                             {" · "}
