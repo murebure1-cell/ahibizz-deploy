@@ -7,6 +7,7 @@ import {
   type InvestorStatus,
   investmentAmountLabel,
   investmentModelName,
+  investmentPage,
   investmentPaths,
   investorDetailPath,
   investorLimits,
@@ -17,11 +18,20 @@ import {
 } from "../../lib/investment";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
-import { AdminScreen } from "./AdminKit";
+import { AdminScreen, AdminTable, Empty, ErrorBox, Note, State, type Tone, Who } from "./AdminKit";
 import { InvestorSearch, type InvestorSearchAction } from "./InvestorSearch";
 import styles from "./investor-applications.module.css";
+import kit from "./kit.module.css";
 
 type Action = (form: FormData) => Promise<void>;
+
+/** The state's dot, as the prototype draws it: new waits, accepted is done. */
+const statusTone: Record<InvestorStatus, Tone | undefined> = {
+  new: "wait",
+  contacted: "ok",
+  accepted: "ok",
+  declined: undefined,
+};
 
 /** What the pages say after an action, by the word in the address. */
 export const investorNotices = {
@@ -42,9 +52,15 @@ async function Notice({ notice }: { notice: InvestorNotice | null }) {
   const t = await getTranslator();
   const { text, bad } = investorNotices[notice];
   return (
-    <p className={styles.notice} data-bad={bad ? "" : undefined} role={bad ? "alert" : "status"}>
-      {t(text)}
-    </p>
+    <div className={styles.gap}>
+      <Note
+        tone={bad ? "error" : "ok"}
+        icon={bad ? "warning" : "check"}
+        role={bad ? "alert" : "status"}
+      >
+        {t(text)}
+      </Note>
+    </div>
   );
 }
 
@@ -79,62 +95,110 @@ export async function InvestorApplicationList({
   return (
     <AdminScreen
       title={t("Prijave investitora")}
+      description={t(
+        "AHI Investment, prva faza: ko se javio i šta ga zanima. Kroz AhiBizz se ne uplaćuje novac.",
+      )}
       backHref="/administracija"
       backLabel={t("Nazad")}
       design="investor-applications"
     >
       {!data ? (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t("Prijave trenutno nisu dostupne.")}
-        </p>
+        <ErrorBox text={t("Prijave trenutno nisu dostupne.")} />
       ) : (
         <>
-          <p className={rowStyles.lead}>{t("Nove prijave: {count}", { count: data.counts.new })}</p>
+          <Note>{t(investmentPage.notice)}</Note>
           <Notice notice={notice} />
-          <InvestorSearch find={find} operatorId={data.operatorId} />
-          <nav className={styles.states} aria-label={t("Stanje prijave")}>
-            {investorStatuses.map((item) => (
-              <Link
-                key={item.id}
-                href={investorListPath(item.id)}
-                aria-current={item.id === status ? "page" : undefined}
-                prefetch={false}
-              >
-                {t(item.label)} <span>{data.counts[item.id]}</span>
-              </Link>
-            ))}
-          </nav>
-          {data.applications.length ? (
-            <RowGroup title={t(investorStatusLabel(status))} stagger>
-              {data.applications.map((item) => (
-                <Row
+          <div className={`${kit.toolbar} ${styles.bar}`}>
+            <nav className={kit.pills} data-row="" aria-label={t("Stanje prijave")}>
+              {investorStatuses.map((item) => (
+                <Link
                   key={item.id}
-                  icon="user"
-                  title={<span dir="auto">{item.name}</span>}
-                  sub={
-                    <>
-                      <span dir="ltr">{item.email}</span>
-                      {" · "}
-                      <span dir="auto">{item.town}</span> · {t(investmentAmountLabel(item.amount))}
-                    </>
-                  }
-                  value={localDate(item.createdAt, locale)}
-                  href={investorDetailPath(item.id)}
-                />
+                  className={kit.pill}
+                  href={investorListPath(item.id)}
+                  aria-current={item.id === status ? "page" : undefined}
+                  prefetch={false}
+                >
+                  {t(item.label)} <b>{data.counts[item.id]}</b>
+                </Link>
               ))}
-            </RowGroup>
+            </nav>
+            <InvestorSearch find={find} operatorId={data.operatorId} />
+          </div>
+          {data.applications.length ? (
+            <AdminTable
+              label={t(investorStatusLabel(status))}
+              columns={[
+                { label: t("Ime") },
+                { label: t("Grad") },
+                { label: t("Okvirni iznos") },
+                { label: t("Modeli") },
+                { label: t("Poslano") },
+                { label: t("Stanje") },
+              ]}
+              rows={data.applications.map((item) => ({
+                key: item.id,
+                name: item.name,
+                href: investorDetailPath(item.id),
+                first: (
+                  <Who
+                    name={item.name}
+                    sub={<span dir="ltr">{item.email}</span>}
+                    href={investorDetailPath(item.id)}
+                  />
+                ),
+                cells: [
+                  [<bdi key="g">{item.town}</bdi>, t("Grad")],
+                  [
+                    <span key="i" className={kit.quiet}>
+                      {t(investmentAmountLabel(item.amount))}
+                    </span>,
+                    t("Okvirni iznos"),
+                  ],
+                  [
+                    <span key="m">
+                      {item.models.map((id) => t(investmentModelName(id))).join(", ")}
+                    </span>,
+                    t("Modeli"),
+                  ],
+                  [
+                    <span key="p" className={kit.quiet}>
+                      {localDate(item.createdAt, locale)}
+                    </span>,
+                    t("Poslano"),
+                  ],
+                  [
+                    <State key="s" tone={statusTone[item.status]}>
+                      {t(investorStatusLabel(item.status))}
+                    </State>,
+                    t("Stanje"),
+                  ],
+                ],
+              }))}
+            />
           ) : (
-            <p className={styles.empty}>{t("Nema prijava u ovom stanju.")}</p>
+            <Empty
+              icon="chart"
+              title={t("Nema prijava u ovom stanju.")}
+              text={t("Prijavu šalje investitor sa stranice AHI Investment.")}
+            />
           )}
           {(page > 1 || data.more) && (
-            <nav className={styles.pages} aria-label={t("Stranice prijava")}>
+            <nav className={kit.pager} aria-label={t("Stranice prijava")}>
               {page > 1 && (
-                <Link href={investorListPath(status, page - 1)} prefetch={false}>
+                <Link
+                  className="button button-small"
+                  href={investorListPath(status, page - 1)}
+                  prefetch={false}
+                >
                   {t("Prethodna")}
                 </Link>
               )}
               {data.more && (
-                <Link href={investorListPath(status, page + 1)} prefetch={false}>
+                <Link
+                  className="button button-small"
+                  href={investorListPath(status, page + 1)}
+                  prefetch={false}
+                >
                   {t("Sljedeća")}
                 </Link>
               )}

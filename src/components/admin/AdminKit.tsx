@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   type CSSProperties,
   type ReactNode,
@@ -663,6 +663,8 @@ export type TableRow = {
   first: ReactNode;
   cells: [ReactNode, string][];
   actions?: ReactNode;
+  /** Where the row leads when its detail is its own page (a server list has no onOpen). */
+  href?: string;
 };
 
 /**
@@ -685,6 +687,8 @@ export function AdminTable({
   busy?: boolean;
 }) {
   const t = useT();
+  const router = useRouter();
+  const linked = !onOpen && rows.some((row) => row.href);
   return (
     <div className={kit.tableWrap}>
       <table className={kit.table} aria-label={label} aria-busy={busy || undefined}>
@@ -695,7 +699,7 @@ export function AdminTable({
                 {column.hidden ? <span className={kit.sr}>{column.label}</span> : column.label}
               </th>
             ))}
-            {onOpen && (
+            {(onOpen || linked) && (
               <th scope="col">
                 <span className={kit.sr}>{t("Otvori")}</span>
               </th>
@@ -706,14 +710,15 @@ export function AdminTable({
           {rows.map((row) => (
             <tr
               key={row.key}
-              data-open={onOpen ? "" : undefined}
+              data-open={onOpen || row.href ? "" : undefined}
               aria-selected={onOpen ? selected === row.key : undefined}
               onClick={
-                onOpen
+                onOpen || row.href
                   ? (event) => {
                       if ((event.target as HTMLElement).closest("a, button, input, select, label"))
                         return;
-                      onOpen(row.key);
+                      if (onOpen) onOpen(row.key);
+                      else if (row.href) router.push(row.href);
                     }
                   : undefined
               }
@@ -736,6 +741,20 @@ export function AdminTable({
                   >
                     <Icon name="chevron" />
                   </button>
+                </td>
+              )}
+              {linked && (
+                <td data-arrow="">
+                  {row.href && (
+                    <Link
+                      href={row.href}
+                      prefetch={false}
+                      className={kit.openButton}
+                      aria-label={t("Otvori {naziv}", { naziv: row.name })}
+                    >
+                      <Icon name="chevron" />
+                    </Link>
+                  )}
                 </td>
               )}
             </tr>

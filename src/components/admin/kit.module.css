@@ -223,6 +223,15 @@
 .pills:not([data-thumb]) .pill[aria-pressed="true"] {
   background: var(--ui-selected);
 }
+/* The same pills as links, where the state is the page's address (a server list). */
+a.pill {
+  text-decoration: none;
+}
+.pill[aria-current="page"] {
+  border-color: transparent;
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
 .pill b {
   font-size: var(--fs-meta);
   font-weight: var(--fw-bold);
