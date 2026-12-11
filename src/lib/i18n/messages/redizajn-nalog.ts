@@ -318,4 +318,48 @@ export const redizajnNalog: Messages = {
     "لا توجد منشورات بعد",
     "Henüz gönderi yok",
   ],
+  // Tok dodavanja: uvodni ekrani "Korak N"
+  Počni: ["Start", "Los geht's", "ابدأ", "Başla"],
+  "Reci nam šta radiš": [
+    "Tell us what you do",
+    "Erzähl uns, was du machst",
+    "أخبرنا بما تفعله",
+    "Bize ne yaptığını anlat",
+  ],
+  "Izaberi kategoriju i upiši osnovne podatke, da te ljudi pronađu u pretrazi.": [
+    "Choose a category and add the basics, so people find you in search.",
+    "Wähle eine Kategorie und gib die Grunddaten ein, damit Menschen dich in der Suche finden.",
+    "اختر فئة وأدخل البيانات الأساسية ليجدك الناس في البحث.",
+    "Bir kategori seç ve temel bilgileri gir, insanlar seni aramada bulsun.",
+  ],
+  "Pokaži gdje si i kako izgledaš": [
+    "Show where you are and what you look like",
+    "Zeig, wo du bist und wie es bei dir aussieht",
+    "أرِنا مكانك وكيف يبدو",
+    "Nerede olduğunu ve nasıl göründüğünü göster",
+  ],
+  "Upiši adresu, označi mjesto na mapi i dodaj slike.": [
+    "Enter the address, mark the place on the map and add photos.",
+    "Gib die Adresse ein, markiere den Ort auf der Karte und füge Fotos hinzu.",
+    "أدخل العنوان وحدّد المكان على الخريطة وأضف الصور.",
+    "Adresi gir, yeri haritada işaretle ve fotoğraf ekle.",
+  ],
+  "Još samo pregled": [
+    "Just the preview left",
+    "Nur noch die Vorschau",
+    "تبقّت المعاينة فقط",
+    "Sadece önizleme kaldı",
+  ],
+  "Pogledaj kako te ljudi vide u pretrazi, pa objavi djelatnost.": [
+    "See how people find you in search, then publish your business.",
+    "Sieh dir an, wie Menschen dich in der Suche sehen, und veröffentliche dann deinen Betrieb.",
+    "شاهد كيف يراك الناس في البحث، ثم انشر نشاطك.",
+    "İnsanların seni aramada nasıl gördüğüne bak, sonra işletmeni yayınla.",
+  ],
+  "Pogledaj kako te ljudi vide u pretrazi, pa je pošalji administratoru.": [
+    "See how people find you in search, then send it to the administrator.",
+    "Sieh dir an, wie Menschen dich in der Suche sehen, und sende es dann an die Administration.",
+    "شاهد كيف يراك الناس في البحث، ثم أرسله إلى الإدارة.",
+    "İnsanların seni aramada nasıl gördüğüne bak, sonra yöneticiye gönder.",
+  ],
 };

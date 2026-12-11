@@ -62,6 +62,10 @@
   font-size: var(--fs-card);
   font-weight: var(--fw-semibold);
 }
+/* The frame draws the focus; the field inside it draws no ring of its own. */
+.frame :is(input, textarea, select):focus-visible {
+  outline: none;
+}
 .frame :is(input, textarea)::placeholder {
   color: var(--ui-muted);
   font-weight: var(--fw-medium);

@@ -96,6 +96,7 @@ import {
   PublishBar,
   PublishHead,
   PublishIntro,
+  PublishPartIntro,
   publishStyles,
   type StepMove,
 } from "./PublishSteps";
@@ -301,6 +302,8 @@ export function BusinessManager({
   const [publishing, setPublishing] = useState<{
     business: DirectoryBusiness;
     step: 4 | 5;
+    /** The preview opens its part with a screen of its own ("Korak 3") first. */
+    intro?: boolean;
     /** The way the flow moved into this step; it slides in from that side. */
     move?: StepMove;
   } | null>(null);
@@ -1354,6 +1357,36 @@ export function BusinessManager({
               </button>
               <button
                 type="button"
+                onClick={() =>
+                  setPublishing({ business: draft, step: 5, intro: true, move: "next" })
+                }
+              >
+                {t("Dalje")}
+              </button>
+            </PublishBar>
+          </div>
+        ) : publishing.intro ? (
+          <div key="preview-intro" className={publishStyles.step} data-step-in={publishing.move}>
+            <PublishPartIntro
+              part={3}
+              title={t("Još samo pregled")}
+              text={
+                isOwner
+                  ? t("Pogledaj kako te ljudi vide u pretrazi, pa objavi djelatnost.")
+                  : t("Pogledaj kako te ljudi vide u pretrazi, pa je pošalji administratoru.")
+              }
+              photo="/foto/v4-boravak-sofa.webp"
+            />
+            <PublishBar step={5} intro>
+              <button
+                type="button"
+                data-kind="back"
+                onClick={() => setPublishing({ business: draft, step: 4, move: "back" })}
+              >
+                {t("Nazad")}
+              </button>
+              <button
+                type="button"
                 onClick={() => setPublishing({ business: draft, step: 5, move: "next" })}
               >
                 {t("Dalje")}
@@ -1388,7 +1421,9 @@ export function BusinessManager({
               <button
                 type="button"
                 data-kind="back"
-                onClick={() => setPublishing({ business: draft, step: 4, move: "back" })}
+                onClick={() =>
+                  setPublishing({ business: draft, step: 5, intro: true, move: "back" })
+                }
               >
                 {t("Nazad")}
               </button>
