@@ -1,7 +1,7 @@
 /*
- * The guest's review confirmed from the e-mail (prototype v5, the review flow's last step): a
- * close at the top, the large title and what the tap does, a note on the name, and the action in
- * a foot that stays at the bottom, over a line.
+ * A flow on its own screen (prototype v5 .tok): a close at the top with the steps' bar, the large
+ * title with its line under it, the step's content, and the actions in a foot that stays at the
+ * bottom over a line. Used by the guest's review confirmation and the report of a business.
  */
 .screen {
   display: flex;
@@ -14,6 +14,22 @@
 .top {
   display: flex;
   margin-inline-start: calc(-1 * var(--space-2));
+}
+/* The steps as segments that fill in ink (prototype .tok-traka). */
+.steps {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.steps > span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  transition: background-color var(--motion-slow) var(--ease-out);
+}
+.steps > span[data-on] {
+  background: var(--ui-text);
 }
 .top :global(.ui-round) {
   background: transparent;
@@ -35,11 +51,30 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+.kicker {
+  margin: var(--space-5) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.kicker + .title {
+  margin-top: var(--space-1);
+}
 .lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: var(--space-2) 0 0;
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   font-weight: var(--fw-medium);
+}
+.lead > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 .note {
   display: flex;
@@ -57,6 +92,10 @@
   flex: none;
   width: 18px;
   height: 18px;
+}
+.note a {
+  color: inherit;
+  font-weight: var(--fw-bold);
 }
 .error {
   margin: var(--space-4) 0 0;
@@ -79,6 +118,9 @@
   border-top: 1px solid var(--ui-line);
   background: var(--ui-screen);
 }
+.full {
+  flex: 1;
+}
 .foot:empty {
   display: none;
 }
@@ -90,6 +132,11 @@
 }
 .end {
   margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps > span {
+    transition: none;
+  }
 }
 @media (max-width: 760px) {
   /* The screen closes itself, so the site header steps aside, as under a flow. */

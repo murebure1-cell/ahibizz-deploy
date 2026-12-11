@@ -389,4 +389,53 @@ export const redizajnKorisnik: Messages = {
     "شكرًا. تقييمك الآن على ملف النشاط.",
     "Teşekkürler. Yorumun artık işletmenin profilinde.",
   ],
+  "Koje pravilo djelatnost krši?": [
+    "Which rule does the business break?",
+    "Gegen welche Regel verstößt der Betrieb?",
+    "ما القاعدة التي يخالفها النشاط التجاري؟",
+    "İşletme hangi kuralı ihlal ediyor?",
+  ],
+  "Inspektor ne vidi ko je prijavio.": [
+    "The inspector doesn’t see who reported.",
+    "Der Prüfer sieht nicht, wer gemeldet hat.",
+    "لا يرى المفتش من قدّم البلاغ.",
+    "Denetçi bildirimi kimin yaptığını görmez.",
+  ],
+  "Administracija šalje nenajavljenu provjeru.": [
+    "The administration sends an unannounced check.",
+    "Die Verwaltung schickt eine unangekündigte Prüfung.",
+    "ترسل الإدارة تفتيشًا دون إشعار مسبق.",
+    "Yönetim habersiz bir denetim gönderir.",
+  ],
+  "U redu": ["OK", "OK", "حسنًا", "Tamam"],
+  "Izaberi jedno pravilo.": [
+    "Choose one rule.",
+    "Wähle eine Regel.",
+    "اختر قاعدة واحدة.",
+    "Bir kural seç.",
+  ],
+  "Korak {n} od {m}": [
+    "Step {n} of {m}",
+    "Schritt {n} von {m}",
+    "الخطوة {n} من {m}",
+    "Adım {n}/{m}",
+  ],
+  "Napiši još {n} znakova.": [
+    "Write {n} more characters.",
+    "Schreib noch {n} Zeichen.",
+    "اكتب {n} أحرف أخرى.",
+    "{n} karakter daha yaz.",
+  ],
+  "Napiši još {n} znak.": [
+    "Write {n} more character.",
+    "Schreib noch {n} Zeichen.",
+    "اكتب {n} حرفًا آخر.",
+    "{n} karakter daha yaz.",
+  ],
+  "Napiši još {n} znaka.": [
+    "Write {n} more characters.",
+    "Schreib noch {n} Zeichen.",
+    "اكتب {n} أحرف أخرى.",
+    "{n} karakter daha yaz.",
+  ],
 };

@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createReviewsApi, type ReviewsApi, ReviewsClientError } from "../../lib/reviews";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import styles from "../ui/flow-screen.module.css";
 import { SuccessMark } from "../ui/SuccessMark";
-import styles from "./guest-confirm.module.css";
 
 type State =
   | { step: "reading" }
