@@ -21,7 +21,6 @@ import {
   type MessagePolicy,
   messagePolicyPath,
   messagePolicyRequest,
-  messagePolicyRowShown,
 } from "../../lib/message-policy";
 import { marketingPath } from "../../lib/social-posts";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
@@ -431,37 +430,31 @@ function SettingsWorkspace({
           />
         </RowGroup>
         <RowGroup title={t("Poruke")}>
-          {/* Shown with the options on, and always while a limit is in force, so it is never hidden. */}
-          {messagePolicyRowShown(
-            benefits ?? false,
-            writers?.policy ?? null,
-            !writers && unread.writers,
-          ) && (
-            <ListRow
-              title={t("Ko ti može pisati")}
-              sub={
-                writers
-                  ? t(policyNames[writers.policy])
-                  : unread.writers
-                    ? t("Podaci trenutno nisu dostupni.")
-                    : undefined
-              }
-              value={
-                openRequests > 0
-                  ? t(
-                      bosnianForm(
-                        openRequests,
-                        msg("{count} zahtjev"),
-                        msg("{count} zahtjeva"),
-                        msg("{count} zahtjeva"),
-                      ),
-                      { count: openRequests },
-                    )
+          {/* Every account chooses who may write, with the options for sisters on or off. */}
+          <ListRow
+            title={t("Ko ti može pisati")}
+            sub={
+              writers
+                ? t(policyNames[writers.policy])
+                : unread.writers
+                  ? t("Podaci trenutno nisu dostupni.")
                   : undefined
-              }
-              href={messagePolicyPath}
-            />
-          )}
+            }
+            value={
+              openRequests > 0
+                ? t(
+                    bosnianForm(
+                      openRequests,
+                      msg("{count} zahtjev"),
+                      msg("{count} zahtjeva"),
+                      msg("{count} zahtjeva"),
+                    ),
+                    { count: openRequests },
+                  )
+                : undefined
+            }
+            href={messagePolicyPath}
+          />
           <ListRow title={t("Blokirani korisnici")} href={blockedPeoplePath} />
         </RowGroup>
         {benefitsError && (

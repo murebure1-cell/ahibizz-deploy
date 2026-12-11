@@ -54,18 +54,6 @@ export function shortPersonName(value: unknown): string {
   return output.trim() || "Korisnik";
 }
 
-/**
- * The row in Postavke is shown with the options on, and always while a limit is in force. When
- * her choice could not be read (`unknown`) a limit may be in force, so the row is shown as well.
- */
-export function messagePolicyRowShown(
-  sistersBenefits: boolean,
-  policy: MessagePolicy | null,
-  unknown = false,
-) {
-  return sistersBenefits || unknown || (policy !== null && policy !== "everyone");
-}
-
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 function count(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 2147483647;
