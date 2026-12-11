@@ -119,3 +119,5 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   uživo bez njegovog posebnog „da” za izdanje. Nova navigacija je upisana u `docs/DEFINICIJA.md`, dio 8.
 - 11. 12. 2026., vlasnik na dva otvorena pitanja: početna tema ostaje svijetla, kao u prototipu („DA”, pitanje
   45), a stranica „Uskoro” više nije uvijek tamna („NE”), nego prati temu kao ostatak aplikacije.
+- 11. 12. 2026., vlasnik na pitanja iz administracije pete verzije: ekran „Izdate opomene” se gradi („DA”), „Nova
+  opomena” dobija birač djelatnosti („DA”), a uređivač naslovne se prepravlja kao u prototipu („PROTOTIP”).
