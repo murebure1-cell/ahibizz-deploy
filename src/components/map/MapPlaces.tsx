@@ -73,6 +73,16 @@ function chosenRoom() {
   };
 }
 
+/** Verified first, then by rating, then by name: the order of every list of businesses here. */
+function sortedPins(from: MapPin[]) {
+  return [...from].sort(
+    (a, b) =>
+      Number(b.verified) - Number(a.verified) ||
+      (b.rating ?? 0) - (a.rating ?? 0) ||
+      a.title.localeCompare(b.title, "bs"),
+  );
+}
+
 function photo(src: string | null) {
   return src ? safeBusinessImage({ src, alt: "" }) : undefined;
 }
@@ -144,6 +154,11 @@ export function MapPlaces({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [chip, setChip] = useState<string | null>(null);
+  // The streets' head is a pill with the place and its number until the person searches.
+  const [searching, setSearching] = useState(false);
+  // The list at the foot of the streets: its head alone, or pulled up over the map.
+  const [listUp, setListUp] = useState(false);
+  const listHead = useRef<HTMLButtonElement>(null);
   const pressed = useRef(0);
   const wantMe = useRef(false);
 
@@ -173,6 +188,8 @@ export function MapPlaces({
       setSelected(null);
       setQuery("");
       setCategory(null);
+      setSearching(false);
+      setListUp(false);
     }
   }, [streets]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new country starts with all of its cities.
@@ -258,16 +275,20 @@ export function MapPlaces({
       ].slice(0, 6),
     [inCity, inCountry],
   );
+  // The place the streets show, as the search and the category leave it: the pill's number and
+  // the list at the foot. A city without a known name falls back to its country.
+  const nearby = useMemo(
+    () =>
+      sortedPins(
+        (inCity.length ? inCity : inCountry).filter(
+          (pin) => (!category || pin.category === category) && pinMatches(pin, query),
+        ),
+      ),
+    [inCity, inCountry, category, query],
+  );
   const listed = useMemo(() => {
     const from = chip ? cityPins(inCountry, chip) : inCountry;
-    return [...from]
-      .sort(
-        (a, b) =>
-          Number(b.verified) - Number(a.verified) ||
-          (b.rating ?? 0) - (a.rating ?? 0) ||
-          a.title.localeCompare(b.title, "bs"),
-      )
-      .slice(0, listedBusinesses);
+    return sortedPins(from).slice(0, listedBusinesses);
   }, [inCountry, chip]);
 
   if (!shown) return null;
@@ -301,6 +322,46 @@ export function MapPlaces({
   const hoursPin = hours ? (pins.find((pin) => pin.id === hours.id) ?? null) : null;
   const knowsHours = (pin: MapPin) =>
     pin.details?.hours?.length === 7 && Boolean(pin.details.timezone);
+  const businesses = (count: number) =>
+    t(
+      bosnianForm(
+        count,
+        msg("{count} djelatnost"),
+        msg("{count} djelatnosti"),
+        msg("{count} djelatnosti"),
+      ),
+      { count },
+    );
+  const place = cityName ?? name;
+  const showField = searching || query !== "";
+  const row = (pin: MapPin) => {
+    const image = photo(pin.image);
+    return (
+      <li key={pin.id}>
+        <Link href={`/djelatnosti/${pin.id}`}>
+          <span className={styles.listPhoto}>
+            {image ? (
+              <Image src={image.src} alt="" width={44} height={44} unoptimized />
+            ) : (
+              <AhiMark size={22} />
+            )}
+          </span>
+          <span className={styles.listText}>
+            <strong>
+              <span dir="auto">{pin.title}</span>
+              {pin.verified && <VerificationBadge kind="business" />}
+            </strong>
+            <span>
+              {[pin.kind && t(pin.kind), pin.city, pin.rating !== null && rating(pin.rating)]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+          <Icon name="chevron" />
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <div className={styles.places} data-stage={stage} inert={!country}>
@@ -453,18 +514,48 @@ export function MapPlaces({
             >
               <Icon name="chevron" data-back="" />
             </button>
-            <label className={styles.field}>
-              <Icon name="search" />
-              <span className={styles.srOnly}>{t("Pretraži na mapi")}</span>
-              <input
-                type="search"
-                value={query}
-                maxLength={80}
-                enterKeyHint="search"
-                placeholder={cityName ?? name}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            {showField ? (
+              <label className={styles.field}>
+                <Icon name="search" />
+                <span className={styles.srOnly}>{t("Pretraži na mapi")}</span>
+                <input
+                  type="search"
+                  value={query}
+                  maxLength={80}
+                  enterKeyHint="search"
+                  placeholder={place}
+                  // Opened by a tap on the pill, the field takes the cursor at once.
+                  // biome-ignore lint/a11y/noAutofocus: the person asked for the field by that tap.
+                  autoFocus={searching}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onBlur={() => {
+                    if (!query) setSearching(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setQuery("");
+                      setSearching(false);
+                    }
+                  }}
+                />
+              </label>
+            ) : (
+              // As drawn (prototype v5, Mapa): the place and how many businesses it has; a tap
+              // turns it into the search of the map.
+              <button
+                type="button"
+                className={styles.titlePill}
+                onClick={() => setSearching(true)}
+                aria-label={`${t("Pretraži na mapi")}: ${place}, ${businesses(nearby.length)}`}
+              >
+                <span className={styles.pillTitle} dir="auto">
+                  {place}
+                </span>
+                <span className={styles.pillSub}>
+                  {[category && t(category), businesses(nearby.length)].filter(Boolean).join(" · ")}
+                </span>
+              </button>
+            )}
           </div>
           {categories.length > 1 && (
             <div className={styles.filters}>
@@ -507,8 +598,47 @@ export function MapPlaces({
         </div>
       )}
 
+      {streets && !cardPin && (
+        // The list at the foot (prototype v5, mapa-list): its head names the number; a tap pulls
+        // it up over the map, and "Mapa" or the head lets it down again.
+        <section
+          className={styles.nearby}
+          data-up={listUp || undefined}
+          aria-label={t("Lista djelatnosti")}
+        >
+          <button
+            ref={listHead}
+            type="button"
+            className={styles.nearbyHead}
+            aria-expanded={listUp}
+            onClick={() => setListUp(!listUp)}
+          >
+            <span className={styles.handle} aria-hidden="true" />
+            <strong>
+              {nearby.length ? businesses(nearby.length) : t("Nema djelatnosti za ovaj izbor.")}
+            </strong>
+          </button>
+          <div className={styles.nearbyScroll} inert={!listUp || undefined}>
+            <ul className={styles.list}>{nearby.slice(0, listedBusinesses).map(row)}</ul>
+          </div>
+          {listUp && (
+            <button
+              type="button"
+              className={styles.mapButton}
+              onClick={() => {
+                setListUp(false);
+                listHead.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t("Mapa")}
+              <Icon name="pin" className={styles.mapIcon} />
+            </button>
+          )}
+        </section>
+      )}
+
       {streets ? (
-        <div className={styles.foot}>
+        <div className={styles.foot} data-list={(!cardPin && !listUp) || undefined}>
           <button
             type="button"
             className={styles.glassRound}
@@ -666,40 +796,7 @@ export function MapPlaces({
               ))}
             </div>
           )}
-          <ul className={styles.list}>
-            {listed.map((pin) => {
-              const image = photo(pin.image);
-              return (
-                <li key={pin.id}>
-                  <Link href={`/djelatnosti/${pin.id}`}>
-                    <span className={styles.listPhoto}>
-                      {image ? (
-                        <Image src={image.src} alt="" width={44} height={44} unoptimized />
-                      ) : (
-                        <AhiMark size={22} />
-                      )}
-                    </span>
-                    <span className={styles.listText}>
-                      <strong>
-                        <span dir="auto">{pin.title}</span>
-                        {pin.verified && <VerificationBadge kind="business" />}
-                      </strong>
-                      <span>
-                        {[
-                          pin.kind && t(pin.kind),
-                          pin.city,
-                          pin.rating !== null && rating(pin.rating),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <Icon name="chevron" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <ul className={styles.list}>{listed.map(row)}</ul>
           <button type="button" className={styles.openCity} onClick={() => onCity(shown, opens)}>
             <Icon name="pin" />
             {opens ? t("Otvori mapu grada {city}", { city: opens }) : t("Otvori mapu")}

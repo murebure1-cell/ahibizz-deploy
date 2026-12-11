@@ -438,4 +438,16 @@ export const redizajnKorisnik: Messages = {
     "اكتب {n} أحرف أخرى.",
     "{n} karakter daha yaz.",
   ],
+  "Lista djelatnosti": [
+    "List of businesses",
+    "Liste der Betriebe",
+    "قائمة الأنشطة التجارية",
+    "İşletme listesi",
+  ],
+  "Nema djelatnosti za ovaj izbor.": [
+    "No businesses for this choice.",
+    "Keine Betriebe für diese Auswahl.",
+    "لا توجد أنشطة تجارية لهذا الاختيار.",
+    "Bu seçim için işletme yok.",
+  ],
 };

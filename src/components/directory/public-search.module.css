@@ -170,12 +170,15 @@
 }
 
 /* The floating "Mapa" over the list (prototype v5, .plutajuca), above the tab bar. */
+/* "Mapa" floats over the results and stops where they end, so it never covers the footer and
+   its choice of language under them (sticky, not fixed). */
 .mapButton {
-  position: fixed;
+  position: sticky;
   z-index: 12;
-  inset-inline-start: 50%;
   bottom: calc(var(--mobile-dock-space, 0px) + 24px);
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  margin: var(--space-6) auto 0;
   align-items: center;
   gap: 8px;
   min-height: 48px;
@@ -188,11 +191,7 @@
   white-space: nowrap;
   box-shadow: var(--ui-shadow-2);
   text-decoration: none;
-  translate: -50% 0;
   transition: scale var(--motion-press) var(--ease-out);
-}
-:global([dir="rtl"]) .mapButton {
-  translate: 50% 0;
 }
 .mapButton:active {
   scale: 0.96;
