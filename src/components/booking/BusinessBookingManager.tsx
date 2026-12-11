@@ -38,6 +38,8 @@ type Props = {
   businessId: string;
   businessTitle: string;
   onBack?: () => void;
+  /** Opened as the owner's Kalendar tab, whose screen already names the calendar and business. */
+  calendar?: boolean;
   request?: typeof bookingRequest;
   expectedAccountId?: string;
   active?: boolean;
@@ -397,6 +399,7 @@ function BookingWorkspace({
   businessId,
   businessTitle,
   onBack,
+  calendar = false,
   request,
   expectedAccountId,
   active = true,
@@ -919,7 +922,7 @@ function BookingWorkspace({
 
   return (
     <section className={styles.workspace} aria-labelledby="business-booking-title">
-      <header className={styles.header}>
+      <header className={styles.header} data-calendar={calendar || undefined}>
         <div>
           {onBack && (
             <button

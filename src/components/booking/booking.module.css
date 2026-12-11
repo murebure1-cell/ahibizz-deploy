@@ -875,3 +875,109 @@
     transition: none;
   }
 }
+
+/*
+ * Fifth version (prototype "kalendar", Airbnb's hosting calendar): the month stands on the page
+ * without a frame, its name large and to the start with the arrows beside it, each day a round
+ * place with a dot under it, the chosen day a black circle; the day below under its own title.
+ */
+.header[data-calendar] {
+  margin-bottom: var(--space-4);
+}
+.header[data-calendar] > div {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.header[data-calendar] > .secondary {
+  border-radius: var(--ui-radius-pill);
+}
+.calendar,
+.dayPanel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.calendarLayout {
+  gap: var(--space-8);
+}
+.monthHeading {
+  margin-bottom: var(--space-4);
+}
+.monthHeading h2 {
+  order: -1;
+  flex: 1;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+  text-align: start;
+}
+.monthHeading button {
+  border-radius: 50%;
+}
+.dayNames span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.days {
+  row-gap: var(--space-1);
+}
+.days button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  justify-self: center;
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.days button[data-outside="true"] {
+  color: color-mix(in srgb, var(--ui-text) 28%, transparent);
+  font-weight: var(--fw-medium);
+}
+.days button[data-today="true"] {
+  border-color: transparent;
+  font-weight: var(--fw-heavy);
+}
+.days button[aria-pressed="true"] .dayDot {
+  background: var(--ui-on-inverse);
+}
+.dayDot {
+  bottom: 6px;
+}
+.today {
+  margin: var(--space-4) 0 var(--space-2);
+  border-color: var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+}
+.calendarLegend {
+  justify-content: flex-start;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.dayPanel > .cardHeading .eyebrow {
+  display: none;
+}
+.dayPanel > .cardHeading h2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.dayPanel > .cardHeading h2::first-letter {
+  text-transform: uppercase;
+}
+.actions :is(.primary, .secondary) {
+  border-radius: var(--ui-radius-pill);
+}
