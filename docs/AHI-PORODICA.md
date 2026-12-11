@@ -128,3 +128,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   („DA”); na „Ko ti može pisati” izbor Svi / Samo osobe koje dopustim / Niko vidi se uvijek, kao u prototipu („DA”);
   profil osobe u Ljudima postaje 1:1 kao u prototipu (Poruka, „O meni”, „Prijavi profil”), a naslovna slika,
   brojke, članska kartica i značke se uklanjaju: „DA ukloni pa ćemo poslije vidjeti šta ću vraćati”.
+- 11. 12. 2026., vlasnik na dva pitanja iz administracije pete verzije: administracija dobija podatke iz prototipa
+  koje server još ne šalje, a baza ih ima („DA”): odobreni i odbijeni baneri na Sponzorisanom; email, članarina i
+  ime vlasnika te fotografije dokaza na opomenama; broj djelatnosti po kategoriji; kolone Vlasnik i broj opomena u
+  izboru za Novu opomenu. Vidi ih samo administracija. Uređivač naslovne ne dobija temu po dijelu, pozadinu
+  „Meka siva” ni vlastiti tekst po dijelu; čuvanje naslovne ostaje kakvo jest („OSTAJE”).
