@@ -16,7 +16,7 @@ section.band {
   /* The ring's grey part: what the person already has. */
   --bot-own: var(--ui-border-strong);
   /* The quiet note under the estimate (WebPocetna calmBg, calmLine). */
-  --bot-calm: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-page));
+  --bot-calm: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-screen));
   --bot-calm-line: color-mix(in srgb, var(--ui-accent) 22%, transparent);
   display: flex;
   align-items: center;
@@ -193,7 +193,7 @@ section.band {
   padding: 14px 16px;
   border: 1px solid var(--landing-line);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 .estimateHead {
   display: flex;

@@ -2,7 +2,7 @@
 .page {
   width: min(1680px, 100%);
   margin: 0 auto;
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 
 .srOnly {

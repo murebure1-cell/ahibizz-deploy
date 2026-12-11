@@ -1,61 +1,139 @@
 /*
- * One palette in two themes: graphite neutrals, one accent (teal on light, mint on dark).
- * `--ui-primary` and `--ui-accent` are the same main action colour; `--ui-inverse` is the
- * strong neutral fill for a selected chip or day. The `--ui-ink*` values stay dark in both
- * themes for panels that carry light text over a photo or a dark field. Gold is kept for
- * the Business label only.
+ * The fifth redesign version (owner, 2026-12-11: "1:1 ova tema"; prototypes in
+ * redizajn/ekrani/v5/ in ahi-media, Airbnb for iOS as the model, our colours). The values come
+ * from the prototype's tokeni.css and v5.css, in both themes. The app opens in the light theme
+ * like the prototype (lib/appearance.ts); dark stays in the settings.
+ *
+ * Light is cool, not warm: the screen is white (--ui-screen), the grey page (--ui-page) only lies
+ * under grouped cards and soft fills, the ink is #0E1218 and the accent teal #0E7A6D. Dark is
+ * graphite #0B0D10 with mint #7BE3B7; depth comes from steps of surface (screen, card, sheet,
+ * toast), thin cool lines and a quiet light on the top edge, never from glow or gradients.
+ *
+ * Gold is only for the word Business and the Business card's frame. The --ui-ink* values stay
+ * dark in both themes for panels that carry light text over a photo or a dark field.
+ *
+ * Older names stay as aliases on the new values, so the screens not yet redrawn keep working:
+ * --ui-border is the hairline (--ui-line) and --ui-border-strong the outline (--ui-rub), laid on
+ * a card as solid colours because Dodo's frame takes them as hex (lib/billing-theme.ts);
+ * --ui-primary is the accent; --ui-surface-hover the hover; --ink, --muted, --line, --radius.
  */
 :root {
-  --ui-text: #1a1f26;
-  /* Dot's eyes on the logo's full stop: graphite on the teal of the light theme. */
+  /* Text */
+  --ui-text: #0e1218;
+  /* Dot's eyes on the logo's full stop: ink on the teal of the light theme. */
   --logo-dot-eye: var(--ui-text);
   --ui-text-secondary: #2a313b;
   --ui-muted: #5b6470;
   --ui-subtle: #646d7a;
+
+  /* Surfaces: 0 screen, 1 card, 2 sheet and dialog, 3 toast */
+  --ui-page: #f2f4f6;
+  --ui-screen: #ffffff;
+  --ui-grouped: #f2f4f6;
   --ui-surface: #ffffff;
+  --ui-surface-soft: #edf0f3;
   --ui-surface-raised: #ffffff;
-  --ui-surface-soft: #efede8;
-  --ui-surface-hover: #e8e5df;
+  --ui-surface-overlay: #0e1218;
+  /* A step under the soft fill: a row or button under the pointer or finger. */
+  --ui-surface-hover: #e2e5e8;
   --ui-input: #ffffff;
-  /* A text field's edge: at least 3:1 against the page and the field (WCAG 1.4.11). */
+  /* Soft fills and lines (v5.css): grey button, round control, soft pill, row hover, hairline. */
+  --ui-meko: var(--ui-page);
+  --ui-meko-jace: var(--ui-surface-soft);
+  --ui-hover: rgb(14 18 24 / 0.045);
+  --ui-line: rgb(14 18 24 / 0.1);
+  --ui-rub: rgb(14 18 24 / 0.14);
+  --ui-rub-jak: rgb(14 18 24 / 0.28);
+  /* The secondary button's edge: full ink in the light theme. */
+  --ui-outline: var(--ui-text);
+  --ui-border: #e7e7e8;
+  --ui-border-strong: #dddedf;
+  /* A text field's edge: at least 3:1 against the screen and the field (WCAG 1.4.11). */
   --ui-field-border: color-mix(in srgb, var(--ui-text) 52%, transparent);
-  --ui-border: #e6e3dc;
-  --ui-border-strong: #bdb8ae;
-  --ui-primary: #0e6b60;
-  --ui-primary-hover: #0a564d;
+  /* A field takes the colour of the screen, sheet or dialog it lies on. */
+  --ui-field-bg: transparent;
+  --ui-bar: rgb(255 255 255 / 0.86);
+  --ui-bar-line: rgb(14 18 24 / 0.1);
+
+  /* Accent: the main action (where Airbnb has red); selection is ink (where Airbnb has black). */
+  --ui-primary: #0e7a6d;
+  --ui-primary-hover: #0b6459;
   --ui-on-primary: #ffffff;
-  --ui-inverse: #1a1f26;
-  --ui-on-inverse: #ffffff;
-  --ui-accent: #0e6b60;
-  --ui-accent-hover: #0a564d;
-  --ui-accent-text: #0a564d;
-  --ui-accent-soft: #e3efec;
-  --ui-accent-border: #9fc9c1;
+  --ui-accent: #0e7a6d;
+  --ui-accent-hover: #0b6459;
+  --ui-accent-text: #0b6459;
+  --ui-accent-soft: #dcf1ec;
+  --ui-accent-border: rgb(14 122 109 / 0.35);
   --ui-on-accent: #ffffff;
+  --ui-focus: #0e7a6d;
+  --ui-inverse: #0e1218;
+  --ui-on-inverse: #ffffff;
+  /* A chosen pill, filter, day or time is ink; a chosen tile has a 2 px ring in the text colour. */
+  --ui-selected: var(--ui-inverse);
+  --ui-on-selected: var(--ui-on-inverse);
+  --ui-selected-ring: var(--ui-text);
+
+  /* States ("Čeka …" alone is warning) */
   --ui-success: #0b6459;
   --ui-success-soft: #dcf1ec;
   --ui-success-border: #a3d0c8;
   --ui-danger: #a32020;
+  --ui-on-danger: #ffffff;
   --ui-danger-soft: #fbe3e3;
   --ui-danger-border: #e7b4b4;
   --ui-warning: #7a5200;
   --ui-warning-soft: #fbf0d9;
   --ui-warning-border: #e3c98f;
-  --ui-focus: #0e6b60;
-  --ui-switch-track: #aeb7c1;
-  --ui-glass: #ffffffdb;
-  --ui-glass-soft: #ffffffb8;
-  --ui-shadow: #1a1f261f;
-  --ui-page: #f6f5f2;
-  --ui-over: #ffffffe0;
-  --ui-over-line: #ffffff99;
+
+  /* Older glass and overlay names, kept for the screens not yet redrawn. */
+  --ui-glass: var(--ui-bar);
+  --ui-glass-soft: rgb(255 255 255 / 0.72);
+  --ui-shadow: rgb(14 18 24 / 0.12);
+  --ui-over: rgb(255 255 255 / 0.88);
+  --ui-over-line: rgb(255 255 255 / 0.6);
+  --ui-switch-track: var(--ui-switch-off);
   --ui-ink: #0e1218;
   --ui-ink-raised: #1b2129;
   --ui-on-ink: #f3f5f7;
   --ui-on-ink-muted: #c5cbd6;
   --ui-ink-accent: #8eebc3;
-  --ui-ink-line: #ffffff24;
+  --ui-ink-line: rgb(255 255 255 / 0.14);
+
+  /* Over a photo or video: the same in both themes, because the photo is the same. */
+  --ui-photo-chip: rgb(11 13 16 / 0.72);
+  --ui-photo-scrim: rgb(11 13 16 / 0.88);
+  --ui-on-photo: #f3f5f7;
+  --ui-on-photo-muted: #c9d0d8;
+  /* The white round control and pill over a photo (back, share, heart, "Otvoreno"). */
+  --ui-photo-button: rgb(255 255 255 / 0.94);
+  --ui-on-photo-button: #0e1218;
+  --ui-shadow-photo: 0 1px 2px rgb(11 13 16 / 0.1), 0 4px 12px rgb(11 13 16 / 0.14);
+
+  /* Gold only for Business: the word and the Business card's frame; never in the logo. */
   --ui-gold: #e8c068;
+  --ui-gold-text: #85600f;
+  --ui-gold-on-ink: #e0b450;
+  --ui-gold-line: rgb(160 118 24 / 0.55);
+
+  /* Shadows: ring, quiet top light and a soft drop in one token (v5.css). */
+  --ui-rim: 0 0 0 0 transparent;
+  --ui-shadow-1:
+    0 0 0 1px rgb(14 18 24 / 0.04), 0 1px 2px rgb(14 18 24 / 0.06), 0 6px 16px rgb(14 18 24 / 0.08);
+  --ui-shadow-2:
+    0 0 0 1px rgb(14 18 24 / 0.04), 0 2px 6px rgb(14 18 24 / 0.04), 0 12px 32px rgb(14 18 24 / 0.1);
+  --ui-shadow-3: 0 0 0 1px rgb(14 18 24 / 0.05), 0 10px 36px rgb(14 18 24 / 0.2);
+  --ui-shadow-sheet: 0 -1px 0 rgb(14 18 24 / 0.04), 0 -12px 40px rgb(14 18 24 / 0.14);
+  --ui-shadow-panel: -1px 0 0 rgb(14 18 24 / 0.08), -18px 0 48px rgb(14 18 24 / 0.12);
+  --ui-shadow-panel-rtl: 1px 0 0 rgb(14 18 24 / 0.08), 18px 0 48px rgb(14 18 24 / 0.12);
+  --ui-scrim: rgb(14 18 24 / 0.28);
+  --ui-scrim-modal: rgb(14 18 24 / 0.42);
+  /* A thin inner line on a photo, so a dark photo does not melt into the screen. */
+  --ui-foto-rub: rgb(14 18 24 / 0.04);
+  --shadow-float: 0 24px 60px rgb(14 18 24 / 0.1);
+  --blur-bar: 20px;
+  --blur-photo: 14px;
+
+  /* Shapes: Airbnb's, our colours. */
   --ui-radius-xs: 10px;
   --ui-radius-sm: 12px;
   --ui-radius-md: 16px;
@@ -63,6 +141,149 @@
   --ui-radius-xl: 24px;
   /* A fully rounded label or chip, whatever its height. */
   --ui-radius-pill: 999px;
+  /* Every button with words, and every field: 12 px. A card and its photo 20, a sheet or dialog 24, a toast 16. */
+  --ui-radius-button: var(--ui-radius-sm);
+  --ui-radius-field: var(--ui-radius-sm);
+  --ui-radius-card: var(--ui-radius-lg);
+  --ui-radius-sheet: var(--ui-radius-xl);
+  --ui-radius-toast: var(--ui-radius-md);
+
+  /* Parts */
+  --ui-switch-off: var(--ui-field-border);
+  --ui-switch-on: var(--ui-accent);
+  --ui-switch-knob: #ffffff;
+  --ui-switch-knob-on: #ffffff;
+  --ui-toast-bg: var(--ui-surface-overlay);
+  --ui-on-toast: #ffffff;
+  /* Mint on ink, 12:1, as on the dark membership card. */
+  --ui-toast-ikona: #7be3b7;
+  --ui-segment-thumb: var(--ui-surface);
+  --ui-tabbar-bg: var(--ui-screen);
+  --ui-tabbar-line: var(--ui-line);
+  --ui-kostur: #edf0f3;
+  --ui-kostur-sjaj: #f7f8fa;
+  --ui-primjer-rub: color-mix(in srgb, var(--ui-text) 42%, transparent);
+  --ui-primjer-bg: color-mix(in srgb, var(--ui-surface) 92%, transparent);
+  --ui-primjer-tekst: var(--ui-text);
+  /* Messages: my bubble is ink (Airbnb's black bubble), theirs the soft fill. */
+  --ui-mjehur-moj: var(--ui-text);
+  --ui-na-mjehuru-moj: #ffffff;
+  --ui-mjehur-njihov: var(--ui-meko);
+  /* Charts: one series, one colour (checked for both themes). */
+  --ui-graf: #14917f;
+  --ui-graf-aktivno: var(--ui-accent);
+  --ui-graf-meko: color-mix(in srgb, var(--ui-graf) 22%, transparent);
+  --ui-graf-mreza: var(--ui-line);
+  --ui-graf-osa: var(--ui-rub-jak);
+
+  /* Type (Manrope, no italics). The weights and the scale of the prototype. */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  /* Only the home's heading, 800, -0.03em. */
+  --fs-display: 34px;
+  --lh-display: 38px;
+  /* A screen's title, 800, -0.02em. */
+  --fs-title: 24px;
+  --lh-title: 30px;
+  /* A section's title, a price, 800, -0.02em. */
+  --fs-section: 20px;
+  --lh-section: 26px;
+  /* A business's name, a button, a field; 700. */
+  --fs-card: 16px;
+  --lh-card: 22px;
+  /* Text; 500. */
+  --fs-body: 15px;
+  --lh-body: 22px;
+  /* Category · place, time; 600, muted. */
+  --fs-meta: 13px;
+  --lh-meta: 18px;
+  /* A chip and a label; 700; the smallest letter. */
+  --fs-label: 12px;
+  --lh-label: 16px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --gutter: 20px;
+  --tap: 44px;
+  --button-h: 52px;
+
+  /*
+   * The family's palette (page "Ahi porodica"), the same in both themes; in the app only these
+   * six (and turquoise only on the Startup card). Category colours are drawn in --ton-*: the
+   * colour itself on dark, a deeper shade of it at 5:1 or more on light; -soft is a chip's field,
+   * -rub its edge, -obrnuto the shade on a chosen (inverted) pill.
+   */
+  --porodica-plava: #79b4ff;
+  --porodica-cijan: #40cfff;
+  --porodica-lavanda: #a2a8ff;
+  --porodica-ljubicasta: #ca9bfe;
+  --porodica-orhideja: #f28ee4;
+  --porodica-limeta: #b9da59;
+  --porodica-tirkiz: #25dfdf;
+  --ton-plava: #2d65aa;
+  --ton-plava-soft: #eaf3ff;
+  --ton-plava-rub: rgb(45 101 170 / 0.28);
+  --ton-cijan: #056d8a;
+  --ton-cijan-soft: #e0f7ff;
+  --ton-cijan-rub: rgb(5 109 138 / 0.28);
+  --ton-lavanda: #5a5cac;
+  --ton-lavanda-soft: #f0f1ff;
+  --ton-lavanda-rub: rgb(90 92 172 / 0.28);
+  --ton-ljubicasta: #7d4eaa;
+  --ton-ljubicasta-soft: #f7efff;
+  --ton-ljubicasta-rub: rgb(125 78 170 / 0.28);
+  --ton-orhideja: #9d3f92;
+  --ton-orhideja-soft: #fdedfb;
+  --ton-orhideja-rub: rgb(157 63 146 / 0.28);
+  --ton-limeta: #576c03;
+  --ton-limeta-soft: #f4f9e4;
+  --ton-limeta-rub: rgb(87 108 3 / 0.28);
+  --ton-plava-obrnuto: #79b4ff;
+  --ton-cijan-obrnuto: #40cfff;
+  --ton-lavanda-obrnuto: #a2a8ff;
+  --ton-ljubicasta-obrnuto: #ca9bfe;
+  --ton-orhideja-obrnuto: #f28ee4;
+  --ton-limeta-obrnuto: #b9da59;
+  /* Categories: related ones share a colour, "Sve" stays neutral. */
+  --kat-restorani: var(--ton-orhideja);
+  --kat-restorani-soft: var(--ton-orhideja-soft);
+  --kat-restorani-rub: var(--ton-orhideja-rub);
+  --kat-mesnice: var(--ton-orhideja);
+  --kat-mesnice-soft: var(--ton-orhideja-soft);
+  --kat-mesnice-rub: var(--ton-orhideja-rub);
+  --kat-ljepota: var(--ton-lavanda);
+  --kat-ljepota-soft: var(--ton-lavanda-soft);
+  --kat-ljepota-rub: var(--ton-lavanda-rub);
+  --kat-za-zene: var(--ton-lavanda);
+  --kat-za-zene-soft: var(--ton-lavanda-soft);
+  --kat-za-zene-rub: var(--ton-lavanda-rub);
+  --kat-autoservisi: var(--ton-cijan);
+  --kat-autoservisi-soft: var(--ton-cijan-soft);
+  --kat-autoservisi-rub: var(--ton-cijan-rub);
+  --kat-smjestaj: var(--ton-plava);
+  --kat-smjestaj-soft: var(--ton-plava-soft);
+  --kat-smjestaj-rub: var(--ton-plava-rub);
+  --kat-majstori: var(--ton-limeta);
+  --kat-majstori-soft: var(--ton-limeta-soft);
+  --kat-majstori-rub: var(--ton-limeta-rub);
+  --kat-sve-za-dom: var(--ton-limeta);
+  --kat-sve-za-dom-soft: var(--ton-limeta-soft);
+  --kat-sve-za-dom-rub: var(--ton-limeta-rub);
+  --kat-selidbe: var(--ton-ljubicasta);
+  --kat-selidbe-soft: var(--ton-ljubicasta-soft);
+  --kat-selidbe-rub: var(--ton-ljubicasta-rub);
+
+  /* Layout */
   /* The web home spans the window (owner, 2026-12-01: "na vebu hoću da bude sve široko"); the cap only stops it on very large screens. */
   --home-width: min(2200px, calc(100% - 96px));
   --home-width-narrow: calc(100% - 40px);
@@ -82,8 +303,207 @@
   --badge-purple-ink: #ffffff;
   --badge-purple-edge: #cdbcf5;
   --badge-rim: rgb(255 255 255 / 0.5);
-  --badge-drop: 0 4px 12px rgb(26 31 38 / 0.18);
+  --badge-drop: 0 4px 12px rgb(14 18 24 / 0.18);
   color-scheme: light;
+}
+
+/*
+ * Dark ("malo ljepša", v5.css): graphite and mint stay; every grey is from the graphite's cool
+ * family, so nothing pulls towards brown or blue. The values of the light block above that are
+ * not repeated here are the same in both themes.
+ */
+:root[data-theme="dark"] {
+  --ui-text: #f3f5f7;
+  /* Graphite eyes on the mint full stop, as drawn. */
+  --logo-dot-eye: var(--ui-page);
+  --ui-text-secondary: #d5dae0;
+  --ui-muted: #a7afba;
+  --ui-subtle: #98a1ad;
+
+  --ui-page: #0b0d10;
+  --ui-screen: #0b0d10;
+  --ui-grouped: #0b0d10;
+  --ui-surface: #14181d;
+  --ui-surface-soft: #1a1f26;
+  /* A sheet, dialog, menu or side panel is a step lighter than a card. */
+  --ui-surface-raised: #1a1f26;
+  /* A toast and a chart's bubble: the highest step of graphite, not white. */
+  --ui-surface-overlay: #242b34;
+  --ui-surface-hover: var(--ui-meko-jace);
+  --ui-input: #14181d;
+  /* Cool overlays: white with the graphite's blue tone, so soft and hover do not turn neutral grey. */
+  --ui-meko: rgb(214 224 236 / 0.08);
+  --ui-meko-jace: rgb(214 224 236 / 0.13);
+  --ui-hover: rgb(214 224 236 / 0.06);
+  --ui-line: rgb(214 224 236 / 0.09);
+  --ui-rub: rgb(214 224 236 / 0.15);
+  --ui-rub-jak: rgb(214 224 236 / 0.24);
+  --ui-outline: rgb(243 245 247 / 0.72);
+  --ui-border: #252a30;
+  --ui-border-strong: #31363c;
+  --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
+  --ui-bar: rgb(24 28 34 / 0.78);
+  --ui-bar-line: rgb(214 224 236 / 0.14);
+
+  --ui-primary: #7be3b7;
+  --ui-primary-hover: #8eebc3;
+  --ui-on-primary: #08130e;
+  --ui-accent: #7be3b7;
+  --ui-accent-hover: #8eebc3;
+  --ui-accent-text: #8eebc3;
+  --ui-accent-soft: rgb(123 227 183 / 0.16);
+  --ui-accent-border: rgb(123 227 183 / 0.35);
+  --ui-on-accent: #08130e;
+  --ui-focus: #8eebc3;
+  --ui-inverse: #f3f5f7;
+  --ui-on-inverse: #0b0d10;
+
+  --ui-success: #8eebc3;
+  --ui-success-soft: rgb(123 227 183 / 0.16);
+  --ui-success-border: rgb(123 227 183 / 0.35);
+  --ui-danger: #ff9b9b;
+  --ui-on-danger: #1a0707;
+  --ui-danger-soft: rgb(255 107 107 / 0.14);
+  --ui-danger-border: #7a3f44;
+  --ui-warning: #f2cd7e;
+  --ui-warning-soft: rgb(240 196 107 / 0.16);
+  --ui-warning-border: #7a6a3f;
+
+  --ui-glass-soft: rgb(20 24 29 / 0.72);
+  --ui-shadow: rgb(0 0 0 / 0.32);
+  --ui-over: rgb(11 13 16 / 0.55);
+  --ui-over-line: rgb(214 224 236 / 0.18);
+  --ui-ink: #14181d;
+  --ui-ink-raised: #1f252d;
+
+  --ui-gold-text: #e8c068;
+  --ui-gold-on-ink: #e8c068;
+  --ui-gold-line: rgb(232 192 104 / 0.45);
+
+  --ui-rim: inset 0 1px 0 rgb(214 224 236 / 0.06);
+  --ui-shadow-1:
+    inset 0 1px 0 rgb(214 224 236 / 0.05), 0 0 0 1px rgb(214 224 236 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.45), 0 4px 14px rgb(0 0 0 / 0.32);
+  --ui-shadow-2:
+    inset 0 1px 0 rgb(214 224 236 / 0.06), 0 0 0 1px rgb(214 224 236 / 0.09),
+    0 2px 6px rgb(0 0 0 / 0.35), 0 14px 34px rgb(0 0 0 / 0.48);
+  --ui-shadow-3:
+    inset 0 1px 0 rgb(214 224 236 / 0.07), 0 0 0 1px rgb(214 224 236 / 0.1),
+    0 24px 64px rgb(0 0 0 / 0.6);
+  --ui-shadow-sheet:
+    inset 0 1px 0 rgb(214 224 236 / 0.07), 0 -1px 0 rgb(214 224 236 / 0.08),
+    0 -16px 48px rgb(0 0 0 / 0.5);
+  --ui-shadow-panel: -1px 0 0 rgb(214 224 236 / 0.1), -18px 0 48px rgb(0 0 0 / 0.5);
+  --ui-shadow-panel-rtl: 1px 0 0 rgb(214 224 236 / 0.1), 18px 0 48px rgb(0 0 0 / 0.5);
+  --ui-scrim: rgb(0 0 0 / 0.5);
+  --ui-scrim-modal: rgb(0 0 0 / 0.64);
+  --ui-foto-rub: rgb(214 224 236 / 0.07);
+  --shadow-float: 0 24px 60px rgb(0 0 0 / 0.45);
+
+  --ui-switch-knob: #f3f5f7;
+  /* A dark knob on mint, like the text on a mint button. */
+  --ui-switch-knob-on: var(--ui-on-accent);
+  --ui-on-toast: var(--ui-text);
+  --ui-toast-ikona: var(--ui-accent-text);
+  --ui-segment-thumb: var(--ui-surface-overlay);
+  --ui-kostur: rgb(214 224 236 / 0.07);
+  --ui-kostur-sjaj: rgb(214 224 236 / 0.13);
+  --ui-primjer-bg: color-mix(in srgb, var(--ui-surface) 90%, transparent);
+  /* My bubble on dark is deep mint (text 11:1), not white. */
+  --ui-mjehur-moj: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-page));
+  --ui-na-mjehuru-moj: var(--ui-text);
+  /* A mint step for a dark field (7:1 against the card). */
+  --ui-graf: #47b58c;
+
+  --ton-plava: #79b4ff;
+  --ton-plava-soft: rgb(121 180 255 / 0.16);
+  --ton-plava-rub: rgb(121 180 255 / 0.32);
+  --ton-cijan: #40cfff;
+  --ton-cijan-soft: rgb(64 207 255 / 0.16);
+  --ton-cijan-rub: rgb(64 207 255 / 0.32);
+  --ton-lavanda: #a2a8ff;
+  --ton-lavanda-soft: rgb(162 168 255 / 0.16);
+  --ton-lavanda-rub: rgb(162 168 255 / 0.32);
+  --ton-ljubicasta: #ca9bfe;
+  --ton-ljubicasta-soft: rgb(202 155 254 / 0.16);
+  --ton-ljubicasta-rub: rgb(202 155 254 / 0.32);
+  --ton-orhideja: #f28ee4;
+  --ton-orhideja-soft: rgb(242 142 228 / 0.16);
+  --ton-orhideja-rub: rgb(242 142 228 / 0.32);
+  --ton-limeta: #b9da59;
+  --ton-limeta-soft: rgb(185 218 89 / 0.16);
+  --ton-limeta-rub: rgb(185 218 89 / 0.32);
+  --ton-plava-obrnuto: #2d65aa;
+  --ton-cijan-obrnuto: #056d8a;
+  --ton-lavanda-obrnuto: #5a5cac;
+  --ton-ljubicasta-obrnuto: #7d4eaa;
+  --ton-orhideja-obrnuto: #9d3f92;
+  --ton-limeta-obrnuto: #576c03;
+
+  --badge-gold-edge: #5c4a1f;
+  --badge-purple-edge: #4a3780;
+  --badge-drop: 0 6px 16px rgb(0 0 0 / 0.4);
+  scrollbar-color: rgb(214 224 236 / 0.22) transparent;
+  color-scheme: dark;
+}
+
+/*
+ * A category on an element: put the class on it, then use var(--kat), --kat-soft, --kat-rub and,
+ * on a chosen (inverted) pill, --kat-obrnuto. Without a class the neutral fallbacks apply.
+ */
+.kat-restorani {
+  --kat: var(--kat-restorani);
+  --kat-soft: var(--kat-restorani-soft);
+  --kat-rub: var(--kat-restorani-rub);
+  --kat-obrnuto: var(--ton-orhideja-obrnuto);
+}
+.kat-mesnice {
+  --kat: var(--kat-mesnice);
+  --kat-soft: var(--kat-mesnice-soft);
+  --kat-rub: var(--kat-mesnice-rub);
+  --kat-obrnuto: var(--ton-orhideja-obrnuto);
+}
+.kat-ljepota {
+  --kat: var(--kat-ljepota);
+  --kat-soft: var(--kat-ljepota-soft);
+  --kat-rub: var(--kat-ljepota-rub);
+  --kat-obrnuto: var(--ton-lavanda-obrnuto);
+}
+.kat-za-zene {
+  --kat: var(--kat-za-zene);
+  --kat-soft: var(--kat-za-zene-soft);
+  --kat-rub: var(--kat-za-zene-rub);
+  --kat-obrnuto: var(--ton-lavanda-obrnuto);
+}
+.kat-autoservisi {
+  --kat: var(--kat-autoservisi);
+  --kat-soft: var(--kat-autoservisi-soft);
+  --kat-rub: var(--kat-autoservisi-rub);
+  --kat-obrnuto: var(--ton-cijan-obrnuto);
+}
+.kat-smjestaj {
+  --kat: var(--kat-smjestaj);
+  --kat-soft: var(--kat-smjestaj-soft);
+  --kat-rub: var(--kat-smjestaj-rub);
+  --kat-obrnuto: var(--ton-plava-obrnuto);
+}
+.kat-majstori {
+  --kat: var(--kat-majstori);
+  --kat-soft: var(--kat-majstori-soft);
+  --kat-rub: var(--kat-majstori-rub);
+  --kat-obrnuto: var(--ton-limeta-obrnuto);
+}
+.kat-sve-za-dom {
+  --kat: var(--kat-sve-za-dom);
+  --kat-soft: var(--kat-sve-za-dom-soft);
+  --kat-rub: var(--kat-sve-za-dom-rub);
+  --kat-obrnuto: var(--ton-limeta-obrnuto);
+}
+.kat-selidbe {
+  --kat: var(--kat-selidbe);
+  --kat-soft: var(--kat-selidbe-soft);
+  --kat-rub: var(--kat-selidbe-rub);
+  --kat-obrnuto: var(--ton-ljubicasta-obrnuto);
 }
 
 /*
@@ -306,58 +726,6 @@
   --home-map-water: rgb(123 227 183 / 0.07);
 }
 
-:root[data-theme="dark"] {
-  --ui-text: #f3f5f7;
-  /* Graphite eyes on the mint full stop, as drawn. */
-  --logo-dot-eye: var(--ui-page);
-  --ui-text-secondary: #d5dae0;
-  --ui-muted: #a7afba;
-  --ui-subtle: #98a1ad;
-  --ui-surface: #151a20;
-  --ui-surface-raised: #1a1f26;
-  --ui-surface-soft: #1b2027;
-  --ui-surface-hover: #232a33;
-  --ui-input: #191d23;
-  --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
-  /* Hairlines sit just above the surface, so chips and cards do not each draw their own box. */
-  --ui-border: #2a3038;
-  --ui-border-strong: #505965;
-  --ui-primary: #7be3b7;
-  --ui-primary-hover: #8eebc3;
-  --ui-on-primary: #08130e;
-  --ui-inverse: #f3f5f7;
-  --ui-on-inverse: #0b0d10;
-  --ui-accent: #7be3b7;
-  --ui-accent-hover: #8eebc3;
-  --ui-accent-text: #8eebc3;
-  --ui-accent-soft: #1f3530;
-  --ui-accent-border: #385f53;
-  --ui-on-accent: #08130e;
-  --ui-success: #8eebc3;
-  --ui-success-soft: #1f3530;
-  --ui-success-border: #385f53;
-  --ui-danger: #ff9b9b;
-  --ui-danger-soft: #3a2024;
-  --ui-danger-border: #7a3f44;
-  --ui-warning: #f2cd7e;
-  --ui-warning-soft: #37322a;
-  --ui-warning-border: #7a6a3f;
-  --ui-focus: #8eebc3;
-  --ui-switch-track: #4a525c;
-  --ui-glass: #181c22c7;
-  --ui-glass-soft: #14181db8;
-  --ui-shadow: #00000052;
-  --ui-page: #090b0e;
-  --ui-over: #0b0d108c;
-  --ui-over-line: #ffffff2e;
-  --ui-ink: #14181d;
-  --ui-ink-raised: #1f252d;
-  --badge-gold-edge: #5c4a1f;
-  --badge-purple-edge: #4a3780;
-  --badge-drop: 0 6px 16px rgb(0 0 0 / 0.4);
-  color-scheme: dark;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -392,19 +760,24 @@ html[data-pull-refresh] {
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* The screen is white in the light theme and graphite in the dark (--ui-screen), as in the prototype. */
 body {
   --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   margin: 0;
-  background: var(--ui-page);
-  color: var(--ink);
+  background: var(--ui-screen);
+  color: var(--ui-text);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
 }
 button,
 input {
   font: inherit;
+}
+/* A field below 16 px makes the phone zoom in when it is touched; a module may still set its own size. */
+:where(input, textarea, select) {
+  font-size: max(16px, 1em);
 }
 button,
 a {
@@ -431,9 +804,9 @@ p {
 h1,
 h2,
 h3 {
-  font-weight: 750;
+  font-weight: var(--fw-heavy);
   line-height: 1.12;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   /* Even line lengths instead of one orphaned word. */
   text-wrap: balance;
 }
@@ -447,14 +820,18 @@ textarea {
 button,
 input,
 a {
-  outline-offset: 5px;
+  outline-offset: 3px;
 }
 :focus-visible {
   outline: 3px solid var(--ui-focus);
 }
 ::selection {
-  background: var(--ui-accent-soft);
+  background: color-mix(in srgb, var(--ui-accent) 32%, transparent);
   color: var(--ui-text);
+}
+/* Focus that a script puts on a new screen's heading draws no ring; what the keyboard reaches keeps it. */
+:is(h1, h2, h3, main, section, [role="dialog"])[tabindex="-1"]:focus {
+  outline: none;
 }
 .container {
   width: min(1200px, calc(100% - 64px));
@@ -466,9 +843,10 @@ a {
   top: -100px;
   z-index: 100;
   padding: 12px 18px;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-button);
   background: var(--ui-primary);
   color: var(--ui-on-primary);
+  font-weight: var(--fw-bold);
 }
 .skip-link:focus {
   top: 12px;
@@ -987,93 +1365,464 @@ body:has([data-design="home-hero"]) .site-header {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/*
+ * The shared parts of the fifth version (v5.css and the four prototype screens). A screen uses
+ * these classes, or the same tokens in its own module, so each part looks the same everywhere.
+ *
+ * Button: 52 px tall, 12 px corners, 16 px bold words. Without a variant it is the secondary
+ * button, an outline in --ui-outline (full ink on light). .button-primary is the accent (the main
+ * action, where Airbnb has red), .button-ink ink (Next, Save), .button-soft the soft fill,
+ * .button-danger the danger colour; .button-small is 44 px, .button-block the full width and
+ * .button-link the underlined words of "Odustani". Hover and disabled sit at the class's own
+ * weight (:where), so a screen's module that dresses .button differently still wins.
+ */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 12px 21px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-md);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.5;
+  gap: var(--space-2);
+  min-height: var(--button-h);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--ui-outline);
+  border-radius: var(--ui-radius-button);
+  background: transparent;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  text-decoration: none;
   transition:
-    background-color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.button:where(:hover) {
+  border-color: var(--ui-text);
+  background: var(--ui-hover);
 }
 .button:active {
   scale: 0.97;
+}
+.button-primary,
+.button-ink,
+.button-soft,
+.button-danger {
+  border-color: transparent;
 }
 .button-primary {
   color: var(--ui-on-accent);
   background: var(--ui-accent);
 }
-.button-primary:hover {
+.button-primary:where(:hover) {
+  border-color: transparent;
   background: var(--ui-accent-hover);
+}
+.button-ink {
+  color: var(--ui-on-inverse);
+  background: var(--ui-inverse);
+}
+.button-ink:where(:hover) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ui-inverse) 86%, var(--ui-screen));
+}
+.button-soft {
+  color: var(--ui-text);
+  background: var(--ui-meko);
+}
+.button-soft:where(:hover) {
+  border-color: transparent;
+  background: var(--ui-meko-jace);
+}
+.button-danger {
+  color: var(--ui-on-danger);
+  background: var(--ui-danger);
+}
+.button-danger:where(:hover) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ui-danger) 88%, var(--ui-text));
+}
+.button-small {
+  min-height: var(--tap);
+  padding: 0 14px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.button-block {
+  width: 100%;
+}
+.button:where(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
+  background: var(--ui-meko);
+  color: var(--ui-muted);
+  cursor: not-allowed;
+  scale: 1;
 }
 .button svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
 }
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.button-link:where(:disabled, [aria-disabled="true"]) {
+  color: var(--ui-muted);
+  text-decoration: none;
+  cursor: default;
+}
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 13px;
-  min-height: 44px;
+  gap: var(--space-3);
+  min-height: var(--tap);
   color: var(--ui-accent-text);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.5;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-body);
 }
 .text-link svg {
   width: 17px;
   height: 17px;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 .text-link:hover {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
+
+/*
+ * Pill (filter, category, day, time): a thin outline on the card colour. Chosen it turns ink with
+ * white words (--ui-selected), and a category's icon keeps its colour in the inverted shade
+ * (--kat-obrnuto, from the .kat-* class).
+ */
+.ui-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+.ui-pill:has(> svg:first-child) {
+  padding-inline-start: var(--space-3);
+}
+.ui-pill > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--kat, var(--ui-text-secondary));
+}
+.ui-pill:where(:hover) {
+  border-color: var(--ui-rub-jak);
+}
+.ui-pill:is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-checked="true"],
+  [aria-current="page"],
+  [aria-current="true"]
+) {
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+  font-weight: var(--fw-bold);
+}
+.ui-pill:where(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-checked="true"],
+    [aria-current="page"],
+    [aria-current="true"]
+  )
+  > svg {
+  color: var(--kat-obrnuto, currentColor);
+}
+
+/* Tile (a choice drawn as a box): chosen, its edge becomes a 2 px ring in the text colour. */
+.ui-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 96px;
+  padding: var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-screen);
+  color: var(--ui-text);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  line-height: 20px;
+  text-align: start;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.ui-tile > svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+}
+.ui-tile:is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-checked="true"],
+  [aria-current="page"],
+  [aria-current="true"]
+) {
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+  background: var(--ui-hover);
+}
+
+/* Card: 20 px corners on the card colour, lifted by --ui-shadow-2; the quiet one has an edge instead. */
+.ui-card {
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-2);
+}
+.ui-card-outline {
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+}
+
+/* Round control (44 px): plain, soft, with an edge, or white over a photo. */
+.ui-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text);
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.ui-round > svg {
+  width: 20px;
+  height: 20px;
+}
+.ui-round[data-look="soft"] {
+  background: var(--ui-meko);
+}
+.ui-round[data-look="outline"] {
+  border-color: var(--ui-rub);
+  background: var(--ui-surface);
+}
+.ui-round[data-look="photo"] {
+  background: var(--ui-photo-button);
+  color: var(--ui-on-photo-button);
+  box-shadow: var(--ui-shadow-photo);
+}
+.ui-round:active {
+  scale: 0.9;
+}
+
+/*
+ * Field: the label above, a 56 px box with 12 px corners and an edge of --ui-field-border on the
+ * colour of what it lies on; focus draws the edge in ink (2 px), an error in the danger colour.
+ * Typed text is 16 px, so a phone does not zoom in.
+ */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-field > label,
+.ui-field-label {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.ui-field :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select),
+.ui-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px var(--space-4);
+  border: 1px solid var(--ui-field-border);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-field-bg);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-semibold);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+.ui-field textarea,
+textarea.ui-input {
+  min-height: 132px;
+  resize: none;
+  line-height: var(--lh-body);
+}
+.ui-field :is(input, textarea, select):focus-visible,
+.ui-input:focus-visible {
+  outline: none;
+  border-color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-text);
+}
+.ui-field [aria-invalid="true"],
+.ui-input[aria-invalid="true"] {
+  border-color: var(--ui-danger);
+}
+.ui-field-help {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.ui-field-error {
+  color: var(--ui-danger);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+
+/* State pill: a dot and a word; "ok" in the accent, "wait" (only "Čeka …") in warning, "error" in danger. */
+.ui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.ui-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.ui-status[data-tone="ok"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.ui-status[data-tone="wait"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.ui-status[data-tone="error"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+
+/* Skeleton: a soft block; it shimmers only when motion is welcome (motion.css). */
+.ui-skeleton {
+  display: block;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-kostur);
+}
+
+/* "Primjer": the dashed label on everything made up; over a photo it takes the photo chip. */
+.ui-example {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px 0 9px;
+  border: 1px dashed var(--ui-primjer-rub);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-primjer-bg);
+  color: var(--ui-primjer-tekst);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.ui-example > svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.ui-example[data-on-photo] {
+  border-color: color-mix(in srgb, var(--ui-on-photo) 50%, transparent);
+  background: var(--ui-photo-chip);
+  color: var(--ui-on-photo);
+}
+
+/*
+ * Empty (Airbnb): no box, an icon in a soft circle, one title, one line of what to do and at most
+ * one button (EmptyState, EmptyDirectory).
+ */
 .empty-directory {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 42px 24px 35px;
+  gap: var(--space-3);
+  padding: 48px var(--space-6) var(--space-8);
   text-align: center;
-  background: var(--ui-glass-soft);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--radius);
 }
 .empty-icon {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 18px;
-  border-radius: var(--ui-radius-md);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--ui-meko);
   color: var(--ui-accent-text);
-  background: var(--ui-accent-soft);
 }
 .empty-icon svg {
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.3;
 }
 .empty-directory :is(h1, h2) {
   max-width: 440px;
-  font-size: 21px;
-  letter-spacing: -0.025em;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
 }
 .empty-directory p {
-  max-width: 370px;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.empty-directory .text-link {
-  margin-top: 12px;
+  max-width: 290px;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-semibold);
 }
 .site-footer {
   padding-top: 40px;
@@ -1202,17 +1951,6 @@ body:has([data-design="home-hero"]) .site-header {
   .brand svg {
     width: 144px;
   }
-  .empty-directory {
-    padding: 32px 21px 27px;
-    border-radius: var(--ui-radius-xl);
-  }
-  .empty-directory :is(h1, h2) {
-    font-size: 21px;
-    max-width: 310px;
-  }
-  .empty-directory p {
-    font-size: 14px;
-  }
   .site-footer {
     padding-top: 31px;
   }
@@ -1263,6 +2001,5 @@ body:has([data-design="home-hero"]) .site-header {
   }
 }
 .empty-directory .empty-action {
-  min-height: 46px;
-  margin-top: 18px;
+  margin-top: 6px;
 }

@@ -122,7 +122,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--ui-text);
-  color: var(--ui-page);
+  color: var(--ui-screen);
   font-size: 12px;
   font-weight: 800;
 }

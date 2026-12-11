@@ -125,7 +125,7 @@ export function accentProblem(hex: string, theme: keyof typeof pages): string | 
 /** The landing page's accent tokens for his colours, scoped to the landing page. */
 export function landingThemeCss(theme: LandingTheme): string {
   const tokens = (hex: string, mix: string) =>
-    `--ui-accent:${hex};--ui-accent-hover:color-mix(in srgb,${hex} 86%,${mix});--ui-accent-text:${hex};--ui-accent-soft:color-mix(in srgb,${hex} 14%,var(--ui-page));--ui-accent-border:color-mix(in srgb,${hex} 45%,var(--ui-page));--ui-on-accent:${onAccent(hex)};`;
+    `--ui-accent:${hex};--ui-accent-hover:color-mix(in srgb,${hex} 86%,${mix});--ui-accent-text:${hex};--ui-accent-soft:color-mix(in srgb,${hex} 14%,var(--ui-screen));--ui-accent-border:color-mix(in srgb,${hex} 45%,var(--ui-screen));--ui-on-accent:${onAccent(hex)};`;
   let css = "";
   if (theme.light) css += `[data-landing-theme]{${tokens(theme.light, "#000")}}`;
   if (theme.dark)

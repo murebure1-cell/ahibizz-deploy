@@ -149,7 +149,7 @@
   height: 568px;
   overflow: hidden;
   border-radius: calc(var(--landing-radius-device) - 10px);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
 }
 .cover {
@@ -166,7 +166,7 @@
 .cover::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 40%, var(--ui-page) 100%);
+  background: linear-gradient(180deg, transparent 40%, var(--ui-screen) 100%);
   content: "";
 }
 .profileHead {

@@ -342,7 +342,7 @@
   margin-top: 22px;
   padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--ui-border);
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 .bar button {
   display: flex;

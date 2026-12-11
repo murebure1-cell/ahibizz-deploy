@@ -44,7 +44,7 @@
   border: 1px solid var(--line);
   border-radius: var(--ui-radius-xl);
   overflow: hidden;
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 .sidebar,
 .conversation {

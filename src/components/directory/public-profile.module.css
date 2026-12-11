@@ -45,7 +45,7 @@
   z-index: 1;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--ui-page) 30%, transparent) 0%,
+    color-mix(in srgb, var(--ui-screen) 30%, transparent) 0%,
     transparent 45%
   );
   content: "";
@@ -774,5 +774,5 @@ a.coverControl > svg[data-icon="arrow"] {
   scale: 0.96;
 }
 .storyRing > .logo {
-  box-shadow: 0 0 0 3px var(--ui-page);
+  box-shadow: 0 0 0 3px var(--ui-screen);
 }

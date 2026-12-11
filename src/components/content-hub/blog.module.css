@@ -331,7 +331,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 60%;
-  background: linear-gradient(180deg, transparent, var(--ui-page));
+  background: linear-gradient(180deg, transparent, var(--ui-screen));
   content: "";
 }
 .band > svg {

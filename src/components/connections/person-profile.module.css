@@ -17,7 +17,7 @@
     linear-gradient(120deg, var(--ui-ink), var(--ui-ink-raised));
 }
 .page[data-founder] .cover {
-  background: linear-gradient(160deg, var(--ui-accent-soft) 0%, var(--ui-page) 92%);
+  background: linear-gradient(160deg, var(--ui-accent-soft) 0%, var(--ui-screen) 92%);
 }
 .page[data-founder] .cover::before {
   content: "";

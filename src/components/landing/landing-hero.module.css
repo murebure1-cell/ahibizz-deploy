@@ -18,11 +18,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to right, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+  background: linear-gradient(
+    to right,
+    var(--ui-screen) 0%,
+    var(--ui-screen) 36%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 :global([dir="rtl"]) .heroFade {
-  background: linear-gradient(to left, var(--ui-page) 0%, var(--ui-page) 36%, transparent 100%);
+  background: linear-gradient(to left, var(--ui-screen) 0%, var(--ui-screen) 36%, transparent 100%);
 }
 .heroRow {
   display: flex;
@@ -574,7 +579,7 @@
   /* The pattern fades out behind the text only, by a fixed length. */
   .heroFade,
   :global([dir="rtl"]) .heroFade {
-    background: linear-gradient(to bottom, transparent 0, var(--ui-page) 270px);
+    background: linear-gradient(to bottom, transparent 0, var(--ui-screen) 270px);
   }
   .mock {
     align-self: center;

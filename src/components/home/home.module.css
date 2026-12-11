@@ -1,7 +1,7 @@
 .home {
   --home-ink: var(--ui-text);
   --home-line: var(--ui-border);
-  --home-bg: var(--ui-page);
+  --home-bg: var(--ui-screen);
   /* How much of the page colour lies over the photo at its top and in its middle. */
   --hero-veil-top: 60%;
   --hero-veil-mid: 10%;

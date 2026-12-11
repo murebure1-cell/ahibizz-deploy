@@ -91,7 +91,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
-  // A page change can redraw the browser bar's tag with the dark default, and a page may be
+  // A page change can redraw the browser bar's tag with the light default, and a page may be
   // always dark ("Uskoro otvaramo"): the current choice is drawn again for each page. A layout
   // effect, so entering or leaving such a page switches the theme before the new page is painted.
   // On first load the stored choice is not read yet; the first-paint script has already drawn it

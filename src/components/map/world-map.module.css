@@ -23,7 +23,7 @@
   inset: 0;
   z-index: 2000;
   overflow: hidden;
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font-family: var(--font-sans);
 }

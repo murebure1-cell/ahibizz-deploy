@@ -13,7 +13,7 @@
   height: 590px;
   overflow: hidden;
   border-radius: calc(var(--landing-radius-device) - 10px);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   transform-origin: top left;
 }
 .layer {
@@ -59,7 +59,7 @@
   position: absolute;
   inset: 0;
   opacity: 0.94;
-  background: linear-gradient(180deg, var(--ui-page) 0%, transparent 46%, var(--ui-page) 100%);
+  background: linear-gradient(180deg, var(--ui-screen) 0%, transparent 46%, var(--ui-screen) 100%);
 }
 .coverLogo {
   position: absolute;
@@ -414,7 +414,7 @@
 .home {
   gap: 12px;
   padding: 22px 16px;
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 .homeBar {
   display: flex;

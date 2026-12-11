@@ -41,7 +41,7 @@
   width: 20px;
   opacity: 0;
   pointer-events: none;
-  background: var(--rail-surface, var(--ui-page));
+  background: var(--rail-surface, var(--ui-screen));
   mask-image: linear-gradient(to right, #000, transparent);
 }
 .viewport::before {
@@ -62,7 +62,7 @@
 @supports (backdrop-filter: blur(3px)) {
   .viewport::before,
   .viewport::after {
-    background: color-mix(in srgb, var(--rail-surface, var(--ui-page)) 78%, transparent);
+    background: color-mix(in srgb, var(--rail-surface, var(--ui-screen)) 78%, transparent);
     backdrop-filter: blur(3px);
   }
 }

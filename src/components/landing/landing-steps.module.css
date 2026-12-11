@@ -83,7 +83,7 @@
   place-items: center;
   border: 1.5px solid var(--landing-line-strong);
   border-radius: 50%;
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-muted);
 }
 /* The current step's number is coral: a soft disc with a ring; its card stays mint. */
@@ -184,7 +184,7 @@
   height: 588px;
   overflow: hidden;
   border-radius: calc(var(--landing-radius-device) - 10px);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
 }
 .layer {
@@ -556,7 +556,7 @@
   display: block;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--ui-page);
+  border: 2px solid var(--ui-screen);
   border-radius: 50%;
   background: var(--ui-muted);
 }
@@ -575,7 +575,7 @@
 }
 .pin path {
   fill: var(--ui-accent);
-  stroke: var(--ui-page);
+  stroke: var(--ui-screen);
   stroke-width: 2;
 }
 .pin circle {
@@ -589,7 +589,7 @@
   padding: 4px 8px;
   border: 1px solid var(--landing-line-strong);
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   font-size: 10.5px;
   line-height: 14px;
   font-weight: 800;

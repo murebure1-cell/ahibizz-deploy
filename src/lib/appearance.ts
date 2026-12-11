@@ -3,8 +3,12 @@ export type ResolvedAppearance = "light" | "dark";
 
 export const appearanceStorageKey = "ahibizz.appearance.v1";
 
-/** Without a stored choice everyone sees the dark theme (owner decision of 2026-11-30). */
-export const defaultAppearance: Appearance = "dark";
+/**
+ * Without a stored choice everyone sees the light theme, like the fifth version's prototype
+ * (owner, 2026-12-11), until he decides otherwise; dark stays in the settings. A stored choice
+ * still wins.
+ */
+export const defaultAppearance: Appearance = "light";
 
 export function isAppearance(value: unknown): value is Appearance {
   return value === "system" || value === "light" || value === "dark";
@@ -20,12 +24,13 @@ export function toggledAppearance(theme: ResolvedAppearance): ResolvedAppearance
 }
 
 /**
- * The browser's bar (theme-color) in each theme: the page colour, --ui-page in globals.css. The
- * manifest's colours are the dark one, the default.
+ * The browser's bar (theme-color) in each theme: the screen's colour, --ui-screen in globals.css
+ * (white in the light theme, graphite in the dark). The manifest's colours are the light one, the
+ * default.
  */
 export const themeColors: Readonly<Record<ResolvedAppearance, string>> = {
-  light: "#f6f5f2",
-  dark: "#090b0e",
+  light: "#ffffff",
+  dark: "#0b0d10",
 };
 
 /** The full-screen viewers (reels, stories) are dark in either theme. */
@@ -33,8 +38,8 @@ const darkViewer = /^\/(?:reels|story)\//;
 
 /**
  * Pages drawn on the dark palette whatever the stored choice: "Uskoro otvaramo" is a presentation
- * page, like the landing page in its default. The stored choice stays as it is and returns on the
- * next page.
+ * page drawn dark (decided before the fifth version, which kept it). The stored choice stays as it
+ * is and returns on the next page.
  */
 const darkPage = /^\/uskoro(?:\/|$)/;
 
@@ -48,7 +53,7 @@ export function themeColorFor(theme: ResolvedAppearance, pathname: string): stri
   return darkViewer.test(pathname) ? themeColors.dark : themeColors[pageTheme(theme, pathname)];
 }
 
-/** Sets every theme-color tag of the page; the server draws the dark default. */
+/** Sets every theme-color tag of the page; the server draws the light default. */
 export function applyThemeColor(theme: ResolvedAppearance, pathname: string): void {
   const color = themeColorFor(theme, pathname);
   for (const tag of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
@@ -57,7 +62,8 @@ export function applyThemeColor(theme: ResolvedAppearance, pathname: string): vo
 
 /**
  * A display cache only. Signed account settings remain the source of truth. Before paint it puts
- * the stored theme on <html> (dark on the always-dark pages, see pageTheme) and the matching colour
- * in the browser's bar, the same as applyThemeColor; AppAppearance keeps both in step afterwards.
+ * the stored theme, or the light default, on <html> (dark on the always-dark pages, see pageTheme)
+ * and the matching colour in the browser's bar, the same as applyThemeColor; AppAppearance keeps
+ * both in step afterwards.
  */
 export const appearanceBootstrap = `(()=>{try{let v;try{v=localStorage.getItem("${appearanceStorageKey}")}catch{}const a=v==="light"||v==="dark"||v==="system"?v:"${defaultAppearance}";let p="";try{p=location.pathname}catch{}const t=${darkPage}.test(p)?"dark":a==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):a;document.documentElement.dataset.appearance=a;document.documentElement.dataset.theme=t;try{const c=${darkViewer}.test(location.pathname)?"${themeColors.dark}":t==="light"?"${themeColors.light}":"${themeColors.dark}";for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=c}catch{}}catch{}})();`;

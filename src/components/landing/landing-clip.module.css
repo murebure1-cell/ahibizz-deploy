@@ -167,7 +167,7 @@
 .cityName {
   padding: calc(3 * var(--u)) calc(9 * var(--u));
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font-size: calc(11 * var(--u));
   line-height: calc(15 * var(--u));
@@ -208,7 +208,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: calc(32 * var(--u));
-  background: var(--ui-page);
+  background: var(--ui-screen);
   font-size: calc(12 * var(--u));
 }
 .layer {
@@ -245,7 +245,7 @@
 .cover::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 35%, var(--ui-page) 100%);
+  background: linear-gradient(180deg, transparent 35%, var(--ui-screen) 100%);
   content: "";
 }
 .profile {
@@ -272,7 +272,7 @@
   color: var(--ui-on-accent);
   font-size: calc(16 * var(--u));
   font-weight: 800;
-  box-shadow: 0 0 0 calc(3 * var(--u)) var(--ui-page);
+  box-shadow: 0 0 0 calc(3 * var(--u)) var(--ui-screen);
 }
 .open,
 .partners {
@@ -427,7 +427,7 @@
   border-radius: 50%;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  box-shadow: 0 0 0 calc(6 * var(--u)) var(--ui-page);
+  box-shadow: 0 0 0 calc(6 * var(--u)) var(--ui-screen);
 }
 .linkMark svg {
   width: calc(22 * var(--u));
@@ -505,7 +505,7 @@
 }
 .pin path {
   fill: var(--ui-accent);
-  stroke: var(--ui-page);
+  stroke: var(--ui-screen);
   stroke-width: 2;
 }
 .pin circle {
@@ -561,7 +561,7 @@
   padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
   border: 1px solid var(--landing-line-strong);
   border-radius: calc(22 * var(--u)) calc(22 * var(--u)) calc(22 * var(--u)) calc(6 * var(--u));
-  background: var(--ui-page);
+  background: var(--ui-screen);
   box-shadow: 0 24px 48px -24px var(--ui-shadow);
   opacity: 0;
   transform-origin: 0 100%;
@@ -591,7 +591,7 @@
   position: absolute;
   inset: 0 calc(-3 * var(--u));
   border-inline-start: 2px solid var(--ui-accent);
-  background: var(--ui-page);
+  background: var(--ui-screen);
   translate: 102% 0;
 }
 

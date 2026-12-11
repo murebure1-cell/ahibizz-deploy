@@ -15,7 +15,7 @@
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font-family: var(--font-sans);
 }
@@ -31,13 +31,13 @@
 }
 /* The page colour, kept before a highlighted section tints it for everything drawn inside. */
 .page {
-  --landing-ground: var(--ui-page);
+  --landing-ground: var(--ui-screen);
 }
 .part[data-background="soft"] {
-  --ui-page: color-mix(in srgb, var(--ui-accent) 7%, var(--landing-ground));
+  --ui-screen: color-mix(in srgb, var(--ui-accent) 7%, var(--landing-ground));
 }
 .part[data-background="soft"] > section {
-  background-color: var(--ui-page);
+  background-color: var(--ui-screen);
 }
 .part[data-motion="none"] :is(*, *::before, *::after) {
   animation: none !important;
@@ -351,7 +351,7 @@
 }
 /* A card that stands on a panel takes the page colour, so it reads against the panel. */
 .cardPlain {
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 .card h3 {
   font-size: 19px;
@@ -557,7 +557,7 @@
     padding-block: 8px 16px;
     padding-inline: clamp(20px, 6.25vw, 80px);
     border-block-end: 1px solid var(--landing-line);
-    background: var(--ui-page);
+    background: var(--ui-screen);
     box-shadow: 0 24px 40px -24px var(--ui-shadow);
     font-size: 16px;
   }
