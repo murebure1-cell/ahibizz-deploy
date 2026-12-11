@@ -158,7 +158,11 @@ export function adminReturnPath(value: unknown): string | null {
     value === reviewReportsPath ||
     value === homeBannerPath ||
     value === homeFeaturedPath ||
-    value === sponsoredBannersPath
+    value === sponsoredBannersPath ||
+    // The landing editor, the social posts and the separate administration account.
+    value === "/administracija/naslovna" ||
+    value === "/administracija/objave" ||
+    value === "/administracija/odvojena"
   )
     return value;
   if (typeof value !== "string") return null;
