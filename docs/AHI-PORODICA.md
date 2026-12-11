@@ -123,3 +123,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   opomena” dobija birač djelatnosti („DA”), a uređivač naslovne se prepravlja kao u prototipu („PROTOTIP”).
 - 11. 12. 2026., vlasnik: Sačuvano dobija prave liste kao kod Airbnba, koje korisnik sam pravi i uređuje („DA”),
   uz novi dio na serveru. Liste su privatne; dijeljenje nije traženo.
+- 11. 12. 2026., vlasnik na četiri pitanja iz pete verzije: prekidač Basic / Startup / Business na plaćanju se
+  uklanja, jer se članarina bira na ekranu Članarine („DA”); prekidač Prednja / Zadnja na članskoj kartici ostaje
+  („DA”); na „Ko ti može pisati” izbor Svi / Samo osobe koje dopustim / Niko vidi se uvijek, kao u prototipu („DA”);
+  profil osobe u Ljudima postaje 1:1 kao u prototipu (Poruka, „O meni”, „Prijavi profil”), a naslovna slika,
+  brojke, članska kartica i značke se uklanjaju: „DA ukloni pa ćemo poslije vidjeti šta ću vraćati”.

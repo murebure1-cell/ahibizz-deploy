@@ -4,6 +4,7 @@ import Image from "next/image";
 import { badgeLook, topRated } from "../../lib/badges";
 import { categoryIcon } from "../../lib/home";
 import {
+  businessLocationLabel,
   type PublicBusinessView,
   safeBusinessImage,
   sizedBusinessImage,
@@ -18,7 +19,6 @@ import { BusinessOpenStatus } from "./BusinessDetails";
 import { BusinessLink } from "./BusinessLink";
 import { BusinessRating } from "./BusinessRating";
 import styles from "./directory-card.module.css";
-import { businessPlaceLabel } from "./location-label";
 import { SisterLedPill } from "./SisterLedPill";
 
 /**
@@ -53,9 +53,9 @@ export function DirectoryResultCard({
   const profile = `/djelatnosti/${business.id}${searchSuffix}`;
   const category = business.subcategoryName || business.categoryName;
   const place = compact
-    ? business.city?.trim() || businessPlaceLabel(business, locale, t)
+    ? business.city?.trim() || businessLocationLabel(business, locale, t)
     : [business.addressLine?.trim(), business.city?.trim()].filter(Boolean).join(", ") ||
-      businessPlaceLabel(business, locale, t);
+      businessLocationLabel(business, locale, t);
   const hasPlace = Boolean(
     business.addressLine?.trim() || business.city?.trim() || business.countryCode?.trim(),
   );

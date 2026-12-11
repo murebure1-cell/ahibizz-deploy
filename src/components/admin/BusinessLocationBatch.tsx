@@ -17,24 +17,30 @@ import {
   runLocationBatch,
 } from "../../lib/business-location-batch";
 import { accountDate } from "../../lib/display-date";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { AdminScreen } from "./AdminKit";
-import styles from "./business-import.module.css";
+import { AdminScreen, AdminTable, Note, State } from "./AdminKit";
+import kit from "./kit.module.css";
 import { AdminRequestError } from "./responses";
+import steps from "./steps.module.css";
 
 function errorText(error: unknown): string {
   const code = error instanceof Error ? error.message : "";
-  if (code === "INVALID_FILE") return "Izaberi ispravnu datoteku s pregledanim lokacijama.";
+  if (code === "INVALID_FILE") return msg("Izaberi ispravnu datoteku s pregledanim lokacijama.");
   if (code === "DIFFERENT_BATCH")
-    return "Za nastavak izaberi istu datoteku kao pri prvom pokretanju.";
+    return msg("Za nastavak izaberi istu datoteku kao pri prvom pokretanju.");
   if (code === "BUSINESS_CHANGED")
-    return "Naziv, adresa, vlasništvo ili lokacija su promijenjeni. Postupak je zaustavljen.";
+    return msg("Naziv, adresa, vlasništvo ili lokacija su promijenjeni. Postupak je zaustavljen.");
   if (code === "STORAGE_UNAVAILABLE" || code === "INVALID_JOURNAL")
-    return "Napredak se ne može sigurno sačuvati. Postupak je zaustavljen.";
-  if (code === "BATCH_RUNNING") return "Postavljanje lokacija je već otvoreno u drugoj kartici.";
+    return msg("Napredak se ne može sigurno sačuvati. Postupak je zaustavljen.");
+  if (code === "BATCH_RUNNING")
+    return msg("Postavljanje lokacija je već otvoreno u drugoj kartici.");
   if (code === "LOCK_UNAVAILABLE")
-    return "Za sigurno postavljanje otvori ovu stranicu u novijem Edgeu ili Chromeu.";
-  return "Odgovor nije potvrđen. Ponovo provjeri istu datoteku; izmjena se neće automatski ponoviti.";
+    return msg("Za sigurno postavljanje otvori ovu stranicu u novijem Edgeu ili Chromeu.");
+  return msg(
+    "Odgovor nije potvrđen. Ponovo provjeri istu datoteku; izmjena se neće automatski ponoviti.",
+  );
 }
 /** Reviewed file data only. All real requests use the existing actor-bound same-origin directory API. */
 export function BusinessLocationBatch({
@@ -76,7 +82,7 @@ export function BusinessLocationBatch({
     setJournal(null);
     setBusy(false);
     setDenied(true);
-    setError("Prijava ili administratorski pristup više nisu dostupni.");
+    setError(msg("Prijava ili administratorski pristup više nisu dostupni."));
     if (input.current) input.current.value = "";
   }, []);
   function report(error: unknown) {
@@ -212,102 +218,157 @@ export function BusinessLocationBatch({
       setBusy(false);
     }
   }
+  const count = batch?.records.length ?? 0;
   return (
     <AdminScreen title={t("Lokacije djelatnosti")}>
-      <section className={styles.panel}>
-        <label className={styles.label} htmlFor="location-batch-file">
-          Pregledane lokacije
-        </label>
-        <input
-          ref={input}
-          id="location-batch-file"
-          type="file"
-          accept="application/json,.json"
-          disabled={busy || denied}
-          onChange={(event) => void select(event.target.files?.[0])}
-        />
-        <p className={styles.hint}>
-          Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju.
+      <Note>{t("Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.")}</Note>
+      <section className={`${steps.card} ${kit.spaced}`} aria-labelledby="lokacije-datoteka">
+        <div className={steps.cardHead}>
+          <h2 id="lokacije-datoteka">{t("Lokacije bez tačke")}</h2>
+        </div>
+        <p className={kit.quiet}>
+          {t("Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju.")}
         </p>
+        <label className={steps.file} htmlFor="location-batch-file">
+          <Icon name="doc" />
+          <div>
+            <b>{t("Pregledane lokacije")}</b>
+            <small>
+              {batch
+                ? t("{n} adresa", { n: count })
+                : t("Izaberi JSON datoteku s pregledanim lokacijama.")}
+            </small>
+          </div>
+          <input
+            ref={input}
+            id="location-batch-file"
+            type="file"
+            accept="application/json,.json"
+            disabled={busy || denied}
+            onChange={(event) => void select(event.target.files?.[0])}
+          />
+          <span className={kit.textLink}>{batch ? t("Izaberi drugu") : t("Izaberi datoteku")}</span>
+        </label>
         {error && (
-          <p role="alert" className={styles.error}>
-            {error}
+          <Note tone="error" icon="warning" role="alert">
+            {t(error)}
+          </Note>
+        )}
+        {denied && (
+          <Link className={kit.textLink} href="/prijava?nastavi=%2Fadministracija%2Flokacije">
+            {t("Na prijavu")}
+          </Link>
+        )}
+        {busy && (
+          <p className={kit.quiet} role="status">
+            {t("Provjera lokacija…")}
           </p>
         )}
-        {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Flokacije">Na prijavu</Link>}
-        {busy && <p role="status">Provjera lokacija…</p>}
       </section>
       {batch && preview && (
-        <section className={styles.panel}>
-          <div className={styles.summary}>
+        <section className={kit.spaced} aria-label={t("Lokacije")}>
+          <div className={steps.tiles}>
             <div>
-              <strong>{batch.records.length}</strong>
-              <span>Pregledane adrese</span>
+              <strong>{count}</strong>
+              <span>{t("Pregledane adrese")}</span>
             </div>
             <div>
               <strong>{completed}</strong>
-              <span>Postavljene lokacije</span>
+              <span>{t("Postavljene lokacije")}</span>
             </div>
           </div>
-          <div className={styles.tableWrap}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Djelatnost</th>
-                  <th scope="col">Adresa</th>
-                  <th scope="col">Tačka i izvor</th>
-                  <th scope="col">Stanje</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batch.records.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{row.title}</th>
-                    <td>
+          <div className={kit.spaced}>
+            <AdminTable
+              label={t("Lokacije")}
+              columns={[
+                { label: t("Djelatnost") },
+                { label: t("Adresa") },
+                { label: t("Tačka i izvor") },
+                { label: t("Stanje") },
+              ]}
+              rows={batch.records.map((row) => ({
+                key: row.id,
+                name: row.title,
+                first: <b dir="auto">{row.title}</b>,
+                cells: [
+                  [
+                    <span key="a" dir="auto">
                       {row.addressLine}
                       <br />
                       {row.city}, {row.countryCode}
-                    </td>
-                    <td>
-                      {row.proposed.latitude}, {row.proposed.longitude}
+                    </span>,
+                    t("Adresa"),
+                  ],
+                  [
+                    <span key="p">
+                      <span dir="ltr">
+                        {row.proposed.latitude}, {row.proposed.longitude}
+                      </span>
                       <br />
-                      OSM {row.provenance.osmType}:{row.provenance.osmId}
-                      <br />
-                      <span className={styles.hint}>{accountDate(row.provenance.checkedUtc)}</span>
-                    </td>
-                    <td>
-                      {journal?.done.some((r) => r.id === row.id)
-                        ? "Postavljeno"
-                        : journal?.pending?.id === row.id
-                          ? "Odgovor čeka provjeru"
-                          : "Spremno"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <span className={kit.quiet}>
+                        OSM {row.provenance.osmType}:{row.provenance.osmId} ·{" "}
+                        {accountDate(row.provenance.checkedUtc)}
+                      </span>
+                    </span>,
+                    t("Tačka i izvor"),
+                  ],
+                  [
+                    journal?.done.some((r) => r.id === row.id) ? (
+                      <State key="s" tone="ok">
+                        {t("Postavljeno")}
+                      </State>
+                    ) : journal?.pending?.id === row.id ? (
+                      <State key="s" tone="error">
+                        {t("Odgovor čeka provjeru")}
+                      </State>
+                    ) : (
+                      <State key="s" tone="wait">
+                        {t("Spremno")}
+                      </State>
+                    ),
+                    t("Stanje"),
+                  ],
+                ],
+              }))}
+            />
           </div>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              onClick={() => void apply()}
-              disabled={busy || denied || finished}
-            >
-              {finished
-                ? "Lokacije su postavljene"
-                : journal?.pending
-                  ? "Provjeri napredak i nastavi"
-                  : `Postavi ${batch.records.length} lokacija`}
-            </button>
-            {finished && (
-              <button type="button" disabled={busy || denied} onClick={() => void newBatch()}>
-                Nova provjera
+          <div className={`${kit.toolbar} ${steps.actions}`}>
+            <p className={kit.quiet}>
+              {t("Ne šalje se nijedan email i ne dodjeljuje nijedna oznaka.")}
+            </p>
+            <div className={kit.toolbarEnd}>
+              {finished && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || denied}
+                  onClick={() => void newBatch()}
+                >
+                  {t("Nova provjera")}
+                </button>
+              )}
+              <button
+                type="button"
+                className="button button-ink"
+                onClick={() => void apply()}
+                disabled={busy || denied || finished}
+              >
+                {finished
+                  ? t("Lokacije su postavljene")
+                  : journal?.pending
+                    ? t("Provjeri napredak i nastavi")
+                    : t(
+                        bosnianForm(
+                          count,
+                          msg("Postavi {n} lokaciju"),
+                          msg("Postavi {n} lokacije"),
+                          msg("Postavi {n} lokacija"),
+                        ),
+                        { n: count },
+                      )}
               </button>
-            )}
+            </div>
           </div>
-          <p className={styles.hint}>
-            Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.
-          </p>
         </section>
       )}
     </AdminScreen>

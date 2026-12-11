@@ -76,6 +76,12 @@ na `ahibizz.com`.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
   `/nalog/obavijesti`, `/nalog/reels`.
+- **Liste u Sačuvanom (odluka vlasnika od 11. 12. 2026.):** u odjeljku sačuvano
+  (`/nalog?odjeljak=sacuvani`) korisnik sam pravi liste, kao Airbnbove liste želja. Jedna lista
+  se otvara na istoj adresi s `&lista=<id liste>`, pa je dugme nazad zatvara. Srce na kartici
+  djelatnosti otvara list „Sačuvaj u listu”; djelatnost je u najviše jednoj listi naloga. Liste
+  su privatne: vidi ih i mijenja samo vlasnik naloga. Dijeljenje i javne liste se ne grade.
+  Gost nema liste i srce ga vodi na prijavu. Liste čita i piše `/api/saved-lists`.
 - Pravne i pomoćne: `/o-nama`, `/privatnost`, `/pravila-zajednice`, `/prijavi-sadrzaj`,
   `/brisanje-naloga`, `/instaliraj`, `/podrzi`.
 
@@ -100,11 +106,25 @@ na `ahibizz.com`.
   na stranici. Upis je isti kao administratorova izmjena djelatnosti (nova verzija, red
   `owner-update` u `directory_moderation_audit` s napomenom), samo u praznu tačku; bez emaila,
   obavijesti i oznaka. Bez migracije.
+- **Izdate opomene `/administracija/opomene/izdate` (odluka vlasnika od 11. 12. 2026.):** sve
+  date opomene, najnovije prve, po 30 na stranici: djelatnost i vlasnik kojem je data, koja je po
+  redu od tri, pravilo, ko je utvrdio i datum, uz pretragu po nazivu djelatnosti ili imenu
+  vlasnika. Na računaru se opomena otvara u bočnom panelu uz tabelu, na telefonu kao list, s
+  vezom na sve opomene tog naloga. Stranica samo čita postojeću tabelu `business_warning` (bez
+  migracije), ništa ne daje i ne mijenja, i vidi je samo administracija, kao ostale stranice
+  opomena. Stoji u podkarticama Opomena i u Meniju.
+- **Nova opomena bez djelatnosti `/administracija/opomene/nova` (odluka vlasnika od 11. 12.
+  2026.):** prvo se bira objavljena djelatnost (pretraga po nazivu ili gradu, po 50 na stranici),
+  a red otvara postojeći ekran nove opomene za tu djelatnost. Lista je administracijino obično
+  čitanje objavljenih djelatnosti; pravila opomena i ono što se upisuje ostaju ista. Adresa s
+  nalazom ili prijavom i dalje mora navesti djelatnost.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 
 - Pregled `/sadrzaj`, članci `/sadrzaj/clanci`, izgled početne `/sadrzaj/izgled`, kategorije
-  `/sadrzaj/kategorije`. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
+  `/sadrzaj/kategorije`. Pregled izgleda `/sadrzaj/izgled?prikaz=pregled` (peta verzija, 11. 12.
+  2026.) samo prikazuje sačuvani radni nacrt uz trenutno objavljeni izgled, u svijetloj ili
+  tamnoj temi; ništa ne sprema. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
   `/administracija?odjeljak=kategorije`) preusmjeravaju ovamo.
 - Tekstovi centra za pomoć su još u kodu i nemaju uređivač.
 
@@ -269,6 +289,17 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   inspektora, emailove tog naloga i ime člana na njegovim prijavama; opomene, zadaci i
   suspenzije ostaju kao historija odluka. Podrška dobija temu „Opomena” (vlasnikovo „Piši
   podršci”).
+- Migracija 0092 (liste u Sačuvanom, odluka vlasnika od 11. 12. 2026.): `saved_list` (nalog,
+  naziv do 50 znakova, kad je napravljena i zadnji put mijenjana) i `saved_list_item` (lista,
+  nalog, djelatnost, kad je dodana). Djelatnost je u najviše jednoj listi istog naloga, i u
+  listi je samo dok je sačuvana (`business_favorite.saved`): uklanjanje srca je skida i iz liste,
+  a dodati se može samo sačuvana i javno vidljiva djelatnost. Tehnička granica protiv punjenja
+  baze, ne pravilo članarine: 50 lista po nalogu i 200 djelatnosti po listi (baza je drži i
+  sama). Brisanje liste briše njene stavke, a djelatnosti ostaju sačuvane. Brisanje naloga
+  briše njegove liste (`erase_account_content`); trajno uklanjanje djelatnosti briše njene
+  stavke iz svih lista (`erase_business_content`). Liste idu u „Preuzmi svoje podatke” (dio
+  „Sačuvano”). Server: `src/server/saved-lists.ts`; svako čitanje i pisanje traži nalog i
+  vlastitu listu, pa tuđa lista izgleda kao da ne postoji (404).
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [važi od 11. 12. 2026.]

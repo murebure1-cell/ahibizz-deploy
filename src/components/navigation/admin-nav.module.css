@@ -242,3 +242,80 @@
     animation: none;
   }
 }
+
+/*
+ * The administration's header on a computer (prototype v5, "traka"): the logo at the drawn
+ * 97 px, then on the end the theme, the bell and the profile button as the ink avatar. The
+ * profile button is SiteHeader's; it follows this block (data-design="app-toggle").
+ */
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (min-width: 761px) {
+  :global(.site-header):has(.end) :global(.brand svg) {
+    width: 97px;
+  }
+}
+.end .round {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.end .round:hover {
+  background: var(--ui-meko);
+}
+.end .round:active {
+  scale: 0.94;
+}
+.end .round:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.end .round svg {
+  width: 18px;
+  height: 18px;
+}
+.bellDot {
+  position: absolute;
+  top: 9px;
+  inset-inline-end: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 2px var(--ui-surface);
+}
+.end ~ :global([data-design="app-toggle"]) {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.end ~ :global([data-design="app-toggle"]) > svg {
+  display: none;
+}
+.end ~ :global([data-design="app-toggle"]) > span {
+  width: var(--tap);
+  height: var(--tap);
+  font-size: var(--fs-meta);
+}
+@media (max-width: 760px) {
+  .end {
+    display: none;
+  }
+}

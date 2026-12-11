@@ -12,6 +12,7 @@ import {
   type QueueState,
   type WarningDraft,
   type WarningResult,
+  type WarningSummary,
   warningLimit,
 } from "../../lib/moderation";
 import { createAccountAccess, suspendAccountInTransaction } from "../auth/accounts";
@@ -141,6 +142,38 @@ const queueStates: Record<
     reviewReports: [],
   },
 };
+
+/**
+ * Izdate opomene (owner, 2026-12-11): a warning as the list shows it, with its business, the
+ * business's count and the owner it was given to (no name once that account is erased).
+ */
+export type IssuedWarning = WarningSummary & {
+  businessId: string;
+  businessTitle: string;
+  city: string | null;
+  suspended: boolean;
+  count: number;
+  ownerId: string;
+  ownerName: string | null;
+};
+export type IssuedWarnings = {
+  page: number;
+  hasMore: boolean;
+  query: string | null;
+  items: IssuedWarning[];
+};
+/** The list's search: a business's title or its owner's name, at most 80 characters. */
+export function issuedWarningsQuery(input: unknown): string | null {
+  if (input === undefined || input === null) return null;
+  if (typeof input !== "string") refuse(400, "INVALID_REQUEST");
+  const text = input.normalize("NFC").replace(/\s+/gu, " ").trim();
+  if (text.length > 80) refuse(400, "INVALID_REQUEST");
+  return text || null;
+}
+/** A LIKE pattern that finds the text anywhere, with its own %, _ and \ taken literally. */
+export function containsPattern(text: string): string {
+  return `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+}
 
 /** An inspector who may get a task now: marked, approved, confirmed, not erased. */
 export const activeInspector = `u.approval = 'approved' AND u."emailVerified" AND u.erased_at IS NULL
@@ -471,6 +504,41 @@ export function createModerationService(auth: AuthService, pool: Pool) {
             })),
           })),
           operatorId: actor.id,
+        };
+      });
+    },
+
+    /**
+     * Izdate opomene: every warning given, newest first, a page at a time. Only reads
+     * business_warning with its business and owner; the administration alone reaches it.
+     */
+    async issued(headers: Headers, page: number, queryInput: unknown): Promise<IssuedWarnings> {
+      if (!Number.isSafeInteger(page) || page < 0 || page > 9999) refuse(400, "INVALID_REQUEST");
+      const query = issuedWarningsQuery(queryInput);
+      return admin(headers, "read", async (client) => {
+        const { rows } = await client.query<Omit<IssuedWarning, "issuedAt"> & { issuedAt: Date }>(
+          `SELECT w.id, w.sequence, w.rule, w.finding, w.source, w.issued_at AS "issuedAt",
+             b.id AS "businessId", b.title AS "businessTitle", b.city,
+             b.suspended_at IS NOT NULL AS suspended,
+             (SELECT count(*)::int FROM business_warning x WHERE x.business_id = b.id) AS count,
+             w.owner_user_id AS "ownerId",
+             CASE WHEN u.erased_at IS NULL THEN u.name END AS "ownerName"
+           FROM business_warning w
+           JOIN directory_business b ON b.id = w.business_id
+           JOIN auth_user u ON u.id = w.owner_user_id
+           WHERE $3::text IS NULL OR b.title ILIKE $3
+             OR (u.erased_at IS NULL AND u.name ILIKE $3)
+           ORDER BY w.issued_at DESC, w.id DESC LIMIT $1 OFFSET $2`,
+          [moderationPageSize + 1, page * moderationPageSize, query && containsPattern(query)],
+        );
+        return {
+          page,
+          hasMore: rows.length > moderationPageSize,
+          query,
+          items: rows.slice(0, moderationPageSize).map((row) => ({
+            ...row,
+            issuedAt: row.issuedAt.toISOString(),
+          })),
         };
       });
     },

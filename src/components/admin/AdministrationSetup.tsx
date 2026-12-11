@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useToast } from "../ui/Toast";
-import { AdminScreen } from "./AdminKit";
+import { AdminScreen, Avatar, kit, Note, State } from "./AdminKit";
 import styles from "./administration-setup.module.css";
+import look from "./steps.module.css";
 
-type State = {
+type SetupState = {
   actor: "founder-owner" | "administration";
   administration: { email: string; passwordSet: boolean } | null;
   handOverPending: boolean;
@@ -16,8 +17,8 @@ type State = {
 
 const addAccount = "/prijava?administracija=1";
 
-function readState(value: unknown): State | null {
-  const v = value as Partial<State> | null;
+function readState(value: unknown): SetupState | null {
+  const v = value as Partial<SetupState> | null;
   if (!v || (v.actor !== "founder-owner" && v.actor !== "administration")) return null;
   return {
     actor: v.actor,
@@ -34,7 +35,7 @@ function readState(value: unknown): State | null {
  * its password on a one-time link, signs it in beside his own, and from there hands the
  * administration over so his own account becomes an ordinary one with the founder mark.
  */
-export function AdministrationSetup({ initial }: { initial: State | null }) {
+export function AdministrationSetup({ initial }: { initial: SetupState | null }) {
   const { t } = useI18n();
   const [state, setState] = useState(initial);
   const [link, setLink] = useState("");
@@ -87,162 +88,202 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
   }
 
   const admin = state?.administration;
+  const step = (
+    number: number,
+    title: string,
+    text: string,
+    current: boolean,
+    done: boolean,
+    body?: ReactNode,
+  ) => (
+    <section
+      className={look.step}
+      data-current={current || undefined}
+      data-done={done || undefined}
+      aria-labelledby={`odvajanje-${number}`}
+    >
+      <i className={look.number} aria-hidden="true">
+        {done ? <Icon name="check" /> : number}
+      </i>
+      <div>
+        <h2 id={`odvajanje-${number}`}>{title}</h2>
+        <p>{text}</p>
+        {body && <div className={look.body}>{body}</div>}
+      </div>
+    </section>
+  );
   return (
     <AdminScreen
       title={t("Odvojena administracija")}
       backHref="/administracija"
       backLabel={t("Nazad")}
     >
-      <div className={styles.body}>
-        {!state && (
-          <p className={styles.lead}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
-        )}
+      {!state && (
+        <Note tone="wait" icon="warning">
+          {t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}
+        </Note>
+      )}
 
-        {state?.actor === "founder-owner" && (
-          <>
-            <p className={styles.lead}>
-              {t(
-                "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelse.",
-              )}
-            </p>
-            {!admin ? (
-              <section className={styles.card}>
-                <span className={styles.mark} aria-hidden="true">
-                  <Icon name="shield" />
-                </span>
-                <h2>{t("AhiBizz administracija")}</h2>
-                <p>
-                  {t(
-                    "Prijava: administrator ili administracija@ahibizz.com. Lozinku biraš ti, na jednokratnom linku koji vrijedi sat vremena.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={busy}
-                  onClick={() => void act("create")}
-                >
-                  {busy ? t("Trenutak…") : t("Napravi administratorski nalog")}
-                </button>
-              </section>
-            ) : (
-              <>
-                <section className={styles.account}>
-                  <span className={styles.mark} aria-hidden="true">
-                    <Icon name="shield" />
+      {state?.actor === "founder-owner" && (
+        <>
+          <p className={look.lead}>
+            {t(
+              "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelse.",
+            )}
+          </p>
+          <div className={look.steps}>
+            {step(
+              1,
+              t("Napravi administratorski nalog"),
+              t(
+                "Prijava: administrator ili administracija@ahibizz.com. Lozinku biraš ti, na jednokratnom linku koji vrijedi sat vremena.",
+              ),
+              !admin,
+              Boolean(admin),
+              admin ? (
+                <div className={styles.account}>
+                  <Avatar name={t("AhiBizz administracija")} />
+                  <span className={kit.whoText}>
+                    <b>{t("AhiBizz administracija")}</b>
+                    <span dir="ltr">administrator · {admin.email}</span>
                   </span>
-                  <span className={styles.who}>
-                    <strong>{t("AhiBizz administracija")}</strong>
-                    <span>administrator · {admin.email}</span>
-                  </span>
-                  <span className={styles.status} data-ok={admin.passwordSet ? "" : undefined}>
+                  <State tone={admin.passwordSet ? "ok" : "wait"}>
                     {admin.passwordSet ? t("Lozinka postavljena") : t("Bez lozinke")}
-                  </span>
-                </section>
-                {link && (
-                  <section className={styles.link}>
-                    <h2>{t("Jednokratni link")}</h2>
-                    <p>
-                      {t(
-                        "Vrijedi sat vremena i samo jednom. Ne šalji ga nikome. Na njemu izaberi lozinku administracije.",
-                      )}
-                    </p>
-                    <code>{link}</code>
-                    <div className={styles.actions}>
-                      <a className={styles.primary} href={link} target="_blank" rel="noopener">
+                  </State>
+                </div>
+              ) : (
+                <div className={look.actions}>
+                  <button
+                    type="button"
+                    className="button button-ink"
+                    disabled={busy}
+                    onClick={() => void act("create")}
+                  >
+                    {busy ? t("Trenutak…") : t("Napravi administratorski nalog")}
+                  </button>
+                </div>
+              ),
+            )}
+            {step(
+              2,
+              t("Jednokratni link"),
+              t(
+                "Vrijedi sat vremena i samo jednom. Ne šalji ga nikome. Na njemu izaberi lozinku administracije.",
+              ),
+              Boolean(admin) && !admin?.passwordSet,
+              Boolean(admin?.passwordSet) && !link,
+              admin ? (
+                link ? (
+                  <>
+                    <code className={styles.code}>{link}</code>
+                    <div className={look.actions}>
+                      <a className="button button-ink" href={link} target="_blank" rel="noopener">
                         {t("Otvori link")}
                       </a>
-                      <button
-                        type="button"
-                        className={styles.secondary}
-                        onClick={() => void copy()}
-                      >
+                      <button type="button" className="button" onClick={() => void copy()}>
                         {copied ? t("Kopirano") : t("Kopiraj")}
                       </button>
                     </div>
-                  </section>
-                )}
-                <ol className={styles.steps}>
-                  <li data-done={admin.passwordSet ? "" : undefined}>
-                    <span>{t("Postavi lozinku na jednokratnom linku.")}</span>
-                    {!link && (
-                      <button
-                        type="button"
-                        className={styles.secondary}
-                        disabled={busy}
-                        onClick={() => void act("link")}
-                      >
-                        {admin.passwordSet ? t("Novi link za lozinku") : t("Napravi link")}
-                      </button>
-                    )}
-                  </li>
-                  <li>
-                    <span>
-                      {t("Dodaj nalog i prijavi se kao administrator. Tvoj ostaje prijavljen.")}
-                    </span>
-                    <Link className={styles.secondary} href={addAccount} prefetch={false}>
-                      {t("Dodaj nalog")}
-                    </Link>
-                  </li>
-                  <li>
-                    <span>
-                      {t("Kao administracija otvori ovu stranicu i pritisni „Završi odvajanje“.")}
-                    </span>
-                  </li>
-                </ol>
-              </>
+                  </>
+                ) : (
+                  <div className={look.actions}>
+                    <button
+                      type="button"
+                      className={admin.passwordSet ? "button" : "button button-ink"}
+                      disabled={busy}
+                      onClick={() => void act("link")}
+                    >
+                      {admin.passwordSet ? t("Novi link za lozinku") : t("Napravi link")}
+                    </button>
+                    <span className={kit.quiet}>{t("Postavi lozinku na jednokratnom linku.")}</span>
+                  </div>
+                )
+              ) : undefined,
             )}
-          </>
-        )}
+            {step(
+              3,
+              t("Dodaj nalog"),
+              t("Dodaj nalog i prijavi se kao administrator. Tvoj ostaje prijavljen."),
+              Boolean(admin?.passwordSet),
+              false,
+              admin ? (
+                <div className={look.actions}>
+                  <Link className="button" href={addAccount} prefetch={false}>
+                    {t("Dodaj nalog")}
+                  </Link>
+                </div>
+              ) : undefined,
+            )}
+            {step(
+              4,
+              t("Završi odvajanje"),
+              t("Kao administracija otvori ovu stranicu i pritisni „Završi odvajanje“."),
+              false,
+              false,
+            )}
+          </div>
+        </>
+      )}
 
-        {state?.actor === "administration" &&
-          (state.handOverPending ? (
-            <section className={styles.card}>
-              <span className={styles.mark} aria-hidden="true">
-                <Icon name="crown" />
-              </span>
-              <h2>{t("Završi odvajanje")}</h2>
-              <p>
-                {t(
-                  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelse.",
-                )}
-              </p>
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={busy}
-                onClick={() => (sure ? void act("hand-over") : setSure(true))}
-              >
-                {busy
-                  ? t("Trenutak…")
-                  : sure
-                    ? t("Sigurno? Pritisni ponovo")
-                    : t("Završi odvajanje")}
-              </button>
-            </section>
-          ) : (
-            <section className={styles.card}>
-              <span className={styles.mark} data-ok="" aria-hidden="true">
+      {state?.actor === "administration" &&
+        (state.handOverPending ? (
+          <div className={look.steps}>
+            {step(
+              4,
+              t("Završi odvajanje"),
+              t(
+                "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelse.",
+              ),
+              true,
+              false,
+              <div className={look.actions}>
+                <button
+                  type="button"
+                  className="button button-ink"
+                  disabled={busy}
+                  onClick={() => (sure ? void act("hand-over") : setSure(true))}
+                >
+                  {busy
+                    ? t("Trenutak…")
+                    : sure
+                      ? t("Sigurno? Pritisni ponovo")
+                      : t("Završi odvajanje")}
+                </button>
+              </div>,
+            )}
+          </div>
+        ) : (
+          <div className={look.steps}>
+            <section className={look.step} data-done="" aria-labelledby="odvajanje-gotovo">
+              <i className={look.number} aria-hidden="true">
                 <Icon name="check" />
-              </span>
-              <h2>{t("Administracija je odvojena.")}</h2>
-              <p>
-                {t(
-                  "Ovaj nalog radi administraciju. Na svoj lični profil prelaziš preko Menija → Prebaci nalog.",
-                )}
-              </p>
-              <Link className={styles.primary} href="/administracija" prefetch={false}>
-                {t("Na administraciju")}
-              </Link>
+              </i>
+              <div>
+                <h2 id="odvajanje-gotovo">{t("Administracija je odvojena.")}</h2>
+                <p>
+                  {t(
+                    "Ovaj nalog radi administraciju. Na svoj lični profil prelaziš preko Menija → Prebaci nalog.",
+                  )}
+                </p>
+                <div className={look.body}>
+                  <div className={look.actions}>
+                    <Link className="button button-ink" href="/administracija" prefetch={false}>
+                      {t("Na administraciju")}
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </section>
-          ))}
+          </div>
+        ))}
 
-        {error && (
-          <p className={styles.error} role="alert">
+      {error && (
+        <div className={styles.error}>
+          <Note tone="error" icon="warning" role="alert">
             {error}
-          </p>
-        )}
-      </div>
+          </Note>
+        </div>
+      )}
     </AdminScreen>
   );
 }

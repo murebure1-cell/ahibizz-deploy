@@ -1,22 +1,29 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AdminScreen } from "../../../../components/admin/AdminKit";
+import { AdminScreen, Note } from "../../../../components/admin/AdminKit";
+import kit from "../../../../components/admin/kit.module.css";
 import { ReelManager } from "../../../../components/reels/ReelManager";
-import styles from "../../../../components/reels/reels.module.css";
+import { reelLifetimeHours } from "../../../../lib/reels";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { manageReels } from "../../../../server/reels/service";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Pregled reelova" };
+export const generateMetadata = titled("Pregled reelova");
 
+/**
+ * Reels (prototype v5 "korisnici/reels"): the administration's view of every reel. The list and its
+ * actions are ReelManager's; this page gives it the admin screen, the lifetime note and the pager.
+ */
 export default async function ReelModerationPage({
   searchParams,
 }: {
   searchParams: Promise<{ stranica?: string | string[] }>;
 }) {
   await requireOpen();
+  const t = await getTranslator();
   const { stranica } = await searchParams;
   const page =
     typeof stranica === "string" && /^[1-9]\d{0,2}$/.test(stranica) ? Number(stranica) : 1;
@@ -28,7 +35,13 @@ export default async function ReelModerationPage({
     return null;
   });
   return (
-    <AdminScreen title="Pregled reelova">
+    <AdminScreen title={t("Pregled reelova")} backHref="/administracija" backLabel={t("Nazad")}>
+      <div className={kit.toolbar}>
+        <span />
+        <p className={kit.quiet}>
+          {t("Reel je vidljiv {count} sata od objave.", { count: reelLifetimeHours })}
+        </p>
+      </div>
       {list ? (
         <ReelManager
           key={list.accountId}
@@ -39,13 +52,27 @@ export default async function ReelModerationPage({
           admin
         />
       ) : (
-        <p className={styles.empty}>Pregled reelova trenutno nije dostupan.</p>
+        <Note tone="error" icon="warning" role="alert">
+          {t("Pregled reelova trenutno nije dostupan.")}
+        </Note>
       )}
       {(page > 1 || (list?.hasMore && page < 999)) && (
-        <nav className={styles.pagination} aria-label="Stranice za pregled reelova">
-          {page > 1 && <Link href={`/administracija/reels?stranica=${page - 1}`}>Prethodna</Link>}
+        <nav className={kit.pager} aria-label={t("Stranice za pregled reelova")}>
+          {page > 1 && (
+            <Link
+              className="button button-small"
+              href={`/administracija/reels?stranica=${page - 1}`}
+            >
+              {t("Prethodna")}
+            </Link>
+          )}
           {list?.hasMore && page < 999 && (
-            <Link href={`/administracija/reels?stranica=${page + 1}`}>Sljedeća</Link>
+            <Link
+              className="button button-small"
+              href={`/administracija/reels?stranica=${page + 1}`}
+            >
+              {t("Sljedeća")}
+            </Link>
           )}
         </nav>
       )}

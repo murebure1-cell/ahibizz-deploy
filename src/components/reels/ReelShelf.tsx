@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { businessMediaUrl } from "../../lib/business-media";
+import { homeLine, reelAge } from "../../lib/home-web";
 import { translator } from "../../lib/i18n/translate-catalog";
 import { reelCardPath } from "../../lib/reel-navigation";
 import { compactCount, type PublicReel, reelDuration, reelMedia } from "../../lib/reels";
@@ -27,6 +28,7 @@ export async function ReelCards({
     <ul className={shelf ? styles.shelfCards : styles.cards}>
       {reels.map((reel) => {
         const views = compactCount(locale, reel.views);
+        const age = reelAge(reel.publishedAt, new Date());
         return (
           <li key={reel.id}>
             <Link
@@ -37,6 +39,7 @@ export async function ReelCards({
                 page,
               )}
               className={styles.reelCard}
+              data-look={shelf ? undefined : "tile"}
               prefetch={false}
               aria-label={
                 shelf
@@ -54,42 +57,71 @@ export async function ReelCards({
                   decoding="async"
                 />
               )}
-              <span className={styles.reelBusiness}>
-                <span className={styles.reelAvatar} aria-hidden="true">
-                  <BusinessLogo
-                    src={
-                      reel.businessLogo
-                        ? businessMediaUrl(reel.businessId, reel.businessLogo)
-                        : undefined
-                    }
-                    alt=""
-                    sizes="30px"
-                  />
-                </span>
-                {!shelf && (
-                  <span className={styles.businessName} dir="auto">
-                    {reel.businessTitle}
+              {shelf ? (
+                <>
+                  <span className={styles.reelBusiness}>
+                    <span className={styles.reelAvatar} aria-hidden="true">
+                      <BusinessLogo
+                        src={
+                          reel.businessLogo
+                            ? businessMediaUrl(reel.businessId, reel.businessLogo)
+                            : undefined
+                        }
+                        alt=""
+                        sizes="30px"
+                      />
+                    </span>
                   </span>
-                )}
-              </span>
-              <span className={styles.cardText}>
-                {/* On the narrow shelf tile the business says whose reel it is; the full list
-                  and the viewer show the reel's own title. */}
-                <strong dir="auto">{shelf ? reel.businessTitle : reel.title}</strong>
-                {/* Length and counted views share the bottom row, so the views never crowd out the
-                    business name at the top; the views are a small frosted chip, for guests too. */}
-                <span className={styles.cardMeta}>
-                  <span className={styles.duration}>
-                    <Icon name="play" />
-                    {reelDuration(reel.durationMs)}
+                  <span className={styles.cardText}>
+                    {/* On the narrow shelf tile the business says whose reel it is. */}
+                    <strong dir="auto">{reel.businessTitle}</strong>
+                    {/* Length and counted views share the bottom row, so the views never crowd out the
+                      business name at the top; the views are a small frosted chip, for guests too. */}
+                    <span className={styles.cardMeta}>
+                      <span className={styles.duration}>
+                        <Icon name="play" />
+                        {reelDuration(reel.durationMs)}
+                      </span>
+                      <span className={styles.viewsChip}>
+                        <Icon name="eye" />
+                        <span className={styles.srOnly}>{t("Pregledi:")} </span>
+                        <bdi>{views}</bdi>
+                      </span>
+                    </span>
                   </span>
-                  <span className={styles.viewsChip}>
+                </>
+              ) : (
+                <>
+                  {/* As drawn (prototype v5, Reels): the business's ring at the top, its name and
+                      the Reel with its age at the foot of the tile. */}
+                  <span className={styles.tileRing} aria-hidden="true">
+                    <span className={styles.tileFace}>
+                      <BusinessLogo
+                        src={
+                          reel.businessLogo
+                            ? businessMediaUrl(reel.businessId, reel.businessLogo)
+                            : undefined
+                        }
+                        alt=""
+                        sizes="34px"
+                      />
+                    </span>
+                  </span>
+                  <span className={styles.viewsChip} data-place="corner">
                     <Icon name="eye" />
                     <span className={styles.srOnly}>{t("Pregledi:")} </span>
                     <bdi>{views}</bdi>
                   </span>
-                </span>
-              </span>
+                  <span className={styles.tileFoot}>
+                    <strong dir="auto">{reel.businessTitle}</strong>
+                    <small>
+                      <span dir="auto">{reel.title}</span>
+                      {age && ` · ${homeLine([age], t)}`}
+                      {` · ${reelDuration(reel.durationMs)}`}
+                    </small>
+                  </span>
+                </>
+              )}
             </Link>
           </li>
         );

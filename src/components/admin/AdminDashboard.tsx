@@ -25,6 +25,7 @@ import { AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
 import { AdminContent, AdminSystem } from "./AdminSystem";
 import { useAdminResource } from "./admin-data";
+import { BusinessQueue } from "./BusinessQueue";
 import { DecisionBoard } from "./DecisionBoard";
 import { Memberships } from "./Memberships";
 
@@ -115,6 +116,9 @@ export function AdminDashboard({
     if (businessesActive) setQueue(section === "businessQueue");
   }, [section, businessesActive]);
   const businessesQueue = businessesActive ? section === "businessQueue" : queue;
+  // Djelatnosti prije objave: the cards of the waiting businesses; a named business ("Otvori" on
+  // Danas or in the panel) opens its full review, where it is decided, as before.
+  const queueCards = businessesQueue && !focusBusiness;
   const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
     <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
@@ -144,7 +148,7 @@ export function AdminDashboard({
 
       {(menu === "people" || seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
         <div hidden={menu !== "people"}>
-          {businessesActive && (
+          {businessesActive && !queueCards && (
             <div className={kit.toolbar}>
               <Pills
                 label={t("Djelatnosti")}
@@ -174,7 +178,10 @@ export function AdminDashboard({
             )}
           </div>
           <div hidden={!businessesActive}>
-            {seen("businesses", "businessQueue") && (
+            {queueCards && seen("businessQueue") && (
+              <BusinessQueue accountId={initial.id} decisions={decisions} onDecided={refresh} />
+            )}
+            {!queueCards && seen("businesses", "businessQueue") && (
               <BusinessManager
                 key={`${initial.id}:${businessesQueue}`}
                 expectedAccountId={initial.id}

@@ -11,6 +11,7 @@ import { localNumber } from "../../lib/number-format";
 import {
   businessContactLinks,
   businessDirections,
+  businessLocationLabel,
   displayPhone,
   type PublicBusinessView,
   publicBusinessPoint,
@@ -31,7 +32,6 @@ import { BusinessAmenities, BusinessHours, BusinessOpenStatus } from "./Business
 import { BusinessGallery } from "./BusinessGallery";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
-import { businessPlaceLabel } from "./location-label";
 import { PublicProfileMap } from "./PublicProfileMap";
 import styles from "./public-profile.module.css";
 import { ShareButton } from "./ShareButton";
@@ -84,10 +84,10 @@ export function PublicBusinessProfile({
       /^[a-z]{2}$/i.test(business.countryCode ?? ""),
   );
   const location = hasAddress
-    ? businessPlaceLabel(business, locale, t)
+    ? businessLocationLabel(business, locale, t)
     : point
       ? t("Lokacija je označena na karti.")
-      : businessPlaceLabel(business, locale, t);
+      : businessLocationLabel(business, locale, t);
   // The kind where the owner chose one ("Pekara", owner 2026-12-06), as on the cards, else the
   // main category; then the street and the city. The full address stays in the location section.
   const kindName = business.subcategoryName || business.categoryName;
