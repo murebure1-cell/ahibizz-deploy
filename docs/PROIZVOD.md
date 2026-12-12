@@ -117,6 +117,14 @@ moje djelatnosti i lista prečica **[postoji]**. Odozgo nadolje:
 
 Sve što danas stoji na profilu, a nije na ovom spisku, uklanja se nakon pregleda ekrana.
 
+**Dopuna profila korak po korak [postoji od 12. 12. 2026.].** Dok osobi nedostaje „O meni”, grad
+ili vještine, na Profilu stoji kartica „Dopuni profil” s brojem upisanog („1 od 3”). Vodi na
+`/nalog/dopuna-profila`: tri kratka koraka (O meni, Grad, Vještine), svaki se može preskočiti, pa
+Pregled s „Izmijeni” uz svaki odgovor i jedno čuvanje. Tok upisuje isti profil istim zahtjevom i s
+istim granicama kao redovi u „Lični podaci” (1.200 znakova, 100 znakova, 15 vještina do 40
+znakova); ime, država, datum rođenja i status ostaju kako su sačuvani. Uređivanje po redovima
+ostaje, a kartica nestaje kad su sva tri dijela upisana.
+
 ### Sačuvano: liste (odluka vlasnika od 11. 12. 2026.)
 
 Sačuvano dobija prave liste kao Airbnb: korisnik ih sam pravi, imenuje i uređuje **[postoji]**.
@@ -155,9 +163,29 @@ akcent oko fotografije ostaju (dio 9a).
 
 ## 4. Postavke
 
-U postavkama danas stoje **[postoji]**: podaci naloga i lozinka; verifikacija profila (stanje i
-link za zahtjev; dodjela ostaje ručna); jezik; tema (uređaj, svijetla, tamna); obavijesti na
-uređaju; blokirani korisnici, pravila privatnosti, pristup podacima i brisanje naloga.
+U postavkama danas stoje **[postoji]**: podaci naloga i lozinka; verifikacija profila (stanje
+zahtjeva, koraci i zahtjev u tri kratka koraka, vidi ispod; dodjela ostaje ručna); jezik; tema
+(uređaj, svijetla, tamna); obavijesti na uređaju; blokirani korisnici, pravila privatnosti,
+pristup podacima i brisanje naloga.
+
+**Verifikacija profila u koracima [postoji od 12. 12. 2026.].** Ekran `/nalog/verifikacija` pokazuje
+gdje zahtjev stoji (nije tražena, zahtjev poslan i čeka, zahtjev zatvoren bez oznake, oznaka
+uklonjena s razlogom koji je administracija već poslala emailom, profil verifikovan) i tri koraka:
+zahtjev, provjera, oznaka. „Zatraži verifikaciju” vodi na `/nalog/verifikacija/zahtjev`: šta se
+provjerava, kako ide provjera i slanje s neobaveznom napomenom. Zahtjev stiže administraciji među
+zahtjeve podrške kao „Verifikacija profila” (isti `support_request`, ista dnevna granica i isti
+email „Primili smo tvoj zahtjev”); dok jedan čeka, drugi se ne nudi. Provjera ostaje ručna i
+odlučuje administracija: oznaka se ne kupuje i ne dolazi s članarinom, kreditima ni isticanjem.
+
+**Poziv da uključiš obavijesti [postoji od 12. 12. 2026.].** Prijavljenoj osobi se u nalogu, kratko
+nakon prvog dodira, jednom po uređaju otvori list „Uključi obavijesti”: šta se javlja (poruke,
+termini i rezervacije, prijatelji, Reels) i da se vrste biraju i isključuju u Postavkama. Tek
+pritisak na „Uključi obavijesti” izaziva pitanje samog uređaja; „Ne sada”, zatvaranje lista ili
+odbijanje na uređaju znače da se list više ne nudi. Ne nudi se gdje uređaj ne može primati
+obavijesti (iPhone u kartici preglednika), gdje je osoba uređaju već odgovorila ili su obavijesti
+već uključene, a u instaliranoj aplikaciji tek kad se zatvore „Dozvole uređaja”. Prekidač u
+Postavkama i samostalno uključenje u instaliranoj aplikaciji (odluka od 6. 12. 2026.) ostaju kakvi
+jesu. Na uređaju se pamti samo da je list prikazan (`ahibizz.push-invite.v1`, bez naloga).
 
 Još nema **[novo]**: obavijesti emailom po vrsti; vidljivost profila iz postavki (danas je u
 uređivanju profila); povezani Google nalog; aktivne prijave po uređajima s odjavom pojedine.
@@ -561,6 +589,25 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   izmjene, vraćanje u nacrt, arhiviranje, brisanje). Redovi otvaraju iste ekrane kao prije. S
   crteža nema: brojke pregleda, poruka i ocjene, Analitika i Sponzorisano (ne postoje), stanje
   lokacije i broj slika u redu i prekidač „Sakrij djelatnost" (sakrivanje je arhiviranje) **[novo]**.
+- **Kalendar po jedinici, vlasnik [urađeno 12. 12. 2026.]:** u Kalendaru vlasnika smještaj i najam
+  vozila imaju mjesec po jedinici, po uzoru na Airbnbov kalendar domaćina: jedinica ili vozilo se
+  bira u listu, dan je slobodan, zatvoren, zauzet ili zatražen, a dodir na dan (i drugi za raspon)
+  otvara „Dostupnost" s izborom Otvoreno ili Zatvoreno. Zatvaranje pravi ručnu blokadu samo na
+  slobodnim danima; dani koje neko drži ili je zatražio ostaju kakvi jesu. Otvaranje otkazuje
+  blokadu i vraća njen ostatak izvan odabranih dana. Pravila servera su ista: prošli dani se ne
+  mijenjaju, a zatvoreni period koji je već počeo ne može se otvoriti (list to kaže). Iznad su
+  zahtjevi koji čekaju, ispod dogovoreni boravci i najmovi; „Uredi jedinice" i „Uredi vozila" vode
+  na iste ekrane kao prije. Cijena po danu nema.
+- **Radnje nad fotografijom [urađeno 12. 12. 2026.]:** dodir na fotografiju u galeriji djelatnosti
+  otvara list s radnjama: „Postavi kao naslovnu" (ista fotografija se šalje kao naslovna, pa
+  prolazi isti pregled kao svaka izmjena slike), „Zamijeni fotografiju" i „Obriši fotografiju" uz
+  potvrdu. Pomjeranje fotografije nije urađeno: redoslijed galerije server ne čuva, a mjesto
+  fotografije koriste sobe i vozila **[pitanje]**.
+- **Moje djelatnosti: pretraga i prikaz [urađeno 12. 12. 2026.]:** vlasnik s više djelatnosti ima
+  polje „Naziv, grad ili kategorija" i izbor Kartice ili Lista; izbor prikaza se pamti na uređaju.
+- **Pozovi djelatnost [urađeno 12. 12. 2026.]:** red u Profilu i u Meniju vlasnika vodi na
+  `/nalog/pozovi`: link za registraciju koji osoba sama dijeli ili kopira i tri reda „Kako ide".
+  AhiBizz ne šalje poruke u njeno ime; za poziv nema nagrade ni obaveze.
 - **Razgovor, vlasnik [urađeno 26. 11. 2026.]:** linija „N nove poruke" označava gdje počinju
   poruke koje su bile nove kad je razgovor otvoren (u svim razgovorima). Djelatnost u svom
   sandučiću ima „Brze odgovore" (zahvala, radno vrijeme, lokacija): rečenica s linkom na profil ili

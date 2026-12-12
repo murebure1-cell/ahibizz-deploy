@@ -139,6 +139,7 @@ test("the business owner's Meni puts the owner's places first, Reel publishing a
       "/nalog/reels",
       undefined,
       "/nalog/marketing",
+      "/nalog/pozovi",
     ],
   );
   assert.deepEqual(labels(groups, "account"), ["Postavke naloga", "Jezik i izgled"]);

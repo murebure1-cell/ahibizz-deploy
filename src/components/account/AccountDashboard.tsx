@@ -21,6 +21,7 @@ import { SavedOverview } from "../favorites/SavedOverview";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { PersonalProfileWorkspace } from "../people/PersonalProfileWorkspace";
+import { NotificationInvite } from "../pwa/NotificationInvite";
 import { CommunityRulesPrompt } from "../support/CommunityRulesPrompt";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import { AccountAuthorityBoundary } from "./AccountAuthorityBoundary";
@@ -244,6 +245,8 @@ function AccountWorkspace({
               ["profile", "businesses", "messages"].includes(section) && (
                 <CommunityRulesPrompt key={initial.id} actor={initial.id} />
               )}
+            {/* Once per device, and not on the screen that holds the switch itself. */}
+            {hasAccess && !focusNotifications && <NotificationInvite actor={initial.id} />}
             {error && (
               <p role="alert" className={styles.feedback}>
                 {error}
