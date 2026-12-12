@@ -21,7 +21,10 @@ import {
   columns,
   createPublicDirectoryService,
   dto,
+  foldedSearch,
   listDirectory,
+  privateSearchable,
+  privateSearchWords,
   publicBusinessWhere,
   type Row,
 } from "./read-service";
@@ -174,6 +177,39 @@ async function business(client: Pick<PoolClient, "query">, id: string): Promise<
   );
   if (!result.rows[0]) fail(404, "BUSINESS_NOT_FOUND");
   return dto(result.rows[0]);
+}
+/**
+ * Beside the administration's list: who owns each business on the page, and how many businesses
+ * each state holds for the same search ("Djelatnosti", the owner's drawing of 2026-12-11).
+ */
+async function adminListSummary(client: PoolClient, items: DirectoryBusiness[], q: unknown) {
+  const owners = (
+    await client.query<{ id: string; name: string; email: string }>(
+      "SELECT u.id, u.name, u.email FROM auth_user u WHERE u.id = ANY($1::text[])",
+      [[...new Set(items.map((item) => item.ownerId))]],
+    )
+  ).rows;
+  const words = typeof q === "string" ? privateSearchWords(q.trim()) : [];
+  const search = words.length
+    ? `${foldedSearch(privateSearchable)} ILIKE ALL ($1::text[])`
+    : "true";
+  const counts = (
+    await client.query<Record<string, number>>(
+      `SELECT count(*) FILTER (WHERE b.status <> 'archived')::int AS "all",
+              count(*) FILTER (WHERE b.status = 'pending')::int AS pending,
+              count(*) FILTER (WHERE b.status = 'published' AND (b.editorial_revision IS NOT NULL OR EXISTS (SELECT 1 FROM directory_business_image_proposal ip WHERE ip.business_id=b.id)))::int AS changes,
+              count(*) FILTER (WHERE b.status = 'published')::int AS published,
+              count(*) FILTER (WHERE b.status = 'draft')::int AS draft,
+              count(*) FILTER (WHERE b.status = 'published' AND (b.latitude IS NULL OR b.longitude IS NULL))::int AS "missingMap",
+              count(*) FILTER (WHERE b.status = 'archived')::int AS archived
+         FROM directory_business b WHERE b.deleted_at IS NULL AND ${search}`,
+      words.length ? [words] : [],
+    )
+  ).rows[0];
+  return {
+    owners: Object.fromEntries(owners.map(({ id, name, email }) => [id, { name, email }])),
+    counts,
+  };
 }
 async function lockedBusiness(client: PoolClient, identity: DirectoryIdentity, id: string) {
   const actorId = identity.id;
@@ -417,7 +453,7 @@ export function createDirectoryService({
       return transaction(pool, async (client) => {
         const { actor: currentActor } = await lockUsers(client, identity);
         owner(currentActor);
-        const { map, ...filters } = object(input, [
+        const { map, id, changes, ...filters } = object(input, [
           "q",
           "page",
           "pageSize",
@@ -425,16 +461,46 @@ export function createDirectoryService({
           "subcategoryId",
           "status",
           "map",
+          "id",
+          "changes",
         ]);
-        if (map === undefined) return listDirectory(client, filters, "true", []);
-        if (map !== "missing" || (filters.status !== undefined && filters.status !== "published"))
-          fail(400, "INVALID_DIRECTORY_INPUT");
-        return listDirectory(
-          client,
-          { ...filters, status: "published" },
-          "(b.latitude IS NULL OR b.longitude IS NULL)",
-          [],
-        );
+        let list: Awaited<ReturnType<typeof listDirectory>>;
+        if (id !== undefined) {
+          // One business in whatever state it is, for the administration's card ("Otvori").
+          if (map !== undefined || changes !== undefined || filters.status !== undefined)
+            fail(400, "INVALID_DIRECTORY_INPUT");
+          const key = uuid(id);
+          const status = (
+            await client.query<{ status: string }>(
+              "SELECT status FROM directory_business WHERE id=$1 AND deleted_at IS NULL",
+              [key],
+            )
+          ).rows[0]?.status;
+          return status
+            ? listDirectory(client, { ...filters, status }, "b.id = $1", [key])
+            : listDirectory(client, filters, "false", []);
+        }
+        if (changes !== undefined) {
+          if (changes !== "1" || map !== undefined || filters.status !== undefined)
+            fail(400, "INVALID_DIRECTORY_INPUT");
+          list = await listDirectory(
+            client,
+            { ...filters, status: "published" },
+            "(b.editorial_revision IS NOT NULL OR EXISTS (SELECT 1 FROM directory_business_image_proposal ip WHERE ip.business_id=b.id))",
+            [],
+          );
+        } else if (map === undefined) list = await listDirectory(client, filters, "true", []);
+        else {
+          if (map !== "missing" || (filters.status !== undefined && filters.status !== "published"))
+            fail(400, "INVALID_DIRECTORY_INPUT");
+          list = await listDirectory(
+            client,
+            { ...filters, status: "published" },
+            "(b.latitude IS NULL OR b.longitude IS NULL)",
+            [],
+          );
+        }
+        return { ...list, ...(await adminListSummary(client, list.items, filters.q)) };
       });
     },
     /**

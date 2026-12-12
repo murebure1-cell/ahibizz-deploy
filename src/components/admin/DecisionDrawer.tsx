@@ -10,8 +10,77 @@ import { packageName } from "../../lib/packages";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { Avatar, Facts, type KindId, kit, Note, SidePanel, State } from "./AdminKit";
-import { decide, decidesHere, decisionHref, decisionTitle, kindLabels } from "./decision-actions";
-import { errorMessage } from "./responses";
+import {
+  decide,
+  decidesHere,
+  decisionHref,
+  decisionTitle,
+  kindLabels,
+  needsConfirmationLink,
+  sendConfirmationLink,
+} from "./decision-actions";
+import { AdminRequestError, errorMessage } from "./responses";
+
+/**
+ * A new account that has not confirmed its address is already approved: the one thing to do is
+ * send it a new link (Danas "Čeka tebe" and Odluke, as in Članovi).
+ */
+export function SendConfirmationLink({
+  accountId,
+  row,
+  small = false,
+  className,
+  errorClassName,
+}: {
+  accountId: string;
+  row: DecisionRow;
+  small?: boolean;
+  className?: string;
+  errorClassName?: string;
+}) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  async function send() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await sendConfirmationLink(accountId, row);
+      setSent(true);
+    } catch (failure) {
+      setError(
+        failure instanceof AdminRequestError && failure.status === 409
+          ? t("Već je potvrdio e-mail.")
+          : t("E-mail nije poslan. Pokušaj ponovo za minut."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className={className}>
+      {sent ? (
+        <State tone="ok">{t("Link poslan")}</State>
+      ) : (
+        <button
+          type="button"
+          className={`button button-primary${small ? " button-small" : ""}`}
+          disabled={busy}
+          onClick={() => void send()}
+        >
+          {busy ? t("Šaljem…") : t("Pošalji ponovo potvrdu")}
+        </button>
+      )}
+      {error && (
+        <span role="alert" className={errorClassName}>
+          {error}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const columnNames = {
   novo: msg("Čeka odluku"),
@@ -157,7 +226,9 @@ export function DecisionDrawer({
       onNext={index >= 0 && index < rows.length - 1 ? () => onMove(index + 1) : null}
       footer={
         card &&
-        (decidesHere(card) ? (
+        (needsConfirmationLink(card) ? (
+          <SendConfirmationLink key={card.id} accountId={accountId} row={card} />
+        ) : decidesHere(card) ? (
           <>
             <button
               type="button"
@@ -282,7 +353,9 @@ export function DecisionDrawer({
           {card.readOnly && card.kind === "nalog" && (
             <div className={kit.panelBlock}>
               <Note tone="wait" icon="warning">
-                {t("Odobriti možeš samo nalog s potvrđenim emailom.")}
+                {needsConfirmationLink(card)
+                  ? t("Nije potvrdio e-mail, pa se ne može prijaviti. Pošalji mu novi link.")
+                  : t("Odobriti možeš samo nalog s potvrđenim emailom.")}
               </Note>
             </div>
           )}

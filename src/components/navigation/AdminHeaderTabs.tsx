@@ -10,26 +10,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  adminMailPath,
-  adminSectionPath,
-  businessCategoryPath,
-  investorApplicationsPath,
-  openingMailPath,
-} from "../../lib/admin-navigation";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   adminCountsShown,
-  adminGroupOf,
-  adminHeaderCurrent,
-  adminTabs,
-  homeTab,
+  adminEntries,
+  adminEntryCurrent,
   noAdminCounts,
   subscribeAdminCounts,
 } from "../../lib/admin-tabs";
 import { languagePath } from "../../lib/app-menu";
 import { homePath } from "../../lib/front-page";
-import type { NavigationDestination } from "../../lib/header-navigation";
-import { msg } from "../../lib/i18n/translate";
 import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -38,28 +28,11 @@ import { AdminMenuList } from "./AdminMenu";
 import styles from "./admin-nav.module.css";
 import { useDismiss } from "./dismiss";
 
-// The computer's header (prototype): Danas, Odobrenja, Opomene, Naslovna, Sadržaj, then Meni.
-const headerTabs = [...adminTabs.slice(0, 3), homeTab, ...adminTabs.slice(3)];
-
-// Meni's short list on a computer, as drawn; "Sve stranice" opens every page in groups.
-const shortList: (NavigationDestination & { group?: string })[] = [
-  {
-    href: "/administracija/objave",
-    label: msg("Sadržaj korisnika"),
-    icon: "play",
-    group: "community",
-  },
-  { href: businessCategoryPath, label: msg("Katalog"), icon: "layers", group: "catalogue" },
-  { href: investorApplicationsPath, label: msg("Prijave investitora"), icon: "chart" },
-  { href: adminSectionPath("statistics"), label: msg("Statistika"), icon: "chart" },
-  { href: adminMailPath, label: msg("Emailovi i otvaranje"), icon: "mail", group: "mail" },
-  { href: openingMailPath, label: msg("Email o otvaranju"), icon: "key" },
-];
-
 /**
- * The administration's and the content's tabs on a computer (docs/DEFINICIJA.md, part 8): Danas,
- * Odobrenja, Opomene, Naslovna and Sadržaj, then Meni with the rest, in place of the sidebar.
- * The line under the chosen tab slides to the next one.
+ * The administration's and the content's tabs on a computer (docs/DEFINICIJA.md, part 8, the
+ * owner's "6 ulaza" of 2026-12-12): Danas, Članovi, Djelatnosti, Sadržaj, Članarine i brojke and
+ * Alati. Each page's sub-tabs stand under its head; Meni keeps the inspector's view, every page in
+ * groups, the language and the way back to the public page. The line slides to the chosen tab.
  */
 export function AdminHeaderTabs({
   pathname,
@@ -73,8 +46,7 @@ export function AdminHeaderTabs({
   const t = useT();
   const id = useId();
   const counts = useSyncExternalStore(subscribeAdminCounts, adminCountsShown, () => noAdminCounts);
-  const current = adminHeaderCurrent(pathname, query);
-  const group = adminGroupOf(pathname, query)?.group.id ?? null;
+  const current = adminEntryCurrent(pathname, query);
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const area = useRef<HTMLDivElement>(null);
@@ -85,7 +57,6 @@ export function AdminHeaderTabs({
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, area, toggle);
   const address = `${pathname}?${query}`;
-  const here = `${pathname}${query.size ? `?${query}` : ""}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new address closes the menu.
   useEffect(() => close(), [address, close]);
   const place = useCallback(() => {
@@ -106,9 +77,14 @@ export function AdminHeaderTabs({
       mark.style.transition = "";
       placed.current = true;
     }
+    // Six tabs can be wider than a narrow computer's header: the chosen one stays in view.
+    const start = chosen.offsetLeft - 8;
+    const end = chosen.offsetLeft + chosen.offsetWidth + 8;
+    if (start < bar.scrollLeft) bar.scrollLeft = start;
+    else if (end > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end - bar.clientWidth;
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the line follows the chosen tab and its badge.
-  useLayoutEffect(() => place(), [place, current, counts.decisions]);
+  useLayoutEffect(() => place(), [place, current, counts.decisions, counts.alerts]);
   useEffect(() => {
     window.addEventListener("resize", place);
     document.fonts?.ready.then(place).catch(() => undefined);
@@ -117,7 +93,7 @@ export function AdminHeaderTabs({
   return (
     <div ref={area} style={{ position: "relative", minWidth: 0 }}>
       <nav ref={nav} className={styles.tabs} aria-label={t("Administracija")}>
-        {headerTabs.map((tab) => (
+        {adminEntries.map((tab) => (
           <Link
             key={tab.id}
             href={tab.href}
@@ -126,12 +102,16 @@ export function AdminHeaderTabs({
             aria-current={current === tab.id ? "page" : undefined}
           >
             {t(tab.label)}
-            {tab.id === "approvals" && counts.decisions ? (
+            {tab.id === "today" && counts.decisions ? (
               <span className={styles.badge}>
                 <span aria-hidden="true">{counts.decisions > 99 ? "99+" : counts.decisions}</span>
                 <span className={styles.sr}>
                   {t("Čeka tvoju odluku: {n}", { n: counts.decisions })}
                 </span>
+              </span>
+            ) : tab.id === "today" && counts.alerts ? (
+              <span className={styles.dot}>
+                <span className={styles.sr}>{t("Upozorenja")}</span>
               </span>
             ) : null}
           </Link>
@@ -143,41 +123,14 @@ export function AdminHeaderTabs({
           aria-expanded={open}
           aria-controls={id}
           aria-haspopup="true"
-          aria-current={current === "menu" ? "page" : undefined}
           onClick={() => setOpen(!open)}
         >
           {t("Meni")}
-          {counts.alerts ? (
-            <span className={styles.dot}>
-              <span className={styles.sr}>{t("Upozorenja")}</span>
-            </span>
-          ) : null}
           <Icon name="chevron" />
         </button>
         <span ref={line} className={styles.line} aria-hidden="true" />
       </nav>
       <div id={id} className={styles.list} hidden={!open}>
-        {shortList.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            prefetch={false}
-            aria-current={
-              (
-                item.group
-                  ? item.group === group
-                  : here === item.href || pathname.startsWith(`${item.href}/`)
-              )
-                ? "page"
-                : undefined
-            }
-            onClick={close}
-          >
-            <Icon name={item.icon} />
-            {t(item.label)}
-          </Link>
-        ))}
-        <hr />
         <Link href="/inspekcija" prefetch={false} onClick={close}>
           <Icon name="shield" />
           {t("Pogled inspektora")}

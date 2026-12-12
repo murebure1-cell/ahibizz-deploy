@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 
 export async function testDirectoryRemoval(
   t,
@@ -133,6 +134,18 @@ export async function testDirectoryRemoval(
         "INSERT INTO business_reel_part(reel_id,part_index,bytes) VALUES($1,-1,'\\x01'::bytea),($1,0,'\\x02'::bytea)",
         [reel],
       );
+      // A Reel sent back a day ago stands in Odluke for 14 days, but not once its business is gone.
+      const returned = randomUUID();
+      await pool.query(
+        `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,
+          has_poster,reviewed_at,review_reason) VALUES($1,$2,$3,'QA vraćen','rejected',32,3000,false,now()-interval '1 day','Razlog QA')`,
+        [returned, id, member.user.id],
+      );
+      const onBoard = async () =>
+        (await readAdminDecisionRows(pool)).rows.some(
+          (row) => row.kind === "reel" && row.id === returned,
+        );
+      assert.equal(await onBoard(), true);
       const review = randomUUID();
       await pool.query(
         "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,5,'Dobro QA: uredno, brzo i ljubazno, preporuka.',current_date,1)",
@@ -146,6 +159,10 @@ export async function testDirectoryRemoval(
       );
       await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [id]);
       assert.equal((await remove(id)).status, 200);
+      assert.equal(await onBoard(), false);
+      // A business deleted before its Reels were withdrawn keeps them off the board too.
+      await pool.query("UPDATE business_reel SET status='rejected' WHERE id=$1", [returned]);
+      assert.equal(await onBoard(), false);
       const count = async (sql) => (await pool.query(sql, [id])).rows[0].n;
       assert.equal(
         await count("SELECT count(*)::int AS n FROM booking_staff WHERE business_id=$1"),

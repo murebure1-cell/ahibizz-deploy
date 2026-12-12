@@ -3,7 +3,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/navigation/account-counts";
 import { adminSectionPath } from "../src/lib/admin-navigation";
-import { adminMenuGroups, adminTabCurrent, adminTabs } from "../src/lib/admin-tabs";
+import {
+  adminEntries,
+  adminEntryCurrent,
+  adminGroups,
+  adminMenuGroups,
+  adminTabCurrent,
+  adminTabs,
+} from "../src/lib/admin-tabs";
 import { ownerCalendarPath } from "../src/lib/business-today";
 import { headerMenuRequest } from "../src/lib/header-access";
 import {
@@ -91,28 +98,47 @@ test("the bar stands on the root of each tab only", () => {
     assert.equal(tabRoot(path, new URLSearchParams(search)), root, `${path}?${search}`);
 });
 
-test("the administration and the content have their own tabs, with every sidebar place in Meni", () => {
+test("the administration and the content have six entries, the phone's four and Meni", () => {
+  // The owner's "6 ulaza" of 2026-12-12 (docs/DEFINICIJA.md, part 8).
   assert.deepEqual(
-    adminTabs.map(({ id, href, label }) => [id, href, label]),
+    adminEntries.map(({ id, href, label }) => [id, href, label]),
     [
       ["today", "/administracija?odjeljak=danas", "Danas"],
-      ["approvals", "/administracija?odjeljak=odobrenja", "Odobrenja"],
-      ["warnings", "/administracija/opomene", "Opomene"],
+      ["members", "/administracija?odjeljak=nalozi", "Članovi"],
+      ["businesses", "/administracija?odjeljak=djelatnosti", "Djelatnosti"],
       ["content", "/sadrzaj", "Sadržaj"],
+      ["numbers", "/administracija?odjeljak=clanarine", "Članarine i brojke"],
+      ["system", "/administracija?odjeljak=sistem", "Alati"],
     ],
   );
+  assert.deepEqual(
+    adminTabs.map((tab) => tab.id),
+    ["today", "members", "businesses", "content"],
+  );
   const menu = adminMenuGroups.flatMap((group) => group.items.map((item) => item.href));
-  const reachable = new Set([...adminTabs.map((tab) => tab.href), ...menu]);
-  // One place per item: a tab is not repeated in Meni.
+  // One place per item: Meni repeats nothing, and nothing of the phone's bar.
   assert.equal(new Set(menu).size, menu.length);
   for (const tab of adminTabs) assert.ok(!menu.includes(tab.href), tab.href);
-  // Every section of the old sidebar and every page under the administration stays one tap away.
+  // Članarine i brojke and Alati, which the bar has not, stand in Meni whole.
+  for (const id of ["numbers", "system"]) {
+    const entry = adminEntries.find((item) => item.id === id);
+    assert.ok(entry && menu.includes(entry.href), id);
+  }
+  // Every section and page stays reachable: an entry, Meni or a sub-tab of its entry's group.
+  const reachable = new Set([
+    ...adminEntries.map((tab) => tab.href),
+    ...menu,
+    ...adminGroups.flatMap((group) =>
+      group.items.flatMap((item) => [item.href, ...(item.also ?? [])]),
+    ),
+  ]);
   for (const section of [
     "today",
     "decisions",
     "approvalQueue",
     "businessQueue",
     "accounts",
+    "businesses",
     "content",
     "reviews",
     "memberships",
@@ -129,21 +155,37 @@ test("the administration and the content have their own tabs, with every sidebar
   for (const page of pages) assert.ok(reachable.has(page), page);
   for (const page of ["/sadrzaj/clanci", "/sadrzaj/izgled", "/sadrzaj/kategorije"])
     assert.ok(reachable.has(page), page);
-  for (const [path, search, current] of [
-    ["/administracija", "", "today"],
-    ["/administracija", "odjeljak=odobrenja", "approvals"],
-    ["/administracija", "odjeljak=odluke", "approvals"],
-    ["/administracija", "odjeljak=pregled", "approvals"],
-    ["/administracija", "odjeljak=statistika", "menu"],
-    ["/administracija/opomene", "", "warnings"],
-    ["/administracija/inspektori", "", "warnings"],
-    ["/administracija/zahtjevi", "", "approvals"],
-    ["/administracija/emailovi", "", "menu"],
-    ["/sadrzaj", "", "content"],
-    ["/sadrzaj/clanci", "", "content"],
-    ["/pocetna", "", null],
-  ] as const)
-    assert.equal(adminTabCurrent(path, new URLSearchParams(search)), current, `${path}?${search}`);
+  // Every group lights one of the six entries.
+  const entries = new Set(adminEntries.map((tab) => tab.id));
+  for (const group of adminGroups) assert.ok(entries.has(group.entry), group.id);
+  for (const [path, search, entry, tab] of [
+    ["/administracija", "", "today", "today"],
+    ["/administracija", "odjeljak=odluke", "today", "today"],
+    ["/administracija", "odjeljak=upozorenja", "today", "today"],
+    ["/administracija", "odjeljak=nalozi", "members", "members"],
+    ["/administracija", "odjeljak=odobrenja", "members", "members"],
+    ["/administracija", "odjeljak=djelatnosti", "businesses", "businesses"],
+    ["/administracija", "odjeljak=pregled", "businesses", "businesses"],
+    ["/administracija", "odjeljak=sadrzaj", "content", "content"],
+    ["/administracija", "odjeljak=statistika", "numbers", "menu"],
+    ["/administracija", "odjeljak=sistem", "system", "menu"],
+    ["/administracija/opomene", "", "businesses", "businesses"],
+    ["/administracija/opomene/izdate", "", "businesses", "businesses"],
+    ["/administracija/uvoz-prijava", "", "businesses", "businesses"],
+    ["/administracija/naslovna", "", "content", "content"],
+    ["/administracija/sponzorisano", "", "content", "content"],
+    ["/administracija/objave", "", "content", "content"],
+    ["/administracija/inspektori", "", "system", "menu"],
+    ["/administracija/zahtjevi", "", "system", "menu"],
+    ["/administracija/emailovi", "", "system", "menu"],
+    ["/sadrzaj", "", "content", "content"],
+    ["/sadrzaj/clanci", "", "content", "content"],
+    ["/pocetna", "", null, null],
+  ] as const) {
+    const query = new URLSearchParams(search);
+    assert.equal(adminEntryCurrent(path, query), entry, `${path}?${search}`);
+    assert.equal(adminTabCurrent(path, query), tab, `${path}?${search}`);
+  }
   assert.ok(administrationArea("/administracija/odvojena"));
   assert.ok(administrationArea("/sadrzaj/izgled"));
   assert.ok(!administrationArea("/sadrzajni"));

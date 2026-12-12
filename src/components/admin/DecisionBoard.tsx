@@ -37,13 +37,14 @@ import {
 } from "./AdminKit";
 import type { Resource } from "./admin-data";
 import { boardKey, order } from "./admin-motion";
-import { DecisionDrawer, kindIds, outcomeName } from "./DecisionDrawer";
+import { DecisionDrawer, kindIds, outcomeName, SendConfirmationLink } from "./DecisionDrawer";
 import {
   decide,
   decidesHere,
   decisionHref,
   decisionTitle,
   kindLabels,
+  needsConfirmationLink,
   returnLabels,
 } from "./decision-actions";
 import styles from "./decision-board.module.css";
@@ -129,9 +130,7 @@ export function ReturnSheet({
             </div>
           ) : (
             <Note>
-              {t(
-                "Nalog ostaje neaktivan i odjavljen. Odluku možeš promijeniti u Ljudima i djelatnostima.",
-              )}
+              {t("Nalog ostaje neaktivan i odjavljen. Odluku možeš promijeniti u Članovima.")}
             </Note>
           )}
           {error && (
@@ -172,6 +171,16 @@ export function DecisionCardActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [returning, setReturning] = useState<DecisionRow | null>(null);
+  if (needsConfirmationLink(row))
+    return (
+      <SendConfirmationLink
+        accountId={accountId}
+        row={row}
+        small
+        className={styles.cardActions}
+        errorClassName={styles.errorInline}
+      />
+    );
   if (!decidesHere(row)) {
     const href = decisionHref(row);
     return href ? (

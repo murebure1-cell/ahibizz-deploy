@@ -65,7 +65,7 @@ const products = {
   startup: "pdt_fixture_startup",
   business: "pdt_fixture_business",
 };
-const amounts = { basic: 1529, startup: 2551, business: 4597 };
+const amounts = { basic: 1529, startup: 2551, business: 5108 };
 // Ahi credits (migration 0084): one-time products, set beside the packages as on the server.
 const creditProducts = {
   small: "pdt_fixture_credits_small",
@@ -738,7 +738,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.failed", refund(2, 3597, { status: "failed" }), { when: at(1) });
+          await send("refund.failed", refund(2, 4108, { status: "failed" }), { when: at(1) });
           assert.equal(await held("m10"), "business");
           assert.equal(
             (
@@ -748,7 +748,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.succeeded", refund(3, 3597), { when: at(1) });
+          await send("refund.succeeded", refund(3, 4108), { when: at(1) });
           const row = await sub("m10");
           assert.equal(row.granted, false);
           same(row.refund_revoked_at, at(1));
@@ -759,7 +759,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT refunded_minor AS n FROM billing_payment WHERE dodo_payment_id='pay_m10_1'",
               )
             ).n,
-            4597,
+            5108,
           );
           assert.equal(
             (await decisions("m10")).at(-1).reason,
@@ -770,14 +770,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               .rows,
             [
               { status: "succeeded", amount_minor: 1000 },
-              { status: "failed", amount_minor: 3597 },
-              { status: "succeeded", amount_minor: 3597 },
+              { status: "failed", amount_minor: 4108 },
+              { status: "succeeded", amount_minor: 4108 },
             ],
           );
           // A dispute is held for the administration and changes no entitlement.
           const dispute = await send(
             "dispute.opened",
-            { dispute_id: "dsp_m10_1", payment_id: "pay_m10_1", amount: "4597", currency: "EUR" },
+            { dispute_id: "dsp_m10_1", payment_id: "pay_m10_1", amount: "5108", currency: "EUR" },
             { when: at(1) },
           );
           assert.equal(dispute.row.status, "held");
@@ -1317,7 +1317,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 {
                   refund_id: "ref_r1_1",
                   payment_id: "pay_r1_1",
-                  amount: 4597,
+                  amount: 5108,
                   status: "succeeded",
                 },
               ],
@@ -1331,7 +1331,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT refunded_minor AS n FROM billing_payment WHERE dodo_payment_id='pay_r1_1'",
               )
             ).n,
-            4597,
+            5108,
           );
           assert.equal(
             (
@@ -1339,7 +1339,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT amount_minor AS n FROM billing_refund WHERE dodo_refund_id='ref_r1_1'",
               )
             ).n,
-            4597,
+            5108,
           );
           assert.equal((await sub("r1")).granted, false);
           assert.equal(await held("r1"), "basic");
@@ -1502,7 +1502,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(shop.checkouts[1].customization.force_language, "de");
           assert.equal(
             shop.checkouts[1].customization.theme_config.pay_button_text,
-            "Erneut versuchen · 45,97 €",
+            "Erneut versuchen · 51,08 €",
           );
           await assert.rejects(
             placeOrder(shopDeps, "o1", first, "bs", undefined, t0),
@@ -1698,7 +1698,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           before = calls();
           assert.equal((await verifyOrder(deps, o1.orderId, "o1", at(0, 90))).state, "paid");
           assert.equal(calls(), before);
-          assert.equal(await paidOrderAmount(pool, o1.orderId, "o1"), 4597);
+          assert.equal(await paidOrderAmount(pool, o1.orderId, "o1"), 5108);
           assert.equal(await paidOrderAmount(pool, o1.orderId, "o2"), null);
           assert.equal((await storedOrderState(pool, o1.orderId, "o1")).state, "paid");
           assert.equal(await storedOrderState(pool, o1.orderId, "o2"), null);

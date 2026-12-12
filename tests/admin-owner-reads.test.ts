@@ -522,8 +522,18 @@ test("the owner's e-mail and name are read only on the administration's own page
   // The picker's endpoint lives under /api/admin only.
   assert.match(source("server/moderation-http.ts"), /path === "\/businesses"/);
   assert.match(source("lib/moderation.ts"), /const base = "\/api\/admin\/moderation";/);
-  // The public profile and search columns never carry the owner's e-mail.
-  assert.doesNotMatch(source("server/directory/read-service.ts"), /u\.email|"ownerEmail"/);
+  // The public profile and search columns never carry the owner's e-mail: it stands only in the
+  // private lists' search (one's own businesses and the administration's), never the public one.
+  const read = source("server/directory/read-service.ts");
+  assert.doesNotMatch(read, /"ownerEmail"/);
+  const publicSearch = read.slice(
+    read.indexOf("const searchable = publicOnly"),
+    read.indexOf(": privateSearchable;"),
+  );
+  assert.ok(publicSearch.length > 0);
+  assert.doesNotMatch(publicSearch, /u\.email/);
+  const outsidePrivate = read.replace(/export const privateSearchable =[^;]*;/, "");
+  assert.doesNotMatch(outsidePrivate, /u\.email/);
   // The privacy note says who sees these and why.
   const privacy = readFileSync(new URL("../docs/handover/PRIVATNOST.md", import.meta.url), "utf8");
   assert.match(privacy, /Podaci o vlasniku djelatnosti u administraciji/);

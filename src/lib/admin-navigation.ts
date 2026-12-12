@@ -34,21 +34,18 @@ const sectionQueries: Record<AdminSection, keyof typeof adminSections> = {
   system: "sistem",
 };
 
-/** The eight menu items; queues and sub-views light up the item they belong to. */
-export type AdminMenuItem =
-  | "today"
-  | "decisions"
-  | "people"
-  | "content"
-  | "memberships"
-  | "statistics"
-  | "alerts"
-  | "system";
+/**
+ * The six menu items (the owner's structure of 2026-12-11): Odluke and Upozorenja are tabs of
+ * Danas, Statistika a tab of Članarine i brojke. Queues and sub-views light up their item.
+ */
+export type AdminMenuItem = "today" | "members" | "businesses" | "content" | "numbers" | "system";
 export function adminMenuItem(section: AdminSection): AdminMenuItem {
-  if (["approvalQueue", "businessQueue", "accounts", "businesses"].includes(section))
-    return "people";
+  if (section === "decisions" || section === "alerts") return "today";
+  if (section === "accounts" || section === "approvalQueue") return "members";
+  if (section === "businesses" || section === "businessQueue") return "businesses";
   if (section === "reviews") return "content";
-  return section as AdminMenuItem;
+  if (section === "memberships" || section === "statistics") return "numbers";
+  return section;
 }
 
 /** Unknown or duplicated server query values select the default administrative pane. */
@@ -165,7 +162,11 @@ export function adminReturnPath(value: unknown): string | null {
     value === reviewReportsPath ||
     value === homeBannerPath ||
     value === homeFeaturedPath ||
-    value === sponsoredBannersPath
+    value === sponsoredBannersPath ||
+    // The landing editor, the social posts and the separate administration account.
+    value === "/administracija/naslovna" ||
+    value === "/administracija/objave" ||
+    value === "/administracija/odvojena"
   )
     return value;
   if (typeof value !== "string") return null;

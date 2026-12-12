@@ -923,6 +923,12 @@ export const business: Messages = {
     "أضف أولًا فئة في الإدارة.",
     "Önce yönetimde bir kategori ekle.",
   ],
+  "Ove djelatnosti više nema.": [
+    "This business no longer exists.",
+    "Diesen Betrieb gibt es nicht mehr.",
+    "هذا النشاط التجاري لم يعد موجودًا.",
+    "Bu işletme artık yok.",
+  ],
   "Nema djelatnosti na pregledu.": [
     "No businesses under review.",
     "Keine Betriebe in Prüfung.",

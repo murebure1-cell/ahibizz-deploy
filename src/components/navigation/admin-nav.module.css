@@ -8,6 +8,13 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  /* Six tabs and Meni: on a narrow computer they scroll instead of spilling out. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tab {
   position: relative;

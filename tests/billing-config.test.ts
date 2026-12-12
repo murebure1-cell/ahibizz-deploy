@@ -152,7 +152,7 @@ test("the price list: fixed euro cents beside the unchanged KM prices, and the r
     [
       [29.9, 1529, 0],
       [49.9, 2551, 1],
-      [89.9, 4597, 2],
+      [99.9, 5108, 2],
     ],
   );
 });

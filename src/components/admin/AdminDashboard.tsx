@@ -1,55 +1,38 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { attentionCount, readAdminAlerts } from "../../lib/admin-alerts";
 import {
   type AdminSection,
   adminMenuItem,
   adminSectionPath,
-  businessLocationBatchPath,
   readAdminBusiness,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
-import { msg } from "../../lib/i18n/translate";
+import { adminGroups } from "../../lib/admin-tabs";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
-import { BusinessManager } from "../directory/BusinessManager";
-import { useT } from "../i18n/LocaleProvider";
 import { AccountApprovals } from "./AccountApprovals";
 import { AdminAlerts } from "./AdminAlerts";
-import { AdminGroupHead, AdminHead, kit, Pills } from "./AdminKit";
+import { AdminBusinesses } from "./AdminBusinesses";
+import { AdminGroupHead, AdminSubTabs } from "./AdminKit";
 import { AdminOverview } from "./AdminOverview";
 import { AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
 import { AdminContent, AdminSystem } from "./AdminSystem";
 import { useAdminResource } from "./admin-data";
-import { BusinessQueue } from "./BusinessQueue";
 import { DecisionBoard } from "./DecisionBoard";
 import { Memberships } from "./Memberships";
 
-const titles: Partial<Record<AdminSection, [string, string]>> = {
-  decisions: [
-    msg("Sve odluke"),
-    msg("Nalozi, djelatnosti, reels, prijave i investitori na jednoj ploči, najstarije prvo."),
-  ],
-  memberships: [
-    msg("Članarine"),
-    msg("Ko ima koju članarinu i koliko djelatnosti i Reelsa koristi."),
-  ],
-  statistics: [
-    msg("Statistika"),
-    msg("Registracije, pregledi i pretrage iz baze, za izabrani period."),
-  ],
-  alerts: [
-    msg("Upozorenja i poruke"),
-    msg("Šta čeka predugo, šta ističe i kome je poruka spremna."),
-  ],
-  system: [msg("Sistem"), msg("Postavke i stanje aplikacije.")],
-};
+const todayGroup = adminGroups.find((group) => group.id === "today");
 
-/** The server page authorizes access; each endpoint independently checks the current owner. */
+/**
+ * The server page authorizes access; each endpoint independently checks the current owner. The
+ * six entries (docs/DEFINICIJA.md, part 8) stand in the header; each section here carries its
+ * entry's head and sub-tabs: Danas (Pregled, Odluke, Upozorenja), Članovi, Djelatnosti, Sadržaj
+ * korisnika, Članarine i brojke and Alati.
+ */
 export function AdminDashboard({
   initial,
   initialSection = "today",
@@ -60,15 +43,13 @@ export function AdminDashboard({
   /** The mode of web billing as the server knows it; null (off): nothing of billing is asked. */
   billing?: "test" | "live" | null;
 }) {
-  const t = useT();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams?.toString();
   const routed = useMemo(
     () => (query === undefined ? initialSection : readAdminNavigation(new URLSearchParams(query))),
     [query, initialSection],
   );
-  // "Otvori" on a business in Odluke names it; the review queue then brings it into view.
+  // "Otvori" on a business in Odluke names it; Djelatnosti then opens it at once.
   const focusBusiness = useMemo(
     () => (query === undefined ? null : readAdminBusiness(new URLSearchParams(query))),
     [query],
@@ -80,7 +61,7 @@ export function AdminDashboard({
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
-  // Which workspace is open: the queues and sub-views share the one they belong to.
+  // Which entry is open: the queues and sub-views share the one they belong to.
   const menu = adminMenuItem(section);
   const decisions = useAdminResource(
     initial.id,
@@ -111,26 +92,25 @@ export function AdminDashboard({
   const accountsActive = section === "accounts" || section === "approvalQueue";
   const businessesActive = section === "businesses" || section === "businessQueue";
   // A focused queue is its own filtered view; switching away keeps the last one mounted as it was.
-  const [queue, setQueue] = useState(section === "businessQueue");
+  const [queue, setQueue] = useState({
+    accounts: section === "approvalQueue",
+    businesses: section === "businessQueue",
+  });
   useEffect(() => {
-    if (businessesActive) setQueue(section === "businessQueue");
-  }, [section, businessesActive]);
-  const businessesQueue = businessesActive ? section === "businessQueue" : queue;
-  // Djelatnosti prije objave: the cards of the waiting businesses; a named business ("Otvori" on
-  // Danas or in the panel) opens its full review, where it is decided, as before.
-  const queueCards = businessesQueue && !focusBusiness;
+    setQueue((last) => {
+      const next = {
+        accounts: accountsActive ? section === "approvalQueue" : last.accounts,
+        businesses: businessesActive ? section === "businessQueue" : last.businesses,
+      };
+      return next.accounts === last.accounts && next.businesses === last.businesses ? last : next;
+    });
+  }, [section, accountsActive, businessesActive]);
+  const accountsQueue = accountsActive ? section === "approvalQueue" : queue.accounts;
+  const businessesQueue = businessesActive ? section === "businessQueue" : queue.businesses;
   const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
     <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
-      {section !== "today" &&
-        (titles[section] ? (
-          <AdminHead
-            title={t(titles[section]?.[0] ?? "")}
-            description={t(titles[section]?.[1] ?? "")}
-          />
-        ) : (
-          <AdminGroupHead />
-        ))}
+      {section !== "today" && <AdminGroupHead />}
 
       {section === "today" && (
         <AdminOverview
@@ -140,61 +120,35 @@ export function AdminDashboard({
           onNavigate={navigate}
           onDecided={refresh}
           billing={billing}
+          tabs={
+            todayGroup && <AdminSubTabs group={todayGroup} current={adminSectionPath("today")} />
+          }
         />
       )}
       {section === "decisions" && (
         <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
       )}
 
-      {(menu === "people" || seen("accounts", "approvalQueue", "businesses", "businessQueue")) && (
-        <div hidden={menu !== "people"}>
-          {businessesActive && !queueCards && (
-            <div className={kit.toolbar}>
-              <Pills
-                label={t("Djelatnosti")}
-                row
-                value={section === "businesses" ? "businesses" : "businessQueue"}
-                onChange={(next) => router.push(adminSectionPath(next))}
-                items={[
-                  { id: "businessQueue", label: t("Za pregled") },
-                  { id: "businesses", label: t("Sve djelatnosti") },
-                ]}
-              />
-              <span className={kit.toolbarEnd}>
-                <Link className={kit.textLink} href={businessLocationBatchPath} prefetch={false}>
-                  {t("Lokacije")}
-                </Link>
-              </span>
-            </div>
-          )}
-          <div hidden={!accountsActive}>
-            {seen("accounts", "approvalQueue") && (
-              <AccountApprovals
-                key={initial.id}
-                expectedAccountId={initial.id}
-                active={accountsActive}
-                embedded
-              />
-            )}
-          </div>
-          <div hidden={!businessesActive}>
-            {queueCards && seen("businessQueue") && (
-              <BusinessQueue accountId={initial.id} decisions={decisions} onDecided={refresh} />
-            )}
-            {!queueCards && seen("businesses", "businessQueue") && (
-              <BusinessManager
-                key={`${initial.id}:${businessesQueue}`}
-                expectedAccountId={initial.id}
-                initialReview={businessesQueue}
-                active={businessesActive}
-                isOwner
-                initialAll
-                adminVerification
-                embedded
-                focusBusinessId={businessesQueue ? focusBusiness : null}
-              />
-            )}
-          </div>
+      {(menu === "members" || seen("accounts", "approvalQueue")) && (
+        <div hidden={!accountsActive}>
+          <AccountApprovals
+            key={`${initial.id}:${accountsQueue}`}
+            expectedAccountId={initial.id}
+            initialFilter={accountsQueue ? "pending" : "all"}
+            active={accountsActive}
+            embedded
+          />
+        </div>
+      )}
+      {(menu === "businesses" || seen("businesses", "businessQueue")) && (
+        <div hidden={!businessesActive}>
+          <AdminBusinesses
+            key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
+            expectedAccountId={initial.id}
+            active={businessesActive}
+            initialFilter={businessesQueue ? "pending" : "all"}
+            openBusinessId={businessesQueue ? focusBusiness : null}
+          />
         </div>
       )}
 

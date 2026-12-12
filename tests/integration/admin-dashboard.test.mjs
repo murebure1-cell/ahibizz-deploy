@@ -32,6 +32,9 @@ async function seed(pool) {
   await user("m3", { approval: "pending", verified: false, hoursAgo: 90 });
   await user("m4");
   await user("m5");
+  // Approved at once since the opening, address not confirmed: Danas offers a new link.
+  await user("m6", { verified: false, hoursAgo: 20 });
+  await user("m7", { verified: false, hoursAgo: 24 * 40 });
   const category = randomUUID();
   await q("INSERT INTO directory_category(id,name,slug) VALUES($1,'Auto','auto-fixture')", [
     category,
@@ -146,12 +149,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "djelatnost",
           "investitor",
           "nalog",
+          "nalog",
           "prijava",
         ]);
-        assert.equal(decisions.open, 4);
+        assert.equal(decisions.open, 5);
         assert.equal(open.find((row) => row.kind === "djelatnost")?.id, b5);
         assert.equal(open.find((row) => row.kind === "djelatnost")?.business?.package, "basic");
-        assert.equal(open.find((row) => row.kind === "nalog")?.id, "m2");
+        assert.equal(open.find((row) => row.kind === "nalog" && !row.readOnly)?.id, "m2");
+        const unconfirmed = open.filter((row) => row.kind === "nalog" && row.readOnly);
+        assert.deepEqual(
+          unconfirmed.map((row) => [row.id, row.detail]),
+          [["m6", "Nije potvrdio e-mail · m6@fixture.invalid"]],
+        );
         const waiting = decisions.rows.filter((row) => row.column === "dopuna");
         assert.deepEqual(
           waiting.map((row) => [row.id, row.readOnly]),

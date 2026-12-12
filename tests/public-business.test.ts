@@ -153,6 +153,10 @@ test("location labels retain supplied address/city, remove duplicates and do not
     businessLocationLabel(business({ city: "Sarajevo", countryCode: "BA" })),
     "Sarajevo, Bosna i Hercegovina",
   );
+  assert.equal(
+    businessLocationLabel(business({ countryCode: "DE", city: "Freilassing" })),
+    "Freilassing, Njemačka",
+  );
   // Another language keeps the runtime's own name of the region.
   assert.equal(
     businessLocationLabel(business({ countryCode: "BA" }), "en"),

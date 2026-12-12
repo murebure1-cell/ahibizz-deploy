@@ -191,6 +191,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0088_social_post_notice.sql",
           "0089_business_subcategories.sql",
           "0090_landing_images.sql",
+          "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
         ],
       );
@@ -2010,6 +2011,78 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.equal(empty.status, 200);
           assert.deepEqual(empty.data.items, []);
+          // "Djelatnosti" (2026-12-11): counts per state for the same search, the owners of the
+          // page, a search by the owner's name, one business by id in any state, and changes.
+          const counted = await directoryRequest("GET", "/api/directory/admin?page=1&q=Karta+QA", {
+            actor: owner,
+          });
+          assert.equal(counted.status, 200);
+          assert.equal(counted.data.counts.missingMap, 21);
+          assert.equal(counted.data.counts.archived, 1);
+          assert.equal(counted.data.owners[member.user.id].email, member.user.email);
+          const others = await directoryRequest(
+            "GET",
+            "/api/directory/admin?page=1&q=Druga+stanja",
+            {
+              actor: owner,
+            },
+          );
+          assert.deepEqual(
+            [others.data.counts.pending, others.data.counts.draft, others.data.counts.archived],
+            [1, 1, 1],
+          );
+          assert.equal(others.data.counts.all, 2);
+          const byOwner = await directoryRequest(
+            "GET",
+            `/api/directory/admin?page=1&q=${encodeURIComponent(`${member.user.email} Druga`)}`,
+            { actor: owner },
+          );
+          assert.equal(byOwner.data.items.length, 2);
+          const archivedId = (
+            await pool.query(
+              "SELECT id FROM directory_business WHERE title='Druga stanja' AND status='archived'",
+            )
+          ).rows[0].id;
+          const one = await directoryRequest(
+            "GET",
+            `/api/directory/admin?page=1&id=${archivedId}`,
+            {
+              actor: owner,
+            },
+          );
+          assert.deepEqual(
+            one.data.items.map((row) => [row.id, row.status]),
+            [[archivedId, "archived"]],
+          );
+          assert.equal(
+            (
+              await directoryRequest(
+                "GET",
+                `/api/directory/admin?page=1&id=${archivedId}&status=draft`,
+                { actor: owner },
+              )
+            ).status,
+            400,
+          );
+          assert.equal(
+            (
+              await directoryRequest("GET", `/api/directory/admin?page=1&id=${archivedId}`, {
+                actor: member,
+              })
+            ).status,
+            403,
+          );
+          const changed = await directoryRequest(
+            "GET",
+            "/api/directory/admin?page=1&changes=1&q=Karta+QA",
+            {
+              actor: owner,
+            },
+          );
+          assert.deepEqual(
+            changed.data.items.map((row) => row.id),
+            [ids[0]],
+          );
         },
       );
       await testDirectoryRemoval(t, {

@@ -2,6 +2,27 @@ import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { IS_PLAY_EDITION } from "./lib/distribution";
 import { isAppPath, openBeforeOpening, openingPath, openingState, returnPath } from "./lib/opening";
+import { configuredOrigin } from "./server/auth-availability";
+import { pagePolicy } from "./server/page-policy";
+
+/**
+ * Every page gets its policy here, with a fresh nonce in its script rule. Next reads the rule from the request and puts
+ * the nonce on its own scripts; the browser reads it from the response. This passes a request
+ * header on, it never shows another page (see below).
+ */
+function pass(request: NextRequest) {
+  const policy = pagePolicy(
+    request.nextUrl.pathname,
+    Buffer.from(crypto.randomUUID()).toString("base64"),
+    configuredOrigin(),
+    process.env.NODE_ENV === "development",
+  );
+  const headers = new Headers(request.headers);
+  headers.set("content-security-policy", policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
 
 /**
  * While the app is closed (see lib/opening.ts) a visitor without a session is sent from every
@@ -26,7 +47,7 @@ import { isAppPath, openBeforeOpening, openingPath, openingState, returnPath } f
  * "Uskoro otvaramo".
  */
 export function proxy(request: NextRequest) {
-  if (!openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed) return NextResponse.next();
+  if (!openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed) return pass(request);
   const { pathname, search, searchParams } = request.nextUrl;
   const front = {
     installedApp: searchParams.getAll("source").includes("pwa"),
@@ -34,7 +55,7 @@ export function proxy(request: NextRequest) {
   };
   // An address that is no page of the app passes too, to the "not found" page and its 404.
   if (openBeforeOpening(pathname, front) || !isAppPath(pathname) || getSessionCookie(request))
-    return NextResponse.next();
+    return pass(request);
   const page = request.nextUrl.clone();
   page.pathname = openingPath;
   page.search = "";

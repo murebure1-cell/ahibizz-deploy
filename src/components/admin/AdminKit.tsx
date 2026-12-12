@@ -11,9 +11,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { type AdminGroup, adminGroupOf } from "../../lib/admin-tabs";
+import {
+  type AdminGroup,
+  adminCountsShown,
+  adminGroupOf,
+  noAdminCounts,
+  subscribeAdminCounts,
+} from "../../lib/admin-tabs";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -96,9 +103,13 @@ export function AdminHead({
 // Where the line under the sub-tabs stood on the last page of each group, so it slides from there.
 const lastLine = new Map<string, { left: number; width: number }>();
 
-/** The sub-tabs of one group (Airbnb „Rezervacije”): the line slides to the chosen one. */
+/**
+ * The sub-tabs of one group (Airbnb „Rezervacije”): the line slides to the chosen one. A group of
+ * one page (Članovi) has none; Odluke and Upozorenja show their counts while Danas knows them.
+ */
 export function AdminSubTabs({ group, current }: { group: AdminGroup; current: string | null }) {
   const t = useT();
+  const counts = useSyncExternalStore(subscribeAdminCounts, adminCountsShown, () => noAdminCounts);
   const nav = useRef<HTMLElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the line moves when the chosen tab changes.
@@ -139,18 +150,23 @@ export function AdminSubTabs({ group, current }: { group: AdminGroup; current: s
     document.fonts?.ready.then(resized).catch(() => undefined);
     return () => window.removeEventListener("resize", resized);
   }, [group.id, current]);
+  if (group.items.length < 2) return null;
   return (
     <nav ref={nav} className={kit.subtabs} aria-label={t(group.title)}>
-      {group.items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          prefetch={false}
-          aria-current={item.href === current ? "page" : undefined}
-        >
-          {t(item.label)}
-        </Link>
-      ))}
+      {group.items.map((item) => {
+        const count = item.count ? counts[item.count] : null;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            prefetch={false}
+            aria-current={item.href === current ? "page" : undefined}
+          >
+            {t(item.label)}
+            {count ? <b className={kit.subtabsCount}>{count > 99 ? "99+" : count}</b> : null}
+          </Link>
+        );
+      })}
       <span ref={line} className={kit.subtabsLine} aria-hidden="true" />
     </nav>
   );

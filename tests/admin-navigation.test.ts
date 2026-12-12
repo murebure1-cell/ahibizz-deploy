@@ -184,6 +184,18 @@ test("login destinations accept only the exact closed administrative paths", () 
     assert.equal(adminReturnPath(value), null, JSON.stringify(value));
 });
 
+test("after sign-in the landing editor, social posts and the separate account page are returned to", () => {
+  for (const path of [
+    "/administracija/naslovna",
+    "/administracija/objave",
+    "/administracija/odvojena",
+  ]) {
+    assert.equal(adminReturnPath(path), path);
+    assert.equal(adminReturnPath(`${path}/`), null);
+    assert.equal(adminReturnPath(`${path}?next=/nalog`), null);
+  }
+});
+
 test("a pane selection produces a canonical address without old query values or anchors", () => {
   const previous = new URL(
     "/administracija?odjeljak=nalozi&next=https://evil.invalid#stale",
@@ -212,11 +224,18 @@ test("the wider administration's sections have their own values and old links ke
   }
   // "pregled" was the business review queue before the new menu and stays so.
   assert.equal(adminSection("pregled"), "businessQueue");
-  assert.equal(adminMenuItem("businessQueue"), "people");
-  assert.equal(adminMenuItem("approvalQueue"), "people");
+  // The six items of 2026-12-11: each old section lights up the item it now stands under.
+  assert.equal(adminMenuItem("businessQueue"), "businesses");
+  assert.equal(adminMenuItem("businesses"), "businesses");
+  assert.equal(adminMenuItem("approvalQueue"), "members");
+  assert.equal(adminMenuItem("accounts"), "members");
   assert.equal(adminMenuItem("reviews"), "content");
   assert.equal(adminMenuItem("today"), "today");
-  assert.equal(adminMenuItem("alerts"), "alerts");
+  assert.equal(adminMenuItem("decisions"), "today");
+  assert.equal(adminMenuItem("alerts"), "today");
+  assert.equal(adminMenuItem("memberships"), "numbers");
+  assert.equal(adminMenuItem("statistics"), "numbers");
+  assert.equal(adminMenuItem("system"), "system");
 });
 
 test("Otvori on a business in Odluke leads to that business in the review queue", () => {
@@ -257,6 +276,6 @@ test("each card in Odluke opens its own screen; a business opens itself", async 
   assert.equal(decisionHref(row), `/administracija?odjeljak=pregled&djelatnost=${id}`);
   assert.equal(
     decisionHref({ ...row, kind: "nalog", businessId: null }),
-    "/administracija?odjeljak=odobrenja",
+    "/administracija?odjeljak=nalozi",
   );
 });

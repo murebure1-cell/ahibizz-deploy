@@ -141,6 +141,27 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       businessId: null,
     });
 
+  // Since the opening (6. 12.) accounts are approved at once; one whose address is not confirmed
+  // cannot sign in. It waits for the administration to send a new link (Danas, Članovi).
+  const unconfirmedNew = await client.query<{ id: string; name: string; email: string; at: Date }>(
+    `SELECT id, name, email, "createdAt" AS at FROM auth_user
+     WHERE approval='approved' AND NOT "emailVerified" AND role='member' AND erased_at IS NULL
+       AND "createdAt" > clock_timestamp() - interval '30 days'
+     ORDER BY "createdAt", id LIMIT ${perKind + 1}`,
+  );
+  for (const row of take(unconfirmedNew.rows))
+    rows.push({
+      kind: "nalog",
+      id: row.id,
+      title: row.name,
+      detail: `Nije potvrdio e-mail · ${row.email}`,
+      at: row.at,
+      column: "novo",
+      outcome: null,
+      reason: null,
+      readOnly: true,
+      businessId: null,
+    });
   const businesses = await client.query<{
     id: string;
     title: string;
@@ -227,8 +248,10 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
     `SELECT r.id, r.business_id, b.title AS business, r.title, r.duration_ms, r.status,
             r.review_reason AS reason, CASE WHEN r.status='pending' THEN r.created_at ELSE r.reviewed_at END AS at
      FROM business_reel r JOIN directory_business b ON b.id=r.business_id
-     WHERE r.status='pending'
-        OR (r.status='rejected' AND r.reviewed_at > clock_timestamp() - interval '14 days')
+     -- A deleted business's Reels leave the board, as they leave the Reels queue (reels/service.ts).
+     WHERE b.deleted_at IS NULL
+       AND (r.status='pending'
+        OR (r.status='rejected' AND r.reviewed_at > clock_timestamp() - interval '14 days'))
      ORDER BY 8, r.id LIMIT ${perKind * 2 + 1}`,
   );
   const pendingReels = reels.rows.filter((row) => row.status === "pending");

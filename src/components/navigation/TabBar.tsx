@@ -74,19 +74,16 @@ export function TabBar() {
         href,
         label: name,
         icon,
-        ...(id === "approvals" && counts.decisions
+        ...(id === "today" && counts.decisions
           ? {
               badge: counts.decisions,
               badgeLabel: t("Čeka tvoju odluku: {n}", { n: counts.decisions }),
             }
-          : {}),
+          : id === "today" && counts.alerts
+            ? { badge: 0, badgeLabel: t("Upozorenja") }
+            : {}),
       })),
-      {
-        id: "menu",
-        label: msg("Meni"),
-        icon: "menu",
-        ...(counts.alerts ? { badge: 0, badgeLabel: t("Upozorenja") } : {}),
-      },
+      { id: "menu", label: msg("Meni"), icon: "menu" },
     ];
   } else {
     label = host ? t("Navigacija vlasnika djelatnosti") : t("Glavna navigacija");

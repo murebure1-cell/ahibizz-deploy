@@ -157,6 +157,18 @@
 .subtabs a[aria-current="page"] {
   color: var(--ui-text);
 }
+.subtabsCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .subtabsLine {
   position: absolute;
   left: 0;

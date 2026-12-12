@@ -1,5 +1,7 @@
 import {
+  type AdminMenuItem,
   adminMailPath,
+  adminMenuItem,
   adminSectionPath,
   businessCategoryPath,
   businessImportPath,
@@ -22,160 +24,123 @@ import { msg } from "./i18n/translate";
 import { issuedWarningsPath, moderationPaths } from "./moderation";
 
 /**
- * The administration's and the content's navigation (docs/DEFINICIJA.md, part 8, fifth
- * redesign): tabs along the top on a computer and a bar along the bottom on a phone, Danas ·
- * Odobrenja · Opomene · Sadržaj · Meni, in place of the sidebar. Everything else stands in Meni,
- * so every place the sidebar and the overview led to stays one tap away.
+ * The administration's and the content's navigation (docs/DEFINICIJA.md, part 8; the owner's
+ * "6 ulaza" of 2026-12-12): Danas · Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati,
+ * as tabs along the top on a computer. On a phone the bar holds the first four and Meni, and
+ * Članarine i brojke and Alati stand in Meni. `adminMenuItem` (admin-navigation.ts) says which
+ * entry a section of /administracija lights; the groups below say it for every other page.
  */
 
-export type AdminTabId = "today" | "approvals" | "warnings" | "content" | "menu";
-export type AdminTab = NavigationDestination & { id: Exclude<AdminTabId, "menu"> };
+export type AdminEntry = NavigationDestination & { id: AdminMenuItem };
+export type AdminTabId = AdminMenuItem | "menu";
 
-export const adminTabs: readonly AdminTab[] = [
+export const adminEntries: readonly AdminEntry[] = [
   { id: "today", href: adminSectionPath("today"), label: msg("Danas"), icon: "calendar" },
+  { id: "members", href: adminSectionPath("accounts"), label: msg("Članovi"), icon: "people" },
   {
-    id: "approvals",
-    href: adminSectionPath("approvalQueue"),
-    label: msg("Odobrenja"),
-    icon: "approve",
+    id: "businesses",
+    href: adminSectionPath("businesses"),
+    label: msg("Djelatnosti"),
+    icon: "shop",
   },
-  { id: "warnings", href: moderationQueuePath, label: msg("Opomene"), icon: "warning" },
   { id: "content", href: contentPaths.home, label: msg("Sadržaj"), icon: "doc" },
+  {
+    id: "numbers",
+    href: adminSectionPath("memberships"),
+    label: msg("Članarine i brojke"),
+    icon: "chart",
+  },
+  { id: "system", href: adminSectionPath("system"), label: msg("Alati"), icon: "sliders" },
 ];
 
-/**
- * The computer's header has one tab more than the phone's bar, as in the prototype: Naslovna
- * (the home's editor, banner, featured and sponsored). On a phone it stands in Meni.
- */
-export const homeTab: NavigationDestination & { id: "home" } = {
-  id: "home",
-  href: "/administracija/naslovna",
-  label: msg("Naslovna"),
-  icon: "home",
-};
-const homePages = [
-  "/administracija/naslovna",
-  homeBannerPath,
-  homeFeaturedPath,
-  sponsoredBannersPath,
-];
+/** The phone's bar: Danas, Članovi, Djelatnosti and Sadržaj; Meni follows them. */
+export const adminTabs: readonly AdminEntry[] = adminEntries.slice(0, 4);
+const barEntries = new Set<AdminMenuItem>(adminTabs.map((tab) => tab.id));
 
-/** Which of the header's tabs this address is: the bar's, or Naslovna for the home's pages. */
-export function adminHeaderCurrent(
-  pathname: string,
-  query: URLSearchParams,
-): AdminTabId | "home" | null {
-  if (homePages.some((root) => under(pathname, root))) return "home";
-  return adminTabCurrent(pathname, query);
+const under = (pathname: string, root: string) =>
+  pathname === root || pathname.startsWith(`${root}/`);
+
+/** The entry this address belongs to (a top tab on a computer), or null outside both areas. */
+export function adminEntryCurrent(pathname: string, query: URLSearchParams): AdminMenuItem | null {
+  if (pathname === "/administracija") return adminMenuItem(readAdminNavigation(query));
+  const group = adminGroupOf(pathname, query)?.group;
+  if (group) return group.entry;
+  if (under(pathname, contentPaths.home)) return "content";
+  return null;
+}
+
+/** The phone bar's item for this address: one of its four entries, or Meni for the rest. */
+export function adminTabCurrent(pathname: string, query: URLSearchParams): AdminTabId | null {
+  const entry = adminEntryCurrent(pathname, query);
+  if (entry && barEntries.has(entry)) return entry;
+  if (entry || under(pathname, "/administracija")) return "menu";
+  return null;
 }
 
 export type AdminMenuGroup = { id: string; title: string; items: NavigationDestination[] };
 
-/** Meni: the places under each tab, then the rest. A tab's own address is not repeated here. */
+/**
+ * Meni on a phone: under each entry its places, then Članarine i brojke and Alati whole. An
+ * address in the bar is not repeated here (docs/DEFINICIJA.md, part 8: one item, one place).
+ */
 export const adminMenuGroups: readonly AdminMenuGroup[] = [
   {
-    id: "approvals",
-    title: msg("Odobrenja"),
+    id: "today",
+    title: msg("Danas"),
     items: [
-      { href: adminSectionPath("decisions"), label: msg("Sve odluke"), icon: "approve" },
-      {
-        href: adminSectionPath("businessQueue"),
-        label: msg("Djelatnosti prije objave"),
-        icon: "shop",
-      },
-      { href: adminSectionPath("accounts"), label: msg("Ljudi i djelatnosti"), icon: "people" },
-      { href: "/administracija/zahtjevi", label: msg("Zahtjevi i prijave"), icon: "mail" },
-      { href: preregistrationsPath, label: msg("Pretprijave"), icon: "doc" },
-      { href: businessImportPath, label: msg("Uvoz prijava"), icon: "download" },
-      { href: "/administracija/odvojena", label: msg("Odvojena administracija"), icon: "swap" },
+      { href: adminSectionPath("decisions"), label: msg("Odluke"), icon: "approve" },
+      { href: adminSectionPath("alerts"), label: msg("Upozorenja"), icon: "bell" },
     ],
   },
   {
-    id: "warnings",
-    title: msg("Opomene"),
+    id: "businesses",
+    title: msg("Djelatnosti"),
     items: [
+      { href: moderationQueuePath, label: msg("Opomene"), icon: "warning" },
       { href: issuedWarningsPath, label: msg("Izdate opomene"), icon: "warning" },
-      { href: inspectorsPath, label: msg("Inspektori"), icon: "shield" },
+      { href: businessImportPath, label: msg("Uvoz prijava"), icon: "download" },
+      { href: preregistrationsPath, label: msg("Pretprijave"), icon: "doc" },
+      { href: businessLocationBatchPath, label: msg("Lokacije"), icon: "pin" },
     ],
   },
   {
     id: "content",
     title: msg("Sadržaj"),
     items: [
-      { href: contentPaths.articles, label: msg("Članci"), icon: "book" },
-      { href: contentPaths.design, label: msg("Izgled početne"), icon: "sliders" },
-      { href: contentPaths.categories, label: msg("Kategorije"), icon: "grid" },
-    ],
-  },
-  {
-    id: "community",
-    title: msg("Sadržaj korisnika"),
-    items: [
-      { href: adminSectionPath("content"), label: msg("Reels i blog"), icon: "play" },
-      { href: adminSectionPath("reviews"), label: msg("Recenzije"), icon: "star" },
-      { href: "/administracija/reels", label: msg("Moderacija Reelsa"), icon: "play" },
-      { href: reviewReportsPath, label: msg("Prijavljene recenzije"), icon: "block" },
-      { href: "/administracija/objave", label: msg("Objave za mreže"), icon: "share" },
-    ],
-  },
-  {
-    id: "home",
-    title: msg("Naslovna"),
-    items: [
-      { href: "/administracija/naslovna", label: msg("Uređivač naslovne"), icon: "home" },
+      { href: "/administracija/naslovna", label: msg("Naslovna"), icon: "home" },
       { href: homeBannerPath, label: msg("Reklamni baner"), icon: "layers" },
       { href: homeFeaturedPath, label: msg("Istaknute na početnoj"), icon: "star" },
       { href: sponsoredBannersPath, label: msg("Sponzorisano"), icon: "chart" },
+      { href: contentPaths.articles, label: msg("Članci"), icon: "book" },
+      { href: contentPaths.categories, label: msg("Kategorije"), icon: "grid" },
+      { href: contentPaths.design, label: msg("Izgled"), icon: "sliders" },
+      { href: "/administracija/objave", label: msg("Sadržaj korisnika"), icon: "play" },
     ],
   },
   {
-    id: "catalogue",
-    title: msg("Katalog"),
-    items: [
-      { href: businessCategoryPath, label: msg("Kategorije djelatnosti"), icon: "grid" },
-      { href: businessLocationBatchPath, label: msg("Lokacije"), icon: "pin" },
-      { href: mapPointsPath, label: msg("Tačke na mapi"), icon: "locate" },
-    ],
-  },
-  {
-    id: "platform",
-    title: msg("Upravljanje"),
+    id: "numbers",
+    title: msg("Članarine i brojke"),
     items: [
       { href: adminSectionPath("memberships"), label: msg("Članarine"), icon: "layers" },
       { href: adminSectionPath("statistics"), label: msg("Statistika"), icon: "chart" },
-      { href: adminSectionPath("alerts"), label: msg("Upozorenja"), icon: "bell" },
+    ],
+  },
+  {
+    id: "system",
+    title: msg("Alati"),
+    items: [
       { href: adminSectionPath("system"), label: msg("Sistem"), icon: "sliders" },
-      { href: investorApplicationsPath, label: msg("Prijave investitora"), icon: "chart" },
       { href: adminMailPath, label: msg("Email poruke"), icon: "mail" },
       { href: openingMailPath, label: msg("Email o otvaranju"), icon: "mail" },
+      { href: inspectorsPath, label: msg("Inspektori"), icon: "shield" },
+      { href: investorApplicationsPath, label: msg("Prijave investitora"), icon: "chart" },
+      { href: "/administracija/zahtjevi", label: msg("Zahtjevi i prijave"), icon: "message" },
+      { href: "/administracija/odvojena", label: msg("Odvojena administracija"), icon: "swap" },
+      { href: businessCategoryPath, label: msg("Kategorije djelatnosti"), icon: "grid" },
+      { href: mapPointsPath, label: msg("Tačke na mapi"), icon: "locate" },
     ],
   },
 ];
-
-const approvalPages = [
-  "/administracija/zahtjevi",
-  preregistrationsPath,
-  businessImportPath,
-  "/administracija/odvojena",
-];
-const under = (pathname: string, root: string) =>
-  pathname === root || pathname.startsWith(`${root}/`);
-
-/** Which tab this address belongs to; Meni holds every other page of the two areas. */
-export function adminTabCurrent(pathname: string, query: URLSearchParams): AdminTabId | null {
-  if (under(pathname, contentPaths.home)) return "content";
-  if (pathname === "/administracija") {
-    const section = readAdminNavigation(query);
-    if (section === "today") return "today";
-    if (["decisions", "approvalQueue", "businessQueue", "accounts", "businesses"].includes(section))
-      return "approvals";
-    return "menu";
-  }
-  if (under(pathname, moderationQueuePath) || under(pathname, inspectorsPath)) return "warnings";
-  if (approvalPages.some((root) => under(pathname, root))) return "approvals";
-  if (under(pathname, "/administracija")) return "menu";
-  return null;
-}
 
 /** The one menu item this address is, for its mark in Meni. */
 export function adminMenuCurrent(pathname: string, query: URLSearchParams): string | null {
@@ -211,12 +176,20 @@ export const noAdminCounts: AdminCounts = { decisions: null, alerts: null };
 
 /**
  * The groups of the prototype (fifth redesign): each page of a group carries the group's head
- * and its sub-tabs, as Airbnb's "Rezervacije" does. `also` are the other addresses of a sub-tab
- * (the same list in another view), so it stays marked there.
+ * and its sub-tabs, as Airbnb's "Rezervacije" does, and lights its entry. `also` are the other
+ * addresses of a sub-tab (the same list in another view), so it stays marked there; `count` names
+ * the shared count shown beside it. A sub-tab may lead to another group of the same entry
+ * (Djelatnosti → Opomene); that group stands earlier in the list, so its own pages are its.
  */
-export type AdminSubTab = { href: string; label: string; also?: readonly string[] };
+export type AdminSubTab = {
+  href: string;
+  label: string;
+  also?: readonly string[];
+  count?: keyof AdminCounts;
+};
 export type AdminGroup = {
   id: string;
+  entry: AdminMenuItem;
   title: string;
   description: string;
   items: readonly AdminSubTab[];
@@ -225,39 +198,60 @@ export type AdminGroup = {
 };
 export const adminGroups: readonly AdminGroup[] = [
   {
-    id: "approvals",
-    title: msg("Odobrenja"),
-    description: msg("Nalozi, djelatnosti prije objave, zahtjevi i uvoz, na jednom mjestu."),
+    id: "today",
+    entry: "today",
+    title: msg("Danas"),
+    description: msg("Šta čeka tebe, odluke na jednoj ploči i upozorenja."),
+    items: [
+      { href: adminSectionPath("today"), label: msg("Pregled") },
+      { href: adminSectionPath("decisions"), label: msg("Odluke"), count: "decisions" },
+      { href: adminSectionPath("alerts"), label: msg("Upozorenja"), count: "alerts" },
+    ],
+  },
+  {
+    id: "members",
+    entry: "members",
+    title: msg("Članovi"),
+    description: msg("Svi nalozi na jednom mjestu, s karticom člana."),
     items: [
       {
-        href: adminSectionPath("approvalQueue"),
-        label: msg("Nalozi"),
-        also: [adminSectionPath("accounts")],
+        href: adminSectionPath("accounts"),
+        label: msg("Članovi"),
+        also: [adminSectionPath("approvalQueue")],
       },
-      {
-        href: adminSectionPath("businessQueue"),
-        label: msg("Djelatnosti prije objave"),
-        also: [adminSectionPath("businesses")],
-      },
-      { href: "/administracija/zahtjevi", label: msg("Zahtjevi i prijave") },
-      { href: preregistrationsPath, label: msg("Pretprijave") },
-      { href: businessImportPath, label: msg("Uvoz prijava") },
-      { href: "/administracija/odvojena", label: msg("Odvojena administracija") },
     ],
   },
   {
     id: "warnings",
+    entry: "businesses",
     title: msg("Opomene"),
     description: msg("Prijave, nalazi inspektora i opomene. Treća opomena suspenduje djelatnost."),
     items: [
       { href: moderationQueuePath, label: msg("Nalazi i prijave") },
       { href: issuedWarningsPath, label: msg("Izdate opomene") },
-      { href: inspectorsPath, label: msg("Inspektori") },
     ],
     action: { href: moderationPaths.newWarning, label: msg("Nova opomena"), icon: "plus" },
   },
   {
+    id: "businesses",
+    entry: "businesses",
+    title: msg("Djelatnosti"),
+    description: msg("Sve djelatnosti u jednoj listi, s karticom djelatnosti, opomenama i uvozom."),
+    items: [
+      {
+        href: adminSectionPath("businesses"),
+        label: msg("Sve djelatnosti"),
+        also: [adminSectionPath("businessQueue")],
+      },
+      { href: moderationQueuePath, label: msg("Opomene") },
+      { href: businessImportPath, label: msg("Uvoz prijava") },
+      { href: preregistrationsPath, label: msg("Pretprijave") },
+      { href: businessLocationBatchPath, label: msg("Lokacije") },
+    ],
+  },
+  {
     id: "home",
+    entry: "content",
     title: msg("Naslovna"),
     description: msg(
       "Ono što posjetilac vidi prvo: naslovni dio, baner, istaknute djelatnosti i Sponzorisano.",
@@ -270,20 +264,8 @@ export const adminGroups: readonly AdminGroup[] = [
     ],
   },
   {
-    id: "content",
-    title: msg("Sadržaj"),
-    description: msg("Blog, izgled aplikacije i kategorije djelatnosti."),
-    items: [
-      { href: contentPaths.home, label: msg("Početak") },
-      { href: contentPaths.articles, label: msg("Članci") },
-      { href: contentPaths.categories, label: msg("Kategorije") },
-      { href: contentPaths.design, label: msg("Izgled") },
-      { href: `${contentPaths.design}?prikaz=pregled`, label: msg("Pregled izgleda") },
-      { href: "/pregled-naslovne", label: msg("Pregled naslovne") },
-    ],
-  },
-  {
     id: "community",
+    entry: "content",
     title: msg("Sadržaj korisnika"),
     description: msg("Objave za mreže, Reels i recenzije koje su vlasnici prijavili."),
     items: [
@@ -295,22 +277,64 @@ export const adminGroups: readonly AdminGroup[] = [
     ],
   },
   {
-    id: "catalogue",
-    title: msg("Katalog"),
-    description: msg("Kategorije objavljenih djelatnosti, adrese i tačke na mapi."),
+    id: "content",
+    entry: "content",
+    title: msg("Sadržaj"),
+    description: msg("Naslovna, članci, kategorije, izgled aplikacije i sadržaj korisnika."),
     items: [
-      { href: businessCategoryPath, label: msg("Kategorije djelatnosti") },
-      { href: businessLocationBatchPath, label: msg("Lokacije") },
-      { href: mapPointsPath, label: msg("Tačke na mapi") },
+      { href: contentPaths.home, label: msg("Početak") },
+      { href: "/administracija/naslovna", label: msg("Naslovna") },
+      { href: contentPaths.articles, label: msg("Članci") },
+      { href: contentPaths.categories, label: msg("Kategorije") },
+      { href: contentPaths.design, label: msg("Izgled") },
+      { href: `${contentPaths.design}?prikaz=pregled`, label: msg("Pregled izgleda") },
+      { href: "/pregled-naslovne", label: msg("Pregled naslovne") },
+      { href: "/administracija/objave", label: msg("Sadržaj korisnika") },
+    ],
+  },
+  {
+    id: "numbers",
+    entry: "numbers",
+    title: msg("Članarine i brojke"),
+    description: msg("Ko ima koju članarinu, i brojke iz baze za izabrani period."),
+    items: [
+      { href: adminSectionPath("memberships"), label: msg("Članarine") },
+      { href: adminSectionPath("statistics"), label: msg("Statistika") },
     ],
   },
   {
     id: "mail",
+    entry: "system",
     title: msg("Emailovi i otvaranje"),
     description: msg("Kako izgleda svaki email koji aplikacija šalje, i email o otvaranju."),
     items: [
       { href: adminMailPath, label: msg("Email poruke") },
       { href: openingMailPath, label: msg("Email o otvaranju") },
+    ],
+  },
+  {
+    id: "catalogue",
+    entry: "system",
+    title: msg("Katalog"),
+    description: msg("Kategorije objavljenih djelatnosti i tačke na mapi."),
+    items: [
+      { href: businessCategoryPath, label: msg("Kategorije djelatnosti") },
+      { href: mapPointsPath, label: msg("Tačke na mapi") },
+    ],
+  },
+  {
+    id: "system",
+    entry: "system",
+    title: msg("Alati"),
+    description: msg("Emailovi, inspektori, investitori, zahtjevi i postavke aplikacije."),
+    items: [
+      { href: adminSectionPath("system"), label: msg("Sistem") },
+      { href: adminMailPath, label: msg("Emailovi") },
+      { href: inspectorsPath, label: msg("Inspektori") },
+      { href: investorApplicationsPath, label: msg("Investitori") },
+      { href: "/administracija/zahtjevi", label: msg("Zahtjevi i prijave") },
+      { href: "/administracija/odvojena", label: msg("Odvojena administracija") },
+      { href: businessCategoryPath, label: msg("Katalog") },
     ],
   },
 ];

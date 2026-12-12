@@ -61,8 +61,8 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 10,
     // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
     unitLimit: unitCeiling,
-    monthlyPrice: 89.9,
-    monthlyChargeEurCents: 4597,
+    monthlyPrice: 99.9,
+    monthlyChargeEurCents: 5108,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
   },

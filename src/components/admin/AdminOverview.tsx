@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type AlertItem, alertRules, shortDate } from "../../lib/admin-alerts";
 import {
   type AdminSection,
@@ -83,7 +83,7 @@ function greeting(now: Date) {
 const tileIds = ["accounts", "businesses", "views", "bookings"] as const;
 type TileId = (typeof tileIds)[number];
 const tileNames: Record<TileId, string> = {
-  accounts: msg("Nalozi"),
+  accounts: msg("Članovi"),
   businesses: msg("Aktivne djelatnosti"),
   views: msg("Pregledi danas"),
   bookings: msg("Termini ove sedmice"),
@@ -128,11 +128,11 @@ type Step = {
 };
 const steps: Step[] = [
   {
-    href: adminSectionPath("approvalQueue"),
+    href: adminSectionPath("accounts"),
     icon: "user",
-    name: msg("Nalozi"),
+    name: msg("Članovi"),
     kind: "nalog",
-    forms: [msg("{n} čeka odobrenje"), msg("{n} čekaju odobrenje"), msg("{n} čeka odobrenje")],
+    forms: [msg("{n} čeka tebe"), msg("{n} čekaju tebe"), msg("{n} čeka tebe")],
   },
   {
     href: adminSectionPath("businessQueue"),
@@ -187,8 +187,11 @@ export function AdminOverview({
   onNavigate,
   onDecided,
   billing = null,
+  tabs,
 }: {
   accountId: string;
+  /** Danas' sub-tabs (Pregled, Odluke, Upozorenja), under the greeting. */
+  tabs?: ReactNode;
   /** The mode of web billing from the server's render; null while it is off. */
   billing?: "test" | "live" | null;
   decisions: Resource<AdminDecisions>;
@@ -258,7 +261,7 @@ export function AdminOverview({
     if (id === "accounts")
       return {
         value: data.accounts.total,
-        sub: t("+{n} registrovano ove sedmice", { n: groupDigits(data.accounts.thisWeek) }),
+        sub: t("+{n} novih aktivnih ove sedmice", { n: groupDigits(data.accounts.thisWeek) }),
       };
     if (id === "businesses")
       return {
@@ -333,6 +336,8 @@ export function AdminOverview({
         </Chip>
       </div>
 
+      {tabs}
+
       <section className={kit.section} aria-labelledby="gdje-ceka">
         <div className={kit.sectionHead}>
           <h2 id="gdje-ceka">{t("Gdje čeka")}</h2>
@@ -361,11 +366,11 @@ export function AdminOverview({
 
       <section className={kit.section} aria-labelledby="za-odluku">
         <div className={kit.sectionHead}>
-          <h2 id="za-odluku">{t("Za odluku")}</h2>
+          <h2 id="za-odluku">{t("Čeka tebe")}</h2>
         </div>
         <div className={kit.toolbar}>
           <Pills
-            label={t("Za odluku")}
+            label={t("Čeka tebe")}
             row
             value={column}
             onChange={(next) => {
@@ -685,7 +690,7 @@ export function AdminOverview({
         accountId={accountId}
         rows={list}
         index={openIndex}
-        label={t("Za odluku")}
+        label={t("Čeka tebe")}
         onMove={(next) => {
           const row = list[next];
           if (row) setOpen(keyOf(row));

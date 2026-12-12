@@ -255,7 +255,7 @@ test("the three products must be the price list's: monthly, in EUR, tax included
   const list: Record<string, DodoProduct> = {
     pdt_basic: product(1529),
     pdt_startup: product(2551),
-    pdt_business: product(4597),
+    pdt_business: product(5108),
   };
   let reads = 0;
   const dodo = {
@@ -277,8 +277,8 @@ test("the three products must be the price list's: monthly, in EUR, tax included
   const wrong: [string, DodoProduct][] = [
     ["pdt_startup", product(2550)],
     ["pdt_basic", product(1529, { currency: "USD" })],
-    ["pdt_business", product(4597, { paymentFrequencyInterval: "Year" })],
-    ["pdt_business", product(4597, { paymentFrequencyCount: 3 })],
+    ["pdt_business", product(5108, { paymentFrequencyInterval: "Year" })],
+    ["pdt_business", product(5108, { paymentFrequencyCount: 3 })],
     ["pdt_startup", product(2551, { taxInclusive: false })],
     ["pdt_startup", product(2551, { taxInclusive: null })],
     ["pdt_startup", product(2551, { type: "one_time_price" })],
