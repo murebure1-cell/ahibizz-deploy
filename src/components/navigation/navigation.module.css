@@ -35,6 +35,13 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* Beside the administration's six tabs and Meni the word has no room on a narrow computer and
+   ran over the first tab; there the tabs alone say where one is. */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .areaBesideTabs {
+    display: none;
+  }
+}
 
 .center {
   display: flex;
