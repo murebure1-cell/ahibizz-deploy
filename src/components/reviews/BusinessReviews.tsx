@@ -3,10 +3,9 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { authReturnLinks } from "../../lib/auth-return";
-import { localDate } from "../../lib/display-date";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { filePickerClosed, filePickerOpen, watchFilePicker } from "../../lib/file-picker";
-import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
+import { msg, type Translate } from "../../lib/i18n/translate";
 import { localNumber } from "../../lib/number-format";
 import {
   createReviewReportsApi,
@@ -29,11 +28,21 @@ import { reportUrl } from "../../lib/support-requests";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { CommunityRulesPrompt } from "../support/CommunityRulesPrompt";
+import { ScreenLayer, screenLayerStyles } from "../ui/ScreenLayer";
+import { useHistoryLayer } from "../ui/useHistoryLayer";
 import styles from "./business-reviews.module.css";
 import { GuestReviewForm } from "./GuestReviewForm";
+import look from "./public-reviews.module.css";
 import { type ReviewFieldErrors, ReviewFields, visitDayLabel } from "./ReviewFields";
 import { ReviewReply } from "./ReviewReply";
 import { ReviewReportSheet } from "./ReviewReportSheet";
+import {
+  ReviewAuthor,
+  ReviewCard,
+  ReviewOverall,
+  ReviewRating,
+  reviewCountText,
+} from "./ReviewViews";
 
 type Pending =
   | { action: "save"; input: ReviewSaveInput }
@@ -47,6 +56,8 @@ type PrivateDraft = {
   visitDate: string;
 };
 const empty: ReviewPage = { items: [], page: 1, hasMore: false, summary: { count: 0, sum: 0 } };
+/** How many reviews the business page shows as cards; the rest are behind "Prikaži sve recenzije". */
+const cardLimit = 6;
 function reason(error: unknown) {
   if (error instanceof ReviewsClientError) {
     if (error.code === "VERSION_CONFLICT") return msg("Recenzija je izmijenjena. Osvježi prikaz.");
@@ -144,6 +155,19 @@ export function BusinessReviews({
     };
   }, [reportsApi, businessId, ownerAccount]);
   const ownerReports = reports && reports.accountId === ownerAccount ? reports.byReview : null;
+  // Every review on a screen of its own, a step in the history: the phone's back closes it.
+  const [all, showAll, hideAll] = useHistoryLayer("ahiReviews", (value) =>
+      value &&
+      typeof value === "object" &&
+      (value as { businessId?: unknown }).businessId === businessId
+        ? { businessId }
+        : null,
+    ),
+    // The list is drawn once the screen has been opened, and stays while it goes away.
+    [allSeen, setAllSeen] = useState(false);
+  useEffect(() => {
+    if (all) setAllSeen(true);
+  }, [all]);
   const labelId = useId(),
     formHeading = useRef<HTMLHeadingElement>(null),
     current = useRef(businessId),
@@ -514,32 +538,22 @@ export function BusinessReviews({
       if (current.current === businessId && generation.current === run) setBusy(false);
     }
   }
+  const allHeading = `${labelId}-all`;
   return (
-    <section className={styles.section} aria-labelledby={labelId} id="recenzije">
-      <header className={styles.heading}>
+    <section className={look.section} aria-labelledby={labelId} id="recenzije">
+      <header className={look.heading}>
         <div>
           <h2 id={labelId}>{t("Recenzije")}</h2>
           {page.summary.count > 0 && (
-            <p>
+            <p className={look.score}>
+              <Icon name="star" aria-hidden="true" />
               <strong>
                 {localNumber(locale, page.summary.sum / page.summary.count, {
                   minimumFractionDigits: 1,
                   maximumFractionDigits: 1,
                 })}
-              </strong>{" "}
-              / 5{" "}
-              <span>
-                ·{" "}
-                {t(
-                  bosnianForm(
-                    page.summary.count,
-                    msg("{count} recenzija"),
-                    msg("{count} recenzije"),
-                    msg("{count} recenzija"),
-                  ),
-                  { count: page.summary.count },
-                )}
-              </span>
+              </strong>
+              <span>· {reviewCountText(t, page.summary.count)}</span>
             </p>
           )}
         </div>
@@ -547,10 +561,10 @@ export function BusinessReviews({
           type="button"
           onClick={() => void refresh()}
           disabled={busy}
-          className={styles.refresh}
+          className={look.refresh}
           aria-label={t("Osvježi recenzije")}
         >
-          ↻
+          <Icon name="refresh" />
         </button>
       </header>
       {error && (
@@ -563,84 +577,119 @@ export function BusinessReviews({
           {notice}
         </p>
       )}
-      {ready && page.items.length === 0 && (
-        <p className={styles.empty}>{t("Još nema recenzija.")}</p>
-      )}
-      <div className={styles.list} data-stagger="">
-        {page.items.map((review) => (
-          <article key={review.id} className={styles.review}>
-            <header className={styles.author}>
-              {review.author.id && review.author.photoVersion ? (
-                // biome-ignore lint/performance/noImgElement: Already normalized public avatar route; no image optimizer authentication or cache.
-                <img
-                  src={`/api/connections/people/${encodeURIComponent(review.author.id)}/media/photo?v=${review.author.photoVersion}`}
-                  width={40}
-                  height={40}
-                  alt=""
-                />
-              ) : (
-                <span className={styles.avatar} aria-hidden="true">
-                  {review.author.name.slice(0, 1)}
-                </span>
-              )}
-              <div>
-                {review.author.id ? (
-                  <Link href={`/ljudi/${encodeURIComponent(review.author.id)}`}>
-                    <bdi>{review.author.name}</bdi>
-                  </Link>
-                ) : (
-                  <strong dir="auto">{review.author.name}</strong>
-                )}
-                {review.visitDate ? (
-                  <time dateTime={review.visitDate}>
-                    {t("Posjeta {date}", {
-                      date: localDate(`${review.visitDate}T12:00:00Z`, locale),
-                    })}
-                  </time>
-                ) : (
-                  <time dateTime={review.createdAt}>{localDate(review.createdAt, locale)}</time>
-                )}
-              </div>
-              <span
-                className={styles.stars}
-                role="img"
-                aria-label={t("{value} od 5", { value: review.rating })}
-              >
-                {"★".repeat(review.rating)}
-                <span aria-hidden="true">{"☆".repeat(5 - review.rating)}</span>
-              </span>
-            </header>
-            <p dir="auto">{review.text}</p>
-            {review.withProof && <span className={styles.pill}>{t("Uz dokaz")}</span>}
-            <ReviewReply
-              reviewId={review.id}
-              text={replies[review.id] ?? null}
-              accountId={own && !own.canReview ? own.accountId : null}
-              onSaved={(next) =>
-                setReplies((before) => {
-                  const { [review.id]: _removed, ...rest } = before;
-                  return next ? { ...rest, [review.id]: next } : rest;
-                })
-              }
-            />
-            {ownerAccount ? (
-              <OwnerReport
-                status={ownerReports?.[review.id] ?? null}
-                onReport={() => setReporting(review)}
-              />
-            ) : (
-              <Link href={reportUrl("review", review.id)}>{t("Prijavi recenziju")}</Link>
+      {ready && page.items.length === 0 && <p className={look.empty}>{t("Još nema recenzija.")}</p>}
+      {/* A few reviews as cards and a button for all of them (prototype v5, .recenzije-niz). */}
+      {page.items.length > 0 && (
+        <>
+          <ul className={look.cards}>
+            {page.items.slice(0, cardLimit).map((review) => (
+              <li key={review.id}>
+                <ReviewCard review={review} />
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className={`button button-block ${look.showAll}`}
+            aria-haspopup="dialog"
+            onClick={() => showAll({ businessId })}
+          >
+            {t("Prikaži sve recenzije ({n})", { n: page.summary.count })}
+          </button>
+          <p className={look.hint}>
+            {t(
+              "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku.",
             )}
-          </article>
-        ))}
-      </div>
-      {ready && page.items.length > 0 && (
-        <p className={styles.hint}>
-          {t(
-            "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku.",
-          )}
-        </p>
+          </p>
+        </>
       )}
+      <ScreenLayer open={all !== null} onClose={hideAll} look="modal" labelledBy={allHeading}>
+        <header className={`${screenLayerStyles.bar} ${look.allBar}`}>
+          <button
+            type="button"
+            className={`${screenLayerStyles.round} ${look.allBack}`}
+            aria-label={t("Nazad")}
+            onClick={hideAll}
+          >
+            <Icon name="chevron" className={screenLayerStyles.backIcon} />
+          </button>
+          <h2 id={allHeading}>{t("Recenzije")}</h2>
+          <button
+            type="button"
+            className={`${screenLayerStyles.round} ${look.allClose}`}
+            aria-label={t("Zatvori")}
+            onClick={hideAll}
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+        {allSeen && (
+          <div className={look.all}>
+            <ReviewOverall summary={page.summary} stars={page.stars} />
+            <div className={look.entries}>
+              {/* What an answer or a report on this screen led to is said on this screen. */}
+              {error && (
+                <p role="alert" className={styles.error}>
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p role="status" className={styles.notice}>
+                  {notice}
+                </p>
+              )}
+              <div className={look.list} data-stagger="">
+                {page.items.map((review) => (
+                  <article key={review.id} className={look.entry}>
+                    <ReviewAuthor review={review} />
+                    <div className={look.entryMeta}>
+                      <ReviewRating rating={review.rating} />
+                      {review.withProof && <span className={look.proof}>{t("Uz dokaz")}</span>}
+                    </div>
+                    <p dir="auto">{review.text}</p>
+                    <ReviewReply
+                      reviewId={review.id}
+                      text={replies[review.id] ?? null}
+                      accountId={own && !own.canReview ? own.accountId : null}
+                      onSaved={(next) =>
+                        setReplies((before) => {
+                          const { [review.id]: _removed, ...rest } = before;
+                          return next ? { ...rest, [review.id]: next } : rest;
+                        })
+                      }
+                    />
+                    {ownerAccount ? (
+                      <OwnerReport
+                        status={ownerReports?.[review.id] ?? null}
+                        onReport={() => setReporting(review)}
+                      />
+                    ) : (
+                      <Link className={look.report} href={reportUrl("review", review.id)}>
+                        {t("Prijavi recenziju")}
+                      </Link>
+                    )}
+                  </article>
+                ))}
+              </div>
+              {page.hasMore && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void more()}
+                  className={`button button-block ${look.showAll}`}
+                >
+                  {t("Prikaži još")}
+                </button>
+              )}
+              <p className={look.hint}>
+                {t(
+                  "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku.",
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+      </ScreenLayer>
       {ownerAccount && (
         <ReviewReportSheet
           review={reporting}
@@ -657,16 +706,6 @@ export function BusinessReviews({
             );
           }}
         />
-      )}
-      {page.hasMore && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void more()}
-          className={styles.secondary}
-        >
-          {t("Prikaži još")}
-        </button>
       )}
       {ready && anonymous && !own && (
         <>

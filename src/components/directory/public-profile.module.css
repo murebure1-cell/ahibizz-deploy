@@ -18,7 +18,8 @@
   scroll-margin-top: 96px;
 }
 
-/* The photos: one under each other sideways, a snap per photo, the counter in the corner. */
+/* The photos: one beside the other, a snap per photo; a press on one, or on the button in the
+   corner, opens all of them. */
 .cover {
   position: relative;
   height: 330px;
@@ -43,11 +44,20 @@
 }
 .slide {
   position: relative;
+  display: block;
   flex: none;
   width: 100%;
   height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+.slide:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -4px;
 }
 .slide img {
   object-fit: cover;
@@ -83,22 +93,47 @@
   font-size: var(--fs-meta);
   font-weight: var(--fw-bold);
 }
-.counter {
+/* "Prikaži sve fotografije": on a phone the sign and which photo of how many, in the corner. */
+.allPhotos {
   position: absolute;
   z-index: 3;
-  bottom: 42px;
+  bottom: 40px;
   inset-inline-end: 16px;
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 10px;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px 0 10px;
+  border: 0;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-photo-chip);
   color: var(--ui-on-photo);
   font-size: var(--fs-label);
+  line-height: var(--lh-label);
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+/* The chip is small; the place a finger may press is 44 px high. */
+.allPhotos::before {
+  position: absolute;
+  inset: -7px -4px;
+  content: "";
+}
+.allPhotos:active {
+  scale: 0.96;
+}
+.allPhotos:focus-visible {
+  outline: 2px solid var(--ui-on-photo);
+  outline-offset: 2px;
+}
+.allPhotos svg {
+  width: 14px;
+  height: 14px;
+}
+.allPhotosText {
+  display: none;
 }
 
 .coverBar {
@@ -542,10 +577,6 @@ a.round > svg[data-icon="chevron"] {
   height: 16px;
   stroke-width: 2.4;
 }
-.description + ul,
-.more + ul {
-  margin-top: 14px;
-}
 .address {
   color: var(--ui-text-secondary);
   font-size: var(--fs-body);
@@ -562,116 +593,6 @@ a.round > svg[data-icon="chevron"] {
   display: none;
 }
 
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(100%, 480px);
-  gap: 3px;
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-}
-.thumbnail {
-  position: relative;
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  aspect-ratio: 1;
-  background: var(--ui-surface-soft);
-}
-.thumbnail:only-child {
-  grid-column: 1 / -1;
-  aspect-ratio: 16 / 9;
-}
-.thumbnail img {
-  object-fit: cover;
-}
-.morePhotos {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #0b0d1099;
-  color: white;
-  font-size: 22px;
-  font-weight: 700;
-}
-.viewer {
-  position: fixed;
-  inset: 0;
-  width: min(960px, calc(100% - 24px));
-  max-width: none;
-  max-height: 94dvh;
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid #2a3038;
-  border-radius: var(--ui-radius-lg);
-  background: #14181d;
-  color: white;
-}
-.viewer::backdrop {
-  background: #07090ce8;
-}
-:global(html):has(.viewer[open]) {
-  overflow: hidden;
-}
-.viewerBar,
-.viewerControls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 12px;
-}
-.viewerBar span {
-  font-size: 15px;
-  font-weight: 650;
-}
-.viewer button {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid #3a424c;
-  border-radius: var(--ui-radius-sm);
-  background: #1f252d;
-  color: white;
-  cursor: pointer;
-}
-.viewer button:hover {
-  background: #2a313b;
-}
-.viewer button:focus-visible,
-.thumbnail:focus-visible,
-.reportLink:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.thumbnail:focus-visible {
-  outline-offset: -4px;
-}
-.viewer svg {
-  width: 20px;
-  height: 20px;
-}
-.viewerImage {
-  position: relative;
-  width: 100%;
-  height: min(65dvh, 650px);
-  background: #0b0d10;
-  touch-action: pan-y pinch-zoom;
-}
-.viewerImage img {
-  object-fit: contain;
-}
-.viewerControls {
-  justify-content: center;
-}
-.viewerControls :where(button:first-child) svg {
-  transform: rotate(180deg);
-}
-
 .map {
   position: relative;
   isolation: isolate;
@@ -682,6 +603,15 @@ a.round > svg[data-icon="chevron"] {
   background: var(--ui-surface-soft);
 }
 
+/* "Kako doći" under the map: the whole width on a phone, its own width on a wide screen. */
+.directionsButton {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+.directionsButton:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
 .directions {
   margin-top: 20px;
 }
@@ -892,6 +822,35 @@ a.round > svg[data-icon="chevron"] {
     height: clamp(340px, 34vw, 460px);
     border-radius: 0 0 var(--ui-radius-xl) var(--ui-radius-xl);
   }
+  /* On a wide screen the button says what it does, in the white of the buttons over a photo. */
+  .allPhotos {
+    bottom: 20px;
+    inset-inline-end: 24px;
+    gap: 8px;
+    min-height: var(--tap);
+    padding: 0 16px 0 14px;
+    background: var(--ui-photo-button);
+    color: var(--ui-on-photo-button);
+    box-shadow: var(--ui-shadow-photo);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .allPhotos::before {
+    content: none;
+  }
+  .allPhotos svg {
+    width: 16px;
+    height: 16px;
+  }
+  .allPhotosText {
+    display: inline;
+  }
+  .allPhotosCount {
+    display: none;
+  }
+  .directionsButton {
+    width: auto;
+  }
   .layout {
     margin-top: 0;
     padding: 28px 24px 0;
@@ -935,6 +894,7 @@ a.round > svg[data-icon="chevron"] {
 
 @media (prefers-reduced-motion: reduce) {
   .round,
+  .allPhotos,
   .infoRow,
   .logo {
     transition: none;

@@ -308,6 +308,24 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   radnje u dnu. Nivo cijena je na crtežu, ali podatak još ne postoji **[novo]**.
 - **Početna, pretraga i stranica djelatnosti [urađeno 25. 11. 2026.]:** po crtežima; raspored na
   širokom ekranu nije crtan i izveden je iz telefonskog.
+- **Stranica djelatnosti u petoj verziji [urađeno 12. 12. 2026.; nije crtano, vlasnik je prvi put
+  vidi u probnoj aplikaciji]:** četiri obrasca po uzoru pete verzije, bez novih podataka osim
+  raspodjele ocjena. **Fotografije:** dodir na fotografiju na vrhu (ili dugme „Prikaži sve
+  fotografije”, na telefonu oznaka s brojem) otvara ekran „Sve fotografije” s mrežom, a dodir tamo
+  jednu fotografiju preko cijelog ekrana (povlačenje, strelice, tipke lijevo i desno, Escape; čitač
+  ekrana čuje „Fotografija 2 od 4”). Mreža i fotografija su koraci u historiji, pa „nazad” na
+  telefonu zatvara fotografiju, zatim mrežu. Odjeljak „Galerija” u tijelu stranice je zato skinut.
+  **Recenzije:** na stranici je ocjena uz naslov, do šest recenzija kao kartice i dugme „Prikaži sve
+  recenzije (n)”; ono otvara ekran (na računaru karticu) s velikom ocjenom, brojem recenzija,
+  raspodjelom od pet do jedne zvjezdice i listom po 20, s odgovorom vlasnika ispod recenzije.
+  Raspodjelu server broji iz istih vidljivih recenzija kao i prosjek; ako je ne pošalje, ne
+  prikazuje se. Obrazac za pisanje recenzije ostaje na stranici. **„Šta ova djelatnost nudi”:**
+  pogodnosti koje je vlasnik označio, red s ikonom za svaku; prve četiri na stranici, a „Prikaži
+  sve pogodnosti (n)” otvara list sa svima. Ispod su „Jelovnik” (pet jela i „Prikaži cijeli
+  jelovnik (n)”) i „Porijeklo mesa” (tri dobavljača i „Prikaži sve dobavljače (n)”), gdje ih
+  djelatnost ima; uz dobavljače i dalje stoji „Navod vlasnika” i „Podatak o dobavljaču. Nije Halal
+  certifikat.”, na stranici i u listu. **„Gdje se nalazi”:** adresa, ista mapa kao do sada i jedno
+  dugme „Kako doći”, koje otvara uputstva u aplikaciji; pješice ili automobilom bira se tamo.
 - **Web početna [urađeno 29. 11. 2026.]:** po crtežima „Web početna” (računar i telefon). Vidi je
   posjetilac bez prijave na `/`; prijavljeni, instalirana aplikacija i Play izdanje tu vide
   početnu aplikacije, koja je za sve i na `/pocetna`. Ima svoje zaglavlje i podnožje i redom:
@@ -471,7 +489,7 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   kartu dok se njene djelatnosti ne razdvoje, a odabrani pin se pomjeri ispod traka i iznad
   kartice. S crteža još nema: dugme Filteri na mapi i marker „Sponzorisano” **[novo]**.
 - **Uputstva do djelatnosti [urađeno 26. 11. 2026.]:** po crtežima Uputstva i „Animacija:
-  putanja”. „Uputstva” na stranici djelatnosti i na kartici na mapi otvaraju
+  putanja”. „Kako doći” na stranici djelatnosti i „Uputstva” na kartici na mapi otvaraju
   `/djelatnosti/{id}/uputstva`: Google mapa u bojama aplikacije i putanja od mjesta gdje čovjek
   stoji do djelatnosti, koja se iscrta za pola sekunde; zatim list s vremenom, dužinom, satom
   dolaska i prvim koracima, pješice ili automobilom. „Kreni” približi kartu čovjeku: tačka klizi

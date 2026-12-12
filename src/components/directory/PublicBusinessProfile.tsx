@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -28,9 +27,10 @@ import { BusinessReviews } from "../reviews/BusinessReviews";
 import { Sheet } from "../ui/Sheet";
 import { VerificationBadge } from "../VerificationBadge";
 import { sendTouch } from "../ViewBeacon";
-import { BusinessAmenities, BusinessHours, BusinessOpenStatus } from "./BusinessDetails";
-import { BusinessGallery } from "./BusinessGallery";
+import { BusinessHours, BusinessOpenStatus } from "./BusinessDetails";
 import { BusinessLogo } from "./BusinessLogo";
+import { BusinessOffer } from "./BusinessOffer";
+import { BusinessPhotos } from "./BusinessPhotos";
 import { BusinessRating } from "./BusinessRating";
 import { PublicProfileMap } from "./PublicProfileMap";
 import styles from "./public-profile.module.css";
@@ -102,7 +102,7 @@ export function PublicBusinessProfile({
     return safe ? [safe] : [];
   });
   const hasAppointments = Boolean(children);
-  const hasAbout = Boolean(business.description?.trim() || business.details?.amenities.length);
+  const hasAbout = Boolean(business.description?.trim());
   const hasLocation = hasAddress || Boolean(point);
   // "Samo za žene" is the owner's own statement: quiet text in the summary, never a badge.
   const womenOnly = business.womenOnlyService === true;
@@ -138,11 +138,11 @@ export function PublicBusinessProfile({
     messageHref ?? (!preview ? messageLink({ kind: "business", targetId: business.id }) : null);
   const hasContact = Boolean(links.phone || links.email || links.website || contactMessage);
   const Title = backHref === null ? "h2" : "h1";
-  // Every photo once, the cover first (prototype v5, .galerija): they turn at the top.
+  // Every photo once, the cover first (prototype v5, .galerija): they turn at the top, and a
+  // press on one opens them all.
   const photos = [...(cover ? [cover] : []), ...gallery].filter(
     (image, index, all) => all.findIndex((other) => other.src === image.src) === index,
   );
-  const [slide, setSlide] = useState(0);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const tone = categoryToneClass(business.categoryName ?? "");
@@ -181,51 +181,12 @@ export function PublicBusinessProfile({
         data-vt-path={pathname}
       >
         {photos.length ? (
-          <section
-            className={styles.track}
-            tabIndex={photos.length > 1 ? 0 : undefined}
-            aria-roledescription={photos.length > 1 ? t("galerija") : undefined}
-            aria-label={
-              photos.length > 1
-                ? t("Fotografije: {i} od {n}. Povuci ili koristi strelice.", {
-                    i: slide + 1,
-                    n: photos.length,
-                  })
-                : t("Fotografije")
-            }
-            onScroll={(event) => {
-              const track = event.currentTarget;
-              const index = Math.round(Math.abs(track.scrollLeft) / Math.max(1, track.clientWidth));
-              if (index !== slide) setSlide(Math.min(photos.length - 1, index));
-            }}
-          >
-            {photos.map((image, index) => (
-              <div key={image.src} className={styles.slide}>
-                <Image
-                  src={image.src}
-                  data-design={index === 0 ? "business-photo" : undefined}
-                  alt={t(image.alt)}
-                  fill
-                  sizes="(max-width: 760px) 100vw, 1160px"
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : undefined}
-                  unoptimized
-                />
-              </div>
-            ))}
-          </section>
+          <BusinessPhotos key={business.id} businessId={business.id} photos={photos} />
         ) : (
           <div className={styles.noPhoto}>
             <Icon name={kindIcon} />
             <p>{t("Djelatnost još nema fotografija")}</p>
           </div>
-        )}
-        {photos.length > 1 && (
-          <span className={styles.counter} aria-hidden="true">
-            <bdi dir="ltr">
-              {slide + 1} / {photos.length}
-            </bdi>
-          </span>
         )}
         <div className={styles.coverBar} data-vt-part="cover-bar">
           {backHref !== null && (
@@ -515,9 +476,12 @@ export function PublicBusinessProfile({
                   {!aboutOpen && <Icon name="chevron" />}
                 </button>
               )}
-              <BusinessAmenities details={business.details} />
             </section>
           )}
+
+          {/* What the business offers, a few rows and a sheet with all of them; the menu and the
+              meat's origin of a place that serves food follow in the same place (offerSections). */}
+          <BusinessOffer details={business.details} />
 
           {offerSections}
           {hasAppointments && (
@@ -530,19 +494,7 @@ export function PublicBusinessProfile({
             </section>
           )}
 
-          {gallery.length > 0 && (
-            <section
-              className={styles.section}
-              id="business-gallery"
-              aria-labelledby="business-gallery-heading"
-            >
-              <div className={styles.sectionHeading}>
-                <h2 id="business-gallery-heading">{t("Galerija")}</h2>
-              </div>
-              <BusinessGallery key={business.id} businessId={business.id} photos={gallery} />
-            </section>
-          )}
-
+          {/* Where it is: the address, a small map and one way there. */}
           {hasLocation && (
             <section
               className={styles.section}
@@ -550,7 +502,7 @@ export function PublicBusinessProfile({
               aria-labelledby="business-location-heading"
             >
               <div className={styles.sectionHeading}>
-                <h2 id="business-location-heading">{t("Lokacija")}</h2>
+                <h2 id="business-location-heading">{t("Gdje se nalazi")}</h2>
               </div>
               <p className={styles.address} dir="auto">
                 {location}
@@ -558,25 +510,14 @@ export function PublicBusinessProfile({
               {point && <PublicProfileMap point={point} category={business.categoryName} />}
               {point && !preview ? (
                 // The way is shown inside the app; nothing here opens Google Maps.
-                <div className={styles.directions}>
-                  <p>{t("Uputstva")}</p>
-                  <div>
-                    <Link
-                      href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
-                      onClick={() => sendTouch(business.id, "map")}
-                    >
-                      <Icon name="car" />
-                      {t("Automobilom")}
-                    </Link>
-                    <Link
-                      href={`/djelatnosti/${business.id}/uputstva`}
-                      onClick={() => sendTouch(business.id, "map")}
-                    >
-                      <Icon name="walk" />
-                      {t("Pješice")}
-                    </Link>
-                  </div>
-                </div>
+                <Link
+                  className={`button ${styles.directionsButton}`}
+                  href={`/djelatnosti/${business.id}/uputstva`}
+                  onClick={() => sendTouch(business.id, "map")}
+                >
+                  <Icon name="route" />
+                  {t("Kako doći")}
+                </Link>
               ) : (
                 (driving || walking) && (
                   <div className={styles.directions}>

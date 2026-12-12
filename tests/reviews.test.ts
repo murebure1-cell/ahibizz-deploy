@@ -10,6 +10,8 @@ import {
   readOwnReviewState,
   readPublicReview,
   readReviewModerationPage,
+  readReviewPage,
+  readReviewStars,
   readReviewSummary,
   readVisitDate,
   reviewToday,
@@ -97,6 +99,44 @@ test("summary accepts real count/sum and rejects impossible or coerced aggregate
     { count: 1, sum: 1.5 },
   ])
     assert.throws(() => readReviewSummary(value));
+});
+test("the spread by stars is the summary counted another way, or it is refused", () => {
+  const summary = { count: 4, sum: 19 };
+  assert.deepEqual(readReviewStars([0, 0, 0, 1, 3], summary), [0, 0, 0, 1, 3]);
+  assert.deepEqual(readReviewStars([0, 0, 0, 0, 0], { count: 0, sum: 0 }), [0, 0, 0, 0, 0]);
+  for (const value of [
+    [0, 0, 0, 0, 4], // the right count, another sum
+    [0, 0, 0, 1, 2], // a review short
+    [0, 0, 0, 1, 3, 0], // six kinds of stars
+    [0, 0, 0, 1],
+    [0, 0, 0, "1", 3],
+    [0, 0, 0, 1.5, 2.5],
+    [-1, 0, 0, 2, 3],
+    { 4: 1, 5: 3 },
+  ])
+    assert.throws(() => readReviewStars(value, summary));
+  const page = { items: [], page: 1, hasMore: false, summary };
+  assert.deepEqual(readReviewPage({ ...page, stars: [0, 0, 0, 1, 3] }).stars, [0, 0, 0, 1, 3]);
+  // An answer without the spread is still a page; the screen then shows no spread at all.
+  assert.equal("stars" in readReviewPage(page), false);
+  assert.equal("stars" in readReviewPage({ ...page, stars: null }), false);
+  assert.throws(() => readReviewPage({ ...page, stars: [4, 0, 0, 0, 0] }));
+});
+test("the server counts the spread over the same visible reviews as the summary", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(
+    new URL("../src/server/reviews/service.ts", import.meta.url),
+    "utf8",
+  );
+  const list = source.slice(
+    source.indexOf("WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id"),
+  );
+  const stars = list.slice(list.indexOf("'stars'"), list.indexOf("ELSE NULL END AS result"));
+  for (const rating of [1, 2, 3, 4, 5])
+    assert.ok(stars.includes(`count(*) FILTER (WHERE rating=${rating})::integer`), `${rating}`);
+  assert.match(stars, /FROM visible\)\) $/);
+  // No second statement: the spread travels in the page's own snapshot.
+  assert.equal(list.slice(0, list.indexOf("AS result")).includes(";"), false);
 });
 test("shared SQL projection excludes withdrawn, hidden and current self ownership", () => {
   const sql = businessReviewsProjection("business");
