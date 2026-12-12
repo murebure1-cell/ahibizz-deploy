@@ -135,3 +135,7 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   „Meka siva” ni vlastiti tekst po dijelu; čuvanje naslovne ostaje kakvo jest („OSTAJE”).
 - 11. 12. 2026., vlasnik: lista djelatnosti osobe ispod „O meni” na profilu osobe u Ljudima se uklanja
   („UKLONI”), kao u prototipu.
+- 12. 12. 2026., vlasnik na pitanje koji meni administracije ostaje, jer je druga sesija u međuvremenu na
+  `integration/ahibizz` spojila svoj redizajn administracije: „6 ulaza (Preporuka)”. Administracija ima šest
+  ulaza, Danas · Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati, u izgledu pete verzije; ekrani
+  pete verzije (Opomene, Naslovna, Izdate opomene …) idu pod te ulaze, a funkcije iz oba toka ostaju.

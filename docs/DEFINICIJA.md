@@ -349,9 +349,15 @@ dugmetom „Objavi” time je zamijenjen.
   Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom. Dok je
   aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”. Zaglavlje,
   donja traka i podnožje aplikacije se tu ne prikazuju.
-- **Administracija i CMS:** na računaru gornji tabovi (Danas, Odobrenja, Opomene, Sadržaj i
-  ostale stavke iz dijela 2 u meniju), tabele s bočnim detaljem; na telefonu donja traka Danas ·
-  Odobrenja · Opomene · Sadržaj · Meni. Link nazad na javnu stranicu ostaje.
+- **Administracija i CMS (odluka vlasnika od 12. 12. 2026., „6 ulaza”):** šest ulaza, Danas ·
+  Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati, u izgledu pete verzije. Na
+  računaru su gornji tabovi i tabele s bočnim detaljem; na telefonu donja traka Danas · Članovi ·
+  Djelatnosti · Sadržaj · Meni, a Članarine i brojke i Alati stoje u Meniju. Pod ulazima: Danas
+  (Pregled, Odluke, Upozorenja), Članovi (jedna lista i kartica člana), Djelatnosti (jedna lista
+  i kartica djelatnosti, Opomene, Izdate opomene, Uvoz, Pretprijave), Sadržaj (Naslovna, Baner,
+  Članci, Kategorije, Izgled i sadržaj korisnika), Članarine i brojke (Članarine, Statistika),
+  Alati (Emailovi, Inspektori, Investitori, Odvojena administracija i ostale stavke iz dijela
+  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje.
 
 Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
 
