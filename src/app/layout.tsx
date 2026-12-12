@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { probaMode } from "../../scripts/proba-mode.mjs";
 import { AppProviders } from "../components/design/AppProviders";
 import { LocaleProvider } from "../components/i18n/LocaleProvider";
 import { appearanceBootstrap, themeColors } from "../lib/appearance";
@@ -12,6 +13,7 @@ import { getLocale, getTranslator } from "../server/i18n";
 import { siteOrigin } from "../server/site-origin";
 import "./globals.css";
 import "./motion.css";
+import "./proba.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslator();
@@ -53,8 +55,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const t = await getTranslator();
   const aliasBootstrap = wwwAliasBootstrap(configuredOrigin());
+  // The trial app (docs/handover/PROBA.md) wears a small label beside the logo (proba.css).
+  const proba = probaMode()
+    ? { "data-proba": "", style: { "--proba-oznaka": JSON.stringify(t("Proba")) } as CSSProperties }
+    : {};
   return (
     <html
+      {...proba}
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
       // Light is the default; the bootstrap below puts a stored choice in its place before paint.

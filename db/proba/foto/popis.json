@@ -1,0 +1,138 @@
+{
+  "logo-javor": [
+    512,
+    512
+  ],
+  "logo-lipa": [
+    512,
+    512
+  ],
+  "logo-dolina": [
+    512,
+    512
+  ],
+  "logo-dom": [
+    512,
+    512
+  ],
+  "logo-sedef": [
+    512,
+    512
+  ],
+  "logo-kombi": [
+    512,
+    512
+  ],
+  "naslovna-javor": [
+    1600,
+    600
+  ],
+  "naslovna-dolina": [
+    1600,
+    600
+  ],
+  "naslovna-dom": [
+    1600,
+    600
+  ],
+  "naslovna-stolarija": [
+    1600,
+    600
+  ],
+  "naslovna-restoran": [
+    1600,
+    600
+  ],
+  "naslovna-lampe": [
+    1600,
+    600
+  ],
+  "naslovna-kombi": [
+    1600,
+    600
+  ],
+  "galerija-boravak": [
+    1000,
+    750
+  ],
+  "galerija-enterijer": [
+    1000,
+    667
+  ],
+  "galerija-boravak-fotelje": [
+    720,
+    540
+  ],
+  "galerija-boravak-sofa": [
+    720,
+    540
+  ],
+  "galerija-boravak-zid": [
+    720,
+    540
+  ],
+  "galerija-enterijer-dnevna": [
+    720,
+    540
+  ],
+  "galerija-enterijer-kuhinja": [
+    720,
+    540
+  ],
+  "galerija-enterijer-sto": [
+    720,
+    540
+  ],
+  "galerija-restoran-lampe": [
+    720,
+    540
+  ],
+  "galerija-selidba-kutija": [
+    720,
+    540
+  ],
+  "galerija-restoran-stolovi": [
+    550,
+    480
+  ],
+  "galerija-restoran-sala": [
+    620,
+    262
+  ],
+  "baner-javor": [
+    1600,
+    600
+  ],
+  "baner-dolina": [
+    1600,
+    600
+  ],
+  "baner-lipa": [
+    1600,
+    600
+  ],
+  "dokaz-nalaz": [
+    1200,
+    900
+  ],
+  "dokaz-opomena": [
+    1200,
+    900
+  ],
+  "dokaz-posjeta": [
+    1200,
+    900
+  ],
+  "reel-lipa": [
+    540,
+    960
+  ],
+  "reel-javor": [
+    540,
+    960
+  ],
+  "reel-dolina": [
+    540,
+    960
+  ]
+}

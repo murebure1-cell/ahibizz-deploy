@@ -19,6 +19,7 @@ import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
+import { proba } from "./messages/proba";
 import { redizajnAdmin } from "./messages/redizajn-admin";
 import { redizajnKorisnik } from "./messages/redizajn-korisnik";
 import { redizajnNalog } from "./messages/redizajn-nalog";
@@ -1033,6 +1034,7 @@ export const catalogAreas: Record<string, Messages> = {
   redizajnKorisnik,
   redizajnNalog,
   redizajnAdmin,
+  proba,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

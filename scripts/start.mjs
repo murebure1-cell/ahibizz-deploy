@@ -37,14 +37,22 @@ try {
 }
 
 const env = { ...process.env, NODE_ENV: "production", HOSTNAME: "0.0.0.0" };
+// Only this exact value switches the trial app on; the live app never sets it.
+const proba = process.env.AHIBIZZ_PROBA === "1";
 let stopping = false;
 
-function run(file, observeIngress = false) {
+function run(file, observeIngress = false, extra = []) {
   return new Promise((resolve, reject) => {
-    const args =
-      observeIngress && process.env.AHIBIZZ_INGRESS_OBSERVE === "true"
-        ? ["--import", pathToFileURL(path.join(root, "scripts/ingress-observe.mjs")).href, file]
-        : [file];
+    const preloads = [];
+    if (observeIngress && process.env.AHIBIZZ_INGRESS_OBSERVE === "true")
+      preloads.push("scripts/ingress-observe.mjs");
+    // The trial app (docs/handover/PROBA.md) keeps search engines out of every answer.
+    if (observeIngress && proba) preloads.push("scripts/proba-noindex.mjs");
+    const args = [
+      ...preloads.flatMap((name) => ["--import", pathToFileURL(path.join(root, name)).href]),
+      file,
+      ...extra,
+    ];
     const child = spawn(process.execPath, args, { cwd: root, env, stdio: "inherit" });
     const forward = (signal) => {
       stopping = true;
@@ -71,8 +79,20 @@ function run(file, observeIngress = false) {
 
 try {
   if (process.env.DATABASE_URL !== undefined) {
+    if (proba) {
+      // The trial app migrates only a database that is empty or its own; pointed at any other
+      // (the live app's, by mistake) it stops here, before anything is changed there.
+      const guard = await run(path.join(root, "scripts/proba-seed.mjs"), false, ["--guard"]);
+      if (guard !== 0 || stopping) process.exit(guard || 1);
+    }
     const code = await run(path.join(root, "scripts/migrate.mjs"));
     if (code !== 0 || stopping) process.exit(code || 1);
+    if (proba) {
+      // The seed fills an empty trial database once and says in the log why it did not. The
+      // server starts either way: a refusal must never keep an app down.
+      await run(path.join(root, "scripts/proba-seed.mjs"));
+      if (stopping) process.exit(1);
+    }
   } else {
     console.warn("DATABASE_URL is not configured; starting without database readiness.");
   }

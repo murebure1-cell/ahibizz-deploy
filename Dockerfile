@@ -35,6 +35,10 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/scripts/start.mjs /app/scripts/migrate.mjs /app/scripts/initial-owner.mjs /app/scripts/ingress-observe.mjs ./scripts/
 COPY --from=build --chown=node:node /app/scripts/ingress-policy.mjs /app/scripts/ingress-evidence.mjs /app/scripts/ingress-forwarder.mjs /app/scripts/ingress-start.mjs ./scripts/
 COPY --from=build --chown=node:node /app/db/migrations ./db/migrations
+# The trial app (docs/handover/PROBA.md): its seed and invented photos. They do nothing unless the
+# server sets AHIBIZZ_PROBA=1.
+COPY --from=build --chown=node:node /app/scripts/proba-seed.mjs /app/scripts/proba-data.mjs /app/scripts/proba-mode.mjs /app/scripts/proba-noindex.mjs ./scripts/
+COPY --from=build --chown=node:node /app/db/proba ./db/proba
 COPY --from=build --chown=node:node /app/src/server/env.ts ./src/server/env.ts
 COPY --from=build --chown=node:node /app/src/server/auth/initial-owner.ts ./src/server/auth/initial-owner.ts
 
@@ -43,4 +47,6 @@ USER node
 # Importing the mailer validates packaging without creating a transport or sending mail.
 RUN node --input-type=module -e "await import('pg'); const { default: smtp } = await import('nodemailer'); if (typeof smtp.createTransport !== 'function') throw new Error('SMTP runtime unavailable')"
 RUN node scripts/initial-owner.mjs --help
+# Without AHIBIZZ_PROBA=1 the seed only says that the trial is off; this proves its files are here.
+RUN node scripts/proba-seed.mjs
 CMD ["node", "scripts/start.mjs"]

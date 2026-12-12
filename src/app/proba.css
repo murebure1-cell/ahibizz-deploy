@@ -1,0 +1,36 @@
+/* The trial app (docs/handover/PROBA.md): a small label at the logo, so nobody takes the trial
+   for the live app. The root layout sets data-proba and the translated word only while
+   AHIBIZZ_PROBA=1 is set on the server; without it none of these rules match. The accent tokens
+   follow the theme (teal on light, mint on dark); gold stays with Business. */
+html[data-proba] .site-header .brand::after,
+html[data-proba] header a[aria-label="AhiBizz"]::after {
+  content: var(--proba-oznaka);
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The landing pages' header has room beside the logo. */
+html[data-proba] header a[aria-label="AhiBizz"]::after {
+  flex-shrink: 0;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+/* The app's header does not (the administration's menu starts right after the logo), so there
+   the label hangs under the logo and takes no room. */
+html[data-proba] .site-header .brand {
+  position: relative;
+}
+html[data-proba] .site-header .brand::after {
+  position: absolute;
+  inset-block-start: calc(100% - 4px);
+  inset-inline-start: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 13px;
+}
