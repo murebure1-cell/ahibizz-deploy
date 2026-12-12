@@ -335,7 +335,12 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   fotografije, naziv s oznakom verifikacije, mjesto, dva reda opisa, sadržaji kao kružići i tri
   radnje u dnu. Nivo cijena je na crtežu, ali podatak još ne postoji **[novo]**.
 - **Početna, pretraga i stranica djelatnosti [urađeno 25. 11. 2026.]:** po crtežima; raspored na
-  širokom ekranu nije crtan i izveden je iz telefonskog.
+  širokom ekranu nije crtan i izveden je iz telefonskog. Od 12. 12. 2026. (peta verzija): dugme
+  „Filteri” u Rezultatima otvara list s dna ekrana sa svim filterima koje pretraga ima (grad ili
+  mjesto, kategorija i podkategorija, „Otvoreno sada”, „Za žene” i „Vodi sestra” kome je
+  ponuđen), s „Očisti sve” i „Prikaži”; ništa se ne traži dok se ne pritisne „Prikaži”. Pilule
+  ispod naslova i dalje uključuju svoj filter jednim dodirom. Početna dok se učitava drži kostur
+  pilula i kartica na mjestima gdje će stajati.
 - **Stranica djelatnosti u petoj verziji [urađeno 12. 12. 2026.; nije crtano, vlasnik je prvi put
   vidi u probnoj aplikaciji]:** četiri obrasca po uzoru pete verzije, bez novih podataka osim
   raspodjele ocjena. **Fotografije:** dodir na fotografiju na vrhu (ili dugme „Prikaži sve
@@ -515,7 +520,10 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   tamne (`src/lib/google-maps.ts`); OpenStreetMap se više ne koristi, a kad Google nije dostupan
   piše „Mapa trenutno nije dostupna.”. Isti globus je na baneru Početne. Dodir na grupu približi
   kartu dok se njene djelatnosti ne razdvoje, a odabrani pin se pomjeri ispod traka i iznad
-  kartice. S crteža još nema: dugme Filteri na mapi i marker „Sponzorisano” **[novo]**.
+  kartice. Od 12. 12. 2026. ulice imaju i dugme „Filteri”: list s dna ekrana s kategorijama tog
+  mjesta i prekidačima „Otvoreno sada” (po upisanom radnom vremenu djelatnosti) i „Za žene”, uz
+  „Očisti sve” i „Prikaži”; mapa se mijenja tek na „Prikaži”. „Vodi sestra” na mapi nema. S
+  crteža još nema: marker „Sponzorisano” **[novo]**.
 - **Uputstva do djelatnosti [urađeno 26. 11. 2026.]:** po crtežima Uputstva i „Animacija:
   putanja”. „Kako doći” na stranici djelatnosti i „Uputstva” na kartici na mapi otvaraju
   `/djelatnosti/{id}/uputstva`: Google mapa u bojama aplikacije i putanja od mjesta gdje čovjek
@@ -553,27 +561,43 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   odbijen, održan) i ispod radnje „Uputstva” (za potvrđene koji tek dolaze), „Poruka” i „Otkaži”.
   Iste kartice služe za usluge, najam vozila i smještaj: za najam stoji od kada do kada, za
   smještaj broj noćenja i do kada. Termin van tekućeg mjeseca u redu nosi i datum, jer pločica
-  kaže samo dan. Otkazivanje traži dva pritiska („Otkaži”, pa „Sigurno?”), jer tri dugmeta stoje
-  jedno do drugog. „Aktuelni” i „Historija” su dvije oznake; u historiji kartica gubi boju
+  kaže samo dan. Od 12. 12. 2026. „Otkaži” otvara list s dna ekrana: pitanje („Otkazati
+  termin?”, „Otkazati najam?” ili „Otkazati boravak?”), šta se otkazuje, šta to znači i dva
+  dugmeta, „Da, otkaži” i „Ne, zadrži”; ranije su bila dva pritiska na istom dugmetu („Otkaži”,
+  pa „Sigurno?”). Pravila otkazivanja su ista. Red s danom na kartici vodi na **detalj termina**
+  (`/nalog/termini/{usluga|najam|boravak}/{id}`): stanje, kada, šta je traženo i po kojoj cijeni,
+  adresa djelatnosti s mapom i radnje koje ima i kartica („Kako doći”, „Poruka”, „Otkaži” u
+  listu) te „Profil djelatnosti” i, kad je termin iza nas, „Napiši recenziju” (vodi na recenzije
+  na profilu). Vidi ga samo osoba koja je zahtjev poslala; adresa i mapa stoje dok je djelatnost
+  javna. „Aktuelni” i „Historija” su dvije oznake; u historiji kartica gubi boju
   pločice. „Uputstva” djelatnosti bez upisane lokacije vode na njenu stranicu. S crteža nema:
   prekidač „Moji termini / Kod mene” (dolazi s vlasnikovom stranom), jedna lista za sve vrste
   (ostaju tri grupe, svaka sa svojim stranicama) i Ahi Credits u historiji **[novo]**.
-- **Najam vozila [urađeno 26. 11. 2026.]:** po crtežu Najam. Posjetilac na stranici djelatnosti
-  bira vozilo među karticama (izabrano je otvoreno: slika ili znak, cijena, gorivo, mjenjač,
-  godište, sjedišta i opis), zatim preuzimanje i vraćanje u dvije pločice: gornji dio pločice
-  otvara kalendar uređaja, donji listu sati. Sat se bira u koracima od pola sata; prije se mogao
-  upisati bilo koji minut. Prva ponuda je sutra u 09:00 na 24 sata. Ispod stoje zauzeti dani u
-  narednih šest mjeseci, sažetak (broj započetih sati ili započetih 24 sata, cijena, ukupno) i
-  „Pošalji zahtjev”. Zauzet period se kaže odmah i dugme se gasi. Poslan zahtjev pokaže šta je
-  traženo i vodi u „Moji termini”. Pravila (obračun, provjera dostupnosti, zahtjev s nepoznatim
-  ishodom, prijava) su ista kao prije. Vlasnik i dalje koristi stari kalendar vozila. S crteža
-  nema: poseban ekran sa zaglavljem djelatnosti i ikone u oznakama vozila **[novo]**.
-- **Rezerviši boravak [urađeno 26. 11. 2026.]:** po crtežu. Posjetilac bira jedinicu među
-  karticama (slika, vrsta, kreveti, cijena po noći; izabrana pokaže opis i ostale slike), pa
-  dolazak i odlazak u mjesecu: prvi dodir je dolazak, drugi odlazak. Zauzete noći su precrtane;
-  dan kad zauzeta noć počinje može biti dan odlaska. Ispod su dvije pločice (koju stranu sljedeći
-  dodir mijenja), sažetak (noćenja, cijena, ukupno) i „Pošalji zahtjev". Pravila su ista kao
-  prije, uključujući provjeru zahtjeva s nepoznatim ishodom **[novo]**.
+- **Najam vozila [urađeno 26. 11. 2026., tok u listu 12. 12. 2026.]:** na stranici djelatnosti
+  stoje kartice vozila (slika ili znak, gorivo, mjenjač, godište, sjedišta, cijena). Dodir na
+  vozilo ili na „Rezerviši” otvara list s dna ekrana u koracima: izbor vozila (kad ih je više),
+  „Preuzimanje i vraćanje”, „Pregled zahtjeva” i poslano. Preuzimanje i vraćanje su dvije
+  pločice iznad mjeseca: prvi dodir na dan je preuzimanje, drugi vraćanje, a sat se bira ispod
+  dana u koracima od pola sata. Prva ponuda je sutra u 09:00 na 24 sata. U mjesecu su zauzeti
+  dani precrtani, a dan zauzet dijelom nosi crticu; zauzet period se kaže odmah i „Dalje” se
+  gasi. Pregled pokazuje vozilo, od kada do kada, obračun (broj započetih sati ili započetih
+  24 sata, cijena, ukupno) i „Pošalji zahtjev”. Poslano: „Zahtjev je poslan.” sa stanjem „Čeka
+  potvrdu djelatnosti”, šta je traženo i putevi „Pogledaj zahtjev” (detalj termina), „Moji
+  termini” i „Kako doći”. Pravila (obračun, provjera dostupnosti, zahtjev s nepoznatim ishodom,
+  prijava) su ista kao prije: cijena je ona koju je vlasnik upisao, bez poreza i popusta, i
+  ništa se ne plaća u aplikaciji. Vlasnik i dalje koristi stari kalendar vozila.
+- **Rezerviši boravak [urađeno 26. 11. 2026., tok u listu 12. 12. 2026.]:** na stranici
+  djelatnosti stoje kartice jedinica (slika, vrsta, kreveti, cijena po noći). Dodir na jedinicu
+  ili na „Rezerviši” otvara list s dna ekrana u koracima: izbor jedinice (kad ih je više),
+  „Dolazak i odlazak”, „Pregled zahtjeva” i poslano. U mjesecu je prvi dodir dolazak, drugi
+  odlazak; iznad su dvije pločice (koju stranu sljedeći dodir mijenja). Zauzete noći su
+  precrtane; dan kad zauzeta noć počinje može biti dan odlaska. Pregled pokazuje jedinicu,
+  dolazak i odlazak, obračun (noćenja, cijena po noći, ukupno) i „Pošalji zahtjev”. Poslano:
+  „Zahtjev je poslan.” sa stanjem „Čeka potvrdu djelatnosti” i putevima „Pogledaj zahtjev”
+  (detalj termina), „Moji termini” i „Kako doći”. Pravila su ista kao prije, uključujući provjeru
+  zahtjeva s nepoznatim ishodom: zahtjev ne nosi broj osoba, cijena je ona koju je vlasnik
+  upisao, bez poreza i popusta, i ništa se ne plaća u aplikaciji. Profil djelatnosti koja nema
+  usluge, a ima jedinice ili vozila, u dnu nudi „Rezerviši” umjesto „Zakaži termin”.
 - **Zahtjevi i termini, vlasnik [urađeno 26. 11. 2026.]:** po crtežu, za smještaj i najam. Zahtjev
   je kartica s inicijalima gosta (lokot za ručnu blokadu), šta i kada, iznosom i radnjama
   „Odobri", „Odbij" ili „Otkaži" (dva pritiska). Dvije grupe: „Čeka odgovor" i „Potvrđeno

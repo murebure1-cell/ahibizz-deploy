@@ -641,6 +641,29 @@
   height: 52px;
   border-radius: 50%;
 }
+/* "Filteri" at the end of the row, with the number of filters that are on at its corner. */
+.filterButton {
+  position: relative;
+}
+.filterButton[aria-expanded="true"] {
+  border-color: var(--ui-text);
+}
+.filterButton > span {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 5px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+  font-size: 11px;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
 .field {
   display: flex;
   flex: 1;

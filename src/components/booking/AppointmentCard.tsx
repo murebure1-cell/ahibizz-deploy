@@ -7,6 +7,7 @@ import type { Locale } from "../../lib/i18n/locales";
 import { messageLink } from "../../lib/messaging";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { Sheet } from "../ui/Sheet";
 import styles from "./appointments.module.css";
 
 /** How a state reads at a glance: agreed, waiting for an answer, turned down, or simply over. */
@@ -51,8 +52,11 @@ export function AppointmentCard({
   tone,
   past = false,
   problem,
+  detailHref,
   children,
 }: {
+  /** The appointment's own screen: the row with its day leads there. */
+  detailHref?: string;
   /** The short weekday and the day of the month it starts on. */
   tile: { weekday: string; number: string };
   /** The same day in words, for a reader who cannot see the tile, when `day` is not given. */
@@ -73,6 +77,19 @@ export function AppointmentCard({
   /** The actions, as `AppointmentAction` buttons and links. */
   children?: ReactNode;
 }) {
+  const t = useT();
+  const when = (
+    <>
+      <span className={styles.tile} aria-hidden="true">
+        <span>{tile.weekday}</span>
+        <strong>{tile.number}</strong>
+      </span>
+      <span className={styles.whenText}>
+        {day ? <strong>{day}</strong> : <span className={styles.spoken}>{spoken}</span>}
+        {hours && <span dir="ltr">{hours}</span>}
+      </span>
+    </>
+  );
   return (
     <article className={styles.card} data-past={past || undefined} data-look="trip">
       <div className={styles.body}>
@@ -80,16 +97,15 @@ export function AppointmentCard({
             the page, so in Arabic it stands on the right like the rest. */}
         <h3>{title}</h3>
         <p className={styles.detail}>{detail}</p>
-        <div className={styles.when}>
-          <span className={styles.tile} aria-hidden="true">
-            <span>{tile.weekday}</span>
-            <strong>{tile.number}</strong>
-          </span>
-          <p className={styles.whenText}>
-            {day ? <strong>{day}</strong> : <span className={styles.spoken}>{spoken}</span>}
-            {hours && <span dir="ltr">{hours}</span>}
-          </p>
-        </div>
+        {detailHref ? (
+          <Link className={styles.when} href={detailHref} prefetch={false}>
+            {when}
+            <span className={styles.spoken}>{t("Detalji termina")}</span>
+            <Icon name="chevron" className={styles.whenGo} aria-hidden="true" />
+          </Link>
+        ) : (
+          <div className={styles.when}>{when}</div>
+        )}
         {children && <div className={styles.actions}>{children}</div>}
         {problem && (
           <p role="alert" className={styles.problem}>
@@ -111,9 +127,86 @@ export function AppointmentCard({
 }
 
 /**
- * Giving an appointment up takes two presses: the first turns the button into a question, the
- * second answers it. Three buttons stand side by side on a phone, and one slip of a finger must
- * not cancel anything. The question goes away by itself after a few seconds or when focus leaves.
+ * A person gives her appointment up in a sheet that comes up from the foot of the screen: the
+ * question is its title, under it what is being given up and what follows, and two buttons, the
+ * one that gives it up and the one that keeps it. A slip of a finger on the card only opens the
+ * sheet. The press that answers closes the sheet first, so the card shows what happened.
+ */
+export function CancelInSheet({
+  label,
+  disabled,
+  question,
+  about,
+  note,
+  confirmLabel,
+  keepLabel,
+  className = styles.action,
+  onConfirm,
+}: {
+  /** What stands on the button that opens the sheet ("Otkaži"). */
+  label: ReactNode;
+  disabled?: boolean;
+  /** The sheet's title: "Otkazati termin?". */
+  question: string;
+  /** What is being given up: the business, what and when. */
+  about?: ReactNode;
+  /** What giving it up means. */
+  note: string;
+  confirmLabel: string;
+  keepLabel: string;
+  /** The look of the opening button; a card's action unless the screen has its own. */
+  className?: string;
+  onConfirm: () => void;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        data-danger
+        aria-haspopup="dialog"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={question} closeLabel={t("Zatvori")}>
+        <div className={styles.ask} data-design="cancel-sheet">
+          {about && <p className={styles.askAbout}>{about}</p>}
+          <p className={styles.askNote}>{note}</p>
+          <div className={styles.askButtons}>
+            <button
+              type="button"
+              className="button button-danger button-block"
+              disabled={disabled}
+              onClick={() => {
+                setOpen(false);
+                onConfirm();
+              }}
+            >
+              {confirmLabel}
+            </button>
+            <button
+              type="button"
+              className="button button-soft button-block"
+              onClick={() => setOpen(false)}
+            >
+              {keepLabel}
+            </button>
+          </div>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+/**
+ * The owner's cards and a unit's archiving still ask on the button itself, in two presses: the
+ * first turns the button into a question, the second answers it. The question goes away by itself
+ * after a few seconds or when focus leaves. A person's own appointment asks in a sheet
+ * (CancelInSheet).
  */
 export function CancelAppointment({
   label,

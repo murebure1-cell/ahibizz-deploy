@@ -18,6 +18,12 @@ import {
   bookingWrite,
 } from "../../lib/booking-client";
 import {
+  appointmentPath,
+  cancelConfirm,
+  cancelKeep,
+  cancelTexts,
+} from "../../lib/customer-appointment";
+import {
   type CustomerAppointmentsState,
   customerAppointmentCancelled,
   customerAppointmentsFailed,
@@ -34,7 +40,7 @@ import {
   appointmentAction,
   appointmentLongDay,
   BusinessActions,
-  CancelAppointment,
+  CancelInSheet,
 } from "./AppointmentCard";
 import styles from "./appointments.module.css";
 import { listenForBookingResume } from "./booking-resume";
@@ -323,13 +329,16 @@ function AppointmentsWorkspace({
             <div className={styles.cards} aria-busy={loading} data-stagger="">
               {entries.map((entry) => {
                 const ahead = new Date(entry.startsAt) > new Date();
+                const day = appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone);
+                const hours = `${appointmentClock(entry.startsAt, entry.timezone)}–${appointmentClock(entry.endsAt, entry.timezone)}`;
                 return (
                   <AppointmentCard
                     key={entry.id}
+                    detailHref={appointmentPath("service", entry.id)}
                     tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
                     spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
-                    day={appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone)}
-                    hours={`${appointmentClock(entry.startsAt, entry.timezone)}–${appointmentClock(entry.endsAt, entry.timezone)}`}
+                    day={day}
+                    hours={hours}
                     title={
                       <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
                         {entry.businessTitle}
@@ -364,9 +373,22 @@ function AppointmentsWorkspace({
                       directions={entry.status === "confirmed" && ahead}
                     />
                     {["requested", "confirmed"].includes(entry.status) && ahead && (
-                      <CancelAppointment
+                      <CancelInSheet
                         label={t("Otkaži")}
                         disabled={busy || loading}
+                        question={t(cancelTexts.service.question)}
+                        about={
+                          <>
+                            <span dir="auto">{entry.businessTitle}</span>
+                            {" · "}
+                            <span dir="auto">{entry.serviceName ?? t("Termin")}</span>
+                            {" · "}
+                            {day} <bdi dir="ltr">{hours}</bdi>
+                          </>
+                        }
+                        note={t(cancelTexts.service.note)}
+                        confirmLabel={t(cancelConfirm)}
+                        keepLabel={t(cancelKeep)}
                         onConfirm={() => void cancel(entry)}
                       />
                     )}

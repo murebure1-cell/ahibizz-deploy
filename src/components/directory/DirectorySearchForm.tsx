@@ -9,15 +9,19 @@ import { categoryIcon } from "../../lib/home";
 import { categoryToneClass } from "../home/category-tone";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { Sheet } from "../ui/Sheet";
 import type { CategoryOption } from "./BusinessEditor";
+import { FilterChoices, FilterFoot, FilterSection, FilterSwitch, filterSheet } from "./FilterSheet";
 import styles from "./public-search.module.css";
 
 /**
  * The head of the results (prototype v5, .glava-rez): back to Istraži, the title pill that opens
  * the search screen with what is searched now (`search`, drawn on the server), and the filters
  * button; under it one row of pills: "Sve", "Otvoreno sada", the marks a person can filter by
- * and the main categories. The filters button opens the panel with the place, the category and
- * the subcategory; a pill switches its filter on its own and keeps the others.
+ * and the main categories. The filters button opens a sheet from the foot of the screen with
+ * every filter the search has (the place, the category and its subcategory, and the switches the
+ * pills show), with "Očisti sve" and "Prikaži"; a pill switches its filter on its own and keeps
+ * the others.
  */
 export function DirectorySearchForm({
   search,
@@ -56,10 +60,18 @@ export function DirectorySearchForm({
 }) {
   const t = useT();
   const prefix = useId();
-  const [category, setCategory] = useState(categoryId);
-  const [subcategory, setSubcategory] = useState(subcategoryId);
+  // What the sheet holds while it is open: nothing is searched until "Prikaži".
+  const applied = {
+    city,
+    category: categoryId,
+    subcategory: subcategoryId,
+    openNow,
+    sisterLed,
+    womenOnly,
+    row: Boolean(row),
+  };
+  const [draft, setDraft] = useState(applied);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const cityField = useRef<HTMLInputElement>(null);
   const appliedFilters = [
     city,
     categoryId,
@@ -97,7 +109,15 @@ export function DirectorySearchForm({
       window.removeEventListener("pageshow", update);
     };
   }, [openNow, checkedAt, router]);
-  const children = categories.filter((item) => item.parentId === category);
+  const children = categories.filter((item) => item.parentId === draft.category);
+  const draftEmpty =
+    !draft.city.trim() &&
+    !draft.category &&
+    !draft.subcategory &&
+    !draft.openNow &&
+    !draft.sisterLed &&
+    !draft.womenOnly &&
+    !draft.row;
   const featured =
     featuredOnly === "all" ? "sve" : featuredOnly === "category" ? "kategorija" : "1";
   // A pill switches its filter on its own, keeping every other filter as it is.
@@ -168,12 +188,12 @@ export function DirectorySearchForm({
           type="button"
           className={`ui-round ${styles.filterToggle}`}
           data-look="outline"
-          aria-controls={`${prefix}-filters`}
+          aria-haspopup="dialog"
           aria-expanded={filtersOpen}
           aria-label={`${t("Filteri")}${appliedFilters > 0 ? ` (${appliedFilters})` : ""}`}
           onClick={() => {
-            setFiltersOpen((value) => !value);
-            if (!filtersOpen) requestAnimationFrame(() => cityField.current?.focus());
+            setDraft(applied);
+            setFiltersOpen(true);
           }}
         >
           <Icon name="sliders" />
@@ -237,72 +257,112 @@ export function DirectorySearchForm({
           );
         })}
       </nav>
-      <Form
-        action="/pretraga"
-        className={styles.filters}
-        id={`${prefix}-filters`}
-        data-open={filtersOpen}
-        hidden={!filtersOpen}
+      <Sheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title={t("Filteri")}
+        closeLabel={t("Zatvori")}
       >
-        {query && <input type="hidden" name="q" value={query} />}
-        {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
-        {openNow && <input type="hidden" name="otvoreno" value="1" />}
-        {sisterLed && <input type="hidden" name="sestre" value="1" />}
-        {womenOnly && <input type="hidden" name="zene" value="1" />}
-        {row && <input type="hidden" name="red" value={row} />}
-        <div className="ui-field">
-          <label htmlFor={`${prefix}-city`}>{t("Grad ili mjesto")}</label>
-          <input
-            ref={cityField}
-            id={`${prefix}-city`}
-            name="mjesto"
-            defaultValue={city}
-            maxLength={100}
-            placeholder={t("Npr. Tuzla")}
+        <Form
+          action="/pretraga"
+          className={filterSheet.form}
+          data-design="search-filters"
+          onSubmit={() => setFiltersOpen(false)}
+        >
+          {query && <input type="hidden" name="q" value={query} />}
+          {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
+          {draft.category && <input type="hidden" name="categoryId" value={draft.category} />}
+          {draft.subcategory && (
+            <input type="hidden" name="subcategoryId" value={draft.subcategory} />
+          )}
+          {draft.openNow && <input type="hidden" name="otvoreno" value="1" />}
+          {draft.sisterLed && <input type="hidden" name="sestre" value="1" />}
+          {draft.womenOnly && <input type="hidden" name="zene" value="1" />}
+          {draft.row && row && <input type="hidden" name="red" value={row} />}
+          {draft.city.trim() && <input type="hidden" name="mjesto" value={draft.city.trim()} />}
+          <FilterSection title={t("Grad ili mjesto")}>
+            <div className="ui-field">
+              <label htmlFor={`${prefix}-city`} className={styles.srOnly}>
+                {t("Grad ili mjesto")}
+              </label>
+              <input
+                id={`${prefix}-city`}
+                value={draft.city}
+                maxLength={100}
+                placeholder={t("Npr. Tuzla")}
+                enterKeyHint="search"
+                onChange={(event) => setDraft({ ...draft, city: event.target.value })}
+              />
+            </div>
+          </FilterSection>
+          <FilterChoices
+            title={t("Kategorija")}
+            value={draft.category}
+            // A category replaces a home row's sources, as its pill above does.
+            onChange={(value) =>
+              setDraft({ ...draft, category: value, subcategory: "", row: false })
+            }
+            choices={[
+              { value: "", label: t("Sve kategorije"), icon: "grid" },
+              ...mains.map((item) => ({
+                value: item.id,
+                label: t(item.name),
+                icon: item.accommodation ? ("bed" as const) : categoryIcon(item.name),
+                tone: categoryToneClass(item.name),
+              })),
+            ]}
           />
-        </div>
-        <div className="ui-field">
-          <label htmlFor={`${prefix}-category`}>{t("Kategorija")}</label>
-          <select
-            id={`${prefix}-category`}
-            name="categoryId"
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setSubcategory("");
-            }}
-          >
-            <option value="">{t("Sve kategorije")}</option>
-            {mains.map((item) => (
-              <option key={item.id} value={item.id}>
-                {t(item.name)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {children.length > 0 && (
-          <div className="ui-field">
-            <label htmlFor={`${prefix}-subcategory`}>{t("Podkategorija")}</label>
-            <select
-              id={`${prefix}-subcategory`}
-              name="subcategoryId"
-              value={subcategory}
-              onChange={(event) => setSubcategory(event.target.value)}
-            >
-              <option value="">{t("Sve podkategorije")}</option>
-              {children.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {t(item.name)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <button type="submit" className="button button-primary">
-          <Icon name="search" />
-          {t("Pretraži")}
-        </button>
-      </Form>
+          {children.length > 0 && (
+            <FilterChoices
+              title={t("Podkategorija")}
+              value={draft.subcategory}
+              onChange={(value) => setDraft({ ...draft, subcategory: value })}
+              choices={[
+                { value: "", label: t("Sve podkategorije") },
+                ...children.map((item) => ({ value: item.id, label: t(item.name) })),
+              ]}
+            />
+          )}
+          <FilterSection title={t("Prikaži samo")}>
+            <div>
+              <FilterSwitch
+                icon="clock"
+                label={t("Otvoreno sada")}
+                checked={draft.openNow}
+                onChange={(next) => setDraft({ ...draft, openNow: next })}
+              />
+              <FilterSwitch
+                icon="user"
+                label={t("Za žene")}
+                checked={draft.womenOnly}
+                onChange={(next) => setDraft({ ...draft, womenOnly: next })}
+              />
+              {(sisterChip || sisterLed) && (
+                <FilterSwitch
+                  icon="sister"
+                  label={t("Vodi sestra")}
+                  checked={draft.sisterLed}
+                  onChange={(next) => setDraft({ ...draft, sisterLed: next })}
+                />
+              )}
+            </div>
+          </FilterSection>
+          <FilterFoot
+            clearDisabled={draftEmpty}
+            onClear={() =>
+              setDraft({
+                city: "",
+                category: "",
+                subcategory: "",
+                openNow: false,
+                sisterLed: false,
+                womenOnly: false,
+                row: false,
+              })
+            }
+          />
+        </Form>
+      </Sheet>
     </div>
   );
 }

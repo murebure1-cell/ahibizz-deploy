@@ -14,10 +14,14 @@ import {
   type MapBounds,
   type MapCity,
   type MapCountry,
+  type MapFilters,
   type MapPin,
+  mapFilterCount,
   mapMarkers,
   moveIntoRoom,
+  noMapFilters,
   pinMatches,
+  pinPasses,
   pointBounds,
   worldPixel,
 } from "../../lib/business-map";
@@ -32,7 +36,15 @@ import { safeBusinessImage } from "../../lib/public-business";
 import { isPlainClick } from "../../lib/view-transition";
 import { AhiMark } from "../AhiMark";
 import { BusinessHours, BusinessOpenStatus } from "../directory/BusinessDetails";
+import {
+  FilterChoices,
+  FilterFoot,
+  FilterSection,
+  FilterSwitch,
+  filterSheet,
+} from "../directory/FilterSheet";
 import { FavoriteButton } from "../favorites/FavoriteButton";
+import { categoryToneClass } from "../home/category-tone";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
@@ -152,7 +164,23 @@ export function MapPlaces({
   const [box, setBox] = useState<MapBounds | null>(null);
   const [selected, setSelected] = useState(linked);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
+  // What the map shows of the place: one category, and the two switches the search has too.
+  const [filters, setFilters] = useState<MapFilters>(noMapFilters);
+  const { category } = filters;
+  const setCategory = (next: string | null) => setFilters((last) => ({ ...last, category: next }));
+  // The filters' sheet holds its own choices until "Prikaži".
+  const [sheet, setSheet] = useState<{ open: boolean; draft: MapFilters }>({
+    open: false,
+    draft: noMapFilters,
+  });
+  // "Otvoreno sada" is read on the clock, minute by minute, while it is on.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!filters.openNow) return;
+    setClock(Date.now());
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [filters.openNow]);
   const [chip, setChip] = useState<string | null>(null);
   // The streets' head is a pill with the place and its number until the person searches.
   const [searching, setSearching] = useState(false);
@@ -187,7 +215,7 @@ export function MapPlaces({
     if (!streets) {
       setSelected(null);
       setQuery("");
-      setCategory(null);
+      setFilters(noMapFilters);
       setSearching(false);
       setListUp(false);
     }
@@ -250,10 +278,10 @@ export function MapPlaces({
     map.panTo({ lat: location.point.latitude, lng: location.point.longitude });
   }, [map, location.point]);
 
-  const filtered = useMemo(
-    () => pins.filter((pin) => (!category || pin.category === category) && pinMatches(pin, query)),
-    [pins, category, query],
-  );
+  const filtered = useMemo(() => {
+    const now = new Date(clock);
+    return pins.filter((pin) => pinPasses(pin, filters, now) && pinMatches(pin, query));
+  }, [pins, filters, clock, query]);
   // A business the search or a filter has hidden cannot stay chosen: its card would name a
   // pin that is not on the map.
   useEffect(() => {
@@ -264,28 +292,26 @@ export function MapPlaces({
     const inView = filtered.filter((pin) => pin.id === selected || within(pin, box));
     return mapMarkers(inView, zoom, { keep: selected ?? undefined });
   }, [streets, box, filtered, zoom, selected]);
-  const categories = useMemo(
-    () =>
-      [
-        ...new Set(
-          (inCity.length ? inCity : inCountry).flatMap((pin) =>
-            pin.category ? [pin.category] : [],
-          ),
-        ),
-      ].slice(0, 6),
+  // Every main category the place has, for the filters' sheet; the pills show the first six.
+  const placeCategories = useMemo(
+    () => [
+      ...new Set(
+        (inCity.length ? inCity : inCountry).flatMap((pin) => (pin.category ? [pin.category] : [])),
+      ),
+    ],
     [inCity, inCountry],
   );
+  const categories = placeCategories.slice(0, 6);
   // The place the streets show, as the search and the category leave it: the pill's number and
   // the list at the foot. A city without a known name falls back to its country.
-  const nearby = useMemo(
-    () =>
-      sortedPins(
-        (inCity.length ? inCity : inCountry).filter(
-          (pin) => (!category || pin.category === category) && pinMatches(pin, query),
-        ),
+  const nearby = useMemo(() => {
+    const now = new Date(clock);
+    return sortedPins(
+      (inCity.length ? inCity : inCountry).filter(
+        (pin) => pinPasses(pin, filters, now) && pinMatches(pin, query),
       ),
-    [inCity, inCountry, category, query],
-  );
+    );
+  }, [inCity, inCountry, filters, clock, query]);
   const listed = useMemo(() => {
     const from = chip ? cityPins(inCountry, chip) : inCountry;
     return sortedPins(from).slice(0, listedBusinesses);
@@ -322,6 +348,7 @@ export function MapPlaces({
   const hoursPin = hours ? (pins.find((pin) => pin.id === hours.id) ?? null) : null;
   const knowsHours = (pin: MapPin) =>
     pin.details?.hours?.length === 7 && Boolean(pin.details.timezone);
+  const applied = mapFilterCount(filters);
   const businesses = (count: number) =>
     t(
       bosnianForm(
@@ -556,6 +583,17 @@ export function MapPlaces({
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              className={`${styles.glassRound} ${styles.filterButton}`}
+              aria-haspopup="dialog"
+              aria-expanded={sheet.open}
+              aria-label={`${t("Filteri")}${applied > 0 ? ` (${applied})` : ""}`}
+              onClick={() => setSheet({ open: true, draft: filters })}
+            >
+              <Icon name="sliders" />
+              {applied > 0 && <span aria-hidden="true">{applied}</span>}
+            </button>
           </div>
           {categories.length > 1 && (
             <div className={styles.filters}>
@@ -748,6 +786,66 @@ export function MapPlaces({
             closeLabel={t("Zatvori")}
           >
             {hoursPin && <BusinessHours details={hoursPin.details} />}
+          </Sheet>
+          {/* The filters of the place, in a sheet from the foot: nothing changes on the map
+              until "Prikaži". */}
+          <Sheet
+            open={sheet.open}
+            onClose={() => setSheet((last) => ({ ...last, open: false }))}
+            title={t("Filteri")}
+            closeLabel={t("Zatvori")}
+          >
+            <div className={filterSheet.form} data-design="map-filters">
+              {placeCategories.length > 1 && (
+                <FilterChoices
+                  title={t("Kategorija")}
+                  value={sheet.draft.category ?? ""}
+                  onChange={(value) =>
+                    setSheet((last) => ({
+                      ...last,
+                      draft: { ...last.draft, category: value || null },
+                    }))
+                  }
+                  choices={[
+                    { value: "", label: t("Sve kategorije"), icon: "grid" },
+                    ...placeCategories.map((item) => ({
+                      value: item,
+                      label: t(item),
+                      icon: categoryIcon(item),
+                      tone: categoryToneClass(item),
+                    })),
+                  ]}
+                />
+              )}
+              <FilterSection title={t("Prikaži samo")}>
+                <div>
+                  <FilterSwitch
+                    icon="clock"
+                    label={t("Otvoreno sada")}
+                    checked={sheet.draft.openNow}
+                    onChange={(next) =>
+                      setSheet((last) => ({ ...last, draft: { ...last.draft, openNow: next } }))
+                    }
+                  />
+                  <FilterSwitch
+                    icon="user"
+                    label={t("Za žene")}
+                    checked={sheet.draft.womenOnly}
+                    onChange={(next) =>
+                      setSheet((last) => ({ ...last, draft: { ...last.draft, womenOnly: next } }))
+                    }
+                  />
+                </div>
+              </FilterSection>
+              <FilterFoot
+                clearDisabled={mapFilterCount(sheet.draft) === 0}
+                onClear={() => setSheet((last) => ({ ...last, draft: noMapFilters }))}
+                onShow={() => {
+                  setFilters(sheet.draft);
+                  setSheet((last) => ({ ...last, open: false }));
+                }}
+              />
+            </div>
           </Sheet>
         </div>
       ) : (

@@ -53,8 +53,15 @@ export function PublicBusinessProfile({
   ownerPerson,
   booking,
 }: {
-  /** The business takes appointments in the app: how many services it offers. */
-  booking?: { services: number } | null;
+  /**
+   * The business takes appointments in the app: how many services it offers. A business that
+   * instead takes requests for a stay or a vehicle passes `offer`: where its section is, the
+   * button's word and what stands beside it.
+   */
+  booking?: {
+    services: number;
+    offer?: { href: string; label: string; summary: string; title: string; note: string };
+  } | null;
   /** The owner's name; a link to the personal profile where that profile is public. */
   ownerPerson?: { id: string; name: string; open: boolean } | null;
   /** "Prijavi kršenje pravila" for everyone but the business's owner. */
@@ -160,6 +167,7 @@ export function PublicBusinessProfile({
         ? "#business-location"
         : null;
   const services = booking?.services ?? 0;
+  const offer = booking?.offer;
   const servicesText = t(
     bosnianForm(services, msg("{n} usluga"), msg("{n} usluge"), msg("{n} usluga")),
     { n: services },
@@ -359,12 +367,13 @@ export function PublicBusinessProfile({
 
             <div className={styles.info}>
               {booking ? (
-                <a className={styles.infoRow} href="#business-appointments">
+                <a className={styles.infoRow} href={offer?.href ?? "#business-appointments"}>
                   <Icon name="calendar" />
                   <span className={styles.infoText}>
-                    <strong>{t("Zakazivanje u aplikaciji")}</strong>
+                    <strong>{offer?.title ?? t("Zakazivanje u aplikaciji")}</strong>
                     <span>
-                      {t("Zahtjev odmah zauzima termin. Vlasnik ga potvrđuje ili odbija.")}
+                      {offer?.note ??
+                        t("Zahtjev odmah zauzima termin. Vlasnik ga potvrđuje ili odbija.")}
                     </span>
                   </span>
                 </a>
@@ -571,8 +580,11 @@ export function PublicBusinessProfile({
             {live && (booking || contactMessage) && (
               <div className={styles.contactCta}>
                 {booking ? (
-                  <a className="button button-primary" href="#business-appointments">
-                    {t("Zakaži termin")}
+                  <a
+                    className="button button-primary"
+                    href={offer?.href ?? "#business-appointments"}
+                  >
+                    {offer?.label ?? t("Zakaži termin")}
                   </a>
                 ) : (
                   contactMessage && (
@@ -644,7 +656,7 @@ export function PublicBusinessProfile({
           <span className={styles.bottomText}>
             {booking ? (
               <>
-                <strong>{servicesText}</strong>
+                <strong>{offer?.summary ?? servicesText}</strong>
                 <span>{t("Bez plaćanja u aplikaciji")}</span>
               </>
             ) : (
@@ -652,8 +664,8 @@ export function PublicBusinessProfile({
             )}
           </span>
           {booking ? (
-            <a className="button button-primary" href="#business-appointments">
-              {t("Zakaži termin")}
+            <a className="button button-primary" href={offer?.href ?? "#business-appointments"}>
+              {offer?.label ?? t("Zakaži termin")}
             </a>
           ) : (
             contactMessage && (
