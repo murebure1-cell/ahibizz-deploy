@@ -514,4 +514,56 @@ export const redizajnKorisnik: Messages = {
     "{ime} arkadaşlardan çıkarılsın mı?",
   ],
   "Odbij zahtjev": ["Decline request", "Anfrage ablehnen", "رفض الطلب", "İsteği reddet"],
+  // The business page, 2026-12-12: all photos, all reviews, what the business offers, where it is.
+  "Prikaži sve fotografije": [
+    "Show all photos",
+    "Alle Fotos anzeigen",
+    "عرض كل الصور",
+    "Tüm fotoğrafları göster",
+  ],
+  "Prikaži sve fotografije ({n})": [
+    "Show all photos ({n})",
+    "Alle Fotos anzeigen ({n})",
+    "عرض كل الصور ({n})",
+    "Tüm fotoğrafları göster ({n})",
+  ],
+  "Sve fotografije": ["All photos", "Alle Fotos", "كل الصور", "Tüm fotoğraflar"],
+  "Prikaži sve recenzije ({n})": [
+    "Show all reviews ({n})",
+    "Alle Bewertungen anzeigen ({n})",
+    "عرض كل التقييمات ({n})",
+    "Tüm değerlendirmeleri göster ({n})",
+  ],
+  "Raspodjela ocjena": [
+    "Rating breakdown",
+    "Verteilung der Bewertungen",
+    "توزيع التقييمات",
+    "Puan dağılımı",
+  ],
+  "Ocjena {value}": ["Rating {value}", "Bewertung {value}", "التقييم {value}", "Puan {value}"],
+  "Šta ova djelatnost nudi": [
+    "What this business offers",
+    "Was dieser Betrieb bietet",
+    "ما يقدمه هذا النشاط التجاري",
+    "Bu işletmenin sundukları",
+  ],
+  "Prikaži sve pogodnosti ({n})": [
+    "Show all amenities ({n})",
+    "Gesamte Ausstattung anzeigen ({n})",
+    "عرض كل المرافق ({n})",
+    "Tüm olanakları göster ({n})",
+  ],
+  "Prikaži cijeli jelovnik ({n})": [
+    "Show the full menu ({n})",
+    "Ganze Speisekarte anzeigen ({n})",
+    "عرض القائمة كاملة ({n})",
+    "Tüm menüyü göster ({n})",
+  ],
+  "Prikaži sve dobavljače ({n})": [
+    "Show all suppliers ({n})",
+    "Alle Lieferanten anzeigen ({n})",
+    "عرض كل الموردين ({n})",
+    "Tüm tedarikçileri göster ({n})",
+  ],
+  "Gdje se nalazi": ["Where it is", "Wo es liegt", "أين يقع", "Nerede"],
 };

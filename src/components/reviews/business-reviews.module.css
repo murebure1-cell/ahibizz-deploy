@@ -27,16 +27,6 @@
 .heading p span {
   color: var(--ui-text-secondary);
 }
-.refresh {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  color: inherit;
-  font-size: 23px;
-  cursor: pointer;
-}
 .list {
   display: grid;
   gap: 16px;
@@ -51,19 +41,9 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.author img,
-.avatar {
+.author img {
   border-radius: 50%;
   flex-shrink: 0;
-}
-.avatar {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-weight: 750;
 }
 .author a,
 .author strong {
