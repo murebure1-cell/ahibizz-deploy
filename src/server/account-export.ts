@@ -94,8 +94,14 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async messages(client, user) {
     return (
       await client.query(
-        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at"
+        // A picture in a message (migration 0096) is listed by where the signed-in participant
+        // reads it and by its size; the bytes themselves are not copied into the export.
+        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at",
+           CASE WHEN picture.id IS NULL THEN NULL ELSE jsonb_build_object(
+             'path','/api/messaging/threads/'||m.thread_id||'/images/'||picture.id,
+             'width',picture.width,'height',picture.height) END AS "photo"
          FROM message_message m JOIN message_thread_member member ON member.thread_id=m.thread_id AND member.user_id=$1
+         LEFT JOIN message_image picture ON picture.message_id=m.id
          ORDER BY m.thread_id,m.sequence LIMIT ${limit}`,
         [user],
       )

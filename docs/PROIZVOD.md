@@ -759,6 +759,33 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   zaglavlju razgovora, „Odgovara za oko 1 h”, kvačice „pročitano”, jedna lista „Sve” za lične i
   poslovne razgovore zajedno, te vlasnikovi brzi odgovori i oznaka „nove poruke” u razgovoru, jer
   podatak ili funkcija još ne postoji **[novo]**.
+- **Poruke: fotografija i „Pročitano” [urađeno 12. 12. 2026.]:** nije crtano na platnu; vlasnik
+  prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi”). Tok i raspored su po
+  Airbnbovim razgovorima, boje i slova su naši.
+  - **Fotografija:** uz poruku ide jedna fotografija, s tekstom ili sama. Dugme sa slikom stoji
+    ispred polja za pisanje; izabrana fotografija se vidi iznad polja i može se ukloniti prije
+    slanja; dok se šalje piše „Šaljem fotografiju…”, a kad ne uspije stoji razlog i „Pokušaj
+    ponovo”. U razgovoru je mala slika; dodir je otvara preko cijelog ekrana, „Nazad” je zatvara.
+    Prima se JPEG, PNG ili WebP do 4 MB (veću fotografiju uređaj prvo smanji). Server čuva kopiju
+    do 1600 × 1200 bez podataka o uređaju i lokaciji.
+  - **Ko je vidi:** samo dvije strane razgovora (u razgovoru s djelatnošću: osoba i vlasnik
+    djelatnosti), i samo dok su prijavljene. Fotografija nema javnu adresu. Lista razgovora,
+    kartica na Početnoj i obavijesti kažu samo „Fotografija”; push i email je nikad ne nose.
+  - **Pravila poruka važe i za fotografiju:** „Ko ti može pisati”, blokiranje i ograničenje broja
+    poruka. Uz to, kao tehnička granica, 10 fotografija u minuti i 200 na dan po nalogu.
+    Brisanje naloga briše i njegove fotografije iz poruka; „Preuzmi svoje podatke” ih navodi.
+  - **„Pročitano”:** ispod posljednje vlastite poruke koju je druga strana vidjela piše
+    „Pročitano”; ako ima novija koju još nije vidjela, ispod nje piše „Poslano”. Nema tačnog
+    vremena čitanja ni oznake „na mreži”. Oznaka se osvježava kad i razgovor. Ko je blokiran ili
+    kome je pisanje zatvoreno („Ko ti može pisati”) ne vidi ni „Pročitano” ni „Poslano”.
+  - **[pitanje]** Prekidač u Privatnosti kojim osoba isključuje „Pročitano” nije izgrađen; sada
+    je uključeno svima.
+  - **[pitanje]** Prijava razgovora administraciji ne nosi poruke ni fotografije, pa ih
+    administracija ne vidi ni kad je razgovor prijavljen.
+  - **[pitanje]** Pojedinačna poruka ili fotografija se ne može obrisati; ostaje dok postoji
+    nalog pošiljaoca. Rok čuvanja nije određen.
+  - **[pitanje]** Fotografije iz poruka su u bazi, kao i ostale slike u aplikaciji; da li se
+    mediji sele izvan baze, odlučuje vlasnik za sve medije zajedno.
 - **Zamućenje** samo na slojevima koji leže preko sadržaja: donja traka, meni, listovi koji
   izlaze odozdo, prelaz pri zamjeni slike. Ne na karticama.
 - **Pokret:** kratak (150–250 ms) i sa svrhom. Tačkice za „učitavam” i za „novo”.
@@ -812,3 +839,7 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
    samo administracija.
 10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
     turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.
+11. Poruke (dio 9, „Poruke: fotografija i „Pročitano””): treba li prekidač u Privatnosti kojim
+    osoba isključuje „Pročitano”; smije li administracija vidjeti poruke i fotografije
+    prijavljenog razgovora; može li osoba obrisati pojedinačnu poruku ili fotografiju i koliko
+    dugo se fotografije iz poruka čuvaju.
