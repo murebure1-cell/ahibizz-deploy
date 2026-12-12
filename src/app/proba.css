@@ -1,36 +1,49 @@
-/* The trial app (docs/handover/PROBA.md): a small label at the logo, so nobody takes the trial
-   for the live app. The root layout sets data-proba and the translated word only while
+/* The trial app (docs/handover/PROBA.md): a small label beside the logo, so nobody takes the
+   trial for the live app. The root layout sets data-proba and the translated word only while
    AHIBIZZ_PROBA=1 is set on the server; without it none of these rules match. The accent tokens
    follow the theme (teal on light, mint on dark); gold stays with Business. */
 html[data-proba] .site-header .brand::after,
 html[data-proba] header a[aria-label="AhiBizz"]::after {
   content: var(--proba-oznaka);
+  flex-shrink: 0;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
   border: 1px solid var(--ui-accent-border);
   border-radius: var(--ui-radius-pill);
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
+  font-size: 11px;
   font-weight: 800;
+  line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
 }
-/* The landing pages' header has room beside the logo. */
-html[data-proba] header a[aria-label="AhiBizz"]::after {
-  flex-shrink: 0;
-  margin-inline-start: 8px;
-  padding: 2px 8px;
-  font-size: 11px;
-  line-height: 1.4;
+/* Where the area's name follows the logo (Administracija, Inspekcija) the phone's bar holds the
+   logo, the name and the menu. The logo is drawn as wide as on the administration's computer bar
+   and the label is a size smaller, so the three stand in one row without touching. */
+@media (max-width: 760px) {
+  html[data-proba] .site-header .brand:has(+ span) svg {
+    width: 96px;
+  }
+  html[data-proba] .site-header .brand:has(+ span)::after {
+    margin-inline-start: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+  }
 }
-/* The app's header does not (the administration's menu starts right after the logo), so there
-   the label hangs under the logo and takes no room. */
-html[data-proba] .site-header .brand {
-  position: relative;
-}
-html[data-proba] .site-header .brand::after {
-  position: absolute;
-  inset-block-start: calc(100% - 4px);
-  inset-inline-start: 0;
-  padding: 0 6px;
-  font-size: 10px;
-  line-height: 13px;
+/* On a wide computer the area's name stands beside the logo and the tabs start right after it
+   (navigation.module.css shows the name from 1241 px). A label in the row would push the name
+   out, so there it sits under the logo as one block with it, centred in the bar. */
+@media (min-width: 1241px) {
+  html[data-proba] .site-header .brand:has(+ span) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  html[data-proba] .site-header .brand:has(+ span)::after {
+    margin-inline-start: 0;
+    padding: 0 6px;
+    font-size: 10px;
+    line-height: 14px;
+  }
 }

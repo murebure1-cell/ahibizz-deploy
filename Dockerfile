@@ -37,7 +37,7 @@ COPY --from=build --chown=node:node /app/scripts/ingress-policy.mjs /app/scripts
 COPY --from=build --chown=node:node /app/db/migrations ./db/migrations
 # The trial app (docs/handover/PROBA.md): its seed and invented photos. They do nothing unless the
 # server sets AHIBIZZ_PROBA=1.
-COPY --from=build --chown=node:node /app/scripts/proba-seed.mjs /app/scripts/proba-data.mjs /app/scripts/proba-mode.mjs /app/scripts/proba-noindex.mjs ./scripts/
+COPY --from=build --chown=node:node /app/scripts/proba-seed.mjs /app/scripts/proba-data.mjs /app/scripts/proba-dodaci.mjs /app/scripts/proba-mode.mjs /app/scripts/proba-noindex.mjs ./scripts/
 COPY --from=build --chown=node:node /app/db/proba ./db/proba
 COPY --from=build --chown=node:node /app/src/server/env.ts ./src/server/env.ts
 COPY --from=build --chown=node:node /app/src/server/auth/initial-owner.ts ./src/server/auth/initial-owner.ts

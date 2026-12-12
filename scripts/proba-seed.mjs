@@ -1,8 +1,10 @@
-// Fills the trial app's own empty database once with the invented world of proba-data.mjs
-// (docs/handover/PROBA.md). scripts/start.mjs runs it after the migrations, only while
-// AHIBIZZ_PROBA=1. It refuses on the live app's address, without the accounts' password and on a
-// database that already holds accounts; it never deletes anything; a database it has filled is
-// left as it is, apart from the seeded Reels, which it sets back to "now" (a Reel lasts a day).
+// Fills the trial app's own empty database once with the invented world of proba-data.mjs and
+// the supplements of proba-dodaci.mjs (docs/handover/PROBA.md). scripts/start.mjs runs it after
+// the migrations, only while AHIBIZZ_PROBA=1. It refuses on the live app's address, without the
+// accounts' password and on a database that already holds accounts; it never deletes anything; a
+// database it has filled is left as it is, apart from the seeded Reels, which it sets back to
+// "now" (a Reel lasts a day), and from a supplement its mark does not name yet: that one is added
+// once, beside whatever was done in the trial since, and never over it.
 // With --guard it only looks, before the migrations: a trial start stops there when the database
 // holds accounts the seed did not make, so the trial can never migrate the live app's database.
 // The password comes from AHIBIZZ_PROBA_PASSWORD and is never printed or stored in the clear.
@@ -11,6 +13,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as world from "./proba-data.mjs";
+import { dodaci } from "./proba-dodaci.mjs";
 import { probaMode, probaRefusalText, probaSeedRefusal } from "./proba-mode.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,8 +53,7 @@ export function hashProbaPassword(password) {
   });
 }
 
-/** A day counted from today on Sarajevo's clock; a Sunday moves one day away from today. */
-export function probaDay(offset, now = new Date()) {
+function dayFromToday(offset, now) {
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,
     year: "numeric",
@@ -60,23 +62,98 @@ export function probaDay(offset, now = new Date()) {
   }).format(now);
   const day = new Date(`${today}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + offset);
+  return day;
+}
+/** A day counted from today on Sarajevo's clock; a Sunday moves one day away from today. */
+export function probaDay(offset, now = new Date()) {
+  const day = dayFromToday(offset, now);
   if (day.getUTCDay() === 0) day.setUTCDate(day.getUTCDate() + (offset < 0 ? -1 : 1));
   return day.toISOString().slice(0, 10);
 }
+/** The same count for a stay or a rental, where a Sunday is a day like any other. */
+export function probaDate(offset, now = new Date()) {
+  return dayFromToday(offset, now).toISOString().slice(0, 10);
+}
 
-function context(client, directory) {
+/** A row the trial already holds in its own way, or whose place is gone: left out, not forced. */
+const held = (what) => Object.assign(new Error(`proba_held:${what}`), { code: "23000" });
+
+/**
+ * What the seeders work with. `base` says the database is new and gets the whole world;
+ * `pending` are the supplements to add now. Accounts and businesses of every supplement are
+ * known by their key, whether it is added now or was added before.
+ */
+function context(client, directory, { base = true, pending = dodaci } = {}) {
   let popis;
   const files = new Map();
+  const accounts = Object.assign(
+    {},
+    world.accounts,
+    ...dodaci.map((dodatak) => dodatak.accounts ?? {}),
+  );
+  const businesses = [
+    ...world.businesses,
+    ...dodaci.flatMap((dodatak) => dodatak.businesses ?? []),
+  ];
+  const staff = new Map(
+    dodaci.flatMap((dodatak) =>
+      (dodatak.staff ?? []).flatMap(([business, people]) =>
+        people.map(([name, title, woman], position) => [
+          `${business}:${name}`,
+          { id: probaUuid(`osoblje:${business}:${name}`), name, title, woman, position },
+        ]),
+      ),
+    ),
+  );
   return {
+    base,
+    pending,
+    accounts,
+    businesses,
+    /** Rows of a supplement left out because the trial already had its own in their place. */
+    skipped: 0,
+    /** A seeded value that is no longer there to change: a mistake on a new database. */
+    leftOut(what) {
+      if (base) throw new Error(`proba_missing:${what}`);
+      this.skipped++;
+    },
     q: (text, values) => client.query(text, values),
     account: (key) => {
-      if (!Object.hasOwn(world.accounts, key)) throw new Error(`proba_account_unknown:${key}`);
+      if (!Object.hasOwn(accounts, key)) throw new Error(`proba_account_unknown:${key}`);
       return probaAccountId(key);
     },
     business: (key) => {
-      const found = world.businesses.find((business) => business.key === key);
+      const found = businesses.find((business) => business.key === key);
       if (!found) throw new Error(`proba_business_unknown:${key}`);
       return found;
+    },
+    staff: (business, name) => {
+      const found = staff.get(`${business}:${name}`);
+      if (!found) throw new Error(`proba_staff_unknown:${business}:${name}`);
+      return found;
+    },
+    /**
+     * One row of the world with what belongs to it. A new database takes every one or the seed
+     * fails as a whole. A database the trial has been used on may hold something of its own in
+     * the row's place (a review by the same member, an appointment at the same hour): there the
+     * row is left out and the rest goes on. Only a broken rule of the database counts as that.
+     */
+    async step(work) {
+      if (base) {
+        await work();
+        return true;
+      }
+      await client.query("SAVEPOINT proba_dodatak");
+      try {
+        await work();
+      } catch (error) {
+        if (typeof error?.code !== "string" || !error.code.startsWith("23")) throw error;
+        await client.query("ROLLBACK TO SAVEPOINT proba_dodatak");
+        this.skipped++;
+        return false;
+      }
+      await client.query("RELEASE SAVEPOINT proba_dodatak");
+      return true;
     },
     businessId: (key) => probaUuid(`djelatnost:${key}`),
     async file(folder, name) {
@@ -94,44 +171,69 @@ function context(client, directory) {
   };
 }
 
-async function seedAccounts(ctx, password) {
-  for (const [key, account] of Object.entries(world.accounts)) {
-    const state = account.state ?? "active";
-    const administration = state === "administration";
+async function insertAccount(ctx, key, account, password) {
+  const state = account.state ?? "active";
+  const administration = state === "administration";
+  await ctx.q(
+    `INSERT INTO auth_user (id, name, email, "emailVerified", role, approval, account_kind,
+       profile_verified, verification_version, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+       now() - make_interval(days => $10), now() - make_interval(days => $10))`,
+    [
+      ctx.account(key),
+      account.name,
+      account.email,
+      state !== "unverified",
+      administration ? "owner" : "member",
+      state === "pending" ? "pending" : state === "suspended" ? "suspended" : "approved",
+      administration ? "administration" : "personal",
+      key === "emina",
+      key === "emina" ? 1 : 0,
+      account.days ?? 80,
+    ],
+  );
+  if (account.password !== false)
     await ctx.q(
-      `INSERT INTO auth_user (id, name, email, "emailVerified", role, approval, account_kind,
-         profile_verified, verification_version, "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-         now() - make_interval(days => $10), now() - make_interval(days => $10))`,
+      `INSERT INTO auth_account (id, "accountId", "providerId", "userId", password)
+       VALUES ($1, $2, 'credential', $2, $3)`,
       [
+        `${ctx.account(key)}lozinka`.slice(0, 40),
         ctx.account(key),
-        account.name,
-        account.email,
-        state !== "unverified",
-        administration ? "owner" : "member",
-        state === "pending" ? "pending" : state === "suspended" ? "suspended" : "approved",
-        administration ? "administration" : "personal",
-        key === "emina",
-        key === "emina" ? 1 : 0,
-        account.days ?? 80,
+        await hashProbaPassword(password),
       ],
     );
-    if (account.password !== false)
-      await ctx.q(
-        `INSERT INTO auth_account (id, "accountId", "providerId", "userId", password)
-         VALUES ($1, $2, 'credential', $2, $3)`,
-        [
-          `${ctx.account(key)}lozinka`.slice(0, 40),
-          ctx.account(key),
-          await hashProbaPassword(password),
-        ],
-      );
-    if (["active", "administration", "suspended"].includes(state) && account.password !== false)
-      await ctx.q(
-        "INSERT INTO community_rules_acceptance (account_id, rules_version) VALUES ($1, $2)",
-        [ctx.account(key), probaRulesVersion],
-      );
-  }
+  if (["active", "administration", "suspended"].includes(state) && account.password !== false)
+    await ctx.q(
+      "INSERT INTO community_rules_acceptance (account_id, rules_version) VALUES ($1, $2)",
+      [ctx.account(key), probaRulesVersion],
+    );
+}
+
+async function insertPackage(ctx, key, account) {
+  await ctx.q("INSERT INTO account_package (user_id, package, version) VALUES ($1, $2, 1)", [
+    ctx.account(key),
+    account.package,
+  ]);
+  await ctx.q(
+    `INSERT INTO account_package_decision (user_id, result_version, previous_package, package,
+       actor_user_id, reason)
+     VALUES ($1, 1, 'basic', $2, $3, 'Članarina dodijeljena za probu.')`,
+    [ctx.account(key), account.package, ctx.account("admin")],
+  );
+}
+
+/** The accounts of the base on a new database, and those of every supplement added now. */
+async function seedAccounts(ctx, password) {
+  if (ctx.base)
+    for (const [key, account] of Object.entries(world.accounts))
+      await insertAccount(ctx, key, account, password);
+  for (const dodatak of ctx.pending)
+    for (const [key, account] of Object.entries(dodatak.accounts ?? {}))
+      await ctx.step(async () => {
+        await insertAccount(ctx, key, account, password);
+        if (account.package) await insertPackage(ctx, key, account);
+      });
+  if (!ctx.base) return;
   const admin = ctx.account("admin");
   await ctx.q(
     `INSERT INTO auth_account_audit (id, actor_user_id, target_user_id, action,
@@ -165,19 +267,8 @@ async function seedAccounts(ctx, password) {
       admin,
     ],
   );
-  for (const [key, account] of Object.entries(world.accounts)) {
-    if (!account.package) continue;
-    await ctx.q("INSERT INTO account_package (user_id, package, version) VALUES ($1, $2, 1)", [
-      ctx.account(key),
-      account.package,
-    ]);
-    await ctx.q(
-      `INSERT INTO account_package_decision (user_id, result_version, previous_package, package,
-         actor_user_id, reason)
-       VALUES ($1, 1, 'basic', $2, $3, 'Članarina dodijeljena za probu.')`,
-      [ctx.account(key), account.package, admin],
-    );
-  }
+  for (const [key, account] of Object.entries(world.accounts))
+    if (account.package) await insertPackage(ctx, key, account);
   for (const [key, city, bio, work] of world.profiles)
     await ctx.q(
       `INSERT INTO personal_profile (user_id, city, country_code, bio, work_status, version, is_public)
@@ -215,6 +306,11 @@ async function seedCategories(ctx) {
   ]);
   // The migration says of itself that it can run again: it now finds the main categories above.
   await ctx.q(await readFile(taxonomyFile, "utf8"));
+  return categoryPlacement(ctx);
+}
+
+/** Where a business of a category slug goes: its main category and, if it has one, subcategory. */
+async function categoryPlacement(ctx) {
   const { rows } = await ctx.q("SELECT id, slug, parent_id FROM directory_category");
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   return (slug) => {
@@ -226,96 +322,106 @@ async function seedCategories(ctx) {
   };
 }
 
+/** A photo of a business; the database wants it at the version the business has. */
+async function insertImage(ctx, id, kind, slot, name) {
+  const photo = await ctx.photo(name);
+  const { rows } = await ctx.q(
+    `INSERT INTO directory_business_image (business_id, kind, slot, bytes, mime, width, height, version)
+     SELECT b.id, $2::text, $3::int, $4::bytea, 'image/webp', $5::int, $6::int, b.version
+     FROM directory_business b WHERE b.id = $1 AND b.deleted_at IS NULL
+     RETURNING slot`,
+    [id, kind, slot, photo.bytes, photo.width, photo.height],
+  );
+  if (!rows.length) throw held(`slika:${name}`);
+}
+
+async function insertBusiness(ctx, placement, business) {
+  const admin = ctx.account("admin");
+  const id = ctx.businessId(business.key);
+  const status = business.status ?? "published";
+  const { category, subcategory } = placement(business.category);
+  const point = business.noPoint || business.lat === undefined;
+  await ctx.q(
+    `INSERT INTO directory_business (id, owner_user_id, title, category_id, subcategory_id,
+       description, contact_email, contact_phone, address_line, city, country_code, latitude,
+       longitude, status, version, women_only_service, is_verified, verification_version,
+       editorial_revision, created_at, updated_at, published_at, archived_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'BA', $11, $12, $13, 2, $14, $15, $16,
+       $17::jsonb, now() - make_interval(days => $18),
+       now() - make_interval(hours => $19),
+       CASE WHEN $13 IN ('published', 'archived') THEN now() - make_interval(days => $18) END,
+       CASE WHEN $13 = 'archived' THEN now() - interval '10 days' END)`,
+    [
+      id,
+      ctx.account(business.owner),
+      business.title,
+      category,
+      subcategory,
+      business.description,
+      `${business.key}@proba.test`,
+      business.phone,
+      business.address,
+      business.city,
+      point ? null : business.lat,
+      point ? null : business.lng,
+      status,
+      Boolean(business.womenOnly),
+      Boolean(business.verified),
+      business.verified ? 1 : 0,
+      business.revision ? JSON.stringify({ fields: business.revision }) : null,
+      business.days,
+      business.revision || business.proposal ? 3 : status === "pending" ? 20 : business.days * 24,
+    ],
+  );
+  await ctx.q(
+    `INSERT INTO directory_business_details (business_id, timezone, hours, amenities, business_version)
+     VALUES ($1, $2, $3::jsonb, $4, 2)`,
+    [id, zone, JSON.stringify(business.hours), business.amenities],
+  );
+  if (business.verified)
+    await ctx.q(
+      `INSERT INTO profile_verification_decision (kind, target_id, result_version, verified,
+         actor_user_id, reason)
+       VALUES ('business', $1, 1, true, $2, 'Administracija je provjerila podatke djelatnosti (proba).')`,
+      [id, admin],
+    );
+  if (business.logo) await insertImage(ctx, id, "logo", 0, business.logo);
+  if (business.cover) await insertImage(ctx, id, "cover", 0, business.cover);
+  for (const [index, name] of (business.gallery ?? []).entries())
+    await insertImage(ctx, id, "gallery", index + 1, name);
+  if (business.proposal) {
+    const photo = await ctx.photo(business.proposal.photo);
+    await ctx.q(
+      `INSERT INTO directory_business_image_proposal (business_id, kind, slot, bytes, mime,
+         width, height, version)
+       VALUES ($1, 'gallery', $2, $3, 'image/webp', $4, $5, 2)`,
+      [id, business.proposal.slot, photo.bytes, photo.width, photo.height],
+    );
+  }
+  if (business.services) {
+    const serviceIds = business.services.map((_, index) =>
+      probaUuid(`usluga:${business.key}:${index}`),
+    );
+    for (const [index, [name, minutes, price]] of business.services.entries())
+      await ctx.q(
+        `INSERT INTO booking_service (id, business_id, name, duration_minutes, price_minor)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [serviceIds[index], id, name, minutes, price * 100],
+      );
+    const windows = business.hours.flatMap((day) =>
+      day.windows.map((window) => ({ weekday: day.weekday, ...window })),
+    );
+    await ctx.q(
+      `INSERT INTO booking_settings (business_id, enabled, timezone, windows, service_ids, version)
+       VALUES ($1, true, $2, $3::jsonb, $4, 1)`,
+      [id, zone, JSON.stringify(windows), serviceIds],
+    );
+  }
+}
+
 async function seedBusinesses(ctx, placement) {
   const admin = ctx.account("admin");
-  const image = (id, kind, slot, photo) =>
-    ctx.q(
-      `INSERT INTO directory_business_image (business_id, kind, slot, bytes, mime, width, height, version)
-       VALUES ($1, $2, $3, $4, 'image/webp', $5, $6, 2)`,
-      [id, kind, slot, photo.bytes, photo.width, photo.height],
-    );
-  for (const business of world.businesses) {
-    const id = ctx.businessId(business.key);
-    const status = business.status ?? "published";
-    const { category, subcategory } = placement(business.category);
-    const point = business.noPoint || business.lat === undefined;
-    await ctx.q(
-      `INSERT INTO directory_business (id, owner_user_id, title, category_id, subcategory_id,
-         description, contact_email, contact_phone, address_line, city, country_code, latitude,
-         longitude, status, version, women_only_service, is_verified, verification_version,
-         editorial_revision, created_at, updated_at, published_at, archived_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'BA', $11, $12, $13, 2, $14, $15, $16,
-         $17::jsonb, now() - make_interval(days => $18),
-         now() - make_interval(hours => $19),
-         CASE WHEN $13 IN ('published', 'archived') THEN now() - make_interval(days => $18) END,
-         CASE WHEN $13 = 'archived' THEN now() - interval '10 days' END)`,
-      [
-        id,
-        ctx.account(business.owner),
-        business.title,
-        category,
-        subcategory,
-        business.description,
-        `${business.key}@proba.test`,
-        business.phone,
-        business.address,
-        business.city,
-        point ? null : business.lat,
-        point ? null : business.lng,
-        status,
-        Boolean(business.womenOnly),
-        Boolean(business.verified),
-        business.verified ? 1 : 0,
-        business.revision ? JSON.stringify({ fields: business.revision }) : null,
-        business.days,
-        business.revision || business.proposal ? 3 : status === "pending" ? 20 : business.days * 24,
-      ],
-    );
-    await ctx.q(
-      `INSERT INTO directory_business_details (business_id, timezone, hours, amenities, business_version)
-       VALUES ($1, $2, $3::jsonb, $4, 2)`,
-      [id, zone, JSON.stringify(business.hours), business.amenities],
-    );
-    if (business.verified)
-      await ctx.q(
-        `INSERT INTO profile_verification_decision (kind, target_id, result_version, verified,
-           actor_user_id, reason)
-         VALUES ('business', $1, 1, true, $2, 'Administracija je provjerila podatke djelatnosti (proba).')`,
-        [id, admin],
-      );
-    if (business.logo) await image(id, "logo", 0, await ctx.photo(business.logo));
-    if (business.cover) await image(id, "cover", 0, await ctx.photo(business.cover));
-    for (const [index, name] of (business.gallery ?? []).entries())
-      await image(id, "gallery", index + 1, await ctx.photo(name));
-    if (business.proposal) {
-      const photo = await ctx.photo(business.proposal.photo);
-      await ctx.q(
-        `INSERT INTO directory_business_image_proposal (business_id, kind, slot, bytes, mime,
-           width, height, version)
-         VALUES ($1, 'gallery', $2, $3, 'image/webp', $4, $5, 2)`,
-        [id, business.proposal.slot, photo.bytes, photo.width, photo.height],
-      );
-    }
-    if (business.services) {
-      const serviceIds = business.services.map((_, index) =>
-        probaUuid(`usluga:${business.key}:${index}`),
-      );
-      for (const [index, [name, minutes, price]] of business.services.entries())
-        await ctx.q(
-          `INSERT INTO booking_service (id, business_id, name, duration_minutes, price_minor)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [serviceIds[index], id, name, minutes, price * 100],
-        );
-      const windows = business.hours.flatMap((day) =>
-        day.windows.map((window) => ({ weekday: day.weekday, ...window })),
-      );
-      await ctx.q(
-        `INSERT INTO booking_settings (business_id, enabled, timezone, windows, service_ids, version)
-         VALUES ($1, true, $2, $3::jsonb, $4, 1)`,
-        [id, zone, JSON.stringify(windows), serviceIds],
-      );
-    }
-  }
+  for (const business of world.businesses) await insertBusiness(ctx, placement, business);
   await ctx.q(
     `INSERT INTO business_menu (business_id, items, meat, updated_by)
      VALUES ($1, $2::jsonb, $3::jsonb, $4)`,
@@ -387,80 +493,92 @@ async function seedReviews(ctx) {
   );
 }
 
-/** Appointments with their events; the database's own triggers write the notifications. */
-async function seedBookings(ctx) {
-  for (const [index, booking] of world.bookings.entries()) {
-    const business = ctx.business(booking.business);
-    const serviceIndex = business.services.findIndex(([name]) => name === booking.service);
-    if (serviceIndex < 0) throw new Error(`proba_service_unknown:${booking.service}`);
-    const [serviceName, minutes, price] = business.services[serviceIndex];
-    const id = probaUuid(`termin:${index}`);
-    const owner = ctx.account(business.owner);
-    const customer = ctx.account(booking.customer);
-    const local = `${probaDay(booking.day)} ${String(booking.hour).padStart(2, "0")}:${String(booking.minute ?? 0).padStart(2, "0")}:00`;
-    const waiting = booking.steps.at(-1)[1] === "requested";
-    const { rows } = await ctx.q(
-      `INSERT INTO booking_entry (id, business_id, business_owner_user_id, business_title,
-         customer_user_id, created_by_user_id, kind, status, service_id, service_name,
-         duration_minutes, price_minor, timezone, starts_at, ends_at, client_name, client_email,
-         version, created_at, updated_at)
-       SELECT $1, $2, $3, $4, $5, $5, 'customer', $6, $7, $8, $9::int, $10, $11, at.starts,
-         at.starts + make_interval(mins => $9::int), $12, $13, $14, at.made, at.made
-       FROM (SELECT s.starts, CASE WHEN $16::boolean THEN now() - make_interval(hours => $17::int)
-                 ELSE least(now(), s.starts) - interval '2 days' END AS made
-               FROM (SELECT $15::timestamp AT TIME ZONE $11 AS starts) s) at
-       RETURNING created_at AS made, ends_at AS ends`,
+/**
+ * Appointments with their events; the database's own triggers write the notifications. The
+ * base's appointments are `termin:<index>`; a supplement's carry its key in `prefix`.
+ */
+async function seedBookings(ctx, bookings = world.bookings, prefix = "termin") {
+  for (const [index, booking] of bookings.entries())
+    await ctx.step(() => insertBooking(ctx, booking, `${prefix}:${index}`, index));
+}
+
+async function insertBooking(ctx, booking, name, index) {
+  const business = ctx.business(booking.business);
+  const serviceIndex = business.services.findIndex(([service]) => service === booking.service);
+  if (serviceIndex < 0) throw new Error(`proba_service_unknown:${booking.service}`);
+  const [serviceName, minutes, price] = business.services[serviceIndex];
+  const id = probaUuid(name);
+  const owner = ctx.account(business.owner);
+  const customer = ctx.account(booking.customer);
+  const staff = booking.staff ? ctx.staff(booking.business, booking.staff) : null;
+  const local = `${probaDay(booking.day)} ${String(booking.hour).padStart(2, "0")}:${String(booking.minute ?? 0).padStart(2, "0")}:00`;
+  const waiting = booking.steps.at(-1)[1] === "requested";
+  const { rows } = await ctx.q(
+    `INSERT INTO booking_entry (id, business_id, business_owner_user_id, business_title,
+       customer_user_id, created_by_user_id, kind, status, service_id, service_name,
+       duration_minutes, price_minor, timezone, starts_at, ends_at, client_name, client_email,
+       version, created_at, updated_at, staff_id, staff_name, staff_woman, women_only)
+     SELECT $1, $2, $3, $4, $5, $5, 'customer', $6, $7, $8, $9::int, $10, $11, at.starts,
+       at.starts + make_interval(mins => $9::int), $12, $13, $14, at.made, at.made,
+       $18::uuid, $19::text, $20::boolean, $21::boolean
+     FROM (SELECT s.starts, CASE WHEN $16::boolean THEN now() - make_interval(hours => $17::int)
+               ELSE least(now(), s.starts) - interval '2 days' END AS made
+             FROM (SELECT $15::timestamp AT TIME ZONE $11 AS starts) s) at
+     RETURNING created_at AS made, ends_at AS ends`,
+    [
+      id,
+      ctx.businessId(booking.business),
+      owner,
+      business.title,
+      customer,
+      booking.steps.at(-1)[1],
+      probaUuid(`usluga:${booking.business}:${serviceIndex}`),
+      serviceName,
+      minutes,
+      price * 100,
+      zone,
+      ctx.accounts[booking.customer].name,
+      ctx.accounts[booking.customer].email,
+      booking.steps.length,
+      local,
+      waiting,
+      3 + index * 2,
+      staff?.id ?? null,
+      staff?.name ?? null,
+      staff ? staff.woman : null,
+      Boolean(staff?.woman && business.womenOnly),
+    ],
+  );
+  const { made, ends } = rows[0];
+  let previous = null;
+  let last = made;
+  for (const [version, [action, next]] of booking.steps.entries()) {
+    const at =
+      action === "create"
+        ? made
+        : action === "complete"
+          ? new Date(ends.getTime() + 3_600_000)
+          : new Date(made.getTime() + (action === "cancel" ? 20 : 3) * 3_600_000);
+    await ctx.q(
+      `INSERT INTO booking_entry_event (id, entry_id, actor_user_id, action, previous_status,
+         next_status, previous_version, next_version, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
+        probaUuid(`${name}:${version}`),
         id,
-        ctx.businessId(booking.business),
-        owner,
-        business.title,
-        customer,
-        booking.steps.at(-1)[1],
-        probaUuid(`usluga:${booking.business}:${serviceIndex}`),
-        serviceName,
-        minutes,
-        price * 100,
-        zone,
-        world.accounts[booking.customer].name,
-        world.accounts[booking.customer].email,
-        booking.steps.length,
-        local,
-        waiting,
-        3 + index * 2,
+        action === "create" || action === "cancel" ? customer : owner,
+        action,
+        previous,
+        next,
+        version,
+        version + 1,
+        at,
       ],
     );
-    const { made, ends } = rows[0];
-    let previous = null;
-    let last = made;
-    for (const [version, [action, next]] of booking.steps.entries()) {
-      const at =
-        action === "create"
-          ? made
-          : action === "complete"
-            ? new Date(ends.getTime() + 3_600_000)
-            : new Date(made.getTime() + (action === "cancel" ? 20 : 3) * 3_600_000);
-      await ctx.q(
-        `INSERT INTO booking_entry_event (id, entry_id, actor_user_id, action, previous_status,
-           next_status, previous_version, next_version, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [
-          probaUuid(`termin:${index}:${version}`),
-          id,
-          action === "create" || action === "cancel" ? customer : owner,
-          action,
-          previous,
-          next,
-          version,
-          version + 1,
-          at,
-        ],
-      );
-      previous = next;
-      last = at;
-    }
-    await ctx.q("UPDATE booking_entry SET updated_at = $2 WHERE id = $1", [id, last]);
+    previous = next;
+    last = at;
   }
+  await ctx.q("UPDATE booking_entry SET updated_at = $2 WHERE id = $1", [id, last]);
 }
 
 async function seedThreads(ctx) {
@@ -721,22 +839,26 @@ async function seedModeration(ctx) {
   }
 }
 
+/** A ticket in the administration's queue; `topic` is the help centre's kind (default "ostalo"). */
+function insertSupportRequest(ctx, request) {
+  return ctx.q(
+    `INSERT INTO support_request (id, actor_id, subject, reference, details, created_at)
+     VALUES ($1, $2, $3, $4, $5, now() - make_interval(hours => $6))`,
+    [
+      probaUuid(`podrska:${request.key}`),
+      ctx.account(request.actor),
+      request.subject,
+      request.subject === "warning"
+        ? probaUuid(`opomena:${request.warning}`)
+        : `${request.topic ?? "ostalo"}--${probaUuid(`podrska:${request.key}:tema`)}`,
+      request.details,
+      request.hours,
+    ],
+  );
+}
+
 async function seedQueues(ctx) {
-  for (const request of world.supportRequests)
-    await ctx.q(
-      `INSERT INTO support_request (id, actor_id, subject, reference, details, created_at)
-       VALUES ($1, $2, $3, $4, $5, now() - make_interval(hours => $6))`,
-      [
-        probaUuid(`podrska:${request.key}`),
-        ctx.account(request.actor),
-        request.subject,
-        request.subject === "warning"
-          ? probaUuid(`opomena:${request.warning}`)
-          : `ostalo--${probaUuid(`podrska:${request.key}:tema`)}`,
-        request.details,
-        request.hours,
-      ],
-    );
+  for (const request of world.supportRequests) await insertSupportRequest(ctx, request);
   for (const investor of world.investors)
     await ctx.q(
       `INSERT INTO investor_application (id, created_at, name, email, phone, town, amount_range,
@@ -899,6 +1021,365 @@ async function seedReels(ctx) {
   }
 }
 
+/** Photos added to a gallery after the ones the business has from the base. */
+async function addGallery(ctx, gallery) {
+  for (const [key, photos] of gallery) {
+    const from = (ctx.business(key).gallery ?? []).length;
+    for (const [index, name] of photos.entries())
+      await ctx.step(() =>
+        insertImage(ctx, ctx.businessId(key), "gallery", from + index + 1, name),
+      );
+  }
+}
+
+/**
+ * Changes to what the base seeded, each made only while the seeded value still stands: a
+ * business whose amenities, a menu whose suppliers or a profile whose skills were changed in
+ * the trial keeps what it was given there.
+ */
+async function addDetails(ctx, dodatak) {
+  for (const [key, amenities] of dodatak.amenities ?? []) {
+    const id = ctx.businessId(key);
+    // The details carry the version of their business, and a change must raise it.
+    const { rows } = await ctx.q(
+      `UPDATE directory_business b SET version = b.version + 1
+       WHERE b.id = $1 AND b.deleted_at IS NULL AND b.editorial_revision IS NULL AND EXISTS (
+         SELECT 1 FROM directory_business_details d
+         WHERE d.business_id = b.id AND d.business_version = b.version AND d.amenities = $2::text[])
+       RETURNING b.version`,
+      [id, ctx.business(key).amenities],
+    );
+    if (!rows.length) {
+      ctx.leftOut(`pogodnosti:${key}`);
+      continue;
+    }
+    await ctx.q(
+      `UPDATE directory_business_details SET amenities = $2::text[], business_version = $3,
+         updated_at = now() WHERE business_id = $1`,
+      [id, amenities, rows[0].version],
+    );
+  }
+  for (const [key, suppliers] of dodatak.meat ?? []) {
+    if (key !== world.menu.business) throw new Error(`proba_menu_unknown:${key}`);
+    const { rows } = await ctx.q(
+      `UPDATE business_menu SET meat = $3::jsonb, version = version + 1, updated_at = now()
+       WHERE business_id = $1 AND meat = $2::jsonb RETURNING version`,
+      [
+        ctx.businessId(key),
+        JSON.stringify(world.menu.meat),
+        JSON.stringify([...world.menu.meat, ...suppliers]),
+      ],
+    );
+    if (!rows.length) ctx.leftOut(`meso:${key}`);
+  }
+  for (const [key, skills] of dodatak.skills ?? []) {
+    const { rows } = await ctx.q(
+      `UPDATE personal_profile SET skills = $2::text[], version = version + 1, updated_at = now()
+       WHERE user_id = $1 AND skills = '{}' RETURNING version`,
+      [ctx.account(key), skills],
+    );
+    if (!rows.length) ctx.leftOut(`vjestine:${key}`);
+  }
+}
+
+/** Reviews of a supplement: a member's, or a guest's that counts once the guest confirmed it. */
+async function addReviews(ctx, reviews) {
+  const admin = ctx.account("admin");
+  for (const review of reviews)
+    await ctx.step(async () => {
+      const business = ctx.business(review.business);
+      const id = probaUuid(`recenzija:${review.business}:${review.author ?? review.guest.email}`);
+      await ctx.q(
+        `INSERT INTO business_review (id, business_id, author_user_id, rating, body, version,
+           created_at, updated_at, visit_date, guest_name, guest_email)
+         VALUES ($1, $2, $3, $4, $5, 1, now() - make_interval(days => $6),
+           now() - make_interval(days => $6), (now() - make_interval(days => $6 + 1))::date, $7, $8)`,
+        [
+          id,
+          ctx.businessId(review.business),
+          review.author ? ctx.account(review.author) : null,
+          review.rating,
+          review.body,
+          review.days,
+          review.guest?.name ?? null,
+          review.guest?.email ?? null,
+        ],
+      );
+      // A guest's review is shown once she opened the link from her e-mail.
+      if (review.guest)
+        await ctx.q(
+          `UPDATE business_review SET guest_confirmed_at = created_at + interval '20 minutes',
+             version = version + 1 WHERE id = $1`,
+          [id],
+        );
+      if (review.reply)
+        await ctx.q(
+          `INSERT INTO business_review_reply (review_id, author_user_id, body, created_at, updated_at)
+           VALUES ($1, $2, $3, now() - make_interval(days => $4), now() - make_interval(days => $4))`,
+          [id, ctx.account(business.owner), review.reply.body, review.reply.days],
+        );
+      if (review.proof) {
+        // "Uz dokaz": the administration accepted the photo of the visit.
+        const photo = await ctx.photo(review.proof);
+        await ctx.q(
+          `INSERT INTO business_review_proof (review_id, bytes, mime, width, height, uploaded_at,
+             decision, decided_by, decided_at)
+           VALUES ($1, $2, 'image/webp', $3, $4, now() - make_interval(days => $5),
+             'accepted', $6, now() - make_interval(days => $5) + interval '5 hours')`,
+          [id, photo.bytes, photo.width, photo.height, review.days, admin],
+        );
+      }
+    });
+}
+
+async function addStaff(ctx, staff) {
+  for (const [key, people] of staff)
+    for (const [name] of people) {
+      const person = ctx.staff(key, name);
+      await ctx.step(() =>
+        ctx.q(
+          `INSERT INTO booking_staff (id, business_id, name, title, woman, position)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            person.id,
+            ctx.businessId(key),
+            person.name,
+            person.title,
+            person.woman,
+            person.position,
+          ],
+        ),
+      );
+    }
+}
+
+const requestStatus = { request: "requested", approve: "confirmed", decline: "declined" };
+/** The state a stay or a rental ends in after its events; a block is confirmed at once. */
+const statusAfter = (steps) =>
+  steps.at(-1) === "cancel" ? "cancelled" : (requestStatus[steps.at(-1)] ?? "confirmed");
+
+/**
+ * When the events of a stay or a rental happened. A request that still waits was sent `hours`
+ * ago; the others three days before their start or, when the start is still ahead, three days
+ * ago, so that every answer lies in the past. `start` is the first day, a date.
+ */
+function eventTimes(steps, start, hours, now = Date.now()) {
+  const waiting = steps.length === 1 && steps[0] === "request";
+  const made = waiting
+    ? now - hours * 3_600_000
+    : Math.min(now, Date.parse(`${start}T12:00:00Z`)) - 3 * 86_400_000;
+  const after = { approve: 4, decline: 6, cancel: 26 };
+  return steps.map((step) => new Date(made + (after[step] ?? 0) * 3_600_000));
+}
+
+/** Stays and rentals keep no request key of the seed's own: one made of the row's id will do. */
+const fingerprintOf = (id) => createHash("sha256").update(`ahibizz-proba:${id}`).digest("hex");
+
+/** The first free place among the units or vehicles of a business, as the app picks it. */
+const freeSlot = (table) =>
+  `(SELECT min(slot) FROM generate_series(1, 200) slot WHERE NOT EXISTS (
+     SELECT 1 FROM ${table} taken WHERE taken.business_id = $2 AND taken.free_slot = slot))`;
+
+/** Accommodation: the units of a business, their photos from its gallery and the stays. */
+async function seedStays(ctx, stays) {
+  const business = ctx.business(stays.business);
+  const businessId = ctx.businessId(stays.business);
+  const owner = ctx.account(business.owner);
+  const unitId = (key) => probaUuid(`jedinica:${stays.business}:${key}`);
+  for (const unit of stays.units)
+    await ctx.step(async () => {
+      const { rows } = await ctx.q(
+        `INSERT INTO stay_unit (id, business_id, name, type, beds, description, price_minor,
+           enabled, free_slot)
+         SELECT $1::uuid, b.id, $3::text, $4::text, $5::smallint, $6::text, $7::int, true,
+           ${freeSlot("stay_unit")}
+         FROM directory_business b WHERE b.id = $2 AND b.deleted_at IS NULL
+         RETURNING id`,
+        [
+          unitId(unit.key),
+          businessId,
+          unit.name,
+          unit.type,
+          unit.beds,
+          unit.description,
+          unit.price * 100,
+        ],
+      );
+      if (!rows.length) throw held(`jedinica:${unit.key}`);
+      // A photo the gallery no longer has is simply not shown with the unit.
+      await ctx.q(
+        `INSERT INTO stay_unit_photo (unit_id, business_id, slot, position)
+         SELECT $1, $2, image.slot, wanted.position
+         FROM unnest($3::int[]) WITH ORDINALITY wanted(slot, position)
+         JOIN directory_business_image image
+           ON image.business_id = $2 AND image.kind = 'gallery' AND image.slot = wanted.slot`,
+        [unitId(unit.key), businessId, unit.photos],
+      );
+    });
+  for (const [index, booking] of stays.bookings.entries())
+    await ctx.step(async () => {
+      const id = probaUuid(`boravak:${stays.business}:${index}`);
+      const guest = booking.guest ? ctx.account(booking.guest) : null;
+      const checkIn = probaDate(booking.from);
+      const { rows } = await ctx.q(
+        `INSERT INTO stay_booking (id, business_id, unit_id, unit_key, actor_user_id, request_id,
+           fingerprint, unit_version, unit_name, business_title, timezone, customer_id,
+           customer_name, kind, status, check_in, check_out, price_minor, total_minor, version)
+         SELECT $1::uuid, u.business_id, u.id, u.unit_key, $2::text, $3::uuid, $4::text, u.version,
+           u.name, b.title, $5::text, $6::text, $7::text, $8::text, $9::text, $10::date, $11::date,
+           u.price_minor,
+           CASE WHEN $8::text = 'block' THEN 0
+             ELSE u.price_minor::bigint * ($11::date - $10::date) END,
+           $12::int
+         FROM stay_unit u JOIN directory_business b ON b.id = u.business_id
+         WHERE u.id = $13 AND u.archived_at IS NULL
+         RETURNING id`,
+        [
+          id,
+          guest ?? owner,
+          probaUuid(`boravak:${stays.business}:${index}:zahtjev`),
+          fingerprintOf(id),
+          zone,
+          guest,
+          guest ? ctx.accounts[booking.guest].name : null,
+          guest ? "customer" : "block",
+          statusAfter(booking.steps),
+          checkIn,
+          probaDate(booking.to),
+          booking.steps.length,
+          unitId(booking.unit),
+        ],
+      );
+      if (!rows.length) throw held(`boravak:${index}`);
+      const times = eventTimes(booking.steps, checkIn, 2 + index * 3);
+      for (const [position, action] of booking.steps.entries())
+        await ctx.q(
+          `INSERT INTO stay_booking_event (booking_id, version, actor_user_id, action, created_at)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            id,
+            position + 1,
+            action === "request" || action === "cancel" ? guest : owner,
+            action,
+            times[position],
+          ],
+        );
+    });
+}
+
+/** Vehicle rental: the vehicles of a business, each with a photo of its gallery, and requests. */
+async function seedRentals(ctx, rentals) {
+  const business = ctx.business(rentals.business);
+  const businessId = ctx.businessId(rentals.business);
+  const owner = ctx.account(business.owner);
+  const vehicleId = (key) => probaUuid(`vozilo:${rentals.business}:${key}`);
+  for (const vehicle of rentals.vehicles)
+    await ctx.step(async () => {
+      const { rows } = await ctx.q(
+        `INSERT INTO rental_vehicle (id, business_id, name, brand, model, year, seats, fuel,
+           transmission, description, photo_slot, price_minor, price_unit, enabled, free_slot)
+         SELECT $1::uuid, b.id, $3::text, $4::text, $5::text, $6::smallint, $7::smallint, $8::text,
+           $9::text, $10::text,
+           (SELECT image.slot FROM directory_business_image image
+             WHERE image.business_id = b.id AND image.kind = 'gallery' AND image.slot = $11::int),
+           $12::int, $13::text, true, ${freeSlot("rental_vehicle")}
+         FROM directory_business b WHERE b.id = $2 AND b.deleted_at IS NULL
+         RETURNING id`,
+        [
+          vehicleId(vehicle.key),
+          businessId,
+          vehicle.name,
+          vehicle.brand,
+          vehicle.model,
+          vehicle.year,
+          vehicle.seats,
+          vehicle.fuel,
+          vehicle.transmission,
+          vehicle.description,
+          vehicle.photo,
+          vehicle.price * 100,
+          vehicle.unit,
+        ],
+      );
+      if (!rows.length) throw held(`vozilo:${vehicle.key}`);
+    });
+  for (const [index, booking] of rentals.bookings.entries())
+    await ctx.step(async () => {
+      const id = probaUuid(`najam:${rentals.business}:${index}`);
+      const guest = booking.guest ? ctx.account(booking.guest) : null;
+      const [fromDay, fromHour] = booking.from;
+      const [toDay, toHour] = booking.to;
+      const { rows } = await ctx.q(
+        `INSERT INTO rental_booking (id, business_id, vehicle_id, vehicle_key, actor_user_id,
+           request_id, fingerprint, vehicle_version, vehicle_name, business_title, timezone,
+           customer_id, customer_name, kind, status, starts_at, ends_at, price_minor, price_unit,
+           total_minor, version)
+         SELECT $1::uuid, v.business_id, v.id, v.vehicle_key, $2::text, $3::uuid, $4::text,
+           v.version, v.name, b.title, $5::text, $6::text, $7::text, $8::text, $9::text,
+           at.starts, at.ends, v.price_minor, v.price_unit,
+           CASE WHEN $8::text = 'block' THEN 0
+             ELSE ceil(extract(epoch FROM at.ends - at.starts)
+               / CASE v.price_unit WHEN 'hour' THEN 3600 ELSE 86400 END)::bigint * v.price_minor END,
+           $10::int
+         FROM rental_vehicle v JOIN directory_business b ON b.id = v.business_id,
+           (SELECT ($11::date + make_interval(hours => $12::int)) AT TIME ZONE $5::text AS starts,
+              ($13::date + make_interval(hours => $14::int)) AT TIME ZONE $5::text AS ends) at
+         WHERE v.id = $15 AND v.archived_at IS NULL
+         RETURNING id`,
+        [
+          id,
+          guest ?? owner,
+          probaUuid(`najam:${rentals.business}:${index}:zahtjev`),
+          fingerprintOf(id),
+          zone,
+          guest,
+          guest ? ctx.accounts[booking.guest].name : null,
+          guest ? "customer" : "block",
+          statusAfter(booking.steps),
+          booking.steps.length,
+          probaDate(fromDay),
+          fromHour,
+          probaDate(toDay),
+          toHour,
+          vehicleId(booking.vehicle),
+        ],
+      );
+      if (!rows.length) throw held(`najam:${index}`);
+      const times = eventTimes(booking.steps, probaDate(fromDay), 4 + index * 3);
+      for (const [position, action] of booking.steps.entries())
+        await ctx.q(
+          `INSERT INTO rental_booking_event (booking_id, version, actor_user_id, action, created_at)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            id,
+            position + 1,
+            action === "request" || action === "cancel" ? guest : owner,
+            action,
+            times[position],
+          ],
+        );
+    });
+}
+
+/**
+ * One supplement, section by section (proba-dodaci.mjs says what each holds). Its accounts were
+ * made with the others, by seedAccounts. A later feature that needs rows of a new kind adds its
+ * section to the supplement and one line here.
+ */
+async function seedDodatak(ctx, dodatak, placement) {
+  for (const business of dodatak.businesses ?? [])
+    await ctx.step(() => insertBusiness(ctx, placement, business));
+  await addGallery(ctx, dodatak.gallery ?? []);
+  await addDetails(ctx, dodatak);
+  await addReviews(ctx, dodatak.reviews ?? []);
+  await addStaff(ctx, dodatak.staff ?? []);
+  await seedBookings(ctx, dodatak.bookings ?? [], `termin:${dodatak.key}`);
+  if (dodatak.stays) await seedStays(ctx, dodatak.stays);
+  if (dodatak.rentals) await seedRentals(ctx, dodatak.rentals);
+  for (const request of dodatak.supportRequests ?? [])
+    await ctx.step(() => insertSupportRequest(ctx, request));
+}
+
 async function begin(client) {
   await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
   await client.query("SET LOCAL lock_timeout = '10s'");
@@ -906,11 +1387,16 @@ async function begin(client) {
   await client.query("SELECT pg_advisory_xact_lock($1, $2)", [4278345, 7]);
 }
 
-async function seeded(client) {
-  const { rows } = await client.query("SELECT 1 FROM platform_settings WHERE key = $1", [
+/** The seed's mark with what it says, or null in a database the seed has not filled. */
+async function readMark(client) {
+  const { rows } = await client.query("SELECT value FROM platform_settings WHERE key = $1", [
     probaMarkerKey,
   ]);
-  return rows.length > 0;
+  return rows.length ? (rows[0].value ?? {}) : null;
+}
+
+async function seeded(client) {
+  return (await readMark(client)) !== null;
 }
 
 /**
@@ -933,43 +1419,71 @@ export async function guardProbaDatabase({ client, env = process.env }) {
 /**
  * The seed itself, in one transaction on one connection. Returns `{ status: "refused", reason }`
  * without touching the database when the settings forbid it, `{ status: "already" }` without a
- * write when the database was filled before, or `{ status: "seeded", ...counts }`.
+ * write when the database was filled before and its mark names every supplement,
+ * `{ status: "seeded", ...counts }` for a new database, which gets the base and every
+ * supplement, or `{ status: "supplemented", ...counts, dodaci, skipped }` for a seeded database
+ * whose mark did not name the supplements in `dodaci` yet: they were added, once, and `skipped`
+ * of their rows were left out because the trial already held something of its own there.
  */
 export async function seedProba({ client, env = process.env, directory = defaultDirectory }) {
   const refusal = probaSeedRefusal(env);
   if (refusal) return { status: "refused", reason: refusal };
   await begin(client);
   try {
-    if (await seeded(client)) {
+    const mark = await readMark(client);
+    const applied = Array.isArray(mark?.dodaci) ? mark.dodaci : [];
+    const pending = mark ? dodaci.filter((dodatak) => !applied.includes(dodatak.key)) : dodaci;
+    if (mark && !pending.length) {
       await client.query("ROLLBACK");
       return { status: "already" };
     }
-    const existing = await client.query("SELECT count(*)::int AS count FROM auth_user");
-    if (existing.rows[0].count > 0) {
-      await client.query("ROLLBACK");
-      return { status: "refused", reason: "foreign_accounts" };
+    if (!mark) {
+      const existing = await client.query("SELECT count(*)::int AS count FROM auth_user");
+      if (existing.rows[0].count > 0) {
+        await client.query("ROLLBACK");
+        return { status: "refused", reason: "foreign_accounts" };
+      }
     }
-    const ctx = context(client, directory);
+    const ctx = context(client, directory, { base: !mark, pending });
     await seedAccounts(ctx, env.AHIBIZZ_PROBA_PASSWORD);
-    await seedBusinesses(ctx, await seedCategories(ctx));
-    await seedReviews(ctx);
-    await seedBookings(ctx);
-    await seedThreads(ctx);
-    await seedPeople(ctx);
-    await seedModeration(ctx);
-    await seedQueues(ctx);
-    await seedSponsored(ctx);
-    await seedReels(ctx);
+    let placement;
+    if (ctx.base) {
+      placement = await seedCategories(ctx);
+      await seedBusinesses(ctx, placement);
+      await seedReviews(ctx);
+      await seedBookings(ctx);
+      await seedThreads(ctx);
+      await seedPeople(ctx);
+      await seedModeration(ctx);
+      await seedQueues(ctx);
+      await seedSponsored(ctx);
+      await seedReels(ctx);
+    } else placement = await categoryPlacement(ctx);
+    for (const dodatak of pending) await seedDodatak(ctx, dodatak, placement);
     const counts = {
-      accounts: Object.keys(world.accounts).length,
-      businesses: world.businesses.length,
+      accounts: Object.keys(ctx.accounts).length,
+      businesses: ctx.businesses.length,
     };
-    await client.query("INSERT INTO platform_settings (key, value) VALUES ($1, $2::jsonb)", [
-      probaMarkerKey,
-      JSON.stringify({ seededAt: new Date().toISOString(), ...counts }),
-    ]);
+    const value = JSON.stringify({
+      ...(mark ?? { seededAt: new Date().toISOString() }),
+      ...counts,
+      dodaci: [...applied, ...pending.map((dodatak) => dodatak.key)],
+    });
+    await client.query(
+      mark
+        ? "UPDATE platform_settings SET value = $2::jsonb, updated_at = now() WHERE key = $1"
+        : "INSERT INTO platform_settings (key, value) VALUES ($1, $2::jsonb)",
+      [probaMarkerKey, value],
+    );
     await client.query("COMMIT");
-    return { status: "seeded", ...counts };
+    return mark
+      ? {
+          status: "supplemented",
+          ...counts,
+          dodaci: pending.map((dodatak) => dodatak.key),
+          skipped: ctx.skipped,
+        }
+      : { status: "seeded", ...counts };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
@@ -1068,6 +1582,10 @@ async function main() {
     if (result.status === "refused") console.log(probaRefusalText[result.reason]);
     else if (result.status === "already")
       console.log("Proba seed: this database was seeded before; nothing was added.");
+    else if (result.status === "supplemented")
+      console.log(
+        `Proba seed: added ${result.dodaci.join(", ")} to the seeded database (now ${result.accounts} accounts, ${result.businesses} businesses)${result.skipped ? `; ${result.skipped} rows were left out because the trial holds its own there` : ""}.`,
+      );
     else
       console.log(
         `Proba seed: done (${result.accounts} accounts, ${result.businesses} businesses).`,

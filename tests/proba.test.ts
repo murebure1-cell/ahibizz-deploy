@@ -16,8 +16,11 @@ import {
   probaWithoutMail,
 } from "../scripts/proba-mode.mjs";
 import robots from "../src/app/robots";
+import { businessAmenities } from "../src/lib/business-details";
 import { COMMUNITY_RULES_VERSION } from "../src/lib/community-rules";
-import { isPackageId, packageBusinessLimit } from "../src/lib/packages";
+import { verificationTicket } from "../src/lib/help-center";
+import { isPackageId, packageBusinessLimit, packageUnitLimit } from "../src/lib/packages";
+import { RENTAL_BRANDS } from "../src/lib/rentals";
 import { readAuthConfiguration } from "../src/server/auth/config";
 import { createSmtpSender } from "../src/server/auth/mail";
 
@@ -25,6 +28,8 @@ import { createSmtpSender } from "../src/server/auth/mail";
 // and what it never does. The seed's full run against a real database is recorded in the handoff.
 const seed = await import(new URL("../scripts/proba-seed.mjs", import.meta.url).href);
 const world = await import(new URL("../scripts/proba-data.mjs", import.meta.url).href);
+const { dodaci } = await import(new URL("../scripts/proba-dodaci.mjs", import.meta.url).href);
+const supplementKeys: string[] = dodaci.map((dodatak: { key: string }) => dodatak.key);
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const script = (name: string) => fileURLToPath(new URL(`../scripts/${name}`, import.meta.url));
 
@@ -187,7 +192,9 @@ test("before the migrations the trial accepts only an empty database or its own"
 });
 
 test("a second run finds its mark and changes nothing", async () => {
-  const client = fakeClient((text) => (/platform_settings/.test(text) ? [{}] : []));
+  // The mark names every supplement: this is what the start every six hours finds.
+  const mark = { value: { seededAt: "2026-12-12T08:00:00.000Z", dodaci: supplementKeys } };
+  const client = fakeClient((text) => (/platform_settings/.test(text) ? [mark] : []));
   assert.deepEqual(await seed.seedProba({ client, env: on }), { status: "already" });
   assert.deepEqual(writes(client.queries), []);
   assert.equal(client.queries.at(-1), "ROLLBACK");
@@ -201,6 +208,146 @@ test("a second run finds its mark and changes nothing", async () => {
     refreshed: 0,
   });
   assert.deepEqual(writes(empty.queries), []);
+  // In a filled one the Reels are all it touches: nothing a person did in the trial since
+  // (a cancelled request, a review, a changed profile) is set back, and nothing is added.
+  const filled = fakeClient((text) =>
+    /platform_settings/.test(text) ? [mark] : /RETURNING/.test(text) ? [{ id: "reel" }] : [],
+  );
+  const refreshed = await seed.refreshProbaReels({ client: filled, env: on });
+  assert.equal(refreshed.status, "refreshed");
+  assert.ok(refreshed.refreshed > 0);
+  const touched = writes(filled.queries);
+  assert.ok(touched.some((text) => /^UPDATE business_reel /.test(text)));
+  for (const text of touched)
+    if (/^UPDATE/.test(text)) {
+      assert.match(text, /^UPDATE business_reel SET status = 'published'/);
+      assert.match(text, /WHERE id = \$1 AND status IN \('published', 'expired'\)/);
+    } else {
+      assert.match(text, /^INSERT INTO business_reel_part /);
+      assert.match(text, /ON CONFLICT \(reel_id, part_index\) DO NOTHING/);
+    }
+});
+
+/**
+ * A database as the first seed left it and the trial has used since: the mark names no
+ * supplement. `refuse` makes the database turn one statement down, as it does when the trial
+ * already holds a row of its own in that place.
+ */
+function seededBefore(refuse?: { when: RegExp; code: string }) {
+  const calls: Array<{ text: string; values: unknown[] }> = [];
+  const mark = { seededAt: "2026-12-12T08:00:00.000Z", accounts: 14, businesses: 19 };
+  let refused = 0;
+  return {
+    calls,
+    mark,
+    refused: () => refused,
+    async query(text: string, values: unknown[] = []) {
+      calls.push({ text, values });
+      if (refuse?.when.test(text) && refused === 0) {
+        refused++;
+        throw Object.assign(new Error("fixture: the database turned the row down"), {
+          code: refuse.code,
+        });
+      }
+      if (/FROM platform_settings/.test(text)) return { rows: [{ value: mark }] };
+      if (/FROM directory_category/.test(text))
+        return { rows: [{ id: "category", slug: "servisi-rent-a-car", parent_id: "parent" }] };
+      if (/RETURNING/.test(text))
+        return { rows: [{ id: "row", slot: 1, version: 3, made: new Date(), ends: new Date() }] };
+      return { rows: [] };
+    },
+  };
+}
+
+test("a seeded database gets a new supplement once, beside what the trial holds", async () => {
+  const client = seededBefore();
+  const result = await seed.seedProba({ client, env: on });
+  assert.equal(result.status, "supplemented");
+  assert.deepEqual(result.dodaci, supplementKeys);
+  assert.equal(result.skipped, 0);
+  const texts = client.calls.map((call) => call.text);
+  assert.match(texts[0] ?? "", /^BEGIN/);
+  assert.equal(texts.at(-1), "COMMIT");
+  // The base is not seeded again: no category migration, no conversations, credits or Reels,
+  // and nobody counts the accounts of a database that carries the mark.
+  for (const table of [
+    "directory_category",
+    "message_thread",
+    "credit_ledger",
+    "promotion_order",
+    "business_reel",
+    "home_featured",
+    "business_warning",
+    "investor_application",
+    "inspector",
+  ])
+    assert.ok(!texts.some((text) => new RegExp(`INSERT INTO ${table}\\b`).test(text)), table);
+  assert.ok(!texts.some((text) => /count\(\*\).*FROM auth_user/.test(text)));
+  // Every new row is tried on its own, so one the trial already has cannot stop the rest; a
+  // change to a seeded value says in its own condition that the value must still be the seeded
+  // one. Nothing else is written, and no state of an appointment, a stay or a rental is changed.
+  const guarded = [
+    /^UPDATE directory_business b SET version = b\.version \+ 1\s+WHERE [\s\S]*d\.amenities = \$2::text\[\]/,
+    /^UPDATE directory_business_details SET amenities = \$2::text\[\], business_version = \$3/,
+    /^UPDATE business_menu SET meat = \$3::jsonb[\s\S]*WHERE business_id = \$1 AND meat = \$2::jsonb/,
+    /^UPDATE personal_profile SET skills = \$2::text\[\][\s\S]*AND skills = '\{\}'/,
+    /^UPDATE platform_settings SET value = \$2::jsonb, updated_at = now\(\) WHERE key = \$1$/,
+  ];
+  let inside = false;
+  let tried = 0;
+  for (const text of texts) {
+    if (text === "SAVEPOINT proba_dodatak") {
+      assert.equal(inside, false);
+      inside = true;
+      tried++;
+    } else if (/^(RELEASE|ROLLBACK TO) SAVEPOINT proba_dodatak$/.test(text)) inside = false;
+    else if (writes([text]).length && !inside)
+      assert.ok(
+        guarded.some((pattern) => pattern.test(text)),
+        text,
+      );
+    assert.doesNotMatch(text, /\b(DELETE\s+FROM|TRUNCATE)\b/i);
+    assert.doesNotMatch(
+      text,
+      /UPDATE (stay_booking|rental_booking|booking_entry SET status|business_review SET (rating|body|withdrawn|hidden)|auth_user|support_request)\b/,
+    );
+  }
+  assert.equal(inside, false);
+  assert.ok(tried > 60, String(tried));
+  // The mark keeps what it said and now names the supplement, so the next start adds nothing.
+  const marked = client.calls.find((call) => /^UPDATE platform_settings/.test(call.text));
+  const value = JSON.parse(String(marked?.values[1]));
+  assert.equal(marked?.values[0], seed.probaMarkerKey);
+  assert.equal(value.seededAt, client.mark.seededAt);
+  assert.deepEqual(value.dodaci, supplementKeys);
+  assert.deepEqual([value.accounts, value.businesses], [result.accounts, result.businesses]);
+  // The new account's password is hashed here too; the value itself goes nowhere.
+  const accountRow = client.calls.find((call) => /^INSERT INTO auth_account/.test(call.text));
+  assert.match(String(accountRow?.values[2]), /^[0-9a-f]{32}:[0-9a-f]{128}$/);
+  for (const call of client.calls)
+    for (const item of call.values) assert.ok(!String(item).includes(password));
+});
+
+test("a row the trial already holds in its own way is left out and the rest goes on", async () => {
+  // A member wrote her own review of that business in the trial: one review per member.
+  const client = seededBefore({ when: /^INSERT INTO business_review \(/, code: "23505" });
+  const result = await seed.seedProba({ client, env: on });
+  assert.equal(result.status, "supplemented");
+  assert.equal(client.refused(), 1);
+  assert.equal(result.skipped, 1);
+  const texts = client.calls.map((call) => call.text);
+  const at = texts.findIndex((text) => /^INSERT INTO business_review \(/.test(text));
+  assert.equal(texts[at - 1], "SAVEPOINT proba_dodatak");
+  assert.equal(texts[at + 1], "ROLLBACK TO SAVEPOINT proba_dodatak");
+  // Its reply was not written, the next review was, and the whole was kept.
+  assert.ok(texts.slice(at + 2).some((text) => /^INSERT INTO business_review \(/.test(text)));
+  assert.equal(texts.at(-1), "COMMIT");
+  // Anything that is not a rule of the database about the row stops the seed and keeps nothing.
+  const broken = seededBefore({ when: /^INSERT INTO stay_unit/, code: "57014" });
+  await assert.rejects(seed.seedProba({ client: broken, env: on }), /fixture/);
+  assert.equal(broken.calls.at(-1)?.text, "ROLLBACK");
+  assert.ok(!broken.calls.some((call) => call.text === "COMMIT"));
+  assert.ok(!broken.calls.some((call) => /^UPDATE platform_settings/.test(call.text)));
 });
 
 test("the seed never deletes and never prints or stores the password in the clear", async () => {
@@ -314,6 +461,489 @@ test("the invented world stays invented, honest and inside the product's rules",
   assert.doesNotMatch(read("scripts/proba-data.mjs"), /\d+[.,]\d\d\s*(KM|BAM|€)/);
   assert.match(read("scripts/proba-seed.mjs"), /'test', 'admin'/);
   assert.doesNotMatch(read("scripts/proba-seed.mjs"), /'live'/);
+});
+
+type Hours = Array<{ weekday: number; windows: Array<{ startMinute: number; endMinute: number }> }>;
+type Invented = {
+  key: string;
+  owner: string;
+  description: string;
+  phone: string;
+  hours: Hours;
+  amenities: string[];
+  logo?: string;
+  cover?: string;
+  gallery?: string[];
+  days?: number;
+  lat?: number;
+  lng?: number;
+  status?: string;
+  verified?: boolean;
+};
+type Supplement = {
+  key: string;
+  accounts?: Record<string, { name: string; email: string; days?: number; package?: string }>;
+  businesses?: Invented[];
+  gallery?: Array<[string, string[]]>;
+  amenities?: Array<[string, string[]]>;
+  meat?: Array<[string, Array<{ kind: string; supplier: string }>]>;
+  skills?: Array<[string, string[]]>;
+  reviews?: Array<{
+    business: string;
+    author?: string;
+    guest?: { name: string; email: string };
+    rating: number;
+    days: number;
+    body: string;
+    reply?: { days: number; body: string };
+    proof?: string;
+  }>;
+  staff?: Array<[string, Array<[string, string, boolean]>]>;
+  bookings?: Array<{
+    business: string;
+    customer: string;
+    service: string;
+    staff?: string;
+    day: number;
+    hour: number;
+    steps: Array<[string, string]>;
+  }>;
+  stays?: {
+    business: string;
+    units: Array<{ key: string; type: string; beds: number; price: number; photos: number[] }>;
+    bookings: Array<{ unit: string; guest?: string; from: number; to: number; steps: string[] }>;
+  };
+  rentals?: {
+    business: string;
+    vehicles: Array<{
+      key: string;
+      brand: string;
+      fuel: string;
+      transmission: string;
+      seats: number;
+      photo: number;
+      price: number;
+      unit: string;
+    }>;
+    bookings: Array<{
+      vehicle: string;
+      guest?: string;
+      from: [number, number];
+      to: [number, number];
+      steps: string[];
+    }>;
+  };
+  supportRequests?: Array<{ key: string; actor: string; subject: string; topic?: string }>;
+};
+const supplements = dodaci as Supplement[];
+
+/** The state a stay or a rental is left in, and whether it holds its days for anybody else. */
+function requestState(steps: string[]) {
+  assert.match(steps.join(" "), /^(block|request( approve( cancel)?| decline| cancel)?)$/);
+  const last = steps.at(-1);
+  const state =
+    last === "request"
+      ? "requested"
+      : last === "decline"
+        ? "declined"
+        : last === "cancel"
+          ? "cancelled"
+          : "confirmed";
+  return { state, holds: state === "requested" || state === "confirmed" };
+}
+/** No two of the spans that hold their days meet; a span ends where the next may begin. */
+function apart(spans: Array<{ from: number; to: number }>) {
+  const sorted = [...spans].sort((a, b) => a.from - b.from);
+  return sorted.every((span, index) => index === 0 || (sorted[index - 1]?.to ?? 0) <= span.from);
+}
+
+test("every supplement keeps the rules of the invented world", () => {
+  assert.ok(supplements.length >= 1);
+  assert.equal(new Set(supplementKeys).size, supplementKeys.length);
+  for (const key of supplementKeys) assert.match(key, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  const sizes = JSON.parse(read("db/proba/foto/popis.json")) as Record<string, [number, number]>;
+  const photo = (name: string) => {
+    assert.ok(sizes[name], name);
+    assert.ok(existsSync(new URL(`../db/proba/foto/${name}.webp`, import.meta.url)), name);
+  };
+  const amenityIds = new Set<string>(businessAmenities.map((amenity) => amenity.id));
+  // What is known so far: the base, then every supplement in its order.
+  const accounts = new Map<string, { days?: number; package?: string }>(
+    Object.entries(world.accounts),
+  );
+  const businesses = new Map<string, Invented>(
+    world.businesses.map((business: Invented) => [business.key, business]),
+  );
+  const gallery = new Map<string, string[]>(
+    world.businesses.map((business: Invented) => [business.key, [...(business.gallery ?? [])]]),
+  );
+  const amenities = new Map<string, string[]>(
+    world.businesses.map((business: Invented) => [business.key, business.amenities]),
+  );
+  const phones = new Set<string>(world.businesses.map((business: Invented) => business.phone));
+  const reviewed = new Set<string>(
+    world.reviews.map(([business, author]: [string, string]) => `${business}:${author}`),
+  );
+  const hoursTaken = new Set<string>(
+    world.bookings.map(
+      (booking: { business: string; hour: number }) => `${booking.business}:${booking.hour}`,
+    ),
+  );
+  const requests = new Set<string>(
+    world.supportRequests.map((request: { key: string }) => request.key),
+  );
+  const staff = new Set<string>();
+  const sections = new Set<string>();
+  const member = (key: string | undefined, what: string) =>
+    assert.ok(key !== undefined && accounts.has(key), `${what}: ${key}`);
+  const owned = (key: string, what: string) => {
+    const business = businesses.get(key);
+    assert.ok(business, `${what}: ${key}`);
+    return business;
+  };
+  const membership = (key: string) => {
+    const held = accounts.get(key)?.package;
+    return isPackageId(held) ? held : "basic";
+  };
+
+  for (const dodatak of supplements) {
+    for (const section of Object.keys(dodatak)) if (section !== "key") sections.add(section);
+    for (const [key, account] of Object.entries(dodatak.accounts ?? {})) {
+      assert.ok(!accounts.has(key), key);
+      assert.equal(account.email, `${key}@proba.test`);
+      assert.ok(probaAddress(account.email));
+      assert.match(seed.probaAccountId(key), /^proba[a-z0-9]{27}$/);
+      if (account.package) assert.ok(isPackageId(account.package), account.package);
+      accounts.set(key, account);
+    }
+    for (const business of dodatak.businesses ?? []) {
+      assert.ok(!businesses.has(business.key), business.key);
+      member(business.owner, business.key);
+      assert.match(business.description, /Primjer: ova djelatnost je izmišljena za probu\.$/);
+      assert.match(business.phone, /^\+387 \d\d 000 \d{3}$/);
+      assert.ok(!phones.has(business.phone), business.phone);
+      phones.add(business.phone);
+      for (const name of [business.logo, business.cover, ...(business.gallery ?? [])])
+        if (name) photo(name);
+      for (const id of business.amenities) assert.ok(amenityIds.has(id), id);
+      // The small map on the profile needs a point; a verification is never part of a supplement.
+      assert.equal(typeof business.lat, "number", business.key);
+      assert.equal(typeof business.lng, "number", business.key);
+      assert.equal(business.verified, undefined, business.key);
+      businesses.set(business.key, business);
+      gallery.set(business.key, [...(business.gallery ?? [])]);
+      amenities.set(business.key, business.amenities);
+    }
+    for (const [key, photos] of dodatak.gallery ?? []) {
+      owned(key, "gallery");
+      const all = gallery.get(key) ?? [];
+      for (const name of photos) {
+        photo(name);
+        assert.ok(!all.includes(name), `${key}: ${name}`);
+        all.push(name);
+      }
+      // A gallery has eight places.
+      assert.ok(all.length <= 8, key);
+    }
+    for (const [key, ids] of dodatak.amenities ?? []) {
+      owned(key, "amenities");
+      assert.equal(new Set(ids).size, ids.length, key);
+      for (const id of ids) assert.ok(amenityIds.has(id), id);
+      // A supplement adds amenities and takes none away.
+      for (const id of amenities.get(key) ?? []) assert.ok(ids.includes(id), `${key}: ${id}`);
+    }
+    for (const [key, suppliers] of dodatak.meat ?? []) {
+      assert.equal(key, world.menu.business);
+      for (const row of suppliers) assert.ok(row.kind.trim() && row.supplier.trim());
+    }
+    for (const [key, skills] of dodatak.skills ?? []) {
+      member(key, "skills");
+      assert.ok(skills.length > 0, key);
+    }
+    for (const review of dodatak.reviews ?? []) {
+      const business = owned(review.business, "review");
+      assert.ok(Boolean(review.author) !== Boolean(review.guest), review.body);
+      if (review.author) {
+        member(review.author, "review");
+        // Nobody reviews her own business, and nobody before she joined.
+        assert.notEqual(business.owner, review.author);
+        assert.ok(review.days < (accounts.get(review.author)?.days ?? 0), review.body);
+      } else if (review.guest) {
+        assert.match(review.guest.email, /^gost\.[a-z]+@proba\.test$/);
+        assert.ok(probaAddress(review.guest.email));
+        assert.ok(!accounts.has(review.guest.email.split("@")[0] ?? ""));
+      }
+      // One review of a business by one person, among the seeded ones too.
+      const pair = `${review.business}:${review.author ?? review.guest?.email}`;
+      assert.ok(!reviewed.has(pair), pair);
+      reviewed.add(pair);
+      assert.ok(Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
+      assert.ok(review.days >= 0 && review.days < (business.days ?? 0), pair);
+      // The owner answers after the review, and not in the future.
+      if (review.reply) assert.ok(review.reply.days >= 0 && review.reply.days < review.days, pair);
+      if (review.proof) photo(review.proof);
+    }
+    for (const [key, people] of dodatak.staff ?? []) {
+      owned(key, "staff");
+      for (const [name, title] of people) {
+        assert.ok(name.trim() && title.trim());
+        assert.ok(!staff.has(`${key}:${name}`), name);
+        staff.add(`${key}:${name}`);
+      }
+    }
+    for (const booking of dodatak.bookings ?? []) {
+      const business = owned(booking.business, "booking");
+      member(booking.customer, "booking");
+      assert.notEqual(business.owner, booking.customer);
+      // An hour of its own in that business, so no two appointments meet whatever the day is.
+      const hour = `${booking.business}:${booking.hour}`;
+      assert.ok(!hoursTaken.has(hour), hour);
+      hoursTaken.add(hour);
+      // Inside the opening hours of every working day (a Sunday moves away, probaDay).
+      for (const day of business.hours.filter((entry) => entry.weekday !== 7))
+        if (day.windows.length)
+          assert.ok(
+            day.windows.some(
+              (window) =>
+                window.startMinute <= booking.hour * 60 &&
+                booking.hour * 60 + 60 <= window.endMinute,
+            ),
+            hour,
+          );
+      if (booking.staff) assert.ok(staff.has(`${booking.business}:${booking.staff}`), hour);
+      assert.deepEqual(booking.steps[0], ["create", "requested"]);
+    }
+    if (dodatak.stays) {
+      const { business: key, units, bookings } = dodatak.stays;
+      const business = owned(key, "stays");
+      assert.ok(units.length > 0 && units.length <= packageUnitLimit(membership(business.owner)));
+      assert.equal(new Set(units.map((unit) => unit.key)).size, units.length);
+      for (const unit of units) {
+        assert.match(unit.type, /^(room|apartment)$/);
+        assert.ok(unit.beds >= 1 && unit.price > 0);
+        // Photos of a unit are places in the gallery of its business.
+        assert.equal(new Set(unit.photos).size, unit.photos.length, unit.key);
+        for (const place of unit.photos)
+          assert.ok(place >= 1 && place <= (gallery.get(key) ?? []).length, `${unit.key}:${place}`);
+      }
+      for (const unit of units) {
+        const held = bookings.filter(
+          (booking) => booking.unit === unit.key && requestState(booking.steps).holds,
+        );
+        assert.ok(apart(held), unit.key);
+      }
+      for (const booking of bookings) {
+        assert.ok(
+          units.some((unit) => unit.key === booking.unit),
+          booking.unit,
+        );
+        assert.ok(booking.from < booking.to);
+        assert.equal(booking.steps[0] === "block", booking.guest === undefined);
+        if (booking.guest) {
+          member(booking.guest, "stay");
+          assert.notEqual(business.owner, booking.guest);
+        }
+      }
+      // Nobody stays in two units at once.
+      for (const guest of new Set(bookings.map((booking) => booking.guest)))
+        if (guest)
+          assert.ok(
+            apart(bookings.filter((b) => b.guest === guest && requestState(b.steps).holds)),
+            guest,
+          );
+    }
+    if (dodatak.rentals) {
+      const { business: key, vehicles, bookings } = dodatak.rentals;
+      const business = owned(key, "rentals");
+      assert.ok(
+        vehicles.length > 0 && vehicles.length <= packageUnitLimit(membership(business.owner)),
+      );
+      assert.equal(new Set(vehicles.map((vehicle) => vehicle.key)).size, vehicles.length);
+      for (const vehicle of vehicles) {
+        // No maker is named: an invented vehicle is nobody's product.
+        assert.equal(vehicle.brand, "Ostalo");
+        assert.ok((RENTAL_BRANDS as readonly string[]).includes(vehicle.brand));
+        assert.match(vehicle.fuel, /^(petrol|diesel|hybrid|electric)$/);
+        assert.match(vehicle.transmission, /^(manual|automatic)$/);
+        assert.match(vehicle.unit, /^(hour|day)$/);
+        assert.ok(vehicle.seats >= 1 && vehicle.price > 0);
+        assert.ok(vehicle.photo >= 1 && vehicle.photo <= (gallery.get(key) ?? []).length);
+      }
+      const span = (booking: { from: [number, number]; to: [number, number] }) => ({
+        from: booking.from[0] * 24 + booking.from[1],
+        to: booking.to[0] * 24 + booking.to[1],
+      });
+      for (const vehicle of vehicles)
+        assert.ok(
+          apart(
+            bookings
+              .filter((b) => b.vehicle === vehicle.key && requestState(b.steps).holds)
+              .map(span),
+          ),
+          vehicle.key,
+        );
+      for (const booking of bookings) {
+        assert.ok(
+          vehicles.some((vehicle) => vehicle.key === booking.vehicle),
+          booking.vehicle,
+        );
+        assert.ok(span(booking).from < span(booking).to);
+        assert.equal(booking.steps[0] === "block", booking.guest === undefined);
+        if (booking.guest) {
+          member(booking.guest, "rental");
+          assert.notEqual(business.owner, booking.guest);
+        }
+      }
+      for (const guest of new Set(bookings.map((booking) => booking.guest)))
+        if (guest)
+          assert.ok(
+            apart(
+              bookings.filter((b) => b.guest === guest && requestState(b.steps).holds).map(span),
+            ),
+            guest,
+          );
+    }
+    for (const request of dodatak.supportRequests ?? []) {
+      assert.ok(!requests.has(request.key), request.key);
+      requests.add(request.key);
+      member(request.actor, "request");
+    }
+  }
+
+  // Nobody holds more businesses than her membership allows, with the supplements counted in.
+  for (const key of accounts.keys()) {
+    const held = [...businesses.values()].filter((business) => business.owner === key);
+    assert.ok(held.length <= packageBusinessLimit(membership(key)), key);
+  }
+  // Every section a supplement uses is one the seed applies: a new kind of rows cannot be
+  // written into the data and silently left out of the database.
+  const seedSource = read("scripts/proba-seed.mjs");
+  for (const section of sections) assert.ok(seedSource.includes(`dodatak.${section}`), section);
+  // The same wording rules as the base: no price of a membership, "djelatnost" and "članarina",
+  // no address outside the trial's own and nothing fetched from anywhere.
+  const data = read("scripts/proba-dodaci.mjs");
+  assert.doesNotMatch(data, /\d+[.,]\d\d\s*(KM|BAM|€)/);
+  assert.doesNotMatch(data, /\bpos(ao|la|lu|lom|lovi)\b|\bpaket/i);
+  assert.doesNotMatch(data, /https?:|www\./i);
+  for (const address of data.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? [])
+    assert.ok(probaAddress(address), address);
+  assert.doesNotMatch(data, /halal|verified|provjeren/i);
+});
+
+test("the first supplement fills the screens of the fifth version", () => {
+  const v5 = supplements.find((dodatak) => dodatak.key === "v5-ekrani");
+  assert.ok(v5);
+  const base = (key: string) =>
+    world.businesses.find((business: Invented) => business.key === key) as Invented | undefined;
+  // "Sve recenzije": two businesses with enough reviews for the distribution, and owners' answers.
+  const reviewsOf = (key: string) =>
+    world.reviews.filter(([business]: [string]) => business === key).length +
+    (v5.reviews ?? []).filter((review) => review.business === key).length;
+  const wellReviewed = [...new Set((v5.reviews ?? []).map((review) => review.business))].filter(
+    (key) => reviewsOf(key) >= 8,
+  );
+  assert.ok(wellReviewed.length >= 2, String(wellReviewed));
+  for (const key of wellReviewed) {
+    const ratings = new Set(
+      (v5.reviews ?? []).filter((review) => review.business === key).map((r) => r.rating),
+    );
+    assert.ok(ratings.size >= 4, key);
+  }
+  assert.ok((v5.reviews ?? []).filter((review) => review.reply).length >= 3);
+  // "Sve fotografije": three galleries of six or more; "Prikaži sve": two with every amenity.
+  const full = (v5.gallery ?? []).filter(
+    ([key, photos]) => (base(key)?.gallery ?? []).length + photos.length >= 6,
+  );
+  assert.ok(full.length >= 3);
+  assert.ok(
+    (v5.amenities ?? []).filter(([, ids]) => ids.length === businessAmenities.length).length >= 2,
+  );
+  // The restaurant's menu has more than five dishes and, with these, more than three suppliers.
+  assert.ok(world.menu.items.length > 5);
+  const suppliers = (v5.meat ?? []).find(([key]) => key === world.menu.business)?.[1] ?? [];
+  assert.ok(world.menu.meat.length + suppliers.length > 3);
+  // Accommodation and vehicle rental: two or three units each and a request in every state,
+  // with one stay that is over and one going on today.
+  for (const [units, bookings, starts, ends] of [
+    [
+      v5.stays?.units.length ?? 0,
+      v5.stays?.bookings ?? [],
+      (booking: { from: number | [number, number] }) => Number(booking.from),
+      (booking: { to: number | [number, number] }) => Number(booking.to),
+    ],
+    [
+      v5.rentals?.vehicles.length ?? 0,
+      v5.rentals?.bookings ?? [],
+      (booking: { from: number | [number, number] }) => (booking.from as [number, number])[0],
+      (booking: { to: number | [number, number] }) => (booking.to as [number, number])[0],
+    ],
+  ] as const) {
+    assert.ok(units >= 2 && units <= 3);
+    const states = new Set(bookings.map((booking) => requestState(booking.steps).state));
+    for (const state of ["requested", "confirmed", "declined", "cancelled"])
+      assert.ok(states.has(state), state);
+    const confirmed = bookings.filter(
+      (booking) => booking.guest && requestState(booking.steps).state === "confirmed",
+    );
+    assert.ok(confirmed.some((booking) => ends(booking) < 0));
+    assert.ok(confirmed.some((booking) => starts(booking) <= 0 && ends(booking) > 0));
+    assert.ok(confirmed.some((booking) => starts(booking) > 0));
+    assert.ok(bookings.some((booking) => booking.steps[0] === "block"));
+    // Requests are spread over the trial's guests.
+    assert.ok(new Set(bookings.map((booking) => booking.guest).filter(Boolean)).size >= 3);
+  }
+  // Appointments in every state, base and supplement together.
+  const appointmentStates = new Set(
+    [...world.bookings, ...(v5.bookings ?? [])].map(
+      (booking: { steps: Array<[string, string]> }) => booking.steps.at(-1)?.[1],
+    ),
+  );
+  for (const state of ["requested", "confirmed", "declined", "cancelled", "completed"])
+    assert.ok(appointmentStates.has(state), state);
+  // "Moje djelatnosti": an owner on the Business membership with five or more businesses.
+  const owners = [...world.businesses, ...(v5.businesses ?? [])].reduce(
+    (count: Map<string, number>, business: Invented) =>
+      count.set(business.owner, (count.get(business.owner) ?? 0) + 1),
+    new Map<string, number>(),
+  );
+  assert.ok(
+    [...owners].some(([key, count]) => count >= 5 && world.accounts[key]?.package === "business"),
+  );
+  // A verification request for the administration's Zahtjevi, under the help centre's own kind.
+  const verification = (v5.supportRequests ?? []).filter(
+    (request) => request.topic === verificationTicket,
+  );
+  assert.equal(verification.length, 1);
+  assert.equal(verification[0]?.subject, "help");
+  assert.match(read("scripts/proba-seed.mjs"), /\$\{request\.topic \?\? "ostalo"\}--/);
+  // "Dopuna profila": the new member has nothing filled in.
+  const fresh = Object.keys(v5.accounts ?? {});
+  assert.ok(fresh.length >= 1);
+  for (const key of fresh) assert.ok(!(v5.skills ?? []).some(([account]) => account === key), key);
+});
+
+test("days of a stay are counted from the day of seeding, Sundays included", () => {
+  // Saturday 12 December 2026, late morning in Sarajevo.
+  const now = new Date("2026-12-12T10:00:00Z");
+  assert.equal(seed.probaDate(0, now), "2026-12-12");
+  assert.equal(seed.probaDate(1, now), "2026-12-13");
+  assert.equal(seed.probaDate(-6, now), "2026-12-06");
+  // An appointment moves off a Sunday; a stay does not.
+  assert.equal(seed.probaDay(1, now), "2026-12-14");
+  assert.equal(seed.probaDay(-6, now), "2026-12-05");
+  // The day is the one on Sarajevo's clock, not the server's.
+  assert.equal(seed.probaDate(0, new Date("2026-12-12T23:30:00Z")), "2026-12-13");
+});
+
+test("the image carries every file the seed reads", () => {
+  const dockerfile = read("Dockerfile");
+  const imported = read("scripts/proba-seed.mjs").match(/from "\.\/proba-[a-z-]+\.mjs"/g) ?? [];
+  assert.ok(imported.length >= 3);
+  for (const line of imported) {
+    const name = line.slice('from "./'.length, -1);
+    assert.ok(dockerfile.includes(`/app/scripts/${name} `), name);
+  }
+  assert.match(dockerfile, /\/app\/db\/proba \.\/db\/proba/);
 });
 
 const startSource = readFileSync(new URL("../scripts/start.mjs", import.meta.url));
@@ -566,8 +1196,15 @@ test("the Proba label is drawn from tokens, without gold, and only when the page
   const css = read("src/app/proba.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
   assert.doesNotMatch(css, /gold|zlat/i);
-  for (const selector of css.match(/^[^{}]+(?=\{)/gm) ?? [])
+  // A width condition only narrows a rule; every rule inside it still asks for the mark.
+  const rules = css.replace(/@media[^{]+\{/g, "");
+  assert.doesNotMatch(rules, /@/);
+  const selectors = rules.match(/[^{}]+(?=\{)/g) ?? [];
+  assert.ok(selectors.length >= 4);
+  for (const selector of selectors)
     for (const part of selector.split(",")) assert.match(part.trim(), /^html\[data-proba\] /, part);
+  // Sizes of the label and its place by the logo only: nothing of the page under it is covered.
+  assert.doesNotMatch(css, /position:\s*(absolute|fixed)/);
   const layout = read("src/app/layout.tsx");
   assert.match(layout, /probaMode\(\)\s*\?/);
   assert.match(layout, /t\("Proba"\)/);

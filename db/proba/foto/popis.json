@@ -134,5 +134,65 @@
   "reel-dolina": [
     540,
     960
+  ],
+  "galerija-restoran-paravan": [
+    800,
+    600
+  ],
+  "galerija-restoran-strop": [
+    800,
+    600
+  ],
+  "galerija-restoran-svjetla": [
+    800,
+    600
+  ],
+  "galerija-restoran-sto": [
+    512,
+    384
+  ],
+  "galerija-boravak-biljke": [
+    440,
+    600
+  ],
+  "galerija-boravak-prozor": [
+    730,
+    600
+  ],
+  "galerija-boravak-stolic": [
+    560,
+    420
+  ],
+  "galerija-enterijer-vaza": [
+    800,
+    600
+  ],
+  "galerija-enterijer-terasa": [
+    800,
+    600
+  ],
+  "galerija-enterijer-stepenice": [
+    800,
+    600
+  ],
+  "vozilo-gradski": [
+    1200,
+    900
+  ],
+  "vozilo-karavan": [
+    1200,
+    900
+  ],
+  "vozilo-kombi": [
+    1200,
+    900
+  ],
+  "naslovna-jablan": [
+    1600,
+    600
+  ],
+  "logo-jablan": [
+    512,
+    512
   ]
 }

@@ -10,7 +10,8 @@ situacije”, i odobrio drugu aplikaciju u svom OctaDeployu na `https://proba.ah
   djelatnosti i situacije. Sve je izmišljeno: adrese su na `@proba.test`, a svaka djelatnost u opisu ima
   „Primjer: ova djelatnost je izmišljena za probu.”
 - Uključuje je samo postavka `AHIBIZZ_PROBA=1` na serveru. Bez nje se aplikacija ponaša kao i do sada.
-- Uz logo stoji oznaka „Proba”, cijeli sajt šalje `X-Robots-Tag: noindex, nofollow`, a `robots.txt` zabranjuje
+- Uz logo stoji oznaka „Proba” (u zaglavlju, u redu s logom; na širokom zaglavlju administracije i inspekcije
+  ispod loga, da riječ „Administracija” zadrži svoje mjesto), cijeli sajt šalje `X-Robots-Tag: noindex, nofollow`, a `robots.txt` zabranjuje
   sve. Proba je ipak javno dostupna svakom ko zna adresu.
 - Kod je samo na grani `claude/proba`. Ne ide u `integration/ahibizz`, `main` ni u živu aplikaciju. Kako grana
   stiže do OctaDeploya (npr. posebna grana u `ahibizz-deploy`) radi Ahi Deploy, uz vlasnikovo „da”.
@@ -56,8 +57,13 @@ Trajni disk nije potreban: fotografije i videi su u bazi.
 ## 4. Prvo pokretanje
 
 Pri startu (`scripts/start.mjs`) redom: provjera baze, migracije, sjeme, server. U logu treba stajati
-`Proba seed: done (14 accounts, 19 businesses).` Svako sljedeće pokretanje ispiše
+`Proba seed: done (15 accounts, 20 businesses).` Svako sljedeće pokretanje ispiše
 `Proba seed: this database was seeded before; nothing was added.` i ništa ne dodaje ni ne briše.
+
+Baza koja je posijana prije nego što je sjeme dobilo dodatak (dio 10) pri sljedećem pokretanju dobije samo taj
+dodatak, jednom: `Proba seed: added v5-ekrani to the seeded database (now 15 accounts, 20 businesses).` Ako je
+u probi u međuvremenu nešto urađeno na istom mjestu, taj red dodatka se preskoči i log kaže koliko ih je
+(`… N rows were left out because the trial holds its own there`).
 
 - Lozinku (`AHIBIZZ_PROBA_PASSWORD`) upiši prije prvog pokretanja. Bez nje se sjeme ne izvrši (u logu:
   `Proba seed did not run: AHIBIZZ_PROBA_PASSWORD is not set …`), a aplikacija se pokrene prazna.
@@ -75,11 +81,12 @@ Svi imaju istu lozinku, onu iz `AHIBIZZ_PROBA_PASSWORD`.
 |---|---|---|
 | `admin@proba.test` | Administracija | Sve što stiže na odluku. |
 | `inspektor@proba.test` | Nedim Š., inspektor (Sarajevo, Zenica, Tuzla) | Zadatak i poslani nalazi na `/inspekcija`. |
-| `clan@proba.test` | Amra H., član | Početna, termini, poruke, liste, prijatelji, obavijesti. |
-| `lejla@`, `amar@`, `emina@proba.test` | Članovi | Druga strana poruka, recenzija i prijava; Emina je provjerena osoba. |
+| `clan@proba.test` | Amra H., član | Početna, termini (usluge, smještaj, najam vozila), poruke, liste, prijatelji, obavijesti. |
+| `lejla@`, `amar@`, `emina@proba.test` | Članovi | Druga strana poruka, recenzija i prijava; gosti smještaja i najma vozila; Emina je provjerena osoba, a Amarov zahtjev za verifikaciju čeka administraciju. |
+| `novi@proba.test` | Adnan Č., novi član | Prazan profil: „Dopuni profil” (0 od 3). |
 | `basic@proba.test` | Senad B., Basic | Jedna djelatnost (Berbernica Brk) sa zahtjevom za termin. |
-| `startup@proba.test` | Haris M., Startup | Tri djelatnosti: Restoran Lipa, Studio Javor, Salon Ruža. |
-| `business@proba.test` | Selma K., Business | Osam djelatnosti u svim stanjima, krediti i Sponzorisano. |
+| `startup@proba.test` | Haris M., Startup | Tri djelatnosti: Restoran Lipa, Studio Javor, Salon Ruža; odgovori na recenzije, osoblje salona. |
+| `business@proba.test` | Selma K., Business | Devet djelatnosti u svim stanjima (pretraga u „Moje djelatnosti”), Apartmani Dolina s tri jedinice, Rent a car Jablan s tri vozila, krediti i Sponzorisano. |
 | `opomene@proba.test` | Tarik V., Business | Djelatnosti s jednom, dvije i tri opomene. |
 | `nepotvrden@proba.test` | Dino R. | Nije potvrdio e-mail: prijava ga odbija. |
 | `ceka@proba.test` | Ilma T. | Čeka odobrenje administracije: prijava je odbija. |
@@ -103,7 +110,7 @@ može dovršiti.
 | Jedna opomena i žalba (Instalacije Bistrik), dvije (Vulkanizer Kotač), tri i suspenzija (Moleraj Kist) | `/administracija/opomene/izdate` |
 | Inspektor i njegovi gradovi | `/administracija/inspektori` |
 | Prijavljena recenzija s dokazom vlasnika | `/administracija/prijavljene-recenzije` |
-| Žalba na opomenu i pitanje za pomoć | `/administracija/zahtjevi` |
+| Žalba na opomenu, pitanje za pomoć i zahtjev za verifikaciju profila (Amar D.) | `/administracija/zahtjevi` |
 | Prijave investitora: nova i kontaktirana | `/administracija/investitori` |
 | Pretprijava koja čeka obavijest | `/administracija/pretprijave` |
 | Reel na pregledu, objavljeni i odbijeni | `/administracija/reels` |
@@ -118,7 +125,12 @@ može dovršiti.
 |---|---|
 | Reels danas, istaknute djelatnosti, kategorije | Početna |
 | Jelovnik, porijeklo mesa (navod vlasnika, nije Halal certifikat), galerija, recenzije | profil „Restoran Lipa” |
-| Termini: dva čekaju potvrdu, jedan potvrđen; u historiji obavljen i otkazan | Termini |
+| Termini: usluge koje čekaju i potvrđena; boravak koji traje i zahtjev za boravak; zahtjev za najam; u historiji obavljen, odbijen i otkazan termin, odbijen boravak, otkazan najam | Termini; detalj i „Otkaži” na `/nalog/termini/…` |
+| „Sve recenzije” s raspodjelom ocjena i odgovorima vlasnika, „Sve fotografije”, „Prikaži sve pogodnosti”, cijeli jelovnik, pet dobavljača mesa | profili „Restoran Lipa” (11 recenzija) i „Apartmani Dolina” (10 recenzija, jedna „Uz dokaz”); galerije i kod „Studio Javor” |
+| Zahtjev za boravak od izbora jedinice do „Zahtjev je poslan” | profil „Apartmani Dolina”, „Rezerviši” (bilo koji član osim vlasnice) |
+| Najam vozila na dan i na sat | profil „Rent a car Jablan” (Mostar) |
+| „Dopuni profil” od početka | `novi@`, Profil |
+| Poslan zahtjev za verifikaciju profila | `amar@`, `/nalog/verifikacija` |
 | Četiri razgovora, tri nepročitana | Poruke |
 | Sačuvano s listama „Za vikend” i „Uređenje stana” | Sačuvano |
 | Dva prijatelja i jedan zahtjev | Profil, Prijatelji |
@@ -129,6 +141,9 @@ može dovršiti.
 | Situacija | Nalog i mjesto |
 |---|---|
 | Zahtjevi za termin koji čekaju odobrenje | `startup@`, Danas, izaberi „Salon Ruža”; `basic@`, Danas |
+| Smještaj: tri zahtjeva „Čeka odgovor”, kalendar po jedinici sa zauzetim, potvrđenim i zatvorenim danima, boravak koji traje i dolazak danas | `business@`, Danas ili Kalendar, „Apartmani Dolina” |
+| Najam vozila: zahtjevi koji čekaju, kalendar po vozilu, zatvoreni dani | `business@`, Kalendar, „Rent a car Jablan” |
+| „Moje djelatnosti”: devet djelatnosti, pretraga po nazivu, gradu i kategoriji, kartice i lista | `business@`, Djelatnosti |
 | Poziv „Dopuni djelatnost” (Salon Ruža nema fotografije) | `startup@`, Danas |
 | Reel čeka pregled; sedmični broj Reelsa po članarini | `startup@`, `/nalog/reels` |
 | Odbijen Reel s razlogom | `business@`, `/nalog/reels` |
@@ -245,6 +260,9 @@ dodjelu administracije.
   mail.
 - Bez ključeva: mapa piše „Mapa trenutno nije dostupna”, AhiDot ne odgovara, prijave Googleom nema, a
   obavijesti stižu samo u aplikaciju, ne na telefon.
+- Fotografije su one koje sjeme već ima. Galerije su dopunjene isječcima istih fotografija, pa se prizori
+  ponavljaju i mjestimično su mekani; slike vozila, naslovna i logo „Rent a car Jablan” su crteži napravljeni
+  kodom. Ništa nije preuzeto s interneta. Vozila nose marku „Ostalo”, da se ne imenuje nijedan proizvođač.
 - Datumi u sjemenu su vezani za dan sijanja, pa primjeri vremenom zastare (termini prođu, „jučer” postane
   „prije mjesec dana”).
 - Sve što uradiš u probi (odobriš, odbiješ, izdaš opomenu) ostaje urađeno; početno stanje vraća samo nova
@@ -261,3 +279,27 @@ dodjelu administracije.
   korišteni, Dodo test webhook i probne proizvode za kredite. Stanje probnog plaćanja (tabela `proba_dodo`)
   nestaje s bazom. Grana `claude/proba` se briše kad vlasnik
   završi pregled; u `integration/ahibizz` ne ulazi ništa od probe.
+
+## 10. Dodaci sjemenu
+
+Osnovni svijet (`scripts/proba-data.mjs`) se više ne mijenja, jer je baza probe već posijana iz njega. Ono što
+novi ekrani traže ide u `scripts/proba-dodaci.mjs` kao novi unos u nizu `dodaci`, s vlastitim ključem. Sjeme
+svaki dodatak primijeni jednom: na novoj bazi odmah iza osnove, a na već posijanoj pri sljedećem pokretanju, i
+ključ upiše u oznaku `proba.seed` u `platform_settings` (`dodaci: [...]`). Dodatak čiji je ključ u oznaci se
+više ne primjenjuje, pa pokretanje svakih šest sati i dalje samo vraća Reels.
+
+- Na već posijanoj bazi svaki red dodatka ide za sebe. Ako u probi na tom mjestu već postoji nešto (recenzija
+  istog člana, termin u isti sat, zauzeti dani), red se preskoči, a ostalo ide dalje. Izmjene posijanih
+  vrijednosti (pogodnosti, dobavljači mesa, vještine) rade se samo dok vrijednost stoji kako je posijana.
+  Sjeme ništa ne briše i ne vraća stanje zahtjeva.
+- Prvi dodatak je `v5-ekrani`: nalog `novi@`, djelatnost „Rent a car Jablan”, 12 fotografija u galerijama
+  (Lipa, Dolina, Javor), sve pogodnosti (Lipa, Dolina), tri dobavljača mesa, vještine na sedam profila, 20
+  recenzija s 9 odgovora vlasnika i jednim dokazom, dvije osobe u Salonu Ruža, 6 termina usluge, 3 jedinice i
+  13 boravaka u Apartmanima Dolina, 3 vozila i 8 najmova, zahtjev za verifikaciju.
+- **Novi dodatak** (npr. za pomjeranje fotografija, broj osoba i pravila smještaja, sliku u poruci i
+  „Pročitano”, najavu novosti, pristanak u registraciji): dodaj novi objekat na kraj niza `dodaci` s novim
+  ključem i koristi postojeće dijelove (`accounts`, `businesses`, `gallery`, `reviews`, `bookings`, `stays`,
+  `rentals` …). Za novu vrstu redova dodaj dio u dodatak i jedan red u `seedDodatak` u
+  `scripts/proba-seed.mjs`, s upisom kroz `ctx.step`. Dodatak koji je izašao se ne uređuje, samo se dodaje
+  sljedeći. `tests/proba.test.ts` provjerava pravila podataka i da sjeme primjenjuje svaki dio.
+- Nova skripta koju sjeme uvozi mora stajati i u `Dockerfile` (red s `proba-*.mjs`); test to provjerava.
