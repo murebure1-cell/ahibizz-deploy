@@ -138,6 +138,7 @@ export function CancelInSheet({
   question,
   about,
   note,
+  extra,
   confirmLabel,
   keepLabel,
   className = styles.action,
@@ -152,6 +153,8 @@ export function CancelInSheet({
   about?: ReactNode;
   /** What giving it up means. */
   note: string;
+  /** Said under it where there is more to know: the business's own rule for a stay. */
+  extra?: ReactNode;
   confirmLabel: string;
   keepLabel: string;
   /** The look of the opening button; a card's action unless the screen has its own. */
@@ -176,6 +179,7 @@ export function CancelInSheet({
         <div className={styles.ask} data-design="cancel-sheet">
           {about && <p className={styles.askAbout}>{about}</p>}
           <p className={styles.askNote}>{note}</p>
+          {extra}
           <div className={styles.askButtons}>
             <button
               type="button"
@@ -260,6 +264,7 @@ export function initials(name: string) {
 export function OwnerCard({
   who,
   detail,
+  more,
   amount,
   state,
   tone,
@@ -269,6 +274,8 @@ export function OwnerCard({
   /** The guest's name; null for a period the owner closed by hand. */
   who: string | null;
   detail: string;
+  /** A second line under it: who comes to a stay. */
+  more?: string;
   amount?: string;
   state?: string;
   tone?: AppointmentTone;
@@ -285,6 +292,7 @@ export function OwnerCard({
         <div className={styles.what}>
           <h3 dir="auto">{who ?? t("Ručni unos")}</h3>
           <p dir="auto">{detail}</p>
+          {more && <p>{more}</p>}
         </div>
         {state ? (
           <span className={styles.state} data-tone={tone}>

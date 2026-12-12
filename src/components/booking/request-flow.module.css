@@ -472,6 +472,82 @@
   line-height: var(--lh-meta);
 }
 
+/*
+ * "Ko dolazi?" (Airbnb's "Who?"): a row for each count, its name at the start, and at the end a
+ * round button, the number and a round button. A button that cannot step further is pale and
+ * stays where the keyboard finds it.
+ */
+.counters {
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+}
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 72px;
+}
+.counter + .counter {
+  border-top: 1px solid var(--ui-line);
+}
+.counterName {
+  min-width: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.counterControls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.counterStep {
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+.counterStep:active:not([aria-disabled="true"]) {
+  scale: 0.94;
+}
+.counterStep[aria-disabled="true"] {
+  border-color: var(--ui-line);
+  color: var(--ui-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.counterStep:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.counterValue {
+  min-width: 28px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 /* The request before it is sent: rows of what and when, then what it comes to. */
 .rows {
   display: flex;
@@ -584,11 +660,15 @@
   .day:not(:disabled, [data-role]):hover {
     background: var(--ui-meko);
   }
+  .counterStep:hover:not([aria-disabled="true"]) {
+    border-color: var(--ui-text);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .offer,
   .monthStep,
-  .day {
+  .day,
+  .counterStep {
     transition: none;
   }
 }

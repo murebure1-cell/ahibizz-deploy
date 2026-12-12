@@ -38,6 +38,10 @@ const stay = (over: Partial<StayBooking>): StayBooking => ({
   totalMinor: 0,
   checkIn: "2026-12-14",
   checkOut: "2026-12-16",
+  adults: null,
+  children: null,
+  cancelDays: null,
+  cancelNote: null,
   ...over,
 });
 const rental = (over: Partial<RentalBooking>): RentalBooking => ({

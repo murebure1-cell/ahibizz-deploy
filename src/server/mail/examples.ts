@@ -105,6 +105,7 @@ const bookingFacts: readonly BookingMailFacts[] = [
     item: "Apartman Jutro",
     checkIn: "2027-06-18",
     checkOut: "2027-06-20",
+    guests: { adults: 2, children: 1 },
   },
 ];
 

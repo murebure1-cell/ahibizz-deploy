@@ -15,29 +15,38 @@ const place = `LEFT JOIN LATERAL (
 const placeColumns = `p.id IS NOT NULL AS open, p.address_line AS "addressLine", p.city, p.latitude, p.longitude,
   p.category_name AS "categoryName"`;
 
+/** A service and a vehicle name no guests and carry no rule of the business. */
+const noStayColumns = `NULL::smallint AS adults, NULL::smallint AS children,
+      NULL::smallint AS "cancelDays", NULL::text AS "cancelNote"`;
+
 const queries: Record<AppointmentKind, string> = {
   service: `SELECT e.id, e.status, e.version, e.business_id AS "businessId", e.business_title AS "businessTitle",
       e.service_name AS name, ${instant("e.starts_at")} AS "startsAt", ${instant("e.ends_at")} AS "endsAt",
       e.timezone, e.price_minor::text AS amount, e.duration_minutes AS "durationMinutes",
-      e.staff_name AS "staffName", e.women_only AS "womenOnly", ${placeColumns}
+      e.staff_name AS "staffName", e.women_only AS "womenOnly", ${noStayColumns}, ${placeColumns}
     FROM booking_entry e ${place}
     WHERE e.id = $2 AND e.customer_user_id = $1 AND e.kind = 'customer'`,
   rental: `SELECT e.id, e.status, e.version, e.business_id AS "businessId", e.business_title AS "businessTitle",
       e.vehicle_name AS name, ${instant("e.starts_at")} AS "startsAt", ${instant("e.ends_at")} AS "endsAt",
       e.timezone, e.total_minor::text AS amount, NULL::integer AS "durationMinutes",
-      NULL::text AS "staffName", false AS "womenOnly", ${placeColumns}
+      NULL::text AS "staffName", false AS "womenOnly", ${noStayColumns}, ${placeColumns}
     FROM rental_booking e ${place}
     WHERE e.id = $2 AND e.customer_id = $1 AND e.kind = 'customer'`,
   stay: `SELECT e.id, e.status, e.version, e.business_id AS "businessId", e.business_title AS "businessTitle",
       e.unit_name AS name, to_char(e.check_in,'YYYY-MM-DD') AS "startsAt", to_char(e.check_out,'YYYY-MM-DD') AS "endsAt",
       e.timezone, e.total_minor::text AS amount, NULL::integer AS "durationMinutes",
-      NULL::text AS "staffName", false AS "womenOnly", ${placeColumns}
+      NULL::text AS "staffName", false AS "womenOnly", e.adults, e.children,
+      e.cancel_days AS "cancelDays", e.cancel_note AS "cancelNote", ${placeColumns}
     FROM stay_booking e ${place}
     WHERE e.id = $2 AND e.customer_id = $1 AND e.kind = 'customer'`,
 };
 
-type Row = Omit<CustomerAppointment, "kind" | "amountMinor" | "place"> & {
+type Row = Omit<CustomerAppointment, "kind" | "amountMinor" | "place" | "guests" | "cancelRule"> & {
   amount: string;
+  adults: number | null;
+  children: number | null;
+  cancelDays: number | null;
+  cancelNote: string | null;
   open: boolean;
   addressLine: string | null;
   city: string | null;
@@ -62,12 +71,27 @@ export async function readCustomerAppointment(
   const { rows } = await client.query<Row>(queries[kind], [customerId, id]);
   const row = rows[0];
   if (!row) return null;
-  const { amount, open, addressLine, city, latitude, longitude, categoryName, ...entry } = row;
+  const {
+    amount,
+    open,
+    addressLine,
+    city,
+    latitude,
+    longitude,
+    categoryName,
+    adults,
+    children,
+    cancelDays,
+    cancelNote,
+    ...entry
+  } = row;
   return {
     ...entry,
     kind,
     amountMinor: Number(amount),
     womenOnly: entry.womenOnly === true,
+    guests: adults === null ? null : { adults, children: children ?? 0 },
+    cancelRule: cancelDays === null ? null : { days: cancelDays, note: cancelNote },
     place: open ? { addressLine, city, latitude, longitude, categoryName } : null,
   };
 }

@@ -85,7 +85,13 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           b.women_only_service AS "womenOnlyService",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
                       ORDER BY s.position,s.created_at,s.id)
-                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff
+                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff,
+          -- The house rules and the rule of cancelling she stated for her guests (migration 0095).
+          (SELECT jsonb_build_object('cancelDays',r.cancel_days,'cancelNote',r.cancel_note,
+                    'checkInFrom',r.check_in_from,'checkOutUntil',r.check_out_until,'smoking',r.smoking,
+                    'pets',r.pets,'gatherings',r.gatherings,'quietFrom',r.quiet_from,
+                    'quietUntil',r.quiet_until,'extraRules',r.extra_rules)
+             FROM stay_rules r WHERE r.business_id=b.id) AS "stayRules"
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )
@@ -124,7 +130,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       ),
       client.query(
         `SELECT business_title AS "business",unit_name AS "unit",check_in::text AS "checkIn",check_out::text AS "checkOut",
-          status,total_minor AS "totalMinor"
+          status,total_minor AS "totalMinor",adults,children,
+          cancel_days AS "cancelRuleDays",cancel_note AS "cancelRuleNote"
          FROM stay_booking WHERE customer_id=$1 AND kind='customer' ORDER BY check_in LIMIT ${limit}`,
         [user],
       ),
