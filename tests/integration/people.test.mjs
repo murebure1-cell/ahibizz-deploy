@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 const baseURL = "https://people-ci.ahibizz.invalid";
@@ -244,6 +245,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `People fixture ${index}`,
               email,
               password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,

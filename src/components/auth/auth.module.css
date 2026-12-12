@@ -41,11 +41,19 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: none;
   color: var(--w-tinta);
 }
 .round:hover {
   background: var(--w-hover);
+}
+.round:disabled {
+  background: none;
+  color: var(--ui-muted);
+  cursor: default;
 }
 .round svg {
   width: 20px;
@@ -414,6 +422,77 @@
   border-radius: 50%;
   background: currentColor;
   content: "";
+}
+
+/*
+ * Registration's second step, the community rules (owner, 2026-12-12; Airbnb's "Our community
+ * commitment"), and the screen after "Ne prihvatam". The rules scroll inside their own box,
+ * which is as tall as the screen leaves room for, so both answers stay in view under it; a step
+ * slides in from its side (motion.css, [data-step-in]) and the window cuts what is still
+ * outside it.
+ */
+.page {
+  overflow-x: clip;
+}
+.rules {
+  max-block-size: clamp(200px, calc(100dvh - 480px), 336px);
+  margin-block-start: 20px;
+  padding-inline: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-lg);
+}
+.ruleList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+.rule {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 14px;
+  color: var(--ui-text-secondary);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+  overflow-wrap: break-word;
+  counter-increment: rule;
+}
+.rule + .rule {
+  border-block-start: 1px solid var(--w-linija);
+}
+.rule::before {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--w-meko);
+  color: var(--w-tinta);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+  content: counter(rule);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block-start: 20px;
+}
+.actions > .help {
+  margin: 0;
+  text-align: center;
+}
+@media (min-width: 744px) {
+  .card {
+    overflow-x: clip;
+  }
+  /* The web's header and the window's edge stand over the step here. */
+  .rules {
+    max-block-size: clamp(200px, calc(100dvh - 610px), 336px);
+  }
 }
 @media (max-width: 743px) {
   .page {
