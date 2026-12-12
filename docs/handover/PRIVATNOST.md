@@ -7,6 +7,7 @@ Stanje: 23. 11. 2026, grana `claude/play-internal-test`. Stranice `/privatnost` 
 | Podatak | Obavezno? | Gdje u kodu | Ko vidi / kome ide | Rok |
 | --- | --- | --- | --- | --- |
 | Ime, email, lozinka (hash) | Obavezno za nalog | Better Auth, `auth_user`, `auth_account` | Korisnik; ime prema vidljivosti | Do brisanja naloga |
+| Prihvatanje pravila zajednice (migracija 0026; od 12. 12. 2026., odluka vlasnika, nastaje već pri registraciji): verzija pravila i vrijeme prihvatanja | Obavezno za nalog napravljen kroz registraciju: bez prihvatanja važeće verzije nalog ne nastaje. Nalog napravljen preko Googlea s ekrana Prijava i nalozi od prije tog dana nemaju zapis dok pravila ne prihvate u Play izdanju | `community_rules_acceptance` (`account_id`, `rules_version`, `accepted_at`); upis pri registraciji u `src/server/auth/rules-consent.ts` (poziva ga `src/server/auth/service.ts`), kasnije prihvatanje u `src/server/community-rules.ts` | Ne prikazuje se nikome u aplikaciji; server ga čita da zna treba li pitati. Uz zapis nema IP adrese ni uređaja. Odbijanje („Ne prihvatam") ne šalje ništa serveru i ne bilježi se | Do brisanja naloga (`erase_account_content` briše redove). Nije u izvozu podataka |
 | Liste u Sačuvanom (migracija 0092, odluka vlasnika 11. 12. 2026.): naziv liste koji upiše korisnik, koje su sačuvane djelatnosti u kojoj listi i kad su dodane | Opcionalno; pravi ih ko želi | `saved_list`, `saved_list_item`; `src/server/saved-lists.ts`, `/api/saved-lists` | Samo vlasnik naloga. Liste se ne prikazuju nikome drugom, ni djelatnosti koja je u listi, i ne dijele se; tuđa lista za server ne postoji (404). Naziv liste je korisnički sadržaj i ne prevodi se | Do brisanja liste (stavke se brišu s njom; djelatnosti ostaju sačuvane) ili naloga (`erase_account_content` briše liste i stavke). Uklanjanje srca briše stavku; trajno uklanjanje djelatnosti briše njene stavke u svim listama. Izvoz podataka sadrži liste u dijelu „Sačuvano”. Tehnička granica: 50 lista po nalogu, 200 djelatnosti po listi |
 | IP adresa i user agent sesije | Obavezno za prijavu | `auth_session` (`ipAddress`, `userAgent`) | Sigurnost prijave | Do odjave/isteka sesije; brisanje redova nakon isteka nije provjereno |
 | Datum rođenja | Opcionalno, privatno | `personal_profile.birth_date`, editor ga označava „ne prikazuje se na profilu“ | Samo vlasnik | Do brisanja naloga |
@@ -39,7 +40,7 @@ Stanje: 23. 11. 2026, grana `claude/play-internal-test`. Stranice `/privatnost` 
 ## Odluke Ajdina (24. 11. 2026) — ugrađene
 
 - **Upravljač podataka**: Ajdin Tabaković, Tuzla, Bosna i Hercegovina (fizičko lice), kontakt email podrške. Navedeno na `/privatnost`.
-- **Najmanja dob**: 18 godina. Navedeno na `/privatnost`; registracija traži potvrdu „Imam najmanje 18 godina“ uz pravila i privatnost. Play Target audience: 18+.
+- **Najmanja dob**: 18 godina. Navedeno na `/privatnost`; registracija traži potvrdu „Imam najmanje 18 godina“ uz privatnost; pravila zajednice se od 12. 12. 2026. prihvataju u posebnom koraku registracije. Play Target audience: 18+.
 - **Rok za zahtjeve i brisanje**: najkasnije 30 dana. Navedeno na `/privatnost` i `/brisanje-naloga`.
 - **Hosting**: OctaDeploy (aplikacija i baza). Javni DNS ahibizz.com vodi Octagon Solution.
 - **Play host**: `app.ahibizz.com` (vidi `GOOGLE-PLAY.md`).

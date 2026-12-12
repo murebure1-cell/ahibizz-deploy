@@ -4,10 +4,12 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { accountReturnPath } from "../../lib/account-return";
 import { authReturnLinks } from "../../lib/auth-return";
+import { COMMUNITY_RULES_VERSION, communityRules } from "../../lib/community-rules";
 import { msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { useHistoryLayer } from "../ui/useHistoryLayer";
 import styles from "./auth.module.css";
 
 export type AuthMode = "sign-in" | "sign-up" | "reset-request" | "reset-password";
@@ -20,7 +22,8 @@ const text = {
   "sign-up": {
     title: msg("Napravi nalog."),
     intro: msg("Potvrdi email i odmah možeš ući."),
-    action: msg("Registruj se"),
+    // The account is made on the next step, once the community rules are accepted.
+    action: msg("Nastavi"),
   },
   "reset-request": {
     title: msg("Zaboravljena lozinka?"),
@@ -58,6 +61,18 @@ const pendingCodes = ["ACCOUNT_PENDING_APPROVAL", "ACCOUNT_NOT_APPROVED"];
  * (`confirmed` true), which only an account from before 2026-12-06 still does.
  */
 type Waiting = { email: string; confirmed: boolean };
+/**
+ * Registration in two steps (the owner's decision of 2026-12-12, after Airbnb's "Our community
+ * commitment"): the details, then the community rules with "Prihvatam i nastavljam" and "Ne
+ * prihvatam". The account is made only on accepting; declining sends nothing. Both steps past
+ * the details are kept in the browser's history, so its back returns to the details, which stay
+ * mounted with what was typed. The password never leaves its field until the request is sent.
+ */
+type Stage = "details" | "rules" | "declined";
+const stageOrder: Record<Stage, number> = { details: 0, rules: 1, declined: 2 };
+const rulesLayer = "ahiSignUpRules";
+const declinedLayer = "ahiSignUpDeclined";
+const openLayer = (value: unknown) => (value === true ? true : null);
 
 function errorText(code: unknown) {
   if (typeof code === "string" && pendingCodes.includes(code))
@@ -69,6 +84,12 @@ function errorText(code: unknown) {
   if (code === "INVALID_TOKEN" || code === "TOKEN_EXPIRED")
     return msg("Link više nije važeći. Zatraži novi.");
   if (code === "RATE_LIMITED") return msg("Pokušaj ponovo za nekoliko minuta.");
+  if (code === "INVALID_EMAIL") return msg("Email adresa nije ispravna.");
+  if (
+    typeof code === "string" &&
+    ["PASSWORD_TOO_SHORT", "PASSWORD_TOO_LONG", "INVALID_PASSWORD"].includes(code)
+  )
+    return msg("Lozinka mora imati od 12 do 128 znakova.");
   return msg("Zahtjev nije uspio. Pokušaj ponovo.");
 }
 
@@ -159,6 +180,44 @@ export function AuthForm({
   const [waiting, setWaiting] = useState<Waiting | null>(() =>
     googlePending ? { email: "", confirmed: true } : null,
   );
+  // Registration's steps. How the account will be made once the rules are accepted:
+  const [via, setVia] = useState<"email" | "google">("email");
+  // The server knows newer rules than this page shows; only loading the page again shows them.
+  const [rulesChanged, setRulesChanged] = useState(false);
+  const detailsForm = useRef<HTMLFormElement>(null);
+  const detailsHeading = useRef<HTMLHeadingElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // A reload keeps the step in the history but not what was typed: begin at the details.
+    const state = window.history.state as Record<string, unknown> | null;
+    if (!state || !(rulesLayer in state || declinedLayer in state)) return;
+    const { [rulesLayer]: _rules, [declinedLayer]: _declined, ...rest } = state;
+    window.history.replaceState(rest, "");
+  }, []);
+  const [rulesOpen, showRules, hideRules] = useHistoryLayer(rulesLayer, openLayer);
+  const [declinedOpen, showDeclined, hideDeclined] = useHistoryLayer(declinedLayer, openLayer);
+  const stage: Stage =
+    mode !== "sign-up" ? "details" : declinedOpen ? "declined" : rulesOpen ? "rules" : "details";
+  // Where the step on screen was reached from: it slides in from that side, and is announced.
+  const [trail, setTrail] = useState<{ stage: Stage; from: Stage | null }>({
+    stage: "details",
+    from: null,
+  });
+  if (trail.stage !== stage) setTrail({ stage, from: trail.stage });
+  const from = trail.stage !== stage ? trail.stage : trail.from;
+  const stepIn = from === null ? undefined : stageOrder[stage] > stageOrder[from] ? "next" : "back";
+  useEffect(() => {
+    // The new step's heading takes the focus, so a screen reader says where the person is now.
+    if (from !== null) (stage === "details" ? detailsHeading : stepHeading).current?.focus();
+  }, [stage, from]);
+  useEffect(() => {
+    // Back from Google's page a browser may show this page as it was left, still busy.
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
   const copy = addAccount && mode === "sign-in" ? adding : text[mode];
   // Before the opening a confirmed account does not enter yet, so the form does not say it does.
   const intro =
@@ -180,7 +239,8 @@ export function AuthForm({
     passwordField.current.focus();
     passwordField.current.select();
   }
-  async function startGoogle() {
+  /** `accepted`: from registration's rules step; the accepted version goes along to Google. */
+  async function startGoogle(accepted = false) {
     if (busy || !available) return;
     setBusy(true);
     setError("");
@@ -194,11 +254,13 @@ export function AuthForm({
           provider: "google",
           callbackURL: accountReturnPath(returnTo),
           errorCallbackURL: `/prijava?${back}`,
+          ...(accepted ? { rulesVersion: COMMUNITY_RULES_VERSION } : {}),
         }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || typeof result?.url !== "string") {
-        setError(t(errorText(response.status === 429 ? "RATE_LIMITED" : result?.code)));
+        if (result?.code === "RULES_VERSION_CHANGED") setRulesChanged(true);
+        else setError(t(errorText(response.status === 429 ? "RATE_LIMITED" : result?.code)));
         setBusy(false);
         return;
       }
@@ -209,9 +271,90 @@ export function AuthForm({
       setBusy(false);
     }
   }
+  /** From the details to the rules; nothing is sent yet. */
+  function openRules(route: "email" | "google") {
+    if (busy || !available) return;
+    setError("");
+    setRulesChanged(false);
+    setVia(route);
+    showRules(true);
+  }
+  function leaveRules() {
+    setError("");
+    setRulesChanged(false);
+    hideRules();
+  }
+  /** "Prihvatam i nastavljam": only now is the account made, with the version just accepted. */
+  async function acceptRules() {
+    if (busy || !available) return;
+    // A step forward in the browser's history can show the rules over details not yet given.
+    if (via === "google") {
+      if (termsAccepted) {
+        await startGoogle(true);
+        return;
+      }
+      setError(
+        t("Za Google prvo označi da imaš najmanje 18 godina i prihvataš privatnost na AhiBizzu."),
+      );
+      hideRules();
+      return;
+    }
+    const form = detailsForm.current;
+    if (!form?.checkValidity()) {
+      setError(t("Prvo upiši podatke za nalog."));
+      hideRules();
+      return;
+    }
+    const fields = new FormData(form);
+    const email = String(fields.get("email") || "").trim();
+    setBusy(true);
+    setError("");
+    setVerificationEmail("");
+    setVerificationSent(false);
+    try {
+      const response = await fetch(endpoints["sign-up"], {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: String(fields.get("name") || "").trim(),
+          email,
+          password: String(fields.get("password") || ""),
+          callbackURL: links.verification,
+          rulesVersion: COMMUNITY_RULES_VERSION,
+        }),
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.ok === true) {
+        setVerificationEmail(email);
+        setWaiting({ email, confirmed: false });
+        return;
+      }
+      if (result.code === "RULES_VERSION_CHANGED") {
+        setRulesChanged(true);
+        return;
+      }
+      setError(
+        response.status === 503
+          ? t("Prijave trenutno nisu dostupne. Pokušaj kasnije.")
+          : t(errorText(response.status === 429 ? "RATE_LIMITED" : result.code)),
+      );
+      // What the server does not take as typed is corrected where it was typed; anything else
+      // (too many attempts, no connection to the server) can be tried again from this step.
+      if (response.status === 400 || response.status === 422) hideRules();
+    } catch {
+      setError(t("Veza je prekinuta. Provjeri internet i pokušaj ponovo."));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !available) return;
+    if (mode === "sign-up") {
+      openRules("email");
+      return;
+    }
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email") || "").trim();
     const password = String(fields.get("password") || "");
@@ -221,13 +364,6 @@ export function AuthForm({
     }
     let body: Record<string, unknown> = { email };
     if (mode === "sign-in") body = { email, password, rememberMe: fields.get("remember") === "on" };
-    if (mode === "sign-up")
-      body = {
-        name: String(fields.get("name") || "").trim(),
-        email,
-        password,
-        callbackURL: links.verification,
-      };
     if (mode === "reset-request") body = { email, redirectTo: "/nova-lozinka" };
     if (mode === "reset-password") body = { newPassword: password, token };
     setBusy(true);
@@ -257,11 +393,6 @@ export function AuthForm({
       }
       if (mode === "sign-in") {
         window.location.assign(accountReturnPath(returnTo));
-        return;
-      }
-      if (mode === "sign-up") {
-        setVerificationEmail(email);
-        setWaiting({ email, confirmed: false });
         return;
       }
       setComplete(true);
@@ -378,12 +509,21 @@ export function AuthForm({
         onChange={(event) => setTermsAccepted(event.target.checked)}
       />
       <span id={termsId}>
-        {rich(t("Imam najmanje 18 godina i prihvatam {rules} i {privacy}."), {
-          rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
+        {rich(t("Imam najmanje 18 godina i prihvatam {privacy}."), {
           privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,
         })}
       </span>
     </label>
+  );
+  const dots = (
+    <>
+      <span className={styles.dots} aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className={styles.hidden}>{t("Trenutak…")}</span>
+    </>
   );
   const submitButton = (
     <button
@@ -393,21 +533,10 @@ export function AuthForm({
       aria-busy={busy || undefined}
       type="submit"
     >
-      {busy ? (
-        <>
-          <span className={styles.dots} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className={styles.hidden}>{t("Trenutak…")}</span>
-        </>
-      ) : (
-        t(copy.action)
-      )}
+      {busy ? dots : t(copy.action)}
     </button>
   );
-  const mark = (icon: "mail" | "check" | "clock", wait = false) => (
+  const mark = (icon: "mail" | "check" | "clock" | "people" | "info", wait = false) => (
     <span className={styles.mark} data-tone={wait ? "wait" : undefined} aria-hidden="true">
       <Icon name={icon} />
     </span>
@@ -417,15 +546,32 @@ export function AuthForm({
       <Icon name="check" />
     </span>
   );
-  // The window's way back: only the password request has one, to the sign-in (as drawn).
-  const back =
-    mode === "reset-request" && !waiting ? (
-      <Link href={links.login} className={styles.round} aria-label={t("Nazad")}>
-        <Icon name="chevron" data-icon="chevron" className={styles.backIcon} />
-      </Link>
-    ) : (
-      <span />
-    );
+  const stepBack = (leave: () => void) => (
+    <button
+      type="button"
+      className={styles.round}
+      aria-label={t("Nazad")}
+      onClick={leave}
+      disabled={busy}
+    >
+      <Icon name="chevron" data-icon="chevron" className={styles.backIcon} />
+    </button>
+  );
+  // The window's way back: the password request has one to the sign-in (as drawn), and
+  // registration's later steps each have one to the step before.
+  const back = waiting ? (
+    <span />
+  ) : stage === "rules" ? (
+    stepBack(leaveRules)
+  ) : stage === "declined" ? (
+    stepBack(hideDeclined)
+  ) : mode === "reset-request" ? (
+    <Link href={links.login} className={styles.round} aria-label={t("Nazad")}>
+      <Icon name="chevron" data-icon="chevron" className={styles.backIcon} />
+    </Link>
+  ) : (
+    <span />
+  );
   const barTitle = waiting
     ? waiting.confirmed
       ? t("Prijava")
@@ -558,173 +704,295 @@ export function AuthForm({
             </div>
           ) : (
             <>
-              <h2 id="auth-heading" className={styles.title}>
-                {t(copy.title)}
-              </h2>
-              <p className={styles.intro}>{t(intro)}</p>
-              <form
-                className={styles.form}
-                method="post"
-                action={endpoints[mode]}
-                onSubmit={submit}
-              >
-                {!available && notice(t("Prijave još nisu otvorene."))}
-                {verified && notice(t("Email je potvrđen. Možeš se prijaviti."), "ok")}
-                {verificationError &&
-                  notice(t("Link za potvrdu nije važeći. Zatraži novu potvrdu pri prijavi."))}
-                {mode === "reset-password" && !token && (
-                  <p className={styles.notice} data-tone="error" role="alert">
-                    <Icon name="warning" />
-                    <span>
-                      {t("Link nije važeći.")}{" "}
-                      <Link href="/zaboravljena-lozinka" className={styles.link}>
-                        {t("Zatraži novi link.")}
-                      </Link>
-                    </span>
+              {stage === "rules" && (
+                <div data-step-in={stepIn} data-design="auth-rules">
+                  {mark("people")}
+                  <h2 id="auth-heading" className={styles.title} tabIndex={-1} ref={stepHeading}>
+                    {t("Pravila AhiBizz zajednice")}
+                  </h2>
+                  <p className={styles.intro}>
+                    {t(
+                      "Nalog pravimo tek kad prihvatiš pravila. Vrijede za sve članove i djelatnosti na AhiBizzu.",
+                    )}
                   </p>
-                )}
-                {verificationSent && notice(t("Provjeri email za novi link potvrde."), "ok")}
-                {error && notice(error, "error")}
-                {verificationEmail && (
-                  <button
-                    type="button"
-                    className="button button-block"
-                    disabled={busy}
-                    onClick={resendVerification}
+                  <section
+                    className={styles.rules}
+                    aria-label={t("Pravila zajednice")}
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: the box scrolls inside itself, by keyboard too
+                    tabIndex={0}
                   >
-                    {t("Pošalji novu potvrdu emaila")}
-                  </button>
-                )}
-                {mode === "sign-in" && (
-                  <div className={styles.joined}>
-                    {field("email", t("Email"), emailInput)}
-                    {field("password", t("Lozinka"), passwordInput, showButton)}
+                    <ol className={styles.ruleList}>
+                      {communityRules.map((rule) => (
+                        <li key={rule} className={styles.rule}>
+                          {t(rule)}
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                  {/* The whole page opens beside this one, so nothing typed is lost. */}
+                  <p className={styles.help}>
+                    <Link
+                      href="/pravila-zajednice"
+                      target="_blank"
+                      rel="noopener"
+                      prefetch={false}
+                      className={styles.link}
+                    >
+                      {t("Otvori pravila zajednice")}
+                      <Icon name="external" />
+                      <span className={styles.hidden}>{t("(otvara se u novoj kartici)")}</span>
+                    </Link>
+                  </p>
+                  <div className={styles.actions}>
+                    {rulesChanged && notice(t("Pravila su ažurirana."))}
+                    {error && notice(error, "error")}
+                    {rulesChanged ? (
+                      <button
+                        type="button"
+                        className={`button button-primary button-block ${styles.submit}`}
+                        onClick={() => window.location.reload()}
+                      >
+                        {t("Učitaj nova pravila")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`button button-primary button-block ${styles.submit}`}
+                        data-design="auth-accept"
+                        disabled={!ready || disabled}
+                        aria-busy={busy || undefined}
+                        onClick={acceptRules}
+                      >
+                        {busy ? dots : t("Prihvatam i nastavljam")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`button button-block ${styles.submit}`}
+                      data-design="auth-decline"
+                      disabled={busy}
+                      onClick={() => showDeclined(true)}
+                    >
+                      {t("Ne prihvatam")}
+                    </button>
+                    {via === "google" && !rulesChanged && (
+                      <p className={styles.help}>
+                        {t("Poslije prihvatanja nastavljaš na Google.")}
+                      </p>
+                    )}
                   </div>
-                )}
-                {mode === "sign-up" && (
-                  <>
-                    {field(
-                      "name",
-                      t("Ime i prezime"),
+                </div>
+              )}
+              {stage === "declined" && (
+                <div data-step-in={stepIn} data-design="auth-rules-declined">
+                  {mark("info")}
+                  <h2 id="auth-heading" className={styles.title} tabIndex={-1} ref={stepHeading}>
+                    {t("Nalog nije napravljen.")}
+                  </h2>
+                  <p className={styles.intro}>
+                    {t(
+                      "Bez prihvatanja pravila zajednice nalog se ne može otvoriti. Ništa nije poslano.",
+                    )}
+                  </p>
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={`button button-primary button-block ${styles.submit}`}
+                      onClick={hideDeclined}
+                    >
+                      {t("Nazad na pravila")}
+                    </button>
+                    <Link href="/" className={`button button-block ${styles.submit}`}>
+                      {t("Izađi iz registracije")}
+                    </Link>
+                  </div>
+                </div>
+              )}
+              {/* The details stay mounted under the later steps, with what was typed. */}
+              <div
+                hidden={stage !== "details"}
+                data-step-in={stage === "details" ? stepIn : undefined}
+              >
+                <h2
+                  id={stage === "details" ? "auth-heading" : undefined}
+                  className={styles.title}
+                  tabIndex={-1}
+                  ref={detailsHeading}
+                >
+                  {t(copy.title)}
+                </h2>
+                <p className={styles.intro}>{t(intro)}</p>
+                <form
+                  className={styles.form}
+                  method="post"
+                  action={endpoints[mode]}
+                  onSubmit={submit}
+                  ref={detailsForm}
+                >
+                  {!available && notice(t("Prijave još nisu otvorene."))}
+                  {verified && notice(t("Email je potvrđen. Možeš se prijaviti."), "ok")}
+                  {verificationError &&
+                    notice(t("Link za potvrdu nije važeći. Zatraži novu potvrdu pri prijavi."))}
+                  {mode === "reset-password" && !token && (
+                    <p className={styles.notice} data-tone="error" role="alert">
+                      <Icon name="warning" />
+                      <span>
+                        {t("Link nije važeći.")}{" "}
+                        <Link href="/zaboravljena-lozinka" className={styles.link}>
+                          {t("Zatraži novi link.")}
+                        </Link>
+                      </span>
+                    </p>
+                  )}
+                  {verificationSent && notice(t("Provjeri email za novi link potvrde."), "ok")}
+                  {error && notice(error, "error")}
+                  {verificationEmail && (
+                    <button
+                      type="button"
+                      className="button button-block"
+                      disabled={busy}
+                      onClick={resendVerification}
+                    >
+                      {t("Pošalji novu potvrdu emaila")}
+                    </button>
+                  )}
+                  {mode === "sign-in" && (
+                    <div className={styles.joined}>
+                      {field("email", t("Email"), emailInput)}
+                      {field("password", t("Lozinka"), passwordInput, showButton)}
+                    </div>
+                  )}
+                  {mode === "sign-up" && (
+                    <>
+                      {field(
+                        "name",
+                        t("Ime i prezime"),
+                        <input
+                          id={`${fieldId}-name`}
+                          name="name"
+                          placeholder=" "
+                          autoComplete="name"
+                          enterKeyHint="next"
+                          required
+                          minLength={2}
+                          maxLength={80}
+                          disabled={disabled}
+                        />,
+                      )}
+                      {field("email", t("Email"), emailInput)}
+                    </>
+                  )}
+                  {mode === "reset-request" && field("email", t("Email"), emailInput)}
+                  {(mode === "sign-up" || (mode === "reset-password" && token)) && (
+                    <div>
+                      {field(
+                        "password",
+                        mode === "reset-password" ? t("Nova lozinka") : t("Lozinka"),
+                        passwordInput,
+                        showButton,
+                      )}
+                      <p id="lozinka-uputa" className={styles.help}>
+                        {t("Najmanje 12 znakova.")}
+                      </p>
+                      {suggestion}
+                    </div>
+                  )}
+                  {mode === "reset-password" &&
+                    token &&
+                    field(
+                      "repeat",
+                      t("Ponovi lozinku"),
                       <input
-                        id={`${fieldId}-name`}
-                        name="name"
+                        id={`${fieldId}-repeat`}
+                        name="repeat"
+                        ref={repeatField}
+                        type={visible ? "text" : "password"}
                         placeholder=" "
-                        autoComplete="name"
-                        enterKeyHint="next"
+                        autoComplete="new-password"
+                        enterKeyHint="go"
                         required
-                        minLength={2}
-                        maxLength={80}
+                        minLength={12}
+                        maxLength={128}
                         disabled={disabled}
                       />,
                     )}
-                    {field("email", t("Email"), emailInput)}
+                  {mode === "sign-in" && (
+                    <div className={styles.between}>
+                      <label className={styles.check}>
+                        <input name="remember" type="checkbox" defaultChecked disabled={disabled} />
+                        <span>{t("Zapamti prijavu")}</span>
+                      </label>
+                      <Link href="/zaboravljena-lozinka" className={styles.link}>
+                        {t("Zaboravljena lozinka")}
+                      </Link>
+                    </div>
+                  )}
+                  {mode === "sign-up" && terms}
+                  {submitButton}
+                  {mode === "reset-request" && (
+                    <p className={styles.help}>
+                      {t(
+                        "Ako poruka ne stigne, provjeri neželjenu poštu i da li je adresa tačno unesena.",
+                      )}
+                    </p>
+                  )}
+                </form>
+                {google && (mode === "sign-in" || mode === "sign-up") && (
+                  <>
+                    <p className={styles.or}>{t("ili")}</p>
+                    <button
+                      type="button"
+                      className={`button button-block ${styles.google}`}
+                      onClick={mode === "sign-up" ? () => openRules("google") : () => startGoogle()}
+                      disabled={!ready || disabled || (mode === "sign-up" && !termsAccepted)}
+                    >
+                      <GoogleMark />
+                      <span>{t("Nastavi s Googleom")}</span>
+                    </button>
+                    <p className={styles.help}>
+                      {mode === "sign-up"
+                        ? termsAccepted
+                          ? t("Nalog napravljen preko Googlea je odmah aktivan.")
+                          : t(
+                              "Za Google prvo označi da imaš najmanje 18 godina i prihvataš privatnost na AhiBizzu.",
+                            )
+                        : rich(
+                            t(
+                              "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.",
+                            ),
+                            {
+                              rules: (
+                                <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>
+                              ),
+                              privacy: (
+                                <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>
+                              ),
+                            },
+                          )}
+                    </p>
                   </>
                 )}
-                {mode === "reset-request" && field("email", t("Email"), emailInput)}
-                {(mode === "sign-up" || (mode === "reset-password" && token)) && (
-                  <div>
-                    {field(
-                      "password",
-                      mode === "reset-password" ? t("Nova lozinka") : t("Lozinka"),
-                      passwordInput,
-                      showButton,
-                    )}
-                    <p id="lozinka-uputa" className={styles.help}>
-                      {t("Najmanje 12 znakova.")}
-                    </p>
-                    {suggestion}
-                  </div>
-                )}
-                {mode === "reset-password" &&
-                  token &&
-                  field(
-                    "repeat",
-                    t("Ponovi lozinku"),
-                    <input
-                      id={`${fieldId}-repeat`}
-                      name="repeat"
-                      ref={repeatField}
-                      type={visible ? "text" : "password"}
-                      placeholder=" "
-                      autoComplete="new-password"
-                      enterKeyHint="go"
-                      required
-                      minLength={12}
-                      maxLength={128}
-                      disabled={disabled}
-                    />,
-                  )}
-                {mode === "sign-in" && (
-                  <div className={styles.between}>
-                    <label className={styles.check}>
-                      <input name="remember" type="checkbox" defaultChecked disabled={disabled} />
-                      <span>{t("Zapamti prijavu")}</span>
-                    </label>
-                    <Link href="/zaboravljena-lozinka" className={styles.link}>
-                      {t("Zaboravljena lozinka")}
-                    </Link>
-                  </div>
-                )}
-                {mode === "sign-up" && terms}
-                {submitButton}
-                {mode === "reset-request" && (
-                  <p className={styles.help}>
-                    {t(
-                      "Ako poruka ne stigne, provjeri neželjenu poštu i da li je adresa tačno unesena.",
-                    )}
-                  </p>
-                )}
-              </form>
-              {google && (mode === "sign-in" || mode === "sign-up") && (
-                <>
-                  <p className={styles.or}>{t("ili")}</p>
-                  <button
-                    type="button"
-                    className={`button button-block ${styles.google}`}
-                    onClick={startGoogle}
-                    disabled={!ready || disabled || (mode === "sign-up" && !termsAccepted)}
-                  >
-                    <GoogleMark />
-                    <span>{t("Nastavi s Googleom")}</span>
-                  </button>
-                  <p className={styles.help}>
-                    {mode === "sign-up"
-                      ? termsAccepted
-                        ? t("Nalog napravljen preko Googlea je odmah aktivan.")
-                        : t("Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.")
-                      : rich(
-                          t(
-                            "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.",
-                          ),
-                          {
-                            rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
-                            privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,
-                          },
-                        )}
-                  </p>
-                </>
-              )}
-              {(mode === "sign-in" || mode === "sign-up") && (
-                <p className={styles.foot}>
-                  {mode === "sign-in" ? (
-                    <>
-                      {t("Nemaš nalog?")}{" "}
-                      <Link href={links.registration} className={styles.link}>
-                        {t("Registruj se")}
-                      </Link>
-                    </>
-                  ) : (
-                    rich(t("Već imaš nalog? {link}"), {
-                      link: (
-                        <Link href={links.login} className={styles.link}>
-                          {t("Prijavi se")}
+                {(mode === "sign-in" || mode === "sign-up") && (
+                  <p className={styles.foot}>
+                    {mode === "sign-in" ? (
+                      <>
+                        {t("Nemaš nalog?")}{" "}
+                        <Link href={links.registration} className={styles.link}>
+                          {t("Registruj se")}
                         </Link>
-                      ),
-                    })
-                  )}
-                </p>
-              )}
+                      </>
+                    ) : (
+                      rich(t("Već imaš nalog? {link}"), {
+                        link: (
+                          <Link href={links.login} className={styles.link}>
+                            {t("Prijavi se")}
+                          </Link>
+                        ),
+                      })
+                    )}
+                  </p>
+                )}
+              </div>
             </>
           )}
         </div>

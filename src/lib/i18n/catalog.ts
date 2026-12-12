@@ -519,11 +519,11 @@ const shell: Record<string, CatalogEntry> = {
     "تذكّر تسجيل الدخول",
     "Oturumu açık tut",
   ),
-  "Imam najmanje 18 godina i prihvatam {rules} i {privacy}.": e(
-    "I am at least 18 years old and accept the {rules} and {privacy}.",
-    "Ich bin mindestens 18 Jahre alt und akzeptiere die {rules} und den {privacy}.",
-    "عمري 18 عامًا على الأقل وأوافق على {rules} و{privacy}.",
-    "En az 18 yaşındayım; {rules} ve {privacy} kabul ediyorum.",
+  "Imam najmanje 18 godina i prihvatam {privacy}.": e(
+    "I am at least 18 years old and accept {privacy}.",
+    "Ich bin mindestens 18 Jahre alt und akzeptiere den {privacy}.",
+    "عمري 18 عامًا على الأقل وأوافق على {privacy}.",
+    "En az 18 yaşındayım; {privacy} kabul ediyorum.",
   ),
   "pravila zajednice": e(
     "community rules",
@@ -552,11 +552,11 @@ const shell: Record<string, CatalogEntry> = {
     "الحساب المُنشأ عبر Google يصبح نشطًا فورًا.",
     "Google ile oluşturulan hesap hemen etkindir.",
   ),
-  "Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.": e(
-    "For Google, first confirm that you are at least 18 and accept the rules.",
-    "Für Google bestätige zuerst, dass du mindestens 18 Jahre alt bist und die Regeln akzeptierst.",
-    "للمتابعة عبر Google، أكّد أولًا أن عمرك 18 عامًا على الأقل وأنك تقبل القواعد.",
-    "Google için önce en az 18 yaşında olduğunu ve kuralları kabul ettiğini işaretle.",
+  "Za Google prvo označi da imaš najmanje 18 godina i prihvataš privatnost na AhiBizzu.": e(
+    "For Google, first confirm that you are at least 18 and accept privacy on AhiBizz.",
+    "Für Google bestätige zuerst, dass du mindestens 18 Jahre alt bist und den Datenschutz bei AhiBizz akzeptierst.",
+    "للمتابعة عبر Google، أكّد أولًا أن عمرك 18 عامًا على الأقل وأنك توافق على سياسة الخصوصية في AhiBizz.",
+    "Google için önce en az 18 yaşında olduğunu ve AhiBizz gizlilik ilkelerini kabul ettiğini işaretle.",
   ),
   "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.":
     e(

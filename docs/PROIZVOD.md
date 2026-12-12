@@ -489,6 +489,21 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   koraka (registracija, potvrda emaila, odobrenje administratora) i javlja se nakon registracije,
   nakon potvrde emaila i kad se neodobren nalog pokuša prijaviti. Dugme za Google ostaje s
   Googleovim znakom u četiri boje. Na širokom ekranu obrazac je u kartici pored fotografije.
+- **Pravila zajednice kao korak registracije [urađeno 12. 12. 2026.]:** nije crtano na platnu;
+  vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „da promjeni"). Registracija
+  ima dva koraka, po uzoru na Airbnbov „Our community commitment". Prvi su podaci (ime, email,
+  lozinka) i potvrda „Imam najmanje 18 godina i prihvatam privatnost na AhiBizzu"; dugme je
+  „Nastavi". Drugi je „Pravila AhiBizz zajednice": pravila u okviru koji se pomjera, link na puna
+  pravila u novoj kartici, „Prihvatam i nastavljam" i „Ne prihvatam". Nalog nastaje tek
+  prihvatanjem, a server tada upisuje prihvatanje s verzijom pravila i vremenom
+  (`community_rules_acceptance`). Zahtjev bez važeće verzije server odbija i obrazac ponovo
+  pokazuje korak. „Ne prihvatam" ne šalje ništa: ekran kaže da nalog nije napravljen i nudi
+  povratak na pravila ili izlaz. „Nastavi s Googleom" na registraciji vodi kroz isti korak, a
+  prihvatanje se upisuje kad Google napravi nov nalog; postojeći nalog prijavom preko Googlea
+  ne dobija zapis. Google s ekrana Prijava ostaje kakav je bio (rečenica ispod dugmeta, bez
+  zapisa). Nazad u pregledniku i u obrascu vraća na podatke bez gubitka upisanog; lozinka
+  ostaje samo u svom polju. Naloge bez zapisa, i sve kad se verzija promijeni, i dalje pita
+  prozor s pravilima u Play izdanju. Tekst pristanka čeka pregled pravnika.
 - **Moj profil, Meni, Postavke i Jezik [urađeno 25. 11. 2026.]:** po crtežima. Na telefonu je
   „Moj profil” prvi ekran naloga: avatar s prstenom u boji akcenta, paket, „Moje djelatnosti” s
   inicijalima i stanjem, pa redovi Poruke, Termini, Prijatelji, Sačuvano i Moji reels. Dugme u

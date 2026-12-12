@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { decisionHref } from "../../src/components/admin/decision-actions.ts";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
@@ -263,6 +264,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `Fixture ${index}`,
               email,
               password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,
