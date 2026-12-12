@@ -81,11 +81,7 @@ export function SwitchRow({
   );
 }
 
-/**
- * The top of "Privatnost" as drawn: Vidljivost profila (public or hidden) as choice cards, then
- * what others see. It stood on its own screen before (/nalog/vidljivost now leads here); the
- * choices and what they mean are the same.
- */
+/** "Vidljivost profila" as drawn: public or hidden, then what others see. */
 export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   const t = useT();
   const { choices, busy, error, change } = useChoices(accountId);
@@ -145,12 +141,8 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
   ];
   return (
     <>
-      <section className={rowStyles.group} aria-labelledby="privatnost-vidljivost">
-        <h2 id="privatnost-vidljivost">{t("Vidljivost profila")}</h2>
-        <fieldset
-          className={`${styles.choice} ${styles.cards} ${styles.cardsInGroup}`}
-          disabled={!visibility || saving}
-        >
+      <RowGroup>
+        <fieldset className={styles.choice} disabled={!visibility || saving}>
           <legend className={styles.srOnly}>{t("Vidljivost profila")}</legend>
           {options.map((option) => (
             <label key={String(option.value)} className={rowStyles.row} data-two="">
@@ -160,7 +152,7 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
                 checked={(pending ?? visibility?.isPublic) === option.value}
                 onChange={() => void choose(option.value)}
               />
-              <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
+              <span className={styles.radio} aria-hidden="true" />
               <span className={rowStyles.text}>
                 <span className={rowStyles.title}>{option.title}</span>
                 <span className={rowStyles.sub}>{option.sub}</span>
@@ -168,15 +160,17 @@ export function ProfileVisibilityScreen({ accountId }: { accountId: string }) {
             </label>
           ))}
         </fieldset>
-      </section>
+      </RowGroup>
       <RowGroup title={t("Šta drugi vide")}>
         <SwitchRow
+          icon="pin"
           title={t("Grad")}
           checked={choices?.showCity ?? true}
           disabled={!choices || busy}
           onChange={(showCity) => void change({ showCity })}
         />
         <SwitchRow
+          icon="people"
           title={t("Broj prijatelja")}
           checked={choices?.showFriendCount ?? true}
           disabled={!choices || busy}
@@ -238,8 +232,7 @@ function PersonRow({ name, sub, children }: { name: string; sub: string; childre
 /**
  * "Ko ti može pisati" as drawn: the switch for the options for sisters, the choice of who may
  * write, the requests, the allowed people, friends to add, and the way to the blocked people.
- * Every account sees the choice, with the switch on or off (the owner's decision of 11. 12. 2026.);
- * the server keeps it either way.
+ * The choice is kept by the server with the switch on or off; the switch only shows it.
  */
 export function MessagePolicyScreen({
   accountId,
@@ -309,28 +302,30 @@ export function MessagePolicyScreen({
           onChange={(sistersBenefits) => void change({ sistersBenefits })}
         />
       </div>
-      <div>
-        <fieldset className={`${styles.choice} ${styles.cards}`} disabled={!view || saving}>
-          <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
-          {policyOptions.map((option) => (
-            <label key={option.value} className={rowStyles.row} data-two="">
-              <input
-                type="radio"
-                name="ko-moze-pisati"
-                checked={view?.policy === option.value}
-                onChange={() => {
-                  if (view && view.policy !== option.value) void save({ policy: option.value });
-                }}
-              />
-              <span className={`${styles.cardRadio} ${styles.radioEnd}`} aria-hidden="true" />
-              <span className={rowStyles.text}>
-                <span className={rowStyles.title}>{t(option.title)}</span>
-                <span className={rowStyles.sub}>{t(option.sub)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
+      {(benefits || limited) && (
+        <RowGroup>
+          <fieldset className={styles.choice} disabled={!view || saving}>
+            <legend className={styles.srOnly}>{t("Ko ti može pisati")}</legend>
+            {policyOptions.map((option) => (
+              <label key={option.value} className={rowStyles.row} data-two="">
+                <input
+                  type="radio"
+                  name="ko-moze-pisati"
+                  checked={view?.policy === option.value}
+                  onChange={() => {
+                    if (view && view.policy !== option.value) void save({ policy: option.value });
+                  }}
+                />
+                <span className={`${styles.radio} ${styles.radioEnd}`} aria-hidden="true" />
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t(option.title)}</span>
+                  <span className={rowStyles.sub}>{t(option.sub)}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </RowGroup>
+      )}
       {(error || choiceError) && (
         <p role="alert" className={styles.error}>
           {error ? t(error) : t("Promjena nije potvrđena. Pokušaj kasnije.")}
@@ -378,32 +373,37 @@ export function MessagePolicyScreen({
         </>
       )}
       {view && limited && (
-        <section className={rowStyles.group}>
-          <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
-          {view.allowed.length > 0 ? (
-            <ul className={`${rowStyles.card} ${styles.people}`}>
-              {view.allowed.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  name={person.name}
-                  sub={t("Dopuštena {date}", { date: localDate(person.since, locale) })}
-                >
-                  <button
-                    type="button"
-                    className={styles.textAction}
-                    disabled={saving}
-                    aria-label={t("Ukloni {name}", { name: person.name })}
-                    onClick={() => act(person.id, "remove")}
+        <>
+          <section className={rowStyles.group}>
+            <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
+            {view.allowed.length > 0 ? (
+              <ul className={`${rowStyles.card} ${styles.people}`}>
+                {view.allowed.map((person) => (
+                  <PersonRow
+                    key={person.id}
+                    name={person.name}
+                    sub={t("Dopuštena {date}", { date: localDate(person.since, locale) })}
                   >
-                    {t("Ukloni")}
-                  </button>
-                </PersonRow>
-              ))}
-            </ul>
-          ) : (
-            <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nema dopuštenih osoba.")}</p>
-          )}
-        </section>
+                    <button
+                      type="button"
+                      className={styles.textAction}
+                      disabled={saving}
+                      aria-label={t("Ukloni {name}", { name: person.name })}
+                      onClick={() => act(person.id, "remove")}
+                    >
+                      {t("Ukloni")}
+                    </button>
+                  </PersonRow>
+                ))}
+              </ul>
+            ) : (
+              <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nema dopuštenih osoba.")}</p>
+            )}
+          </section>
+          <p className={styles.note}>
+            {t("Vrijedi za lične poruke. Poruke tvojoj djelatnosti stižu odvojeno.")}
+          </p>
+        </>
       )}
       {view && limited && view.friends.length > 0 && (
         <section className={rowStyles.group}>

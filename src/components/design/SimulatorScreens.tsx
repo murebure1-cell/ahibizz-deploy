@@ -77,8 +77,6 @@ const readFixtureAccounts: AdminAccountRequest = async (path, init) => {
     accounts: [],
     limit: 30,
     hasMore: false,
-    counts: { all: 0, unverified: 0, active: 0, pending: 0, suspended: 0 },
-    details: {},
   });
 };
 const sampleThreadTarget = { kind: "person", targetId: "preview-designer" } as const;

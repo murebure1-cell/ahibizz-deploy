@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { businessMediaUrl } from "../../lib/business-media";
-import { homeLine, reelAge } from "../../lib/home-web";
 import { translator } from "../../lib/i18n/translate-catalog";
 import { reelCardPath } from "../../lib/reel-navigation";
 import { compactCount, type PublicReel, reelDuration, reelMedia } from "../../lib/reels";
@@ -28,7 +27,6 @@ export async function ReelCards({
     <ul className={shelf ? styles.shelfCards : styles.cards}>
       {reels.map((reel) => {
         const views = compactCount(locale, reel.views);
-        const age = reelAge(reel.publishedAt, new Date());
         return (
           <li key={reel.id}>
             <Link
@@ -39,7 +37,6 @@ export async function ReelCards({
                 page,
               )}
               className={styles.reelCard}
-              data-look={shelf ? undefined : "tile"}
               prefetch={false}
               aria-label={
                 shelf
@@ -57,71 +54,42 @@ export async function ReelCards({
                   decoding="async"
                 />
               )}
-              {shelf ? (
-                <>
-                  <span className={styles.reelBusiness}>
-                    <span className={styles.reelAvatar} aria-hidden="true">
-                      <BusinessLogo
-                        src={
-                          reel.businessLogo
-                            ? businessMediaUrl(reel.businessId, reel.businessLogo)
-                            : undefined
-                        }
-                        alt=""
-                        sizes="30px"
-                      />
-                    </span>
+              <span className={styles.reelBusiness}>
+                <span className={styles.reelAvatar} aria-hidden="true">
+                  <BusinessLogo
+                    src={
+                      reel.businessLogo
+                        ? businessMediaUrl(reel.businessId, reel.businessLogo)
+                        : undefined
+                    }
+                    alt=""
+                    sizes="30px"
+                  />
+                </span>
+                {!shelf && (
+                  <span className={styles.businessName} dir="auto">
+                    {reel.businessTitle}
                   </span>
-                  <span className={styles.cardText}>
-                    {/* On the narrow shelf tile the business says whose reel it is. */}
-                    <strong dir="auto">{reel.businessTitle}</strong>
-                    {/* Length and counted views share the bottom row, so the views never crowd out the
-                      business name at the top; the views are a small frosted chip, for guests too. */}
-                    <span className={styles.cardMeta}>
-                      <span className={styles.duration}>
-                        <Icon name="play" />
-                        {reelDuration(reel.durationMs)}
-                      </span>
-                      <span className={styles.viewsChip}>
-                        <Icon name="eye" />
-                        <span className={styles.srOnly}>{t("Pregledi:")} </span>
-                        <bdi>{views}</bdi>
-                      </span>
-                    </span>
+                )}
+              </span>
+              <span className={styles.cardText}>
+                {/* On the narrow shelf tile the business says whose reel it is; the full list
+                  and the viewer show the reel's own title. */}
+                <strong dir="auto">{shelf ? reel.businessTitle : reel.title}</strong>
+                {/* Length and counted views share the bottom row, so the views never crowd out the
+                    business name at the top; the views are a small frosted chip, for guests too. */}
+                <span className={styles.cardMeta}>
+                  <span className={styles.duration}>
+                    <Icon name="play" />
+                    {reelDuration(reel.durationMs)}
                   </span>
-                </>
-              ) : (
-                <>
-                  {/* As drawn (prototype v5, Reels): the business's ring at the top, its name and
-                      the Reel with its age at the foot of the tile. */}
-                  <span className={styles.tileRing} aria-hidden="true">
-                    <span className={styles.tileFace}>
-                      <BusinessLogo
-                        src={
-                          reel.businessLogo
-                            ? businessMediaUrl(reel.businessId, reel.businessLogo)
-                            : undefined
-                        }
-                        alt=""
-                        sizes="34px"
-                      />
-                    </span>
-                  </span>
-                  <span className={styles.viewsChip} data-place="corner">
+                  <span className={styles.viewsChip}>
                     <Icon name="eye" />
                     <span className={styles.srOnly}>{t("Pregledi:")} </span>
                     <bdi>{views}</bdi>
                   </span>
-                  <span className={styles.tileFoot}>
-                    <strong dir="auto">{reel.businessTitle}</strong>
-                    <small>
-                      <span dir="auto">{reel.title}</span>
-                      {age && ` · ${homeLine([age], t)}`}
-                      {` · ${reelDuration(reel.durationMs)}`}
-                    </small>
-                  </span>
-                </>
-              )}
+                </span>
+              </span>
             </Link>
           </li>
         );
@@ -130,51 +98,32 @@ export async function ReelCards({
   );
 }
 
-/**
- * "Reels danas" on Istraži (prototype v5, .storyji): one ring for each business with live Reels,
- * newest first, its logo inside and its name under it; a tap opens the business's story and
- * closing it comes back here. Without live Reels the row is left out.
- */
-export async function RecentReels() {
-  const reels = await listPublicReels(null, 24, 0, await currentReelViewer()).catch(() => []);
-  const businesses = [...new Map(reels.map((reel) => [reel.businessId, reel])).values()].slice(
+async function Shelf({ businessId }: { businessId: string | null }) {
+  const reels = await listPublicReels(
+    businessId,
+    businessId ? 3 : 10,
     0,
-    12,
-  );
-  if (!businesses.length) return null;
+    await currentReelViewer(),
+  ).catch(() => []);
+  if (!reels.length) return null;
   const t = await getTranslator();
+  const listUrl = businessId ? `/reels?djelatnost=${businessId}` : "/reels";
   return (
-    <section className={styles.today} aria-labelledby="reels-today-heading">
-      <h2 id="reels-today-heading">{t("Reels danas")}</h2>
-      <ul className={styles.circles}>
-        {businesses.map((reel) => (
-          <li key={reel.businessId}>
-            <Link
-              href={`/story/${reel.businessId}?iz=pocetna`}
-              className={styles.circle}
-              prefetch={false}
-              aria-label={t("Reels: {name}", { name: reel.businessTitle })}
-            >
-              <span className={styles.ring}>
-                <span className={styles.ringFace}>
-                  <BusinessLogo
-                    src={
-                      reel.businessLogo
-                        ? businessMediaUrl(reel.businessId, reel.businessLogo)
-                        : undefined
-                    }
-                    alt=""
-                    sizes="60px"
-                  />
-                </span>
-              </span>
-              <span className={styles.circleName} dir="auto">
-                {reel.businessTitle}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <section
+      className={styles.shelf}
+      aria-label={businessId ? t("Reels ove djelatnosti") : t("Reels djelatnosti")}
+    >
+      <header className={styles.sectionHeading}>
+        <h2>{businessId ? "Reels" : t("Reels djelatnosti")}</h2>
+        <Link href={listUrl} prefetch={false} aria-label={t("Sve Reels objave")}>
+          {t("Sve objave")}
+        </Link>
+      </header>
+      <ReelCards reels={reels} shelf businessScope={businessId} />
     </section>
   );
+}
+
+export function RecentReels() {
+  return <Shelf businessId={null} />;
 }

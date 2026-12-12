@@ -313,20 +313,7 @@ export async function testDirectoryRemoval(
       );
       await blocked(id, "BUSINESS_HAS_BOOKINGS");
       await pool.query("UPDATE stay_booking SET status='cancelled' WHERE business_id=$1", [id]);
-      // The business's rules for guests are its own text and go with it (migration 0095).
-      await pool.query(
-        "INSERT INTO stay_rules(business_id,cancel_days,cancel_note,extra_rules) VALUES($1,3,'QA','QA')",
-        [id],
-      );
       assert.equal((await remove(id)).status, 200);
-      assert.equal(
-        (
-          await pool.query("SELECT count(*)::int AS count FROM stay_rules WHERE business_id=$1", [
-            id,
-          ])
-        ).rows[0].count,
-        0,
-      );
       for (const table of ["booking_entry", "rental_booking", "stay_booking"]) {
         assert.equal(
           (

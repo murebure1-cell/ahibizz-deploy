@@ -2,22 +2,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { appointmentClock, appointmentMoment } from "../../lib/appointment-display";
+import { accountSectionPath } from "../../lib/account-return";
+import { appointmentMoment } from "../../lib/appointment-display";
 import { bookingMoney, bookingShortDate } from "../../lib/booking";
 import { BookingRequestError, bookingAccountId } from "../../lib/booking-client";
 import { addDays, dateKey, localInstant } from "../../lib/booking-time";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
-import { appointmentPath } from "../../lib/customer-appointment";
-import { msg } from "../../lib/i18n/translate";
 import {
-  type RentalChoice,
-  rentalChooseDay,
-  rentalDay,
   rentalDefaults,
   rentalInstant,
   rentalTimes,
   rentalUnits,
   rentalWhen,
+  takenDays,
 } from "../../lib/rental-request";
 import {
   type RentalIntent,
@@ -25,97 +22,103 @@ import {
   rentalSubmissions,
 } from "../../lib/rental-submission";
 import {
-  type RentalBooking,
   type RentalCatalog,
   type RentalInterval,
   type RentalVehicle,
   rentalQuote,
 } from "../../lib/rentals";
-import { stayCalendarMonth } from "../../lib/stay-calendar";
 import { PayAtBusiness } from "../billing/BillingOffer";
-import { appointmentLongDay } from "../booking/AppointmentCard";
 import panel from "../booking/booking-panel.module.css";
-import {
-  requestFlow as flow,
-  listenForOfferLink,
-  OfferCard,
-  PickedOffer,
-  RangeCalendar,
-  RangeEnd,
-  RequestSent,
-} from "../booking/RequestFlow";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { useLeaving } from "../ui/presence";
 import { SendLabel } from "../ui/SendLabel";
-import { Sheet } from "../ui/Sheet";
+import { SuccessMark } from "../ui/SuccessMark";
 import { rentalError, useRentalRead, writeRental } from "./rental-client";
 import { rentalFuels, rentalGears } from "./rental-labels";
+import styles from "./rental-request.module.css";
 
 type Photo = Pick<BusinessMediaAsset, "slot" | "kind" | "version" | "width" | "height">;
-type Done = {
-  id: string;
-  name: string;
-  businessTitle: string;
-  status: RentalBooking["status"];
-  from: string;
-  to: string;
-  total: number;
-};
-/** The sheet's steps: which vehicle, from when until when, the request before it goes, and that it went. */
-type Step = "vehicle" | "dates" | "review" | "sent";
+type When = { pickup: string; dropoff: string };
 
 /** What a price is counted in, as it stands after the amount: "80,00 KM / 24 h". */
 const per = { hour: "1 h", day: "24 h" } as const;
-const states: Record<RentalBooking["status"], string> = {
-  requested: msg("Čeka potvrdu djelatnosti"),
-  confirmed: msg("Potvrđeno"),
-  declined: msg("Odbijeno"),
-  cancelled: msg("Otkazano"),
-};
-const noChoice: RentalChoice = { pickup: "", dropoff: "", choosingEnd: false };
 
-/** The hour of one end of the rental: a list of half hours, under the end's day. */
-function Hour({
+/**
+ * One of the two moments: its day opens the device's own calendar, its hour is a list of half
+ * hours. The day is written in the app's words, so the field that opens the calendar lies over
+ * it, unseen.
+ */
+function Moment({
   label,
   value,
+  min,
   disabled,
   onChange,
 }: {
   label: string;
-  /** "09:00", or empty before the first offer is ready. */
+  /** "2026-11-27T09:00", or empty before the first offer is ready. */
   value: string;
+  min: string;
   disabled: boolean;
-  onChange: (hour: string) => void;
+  onChange: (value: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const day = value.slice(0, 10);
+  const hour = value.slice(11, 16);
   return (
-    <label className={flow.hour}>
-      <select
-        aria-label={`${label}: ${t("Vrijeme")}`}
-        disabled={disabled || !value}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {/* Before the first offer is ready the tile shows a dash, not the first hour. */}
-        {!value && <option value="">—</option>}
-        {rentalTimes(value).map((time) => (
-          <option key={time} value={time}>
-            {t("u {time}", { time })}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevron" aria-hidden="true" />
-    </label>
+    <div className={styles.when}>
+      <label className={styles.day}>
+        <span className={styles.dayLabel} aria-hidden="true">
+          {label}
+        </span>
+        <strong className={styles.dayName} aria-hidden="true">
+          {day ? bookingShortDate(day, locale) : "—"}
+        </strong>
+        <input
+          type="date"
+          aria-label={`${label}: ${t("Datum")}`}
+          required
+          disabled={disabled || !value}
+          min={min}
+          value={day}
+          onClick={(event) => {
+            try {
+              event.currentTarget.showPicker();
+            } catch {
+              // Without a calendar of its own the field still takes a typed date.
+            }
+          }}
+          onChange={(event) => {
+            if (event.target.value) onChange(`${event.target.value}T${hour || "09:00"}`);
+          }}
+        />
+      </label>
+      <label className={styles.hour}>
+        <select
+          aria-label={`${label}: ${t("Vrijeme")}`}
+          disabled={disabled || !value}
+          value={hour}
+          onChange={(event) => onChange(`${day}T${event.target.value}`)}
+        >
+          {/* Before the first offer is ready the tile shows a dash, not the first hour. */}
+          {!hour && <option value="">—</option>}
+          {rentalTimes(hour).map((time) => (
+            <option key={time} value={time}>
+              {t("u {time}", { time })}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevron" aria-hidden="true" />
+      </label>
+    </div>
   );
 }
 
 /**
- * Asking for a vehicle, as a visitor of the business's page sees it (fifth version, after
- * Airbnb's reservation): the vehicles as cards on the page, and a sheet that walks through the
- * request: which vehicle, pick-up and return in a month of days with their hours, the request
- * with what it comes to, and that it was sent and waits for the business. Nothing is paid in the
- * app and the price is the one the owner entered. The owner marks taken periods in the vehicle's
- * calendar instead (RentalCalendar).
+ * Asking for a vehicle, as a visitor of the business's page sees it: which vehicle, from when
+ * until when, what it comes to, and the button that sends the request. The owner marks taken
+ * periods in the calendar of the vehicle instead (RentalCalendar).
  */
 export function RentalRequest({
   businessId,
@@ -149,22 +152,22 @@ export function RentalRequest({
   // The first offer depends on today's date, so it is made on the device, after the page is
   // drawn: the server and the device may stand on two sides of midnight.
   const [today, setToday] = useState("");
-  const [month, setMonth] = useState("");
-  const [when, setWhen] = useState<RentalChoice>(noChoice);
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<Step>("dates");
+  const [when, setWhen] = useState<When>({ pickup: "", dropoff: "" });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Done | null>(null);
+  const [done, setDone] = useState<{
+    name: string;
+    from: string;
+    to: string;
+    total: number;
+  } | null>(null);
   const [error, setError] = useState("");
   const [login, setLogin] = useState(false);
   const [revision, setRevision] = useState(0);
   const writing = useRef(false);
   useEffect(() => {
     const day = dateKey(new Date(), zone);
-    const first = rentalDefaults(day);
     setToday(day);
-    setWhen({ ...first, choosingEnd: false });
-    setMonth(first.pickup.slice(0, 7));
+    setWhen(rentalDefaults(day));
   }, [zone]);
 
   const from = rentalInstant(when.pickup, zone);
@@ -178,98 +181,38 @@ export function RentalRequest({
     undefined,
     revision + catalogRevision,
   );
-  // The taken periods of the month on the calendar, a day wider on each side for its first and
-  // last day on the clock of the business.
-  const frame = month ? stayCalendarMonth(month) : null;
-  const shown = frame
-    ? {
-        from: localInstant(addDays(frame.first, -1), 0, zone),
-        to: localInstant(addDays(frame.end, 1), 0, zone),
-      }
+  const ahead = today
+    ? { from: localInstant(today, 0, zone), to: localInstant(addDays(today, 180), 0, zone) }
     : null;
   const calendar = useRead<{ entries: RentalInterval[] }>(
-    base && shown?.from && shown.to
-      ? `${base}/calendar?${new URLSearchParams({ from: shown.from, to: shown.to })}`
+    base && ahead?.from && ahead.to
+      ? `${base}/calendar?${new URLSearchParams({ from: ahead.from, to: ahead.to })}`
       : null,
     undefined,
     revision + catalogRevision,
   );
-  // The bar at the foot of the profile ("Rezerviši") opens the request where it would only scroll.
-  const several = catalog.vehicles.length > 1;
-  const start = useRef<() => void>(() => {});
-  start.current = () => {
-    if (busy) return;
-    setError("");
-    setLogin(false);
-    if (done) setDone(null);
-    setStep(several ? "vehicle" : "dates");
-    setOpen(true);
-  };
-  useEffect(() => listenForOfferLink("business-rentals", () => start.current()), []);
+  const leaving = useLeaving(Boolean(done));
   if (!car) return null;
 
-  const entries = calendar?.data?.entries ?? [];
   const occupied = valid && availability?.data?.available === false;
   const ready = Boolean(valid && availability?.data);
   const units = valid && from && to ? rentalUnits(car.priceUnit, from, to) : 0;
   const total = valid && from && to ? rentalQuote(car.priceMinor, car.priceUnit, from, to) : null;
-  const sendable = ready && !occupied && total !== null;
-  const year = today.slice(0, 4) || undefined;
-  const pickupDay = when.pickup.slice(0, 10);
-  const dropoffDay = when.dropoff.slice(0, 10);
-  const marked =
-    frame !== null &&
-    Array.from({ length: frame.days }, (_, index) =>
-      rentalDay(when, `${month}-${String(index + 1).padStart(2, "0")}`, entries, zone, today),
-    ).some((day) => day.taken || day.part);
-  const change = (next: Partial<{ pickup: string; dropoff: string }>) => {
-    setWhen((current) => ({ ...current, ...rentalWhen(current, next) }));
+  const taken = takenDays(calendar?.data?.entries ?? [], zone, today || "0000-00-00", locale);
+  const change = (next: Partial<When>) => {
+    setWhen((current) => rentalWhen(current, next));
     setError("");
-  };
-  const price = (item: RentalVehicle) => (
-    <>
-      <b>{bookingMoney(item.priceMinor)}</b> / {per[item.priceUnit]}
-    </>
-  );
-  const traits = (item: RentalVehicle) =>
-    [
-      t(rentalFuels[item.fuel]),
-      t(rentalGears[item.transmission]),
-      item.year ? `${item.year}.` : "",
-      t("{count} sjedišta", { count: item.seats }),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  const picture = (item: RentalVehicle, size: number) => {
-    const photo = photos.find((image) => image.slot === item.photoSlot);
-    return photo ? (
-      <Image
-        src={businessMediaUrl(businessId, photo, "public")}
-        width={size}
-        height={size}
-        alt=""
-        unoptimized
-      />
-    ) : undefined;
   };
 
-  function openFor(item: RentalVehicle) {
-    if (busy) return;
-    setError("");
-    setLogin(false);
-    if (done) setDone(null);
-    setCarId(item.id);
-    setStep("dates");
-    setOpen(true);
-  }
   async function submit() {
-    if (!car || !valid || !from || !to || !sendable || total === null || writing.current) return;
+    if (!car || !valid || !from || !to || !ready || occupied || total === null || writing.current)
+      return;
     writing.current = true;
     setBusy(true);
     setError("");
     setLogin(false);
     try {
-      const receipt = await rentalSubmissions.submit(
+      await rentalSubmissions.submit(
         {
           account: await account(),
           businessId,
@@ -286,16 +229,7 @@ export function RentalRequest({
         },
         write,
       );
-      setDone({
-        id: receipt.id,
-        name: receipt.vehicleName || car.name,
-        businessTitle: receipt.businessTitle,
-        status: receipt.status,
-        from,
-        to,
-        total,
-      });
-      setStep("sent");
+      setDone({ name: car.name, from, to, total });
       setRevision((value) => value + 1);
     } catch (failure) {
       if (failure instanceof RentalRecoveryRequired) {
@@ -316,286 +250,229 @@ export function RentalRequest({
     }
   }
 
-  const problem = (error || (valid && availability?.error)) && (
-    <div role="alert" className={panel.error}>
-      <p>{error || availability?.error}</p>
-      <div className={panel.actions}>
-        {login ? (
-          <Link
-            className={panel.minor}
-            href={`/prijava?nastavi=${encodeURIComponent(`/djelatnosti/${businessId}#business-rentals`)}`}
-          >
-            {t("Prijavi se")}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className={panel.minor}
-            disabled={busy}
-            onClick={() => {
-              setError("");
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t("Pokušaj ponovo")}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-  const taken = occupied && (
-    <p role="status" className={flow.taken}>
-      {t("Automobil je zauzet u tom periodu.")}
-    </p>
-  );
-  const titles: Record<Step, string> = {
-    vehicle: t("Izaberi vozilo"),
-    dates: t("Preuzimanje i vraćanje"),
-    review: t("Pregled zahtjeva"),
-    sent: t("Najam vozila"),
-  };
-
+  const year = today.slice(0, 4) || undefined;
   return (
-    <section className={panel.panel} aria-label={t("Najam vozila")} data-design="rental-request">
+    <section
+      className={panel.panel}
+      aria-label={t("Najam vozila")}
+      data-design="rental-request"
+      data-form-leaving={leaving || undefined}
+      inert={leaving || undefined}
+    >
       <header className={panel.head}>
         <h2>{t("Najam vozila")}</h2>
       </header>
-      <div className={flow.offers}>
-        {catalog.vehicles.map((item) => (
-          <OfferCard
-            key={item.id}
-            picture={picture(item, 176)}
-            sign="car"
-            name={item.name}
-            meta={traits(item)}
-            about={item.description}
-            price={price(item)}
-            disabled={busy}
-            onPress={() => openFor(item)}
-          />
-        ))}
-      </div>
-
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={titles[step]}
-        closeLabel={t("Zatvori")}
-        onBack={
-          busy
-            ? undefined
-            : step === "review"
-              ? () => setStep("dates")
-              : step === "dates" && several
-                ? () => setStep("vehicle")
-                : undefined
-        }
-        backLabel={t("Nazad")}
-      >
-        {step === "vehicle" && (
-          <div
-            role="radiogroup"
-            aria-label={t("Vozilo")}
-            className={flow.offers}
-            data-step="vehicle"
-          >
-            {catalog.vehicles.map((item) => (
-              <OfferCard
-                key={item.id}
-                picture={picture(item, 176)}
-                sign="car"
-                name={item.name}
-                meta={traits(item)}
-                about={item.description}
-                price={price(item)}
-                chosen={item.id === car.id}
-                disabled={busy}
-                onPress={() => openFor(item)}
-              />
-            ))}
+      {done && !leaving ? (
+        <SuccessMark
+          status
+          focusTitle
+          as="h3"
+          className={panel.success}
+          title={t("Zahtjev je poslan.")}
+          summary={
+            <>
+              <p className={panel.doneWhat} dir="auto">
+                {done.name}
+              </p>
+              <p>
+                {appointmentMoment(done.from, zone, locale, year)} –{" "}
+                {appointmentMoment(done.to, zone, locale, year)}
+              </p>
+              <p>
+                {bookingMoney(done.total)} · {t("Čeka potvrdu")}
+              </p>
+            </>
+          }
+          actions={
+            <>
+              <Link className={panel.send} href={accountSectionPath("appointments")}>
+                {t("Prati najam u Mojim terminima")}
+              </Link>
+              <button type="button" className={panel.minor} onClick={() => setDone(null)}>
+                {t("Novi zahtjev")}
+              </button>
+            </>
+          }
+        />
+      ) : (
+        <>
+          <div className={panel.group}>
+            <div className={panel.groupHead}>
+              <h3>{t("Vozilo")}</h3>
+            </div>
+            <div role="radiogroup" aria-label={t("Vozilo")} className={styles.vehicles}>
+              {catalog.vehicles.map((item) => {
+                const chosen = item.id === car.id;
+                const photo = photos.find((image) => image.slot === item.photoSlot);
+                const price = `${bookingMoney(item.priceMinor)} / ${per[item.priceUnit]}`;
+                const make = `${item.brand} ${item.model}`.trim();
+                return (
+                  // biome-ignore lint/a11y/useSemanticElements: A vehicle is a card with a picture and details, which a native radio cannot hold.
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen}
+                    className={styles.vehicle}
+                    disabled={busy}
+                    onClick={() => {
+                      setCarId(item.id);
+                      setError("");
+                    }}
+                  >
+                    <span className={styles.row}>
+                      <span className={styles.picture} aria-hidden="true">
+                        {photo ? (
+                          <Image
+                            src={businessMediaUrl(businessId, photo, "public")}
+                            width={104}
+                            height={104}
+                            alt=""
+                            unoptimized
+                          />
+                        ) : (
+                          <Icon name="car" />
+                        )}
+                      </span>
+                      <span className={styles.name}>
+                        <strong dir="auto">{item.name}</strong>
+                        {chosen
+                          ? price
+                          : `${t(rentalFuels[item.fuel])} · ${t(rentalGears[item.transmission])} · ${price}`}
+                      </span>
+                      <span className={styles.mark} aria-hidden="true">
+                        <Icon name="check" />
+                      </span>
+                    </span>
+                    {chosen && (
+                      <span className={styles.chips}>
+                        {make && !item.name.toLowerCase().includes(make.toLowerCase()) && (
+                          <span dir="auto">{make}</span>
+                        )}
+                        <span>{t(rentalFuels[item.fuel])}</span>
+                        <span>{t(rentalGears[item.transmission])}</span>
+                        {item.year && <span>{item.year}.</span>}
+                        <span>{t("{count} sjedišta", { count: item.seats })}</span>
+                      </span>
+                    )}
+                    {chosen && item.description && (
+                      <span className={styles.about} dir="auto">
+                        {item.description}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        )}
-
-        {step === "dates" && (
-          <div className={flow.step} data-step="dates">
-            <PickedOffer
-              picture={picture(car, 112)}
-              sign="car"
-              name={car.name}
-              meta={traits(car)}
-              price={price(car)}
-            />
-            <div className={flow.ends}>
-              <RangeEnd
+          <div className={panel.group}>
+            <div className={panel.groupHead}>
+              <h3>{t("Kada")}</h3>
+            </div>
+            <div className={styles.whens}>
+              <Moment
                 label={t("Preuzimanje")}
-                day={pickupDay ? bookingShortDate(pickupDay, locale) : null}
-                current={!when.choosingEnd}
-                disabled={busy || !when.pickup}
-                onPress={() => setWhen((current) => ({ ...current, choosingEnd: false }))}
-              >
-                <Hour
-                  label={t("Preuzimanje")}
-                  value={when.pickup.slice(11, 16)}
-                  disabled={busy}
-                  onChange={(hour) => change({ pickup: `${pickupDay}T${hour}` })}
-                />
-              </RangeEnd>
-              <RangeEnd
+                value={when.pickup}
+                min={today}
+                disabled={busy}
+                onChange={(pickup) => change({ pickup })}
+              />
+              <Moment
                 label={t("Vraćanje")}
-                day={dropoffDay ? bookingShortDate(dropoffDay, locale) : null}
-                current={when.choosingEnd}
-                disabled={busy || !when.dropoff}
-                onPress={() => setWhen((current) => ({ ...current, choosingEnd: true }))}
-              >
-                <Hour
-                  label={t("Vraćanje")}
-                  value={when.dropoff.slice(11, 16)}
-                  disabled={busy}
-                  onChange={(hour) => change({ dropoff: `${dropoffDay}T${hour}` })}
-                />
-              </RangeEnd>
+                value={when.dropoff}
+                min={when.pickup.slice(0, 10) || today}
+                disabled={busy}
+                onChange={(dropoff) => change({ dropoff })}
+              />
             </div>
-            <RangeCalendar
-              month={month}
-              today={today}
-              loading={!when.pickup}
-              frozen={busy}
-              dayState={(day) => rentalDay(when, day, entries, zone, today)}
-              onMonth={setMonth}
-              onChoose={(day) => {
-                setWhen((current) => rentalChooseDay(current, day, today));
-                setError("");
-              }}
-            />
-            <p className={flow.hint} aria-live="polite">
-              {when.pickup && when.dropoff && !valid
-                ? !from || !to
+            {taken.periods.length > 0 && (
+              <p className={panel.note}>
+                {t("Zauzeto: {periods}", {
+                  periods: `${taken.periods.join(", ")}${taken.more ? "…" : ""}`,
+                })}
+              </p>
+            )}
+            {when.pickup && when.dropoff && !valid && (
+              <p role="status" className={panel.note}>
+                {!from || !to
                   ? t("Izaberi drugi sat zbog promjene vremena.")
-                  : t("Početak mora biti u budućnosti, a kraj nakon početka.")
-                : marked
-                  ? t("Precrtani dani su zauzeti. Crtica označava dan koji je zauzet dijelom.")
-                  : when.choosingEnd
-                    ? t("Izaberi dan vraćanja.")
-                    : ""}
-            </p>
-            {taken}
-            {problem}
-            <div className={flow.foot}>
-              <button
-                type="button"
-                className="button-link"
-                disabled={busy || !today}
-                onClick={() => {
-                  const first = rentalDefaults(today);
-                  setWhen({ ...first, choosingEnd: false });
-                  setMonth(first.pickup.slice(0, 7));
-                  setError("");
-                }}
-              >
-                {t("Očisti datume")}
-              </button>
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={busy || !sendable}
-                onClick={() => {
-                  setError("");
-                  setStep("review");
-                }}
-              >
-                {t("Dalje")}
-              </button>
-            </div>
+                  : t("Početak mora biti u budućnosti, a kraj nakon početka.")}
+              </p>
+            )}
+            {occupied && (
+              <p role="status" className={styles.taken}>
+                {t("Automobil je zauzet u tom periodu.")}
+              </p>
+            )}
           </div>
-        )}
-
-        {step === "review" && (
-          <div className={flow.step} data-step="review">
-            <PickedOffer
-              picture={picture(car, 112)}
-              sign="car"
-              name={car.name}
-              meta={traits(car)}
-            />
-            <dl className={flow.rows}>
+          {(error || (valid && availability?.error)) && (
+            <div role="alert" className={panel.error}>
+              <p>{error || availability?.error}</p>
+              <div className={panel.actions}>
+                {login ? (
+                  <Link
+                    className={panel.minor}
+                    href={`/prijava?nastavi=${encodeURIComponent(`/djelatnosti/${businessId}#business-rentals`)}`}
+                  >
+                    {t("Prijavi se")}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={panel.minor}
+                    disabled={busy}
+                    onClick={() => {
+                      setError("");
+                      setRevision((value) => value + 1);
+                    }}
+                  >
+                    {t("Pokušaj ponovo")}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {total !== null && (
+            <dl className={panel.summary}>
               <div>
-                <dt>{t("Preuzimanje")}</dt>
-                <dd>{from ? appointmentMoment(from, zone, locale, year) : "—"}</dd>
+                <dt dir="auto">{car.name}</dt>
+                <dd>
+                  {units} × {per[car.priceUnit]}
+                </dd>
               </div>
               <div>
-                <dt>{t("Vraćanje")}</dt>
-                <dd>{to ? appointmentMoment(to, zone, locale, year) : "—"}</dd>
+                <dt>{t("Cijena")}</dt>
+                <dd>
+                  {bookingMoney(car.priceMinor)} / {per[car.priceUnit]}
+                </dd>
+              </div>
+              <div className={panel.total}>
+                <dt>{t("Ukupno")}</dt>
+                <dd>{bookingMoney(total)}</dd>
               </div>
             </dl>
-            {total !== null && (
-              <dl className={panel.summary}>
-                <div>
-                  <dt dir="auto">{car.name}</dt>
-                  <dd>
-                    {units} × {per[car.priceUnit]}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("Cijena")}</dt>
-                  <dd>
-                    {bookingMoney(car.priceMinor)} / {per[car.priceUnit]}
-                  </dd>
-                </div>
-                <div className={panel.total}>
-                  <dt>{t("Ukupno")}</dt>
-                  <dd>{bookingMoney(total)}</dd>
-                </div>
-              </dl>
-            )}
-            <div className={flow.notes}>
-              <p>
-                {car.priceUnit === "hour"
-                  ? t("Obračun po započetom satu.")
-                  : t("Obračun po započeta 24 sata.")}{" "}
-                <PayAtBusiness /> {t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}
-              </p>
-              <p>{t("Zahtjev odmah zauzima vozilo. Vlasnik ga potvrđuje ili odbija.")}</p>
-            </div>
-            {taken}
-            {problem}
-            <div className={flow.foot}>
-              <button
-                type="button"
-                className="button button-primary button-block"
-                disabled={busy || !sendable}
-                onClick={() => void submit()}
-              >
-                <SendLabel busy={busy} label={t("Pošalji zahtjev")} busyLabel={t("Slanje…")} />
-              </button>
-            </div>
+          )}
+          <p className={panel.note}>
+            {car.priceUnit === "hour"
+              ? t("Obračun po započetom satu.")
+              : t("Obračun po započeta 24 sata.")}{" "}
+            <PayAtBusiness /> {t("Tvoje ime i email dijele se s vlasnikom radi dogovora.")}
+          </p>
+          <div className={panel.foot}>
+            <button
+              type="button"
+              className={panel.send}
+              disabled={busy || !ready || occupied || total === null}
+              onClick={() => void submit()}
+            >
+              <SendLabel busy={busy} label={t("Pošalji zahtjev")} busyLabel={t("Slanje…")} />
+            </button>
+            <p className={panel.note}>
+              {t("Zahtjev odmah zauzima vozilo. Vlasnik ga potvrđuje ili odbija.")}
+            </p>
           </div>
-        )}
-
-        {step === "sent" && done && (
-          <RequestSent
-            businessId={businessId}
-            businessTitle={done.businessTitle}
-            state={t(states[done.status])}
-            waiting={done.status === "requested"}
-            day={appointmentLongDay(new Date(done.from), locale, zone)}
-            large={appointmentClock(done.from, zone)}
-            what={
-              <>
-                <span dir="auto">{done.name}</span>
-                {" · "}
-                {t("do {when}", { when: appointmentMoment(done.to, zone, locale, year) })}
-                {" · "}
-                {bookingMoney(done.total)}
-              </>
-            }
-            note={t("Vozilo je zauzeto za tebe dok {ime} ne potvrdi ili odbije zahtjev.", {
-              ime: done.businessTitle,
-            })}
-            detailHref={appointmentPath("rental", done.id)}
-            onDone={() => setOpen(false)}
-          />
-        )}
-      </Sheet>
+        </>
+      )}
     </section>
   );
 }

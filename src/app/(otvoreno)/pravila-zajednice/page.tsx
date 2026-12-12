@@ -1,6 +1,6 @@
 import Link from "next/link";
 import styles from "../../../components/content-hub/help.module.css";
-import { WebIcon } from "../../../components/landing/web-icons";
+import { Icon } from "../../../components/Icon";
 import { communityRules } from "../../../lib/community-rules";
 import { reportHelpPath } from "../../../lib/help-center";
 import { msg } from "../../../lib/i18n/translate";
@@ -12,40 +12,36 @@ export const generateMetadata = indexedPage(
   msg("Pravila koja vrijede za sve članove i djelatnosti na AhiBizzu."),
 );
 
-/**
- * The community rules as the fifth version draws them (prototype "Web i ulaz",
- * pravila-zajednice): the heading, the rules numbered in round marks, then rows to reporting
- * content and to support.
- */
+/** The community rules as drawn ("Pravilnik"): numbered, then where to ask about them. */
 export default async function CommunityRulesPage() {
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <h1 className={styles.title}>{t("Pravila AhiBizz zajednice")}</h1>
+      <div className={styles.doc}>
+        <Link href="/pomoc" className={styles.back} aria-label={t("Nazad na pomoć")}>
+          <Icon name="arrow" aria-hidden="true" />
+        </Link>
+        <h1>{t("Pravila AhiBizz zajednice")}</h1>
+      </div>
       <ol className={styles.numbered}>
-        {communityRules.map((rule) => (
+        {communityRules.map((rule, index) => (
           <li key={rule}>
-            <span>{t(rule)}</span>
+            <span aria-hidden="true">{index + 1}</span>
+            <p style={{ margin: 0 }}>{t(rule)}</p>
           </li>
         ))}
       </ol>
-      <nav aria-label={t("Pitanja o ovom tekstu")}>
-        <ul className={styles.rows}>
-          <li>
-            <Link href={reportHelpPath}>
-              <WebIcon name="warning" />
-              <span>{t("Kako prijaviti sadržaj")}</span>
-              <WebIcon name="next" size={18} />
-            </Link>
-          </li>
-          <li>
-            <Link href="/pomoc#kontakt">
-              <WebIcon name="mail" />
-              <span>{t("Piši podršci")}</span>
-              <WebIcon name="next" size={18} />
-            </Link>
-          </li>
-        </ul>
+      <nav className={styles.rows} aria-label={t("Pitanja o ovom tekstu")}>
+        <Link href={reportHelpPath}>
+          <Icon name="shield" aria-hidden="true" />
+          <span>{t("Kako prijaviti sadržaj")}</span>
+          <Icon name="chevron" aria-hidden="true" />
+        </Link>
+        <Link href="/pomoc#kontakt">
+          <Icon name="mail" aria-hidden="true" />
+          <span>{t("Piši podršci")}</span>
+          <Icon name="chevron" aria-hidden="true" />
+        </Link>
       </nav>
     </main>
   );

@@ -1,20 +1,12 @@
-/*
- * Reels as a story (prototype v5, Story): the picture fills the screen on the dark ground of a
- * photo in both themes; bars and the business at the top, round glass buttons, the title big over
- * the foot, and at the foot "Otvori djelatnost" as a white pill beside a glass heart.
- */
+/* Reels as a story (drawn 2026-11-27). The viewer always sits on black, like a photo. */
 .story {
-  --story-ground: var(--ui-on-photo-button);
-  --story-glass: color-mix(in srgb, var(--ui-photo-scrim) 50%, transparent);
-  --story-glass-edge: color-mix(in srgb, var(--ui-on-photo) 22%, transparent);
   position: fixed;
   inset: 0;
   z-index: 100;
   overflow: hidden;
-  background: var(--story-ground);
-  color: var(--ui-on-photo);
-  color-scheme: dark;
-  animation: story-in var(--motion-slow) var(--ease-out);
+  background: #000;
+  color: #fff;
+  animation: story-in 400ms var(--ease-out);
 }
 @keyframes story-in {
   from {
@@ -29,29 +21,23 @@
   height: 100%;
   object-fit: cover;
 }
-/* As drawn: a light veil at the top for the bars, a deep one from the foot up for the text. */
 .shade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--story-ground) 55%, transparent),
-      transparent 22%
-    ),
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--story-ground) 90%, transparent) 0%,
-      color-mix(in srgb, var(--story-ground) 72%, transparent) 26%,
-      transparent 52%
-    );
+  background: linear-gradient(
+    rgb(0 0 0 / 0.55),
+    transparent 22%,
+    transparent 70%,
+    rgb(0 0 0 / 0.7)
+  );
   pointer-events: none;
 }
 .bars {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top, 0px));
-  inset-inline: 12px;
-  z-index: 4;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
   display: flex;
   gap: 4px;
 }
@@ -60,25 +46,20 @@
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ui-on-photo) 32%, transparent);
+  background: rgb(255 255 255 / 0.32);
 }
 .bars > span > span {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--ui-on-photo);
+  background: #fff;
   transform-origin: 0 50%;
 }
-:global([dir="rtl"]) .bars > span > span {
-  transform-origin: 100% 50%;
-}
-/* The tap zones leave the head and the foot free, so their buttons are never covered. */
 .back,
 .next {
   position: absolute;
-  top: calc(64px + env(safe-area-inset-top, 0px));
-  bottom: 120px;
-  z-index: 2;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
   padding: 0;
   border: 0;
   background: none;
@@ -86,30 +67,30 @@
   touch-action: manipulation;
 }
 .back {
-  inset-inline-start: 0;
-  width: 32%;
+  left: 0;
+  width: 33%;
 }
 .next {
-  inset-inline-end: 0;
-  width: 68%;
+  right: 0;
+  width: 67%;
 }
 .head {
   position: absolute;
   top: calc(22px + env(safe-area-inset-top, 0px));
-  inset-inline: 10px;
-  z-index: 5;
+  left: 12px;
+  right: 8px;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 .who {
   display: flex;
   flex: 1;
   min-width: 0;
-  min-height: var(--tap);
   align-items: center;
   gap: 10px;
-  color: var(--ui-on-photo);
+  color: #fff;
   text-decoration: none;
 }
 .who > span:last-child {
@@ -119,157 +100,100 @@
 }
 .who strong {
   overflow: hidden;
-  font-size: var(--fs-body);
-  line-height: 18px;
-  font-weight: var(--fw-heavy);
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .who small {
-  color: var(--ui-on-photo-muted);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-semibold);
+  font-size: 12px;
+  opacity: 0.8;
 }
-/* The business's picture in a thin light ring, as on the profile's story ring. */
 .logo {
   display: grid;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   overflow: hidden;
   place-items: center;
   border-radius: 50%;
-  background: var(--story-glass);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-on-photo) 85%, transparent);
+  background: rgb(255 255 255 / 0.16);
 }
 .logo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.icon,
-.like {
+.icon {
   display: grid;
-  flex: none;
+  width: 44px;
+  height: 44px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--story-glass-edge);
-  border-radius: 50%;
-  background: var(--story-glass);
-  color: var(--ui-on-photo);
+  border: 0;
+  background: none;
+  color: #fff;
   cursor: pointer;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.icon {
-  width: var(--tap);
-  height: var(--tap);
 }
 .icon svg {
-  width: 20px;
-  height: 20px;
-}
-.icon:active,
-.like:active {
-  scale: 0.94;
+  width: 22px;
+  height: 22px;
 }
 .text {
   position: absolute;
-  inset-inline: 18px;
-  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
-  z-index: 3;
+  left: 18px;
+  right: 18px;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   pointer-events: none;
 }
 .text strong {
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  font-size: 17px;
 }
 .text span {
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-semibold);
-}
-.foot {
-  position: absolute;
-  inset-inline: 14px;
-  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.open {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 54px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 18px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-photo-button);
-  color: var(--ui-on-photo-button);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-heavy);
-  text-decoration: none;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.open:active {
-  scale: 0.97;
-}
-.open svg {
-  width: 18px;
-  height: 18px;
-}
-.like {
-  width: 54px;
-  height: 54px;
-}
-.like svg {
-  width: 24px;
-  height: 24px;
-}
-.like:disabled {
-  cursor: default;
-}
-@media (max-width: 500px) {
-  .foot {
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  }
-  .text {
-    bottom: calc(94px + env(safe-area-inset-bottom, 0px));
-  }
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0.9;
 }
 @media (prefers-reduced-motion: reduce) {
   .story {
     animation: none;
   }
-  .icon,
-  .like,
-  .open {
-    transition: none;
-  }
+}
+.text {
+  right: 80px;
+}
+.like {
+  position: absolute;
+  right: 18px;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.2);
+  color: #fff;
+  cursor: pointer;
+  transition: scale 160ms var(--ease-out);
+}
+.like:active {
+  scale: 0.94;
+}
+.like[aria-pressed="true"] {
+  color: var(--ui-accent);
+}
+.like svg {
+  width: 22px;
+  height: 22px;
 }
 
-/* The story takes focus when it opens; the frame itself needs no ring, its controls a light one. */
+/* The story takes focus when it opens; the frame itself needs no ring. */
 .story:focus {
   outline: none;
-}
-.story :focus-visible {
-  outline-color: var(--ui-on-photo);
-}
-.back:focus-visible,
-.next:focus-visible {
-  outline: 3px solid var(--ui-on-photo);
-  outline-offset: -10px;
-  border-radius: var(--ui-radius-xl);
 }

@@ -26,7 +26,6 @@ import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useToast } from "../ui/Toast";
 import { VerificationBadge } from "../VerificationBadge";
 import styles from "./connections.module.css";
-import v5 from "./people-search.module.css";
 
 export type PersonMediaUrl = (person: PublicPerson, kind: "photo" | "cover") => string | null;
 
@@ -34,33 +33,18 @@ export function personLocation(person: PublicPerson, locale: Locale = "bs"): str
   return [person.city, countryLabel(person.countryCode, locale)].filter(Boolean).join(", ");
 }
 
-/** The soft colour of a person's initials (prototype v5): one of six, the same for a person every time. */
-const avatarTones = ["lavanda", "limeta", "orhideja", "cijan", "plava", "ljubicasta"] as const;
-export function personTone(id: string) {
-  let hash = 0;
-  for (const character of id) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
-  return avatarTones[hash % avatarTones.length];
-}
-
 export function PersonAvatar({
   person,
   imageUrl = publicPersonImageUrl,
   large = false,
-  toned = false,
 }: {
   person: PublicPerson;
   imageUrl?: PersonMediaUrl;
   large?: boolean;
-  /** Initials on the person's own soft colour, as on Ljudi of the fifth version. */
-  toned?: boolean;
 }) {
   const photo = personalProfileImage(imageUrl(person, "photo"));
   return (
-    <div
-      className={large ? styles.largeAvatar : styles.avatar}
-      data-tone={toned && !photo ? personTone(person.id) : undefined}
-      aria-hidden="true"
-    >
+    <div className={large ? styles.largeAvatar : styles.avatar} aria-hidden="true">
       {photo ? (
         <Image
           src={photo}
@@ -81,7 +65,6 @@ type Filter = { status: "open_to_collaboration" | "business_owner" | null; city:
 export function PeopleSearch({
   active = true,
   heading = true,
-  publicNote = true,
   preview = false,
   request = connectionRequest,
   profileRequest = peopleRequest,
@@ -90,8 +73,6 @@ export function PeopleSearch({
 }: {
   active?: boolean;
   heading?: boolean;
-  /** The note on public profiles under the list; Ljudi says it under its title instead. */
-  publicNote?: boolean;
   preview?: boolean;
   request?: typeof connectionRequest;
   /** Reads the signed-in person's own city for the first filter chip. */
@@ -255,41 +236,42 @@ export function PeopleSearch({
     if (relation.status === "accepted")
       return (
         <Link
-          className={v5.action}
+          className={styles.messageLink}
           href={messageLink({ kind: "person", targetId: person.id })}
-          aria-label={`${t("Poruka")} — ${person.name}`}
+          aria-label={t("Poruka")}
           prefetch={false}
         >
           <Icon name="message" />
-          {t("Poruka")}
         </Link>
       );
     if (relation.status === "pending" && relation.direction === "outgoing")
-      return <span className={v5.sent}>{t("Poslano")}</span>;
+      return <span className={styles.rowSent}>{t("Poslano")}</span>;
     const accept = relation.status === "pending" && relation.direction === "incoming";
     return (
       <button
         type="button"
-        className={v5.action}
-        data-accept={accept || undefined}
+        className={styles.rowAdd}
         disabled={sending !== null}
-        aria-label={`${accept ? t("Prihvati") : t("Dodaj")} — ${person.name}`}
+        aria-label={`${accept ? t("Prihvati") : t("Dodaj")} ${person.name}`}
         onClick={() => void befriend(person)}
       >
-        {!accept && <Icon name="plus" />}
+        <Icon name={accept ? "check" : "plus"} />
         {sending === person.id ? t("Spremanje…") : accept ? t("Prihvati") : t("Dodaj")}
       </button>
     );
   }
 
-  // "Svi" first, as drawn; the signed-in person's own city stays as the last chip.
   const chips: { key: string; label: string; next: Filter; on: boolean }[] = [
-    {
-      key: "all",
-      label: t("Svi"),
-      next: { status: null, city: null },
-      on: !filter.status && !filter.city,
-    },
+    ...(ownCity
+      ? [
+          {
+            key: "city",
+            label: ownCity,
+            next: { status: null, city: filter.city ? null : ownCity },
+            on: filter.city !== null,
+          },
+        ]
+      : []),
     {
       key: "open",
       label: t("Otvoreni za saradnju"),
@@ -305,16 +287,6 @@ export function PeopleSearch({
       next: { status: filter.status === "business_owner" ? null : "business_owner", city: null },
       on: filter.status === "business_owner",
     },
-    ...(ownCity
-      ? [
-          {
-            key: "city",
-            label: ownCity,
-            next: { status: null, city: filter.city ? null : ownCity },
-            on: filter.city !== null,
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -325,7 +297,7 @@ export function PeopleSearch({
         </div>
       )}
       <form className={styles.search} onSubmit={submit} aria-label={t("Pretraga ljudi")}>
-        <label className={`${styles.searchField} ${v5.searchField}`}>
+        <label className={styles.searchField}>
           <Icon name="search" />
           <span className={styles.visuallyHidden}>{t("Ime, grad ili vještina")}</span>
           <input
@@ -340,13 +312,12 @@ export function PeopleSearch({
           />
         </label>
       </form>
-      <fieldset className={v5.chips}>
+      <fieldset className={styles.tabs}>
         <legend className={styles.visuallyHidden}>{t("Suzi pretragu")}</legend>
         {chips.map((chip) => (
           <button
             key={chip.key}
             type="button"
-            className="ui-pill"
             aria-pressed={chip.on}
             disabled={loading && !ready}
             onClick={() => choose(chip.next)}
@@ -400,42 +371,40 @@ export function PeopleSearch({
           </div>
         )}
         {ready && items.length > 0 && (
-          <ul className={v5.list} aria-busy={loading} data-stagger="">
+          <ul className={styles.grid} aria-busy={loading} data-stagger="">
             {items.map((person) => {
               const line = [
                 person.city,
                 person.skills.length > 0
                   ? person.skills.slice(0, 2).join(", ")
-                  : person.workStatus !== "not_specified" &&
-                      person.workStatus !== "open_to_collaboration"
+                  : person.workStatus !== "not_specified"
                     ? t(workStatusLabels[person.workStatus])
                     : countryLabel(person.countryCode, locale),
               ]
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <li key={person.id} className={v5.row}>
-                  <Link className={v5.person} href={profileHref(person.id)}>
-                    <PersonAvatar person={person} imageUrl={imageUrl} toned />
-                    <div className={v5.info}>
-                      <h3>
-                        <bdi>{person.name}</bdi>
-                        {person.verified && <VerificationBadge kind="person" />}
-                      </h3>
-                      {line && <p>{line}</p>}
-                      {person.workStatus === "open_to_collaboration" && (
-                        <span className={v5.open}>{t(workStatusLabels.open_to_collaboration)}</span>
-                      )}
-                    </div>
-                  </Link>
-                  {rowAction(person)}
+                <li key={person.id} className={styles.personCard}>
+                  <div className={styles.personRow}>
+                    <Link className={styles.personLink} href={profileHref(person.id)}>
+                      <PersonAvatar person={person} imageUrl={imageUrl} />
+                      <div className={styles.personInfo}>
+                        <h3>
+                          <bdi>{person.name}</bdi>
+                          {person.verified && <VerificationBadge kind="person" />}
+                        </h3>
+                        {line && <p className={styles.location}>{line}</p>}
+                      </div>
+                    </Link>
+                    {rowAction(person)}
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
       </SkeletonSwap>
-      {ready && publicNote && (
+      {ready && (
         <p className={styles.publicNote}>
           {t("Vide se samo ljudi koji su svoj profil postavili kao javan.")}
         </p>

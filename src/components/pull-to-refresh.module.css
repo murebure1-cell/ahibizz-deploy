@@ -38,7 +38,7 @@
   animation: pull-pop 230ms var(--ease-out);
 }
 .hole {
-  fill: var(--ui-screen);
+  fill: var(--ui-page);
   opacity: 0;
 }
 .root[data-holed] .hole {

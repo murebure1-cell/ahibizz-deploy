@@ -29,29 +29,25 @@ export default async function BadgesPage() {
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Bedževi")} backHref="/nalog" backLabel={t("Nazad")} />
       <p className={styles.lead}>
-        {t(
-          "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s članarinom.",
-        )}
+        {t("Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s paketom.")}
       </p>
       {!counts ? (
         <p className={styles.lead}>{t("Podaci trenutno nisu dostupni.")}</p>
       ) : (
         <>
-          {/* Earned first, then the rest, as plain lines with a round mark ("bedzevi"). */}
           <h2 className={styles.heading}>
-            {t("Tvoji bedževi · {count}", { count: earned.length })}
+            {t("Osvojeni")}{" "}
+            <span>{t("{count} od {total}", { count: earned.length, total: badges.length })}</span>
           </h2>
           {earned.length ? (
-            <ul className={styles.list}>
+            <ul className={styles.grid}>
               {earned.map((badge) => {
                 const look = badgeLook[badge.id];
                 return (
-                  <li key={badge.id} className={styles.row}>
-                    <BadgeMedal metal={look.metal} icon={look.icon} size="md" />
-                    <span className={styles.rowText}>
-                      <strong>{t(look.name)}</strong>
-                      <span>{t(look.rule)}</span>
-                    </span>
+                  <li key={badge.id} className={styles.tile}>
+                    <BadgeMedal metal={look.metal} icon={look.icon} />
+                    <strong>{t(look.name)}</strong>
+                    <span>{t(look.rule)}</span>
                   </li>
                 );
               })}
@@ -61,7 +57,7 @@ export default async function BadgesPage() {
           )}
           {open.length > 0 && (
             <>
-              <h2 className={styles.heading}>{t("Još ih možeš dobiti")}</h2>
+              <h2 className={styles.heading}>{t("Još nisu tvoji")}</h2>
               <ul className={styles.list}>
                 {open.map((badge) => {
                   const look = badgeLook[badge.id];

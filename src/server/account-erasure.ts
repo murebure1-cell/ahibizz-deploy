@@ -58,15 +58,10 @@ export async function eraseAccountRows(
     [target.id, `erased-${randomUUID()}@ahibizz.invalid`],
   );
   await client.query("SELECT erase_account_content($1,$2)", [target.id, target.email]);
-  // Pictures in messages (migration 0096). Those of sent messages went with the text above (a
-  // trigger on the redaction); this also takes whatever the account uploaded and never sent.
-  await client.query("DELETE FROM message_image WHERE uploader_user_id=$1", [target.id]);
   // The phones the native app registered for push (migration 0081).
   await client.query("DELETE FROM native_push_device WHERE user_id=$1", [target.id]);
   // Posts prepared for AhiBizz's networks (migration 0087), published or not.
   await client.query("DELETE FROM social_post WHERE account_id=$1", [target.id]);
-  // Which announcement of "Novosti u aplikaciji" the account closed last (migration 0097).
-  await client.query("DELETE FROM app_news_seen WHERE user_id=$1", [target.id]);
   // The package and the notes about it belong to the erased account.
   await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
   await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);

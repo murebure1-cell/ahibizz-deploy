@@ -75,15 +75,7 @@ na `ahibizz.com`.
   stranice, ni adrese obrasca, ni ekrana; red u Meniju tamo piše „Uskoro” i ne vodi nikuda.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
-  `/nalog/obavijesti`, `/nalog/reels`. Jedan termin, najam ili boravak ima svoj ekran na
-  `/nalog/termini/{usluga|najam|boravak}/{id}` (otvara se s kartice u Terminima); vidi ga samo
-  osoba koja je zahtjev poslala.
-- **Liste u Sačuvanom (odluka vlasnika od 11. 12. 2026.):** u odjeljku sačuvano
-  (`/nalog?odjeljak=sacuvani`) korisnik sam pravi liste, kao Airbnbove liste želja. Jedna lista
-  se otvara na istoj adresi s `&lista=<id liste>`, pa je dugme nazad zatvara. Srce na kartici
-  djelatnosti otvara list „Sačuvaj u listu”; djelatnost je u najviše jednoj listi naloga. Liste
-  su privatne: vidi ih i mijenja samo vlasnik naloga. Dijeljenje i javne liste se ne grade.
-  Gost nema liste i srce ga vodi na prijavu. Liste čita i piše `/api/saved-lists`.
+  `/nalog/obavijesti`, `/nalog/reels`.
 - Pravne i pomoćne: `/o-nama`, `/privatnost`, `/pravila-zajednice`, `/prijavi-sadrzaj`,
   `/brisanje-naloga`, `/instaliraj`, `/podrzi`.
 
@@ -108,38 +100,11 @@ na `ahibizz.com`.
   na stranici. Upis je isti kao administratorova izmjena djelatnosti (nova verzija, red
   `owner-update` u `directory_moderation_audit` s napomenom), samo u praznu tačku; bez emaila,
   obavijesti i oznaka. Bez migracije.
-- **Izdate opomene `/administracija/opomene/izdate` (odluka vlasnika od 11. 12. 2026.):** sve
-  date opomene, najnovije prve, po 30 na stranici: djelatnost i vlasnik kojem je data, koja je po
-  redu od tri, pravilo, ko je utvrdio i datum, uz pretragu po nazivu djelatnosti ili imenu
-  vlasnika. Na računaru se opomena otvara u bočnom panelu uz tabelu, na telefonu kao list, s
-  vezom na sve opomene tog naloga. Stranica samo čita postojeću tabelu `business_warning` (bez
-  migracije), ništa ne daje i ne mijenja, i vidi je samo administracija, kao ostale stranice
-  opomena. Stoji u podkarticama Opomena i u Meniju.
-- **Nova opomena bez djelatnosti `/administracija/opomene/nova` (odluka vlasnika od 11. 12.
-  2026.):** prvo se bira objavljena djelatnost: kolone Djelatnost, Vlasnik i „{n} od 3”,
-  pretraga po nazivu, gradu ili imenu vlasnika, po 30 na stranici. Red otvara postojeći ekran
-  nove opomene za tu djelatnost, koji pod naslovom piše ime vlasnika. Lista je administracijino
-  čitanje (`/api/admin/moderation/businesses`) objavljenih djelatnosti koje nisu suspendovane i
-  ne pripadaju administraciji; pravila opomena i ono što se upisuje ostaju ista. Adresa s
-  nalazom ili prijavom i dalje mora navesti djelatnost.
-- **Podaci koje server šalje samo administraciji (odluka vlasnika od 11. 12. 2026., „DA”):**
-  samo čitanja postojećih podataka, bez migracije i bez novih upisa. Opomene naloga pokazuju
-  email i članarinu vlasnika, a opomena u panelu i fotografije dokaza. Sponzorisano
-  (`/administracija/sponzorisano`) ima pilule Čeka odobrenje, Odobreni i Odbijeni s brojem:
-  odobren je baner koji je potvrdio neko drugi osim vlasnika, a odbijen onaj koji je otkazan
-  prije prikaza i čija je slika obrisana odbijanjem (baner koji je čekao pa otkazan jer djelatnost
-  više nije javna se ne broji kao odbijen); po 30 na stranici. Kategorije (`/sadrzaj/kategorije`)
-  pod svakom glavnom kategorijom pišu broj djelatnosti koje javna pretraga nađe u njoj. Svako
-  čitanje provjerava administraciju na serveru; email i ime vlasnika se ne prikazuju nigdje
-  izvan administracije (`docs/handover/PRIVATNOST.md`). Uređivač naslovne ostaje kakav jest
-  („OSTAJE”): bez teme po dijelu, bez „Meke sive” i bez vlastitog teksta po dijelu.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 
 - Pregled `/sadrzaj`, članci `/sadrzaj/clanci`, izgled početne `/sadrzaj/izgled`, kategorije
-  `/sadrzaj/kategorije`. Pregled izgleda `/sadrzaj/izgled?prikaz=pregled` (peta verzija, 11. 12.
-  2026.) samo prikazuje sačuvani radni nacrt uz trenutno objavljeni izgled, u svijetloj ili
-  tamnoj temi; ništa ne sprema. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
+  `/sadrzaj/kategorije`. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
   `/administracija?odjeljak=kategorije`) preusmjeravaju ovamo.
 - Tekstovi centra za pomoć su još u kodu i nemaju uređivač.
 
@@ -201,9 +166,8 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
   0066) i kad se djelatnost ukloni.
-- „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije
-  pretrage i termina. Izbor „Ko ti može pisati” ima svaki nalog u Privatnosti i vidi se uvijek,
-  s prekidačem ili bez njega (vlasnikova odluka 11. 12. 2026.). Ko smije pisati kome u ličnim porukama odlučuje server: `message_policy` primaoca i red
+- „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije.
+  Ko smije pisati kome u ličnim porukama odlučuje server: `message_policy` primaoca i red
   „allowed” u `message_permission` (funkcija `message_contact_allowed`). Blokada vrijedi iznad
   toga. Poruke djelatnosti nisu obuhvaćene.
 - „Samo žensko osoblje” je obećanje vlasnika, ne provjera: baza ne prima takav termin bez
@@ -305,99 +269,29 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   inspektora, emailove tog naloga i ime člana na njegovim prijavama; opomene, zadaci i
   suspenzije ostaju kao historija odluka. Podrška dobija temu „Opomena” (vlasnikovo „Piši
   podršci”).
-- Migracija 0092 (liste u Sačuvanom, odluka vlasnika od 11. 12. 2026.): `saved_list` (nalog,
-  naziv do 50 znakova, kad je napravljena i zadnji put mijenjana) i `saved_list_item` (lista,
-  nalog, djelatnost, kad je dodana). Djelatnost je u najviše jednoj listi istog naloga, i u
-  listi je samo dok je sačuvana (`business_favorite.saved`): uklanjanje srca je skida i iz liste,
-  a dodati se može samo sačuvana i javno vidljiva djelatnost. Tehnička granica protiv punjenja
-  baze, ne pravilo članarine: 50 lista po nalogu i 200 djelatnosti po listi (baza je drži i
-  sama). Brisanje liste briše njene stavke, a djelatnosti ostaju sačuvane. Brisanje naloga
-  briše njegove liste (`erase_account_content`); trajno uklanjanje djelatnosti briše njene
-  stavke iz svih lista (`erase_business_content`). Liste idu u „Preuzmi svoje podatke” (dio
-  „Sačuvano”). Server: `src/server/saved-lists.ts`; svako čitanje i pisanje traži nalog i
-  vlastitu listu, pa tuđa lista izgleda kao da ne postoji (404).
-- Migracija 0093 (redoslijed galerije, odluka vlasnika od 12. 12. 2026.): `directory_business`
-  dobija `gallery_order`, popis mjesta galerije (1 do 8, bez ponavljanja; baza to provjerava)
-  redom kojim ih je vlasnik složio. Fotografija ne mijenja svoje mjesto, jer ga koriste sobe,
-  vozila i adresa slike; mjesto koje popis ne navodi dolazi poslije navedenih, po svom broju.
-  Popis je na početku prazan, pa se nijedna galerija ne mijenja dok je vlasnik ne složi. Red
-  mijenjaju vlasnik djelatnosti i administracija (`PUT /api/business-media/mine/{id}/order`, uz
-  verziju djelatnosti); promjena važi odmah i podiže verziju djelatnosti, a u historiju slika se
-  ne upisuje. Pravila: `src/lib/gallery-order.ts`; server: `src/server/business-media/service.ts`.
-- Migracija 0096 (fotografija u poruci i oznaka „Pročitano”, odluka vlasnika od 12. 12. 2026.):
-  `message_image` (razgovor, pošiljalac, poruka, širina i visina, obrađena fotografija i njena
-  mala kopija kao bajtovi u bazi). Uz poruku ide najviše jedna fotografija, a poruka smije biti
-  bez teksta samo kad je ima. Server prima JPEG, PNG ili WebP do 4 MB i čuva samo WebP do
-  1600 × 1200 bez podataka iz datoteke (uređaj, vrijeme, lokacija). Fotografiju čitaju samo dvije
-  strane razgovora, uz prijavu, na `/api/messaging/threads/{razgovor}/images/{slika}`; za sve
-  druge, i za administraciju, ona ne postoji (404), a odgovor se ne kešira i ne indeksira. Sadržaj
-  reda se ne mijenja; baza sama pazi da fotografiju veže samo njen pošiljalac za svoju poruku u
-  istom razgovoru. Brisanje naloga briše fotografije tog naloga (`src/server/account-erasure.ts`
-  i okidač uz brisanje teksta poruke); izvoz ih navodi uz poruke. Tehnička granica, ne pravilo
-  članarine: 10 fotografija u minuti i 200 na dan po nalogu. „Pročitano” ne traži novu kolonu:
-  čita postojeći `message_thread_member.read_sequence` druge strane, i server ga šalje samo dok
-  se u razgovoru smije pisati. Server: `src/server/messaging/image.ts`, `service.ts`
-  (`attachImage`, `image`) i `src/server/messaging-http.ts`.
-- Migracija 0098 (prijavljeni razgovor, odluka vlasnika od 12. 12. 2026.): administracija čita
-  razgovor samo iz prijave koju je poslao jedan od dvoje učesnika, dok ta prijava postoji, i kad
-  je obrađena (migracija 0099; vlasnik: „neka ostane dok ja ne obrišem”); administracija prijavu
-  razgovora briše na kartici prijave, i tada pristup prestaje
-  (`/administracija/zahtjevi/razgovor/{prijava}`; fotografije na
-  `/api/admin/reported-conversations/{prijava}/images/{slika}`). Adresa nosi prijavu, nikad
-  razgovor; bez takve prijave odgovor je 404. Samo čitanje: ne mijenja „Pročitano”, ne piše i ne
-  briše. Rečenica gore „za administraciju ona ne postoji” i dalje važi za adresu učesnika.
-  `reported_conversation_view` bilježi svako otvaranje (ko, koji razgovor, koja prijava, kada) i
-  ne može se mijenjati ni brisati. Server: `src/server/reported-conversation.ts`.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
-## 8. Navigacija — jedan model [važi od 11. 12. 2026.]
+## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]
 
-Vlasnik je 11. 12. 2026. tražio da aplikacija bude „u kompletu promijenjena” u petu verziju
-redizajna, 1:1 kao prototip (`redizajn/ekrani/v5/` u `ahi-media`; uzor je Airbnb za iOS, boje su
-naše), a šta se mijenja po njegovim željama kaže naknadno. Raniji model s plutajućim dokom i
-dugmetom „Objavi” time je zamijenjen.
+Današnji meni se uklanja i postavlja iznova po ovome:
 
-- **Donja traka na telefonu (korisnik):** Istraži · Sačuvano · Termini · Poruke · Profil. Puna
-  širina, podloga ekrana, ikone s natpisima ispod; izabrana stavka je u akcentu. Traka se vidi na
-  korijenu svake stavke, a sakriva se na ekranu djelatnosti, u toku korak po korak i u prozorima.
-  Plutajući dok i dugme „Objavi” su uklonjeni; Reel se objavljuje iz načina vlasnika djelatnosti.
-- **Gost:** ista traka (prototip ne crta posebnu); Sačuvano, Termini, Poruke i Profil vode na
-  prijavu ili registraciju.
-- **Pretraga:** pilula „Šta tražiš?” na vrhu Istraži otvara prozor preko cijelog ekrana s
-  odjeljcima Šta, Gdje i Kada. Kategorije su red ikona ispod pilule.
-- **Zvono:** obavijesti su dugme u zaglavlju Poruka i Profila na telefonu i u zaglavlju na
-  računaru, s oznakom kad ima novih.
-- **Stranica djelatnosti na telefonu:** bez zaglavlja i bez trake; preko fotografije su nazad,
-  podijeli i sačuvaj, a na dnu traka s cijenom ili „Zakaži”. Na računaru zaglavlje ostaje.
-- **Profil (jedan ekran umjesto menija):** kartica osobe, „Pređi na vlasnika djelatnosti”,
-  postavke naloga, članarine i krediti, pomoć, pravni tekstovi, odjava. Jezik i tema su u
-  postavkama.
-- **Način vlasnika djelatnosti** (kao Airbnbov način domaćina): svoja donja traka Danas ·
-  Kalendar · Djelatnosti · Poruke · Meni i „Pređi na korisnika” u Meniju. Dodavanje djelatnosti
-  je tok korak po korak s trakom napretka.
-- **Računar:** zaglavlje s logom, pilulom pretrage i menijem profila (krug s inicijalima i
-  hamburger), bez donje trake.
+- **Donja traka na telefonu:** Početna · Pretraga · Objavi · Poruke · Nalog. Urađeno
+  25. 11. 2026., po crtežu koji je vlasnik odobrio; traka se prikazuje i gostu.
+- **Zvono u zaglavlju:** obavijesti, s brojem nepročitanih. Zvono je urađeno 25. 11. 2026. za
+  prijavljene; broj nepročitanih još nije.
+- **Stranica djelatnosti na telefonu:** bez zaglavlja; preko fotografije su nazad, podijeli,
+  sačuvaj i opcije. Na računaru zaglavlje ostaje.
+- **Nalog (jedan ekran umjesto menija):** profil, moje djelatnosti, termini, sačuvano, postavke,
+  pomoć, odjava. Jezik i tema su u postavkama.
+- **Gost:** Početna · Pretraga · Ljudi · Prijava.
 - **Web početna (`/`, `/ekosistem`, `/zajednica`, `/investment`) ima svoj meni**, urađeno
-  29. 11. 2026. po crtežu i prepravljeno u petoj verziji: Šta je AhiBizz · Za vlasnike ·
-  Članarine · Pitanja (dijelovi same web početne) · AHI ekosistem · AHI zajednica · AHI
-  Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom. Dok je
-  aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”. Zaglavlje,
-  donja traka i podnožje aplikacije se tu ne prikazuju.
-- **Administracija i CMS (odluka vlasnika od 12. 12. 2026., „6 ulaza”):** šest ulaza, Danas ·
-  Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati, u izgledu pete verzije. Na
-  računaru su gornji tabovi i tabele s bočnim detaljem; na telefonu donja traka Danas · Članovi ·
-  Djelatnosti · Sadržaj · Meni, a Članarine i brojke i Alati stoje u Meniju. Gdje zaglavlje na
-  računaru nema mjesta za šest tabova (prozor uži od 1024 px ili duži jezik), gore stoje ista
-  četiri i Meni, a Članarine i brojke i Alati su u Meniju, kao na telefonu; riječ
-  „Administracija” uz logo stoji samo gdje stane. Pod ulazima: Danas
-  (Pregled, Odluke, Upozorenja), Članovi (jedna lista i kartica člana), Djelatnosti (jedna lista
-  i kartica djelatnosti, Opomene, Izdate opomene, Uvoz, Pretprijave), Sadržaj (Naslovna, Baner,
-  Članci, Kategorije, Novosti u aplikaciji, Izgled i sadržaj korisnika), Članarine i brojke
-  (Članarine, Statistika),
-  Alati (Emailovi, Inspektori, Investitori, Odvojena administracija i ostale stavke iz dijela
-  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje. „Novosti u aplikaciji”
-  (`/administracija/novosti`, od 12. 12. 2026.) su pod Sadržajem: najava koju prijavljena osoba
-  vidi jednom, na Početnoj ili korijenu Naloga (PROIZVOD, dio 9b).
+  29. 11. 2026. po crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web
+  početne) · AHI ekosistem · AHI zajednica · AHI Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
+  Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
+  Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
+- **Računar:** iste stavke u zaglavlju, bez donje trake.
+- **Administracija i CMS:** svaka adresa ima svoj bočni meni sa svojim stavkama iz dijela 2 i
+  linkom nazad na javnu stranicu.
 
 Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
 
@@ -425,9 +319,8 @@ zdravlja i same izmjene uživo.
    25. 11. 2026.; vidi `docs/handover/OPERACIJE.md`.
 3. Odvojiti administraciju i sadržaj. Urađeno 25. 11. 2026. putanjama `/administracija` i
    `/sadrzaj`; poddomene se ne uvode (dio 2).
-4. Nova navigacija po dijelu 8 (peta verzija redizajna, 11. 12. 2026.).
-5. Zajedničke komponente (dugme, kartica, polje, lista) i prelazak ekrana na njih, po
-   prototipu pete verzije.
+4. Nova navigacija po dijelu 8.
+5. Zajedničke komponente (dugme, kartica, polje, lista) i prelazak ekrana na njih.
 6. Pregled koda po cjelinama: prijava, djelatnosti, poruke, termini, Reels, administracija.
 7. Probno okruženje.
 8. Pred puštanje: SEO (sitemap, robots, opisi), pravni tekstovi, provjera emaila s nove domene.

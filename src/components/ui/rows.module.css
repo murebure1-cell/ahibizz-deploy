@@ -1,64 +1,47 @@
 /*
- * The list screens reached from the profile (the fifth version, Airbnb's settings list): a bar with
- * a round way back, the screen's name large and to the start under it, then groups of rows. A row
- * has no box of its own: an icon in the text colour, a title with an optional second line, and at
- * its end a value, a mark or a chevron, with a hairline under it.
+ * The list screens reached from the menu: a bar with a way back and the screen's name, then
+ * groups of rows in one card each. One row is an icon, a title with an optional second line, and
+ * at its end a value, a mark or a chevron.
  */
 .screen {
-  --hairline: var(--ui-line);
+  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   width: min(560px, 100%);
   margin: 0 auto;
-  padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
 }
 .bar {
-  display: grid;
-  grid-template-columns: var(--tap) minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: var(--space-2);
-  row-gap: var(--space-2);
-  padding: var(--space-3) var(--rows-inset, var(--space-6)) 0;
-  padding-inline-start: calc(var(--rows-inset, var(--space-6)) - var(--space-3));
-}
-/* What a screen adds to its bar (search, add) stands at the end of the first row. */
-.bar > :not(.back, h1) {
-  grid-column: 3;
-  grid-row: 1;
+  gap: 12px;
+  padding: 18px var(--rows-inset, 20px) 0;
 }
 .bar h1 {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  flex: 1;
   min-width: 0;
   margin: 0;
-  padding-inline-start: var(--space-3);
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.025em;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 .back {
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  border: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-border);
   border-radius: 50%;
-  background: transparent;
+  background: var(--ui-surface);
   color: var(--ui-text);
-  transition:
-    scale var(--motion-press) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
-}
-.back:hover {
-  background: var(--ui-meko);
+  transition: scale 160ms var(--ease-out);
 }
 .back:active {
-  scale: 0.9;
+  scale: 0.94;
 }
 .back svg {
   width: 20px;
   height: 20px;
-  stroke-width: 2.2;
   transform: rotate(180deg);
 }
 :global([dir="rtl"]) .back svg {
@@ -66,57 +49,61 @@
 }
 .lead {
   margin: 0;
-  padding: var(--space-2) var(--rows-inset, var(--space-6)) 0;
+  padding: 16px calc(var(--rows-inset, 20px) + 4px) 0;
   color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-medium);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-8) var(--rows-inset, var(--space-6)) 0;
+  gap: 8px;
+  padding: 18px var(--rows-inset, 20px) 0;
 }
 .group h2 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  padding: 0 4px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
 }
 .card {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
 }
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 12px;
   width: 100%;
-  min-height: 64px;
-  padding: 14px 0;
+  min-height: 54px;
+  padding: 0 14px;
   border: 0;
   background: none;
   color: var(--ui-text);
   font: inherit;
   text-align: start;
-  transition: background-color var(--motion-fast) var(--ease-out);
+  transition: background-color 150ms ease;
 }
 .row[data-two] {
-  min-height: 72px;
-  padding-block: 12px;
+  min-height: 60px;
+  padding-block: 8px;
 }
 .row + .row,
 .card > * + * {
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--ui-border);
 }
 :is(a, button).row {
   cursor: pointer;
 }
 :is(a, button).row:active {
-  background: var(--ui-hover);
+  background: var(--ui-surface-hover);
 }
 .row:disabled {
   opacity: 0.55;
@@ -124,10 +111,9 @@
 }
 .icon {
   flex: none;
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.6;
-  color: var(--ui-text);
+  width: 20px;
+  height: 20px;
+  color: var(--ui-muted);
 }
 .text {
   display: flex;
@@ -136,20 +122,18 @@
   flex-direction: column;
 }
 .title {
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .row[data-tone="danger"] :is(.title, .icon) {
   color: var(--ui-danger);
 }
 .sub {
-  margin-top: 2px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
+  font-size: 13px;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }
 .value {
@@ -157,44 +141,30 @@
   max-width: 46%;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
+  font-size: 13px;
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .chevron {
   flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--ui-text);
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
 }
 :global([dir="rtl"]) .chevron {
   transform: scaleX(-1);
 }
 
-/* Small marks at the end of a row: the state pill of the prototype (a dot and a word). */
+/* Small marks at the end of a row. */
 .pill {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-meko);
-  color: var(--ui-text);
-  font-size: var(--fs-label);
-  line-height: 1;
-  font-weight: var(--fw-bold);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
   white-space: nowrap;
-}
-.pill::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
 }
 .pill[data-kind="ok"] {
   background: var(--ui-accent-soft);
@@ -205,6 +175,7 @@
   color: var(--ui-warning);
 }
 .pill[data-kind="off"] {
+  box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--ui-muted);
 }
 .count {
@@ -214,23 +185,22 @@
   min-width: 22px;
   height: 22px;
   padding: 0 7px;
-  border-radius: var(--ui-radius-pill);
+  border-radius: 999px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-heavy);
+  font-size: 12px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(a, button).row:hover .title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  :is(a, button).row:hover {
+    background: var(--ui-surface-hover);
   }
 }
 @media (min-width: 761px) {
   .screen {
-    padding-top: var(--space-6);
+    padding-top: 24px;
   }
 }
 /* A round control at the end of the bar, the same size as the way back (search, add). */
@@ -238,28 +208,23 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  border: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-border);
   border-radius: 50%;
-  background: var(--ui-meko);
+  background: var(--ui-surface);
   color: var(--ui-text);
-  transition:
-    scale var(--motion-press) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
-}
-.barAction:hover {
-  background: var(--ui-meko-jace);
+  transition: scale 160ms var(--ease-out);
 }
 .barAction:active {
-  scale: 0.9;
+  scale: 0.94;
 }
 .barAction svg {
   width: 20px;
   height: 20px;
 }
 
-/* On a phone a screen with its own bar has no site header above it, as drawn; the tab bar stays. */
+/* On a phone a screen with its own bar has no site header above it, as drawn; the dock stays. */
 @media (max-width: 700px) {
   :global(body):has(main .bar) :global(.site-header) {
     display: none;

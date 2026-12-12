@@ -14,14 +14,10 @@ import {
   type MapBounds,
   type MapCity,
   type MapCountry,
-  type MapFilters,
   type MapPin,
-  mapFilterCount,
   mapMarkers,
   moveIntoRoom,
-  noMapFilters,
   pinMatches,
-  pinPasses,
   pointBounds,
   worldPixel,
 } from "../../lib/business-map";
@@ -36,15 +32,7 @@ import { safeBusinessImage } from "../../lib/public-business";
 import { isPlainClick } from "../../lib/view-transition";
 import { AhiMark } from "../AhiMark";
 import { BusinessHours, BusinessOpenStatus } from "../directory/BusinessDetails";
-import {
-  FilterChoices,
-  FilterFoot,
-  FilterSection,
-  FilterSwitch,
-  filterSheet,
-} from "../directory/FilterSheet";
 import { FavoriteButton } from "../favorites/FavoriteButton";
-import { categoryToneClass } from "../home/category-tone";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
@@ -83,16 +71,6 @@ function chosenRoom() {
     bottom: base.bottom + 44,
     left: base.left + 48,
   };
-}
-
-/** Verified first, then by rating, then by name: the order of every list of businesses here. */
-function sortedPins(from: MapPin[]) {
-  return [...from].sort(
-    (a, b) =>
-      Number(b.verified) - Number(a.verified) ||
-      (b.rating ?? 0) - (a.rating ?? 0) ||
-      a.title.localeCompare(b.title, "bs"),
-  );
 }
 
 function photo(src: string | null) {
@@ -164,29 +142,8 @@ export function MapPlaces({
   const [box, setBox] = useState<MapBounds | null>(null);
   const [selected, setSelected] = useState(linked);
   const [query, setQuery] = useState("");
-  // What the map shows of the place: one category, and the two switches the search has too.
-  const [filters, setFilters] = useState<MapFilters>(noMapFilters);
-  const { category } = filters;
-  const setCategory = (next: string | null) => setFilters((last) => ({ ...last, category: next }));
-  // The filters' sheet holds its own choices until "Prikaži".
-  const [sheet, setSheet] = useState<{ open: boolean; draft: MapFilters }>({
-    open: false,
-    draft: noMapFilters,
-  });
-  // "Otvoreno sada" is read on the clock, minute by minute, while it is on.
-  const [clock, setClock] = useState(() => Date.now());
-  useEffect(() => {
-    if (!filters.openNow) return;
-    setClock(Date.now());
-    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [filters.openNow]);
+  const [category, setCategory] = useState<string | null>(null);
   const [chip, setChip] = useState<string | null>(null);
-  // The streets' head is a pill with the place and its number until the person searches.
-  const [searching, setSearching] = useState(false);
-  // The list at the foot of the streets: its head alone, or pulled up over the map.
-  const [listUp, setListUp] = useState(false);
-  const listHead = useRef<HTMLButtonElement>(null);
   const pressed = useRef(0);
   const wantMe = useRef(false);
 
@@ -215,9 +172,7 @@ export function MapPlaces({
     if (!streets) {
       setSelected(null);
       setQuery("");
-      setFilters(noMapFilters);
-      setSearching(false);
-      setListUp(false);
+      setCategory(null);
     }
   }, [streets]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new country starts with all of its cities.
@@ -278,10 +233,10 @@ export function MapPlaces({
     map.panTo({ lat: location.point.latitude, lng: location.point.longitude });
   }, [map, location.point]);
 
-  const filtered = useMemo(() => {
-    const now = new Date(clock);
-    return pins.filter((pin) => pinPasses(pin, filters, now) && pinMatches(pin, query));
-  }, [pins, filters, clock, query]);
+  const filtered = useMemo(
+    () => pins.filter((pin) => (!category || pin.category === category) && pinMatches(pin, query)),
+    [pins, category, query],
+  );
   // A business the search or a filter has hidden cannot stay chosen: its card would name a
   // pin that is not on the map.
   useEffect(() => {
@@ -292,29 +247,27 @@ export function MapPlaces({
     const inView = filtered.filter((pin) => pin.id === selected || within(pin, box));
     return mapMarkers(inView, zoom, { keep: selected ?? undefined });
   }, [streets, box, filtered, zoom, selected]);
-  // Every main category the place has, for the filters' sheet; the pills show the first six.
-  const placeCategories = useMemo(
-    () => [
-      ...new Set(
-        (inCity.length ? inCity : inCountry).flatMap((pin) => (pin.category ? [pin.category] : [])),
-      ),
-    ],
+  const categories = useMemo(
+    () =>
+      [
+        ...new Set(
+          (inCity.length ? inCity : inCountry).flatMap((pin) =>
+            pin.category ? [pin.category] : [],
+          ),
+        ),
+      ].slice(0, 6),
     [inCity, inCountry],
   );
-  const categories = placeCategories.slice(0, 6);
-  // The place the streets show, as the search and the category leave it: the pill's number and
-  // the list at the foot. A city without a known name falls back to its country.
-  const nearby = useMemo(() => {
-    const now = new Date(clock);
-    return sortedPins(
-      (inCity.length ? inCity : inCountry).filter(
-        (pin) => pinPasses(pin, filters, now) && pinMatches(pin, query),
-      ),
-    );
-  }, [inCity, inCountry, filters, clock, query]);
   const listed = useMemo(() => {
     const from = chip ? cityPins(inCountry, chip) : inCountry;
-    return sortedPins(from).slice(0, listedBusinesses);
+    return [...from]
+      .sort(
+        (a, b) =>
+          Number(b.verified) - Number(a.verified) ||
+          (b.rating ?? 0) - (a.rating ?? 0) ||
+          a.title.localeCompare(b.title, "bs"),
+      )
+      .slice(0, listedBusinesses);
   }, [inCountry, chip]);
 
   if (!shown) return null;
@@ -348,47 +301,6 @@ export function MapPlaces({
   const hoursPin = hours ? (pins.find((pin) => pin.id === hours.id) ?? null) : null;
   const knowsHours = (pin: MapPin) =>
     pin.details?.hours?.length === 7 && Boolean(pin.details.timezone);
-  const applied = mapFilterCount(filters);
-  const businesses = (count: number) =>
-    t(
-      bosnianForm(
-        count,
-        msg("{count} djelatnost"),
-        msg("{count} djelatnosti"),
-        msg("{count} djelatnosti"),
-      ),
-      { count },
-    );
-  const place = cityName ?? name;
-  const showField = searching || query !== "";
-  const row = (pin: MapPin) => {
-    const image = photo(pin.image);
-    return (
-      <li key={pin.id}>
-        <Link href={`/djelatnosti/${pin.id}`}>
-          <span className={styles.listPhoto}>
-            {image ? (
-              <Image src={image.src} alt="" width={44} height={44} unoptimized />
-            ) : (
-              <AhiMark size={22} />
-            )}
-          </span>
-          <span className={styles.listText}>
-            <strong>
-              <span dir="auto">{pin.title}</span>
-              {pin.verified && <VerificationBadge kind="business" />}
-            </strong>
-            <span>
-              {[pin.kind && t(pin.kind), pin.city, pin.rating !== null && rating(pin.rating)]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </span>
-          <Icon name="chevron" />
-        </Link>
-      </li>
-    );
-  };
 
   return (
     <div className={styles.places} data-stage={stage} inert={!country}>
@@ -541,75 +453,28 @@ export function MapPlaces({
             >
               <Icon name="chevron" data-back="" />
             </button>
-            {showField ? (
-              <label className={styles.field}>
-                <Icon name="search" />
-                <span className={styles.srOnly}>{t("Pretraži na mapi")}</span>
-                <input
-                  type="search"
-                  value={query}
-                  maxLength={80}
-                  enterKeyHint="search"
-                  placeholder={place}
-                  // Opened by a tap on the pill, the field takes the cursor at once.
-                  // biome-ignore lint/a11y/noAutofocus: the person asked for the field by that tap.
-                  autoFocus={searching}
-                  onChange={(event) => setQuery(event.target.value)}
-                  onBlur={() => {
-                    if (!query) setSearching(false);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      setQuery("");
-                      setSearching(false);
-                    }
-                  }}
-                />
-              </label>
-            ) : (
-              // As drawn (prototype v5, Mapa): the place and how many businesses it has; a tap
-              // turns it into the search of the map.
-              <button
-                type="button"
-                className={styles.titlePill}
-                onClick={() => setSearching(true)}
-                aria-label={`${t("Pretraži na mapi")}: ${place}, ${businesses(nearby.length)}`}
-              >
-                <span className={styles.pillTitle} dir="auto">
-                  {place}
-                </span>
-                <span className={styles.pillSub}>
-                  {[category && t(category), businesses(nearby.length)].filter(Boolean).join(" · ")}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              className={`${styles.glassRound} ${styles.filterButton}`}
-              aria-haspopup="dialog"
-              aria-expanded={sheet.open}
-              aria-label={`${t("Filteri")}${applied > 0 ? ` (${applied})` : ""}`}
-              onClick={() => setSheet({ open: true, draft: filters })}
-            >
-              <Icon name="sliders" />
-              {applied > 0 && <span aria-hidden="true">{applied}</span>}
-            </button>
+            <label className={styles.field}>
+              <Icon name="search" />
+              <span className={styles.srOnly}>{t("Pretraži na mapi")}</span>
+              <input
+                type="search"
+                value={query}
+                maxLength={80}
+                enterKeyHint="search"
+                placeholder={cityName ?? name}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
           </div>
           {categories.length > 1 && (
             <div className={styles.filters}>
-              <button
-                type="button"
-                className="ui-pill"
-                aria-pressed={!category}
-                onClick={() => setCategory(null)}
-              >
+              <button type="button" aria-pressed={!category} onClick={() => setCategory(null)}>
                 {t("Sve")}
               </button>
               {categories.map((item) => (
                 <button
                   key={item}
                   type="button"
-                  className="ui-pill"
                   aria-pressed={category === item}
                   onClick={() => setCategory(category === item ? null : item)}
                 >
@@ -636,47 +501,8 @@ export function MapPlaces({
         </div>
       )}
 
-      {streets && !cardPin && (
-        // The list at the foot (prototype v5, mapa-list): its head names the number; a tap pulls
-        // it up over the map, and "Mapa" or the head lets it down again.
-        <section
-          className={styles.nearby}
-          data-up={listUp || undefined}
-          aria-label={t("Lista djelatnosti")}
-        >
-          <button
-            ref={listHead}
-            type="button"
-            className={styles.nearbyHead}
-            aria-expanded={listUp}
-            onClick={() => setListUp(!listUp)}
-          >
-            <span className={styles.handle} aria-hidden="true" />
-            <strong>
-              {nearby.length ? businesses(nearby.length) : t("Nema djelatnosti za ovaj izbor.")}
-            </strong>
-          </button>
-          <div className={styles.nearbyScroll} inert={!listUp || undefined}>
-            <ul className={styles.list}>{nearby.slice(0, listedBusinesses).map(row)}</ul>
-          </div>
-          {listUp && (
-            <button
-              type="button"
-              className={styles.mapButton}
-              onClick={() => {
-                setListUp(false);
-                listHead.current?.focus({ preventScroll: true });
-              }}
-            >
-              {t("Mapa")}
-              <Icon name="pin" className={styles.mapIcon} />
-            </button>
-          )}
-        </section>
-      )}
-
       {streets ? (
-        <div className={styles.foot} data-list={(!cardPin && !listUp) || undefined}>
+        <div className={styles.foot}>
           <button
             type="button"
             className={styles.glassRound}
@@ -699,24 +525,14 @@ export function MapPlaces({
               data-leaving={card.leaving || departing === cardPin.id || undefined}
               inert={card.leaving || departing === cardPin.id || undefined}
             >
-              {/* As drawn (prototype v5, Mapa): the photograph across the card with the heart
-                  on it, the name and the rating under it, then what it is and how far. */}
-              <span className={styles.cardPhoto}>
-                {cardPhoto ? (
-                  <Image src={cardPhoto.src} alt="" width={640} height={340} unoptimized />
-                ) : (
-                  <AhiMark size={28} />
-                )}
-                <span className={styles.cardHeart}>
-                  <FavoriteButton
-                    businessId={cardPin.id}
-                    title={cardPin.title}
-                    compact
-                    look="round"
-                  />
-                </span>
-              </span>
               <div className={styles.cardTop}>
+                <span className={styles.cardPhoto}>
+                  {cardPhoto ? (
+                    <Image src={cardPhoto.src} alt="" width={64} height={64} unoptimized />
+                  ) : (
+                    <AhiMark size={28} />
+                  )}
+                </span>
                 <div>
                   <h2>
                     <Link
@@ -727,12 +543,6 @@ export function MapPlaces({
                       {cardPin.title}
                     </Link>
                     {cardPin.verified && <VerificationBadge kind="business" />}
-                    {cardPin.rating !== null && (
-                      <span className={styles.cardRating}>
-                        <Icon name="star" aria-hidden="true" />
-                        {rating(cardPin.rating)}
-                      </span>
-                    )}
                   </h2>
                   <p>
                     {[
@@ -745,6 +555,7 @@ export function MapPlaces({
                   </p>
                   <BusinessOpenStatus details={cardPin.details} inline />
                 </div>
+                <FavoriteButton businessId={cardPin.id} title={cardPin.title} compact />
               </div>
               <div className={styles.cardActions}>
                 {knowsHours(cardPin) ? (
@@ -786,66 +597,6 @@ export function MapPlaces({
             closeLabel={t("Zatvori")}
           >
             {hoursPin && <BusinessHours details={hoursPin.details} />}
-          </Sheet>
-          {/* The filters of the place, in a sheet from the foot: nothing changes on the map
-              until "Prikaži". */}
-          <Sheet
-            open={sheet.open}
-            onClose={() => setSheet((last) => ({ ...last, open: false }))}
-            title={t("Filteri")}
-            closeLabel={t("Zatvori")}
-          >
-            <div className={filterSheet.form} data-design="map-filters">
-              {placeCategories.length > 1 && (
-                <FilterChoices
-                  title={t("Kategorija")}
-                  value={sheet.draft.category ?? ""}
-                  onChange={(value) =>
-                    setSheet((last) => ({
-                      ...last,
-                      draft: { ...last.draft, category: value || null },
-                    }))
-                  }
-                  choices={[
-                    { value: "", label: t("Sve kategorije"), icon: "grid" },
-                    ...placeCategories.map((item) => ({
-                      value: item,
-                      label: t(item),
-                      icon: categoryIcon(item),
-                      tone: categoryToneClass(item),
-                    })),
-                  ]}
-                />
-              )}
-              <FilterSection title={t("Prikaži samo")}>
-                <div>
-                  <FilterSwitch
-                    icon="clock"
-                    label={t("Otvoreno sada")}
-                    checked={sheet.draft.openNow}
-                    onChange={(next) =>
-                      setSheet((last) => ({ ...last, draft: { ...last.draft, openNow: next } }))
-                    }
-                  />
-                  <FilterSwitch
-                    icon="user"
-                    label={t("Za žene")}
-                    checked={sheet.draft.womenOnly}
-                    onChange={(next) =>
-                      setSheet((last) => ({ ...last, draft: { ...last.draft, womenOnly: next } }))
-                    }
-                  />
-                </div>
-              </FilterSection>
-              <FilterFoot
-                clearDisabled={mapFilterCount(sheet.draft) === 0}
-                onClear={() => setSheet((last) => ({ ...last, draft: noMapFilters }))}
-                onShow={() => {
-                  setFilters(sheet.draft);
-                  setSheet((last) => ({ ...last, open: false }));
-                }}
-              />
-            </div>
           </Sheet>
         </div>
       ) : (
@@ -894,7 +645,40 @@ export function MapPlaces({
               ))}
             </div>
           )}
-          <ul className={styles.list}>{listed.map(row)}</ul>
+          <ul className={styles.list}>
+            {listed.map((pin) => {
+              const image = photo(pin.image);
+              return (
+                <li key={pin.id}>
+                  <Link href={`/djelatnosti/${pin.id}`}>
+                    <span className={styles.listPhoto}>
+                      {image ? (
+                        <Image src={image.src} alt="" width={44} height={44} unoptimized />
+                      ) : (
+                        <AhiMark size={22} />
+                      )}
+                    </span>
+                    <span className={styles.listText}>
+                      <strong>
+                        <span dir="auto">{pin.title}</span>
+                        {pin.verified && <VerificationBadge kind="business" />}
+                      </strong>
+                      <span>
+                        {[
+                          pin.kind && t(pin.kind),
+                          pin.city,
+                          pin.rating !== null && rating(pin.rating),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <Icon name="chevron" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
           <button type="button" className={styles.openCity} onClick={() => onCity(shown, opens)}>
             <Icon name="pin" />
             {opens ? t("Otvori mapu grada {city}", { city: opens }) : t("Otvori mapu")}

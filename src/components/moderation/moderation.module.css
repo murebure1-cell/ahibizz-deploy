@@ -243,8 +243,8 @@
 /* Evidence: up to four photos in a row, a tile to add one. */
 .photos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 120px));
-  gap: var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 .photo {
   position: relative;
@@ -265,8 +265,8 @@
   inset-inline-end: 4px;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -289,25 +289,16 @@
 .addPhoto {
   position: relative;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-2);
+  place-items: center;
   aspect-ratio: 1;
   border: 1px dashed var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
-  color: var(--ui-text);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-bold);
+  color: var(--ui-muted);
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-.addPhoto:hover {
-  background: var(--ui-hover);
 }
 .addPhoto svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 .addPhoto input {
   position: absolute;

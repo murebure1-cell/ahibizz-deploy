@@ -1,5 +1,6 @@
 import { getTranslator } from "../../server/i18n";
-import { AdminScreen, Note } from "../admin/AdminKit";
+import investor from "../admin/investor-applications.module.css";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 
 /**
  * A moderation screen that could not be read: what is missing is said as missing (404), and
@@ -19,10 +20,11 @@ export async function ModerationUnavailable({
 }) {
   const t = await getTranslator();
   return (
-    <AdminScreen title={t(title)} backHref={backHref} backLabel={t("Nazad")}>
-      <Note tone="error" icon="warning" role="alert">
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar title={t(title)} backHref={backHref} backLabel={t("Nazad")} />
+      <p className={investor.notice} data-bad="" role="alert">
         {status === 404 ? t(missing) : t("Podaci trenutno nisu dostupni.")}
-      </Note>
-    </AdminScreen>
+      </p>
+    </main>
   );
 }

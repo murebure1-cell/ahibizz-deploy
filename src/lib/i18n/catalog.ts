@@ -1,6 +1,5 @@
 import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
-import { appNews } from "./messages/app-news";
 import { billing } from "./messages/billing";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
@@ -20,13 +19,6 @@ import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
-import { redizajnAdmin } from "./messages/redizajn-admin";
-import { redizajnKorisnik } from "./messages/redizajn-korisnik";
-import { redizajnNalog } from "./messages/redizajn-nalog";
-import { redizajnPoruke } from "./messages/redizajn-poruke";
-import { redizajnWeb } from "./messages/redizajn-web";
-import { reportedConversation } from "./messages/reported-conversation";
-import { stayGuestsRules } from "./messages/stay-guests-rules";
 import type { Messages } from "./messages/types";
 import { webHome } from "./messages/web-home";
 import { webMenu } from "./messages/web-menu";
@@ -523,11 +515,11 @@ const shell: Record<string, CatalogEntry> = {
     "تذكّر تسجيل الدخول",
     "Oturumu açık tut",
   ),
-  "Imam najmanje 18 godina i prihvatam {privacy}.": e(
-    "I am at least 18 years old and accept {privacy}.",
-    "Ich bin mindestens 18 Jahre alt und akzeptiere den {privacy}.",
-    "عمري 18 عامًا على الأقل وأوافق على {privacy}.",
-    "En az 18 yaşındayım; {privacy} kabul ediyorum.",
+  "Imam najmanje 18 godina i prihvatam {rules} i {privacy}.": e(
+    "I am at least 18 years old and accept the {rules} and {privacy}.",
+    "Ich bin mindestens 18 Jahre alt und akzeptiere die {rules} und den {privacy}.",
+    "عمري 18 عامًا على الأقل وأوافق على {rules} و{privacy}.",
+    "En az 18 yaşındayım; {rules} ve {privacy} kabul ediyorum.",
   ),
   "pravila zajednice": e(
     "community rules",
@@ -556,11 +548,11 @@ const shell: Record<string, CatalogEntry> = {
     "الحساب المُنشأ عبر Google يصبح نشطًا فورًا.",
     "Google ile oluşturulan hesap hemen etkindir.",
   ),
-  "Za Google prvo označi da imaš najmanje 18 godina i prihvataš privatnost na AhiBizzu.": e(
-    "For Google, first confirm that you are at least 18 and accept privacy on AhiBizz.",
-    "Für Google bestätige zuerst, dass du mindestens 18 Jahre alt bist und den Datenschutz bei AhiBizz akzeptierst.",
-    "للمتابعة عبر Google، أكّد أولًا أن عمرك 18 عامًا على الأقل وأنك توافق على سياسة الخصوصية في AhiBizz.",
-    "Google için önce en az 18 yaşında olduğunu ve AhiBizz gizlilik ilkelerini kabul ettiğini işaretle.",
+  "Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.": e(
+    "For Google, first confirm that you are at least 18 and accept the rules.",
+    "Für Google bestätige zuerst, dass du mindestens 18 Jahre alt bist und die Regeln akzeptierst.",
+    "للمتابعة عبر Google، أكّد أولًا أن عمرك 18 عامًا على الأقل وأنك تقبل القواعد.",
+    "Google için önce en az 18 yaşında olduğunu ve kuralları kabul ettiğini işaretle.",
   ),
   "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.":
     e(
@@ -594,6 +586,12 @@ const shell: Record<string, CatalogEntry> = {
     "Schon ein Konto? {link}",
     "لديك حساب بالفعل؟ {link}",
     "Zaten hesabın var mı? {link}",
+  ),
+  "Posao počinje\ndobrim vezama.": e(
+    "Business starts\nwith good connections.",
+    "Geschäft beginnt\nmit guten Kontakten.",
+    "العمل يبدأ\nبعلاقات جيدة.",
+    "İş, iyi bağlantılarla\nbaşlar.",
   ),
 
   // Business cards and details
@@ -1029,18 +1027,10 @@ export const catalogAreas: Record<string, Messages> = {
   membership,
   homeBanner,
   homeFeatured,
-  appNews,
   webMenu,
   webHome,
   homeCards,
   categories,
-  redizajnWeb,
-  redizajnKorisnik,
-  redizajnNalog,
-  redizajnAdmin,
-  redizajnPoruke,
-  stayGuestsRules,
-  reportedConversation,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

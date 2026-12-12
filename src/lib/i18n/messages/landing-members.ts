@@ -32,7 +32,7 @@ export const landingMembers: Messages = {
 
   // Za sestre
   "Za sestre.": ["For sisters.", "Für Schwestern.", "للأخوات.", "Kız kardeşler için."],
-  "Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode djelatnost.": [
+  "Mjesto gdje sestre lako nađu jedna drugu – i kad traže uslugu, i kad vode posao.": [
     "A place where sisters easily find one another – when they look for a service and when they run a business.",
     "Ein Ort, an dem Schwestern einander leicht finden – wenn sie eine Leistung suchen und wenn sie ein Geschäft führen.",
     "مكان تجد فيه الأخوات بعضهن بسهولة – حين يبحثن عن خدمة وحين يُدرن عملاً.",

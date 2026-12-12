@@ -151,10 +151,6 @@ export function createDirectoryHttpHandler({
           return reply(
             await service.pending(request.headers, query(url, ["q", "page", "pageSize"])),
           );
-        if (path === "/admin/categories") {
-          query(url, []);
-          return reply(await service.categoryCounts(request.headers));
-        }
         if (path === "/admin")
           return reply(
             await service.listAdmin(

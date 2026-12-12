@@ -15,9 +15,7 @@ import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moja članarina", {
-  robots: { index: false, follow: false },
-});
+export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 /**

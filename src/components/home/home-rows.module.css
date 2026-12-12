@@ -1,41 +1,130 @@
 /* Home rows and the category chips (canvas Početna, 2026-12-01). Tokens only. */
 
-/* The category pills under the search pill (prototype v5, .pilule): one row that scrolls,
-   20 px from the edges; .ui-pill draws each pill, chosen in ink. */
-.pills {
+/* Kategorije: one scrolling strip of chips under its heading. */
+.chips {
   display: flex;
-  gap: var(--space-2);
-  padding: 14px var(--gutter);
+  gap: 8px;
+  margin: -3px;
+  padding: 3px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-padding-inline: var(--gutter);
   scrollbar-width: none;
 }
-.pills::-webkit-scrollbar {
+.chips::-webkit-scrollbar {
   display: none;
 }
-.pill {
-  padding-inline: 12px var(--space-4);
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
   text-decoration: none;
   transition:
-    scale var(--motion-press) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
+    border-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
 }
-.pill:active {
-  scale: 0.96;
-}
-.pill > svg {
-  stroke-width: 1.8;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pill {
-    transition: none;
-  }
+.chip svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
-/* A category row on the phone: the listing card (directory-card, compact) in the rail. */
+/* A category row: cards of 170 × 192 with the photo on top. */
 .cards {
-  gap: 14px;
+  gap: 10px;
+}
+.card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 170px;
+  height: 192px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-glass);
+  color: var(--ui-text);
+  text-decoration: none;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
+}
+.chip:active,
+.card:active {
+  scale: 0.97;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover,
+  .card:hover {
+    border-color: var(--ui-border-strong);
+  }
+}
+.chip:focus-visible,
+.card:focus-visible {
+  outline-offset: 2px;
+}
+.photo {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 112px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+}
+.photo img {
+  object-fit: cover;
+}
+/* The distance chip (home-cards .photoChip) in the small photo's bottom far corner. */
+.photoDistance {
+  bottom: 8px;
+  inset-inline-end: 8px;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  height: 80px;
+  padding: 10px 12px 12px;
+}
+.name,
+.meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.meta {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.rating {
+  display: flex;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .card {
+    transition: none;
+  }
 }
 
 /*

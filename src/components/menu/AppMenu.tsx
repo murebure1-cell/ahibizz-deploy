@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { type AppMenuAccess, appMenuGroups } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { homePath } from "../../lib/front-page";
 import { localeNames } from "../../lib/i18n/locales";
+import { forgetRememberedArea } from "../../lib/location-area-storage";
+import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { type PackageId, packageName } from "../../lib/packages";
 import { AccountSwitch } from "../account/AccountSwitch";
+import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./app-menu.module.css";
-import { HostMenu, type MenuFacts } from "./HostMenu";
-import { useSignOut } from "./use-sign-out";
 
 export type MenuAccount = {
   id: string;
@@ -27,27 +29,23 @@ export type MenuAccount = {
 };
 
 /**
- * The menu screen: who is signed in, then every place that is not in the bar, in groups. A
+ * The menu screen: who is signed in, then every place that is not in the dock, in groups. A
  * function that is announced but not built shows "Uskoro" and leads nowhere.
  */
 export function AppMenu({
   account,
   packageId,
-  facts = null,
   supportAvailable,
-  host = false,
 }: {
   account: MenuAccount | null;
   packageId: PackageId | null;
-  /** The owner's Meni shows the membership's businesses and the credits from the overview. */
-  facts?: MenuFacts | null;
   supportAvailable: boolean;
-  /** Opened as the business owner's Meni tab (`/meni?nacin=vlasnik`). */
-  host?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const { resetAppearance } = useAppAppearance();
   const installed = useOptionalAppPwa()?.installed ?? true;
-  const { leaving, error, signOut } = useSignOut(account?.id ?? null);
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState("");
   const access: AppMenuAccess = account ? (account.owner ? "owner" : "member") : "guest";
   const administration = account?.administration === true;
   // The administration account has no personal profile: its own start is the administration.
@@ -58,13 +56,27 @@ export function AppMenu({
     supportAvailable,
     administration,
     inspector: account?.inspector,
-    host,
-    sponsored: facts?.sponsored,
-    memberCard: packageId !== null,
   });
-  // The business owner's Meni tab is its own screen (fifth version) over the same list.
-  if (host && account && !administration)
-    return <HostMenu account={account} packageId={packageId} facts={facts} groups={groups} />;
+  async function signOut() {
+    if (leaving || !account) return;
+    setLeaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/sign-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error("sign-out");
+      clearBrowserMessagingRecovery(account.id);
+      forgetRememberedArea();
+      resetAppearance();
+      window.location.assign("/prijava");
+    } catch {
+      setError(t("Odjava nije uspjela. Pokušaj ponovo."));
+      setLeaving(false);
+    }
+  }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar

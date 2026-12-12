@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { catalog } from "../src/lib/i18n/catalog";
 import {
@@ -9,6 +8,7 @@ import {
   messagePolicyNotice,
   messagePolicyPath,
   messagePolicyRequest,
+  messagePolicyRowShown,
   readMessagePolicy,
   shortPersonName,
 } from "../src/lib/message-policy";
@@ -82,27 +82,17 @@ test("a name shown with a request is one short plain line", () => {
   assert.equal(shortPersonName(shortPersonName("Amra  Begić")), "Amra Begić");
 });
 
-test("every account sees who may write, with the options for sisters on or off", () => {
-  const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-  // Postavke > Privatnost: the row stands in "Poruke" with no condition before it.
-  const settings = source("../src/components/account/AccountSettings.tsx");
-  const messages = settings.slice(
-    settings.indexOf('<RowGroup title={t("Poruke")}>'),
-    settings.indexOf('title={t("Ko ti može pisati")}'),
-  );
-  assert.ok(messages.length > 0, "the row is in the group Poruke");
-  assert.doesNotMatch(messages, /&&|benefits|\?\s*\(/);
-  // …and nothing closes a condition after it.
-  assert.match(
-    settings,
-    /href=\{messagePolicyPath\}\s*\/>\s*<ListRow title=\{t\("Blokirani korisnici"\)\}/,
-  );
-  // The screen draws the three choices right after the switch, whatever the switch says.
-  const screen = source("../src/components/account/PrivacyScreens.tsx");
-  const policy = screen.slice(screen.indexOf("export function MessagePolicyScreen"));
-  const between = policy.slice(policy.indexOf("<Switch"), policy.indexOf('name="ko-moze-pisati"'));
-  assert.ok(between.includes("<fieldset"), "the choice follows the switch");
-  assert.doesNotMatch(between, /&&|\?\s*\(/);
+test("the row in settings shows with the options on and whenever a limit is in force", () => {
+  assert.equal(messagePolicyRowShown(false, null), false);
+  assert.equal(messagePolicyRowShown(false, "everyone"), false);
+  assert.equal(messagePolicyRowShown(true, null), true);
+  assert.equal(messagePolicyRowShown(true, "everyone"), true);
+  // The limit is kept with the options off, so the way to it must stay visible.
+  assert.equal(messagePolicyRowShown(false, "allowed"), true);
+  assert.equal(messagePolicyRowShown(false, "nobody"), true);
+  // Her choice could not be read: a limit may be in force, so the row is not hidden.
+  assert.equal(messagePolicyRowShown(false, null, true), true);
+  assert.equal(messagePolicyRowShown(false, null, false), false);
   assert.equal(messagePolicyPath, "/nalog/ko-moze-pisati");
 });
 

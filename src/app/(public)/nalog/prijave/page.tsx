@@ -74,9 +74,6 @@ export default async function ActiveSignInsPage({
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Aktivne prijave")} backHref={back} backLabel={t("Postavke")} />
-      <p className={rowStyles.lead}>
-        {t("Ne prepoznaješ neki uređaj? Odjavi ga i promijeni lozinku.")}
-      </p>
       {outcome === "odjavljeno" && (
         <p role="status" className={styles.feedback}>
           {t("Uređaj je odjavljen.")}
@@ -98,7 +95,7 @@ export default async function ActiveSignInsPage({
             {sessions.map((session) => (
               <Row
                 key={session.id}
-                icon={/iPhone|Android|iPad/.test(session.device) ? "mobile" : "globe"}
+                icon={/iPhone|Android|iPad/.test(session.device) ? "phone" : "globe"}
                 title={name(session)}
                 sub={
                   session.current
@@ -129,6 +126,9 @@ export default async function ActiveSignInsPage({
               </form>
             </div>
           )}
+          <p className={styles.note}>
+            {t("Ne prepoznaješ neki uređaj? Odjavi ga i promijeni lozinku.")}
+          </p>
         </>
       ) : (
         <p className={styles.note}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>

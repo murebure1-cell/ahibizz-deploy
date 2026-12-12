@@ -95,8 +95,7 @@ export function PhotoPicker({
       ))}
       {onPick && next !== null && !disabled && (
         <label className={styles.addPhoto} htmlFor={input}>
-          <Icon name="plus" aria-hidden="true" />
-          <span aria-hidden="true">{t("Dodaj sliku")}</span>
+          <Icon name="camera" aria-hidden="true" />
           <input
             id={input}
             type="file"

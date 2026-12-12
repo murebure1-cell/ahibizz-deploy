@@ -20,7 +20,7 @@ const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 const publicImageCache = { "Cache-Control": "private, max-age=2592000, immutable" };
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const resource = new RegExp(
-  `^/api/business-media/(mine|public)/(${uuidPattern})(?:/(logo|cover|gallery)/([0-8])|/(order))?$`,
+  `^/api/business-media/(mine|public)/(${uuidPattern})(?:/(logo|cover|gallery)/([0-8]))?$`,
   "i",
 );
 const uuid = new RegExp(`^${uuidPattern}$`, "i");
@@ -52,7 +52,7 @@ function writeVersion(request: Request): number {
   if (version > 2147483646) invalid();
   return version;
 }
-async function readBytes(request: Request, limit: number) {
+async function readImageBytes(request: Request) {
   const reader = request.body?.getReader();
   if (!reader) invalid();
   const chunks: Uint8Array[] = [];
@@ -62,7 +62,7 @@ async function readBytes(request: Request, limit: number) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > limit) {
+      if (length > 4 * 1024 * 1024) {
         await reader.cancel();
         throw new BusinessMediaAccessError(413, "REQUEST_TOO_LARGE");
       }
@@ -100,41 +100,6 @@ export function createBusinessMediaHttpHandler({
         kind = match[3]?.toLowerCase() as BusinessMediaKind | undefined,
         slot = kind ? Number(match[4]) : undefined;
       if (kind && (kind === "gallery" ? slot === 0 : slot !== 0)) invalid();
-
-      // The owner's order of the gallery: PUT …/mine/{id}/order with {"order":[3,1,2]}.
-      if (match[5]) {
-        if (area !== "mine" || request.method !== "PUT") return reply({ code: "NOT_FOUND" }, 404);
-        if (url.searchParams.size) invalid();
-        if (request.headers.get("origin") !== new URL(baseURL).origin)
-          return reply({ code: "INVALID_ORIGIN" }, 403);
-        const expectedVersion = writeVersion(request);
-        const type = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-        if (type !== "application/json") return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
-        let body: unknown;
-        try {
-          body = JSON.parse(
-            new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(request, 256)),
-          );
-        } catch (error) {
-          if (error instanceof BusinessMediaAccessError) throw error;
-          invalid();
-        }
-        if (
-          !body ||
-          typeof body !== "object" ||
-          Array.isArray(body) ||
-          Object.keys(body).join() !== "order"
-        )
-          invalid();
-        return reply({
-          manifest: readBusinessMediaManifest(
-            await service.reorder(request.headers, id, {
-              expectedVersion,
-              order: (body as { order: unknown }).order,
-            }),
-          ),
-        });
-      }
 
       if (request.method === "GET") {
         const expectedMediaVersion = imageVersion(url, Boolean(kind));
@@ -212,7 +177,7 @@ export function createBusinessMediaHttpHandler({
       const type = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
       if (!type || !["image/jpeg", "image/png", "image/webp"].includes(type))
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
-      const bytes = await readBytes(request, 4 * 1024 * 1024);
+      const bytes = await readImageBytes(request);
       return reply({
         receipt: readBusinessMediaReceipt(
           await service.save(

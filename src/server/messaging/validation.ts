@@ -1,8 +1,4 @@
-import {
-  normalizeMessageBody,
-  normalizeMessageSearch,
-  normalizeMessageText,
-} from "../../lib/messaging";
+import { normalizeMessageBody, normalizeMessageSearch } from "../../lib/messaging";
 
 /** What a refusal by the person's own choice also tells: who she is, and that a request waits. */
 export type MessagingRefusalDetail = { name?: string; requested?: true };
@@ -74,15 +70,10 @@ export function readInput(input: unknown) {
   const row = object(input, ["before"]);
   return { before: row.before === undefined ? undefined : integer(row.before, 1) };
 }
-/** A message is its text, or a picture uploaded before it (then the text may be left out), or both. */
-export function sendInput(input: unknown): { body: string; imageId?: string } {
-  const row = object(input, ["body", "imageId"]);
-  const imageId = row.imageId === undefined ? undefined : uuid(row.imageId);
+export function sendInput(input: unknown) {
+  const row = object(input, ["body"]);
   try {
-    // Without a picture the object has the one key it always had, and so the same fingerprint.
-    return imageId === undefined
-      ? { body: normalizeMessageBody(row.body) }
-      : { body: normalizeMessageText(row.body, true), imageId };
+    return { body: normalizeMessageBody(row.body) };
   } catch {
     fail(400, "INVALID_MESSAGING_INPUT");
   }

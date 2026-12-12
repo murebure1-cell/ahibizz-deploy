@@ -33,12 +33,6 @@ export function createStaySubmissions(storage: () => SubmissionStorage | null) {
       date.test(body.checkIn) &&
       date.test(body.checkOut) &&
       body.checkIn < body.checkOut &&
-      // Who comes and the rules' version were added later: a kept request may carry neither.
-      (body.adults === undefined || (Number.isSafeInteger(body.adults) && body.adults >= 1)) &&
-      (body.children === undefined ||
-        (Number.isSafeInteger(body.children) && body.children >= 0)) &&
-      (body.expectedRulesVersion === undefined ||
-        (Number.isSafeInteger(body.expectedRulesVersion) && body.expectedRulesVersion >= 0)) &&
       (kind === "customer" || kind === "block"),
     resourceId: (intent) => intent.unitId,
     matches: (intent, receipt) =>

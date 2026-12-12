@@ -1,14 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import {
-  type ChatConversation,
-  type ChatImage,
-  type ChatMessage,
-  type ChatReceipt,
-  type ChatThread,
-  type ChatThreadPage,
-  type MessageRequestStatus,
-  messageImageMaxBytes,
+import type {
+  ChatConversation,
+  ChatMessage,
+  ChatReceipt,
+  ChatThread,
+  ChatThreadPage,
+  MessageRequestStatus,
 } from "../../lib/messaging";
 import { contactBlocked, writePeopleBlock } from "../account-blocks";
 import {
@@ -22,7 +20,6 @@ import {
 import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
 import { messageNoticeDelayMinutes, queueNotice, retireReadMessageNotice } from "../notice-mail";
-import { normalizeMessageImage } from "./image";
 import { requestCoolingDown } from "./request-cooldown";
 import {
   blockInput,
@@ -185,11 +182,8 @@ const columns = `t.id,t.kind,
  (CASE WHEN t.kind='person' THEN COALESCE(own_block.blocked,false) ELSE own.blocked END) AS "blockedByMe",
  ((t.kind='business' AND (own.blocked OR theirs.blocked)) OR COALESCE(own_block.blocked,false) OR COALESCE(peer_block.blocked,false)) AS blocked,
  t.latest_sequence AS "latestSequence",own.read_sequence AS "readSequence",
- (CASE WHEN ${reachable} AND ${admitted} THEN theirs.read_sequence END) AS "peerReadSequence",
  (SELECT count(*)::integer ${unreadMessages}) AS "unreadCount",
- (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-    'image',EXISTS (SELECT 1 FROM message_image picture WHERE picture.message_id=last.id))
-  FROM message_message last WHERE last.thread_id=t.id ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage"`;
+ (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) FROM message_message last WHERE last.thread_id=t.id ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage"`;
 const joins = `JOIN auth_user peer ON peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END
  JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$1
  JOIN message_thread_member theirs ON theirs.thread_id=t.id AND theirs.user_id=peer.id
@@ -223,12 +217,7 @@ function title(value: string): string {
     .trim();
   return bounded(plain, 256) || "Korisnik";
 }
-/** The row as the database gives it: no read mark of the other side while I may not write. */
-type ThreadProjection = Omit<ChatThread, "lastMessage" | "peerReadSequence"> & {
-  lastMessage: { body: string; createdAt: string; image?: boolean } | null;
-  peerReadSequence?: number | null;
-};
-function project(row: ThreadProjection): ChatThread {
+function project(row: ChatThread): ChatThread {
   return {
     id: row.id,
     kind: row.kind,
@@ -242,19 +231,10 @@ function project(row: ThreadProjection): ChatThread {
     readSequence: row.readSequence,
     unreadCount: row.unreadCount,
     lastMessage: row.lastMessage
-      ? {
-          body: bounded(row.lastMessage.body, 200),
-          createdAt: row.lastMessage.createdAt,
-          ...(row.lastMessage.image ? { image: true as const } : {}),
-        }
+      ? { body: bounded(row.lastMessage.body, 200), createdAt: row.lastMessage.createdAt }
       : null,
     // Absent unless the peer's choice closes the conversation, so older clients read the row as before.
     ...(row.contact ? { contact: row.contact } : {}),
-    // "Pročitano": how far the other side has read, told only while this side may write. A
-    // blocked person, or one the other no longer takes messages from, learns nothing by it.
-    ...(row.canSend && typeof row.peerReadSequence === "number"
-      ? { peerReadSequence: row.peerReadSequence }
-      : {}),
   };
 }
 /** The peer's choice refuses with its own code, so the sender is shown the way in, not a dead end. */
@@ -280,7 +260,7 @@ async function contactPolicy(
 }
 async function threadView(client: PoolClient, actorId: string, id: string): Promise<ChatThread> {
   const row = (
-    await client.query<ThreadProjection>(
+    await client.query<ChatThread>(
       `SELECT ${columns} FROM message_thread t ${joins} WHERE ${visible} AND t.id=$2`,
       [actorId, id],
     )
@@ -493,7 +473,7 @@ export function createMessagingService({
             ? "t.kind='business' AND t.right_user_id=$1"
             : "(t.kind='person' OR t.left_user_id=$1)";
         const rows = (
-          await client.query<ThreadProjection>(
+          await client.query<ChatThread>(
             `SELECT ${columns} FROM message_thread t ${joins}
              WHERE ${visible} AND (${filter})
                AND ($3::text='' OR strpos(${searchText(threadTitle)}, ${searchText("$3::text")})>0)
@@ -540,16 +520,8 @@ export function createMessagingService({
             body: string;
             createdAt: Date | string;
             from: "me" | "peer";
-            imageId: string | null;
-            imageWidth: number | null;
-            imageHeight: number | null;
           }>(
-            `SELECT m.id,m.sequence,m.body,m.created_at AS "createdAt",
-               CASE WHEN m.sender_user_id=$2 THEN 'me' ELSE 'peer' END AS "from",
-               picture.id AS "imageId",picture.width AS "imageWidth",picture.height AS "imageHeight"
-             FROM message_message m LEFT JOIN message_image picture ON picture.message_id=m.id
-             WHERE m.thread_id=$1 AND ($3::integer IS NULL OR m.sequence<$3)
-             ORDER BY m.sequence DESC LIMIT 51`,
+            "SELECT id,sequence,body,created_at AS \"createdAt\",CASE WHEN sender_user_id=$2 THEN 'me' ELSE 'peer' END AS \"from\" FROM message_message WHERE thread_id=$1 AND ($3::integer IS NULL OR sequence<$3) ORDER BY sequence DESC LIMIT 51",
             [id, actor.id, value.before ?? null],
           )
         ).rows;
@@ -562,9 +534,6 @@ export function createMessagingService({
             body: row.body,
             createdAt: iso(row.createdAt),
             from: row.from,
-            ...(row.imageId && row.imageWidth && row.imageHeight
-              ? { image: { id: row.imageId, width: row.imageWidth, height: row.imageHeight } }
-              : {}),
           }));
         return { thread, items, hasMore: rows.length > 50 };
       });
@@ -591,14 +560,6 @@ export function createMessagingService({
         if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
         typingUntil.delete(`${id}:${actor.id}`);
         await rate(client, actor.id, "send");
-        // The picture must be one this sender uploaded to this conversation and has not sent yet.
-        if (value.imageId) {
-          const waiting = await client.query(
-            "SELECT 1 FROM message_image WHERE id=$1 AND thread_id=$2 AND uploader_user_id=$3 AND message_id IS NULL FOR UPDATE",
-            [value.imageId, id, actor.id],
-          );
-          if (!waiting.rowCount) fail(409, "MESSAGE_IMAGE_UNAVAILABLE");
-        }
         const next = (
           await client.query<{ latest_sequence: number }>(
             "UPDATE message_thread SET latest_sequence=latest_sequence+1,updated_at=clock_timestamp() WHERE id=$1 RETURNING latest_sequence",
@@ -611,11 +572,6 @@ export function createMessagingService({
           "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body) VALUES($1,$2,$3,$4,$5)",
           [messageId, id, actor.id, next.latest_sequence, value.body],
         );
-        if (value.imageId)
-          await client.query("UPDATE message_image SET message_id=$1 WHERE id=$2", [
-            messageId,
-            value.imageId,
-          ]);
         // "Nova poruka" by e-mail if it is still unread after a while; a conversation already
         // waiting for its mail keeps the one row (migration 0077), and the text never goes.
         await queueNotice(
@@ -692,89 +648,6 @@ export function createMessagingService({
           [targetId, actor.id],
         );
         return { status: "requested" };
-      });
-    },
-    /**
-     * Takes a picture for a message that is about to be sent. Whoever may not send a text here
-     * may not upload either: the same checks as for a message, before any work on the bytes and
-     * again when the row is written. The picture waits without a message; `send` joins it to one.
-     */
-    async attachImage(headers: Headers, inputId: string, bytes: Uint8Array): Promise<ChatImage> {
-      const id = uuid(inputId);
-      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) fail(400, "MEDIA_INVALID");
-      if (bytes.byteLength > messageImageMaxBytes) fail(413, "MEDIA_TOO_LARGE");
-      const signed = await session(headers);
-      const mayWrite = async (client: PoolClient) => {
-        const { actor } = await context(client, signed, id),
-          view = await threadView(client, actor.id, id);
-        if (view.blocked) fail(409, "MESSAGING_BLOCKED");
-        refuseContact(view.contact);
-        if (!view.canSend) fail(409, "CONVERSATION_UNAVAILABLE");
-        return actor.id;
-      };
-      const actor = await transaction(pool, mayWrite);
-      // Counted on the pool, outside the transaction, and before the picture is decoded.
-      for (const rule of messageImageRates) {
-        const attempt = await safe(() =>
-          countAttempt(pool, `message-image:${rule.windowSeconds}:${actor}`, rule),
-        );
-        if (!attempt.allowed) fail(429, "MESSAGING_RATE_LIMIT");
-      }
-      const picture = await normalizeMessageImage(bytes);
-      return transaction(pool, async (client) => {
-        await mayWrite(client);
-        // One picture waits per person and conversation; what waited longer than an hour for
-        // anyone is cleared out here too.
-        await client.query(
-          `DELETE FROM message_image WHERE message_id IS NULL AND
-             (created_at<clock_timestamp()-make_interval(secs => $3)
-              OR (uploader_user_id=$1 AND thread_id=$2))`,
-          [actor, id, messageImageWaitSeconds],
-        );
-        const imageId = randomUUID();
-        await client.query(
-          "INSERT INTO message_image(id,thread_id,uploader_user_id,mime,width,height,bytes,thumb) VALUES($1,$2,$3,'image/webp',$4,$5,$6,$7)",
-          [imageId, id, actor, picture.width, picture.height, picture.bytes, picture.thumb],
-        );
-        return { id: imageId, width: picture.width, height: picture.height };
-      });
-    },
-    /**
-     * The bytes of a picture, for the two people of its conversation and nobody else: a live
-     * session of an account that may use messages, a participant of the conversation, and a
-     * picture that was sent in it. Anything else is the same "not found". One statement, no locks.
-     */
-    async image(
-      headers: Headers,
-      inputId: string,
-      inputImageId: string,
-      size: "full" | "thumb",
-    ): Promise<{ bytes: Buffer; mime: "image/webp" }> {
-      const id = uuid(inputId),
-        imageId = uuid(inputImageId),
-        signed = await session(headers);
-      if (signed.expectedAccountId !== undefined && signed.userId !== signed.expectedAccountId)
-        fail(401, "ACCOUNT_IDENTITY_CHANGED");
-      return safe(async () => {
-        const row = (
-          await pool.query<{ bytes: Buffer }>(
-            `SELECT ${size === "thumb" ? "picture.thumb" : "picture.bytes"} AS bytes
-             FROM message_image picture
-             JOIN message_message m ON m.id=picture.message_id AND m.thread_id=picture.thread_id
-             JOIN message_thread t ON t.id=picture.thread_id
-             JOIN auth_user reader ON reader.id=$3
-             JOIN auth_session live ON live.id=$4 AND live."userId"=reader.id AND live.token=$5
-             LEFT JOIN directory_business b ON b.id=t.business_id
-             WHERE picture.id=$2 AND picture.thread_id=$1 AND picture.mime='image/webp'
-               AND reader.id IN (t.left_user_id,t.right_user_id)
-               AND (t.kind='person' OR b.owner_user_id=t.right_user_id)
-               AND reader.approval='approved' AND reader."emailVerified"=true
-               AND reader.role IN ('member','owner') AND live."expiresAt">clock_timestamp()`,
-            [id, imageId, signed.userId, signed.id, signed.token],
-          )
-        ).rows[0];
-        if (!row) fail(404, "MESSAGE_IMAGE_NOT_FOUND");
-        return { bytes: row.bytes, mime: "image/webp" };
       });
     },
     async markRead(
@@ -863,16 +736,6 @@ export function createMessagingService({
   };
 }
 export type MessagingService = ReturnType<typeof createMessagingService>;
-/** A picture that was uploaded and never sent is kept this long. */
-export const messageImageWaitSeconds = 60 * 60;
-/**
- * How many pictures one account may upload: a technical bound on work and on what is stored.
- * A sent picture is a message as well, so the limit on messages a minute counts it too.
- */
-export const messageImageRates = [
-  { windowSeconds: 60, max: 10 },
-  { windowSeconds: 24 * 60 * 60, max: 200 },
-] as const;
 // shortcut: held in this one server process; several processes would need a shared store.
 const typingUntil = new Map<string, number>();
 /** A signal lasts a few seconds; the writer's screen renews it while the person types. */

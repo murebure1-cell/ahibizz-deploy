@@ -186,7 +186,7 @@
   padding-inline: 20px 8px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-muted);
 }
 .search > svg {
@@ -386,7 +386,7 @@
   padding-inline: 16px 6px;
   border: 1.5px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   transition: border-color var(--motion-fast) var(--ease-standard);
 }
 .ask:focus-within {
@@ -1341,7 +1341,7 @@
   padding-inline: 10px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-text);
   font: inherit;
   font-size: 13px;

@@ -19,12 +19,12 @@ export const homeFeatured: Messages = {
     "المميزة على الصفحة الرئيسية",
     "Ana sayfada öne çıkanlar",
   ],
-  "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s članarinom i nije oznaka provjere.":
+  "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s paketom i nije oznaka provjere.":
     [
-      "Only the administration chooses featured businesses, at most three. It is not charged, does not come with a membership and is not a verification mark.",
-      "Hervorgehobene Betriebe wählt nur die Verwaltung, höchstens drei. Es wird nicht berechnet, gehört zu keiner Mitgliedschaft und ist kein Prüfzeichen.",
-      "لا تختار الأنشطة التجارية المميزة إلا الإدارة، ثلاثة على الأكثر. لا تُحتسب عليها رسوم ولا تأتي مع أي عضوية وليست علامة تحقق.",
-      "Öne çıkan işletmeleri yalnızca yönetim seçer, en fazla üç tane. Ücretlendirilmez, üyelikle gelmez ve bir doğrulama işareti değildir.",
+      "Only the administration chooses featured businesses, at most three. It is not charged, does not come with a package and is not a verification mark.",
+      "Hervorgehobene Betriebe wählt nur die Verwaltung, höchstens drei. Es wird nicht berechnet, gehört zu keinem Paket und ist kein Prüfzeichen.",
+      "لا تختار الأنشطة التجارية المميزة إلا الإدارة، ثلاثة على الأكثر. لا تُحتسب عليها رسوم ولا تأتي مع أي باقة وليست علامة تحقق.",
+      "Öne çıkan işletmeleri yalnızca yönetim seçer, en fazla üç tane. Ücretlendirilmez, bir paketle gelmez ve bir doğrulama işareti değildir.",
     ],
   "Na početnoj": ["On the home page", "Auf der Startseite", "على الصفحة الرئيسية", "Ana sayfada"],
   "Nijedna djelatnost nije istaknuta.": [

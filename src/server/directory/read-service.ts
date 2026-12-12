@@ -29,8 +29,6 @@ export type MapPinRow = {
   sponsored: boolean;
   details: DirectoryBusiness["details"];
   reviews: DirectoryBusiness["reviews"];
-  /** "Usluga samo za žene", as the owner stated it: the map's "Za žene" filter. */
-  womenOnly: boolean;
 };
 type PromotionFilter = boolean | "category" | "all";
 type ListOptions = {
@@ -418,15 +416,13 @@ export function createPublicDirectoryService({
     },
     /**
      * Published businesses with coordinates, for the map: what a pin and its card show (name,
-     * place, category, verification, opening hours, rating and media) and the public mark
-     * "Usluga samo za žene" for the map's filter, all of it public.
+     * place, category, verification, opening hours, rating and media), all of it public.
      */
     mapPins(): Promise<MapPinRow[]> {
       return safeRead(async () => {
         const result = await database.query(
           `SELECT b.id, b.title, b.city, b.country_code AS "countryCode", b.latitude, b.longitude,
                   b.is_verified AS verified, ${activePromotionSql("b", "nearby")} AS sponsored,
-                  b.women_only_service AS "womenOnly",
                   c.name AS "categoryName", s.name AS "subcategoryName",
                   (SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details,
                   ${businessMediaProjection} AS media, ${businessReviewsProjection("b")}

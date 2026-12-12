@@ -611,7 +611,7 @@ textarea.input {
   margin: 16px var(--rows-inset, 20px) 0;
   overflow: hidden;
   border-radius: 22px;
-  background: linear-gradient(160deg, var(--ui-accent-soft), var(--ui-screen));
+  background: linear-gradient(160deg, var(--ui-accent-soft), var(--ui-page));
 }
 .editCover .defaultCover {
   position: absolute;
@@ -671,7 +671,7 @@ textarea.input {
   flex: none;
   width: 88px;
   height: 88px;
-  border: 3px solid var(--ui-screen);
+  border: 3px solid var(--ui-page);
   border-radius: 50%;
   background: var(--ui-surface-soft);
 }
@@ -693,7 +693,7 @@ textarea.input {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 3px solid var(--ui-screen);
+  border: 3px solid var(--ui-page);
   border-radius: 50%;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
@@ -745,7 +745,7 @@ textarea.input {
   margin-top: 18px;
   padding: 14px var(--rows-inset, 20px) calc(14px + var(--mobile-dock-space, 0px));
   border-top: 1px solid var(--ui-border);
-  background: var(--ui-screen);
+  background: var(--ui-page);
 }
 .editor[data-drawn] .footer :where(.primary, .secondary) {
   justify-content: center;
@@ -767,7 +767,7 @@ textarea.input {
 }
 .editAvatar {
   background: var(--ui-text);
-  color: var(--ui-screen);
+  color: var(--ui-page);
 }
 .editFields .field {
   gap: 6px;
@@ -794,7 +794,7 @@ textarea.input {
   border: 0;
   border-radius: 999px;
   background: var(--ui-text);
-  color: var(--ui-screen);
+  color: var(--ui-page);
   font-size: 13px;
   font-weight: 700;
 }

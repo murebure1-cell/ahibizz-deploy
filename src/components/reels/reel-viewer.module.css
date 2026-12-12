@@ -1,13 +1,16 @@
 .viewer {
-  /* Always on the dark ground of a photo (prototype v5, Story), from the photo tokens. */
-  --reel-background: var(--ui-on-photo-button);
-  --reel-panel: var(--ui-photo-scrim);
-  --reel-glass: color-mix(in srgb, var(--ui-photo-scrim) 50%, transparent);
-  --reel-line: color-mix(in srgb, var(--ui-on-photo) 22%, transparent);
-  --reel-text: var(--ui-on-photo);
-  --reel-muted: var(--ui-on-photo-muted);
-  --reel-accent: var(--ui-on-photo);
-  --reel-ink: var(--ui-on-photo-button);
+  --reel-background: #101316;
+  --reel-panel: #1e232aee;
+  --reel-soft-panel: #1e232add;
+  /* Frosted squares over the video: mostly see-through, held together by the blur. */
+  --reel-glass: linear-gradient(160deg, #ffffff2b, #ffffff08 55%), #15191d66;
+  --reel-glass-line: #ffffff40;
+  --reel-glass-blur: blur(16px) saturate(170%);
+  --reel-line: #dbdee235;
+  --reel-text: #fbfbfc;
+  --reel-muted: #c9ced4;
+  --reel-accent: #87e7bf;
+  --reel-ink: #1b1f25;
   --reel-stage: 76rem;
   --reel-gutter: clamp(0.75rem, 3vw, 1.5rem);
   --reel-right: max(var(--reel-gutter), env(safe-area-inset-right, 0px));
@@ -56,8 +59,12 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--reel-background);
+  background:
+    radial-gradient(ellipse at 66% 20%, #4e576359, transparent 60%),
+    radial-gradient(ellipse at 11% 101%, #339a6f2b, transparent 55%),
+    linear-gradient(165deg, #13161b 6%, #272d35 51%, #111417 98%);
 }
+
 .backdropImage {
   inline-size: 100%;
   block-size: 100%;
@@ -67,26 +74,23 @@
   transform: scale(1.1);
 }
 
-/* As drawn: a light veil at the top, a deep one from the foot up for the text. */
 .reel::after {
   position: absolute;
   z-index: 1;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--reel-background) 55%, transparent),
-      transparent 22%
-    ),
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--reel-background) 90%, transparent) 0%,
-      color-mix(in srgb, var(--reel-background) 72%, transparent) 26%,
-      transparent 52%
-    );
+  background: linear-gradient(
+    180deg,
+    #0f111496 0%,
+    #11141724 18%,
+    transparent 37%,
+    transparent 59%,
+    #0f111430 76%,
+    #0c0e11cc 100%
+  );
   content: "";
 }
+
 .media,
 .playSurface {
   position: absolute;
@@ -129,10 +133,10 @@
   place-items: center;
   border: 1px solid var(--reel-line);
   border-radius: 100%;
-  background: var(--reel-glass);
-  color: var(--reel-text);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--reel-panel);
+  box-shadow: 0 8px 30px #0d0f1261;
+  color: var(--reel-accent);
+  backdrop-filter: blur(12px);
 }
 
 .playButton svg {
@@ -174,9 +178,9 @@
   min-inline-size: 0;
   place-items: center;
   padding: 0.25rem clamp(0.45rem, 2vw, 0.875rem);
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-photo-button);
+  border: 1px solid #b8f1d9;
+  border-radius: 0.72rem;
+  background: var(--reel-accent);
   color: var(--reel-ink);
   font-size: clamp(0.75rem, 3vw, 0.875rem);
   font-weight: 780;
@@ -227,14 +231,14 @@
   background: linear-gradient(
     90deg,
     var(--reel-accent) var(--reel-progress),
-    color-mix(in srgb, var(--reel-text) 32%, transparent) var(--reel-progress)
+    #e4e7ea4d var(--reel-progress)
   );
 }
 
 .progress::-moz-range-track {
   block-size: 0.2rem;
   border-radius: var(--ui-radius-lg);
-  background: color-mix(in srgb, var(--reel-text) 32%, transparent);
+  background: #e4e7ea4d;
 }
 
 .progress::-moz-range-progress {
@@ -345,7 +349,7 @@
 
 @media (hover: hover) {
   .profileButton:hover {
-    background: var(--ui-on-photo);
+    background: #b1efd5;
   }
 }
 
@@ -387,7 +391,7 @@
   padding-inline: var(--reel-left) var(--reel-right);
   margin-inline: auto;
   box-sizing: border-box;
-  color: var(--reel-text);
+  color: #ffffff;
   pointer-events: none;
 }
 .circleButton,
@@ -396,10 +400,10 @@
   place-items: center;
   flex: none;
   box-sizing: border-box;
-  border: 1px solid var(--reel-line);
+  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 50%;
-  background: var(--reel-glass);
-  color: var(--reel-text);
+  background: rgb(11 13 16 / 42%);
+  color: #ffffff;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -408,7 +412,7 @@
   block-size: 44px;
   padding: 0;
   pointer-events: auto;
-  transition: transform var(--motion-press) var(--ease-out);
+  transition: transform 160ms var(--ease-out);
 }
 .circleButton:active,
 .railButton:active .railCircle {
@@ -422,10 +426,11 @@
   transform: scaleX(-1);
 }
 .topTitle {
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-heavy);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
   letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgb(13 15 18 / 55%);
 }
 .rail {
   position: absolute;
@@ -444,24 +449,25 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--reel-text);
+  color: #ffffff;
   font: inherit;
-  font-size: var(--fs-label);
-  font-weight: var(--fw-bold);
+  font-size: 12px;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
 .railCircle {
   inline-size: 48px;
   block-size: 48px;
-  transition: transform var(--motion-press) var(--ease-out);
+  transition: transform 160ms var(--ease-out);
 }
 .railCircle svg {
   inline-size: 22px;
   block-size: 22px;
 }
 .railButton[aria-pressed="true"] .railCircle {
-  border-color: var(--reel-text);
+  color: var(--reel-accent);
+  border-color: rgb(135 231 191 / 60%);
 }
 .railButton[aria-pressed="true"] svg {
   fill: currentcolor;
@@ -471,6 +477,7 @@
 }
 .railText {
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(13 15 18 / 70%);
 }
 .info {
   position: absolute;
@@ -483,7 +490,7 @@
   align-items: flex-start;
   gap: 10px;
   max-inline-size: 36rem;
-  color: var(--reel-text);
+  color: #ffffff;
 }
 .who {
   display: flex;
@@ -491,20 +498,20 @@
   max-inline-size: 100%;
   align-items: center;
   gap: 10px;
-  color: var(--reel-text);
+  color: #ffffff;
   text-decoration: none;
 }
 .whoAvatar {
   display: grid;
-  inline-size: 38px;
-  block-size: 38px;
+  inline-size: 40px;
+  block-size: 40px;
   flex: none;
   place-items: center;
   overflow: hidden;
   box-sizing: border-box;
+  border: 2px solid var(--reel-accent);
   border-radius: 50%;
-  background: var(--reel-glass);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--reel-text) 85%, transparent);
+  background: #0b0d10;
 }
 .whoAvatar img {
   inline-size: 100%;
@@ -518,64 +525,59 @@
 }
 .whoName {
   overflow: hidden;
-  font-size: var(--fs-body);
-  line-height: 18px;
-  font-weight: var(--fw-heavy);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .whoMeta {
   overflow: hidden;
-  color: var(--reel-muted);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-semibold);
+  color: #d5dae0;
+  font-size: 12px;
+  line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .infoTitle {
   margin: 0;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(13 15 18 / 60%);
   overflow-wrap: anywhere;
 }
 .infoCaption {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-semibold);
+  font-size: 14px;
+  line-height: 20px;
+  text-shadow: 0 1px 2px rgb(13 15 18 / 60%);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
-/* As drawn: "Otvori djelatnost" is the white pill across the foot. */
 .open {
-  display: flex;
-  align-self: stretch;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-block-size: 54px;
-  padding: 0 18px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-photo-button);
-  color: var(--ui-on-photo-button);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-heavy);
+  gap: 6px;
+  block-size: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--reel-accent);
+  color: var(--reel-ink);
+  font-size: 14px;
+  font-weight: 800;
   text-decoration: none;
-  transition: transform var(--motion-press) var(--ease-out);
+  transition: transform 160ms var(--ease-out);
 }
 .open:active {
   transform: scale(0.97);
 }
 .open svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .circleButton,

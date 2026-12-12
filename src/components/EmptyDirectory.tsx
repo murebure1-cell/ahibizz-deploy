@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LogoPattern, logoPatternSurface } from "./brand/LogoPattern";
 import { EmptyState } from "./EmptyState";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
@@ -28,8 +29,10 @@ export function EmptyDirectory({
       />
     );
   return (
-    <div className="empty-directory">
-      <span className="empty-icon" aria-hidden="true">
+    <div className={`empty-directory ${logoPatternSurface}`}>
+      {/* The quiet grid of the logo (LogoPattern "Mreža"), clear behind the words. */}
+      <LogoPattern variant="grid" fade="centre" />
+      <span className="empty-icon">
         <Icon name="shop" />
       </span>
       <h2>

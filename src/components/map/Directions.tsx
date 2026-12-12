@@ -408,12 +408,33 @@ export function Directions({
         <PersonDot map={map} maps={maps} point={me} line={line} label={t("Moja lokacija")} />
       )}
 
-      {/* As drawn (prototype v5, Uputstva): only the way back floats over the map; the name
-          and the way of travel head the sheet below. */}
       <header className={styles.bar}>
         <Link href={back} className={styles.round} aria-label={t("Nazad na djelatnost")}>
           <Icon name="chevron" data-back="" />
         </Link>
+        <div className={styles.title}>
+          <span>{t("Uputstva do")}</span>
+          <h1 dir="auto">{place.title}</h1>
+        </div>
+        <fieldset className={styles.modes}>
+          <legend className={styles.srOnly}>{t("Način kretanja")}</legend>
+          <button
+            type="button"
+            aria-label={t("Pješice")}
+            aria-pressed={mode === "WALKING"}
+            onClick={() => travel("WALKING")}
+          >
+            <Icon name="walk" />
+          </button>
+          <button
+            type="button"
+            aria-label={t("Automobilom")}
+            aria-pressed={mode === "DRIVING"}
+            onClick={() => travel("DRIVING")}
+          >
+            <Icon name="car" />
+          </button>
+        </fieldset>
       </header>
 
       {turn.shown && route && (
@@ -471,33 +492,6 @@ export function Directions({
           aria-label={t("Uputstva")}
           key={route && shown ? "route" : "note"}
         >
-          <span className={styles.handle} aria-hidden="true" />
-          {!going && (
-            <>
-              <h1 className={styles.title}>
-                {t("Uputstva do")} <span dir="auto">{place.title}</span>
-              </h1>
-              <fieldset className={styles.modes}>
-                <legend className={styles.srOnly}>{t("Način kretanja")}</legend>
-                <button
-                  type="button"
-                  aria-pressed={mode === "WALKING"}
-                  onClick={() => travel("WALKING")}
-                >
-                  <Icon name="walk" aria-hidden="true" />
-                  {t("Pješice")}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mode === "DRIVING"}
-                  onClick={() => travel("DRIVING")}
-                >
-                  <Icon name="car" aria-hidden="true" />
-                  {t("Automobilom")}
-                </button>
-              </fieldset>
-            </>
-          )}
           {route && shown ? (
             <>
               {!arrived && (

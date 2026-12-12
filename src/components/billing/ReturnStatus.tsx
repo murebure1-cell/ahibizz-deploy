@@ -71,17 +71,17 @@ export function ReturnStatus({
   return (
     <div className={styles.result}>
       <h1 className={styles.title}>
-        {pkg ? t("Članarina {name}", { name: packageName(pkg) }) : t("Ahi krediti")}
+        {pkg ? t("Paket {name}", { name: packageName(pkg) }) : t("Ahi krediti")}
       </h1>
       <p className={styles.resultText}>
         {pkg
-          ? t("Članarina se ne uključuje dok plaćanje ne prođe.")
+          ? t("Paket se ne uključuje dok plaćanje ne prođe.")
           : t("Krediti se dodaju čim uplata prođe.")}
       </p>
       {state !== "waiting" && (
         <div className={styles.actions}>
           <Link className="button button-primary" href={back}>
-            {pkg ? t("Moja članarina") : t("Ahi krediti")}
+            {pkg ? t("Moj paket") : t("Ahi krediti")}
           </Link>
           {state === "held" && (
             <Link className={styles.textButton} href={enterpriseOffer.contactHref}>

@@ -9,26 +9,12 @@ import {
   blocksRequest,
 } from "../../lib/account-blocks";
 import { accountDate } from "../../lib/display-date";
-import { personTone } from "../connections/PeopleSearch";
 import { useT } from "../i18n/LocaleProvider";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { Switch } from "../ui/Switch";
 import styles from "./blocks.module.css";
 
-/**
- * Blokirani korisnici of the fifth version (prototype v5): "Vidljivost u pretrazi" with its switch
- * first, then "Blokirani" with what a block does and a row per person: initials on the person's
- * soft colour, the name, the day of the block and "Odblokiraj" with its confirmation.
- */
-export function BlockedPeople({
-  accountId,
-  initial,
-  note,
-}: {
-  accountId: string;
-  initial: BlockedList;
-  note?: string;
-}) {
+export function BlockedPeople({ accountId, initial }: { accountId: string; initial: BlockedList }) {
   const t = useT();
   const [data, setData] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -76,41 +62,12 @@ export function BlockedPeople({
 
   return (
     <div className={styles.workspace} aria-busy={busy}>
-      <section className={styles.filterPanel} aria-labelledby="blokirani-vidljivost">
-        <h2 id="blokirani-vidljivost">{t("Vidljivost u pretrazi")}</h2>
-        <div className={styles.option}>
-          <span>
-            <strong>{t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}</strong>
-            <span>{t("Važi za pretragu i prijedloge u Reelsima dok koristiš svoj nalog.")}</span>
-          </span>
-          <Switch
-            checked={data.hideInSearch}
-            disabled={busy}
-            label={t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}
-            onChange={(hideInSearch) => {
-              void update(data.page, async (signal) => {
-                await blocksRequest(accountId, "", {
-                  method: "PATCH",
-                  body: JSON.stringify({ hideInSearch }),
-                  signal,
-                });
-              });
-            }}
-          />
-        </div>
-      </section>
-      <section className={styles.listPanel} aria-labelledby="blokirani-lista">
-        <h2 id="blokirani-lista">{t("Blokirani")}</h2>
-        {note && <p className={styles.note}>{note}</p>}
+      <section className={styles.listPanel} aria-label={t("Blokirani korisnici")}>
         {data.items.length > 0 ? (
           <ul className={styles.list}>
             {data.items.map((item) => (
               <li key={item.id}>
-                <span
-                  className={styles.initials}
-                  data-tone={personTone(item.id)}
-                  aria-hidden="true"
-                >
+                <span className={styles.initials} aria-hidden="true">
                   {profileInitials(item.name)}
                 </span>
                 <span className={styles.who}>
@@ -201,6 +158,28 @@ export function BlockedPeople({
           </button>
         </div>
       )}
+      <section className={styles.filterPanel} aria-label={t("Vidljivost u pretrazi")}>
+        <div className={styles.option}>
+          <span>
+            <strong>{t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}</strong>
+            <span>{t("Važi za pretragu i prijedloge u Reelsima dok koristiš svoj nalog.")}</span>
+          </span>
+          <Switch
+            checked={data.hideInSearch}
+            disabled={busy}
+            label={t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}
+            onChange={(hideInSearch) => {
+              void update(data.page, async (signal) => {
+                await blocksRequest(accountId, "", {
+                  method: "PATCH",
+                  body: JSON.stringify({ hideInSearch }),
+                  signal,
+                });
+              });
+            }}
+          />
+        </div>
+      </section>
     </div>
   );
 }

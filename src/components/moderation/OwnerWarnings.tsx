@@ -13,7 +13,6 @@ import {
 import { reportUrl } from "../../lib/support-requests";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./moderation.module.css";
-import own from "./OwnerWarnings.module.css";
 
 const api = createModerationApi();
 
@@ -51,7 +50,7 @@ export function OwnerWarnings({ warnings }: { warnings: OwnBusinessWarnings | un
   const items = ownWarningsNewestFirst(warnings.warnings);
   if (!warnings.suspended && items.length === 0)
     return (
-      <span className={own.clear} data-kind="ok">
+      <span className={styles.pill} data-kind="ok">
         {t("Bez opomena")}
       </span>
     );

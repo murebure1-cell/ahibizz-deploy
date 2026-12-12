@@ -217,18 +217,18 @@ test("the three reminders say exactly what was written, and nothing about a badg
     "Nakon toga Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.";
   const kept =
     "Ako tada ne platiš, ništa se ne briše; samo ne možeš dodati novu djelatnost, sobu ni vozilo dok ne platiš.";
-  const note = "Članarina ne daje oznaku provjere ni Halal oznaku.";
+  const note = "Paket ne daje oznaku provjere ni Halal oznaku.";
   assert.deepEqual(billingMailCopy("membership-free-30", until), {
     subject: "Besplatna godina ističe za 30 dana — AhiBizz",
     title: "Basic je besplatan do 27. 12. 2026.",
-    intro: "Tvoja besplatna godina Basic članarine ističe 27. 12. 2026.",
+    intro: "Tvoja besplatna godina paketa Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });
   assert.deepEqual(billingMailCopy("membership-free-7", until), {
     subject: "Besplatna godina ističe za 7 dana — AhiBizz",
     title: "Još 7 dana besplatno",
-    intro: "Tvoja besplatna godina Basic članarine ističe 27. 12. 2026.",
+    intro: "Tvoja besplatna godina paketa Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });

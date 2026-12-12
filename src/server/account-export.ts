@@ -1,9 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import { type ExportPart, exportParts } from "../lib/account-export";
-import { exportAppNewsSeen } from "./app-news";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
-import { exportSavedLists } from "./saved-lists";
 
 type Query = Pick<PoolClient, "query">;
 const limit = 20000;
@@ -73,8 +71,6 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       requestsToWrite: asked,
       preregistration: imported ?? null,
       knownDevices: devices,
-      // The last announcement of "Novosti u aplikaciji" this account closed (migration 0097).
-      lastAnnouncementClosed: await exportAppNewsSeen(client, user),
     };
   },
   async businesses(client, user) {
@@ -88,13 +84,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           b.women_only_service AS "womenOnlyService",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
                       ORDER BY s.position,s.created_at,s.id)
-                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff,
-          -- The house rules and the rule of cancelling she stated for her guests (migration 0095).
-          (SELECT jsonb_build_object('cancelDays',r.cancel_days,'cancelNote',r.cancel_note,
-                    'checkInFrom',r.check_in_from,'checkOutUntil',r.check_out_until,'smoking',r.smoking,
-                    'pets',r.pets,'gatherings',r.gatherings,'quietFrom',r.quiet_from,
-                    'quietUntil',r.quiet_until,'extraRules',r.extra_rules)
-             FROM stay_rules r WHERE r.business_id=b.id) AS "stayRules"
+                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )
@@ -103,14 +93,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async messages(client, user) {
     return (
       await client.query(
-        // A picture in a message (migration 0096) is listed by where the signed-in participant
-        // reads it and by its size; the bytes themselves are not copied into the export.
-        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at",
-           CASE WHEN picture.id IS NULL THEN NULL ELSE jsonb_build_object(
-             'path','/api/messaging/threads/'||m.thread_id||'/images/'||picture.id,
-             'width',picture.width,'height',picture.height) END AS "photo"
+        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at"
          FROM message_message m JOIN message_thread_member member ON member.thread_id=m.thread_id AND member.user_id=$1
-         LEFT JOIN message_image picture ON picture.message_id=m.id
          ORDER BY m.thread_id,m.sequence LIMIT ${limit}`,
         [user],
       )
@@ -133,8 +117,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       ),
       client.query(
         `SELECT business_title AS "business",unit_name AS "unit",check_in::text AS "checkIn",check_out::text AS "checkOut",
-          status,total_minor AS "totalMinor",adults,children,
-          cancel_days AS "cancelRuleDays",cancel_note AS "cancelRuleNote"
+          status,total_minor AS "totalMinor"
          FROM stay_booking WHERE customer_id=$1 AND kind='customer' ORDER BY check_in LIMIT ${limit}`,
         [user],
       ),
@@ -151,8 +134,6 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       )
     ).rows;
   },
-  // The saved businesses and the account's own lists of them (migration 0092).
-  saved: (client, user) => exportSavedLists(client, user, limit),
   async reels(client, user) {
     return (
       await client.query(

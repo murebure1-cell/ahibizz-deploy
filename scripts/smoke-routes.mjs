@@ -134,9 +134,7 @@ async function asData(path, headers = {}) {
  * no mark of it: the link that skips to the content and the loading frame carry it too, and they
  * are sent before the page has decided anything.
  */
-// The heading each page draws: the fifth version's results page is headed "Sve djelatnosti" when
-// nothing narrows it (its earlier hidden heading "Pretraga djelatnosti" is gone).
-const pageContent = { "/pretraga": "Sve djelatnosti", "/blog": "Najnoviji članci" };
+const pageContent = { "/pretraga": "Pretraga djelatnosti", "/blog": "Najnoviji članci" };
 const veiled = (path) => (path === "/" ? "/uskoro" : `/uskoro?od=${encodeURIComponent(path)}`);
 
 for (const path of publicPages) {

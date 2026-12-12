@@ -17,9 +17,9 @@ export async function readOwnerOverview(
   client: PoolClient,
   accountId: string,
 ): Promise<AccountOverviewFacts> {
-  // With billing off the overview is as it always was: neither the lapse nor the way to "Moja
-  // članarina" is read or sent, and a free term is shown only for a pre-registered person
-  // (migration 0078), never for one that billing started.
+  // With billing off the overview is as it always was: neither the lapse nor the way to "Moj
+  // paket" is read or sent, and a free term is shown only for a pre-registered person (migration
+  // 0078), never for one that billing started.
   const billing = billingConfiguration();
   const result = await client.query<
     Omit<

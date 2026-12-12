@@ -512,123 +512,18 @@
 
 /* The request is on its way (AnimUspjeh): the success mark inside the panel's card, with what was
    asked for and where to follow it. The motion is in motion.css ([data-success]). */
-/* The sent screen of the fifth version (prototype v5, Poslano): centred, the waiting chip, the day
-   and a big time between two lines, what was asked for, then where to follow it. */
 .success {
-  padding: 28px 18px 18px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-xl);
+  padding: 26px 18px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
-  text-align: center;
 }
 .success p {
   margin: 0;
 }
-.success h3 {
-  font-size: var(--fs-title);
-  line-height: 30px;
-  letter-spacing: -0.025em;
-}
-.doneName {
-  margin-top: -4px;
-  color: var(--ui-muted);
-  font-weight: var(--fw-medium);
-}
-.waiting {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  margin-top: 4px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-heavy);
-}
-.waiting:not([data-status="requested"]) {
-  background: var(--ui-meko);
+.doneWhat {
   color: var(--ui-text);
-}
-.waiting svg {
-  width: 16px;
-  height: 16px;
-}
-.when {
-  margin-top: 18px;
-  padding: 16px 0;
-  border-block: 1px solid var(--ui-line);
-}
-.whenDay {
-  color: var(--ui-text);
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-}
-.whenDay::first-letter {
-  text-transform: uppercase;
-}
-.whenTime {
-  margin-top: 2px;
-  color: var(--ui-text);
-  font-size: 40px;
-  line-height: 46px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.whenWhat {
-  margin-top: 4px;
-  color: var(--ui-text-secondary);
-  font-weight: var(--fw-semibold);
-}
-.whenNote {
-  margin-top: 14px;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
-}
-.doneLinks {
-  display: flex;
-  flex-direction: column;
-  text-align: start;
-}
-.doneLinks a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  border-top: 1px solid var(--ui-line);
-  color: var(--ui-text);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-}
-.doneLinks a:first-child {
-  border-top: 0;
-}
-.doneLinks a > span:nth-child(2) {
-  flex: 1;
-}
-.doneLinks a > svg {
-  width: 18px;
-  height: 18px;
-  color: var(--ui-muted);
-}
-.doneIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ui-meko);
-}
-.doneIcon svg {
-  width: 20px;
-  height: 20px;
+  font-weight: 700;
 }
 
 /* The chevron points onward; the week before is the same sign turned round. */

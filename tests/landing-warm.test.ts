@@ -132,6 +132,7 @@ test("coral is not gold and stays off what can be pressed", () => {
   const landing = [
     "landing.module.css",
     "landing-hero.module.css",
+    "landing-clip.module.css",
     "landing-features.module.css",
     "landing-why.module.css",
     "landing-steps.module.css",
@@ -139,6 +140,7 @@ test("coral is not gold and stays off what can be pressed", () => {
     "landing-sisters.module.css",
     "landing-members.module.css",
     "landing-dot.module.css",
+    "landing-signup.module.css",
     "landing-install.module.css",
   ];
   for (const name of landing) {

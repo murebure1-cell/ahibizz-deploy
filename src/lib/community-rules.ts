@@ -1,12 +1,7 @@
 import { islamicPrinciples, meatStandard, personalChoice, whoChecks } from "./about-ahi";
 import { msg } from "./i18n/translate";
 
-// Registration has its own step for these rules (owner, 2026-12-12): the request that makes an
-// account carries this version and the server writes the acceptance with it, and a registration
-// that carries another version is refused (server/auth/rules-consent.ts). So a new version here
-// also sends an open registration form back to the step. In the Play edition
-// CommunityRulesPrompt asks every signed-in member whose acceptance of this version is not on
-// record: everyone after a new version, and accounts made before the step existed.
+// A new version asks every signed-in member to accept the rules again (CommunityRulesPrompt).
 // 2026-11-30: the owner's rules of the AHI community (conditions, Islamic principles, meat
 // standard, who checks, warnings and suspension) come first.
 export const COMMUNITY_RULES_VERSION = "2026-11-30";

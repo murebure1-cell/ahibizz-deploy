@@ -170,9 +170,9 @@ export const featuresPhone = {
 } as const;
 
 /**
- * "Zašto AhiBizz": the slogan and three reasons (the fifth version draws no map or globe here).
- * The two slogan lines are the ones the brand already uses. AhiBizz promises no earnings, and the
- * review before publishing is of the business, never of anyone's faith.
+ * "Zašto AhiBizz": the dark band with the slogan and the map of home and the diaspora. The two
+ * slogan lines are the ones the brand already uses. AhiBizz promises no earnings, and the review
+ * before publishing is of the business, never of anyone's faith.
  */
 export const landingWhy = {
   slogan: [msg("Pronađimo jedne druge,"), msg("jačajmo jedne druge.")],
@@ -195,6 +195,13 @@ export const landingWhy = {
     },
   ],
   small: msg("AhiBizz ne obećava zaradu. Pomaže da se nađemo."),
+  /** Said for the globe (and the still map standing in for it): what it joins, in one sentence. */
+  globeLabel: msg(
+    "Globus: Bosna i Hercegovina povezana s Bečom, Berlinom, Stockholmom, Londonom, Istanbulom, Torontom i Chicagom",
+  ),
+  home: msg("Bosna i Hercegovina"),
+  /** The still map shows Europe; the two cities across the ocean are named under it. */
+  farCities: msg("+ Toronto, Chicago"),
 } as const;
 
 /**

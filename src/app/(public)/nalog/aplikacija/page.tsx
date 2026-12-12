@@ -33,8 +33,6 @@ export default async function AppSignInPage({
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams))
     for (const item of [value].flat()) if (typeof item === "string") params.append(key, item);
-  // Opened from Postavke rather than from the app: what the app's sign-in is, and how to get it.
-  if (params.size === 0) return <AppSignIn view={{ kind: "about" }} />;
   const failures = params.getAll("greska");
   const handoff = readAppHandoff(params, ["greska"]);
   if (!handoff || failures.length > 1) return <AppSignIn view={{ kind: "invalid" }} />;

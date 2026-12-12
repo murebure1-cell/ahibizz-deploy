@@ -26,7 +26,7 @@ const tests: Record<string, string> = {
   opened: msg("Probna obavijest je otvorena."),
   failed: msg("Slanje probne obavijesti nije uspjelo."),
 };
-export async function pushApi(action: string, actor?: string, sub?: PushSubscription) {
+async function api(action: string, actor?: string, sub?: PushSubscription) {
   const headers = new Headers();
   if (actor) headers.set("X-AhiBizz-Account-ID", actor);
   if (sub) headers.set("Content-Type", "application/json");
@@ -97,7 +97,7 @@ export function DevicePush({
         return;
       }
       try {
-        const config = await pushApi("config", actor);
+        const config = await api("config", actor);
         if (
           typeof config.accountId !== "string" ||
           (actor && actor !== config.accountId) ||
@@ -121,7 +121,7 @@ export function DevicePush({
             ]);
         const sub = await reg.pushManager.getSubscription();
         const saved = sub
-          ? await pushApi("status", config.accountId, sub)
+          ? await api("status", config.accountId, sub)
           : { enabled: false, test: null };
         if (!valid()) return;
         setDevice({
@@ -188,13 +188,13 @@ export function DevicePush({
             userVisibleOnly: true,
             applicationServerKey: device.publicKey,
           });
-        await pushApi("subscribe", device.accountId, sub);
+        await api("subscribe", device.accountId, sub);
       } else if (sub) {
         if (action === "test") {
-          const result = await pushApi("test", device.accountId, sub);
+          const result = await api("test", device.accountId, sub);
           if (current === epoch.current) setDevice({ ...device, test: result.test });
         } else {
-          await pushApi("unsubscribe", device.accountId, sub);
+          await api("unsubscribe", device.accountId, sub);
           await sub.unsubscribe();
         }
       }

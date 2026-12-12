@@ -1,170 +1,434 @@
 /*
- * "Članarine" in the fifth version (prototype "Web i ulaz", clanarine and clanarina): four
- * columns (two on a tablet, one on a phone), each a framed card with its member card on top.
- * Business is the only gold, and only its word. Only the chevron of "Šta uključuje" moves.
+ * "Članarine" (WebPocetna and WebPocetnaMobilna, approved 2026-12-02): one column per membership
+ * with its member card standing above it, tilted a little (--card-rest-tilt, each column its own
+ * way), Enterprise as a dark column in both themes, the note, and the back of the card with its
+ * QR code. On a fine pointer a card straightens and tilts towards it (MemberCard showcase);
+ * nothing else moves. On a phone the columns scroll sideways. Logical properties, so Arabic
+ * mirrors.
  */
+section.band {
+  padding-block: 128px;
+}
+.stack {
+  --card-w: 240px;
+  /* How far a card stands above its column, and its height at its width (CR80, 428 × 270). */
+  --card-rise: 56px;
+  --card-h: calc(var(--card-w) * 270 / 428);
+  display: flex;
+  flex-direction: column;
+}
+.intro {
+  align-self: center;
+  align-items: center;
+  max-width: 880px;
+  margin-block-end: 104px;
+  text-align: center;
+}
+
+/* The columns */
 .columns {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
   align-items: stretch;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .column {
+  --tilt: var(--card-rest-tilt);
+  position: relative;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px 12px 20px;
-  border: 1px solid var(--w-okvir);
-  border-radius: var(--ui-radius-xl);
-  background: var(--w-povrsina);
+  gap: 16px;
+  padding: 24px;
+  padding-block-start: calc(var(--card-h) - var(--card-rise) + 28px);
+  border: 1px solid var(--landing-line);
+  border-radius: calc(var(--ui-radius-xl) + 4px);
+  background: var(--ui-surface);
+}
+.column:nth-child(4n + 1),
+.enterprise {
+  --tilt: calc(-1 * var(--card-rest-tilt));
+}
+.column[data-chosen] {
+  border: 2px solid var(--ui-accent);
+}
+.card {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--card-rise));
+  inset-inline-start: calc(50% - var(--card-w) / 2);
+  width: var(--card-w);
+  filter: drop-shadow(0 22px 28px var(--landing-card-drop));
+  rotate: var(--tilt);
 }
 .head {
   display: flex;
-  flex-wrap: wrap;
+  min-height: 28px;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 8px;
-  margin-top: 4px;
-  padding-inline: 8px;
+  gap: 8px;
 }
-.head h3 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: var(--fw-heavy);
-  line-height: 26px;
-  letter-spacing: -0.01em;
+.name {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: 0;
 }
-.head h3[data-gold] {
-  color: var(--ui-gold-text);
+/* Gold is for the word Business alone; on the light page it is the deeper gold of the drawing. */
+.gold {
+  color: var(--landing-gold-text);
+}
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 12px;
+  font-weight: 800;
 }
 .price {
-  margin: 0;
-  padding-inline: 8px;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--fw-heavy);
-  line-height: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
 }
-.price small {
+.amount {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.per {
   color: var(--ui-muted);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-semibold);
+  font-size: 14px;
 }
 .free {
-  min-height: 20px;
-  margin: 0;
-  padding-inline: 8px;
+  min-height: 40px;
   color: var(--ui-accent-text);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-semibold);
-  line-height: var(--w-lh-sitno);
-}
-.terms {
-  margin: 0;
-  padding-inline: 8px;
-  color: var(--ui-text-secondary);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-semibold);
-  line-height: var(--w-lh-sitno);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
 }
 .includes {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 0 8px;
+  padding: 0;
   list-style: none;
 }
 .includes li {
   display: flex;
   gap: 10px;
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
 }
 .includes svg {
   flex: none;
-  margin-top: 1px;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 2px;
   color: var(--ui-accent-text);
-  stroke-width: 2.2;
 }
-.action {
-  margin-inline: 8px;
+.choose {
+  min-height: 50px;
+  margin-block-start: auto;
+  border-radius: var(--ui-radius-md);
+  font-size: 15px;
+}
+.ghost {
+  border-color: var(--landing-line-strong);
+  background: transparent;
+  color: var(--ui-text);
+}
+
+/*
+ * Enterprise: a dark column in both themes on the deep tokens, with a soft accent glow in its
+ * corner. Terms by agreement, no price and no checkout; "Javi nam se" opens the contact form.
+ */
+.enterprise {
+  isolation: isolate;
+  border-color: var(--member-enterprise-edge);
+  background: var(--ui-ink);
+  color: var(--landing-deep-text);
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.glow::before {
+  position: absolute;
+  inset-block-start: -120px;
+  inset-inline-end: -140px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--landing-deep-accent-soft), transparent);
+  content: "";
+}
+.enterprise .name {
+  color: var(--ui-ink-accent);
+}
+.enterprise .amount {
+  font-variant-numeric: normal;
+}
+.pillRow {
+  display: flex;
+  min-height: 40px;
+  align-items: flex-start;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding-inline: 10px;
+  border: 1px solid var(--member-enterprise-edge);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-ink-accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+.entText {
+  color: var(--landing-deep-body);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.enterprise .includes {
+  gap: 8px;
+}
+.enterprise .includes li {
+  color: var(--landing-deep-body);
+}
+.enterprise .includes svg {
+  color: var(--ui-ink-accent);
 }
 .details {
-  margin-inline: 8px;
-  border-top: 1px solid var(--w-linija);
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--member-enterprise-edge);
 }
 .details summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-bold);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 800;
   list-style: none;
   cursor: pointer;
 }
 .details summary::-webkit-details-marker {
   display: none;
 }
-.details[open] summary svg {
-  transform: rotate(180deg);
+.chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--landing-deep-muted);
+  rotate: 90deg;
 }
-.details .includes {
-  padding: 0;
+.details[open] .chevron {
+  rotate: -90deg;
+}
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-start: 12px;
 }
 .detailsLead,
 .frameNote {
-  margin: 0 0 8px;
-  color: var(--ui-muted);
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
+  color: var(--landing-deep-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 800;
 }
 .frameNote {
-  margin: 8px 0 12px;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 400;
 }
-.spacer {
-  flex: 1;
-}
-.note {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 24px 0 0;
-  color: var(--ui-muted);
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
-}
-.note svg {
-  flex: none;
-  color: var(--w-tinta);
-}
-.note strong {
-  color: var(--w-tinta);
+.enterprise .choose {
+  border-color: transparent;
+  background: var(--landing-deep-accent);
+  color: var(--ui-ink);
+  font-weight: 800;
 }
 
-@media (max-width: 1127px) {
-  .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* The note under the columns, and the back of the card */
+.note {
+  margin-block-start: 40px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
 }
-@media (max-width: 743px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.back {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  margin-block-start: 32px;
+  padding: 28px 40px;
+  border: 1px solid var(--landing-line);
+  border-radius: calc(var(--ui-radius-xl) + 4px);
+  background: var(--ui-surface);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .details summary svg {
-    transition: transform var(--motion-base) var(--ease-out);
+.backCard {
+  flex: none;
+  width: 300px;
+  filter: drop-shadow(0 16px 20px var(--landing-card-drop));
+}
+.backText {
+  display: flex;
+  max-width: 360px;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.backText strong {
+  color: var(--ui-text);
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* With a fine pointer the card straightens as MemberCard tilts it towards the pointer. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: rotate var(--motion-card-tilt) var(--ease-out);
+  }
+  .column:hover .card {
+    rotate: 0deg;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .details summary svg {
+  .card {
     transition: none;
+  }
+}
+
+/* Two columns on a narrow screen, with room above the second row for its cards. */
+@media (max-width: 1100px) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: calc(var(--card-rise) + 48px);
+  }
+}
+
+/* On a phone (WebPocetnaMobilna): the columns scroll sideways and snap; the back comes first. */
+@media (max-width: 700px) {
+  section.band {
+    padding-block: 64px;
+  }
+  .stack {
+    --card-w: 280px;
+    gap: 22px;
+  }
+  .intro {
+    align-self: stretch;
+    align-items: flex-start;
+    margin-block-end: 0;
+    text-align: start;
+  }
+  .columns {
+    display: flex;
+    gap: 16px;
+    margin-inline: calc(-1 * clamp(20px, 6.25vw, 80px));
+    padding-block: calc(var(--card-rise) + 18px) 20px;
+    padding-inline: clamp(20px, 6.25vw, 80px);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: clamp(20px, 6.25vw, 80px);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .columns::-webkit-scrollbar {
+    display: none;
+  }
+  .column {
+    flex: none;
+    width: 300px;
+    gap: 14px;
+    padding: 20px;
+    padding-block-start: calc(var(--card-h) - var(--card-rise) + 22px);
+    border-color: var(--landing-line-strong);
+    border-radius: calc(var(--ui-radius-xl) + 2px);
+    scroll-snap-align: center;
+  }
+  .column[data-chosen] {
+    border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
+  }
+  .enterprise {
+    border-color: var(--member-enterprise-edge);
+  }
+  .card {
+    inset-inline-start: 10px;
+    filter: drop-shadow(0 18px 22px var(--landing-card-drop));
+  }
+  .amount {
+    font-size: 34px;
+    line-height: 40px;
+  }
+  .free {
+    min-height: 0;
+  }
+  .free:empty,
+  .pillRow:empty {
+    display: none;
+  }
+  .column:not(.enterprise) .includes {
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--landing-line);
+  }
+  .choose {
+    min-height: 50px;
+  }
+  .details {
+    order: 1;
+  }
+  .note {
+    order: 2;
+    margin-block-start: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: start;
+  }
+  .back {
+    align-self: stretch;
+    flex-direction: column;
+    gap: 16px;
+    margin-block-start: 0;
+    padding: 24px 18px 20px;
+    border-radius: calc(var(--ui-radius-xl) - 2px);
+  }
+  .backCard {
+    width: 240px;
+    rotate: calc(-1 * var(--card-rest-tilt));
+  }
+  .backText {
+    gap: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .backText strong {
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: 0;
   }
 }

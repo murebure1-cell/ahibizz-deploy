@@ -37,14 +37,7 @@ const receipt: BusinessMediaReceipt = {
   slot: 0,
   mediaVersion: 5,
 };
-type Method =
-  | "readOwn"
-  | "readPublic"
-  | "readOwnImage"
-  | "readPublicImage"
-  | "save"
-  | "remove"
-  | "reorder";
+type Method = "readOwn" | "readPublic" | "readOwnImage" | "readPublicImage" | "save" | "remove";
 
 function fixture(
   options: {
@@ -56,42 +49,34 @@ function fixture(
 ) {
   const calls: { method: Method; args: unknown[] }[] = [];
   const service = Object.fromEntries(
-    (
-      [
-        "readOwn",
-        "readPublic",
-        "readOwnImage",
-        "readPublicImage",
-        "save",
-        "remove",
-        "reorder",
-      ] as const
-    ).map((method) => [
-      method,
-      async (...args: unknown[]) => {
-        calls.push({ method, args });
-        if (options.failure?.method === method) throw options.failure.error;
-        let result: unknown;
-        if (method === "readOwn" || method === "reorder") result = manifest;
-        else if (method === "readPublic") result = publicManifest;
-        else if (method === "readOwnImage" || method === "readPublicImage")
-          return options.missingImage
-            ? null
-            : { ...image, version: options.imageVersion ?? image.version };
-        else if (method === "save") result = receipt;
-        else result = { ...receipt, kind: "cover", mediaVersion: null };
-        return options.extraPrivateFields
-          ? {
-              ...(result as Record<string, unknown>),
-              ownerId: "private-owner",
-              rawBytes: "never-return",
-              contactEmail: "private-contact.invalid",
-              status: "published",
-              businessVersion: 4,
-            }
-          : result;
-      },
-    ]),
+    (["readOwn", "readPublic", "readOwnImage", "readPublicImage", "save", "remove"] as const).map(
+      (method) => [
+        method,
+        async (...args: unknown[]) => {
+          calls.push({ method, args });
+          if (options.failure?.method === method) throw options.failure.error;
+          let result: unknown;
+          if (method === "readOwn") result = manifest;
+          else if (method === "readPublic") result = publicManifest;
+          else if (method === "readOwnImage" || method === "readPublicImage")
+            return options.missingImage
+              ? null
+              : { ...image, version: options.imageVersion ?? image.version };
+          else if (method === "save") result = receipt;
+          else result = { ...receipt, kind: "cover", mediaVersion: null };
+          return options.extraPrivateFields
+            ? {
+                ...(result as Record<string, unknown>),
+                ownerId: "private-owner",
+                rawBytes: "never-return",
+                contactEmail: "private-contact.invalid",
+                status: "published",
+                businessVersion: 4,
+              }
+            : result;
+        },
+      ],
+    ),
   ) as unknown as BusinessMediaService;
   const http = createBusinessMediaHttpHandler({ service, baseURL });
   async function send(
@@ -420,107 +405,6 @@ test("revoked public media and typed conflicts retain safe errors; internals and
       method === "PUT" ? "save" : path.includes("/logo/") ? "readPublicImage" : "readPublic";
     const f = fixture({ failure: { method: failureMethod, error } }),
       response = await f.send(method, path, { body: method === "PUT" ? image.bytes : undefined });
-    assert.equal(response.status, status);
-    assert.deepEqual(await response.json(), { code });
-  }
-});
-
-test("the gallery order is a small JSON write with the same origin and version checks as an upload", async () => {
-  const f = fixture({ extraPrivateFields: true }),
-    path = `/api/business-media/mine/${id}/order`,
-    json = { type: "application/json", key: null };
-  const response = await f.send("PUT", path, { ...json, body: '{"order":[3,1,2]}' });
-  assert.equal(response.status, 200);
-  // The reply is the gallery as it now stands, with nothing beyond the manifest's own fields.
-  assert.deepEqual(await response.json(), { manifest });
-  assert.deepEqual(
-    f.calls.map((c) => c.method),
-    ["reorder"],
-  );
-  assert.ok(f.calls[0]?.args[0] instanceof Headers);
-  assert.deepEqual(f.calls[0]?.args.slice(1), [id, { expectedVersion: 4, order: [3, 1, 2] }]);
-  // The list itself is judged by the service, which knows the gallery; the route passes it on.
-  assert.equal(
-    (
-      await f.send("PUT", path, {
-        ...json,
-        type: "application/json; charset=utf-8",
-        body: '{"order":"x"}',
-      })
-    ).status,
-    200,
-  );
-  assert.deepEqual(f.calls[1]?.args.slice(1), [id, { expectedVersion: 4, order: "x" }]);
-  const before = f.calls.length;
-  for (const origin of [null, "https://other.invalid", `${baseURL}.evil.invalid`])
-    assert.equal(
-      (await f.send("PUT", path, { ...json, origin, body: '{"order":[1]}' })).status,
-      403,
-    );
-  for (const match of [null, "4", 'W/"4"', "*", '"0"', '"2147483647"'])
-    assert.equal(
-      (await f.send("PUT", path, { ...json, match, body: '{"order":[1]}' })).status,
-      400,
-      String(match),
-    );
-  for (const type of [null, "text/plain", "image/png", "application/x-www-form-urlencoded"])
-    assert.equal(
-      (await f.send("PUT", path, { key: null, type, body: '{"order":[1]}' })).status,
-      415,
-      String(type),
-    );
-  for (const body of [
-    undefined,
-    "",
-    "order=1",
-    "[1,2]",
-    "null",
-    '"order"',
-    "{}",
-    '{"order":[1],"expectedVersion":9}',
-    '{"slots":[1]}',
-    new Uint8Array([0x7b, 0xff, 0x7d]),
-  ])
-    assert.equal((await f.send("PUT", path, { ...json, body })).status, 400, String(body));
-  assert.equal(
-    (await f.send("PUT", path, { ...json, body: `{"order":[1${" ".repeat(300)}]}` })).status,
-    413,
-  );
-  assert.equal(
-    (await f.send("PUT", `${path}?order=1`, { ...json, body: '{"order":[1]}' })).status,
-    400,
-  );
-  for (const [method, target] of [
-    ["GET", path],
-    ["DELETE", path],
-    ["POST", path],
-    ["PATCH", path],
-    ["PUT", `/api/business-media/public/${id}/order`],
-    ["PUT", `/api/business-media/mine/${id}/order/1`],
-    ["PUT", `/api/business-media/mine/${id}/gallery/order`],
-  ])
-    assert.equal(
-      (await f.send(method as string, target as string, { ...json, body: undefined })).status,
-      404,
-      `${method} ${target}`,
-    );
-  assert.equal(f.calls.length, before);
-});
-
-test("a refused gallery order keeps the service's reason and hides anything else", async () => {
-  for (const [error, status, code] of [
-    [new BusinessMediaAccessError(409, "VERSION_CONFLICT"), 409, "VERSION_CONFLICT"],
-    [new BusinessMediaAccessError(409, "GALLERY_ORDER_MISMATCH"), 409, "GALLERY_ORDER_MISMATCH"],
-    [new BusinessMediaAccessError(404, "BUSINESS_NOT_FOUND"), 404, "BUSINESS_NOT_FOUND"],
-    [new AccountAccessError(401, "AUTHENTICATION_REQUIRED"), 401, "AUTHENTICATION_REQUIRED"],
-    [new Error("private database URL"), 503, "BUSINESS_MEDIA_UNAVAILABLE"],
-  ] as const) {
-    const f = fixture({ failure: { method: "reorder", error } }),
-      response = await f.send("PUT", `/api/business-media/mine/${id}/order`, {
-        type: "application/json",
-        key: null,
-        body: '{"order":[2,1]}',
-      });
     assert.equal(response.status, status);
     assert.deepEqual(await response.json(), { code });
   }

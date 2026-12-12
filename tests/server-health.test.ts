@@ -52,7 +52,7 @@ test("readiness requires configuration and an applied schema without leaking err
     configured: () => true,
     async query(sql, values) {
       assert.match(sql, /platform_migrations/);
-      assert.deepEqual(values, ["0099_reported_conversation_until_deleted.sql"]);
+      assert.deepEqual(values, ["0091_business_price_9990.sql"]);
       return { rows: [{ ready: 1 }] };
     },
   });

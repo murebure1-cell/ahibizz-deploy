@@ -39,9 +39,7 @@ export async function businessMediaRequest(
   options: RequestInit = {},
 ): Promise<Record<string, unknown>> {
   if (
-    !/^(mine|public)\/[A-Za-z0-9_-]{1,128}(?:\/(?:logo|cover|gallery)\/\d(?:\?v=\d+)?|\/order)?$/.test(
-      path,
-    )
+    !/^(mine|public)\/[A-Za-z0-9_-]{1,128}(?:\/(?:logo|cover|gallery)\/\d(?:\?v=\d+)?)?$/.test(path)
   )
     throw new BusinessMediaRequestError(400, "INVALID_BUSINESS_MEDIA_INPUT");
   const response = await fetch(`/api/business-media/${path}`, {
@@ -65,8 +63,7 @@ export function businessMediaError(error: unknown): string {
   if (code === "ACCOUNT_IDENTITY_CHANGED") return msg("Prijavi se ponovo svojim nalogom.");
   if (["BUSINESS_NOT_FOUND", "BUSINESS_ACCESS_DENIED"].includes(code))
     return msg("Djelatnost nije dostupna.");
-  if (["VERSION_CONFLICT", "GALLERY_ORDER_MISMATCH"].includes(code))
-    return msg("Djelatnost je izmijenjena. Učitaj trenutno stanje.");
+  if (code === "VERSION_CONFLICT") return msg("Djelatnost je izmijenjena. Učitaj trenutno stanje.");
   if (["MEDIA_TOO_LARGE", "REQUEST_TOO_LARGE"].includes(code))
     return msg("Izaberi fotografiju do 4 MB.");
   if (["MEDIA_INVALID", "INVALID_CONTENT_TYPE"].includes(code))

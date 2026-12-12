@@ -2,8 +2,11 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ArticleCard } from "../../../../components/content-hub/ArticleCard";
-import { articleDay, topicIcons } from "../../../../components/content-hub/article-meta";
+import {
+  ArticleCard,
+  articleDay,
+  topicIcons,
+} from "../../../../components/content-hub/ArticleCard";
 import { BookmarkForm } from "../../../../components/content-hub/BookmarkForm";
 import styles from "../../../../components/content-hub/blog.module.css";
 import { ShareButton } from "../../../../components/directory/ShareButton";

@@ -1,8 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SubScreen } from "../../../../components/account/SubScreen";
-import screen from "../../../../components/account/screen.module.css";
 import { MenuEditor } from "../../../../components/menu-offer/MenuEditor";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { readOwnMenu } from "../../../../server/business-menu";
@@ -38,19 +37,13 @@ export default async function MenuPage({
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={screen.screen}>
-      <SubScreen
-        title={t("Jelovnik")}
-        small={t("Jelovnik i meso")}
-        intro={t("Jela i cijene u KM. Prvih pet se vidi na stranici djelatnosti.")}
-        backHref={back}
-      >
-        {data && accountId ? (
-          <MenuEditor accountId={accountId} businessId={id} initial={data.menu} />
-        ) : (
-          <p className={screen.muted}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
-        )}
-      </SubScreen>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar title={t("Jelovnik i meso")} backHref={back} backLabel={t("Moje djelatnosti")} />
+      {data && accountId ? (
+        <MenuEditor accountId={accountId} businessId={id} initial={data.menu} />
+      ) : (
+        <p style={{ padding: "16px 20px" }}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
+      )}
     </main>
   );
 }

@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { type BusinessMenu, menuLimits, menuPrice, parseMenuPrice } from "../../lib/business-menu";
-import form from "../account/form.module.css";
-import { SubFoot } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./menu-offer.module.css";
@@ -11,10 +9,7 @@ import styles from "./menu-offer.module.css";
 type ItemRow = { name: string; price: string };
 type MeatRow = { kind: string; supplier: string };
 
-/**
- * The owner writes the menu and where the meat comes from (prototype screen "jelovnik"): a dish
- * and its price per row with a bin, then the meat's kind and supplier, and "Sačuvaj" at the foot.
- */
+/** The owner writes the menu and where the meat comes from (canvas Djelatnost / Objava). */
 export function MenuEditor({
   accountId,
   businessId,
@@ -82,14 +77,19 @@ export function MenuEditor({
     }
   }
 
-  const rows = (
-    <section className={form.section}>
-      {items.map((row, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place by position.
-        <div className={form.item} key={index}>
-          <label className={form.frame}>
-            <span className={form.name}>{t("Naziv jela")}</span>
+  return (
+    <div className={styles.editor}>
+      <section className={styles.block}>
+        <h2>{t("Jelovnik")}</h2>
+        <p className={styles.hint}>
+          {t("Jela i cijene u KM. Prvih pet se vidi na stranici djelatnosti.")}
+        </p>
+        {items.map((row, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place by position.
+          <div className={styles.itemRow} key={index}>
             <input
+              aria-label={t("Naziv jela")}
+              placeholder={t("Naziv jela")}
               maxLength={menuLimits.name}
               value={row.name}
               onChange={(event) =>
@@ -100,11 +100,11 @@ export function MenuEditor({
                 )
               }
             />
-          </label>
-          <label className={form.frame}>
-            <span className={form.name}>{t("Cijena u KM")}</span>
             <input
+              aria-label={t("Cijena u KM")}
+              placeholder="KM"
               inputMode="decimal"
+              className={styles.price}
               value={row.price}
               onChange={(event) =>
                 setItems((list) =>
@@ -114,45 +114,43 @@ export function MenuEditor({
                 )
               }
             />
-          </label>
+            <button
+              type="button"
+              className={styles.remove}
+              aria-label={t("Ukloni")}
+              onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        ))}
+        {items.length < menuLimits.items && (
           <button
             type="button"
-            className={form.bin}
-            aria-label={t("Ukloni {name}", { name: row.name.trim() || t("Naziv jela") })}
-            onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
+            className={styles.add}
+            onClick={() => setItems((list) => [...list, { name: "", price: "" }])}
           >
-            <Icon name="trash" />
+            <Icon name="plus" /> {t("Dodaj jelo")}
           </button>
-        </div>
-      ))}
-      {items.length < menuLimits.items && (
-        <button
-          type="button"
-          className={form.add}
-          onClick={() => setItems((list) => [...list, { name: "", price: "" }])}
-        >
-          <Icon name="plus" />
-          {t("Dodaj jelo")}
-        </button>
-      )}
-    </section>
-  );
-  const sources = (
-    <section className={form.section}>
-      <h2>{t("Porijeklo mesa")}</h2>
-      <p className={form.lead}>
-        {t("Navod vlasnika")} · {t("Podatak o dobavljaču. Nije Halal certifikat.")}
-      </p>
-      {meat.length === 0 && <p className={form.lead}>{t("Za meso upiši vrstu i dobavljača.")}</p>}
-      {meat.map((row, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place by position.
-        <div className={form.item} data-even="" key={index}>
-          <label className={form.frame}>
-            <span className={form.name}>{t("Vrsta mesa")}</span>
+        )}
+      </section>
+
+      <section className={styles.block}>
+        <h2>{t("Porijeklo mesa")}</h2>
+        <p className={styles.hint}>
+          {t(
+            "Navedi od koga nabavljaš meso. Ovo je tvoj navod o dobavljaču, nije Halal certifikat.",
+          )}
+        </p>
+        {meat.map((row, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place by position.
+          <div className={styles.itemRow} key={index}>
             <input
+              aria-label={t("Vrsta mesa")}
               placeholder={t("npr. Piletina")}
               maxLength={menuLimits.kind}
               value={row.kind}
+              className={styles.kind}
               onChange={(event) =>
                 setMeat((list) =>
                   list.map((item, i) =>
@@ -161,10 +159,9 @@ export function MenuEditor({
                 )
               }
             />
-          </label>
-          <label className={form.frame}>
-            <span className={form.name}>{t("Dobavljač")}</span>
             <input
+              aria-label={t("Dobavljač")}
+              placeholder={t("Dobavljač")}
               maxLength={menuLimits.supplier}
               value={row.supplier}
               onChange={(event) =>
@@ -175,55 +172,35 @@ export function MenuEditor({
                 )
               }
             />
-          </label>
+            <button
+              type="button"
+              className={styles.remove}
+              aria-label={t("Ukloni")}
+              onClick={() => setMeat((list) => list.filter((_, i) => i !== index))}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        ))}
+        {meat.length < menuLimits.meat && (
           <button
             type="button"
-            className={form.bin}
-            aria-label={t("Ukloni {name}", { name: row.kind.trim() || t("Vrsta mesa") })}
-            onClick={() => setMeat((list) => list.filter((_, i) => i !== index))}
+            className={styles.add}
+            onClick={() => setMeat((list) => [...list, { kind: "", supplier: "" }])}
           >
-            <Icon name="trash" />
+            <Icon name="plus" /> {t("Dodaj dobavljača")}
           </button>
-        </div>
-      ))}
-      {meat.length < menuLimits.meat && (
-        <button
-          type="button"
-          className={form.add}
-          onClick={() => setMeat((list) => [...list, { kind: "", supplier: "" }])}
-        >
-          <Icon name="plus" />
-          {t("Dodaj dobavljača")}
-        </button>
-      )}
-    </section>
-  );
-  return (
-    <div className={`${styles.editor} ${form.fill}`}>
-      {message && !message.ok && (
-        <p className={form.note} data-tone="error" role="alert">
-          <Icon name="warning" />
+        )}
+      </section>
+
+      {message && (
+        <p className={message.ok ? styles.ok : styles.error} role={message.ok ? "status" : "alert"}>
           {message.text}
         </p>
       )}
-      {rows}
-      {sources}
-      {message?.ok && (
-        <p className={form.note} data-tone="ok" role="status">
-          <Icon name="check" />
-          {message.text}
-        </p>
-      )}
-      <SubFoot>
-        <button
-          type="button"
-          className={`button button-ink ${form.save}`}
-          disabled={busy}
-          onClick={() => void save()}
-        >
-          {busy ? t("Trenutak…") : t("Sačuvaj")}
-        </button>
-      </SubFoot>
+      <button type="button" className={styles.save} disabled={busy} onClick={() => void save()}>
+        {busy ? t("Trenutak…") : t("Sačuvaj")}
+      </button>
     </div>
   );
 }

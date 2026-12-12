@@ -126,12 +126,7 @@ export const helpTopics = {
 } as const;
 
 export type HelpTopicId = keyof typeof helpTopics;
-/**
- * A request for profile verification travels as a ticket of its own kind: it is not a help topic
- * with an answer, so the help centre never lists it, but support receives it like any ticket.
- */
-export const verificationTicket = "verifikacija";
-export type HelpTicketTopic = HelpTopicId | "ostalo" | typeof verificationTicket;
+export type HelpTicketTopic = HelpTopicId | "ostalo";
 export const helpTopicIds = Object.keys(helpTopics) as HelpTopicId[];
 
 type HelpAnswer = {
@@ -196,12 +191,10 @@ export function matchHelpTopic(query: string): HelpTopicId | null {
 
 export function helpTicketTopic(reference: string): HelpTicketTopic | null {
   const parts = /^([a-z]+)--[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.exec(reference);
-  const topic = parts?.[1];
-  return topic === "ostalo" || topic === verificationTicket ? topic : helpTopic(topic);
+  return parts?.[1] === "ostalo" ? "ostalo" : helpTopic(parts?.[1]);
 }
 
 export function helpTicketLabel(reference: string) {
   const topic = helpTicketTopic(reference);
-  if (topic === verificationTicket) return msg("Verifikacija profila");
   return topic && topic !== "ostalo" ? helpTopics[topic].label : msg("Ostalo");
 }

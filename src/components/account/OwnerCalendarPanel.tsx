@@ -7,12 +7,12 @@ import { directoryActorRequest } from "../../lib/directory-client";
 import type { DirectoryBusiness } from "../../server/directory/types";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./overview.module.css";
-import screen from "./screen.module.css";
 
 const BusinessBookingManager = dynamic(() =>
   import("../booking/BusinessBookingManager").then((m) => m.BusinessBookingManager),
 );
-const UnitCalendar = dynamic(() => import("./UnitCalendar").then((m) => m.UnitCalendar));
+const RentalFleet = dynamic(() => import("../rentals/RentalFleet").then((m) => m.RentalFleet));
+const StayUnits = dynamic(() => import("../stays/StayUnits").then((m) => m.StayUnits));
 
 export function OwnerCalendarPanel({
   target,
@@ -53,24 +53,18 @@ export function OwnerCalendarPanel({
     return () => controller.abort();
   }, [accountId, target.businessId, retry]);
   return (
-    <section className={`${styles.workspace} ${screen.screen}`} data-design="owner-calendar">
-      {/* Kalendar is a tab of the owner's mode (prototype "kalendar"): its title stands large. */}
-      <header className={screen.rootHead} data-root-screen="calendar">
-        <h1 className={screen.big} tabIndex={-1}>
-          {t("Kalendar")}
-        </h1>
-      </header>
+    <section className={styles.workspace}>
+      <button type="button" className={styles.manage} onClick={onBack}>
+        {t("Nazad na djelatnosti")}
+      </button>
       {!business &&
         (failed ? (
-          <div className={screen.failure} role="status">
-            <p>{t("Kalendar nije dostupan.")}</p>
-            <button type="button" className={screen.textButton} onClick={() => setRetry(retry + 1)}>
+          <p role="status">
+            {t("Kalendar nije dostupan.")}{" "}
+            <button type="button" onClick={() => setRetry(retry + 1)}>
               {t("Pokušaj ponovo")}
             </button>
-            <button type="button" className={screen.textButton} onClick={onBack}>
-              {t("Nazad na djelatnosti")}
-            </button>
-          </div>
+          </p>
         ) : (
           <span
             role="status"
@@ -80,25 +74,32 @@ export function OwnerCalendarPanel({
         ))}
       {business && (
         <>
-          <h2 className={screen.muted} dir="auto">
-            {business.title}
-          </h2>
+          <h2 dir="auto">{business.title}</h2>
           {target.kind === "service" && (
             <BusinessBookingManager
-              calendar
               initialDay={target.day}
               businessId={business.id}
               businessTitle={business.title}
               expectedAccountId={accountId}
             />
           )}
-          {/* Rooms, apartments and vehicles: occupancy by unit, with days to close or open. */}
-          {target.kind !== "service" && (
-            <UnitCalendar
-              key={`${accountId}:${business.id}:${target.kind}`}
-              kind={target.kind}
-              business={business}
-              accountId={accountId}
+          {target.kind === "rental" && (
+            <RentalFleet
+              agenda
+              businessId={business.id}
+              actor={accountId}
+              photos={business.media?.gallery}
+              mediaOnReview={business.pendingMedia}
+            />
+          )}
+          {target.kind === "stay" && (
+            <StayUnits
+              agenda
+              businessId={business.id}
+              businessTitle={business.title}
+              actor={accountId}
+              photos={business.media?.gallery}
+              mediaOnReview={business.pendingMedia}
             />
           )}
         </>

@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import screen from "../../../../components/account/screen.module.css";
 import { MemberCardScreen } from "../../../../components/membership/MemberCardScreen";
 import { memberCardTexts, memberProfileUrl } from "../../../../lib/member-card";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
@@ -42,7 +41,7 @@ export default async function MemberCardPage() {
   // request came in on (the app runs behind an ingress guard).
   const profileUrl = memberProfileUrl(siteOrigin() ?? "https://ahibizz.com", card.accountId);
   return (
-    <main id="glavni-sadrzaj" className={screen.screen}>
+    <main id="glavni-sadrzaj">
       <MemberCardScreen card={card} profileUrl={profileUrl} />
     </main>
   );

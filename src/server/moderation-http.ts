@@ -127,7 +127,6 @@ type AdminService = Pick<
   | "cancelInspection"
   | "closeInspection"
   | "account"
-  | "warningBusinesses"
   | "warn"
   | "putWarningImage"
   | "image"
@@ -153,16 +152,6 @@ export function createModerationAdminHandler({ service, baseURL }: Options<Admin
               headers,
               url.searchParams.get("state"),
               readPage(url.searchParams.get("page")),
-            ),
-          );
-        }
-        if (path === "/businesses") {
-          query(url, ["page", "q"]);
-          return reply(
-            await api.warningBusinesses(
-              headers,
-              readPage(url.searchParams.get("page")),
-              url.searchParams.get("q"),
             ),
           );
         }

@@ -7,10 +7,9 @@ export function messagingAccessDenied(failure: unknown): boolean {
 }
 
 /**
- * A later rejection cannot prove that an earlier request did not commit, with two exceptions:
- * the server reads the same key's receipt before it checks a block or looks for the picture of
- * the message, so a block or a missing picture on a same-key replay proves that nothing was
- * written.
+ * A later rejection cannot prove that an earlier request did not commit, with one exception:
+ * the server reads the same key's receipt before it checks a block, so a block on a same-key
+ * replay proves that nothing was written.
  */
 export function messagingCommandNeedsRecovery(
   command: { uncertain?: boolean; receipt?: unknown },
@@ -21,7 +20,7 @@ export function messagingCommandNeedsRecovery(
     command.uncertain &&
     failure instanceof MessagingRequestError &&
     failure.status === 409 &&
-    (failure.code === "MESSAGING_BLOCKED" || failure.code === "MESSAGE_IMAGE_UNAVAILABLE")
+    failure.code === "MESSAGING_BLOCKED"
   )
     return false;
   if (command.uncertain) return true;

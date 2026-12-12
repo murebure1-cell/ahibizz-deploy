@@ -1,16 +1,15 @@
-import { msg } from "../../lib/i18n/translate";
 import type { DesignScreen, VisualDesign } from "../../lib/visual-design";
 
 export const screens = [
-  ["home", msg("Početna")],
-  ["search", msg("Pretraga")],
-  ["business", msg("Djelatnost")],
-  ["auth", msg("Prijava")],
-  ["account", msg("Moj nalog")],
-  ["profile", msg("Lični profil")],
-  ["messages", msg("Poruke")],
-  ["booking", msg("Termini")],
-  ["admin", msg("Administracija")],
+  ["home", "Početna"],
+  ["search", "Pretraga"],
+  ["business", "Djelatnost"],
+  ["auth", "Prijava"],
+  ["account", "Moj nalog"],
+  ["profile", "Lični profil"],
+  ["messages", "Poruke"],
+  ["booking", "Termini"],
+  ["admin", "Administracija"],
 ] as const satisfies readonly (readonly [Exclude<DesignScreen, "global">, string])[];
 
 export type SimulatorScreen = (typeof screens)[number][0];

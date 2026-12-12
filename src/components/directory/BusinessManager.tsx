@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readOverview } from "../../lib/account-overview";
 import type { BookingSettings } from "../../lib/booking";
 import {
@@ -51,32 +51,10 @@ import {
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
 import { hasMenuCategory } from "../../lib/menu-categories";
-import {
-  type BusinessListView,
-  businessListViewKey,
-  matchesBusinessSearch,
-  readBusinessListView,
-} from "../../lib/owner-business-list";
 import { businessLimitReached, membershipLapsedText, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
-import { sponsoredPath } from "../../lib/sponsored";
 import { timeoutSignal } from "../../lib/timeout-signal";
 import type { DirectoryBusiness } from "../../server/directory/types";
-import {
-  BusinessCards,
-  BusinessHead,
-  BusinessListControls,
-  BusinessPhotoCard,
-  BusinessQuota,
-  BusinessRow,
-  BusinessRows,
-  ListTools,
-  StateChip,
-} from "../account/OwnerBusinesses";
-import ownerList from "../account/owner-businesses.module.css";
-import { SubScreen } from "../account/SubScreen";
-import screen from "../account/screen.module.css";
-import { useOverviewFacts } from "../account/use-overview-facts";
 import { ProfileVerification } from "../admin/ProfileVerification";
 import { BusinessBookingManager } from "../booking/BusinessBookingManager";
 import { LogoHop } from "../brand/LogoHop";
@@ -102,14 +80,7 @@ import { BusinessOwnershipManager } from "./BusinessOwnershipManager";
 import hub from "./business-hub.module.css";
 import { DirectoryResultCard } from "./DirectoryResultCard";
 import styles from "./directory.module.css";
-import {
-  PublishBar,
-  PublishHead,
-  PublishIntro,
-  PublishPartIntro,
-  publishStyles,
-  type StepMove,
-} from "./PublishSteps";
+import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
 import { SisterLedSetting } from "./SisterLedSetting";
 
 const statuses = {
@@ -318,10 +289,6 @@ export function BusinessManager({
   const [publishing, setPublishing] = useState<{
     business: DirectoryBusiness;
     step: 4 | 5;
-    /** The preview opens its part with a screen of its own ("Korak 3") first. */
-    intro?: boolean;
-    /** The way the flow moved into this step; it slides in from that side. */
-    move?: StepMove;
   } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh business version rekeys the base form and discards its dirty marker.
   useEffect(() => setEditorDirty(false), [editing?.id, editing?.version]);
@@ -346,30 +313,6 @@ export function BusinessManager({
   const archived = filter === "archived";
   const missingMap = filter === "missingMap";
   const [all, setAll] = useState(initialAll && isOwner);
-  // A member's businesses are photo cards; one opens on its own screen (fifth version, prototype
-  // "djelatnosti" and "djelatnost"). The administration keeps every business open in its list.
-  const member = !isOwner;
-  const [openId, setOpenId] = useState<string | null>(null);
-  // The member's list as she chose to see it (cards or rows, remembered on the device) and her
-  // search over the businesses already loaded.
-  const [memberSearch, setMemberSearch] = useState("");
-  const [listView, setListView] = useState<BusinessListView>("cards");
-  useEffect(() => {
-    try {
-      setListView(readBusinessListView(window.localStorage.getItem(businessListViewKey)));
-    } catch {
-      // Storage is closed: the cards, as drawn.
-    }
-  }, []);
-  function chooseListView(view: BusinessListView) {
-    setListView(view);
-    try {
-      window.localStorage.setItem(businessListViewKey, view);
-    } catch {
-      // The choice then lasts for this visit only.
-    }
-  }
-  const memberFacts = useOverviewFacts(member ? expectedAccountId : undefined, active, refresh);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [bookingBusiness, setBookingBusiness] = useState<Pick<
@@ -1028,7 +971,7 @@ export function BusinessManager({
           (business.status === "pending" && (wasNew || editingBusiness?.status === "draft")));
       setHopFor(arrived ? message : "");
       // A new draft goes on to its photographs instead of back to the list.
-      if (wasNew && business.status === "draft") setPublishing({ business, step: 4, move: "next" });
+      if (wasNew && business.status === "draft") setPublishing({ business, step: 4 });
       setEditing(undefined);
     } catch (error) {
       if (!current(access) || controller.signal.aborted) return;
@@ -1300,14 +1243,8 @@ export function BusinessManager({
         }}
       />
     );
-  if (detailsBusiness) {
-    const leaveDetails = () => {
-      setDetailsBusiness(null);
-      if (detailsFromList.current) setEditing(undefined);
-      detailsFromList.current = false;
-      setRefresh((value) => value + 1);
-    };
-    const details = (
+  if (detailsBusiness)
+    return (
       <BusinessDetailsManager
         key={`${detailsBusiness.id}:${expectedAccountId ?? ""}`}
         businessId={detailsBusiness.id}
@@ -1322,21 +1259,14 @@ export function BusinessManager({
           setEditing(row);
           setDetailsBusiness(row);
         }}
-        onBack={leaveDetails}
-        bare={member}
+        onBack={() => {
+          setDetailsBusiness(null);
+          if (detailsFromList.current) setEditing(undefined);
+          detailsFromList.current = false;
+          setRefresh((value) => value + 1);
+        }}
       />
     );
-    // A member's hours open as a screen under the business (fifth version, prototype "radno").
-    return member ? (
-      <div className={screen.screen}>
-        <SubScreen title={t("Radno vrijeme")} onBack={leaveDetails}>
-          {details}
-        </SubScreen>
-      </div>
-    ) : (
-      details
-    );
-  }
   if (publishing) {
     const draft = publishing.business;
     const leave = () => {
@@ -1367,14 +1297,11 @@ export function BusinessManager({
     };
     const pictured = Boolean(card.image || card.logo);
     return (
-      <div className={publishStyles.flow} data-publish-flow="" data-hides-tab-bar="">
-        <PublishHead step={publishing.step} onClose={leave} reviewed={!isOwner} />
+      <div className={publishStyles.flow} data-publish-flow="">
+        <PublishHead step={publishing.step} onClose={leave} />
         {publishing.step === 4 ? (
-          <div key="photos" className={publishStyles.step} data-step-in={publishing.move}>
-            <PublishIntro
-              title={t("Dodaj slike")}
-              text={t("Logo, naslovna i fotografije galerije.")}
-            />
+          <>
+            <PublishIntro title={t("Slike")} text={t("Logo, naslovna i fotografije galerije.")} />
             <BusinessMediaManager
               key={draft.id}
               businessId={draft.id}
@@ -1386,7 +1313,7 @@ export function BusinessManager({
               onAccessDenied={denied}
               onChanged={mediaChanged}
             />
-            <PublishBar step={4}>
+            <PublishBar>
               <button
                 type="button"
                 data-kind="back"
@@ -1397,46 +1324,13 @@ export function BusinessManager({
               >
                 {t("Nazad")}
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setPublishing({ business: draft, step: 5, intro: true, move: "next" })
-                }
-              >
+              <button type="button" onClick={() => setPublishing({ business: draft, step: 5 })}>
                 {t("Dalje")}
               </button>
             </PublishBar>
-          </div>
-        ) : publishing.intro ? (
-          <div key="preview-intro" className={publishStyles.step} data-step-in={publishing.move}>
-            <PublishPartIntro
-              part={3}
-              title={t("Još samo pregled")}
-              text={
-                isOwner
-                  ? t("Pogledaj kako te ljudi vide u pretrazi, pa objavi djelatnost.")
-                  : t("Pogledaj kako te ljudi vide u pretrazi, pa je pošalji administratoru.")
-              }
-              photo="/foto/v4-boravak-sofa.webp"
-            />
-            <PublishBar step={5} intro>
-              <button
-                type="button"
-                data-kind="back"
-                onClick={() => setPublishing({ business: draft, step: 4, move: "back" })}
-              >
-                {t("Nazad")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPublishing({ business: draft, step: 5, move: "next" })}
-              >
-                {t("Dalje")}
-              </button>
-            </PublishBar>
-          </div>
+          </>
         ) : (
-          <div key="preview" className={publishStyles.step} data-step-in={publishing.move}>
+          <>
             <PublishIntro
               title={t("Ovako će izgledati")}
               text={
@@ -1459,36 +1353,25 @@ export function BusinessManager({
                 </p>
               )}
             </div>
-            <PublishBar step={5}>
+            <PublishBar>
               <button
                 type="button"
                 data-kind="back"
-                onClick={() =>
-                  setPublishing({ business: draft, step: 5, intro: true, move: "back" })
-                }
+                onClick={() => setPublishing({ business: draft, step: 4 })}
               >
                 {t("Nazad")}
               </button>
-              <button
-                type="button"
-                data-kind="main"
-                disabled={locked}
-                onClick={() => void move(draft, "publish")}
-              >
+              <button type="button" disabled={locked} onClick={() => void move(draft, "publish")}>
                 {busy ? t("Spremanje…") : isOwner ? t("Objavi") : t("Pošalji na pregled")}
               </button>
             </PublishBar>
-          </div>
+          </>
         )}
       </div>
     );
   }
-  if (mediaBusiness) {
-    const leaveMedia = () => {
-      setMediaBusiness(null);
-      setRefresh((value) => value + 1);
-    };
-    const media = (
+  if (mediaBusiness)
+    return (
       <BusinessMediaManager
         key={mediaBusiness.id}
         businessId={mediaBusiness.id}
@@ -1499,24 +1382,15 @@ export function BusinessManager({
         imageUrl={mediaImageUrl}
         onAccessDenied={denied}
         onChanged={mediaChanged}
-        onBack={leaveMedia}
-        bare={member}
+        onBack={() => {
+          setMediaBusiness(null);
+          setRefresh((value) => value + 1);
+        }}
       />
     );
-    // A member's photos open as a screen under the business (prototype "slike").
-    return member ? (
-      <div className={screen.screen}>
-        <SubScreen title={t("Slike")} intro={<bdi>{mediaBusiness.title}</bdi>} onBack={leaveMedia}>
-          {media}
-        </SubScreen>
-      </div>
-    ) : (
-      media
-    );
-  }
   if (bookingBusiness) {
     return (
-      <div className={member ? screen.screen : styles.workspace}>
+      <div className={styles.workspace}>
         {notice && (
           <p className={styles.notice} role="status">
             {notice === hopFor && <LogoHop />}
@@ -1543,140 +1417,26 @@ export function BusinessManager({
       </div>
     );
   }
-  const opened =
-    member && openId && editing === undefined
-      ? (items?.find((item) => item.id === openId) ?? null)
-      : null;
-  const stateLabel = (item: DirectoryBusiness) =>
-    businessSuspended(item) ? t("Suspendovana") : t(statuses[item.status]);
-  const categoryOf = (item: DirectoryBusiness) =>
-    categories.find((category) => category.id === item.categoryId);
-  const photosOf = (item: DirectoryBusiness) =>
-    [item.media?.cover, ...(item.media?.gallery ?? [])]
-      .map((asset) => (asset ? mediaImageUrl(item.id, asset, "mine") : null))
-      .filter((url): url is string => Boolean(url));
-  const found = (items ?? []).filter((item) =>
-    matchesBusinessSearch(memberSearch, [item.title, item.city, t(categoryOf(item)?.name ?? "")]),
-  );
-  const MemberList = listView === "list" ? BusinessRows : BusinessCards;
-  const MemberItem = listView === "list" ? BusinessRow : BusinessPhotoCard;
-  const openBusiness = (id: string) => {
-    setOpenId(id);
-    setError("");
-    setNotice("");
-    setBookingNote("");
-    window.scrollTo({ top: 0 });
-  };
-  // Who runs the business sits beside the basic data: above the form for the administration,
-  // under it on a member's screen, where the form comes first as drawn.
-  const sisterSetting = editing && editing.status !== "archived" && expectedAccountId && (
-    <SisterLedSetting
-      key={editing.id}
-      business={editing}
-      summary={[
-        t(categories.find((item) => item.id === editing.categoryId)?.name ?? ""),
-        editing.city?.trim(),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-      own={editing.ownerId === expectedAccountId}
-      disabled={!active || locked}
-      staff={
-        bookingOption?.id === editing.id && bookingOption.enabled ? bookingOption.staff : undefined
-      }
-      staffDisabled={locked || editorDirty}
-      onStaff={() => setBookingBusiness(editing)}
-      request={request}
-      onAccessDenied={denied}
-      onChanged={(row) => {
-        // The version stays, so the form below keeps what is typed in it.
-        cacheBusiness(row);
-        setEditing((open) => (open?.id === row.id ? row : open));
-      }}
-    />
-  );
-  const cancelEditing = () => {
-    if (creation.current.intent || mutation.current) return;
-    setEditing(undefined);
-    setError("");
-    setBookingNote("");
-  };
-  // A member edits a business's basic data on a screen under it (prototype "osnovno").
-  const editFrame = (content: ReactNode) =>
-    member && editing ? (
-      <SubScreen
-        title={t("Osnovni podaci")}
-        intro={<bdi>{editing.title}</bdi>}
-        onBack={cancelEditing}
-        backDisabled={locked}
-      >
-        {content}
-      </SubScreen>
-    ) : (
-      content
-    );
-  const closeBusiness = () => {
-    const id = openId;
-    setOpenId(null);
-    requestAnimationFrame(() => {
-      const card = id ? document.getElementById(`djelatnost-${id}`) : null;
-      card?.scrollIntoView({ block: "center" });
-      card?.focus({ preventScroll: true });
-    });
-  };
   return (
-    <div
-      className={member ? `${styles.workspace} ${screen.screen}` : styles.workspace}
-      aria-busy={busy || loading}
-    >
-      {member && editing === undefined ? (
-        !opened && (
-          <>
-            <header className={screen.rootHead} data-root-screen="businesses">
-              <h1 className={screen.big} tabIndex={-1}>
-                {t("Moje djelatnosti")}
-              </h1>
-              <button
-                type="button"
-                className={screen.round}
-                aria-label={t("Dodaj djelatnost")}
-                disabled={locked || loading || categories.length === 0}
-                onClick={openNew}
-              >
-                <Icon name="plus" />
-              </button>
-            </header>
-            <BusinessQuota facts={memberFacts} />
-            {items && (items.length > 1 || memberSearch) && (
-              <BusinessListControls
-                query={memberSearch}
-                view={listView}
-                onQuery={setMemberSearch}
-                onView={chooseListView}
-              />
-            )}
-          </>
-        )
-      ) : member ? null : (
-        <div className={styles.header}>
-          {!embedded && (
-            <div>
-              <h1>{all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}</h1>
-            </div>
-          )}
-          {editing === undefined && !onlyBusinessId && !onCreationClosed && (
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={locked || loading || categories.length === 0}
-              onClick={openNew}
-            >
-              <Icon name="shop" />
-              {t("Dodaj djelatnost")}
-            </button>
-          )}
-        </div>
-      )}
+    <div className={styles.workspace} aria-busy={busy || loading}>
+      <div className={styles.header}>
+        {!embedded && (
+          <div>
+            <h1>{all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}</h1>
+          </div>
+        )}
+        {editing === undefined && !onlyBusinessId && !onCreationClosed && (
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={locked || loading || categories.length === 0}
+            onClick={openNew}
+          >
+            <Icon name="shop" />
+            {t("Dodaj djelatnost")}
+          </button>
+        )}
+      </div>
       {(error || readError) && (
         <p role="alert" className={styles.error}>
           {error || readError}
@@ -1734,104 +1494,132 @@ export function BusinessManager({
       )}
       {bookingLoading && <p role="status">{t("Dohvaćanje booking postavki…")}</p>}
       {editing !== undefined ? (
-        editFrame(
-          <>
-            <ReturnedBusinessNote business={editing} />
-            {/* Members reach hours, units and vehicles from the business hub; the old row of
+        <>
+          <ReturnedBusinessNote business={editing} />
+          {/* Members reach hours, units and vehicles from the business hub; the old row of
               buttons above the form stays only for the administration. */}
-            {editing && isOwner && (
-              <div className={styles.businessActions}>
-                {(editing.hasStayUnits ||
-                  hasStayCategory(categories, editing.categoryId, editing.subcategoryId)) && (
+          {editing && isOwner && (
+            <div className={styles.businessActions}>
+              {(editing.hasStayUnits ||
+                hasStayCategory(categories, editing.categoryId, editing.subcategoryId)) && (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  disabled={locked || editorDirty}
+                  onClick={() => setStayBusiness(editing)}
+                >
+                  <Icon name="bed" /> Smještaj
+                </button>
+              )}
+              {bookingOption?.id === editing.id &&
+                bookingOption.enabled &&
+                hasStayCategory(categories, editing.categoryId, editing.subcategoryId) && (
                   <button
                     type="button"
                     className={styles.secondary}
                     disabled={locked || editorDirty}
-                    onClick={() => setStayBusiness(editing)}
+                    onClick={() => setBookingBusiness(editing)}
                   >
-                    <Icon name="bed" /> Smještaj
+                    <Icon name="calendar" /> Termini usluga
                   </button>
                 )}
-                {bookingOption?.id === editing.id &&
-                  bookingOption.enabled &&
-                  hasStayCategory(categories, editing.categoryId, editing.subcategoryId) && (
-                    <button
-                      type="button"
-                      className={styles.secondary}
-                      disabled={locked || editorDirty}
-                      onClick={() => setBookingBusiness(editing)}
-                    >
-                      <Icon name="calendar" /> Termini usluga
-                    </button>
-                  )}
-                {(editing.hasRentalVehicles ||
-                  hasRentalCategory(categories, editing.categoryId, editing.subcategoryId)) && (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={locked || editorDirty}
-                    onClick={() => setRentalBusiness(editing)}
-                  >
-                    <Icon name="car" /> Automobili
-                  </button>
-                )}
+              {(editing.hasRentalVehicles ||
+                hasRentalCategory(categories, editing.categoryId, editing.subcategoryId)) && (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  disabled={locked || editorDirty}
+                  onClick={() => setRentalBusiness(editing)}
+                >
+                  <Icon name="car" /> Automobili
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={locked || editorDirty}
+                title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
+                onClick={() => setDetailsBusiness(editing)}
+              >
+                <Icon name="clock" />
+                {t("Radno vrijeme i sadržaji")}
+              </button>
+              {isOwner && (
                 <button
                   type="button"
                   className={styles.secondary}
                   disabled={locked || editorDirty}
                   title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
-                  onClick={() => setDetailsBusiness(editing)}
+                  onClick={() => setOwnershipBusiness(editing)}
                 >
-                  <Icon name="clock" />
-                  {t("Radno vrijeme i sadržaji")}
+                  <Icon name="user" />
+                  {t("Dodijeli vlasnika")}
                 </button>
-                {isOwner && (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={locked || editorDirty}
-                    title={editorDirty ? t("Prvo sačuvaj izmjene djelatnosti") : undefined}
-                    onClick={() => setOwnershipBusiness(editing)}
-                  >
-                    <Icon name="user" />
-                    {t("Dodijeli vlasnika")}
-                  </button>
-                )}
-                {isOwner && adminVerification && active && expectedAccountId && (
-                  <ProfileVerification
-                    kind="business"
-                    id={editing.id}
-                    actorId={expectedAccountId}
-                    disabled={locked || editorDirty}
-                    canGrant={editing.status !== "archived"}
-                    onAccessDenied={denied}
-                  />
-                )}
-              </div>
-            )}
-            {!member && sisterSetting}
-            <BusinessEditor
-              key={editing ? `${editing.id}:${editing.version}` : "new"}
-              initial={editing ? (isOwner ? editing : effectiveBusiness(editing)) : undefined}
-              categories={categories}
-              busy={locked}
-              canPublish={isOwner}
-              currentStatus={editing?.status}
-              bookingEnabled={
-                editing
-                  ? bookingOption?.id === editing.id
-                    ? bookingOption.enabled
-                    : undefined
-                  : false
+              )}
+              {isOwner && adminVerification && active && expectedAccountId && (
+                <ProfileVerification
+                  kind="business"
+                  id={editing.id}
+                  actorId={expectedAccountId}
+                  disabled={locked || editorDirty}
+                  canGrant={editing.status !== "archived"}
+                  onAccessDenied={denied}
+                />
+              )}
+            </div>
+          )}
+          {editing && editing.status !== "archived" && expectedAccountId && (
+            <SisterLedSetting
+              key={editing.id}
+              business={editing}
+              summary={[
+                t(categories.find((item) => item.id === editing.categoryId)?.name ?? ""),
+                editing.city?.trim(),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              own={editing.ownerId === expectedAccountId}
+              disabled={!active || locked}
+              staff={
+                bookingOption?.id === editing.id && bookingOption.enabled
+                  ? bookingOption.staff
+                  : undefined
               }
-              onSave={save}
-              onDirty={() => setEditorDirty(true)}
-              onCancel={cancelEditing}
-              bare={member && editing !== null}
+              staffDisabled={locked || editorDirty}
+              onStaff={() => setBookingBusiness(editing)}
+              request={request}
+              onAccessDenied={denied}
+              onChanged={(row) => {
+                // The version stays, so the form below keeps what is typed in it.
+                cacheBusiness(row);
+                setEditing((open) => (open?.id === row.id ? row : open));
+              }}
             />
-            {member && sisterSetting}
-          </>,
-        )
+          )}
+          <BusinessEditor
+            key={editing ? `${editing.id}:${editing.version}` : "new"}
+            initial={editing ? (isOwner ? editing : effectiveBusiness(editing)) : undefined}
+            categories={categories}
+            busy={locked}
+            canPublish={isOwner}
+            currentStatus={editing?.status}
+            bookingEnabled={
+              editing
+                ? bookingOption?.id === editing.id
+                  ? bookingOption.enabled
+                  : undefined
+                : false
+            }
+            onSave={save}
+            onDirty={() => setEditorDirty(true)}
+            onCancel={() => {
+              if (creation.current.intent || mutation.current) return;
+              setEditing(undefined);
+              setError("");
+              setBookingNote("");
+            }}
+          />
+        </>
       ) : onCreationClosed ? null : (
         <>
           {returning && (
@@ -1888,124 +1676,122 @@ export function BusinessManager({
               </fieldset>
             </form>
           )}
-          {!member && (
-            <div
-              className={styles.listControls}
-              style={onlyBusinessId ? { display: "none" } : undefined}
-            >
-              {isOwner && (
-                <search aria-label={t("Pretraga djelatnosti")}>
-                  <form
-                    className={styles.manageSearch}
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      applySearch(searchText);
+          <div
+            className={styles.listControls}
+            style={onlyBusinessId ? { display: "none" } : undefined}
+          >
+            {isOwner && (
+              <search aria-label={t("Pretraga djelatnosti")}>
+                <form
+                  className={styles.manageSearch}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    applySearch(searchText);
+                  }}
+                >
+                  <input
+                    type="search"
+                    name="q"
+                    aria-label={t("Naziv ili grad")}
+                    placeholder={t("Naziv ili grad")}
+                    maxLength={120}
+                    disabled={locked}
+                    value={searchText}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setSearchText(next);
+                      if (!next && searchQuery) applySearch("");
                     }}
-                  >
-                    <input
-                      type="search"
-                      name="q"
-                      aria-label={t("Naziv ili grad")}
-                      placeholder={t("Naziv ili grad")}
-                      maxLength={120}
+                  />
+                  <button type="submit" className={styles.secondary} disabled={locked}>
+                    {t("Pretraži")}
+                  </button>
+                  {(searchQuery || searchText) && (
+                    <button
+                      type="button"
+                      className={styles.cancel}
                       disabled={locked}
-                      value={searchText}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        setSearchText(next);
-                        if (!next && searchQuery) applySearch("");
-                      }}
-                    />
-                    <button type="submit" className={styles.secondary} disabled={locked}>
-                      {t("Pretraži")}
+                      onClick={() => applySearch("")}
+                    >
+                      {t("Očisti pretragu")}
                     </button>
-                    {(searchQuery || searchText) && (
-                      <button
-                        type="button"
-                        className={styles.cancel}
-                        disabled={locked}
-                        onClick={() => applySearch("")}
-                      >
-                        {t("Očisti pretragu")}
-                      </button>
-                    )}
-                  </form>
-                </search>
-              )}
-              <div className={styles.toolbar}>
-                <div className={styles.filters}>
-                  {isOwner && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={all}
-                        disabled={locked || loading}
-                        onChange={(event) => {
-                          if (!archived) setFilter("active");
-                          setAll(event.target.checked);
-                          setPage(1);
-                        }}
-                      />
-                      {t("Sve djelatnosti")}
-                    </label>
                   )}
-                  {isOwner && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={reviewOnly}
-                        disabled={locked || loading}
-                        onChange={(event) => {
-                          setFilter(event.target.checked ? "review" : "active");
-                          if (event.target.checked) setAll(true);
-                          setPage(1);
-                        }}
-                      />
-                      {t("Na pregledu")}
-                    </label>
-                  )}
-                  {isOwner && embedded && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={missingMap}
-                        disabled={locked || loading}
-                        onChange={(event) => {
-                          setFilter(event.target.checked ? "missingMap" : "active");
-                          if (event.target.checked) setAll(true);
-                          setPage(1);
-                        }}
-                      />
-                      {t("Bez lokacije na mapi")}
-                    </label>
-                  )}
+                </form>
+              </search>
+            )}
+            <div className={styles.toolbar}>
+              <div className={styles.filters}>
+                {isOwner && (
                   <label>
                     <input
                       type="checkbox"
-                      checked={archived}
+                      checked={all}
                       disabled={locked || loading}
                       onChange={(event) => {
-                        setFilter(event.target.checked ? "archived" : "active");
+                        if (!archived) setFilter("active");
+                        setAll(event.target.checked);
                         setPage(1);
                       }}
                     />
-                    {t("Arhivirane")}
+                    {t("Sve djelatnosti")}
                   </label>
-                </div>
-                <button
-                  type="button"
-                  className={styles.cancel}
-                  disabled={locked || loading}
-                  onClick={() => {
-                    setError("");
-                    setRefresh((value) => value + 1);
-                  }}
-                >
-                  {t("Osvježi")}
-                </button>
+                )}
+                {isOwner && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={reviewOnly}
+                      disabled={locked || loading}
+                      onChange={(event) => {
+                        setFilter(event.target.checked ? "review" : "active");
+                        if (event.target.checked) setAll(true);
+                        setPage(1);
+                      }}
+                    />
+                    {t("Na pregledu")}
+                  </label>
+                )}
+                {isOwner && embedded && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={missingMap}
+                      disabled={locked || loading}
+                      onChange={(event) => {
+                        setFilter(event.target.checked ? "missingMap" : "active");
+                        if (event.target.checked) setAll(true);
+                        setPage(1);
+                      }}
+                    />
+                    {t("Bez lokacije na mapi")}
+                  </label>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={archived}
+                    disabled={locked || loading}
+                    onChange={(event) => {
+                      setFilter(event.target.checked ? "archived" : "active");
+                      setPage(1);
+                    }}
+                  />
+                  {t("Arhivirane")}
+                </label>
               </div>
+              <button
+                type="button"
+                className={styles.cancel}
+                disabled={locked || loading}
+                onClick={() => {
+                  setError("");
+                  setRefresh((value) => value + 1);
+                }}
+              >
+                {t("Osvježi")}
+              </button>
             </div>
-          )}
+          </div>
           {!items && !error && !readError && <p role="status">{t("Dohvaćanje djelatnosti…")}</p>}
           {!items && readError && !loading && (
             <button
@@ -2044,470 +1830,346 @@ export function BusinessManager({
                 <p>
                   {archived
                     ? t("Ovdje ćeš pronaći arhivirane profile.")
-                    : t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
+                    : t("Objavi svoj posao. Administracija ga kratko pregleda prije objave.")}
                 </p>
               )}
               {/* As drawn (board Nema djelatnosti): the way to the first one, inside the block. */}
               {!searchQuery && !reviewOnly && !missingMap && !archived && (
                 <Link
-                  className={member ? "button button-ink" : "button button-primary"}
+                  className="button button-primary"
                   href="/nalog?odjeljak=djelatnosti&novo=1"
                   prefetch={false}
                 >
-                  {member ? t("Dodaj djelatnost") : t("Objavi djelatnost")}
+                  {t("Objavi djelatnost")}
                 </Link>
               )}
             </div>
           )}
-          {member && !opened ? (
-            <>
-              {items && items.length > 0 && found.length === 0 && (
-                <p role="status" className={ownerList.noMatch}>
-                  {t("Nema rezultata za ovu pretragu.")}
-                  <button
-                    type="button"
-                    className={screen.textButton}
-                    onClick={() => setMemberSearch("")}
-                  >
-                    {t("Očisti pretragu")}
-                  </button>
-                </p>
-              )}
-              <MemberList>
-                {found.map((item) => (
-                  <MemberItem
-                    key={item.id}
-                    id={`djelatnost-${item.id}`}
-                    title={item.title}
-                    photo={photosOf(item)[0] ?? null}
-                    monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
-                    state={{
-                      label: stateLabel(item),
-                      status: businessSuspended(item) ? "suspended" : item.status,
-                    }}
-                    category={t(categoryOf(item)?.name ?? "")}
-                    categorySlug={categoryOf(item)?.slug}
-                    city={item.city}
-                    disabled={locked}
-                    onOpen={() => openBusiness(item.id)}
-                  />
-                ))}
-              </MemberList>
-            </>
-          ) : (
-            <div className={styles.list}>
-              {(opened ? [opened] : items)?.map((item) => {
-                const stays =
-                  item.hasStayUnits ||
-                  hasStayCategory(categories, item.categoryId, item.subcategoryId);
-                const cars =
-                  item.hasRentalVehicles ||
-                  hasRentalCategory(categories, item.categoryId, item.subcategoryId);
-                return (
-                  <article
-                    key={item.id}
-                    id={`djelatnost-${item.id}`}
-                    className={hub.hub}
-                    data-design="business-hub"
-                    data-screen={opened ? "one" : undefined}
-                    data-hides-tab-bar={opened ? "" : undefined}
-                    data-focused={item.id === focusBusinessId || undefined}
-                    tabIndex={item.id === focusBusinessId ? -1 : undefined}
-                    aria-label={item.id === focusBusinessId ? item.title : undefined}
-                  >
-                    {opened ? (
-                      <BusinessHead
-                        title={item.title}
-                        photos={photosOf(item)}
-                        monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
-                        state={
-                          suspensionInWarnings(item) ? null : (
-                            <StateChip
-                              state={{
-                                label: stateLabel(item),
-                                status: businessSuspended(item) ? "suspended" : item.status,
-                              }}
-                            />
-                          )
-                        }
-                        category={t(categoryOf(item)?.name ?? "")}
-                        city={item.city}
-                        onBack={closeBusiness}
-                        publicHref={
-                          item.status === "published" ? `/djelatnosti/${item.id}` : undefined
-                        }
-                      />
-                    ) : (
-                      <div className={hub.top}>
-                        <span className={hub.logo} aria-hidden="true">
-                          {item.media?.logo && mediaImageUrl(item.id, item.media.logo, "mine") ? (
-                            <BusinessLogo
-                              src={mediaImageUrl(item.id, item.media.logo, "mine") as string}
-                              alt=""
-                              monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
-                              sizes="52px"
-                            />
-                          ) : (
-                            item.title.slice(0, 1).toLocaleUpperCase("bs")
-                          )}
-                        </span>
-                        <div className={hub.who}>
-                          <h2 dir="auto">{item.title}</h2>
-                          {item.city && <p dir="auto">{item.city}</p>}
-                          {item.status === "published" && (
-                            <Link className={hub.profile} href={`/djelatnosti/${item.id}`}>
-                              {t("Javni profil")}
-                              <Icon name="external" aria-hidden="true" />
-                            </Link>
-                          )}
-                        </div>
-                        {!suspensionInWarnings(item) && (
-                          <span
-                            className={hub.state}
-                            data-status={businessSuspended(item) ? "suspended" : item.status}
-                          >
-                            {stateLabel(item)}
+          <div className={styles.list}>
+            {items?.map((item) => {
+              const stays =
+                item.hasStayUnits ||
+                hasStayCategory(categories, item.categoryId, item.subcategoryId);
+              const cars =
+                item.hasRentalVehicles ||
+                hasRentalCategory(categories, item.categoryId, item.subcategoryId);
+              return (
+                <article
+                  key={item.id}
+                  id={`djelatnost-${item.id}`}
+                  className={hub.hub}
+                  data-design="business-hub"
+                  data-focused={item.id === focusBusinessId || undefined}
+                  tabIndex={item.id === focusBusinessId ? -1 : undefined}
+                  aria-label={item.id === focusBusinessId ? item.title : undefined}
+                >
+                  <div className={hub.top}>
+                    <span className={hub.logo} aria-hidden="true">
+                      {item.media?.logo && mediaImageUrl(item.id, item.media.logo, "mine") ? (
+                        <BusinessLogo
+                          src={mediaImageUrl(item.id, item.media.logo, "mine") as string}
+                          alt=""
+                          monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
+                          sizes="52px"
+                        />
+                      ) : (
+                        item.title.slice(0, 1).toLocaleUpperCase("bs")
+                      )}
+                    </span>
+                    <div className={hub.who}>
+                      <h2 dir="auto">{item.title}</h2>
+                      {item.city && <p dir="auto">{item.city}</p>}
+                      {item.status === "published" && (
+                        <Link className={hub.profile} href={`/djelatnosti/${item.id}`}>
+                          {t("Javni profil")}
+                          <Icon name="external" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                    {!suspensionInWarnings(item) && (
+                      <span
+                        className={hub.state}
+                        data-status={businessSuspended(item) ? "suspended" : item.status}
+                      >
+                        {businessSuspended(item) ? t("Suspendovana") : t(statuses[item.status])}
+                      </span>
+                    )}
+                  </div>
+                  {ownerWarningsShown(item) && (
+                    <OwnerWarnings warnings={ownWarnings.get(item.id)} />
+                  )}
+                  {/* The administration's card already names what is missing, in its own words. */}
+                  {!onlyBusinessId && <BusinessChecklist business={item} categories={categories} />}
+                  {(item.moderationReturn ||
+                    item.revisionRejection ||
+                    item.editorialRevision ||
+                    item.pendingMedia) && (
+                    <div className={hub.notes}>
+                      <ReturnedBusinessNote business={item} />
+                      {item.revisionRejection && (
+                        <p>Razlog odbijanja izmjena: {item.revisionRejection}</p>
+                      )}
+                      {(item.editorialRevision || item.pendingMedia) && (
+                        <BusinessChanges business={item} categories={categories} />
+                      )}
+                    </div>
+                  )}
+                  {item.status !== "archived" && (
+                    <div className={hub.group}>
+                      <h3>{t("Podaci")}</h3>
+                      <div className={hub.rows}>
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => {
+                            setEditing(item);
+                            setError("");
+                            setNotice("");
+                            setBookingNote("");
+                          }}
+                        >
+                          <Icon name="doc" aria-hidden="true" />
+                          <span>
+                            {t("Osnovni podaci")}
+                            <small>{t("Naziv, opis, kontakt i lokacija")}</small>
                           </span>
-                        )}
-                      </div>
-                    )}
-                    {ownerWarningsShown(item) && (
-                      <OwnerWarnings warnings={ownWarnings.get(item.id)} />
-                    )}
-                    {/* The administration's card already names what is missing, in its own words. */}
-                    {!onlyBusinessId && (
-                      <BusinessChecklist business={item} categories={categories} />
-                    )}
-                    {(item.moderationReturn ||
-                      item.revisionRejection ||
-                      item.editorialRevision ||
-                      item.pendingMedia) && (
-                      <div className={hub.notes}>
-                        <ReturnedBusinessNote business={item} />
-                        {item.revisionRejection && (
-                          <p>Razlog odbijanja izmjena: {item.revisionRejection}</p>
-                        )}
-                        {(item.editorialRevision || item.pendingMedia) && (
-                          <BusinessChanges business={item} categories={categories} />
-                        )}
-                      </div>
-                    )}
-                    {item.status !== "archived" && (
-                      <div className={hub.group}>
-                        <h3>{opened ? t("Tvoja djelatnost") : t("Podaci")}</h3>
-                        <div className={hub.rows}>
-                          <button
-                            type="button"
-                            className={hub.row}
-                            disabled={locked || loading}
-                            onClick={() => {
-                              setEditing(item);
-                              setError("");
-                              setNotice("");
-                              setBookingNote("");
-                            }}
-                          >
-                            <Icon name="doc" aria-hidden="true" />
-                            <span>
-                              {t("Osnovni podaci")}
-                              <small>{t("Naziv, opis, kontakt i lokacija")}</small>
-                            </span>
-                            <Icon name="chevron" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className={hub.row}
-                            disabled={locked || loading}
-                            onClick={() => {
-                              detailsFromList.current = true;
-                              setDetailsBusiness(item);
-                              setError("");
-                              setNotice("");
-                            }}
-                          >
-                            <Icon name="clock" aria-hidden="true" />
-                            <span>
-                              {t("Radno vrijeme")}
-                              <small>{t("Dani, sati i pogodnosti")}</small>
-                            </span>
-                            <Icon name="chevron" aria-hidden="true" />
-                          </button>
-                          {/* Only food and meat businesses have a menu; stays and rentals never. */}
-                          {!stays &&
-                            !cars &&
-                            hasMenuCategory(categories, item.categoryId, item.subcategoryId) && (
-                              <Link
-                                className={hub.row}
-                                href={`/nalog/jelovnik?djelatnost=${item.id}`}
-                              >
-                                <Icon name="coffee" aria-hidden="true" />
-                                <span>
-                                  {t("Jelovnik i meso")}
-                                  <small>{t("Jela, cijene i porijeklo mesa")}</small>
-                                </span>
-                                <Icon name="chevron" aria-hidden="true" />
-                              </Link>
-                            )}
-                          <button
-                            type="button"
-                            className={hub.row}
-                            disabled={locked || loading}
-                            onClick={() => {
-                              setMediaBusiness(item);
-                              setError("");
-                              setNotice("");
-                              setBookingNote("");
-                            }}
-                          >
-                            <Icon name="layers" aria-hidden="true" />
-                            <span>
-                              {t("Slike")}
-                              <small>{t("Logo, naslovna i galerija")}</small>
-                            </span>
-                            <Icon name="chevron" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {((item.status === "archived" ? item.hasStayUnits : stays) ||
-                      (item.status === "archived" ? item.hasRentalVehicles : cars) ||
-                      (item.status !== "archived" && !stays && !cars)) && (
-                      <div className={hub.group}>
-                        <h3>Booking</h3>
-                        <div className={hub.rows}>
-                          {(item.status === "archived" ? item.hasStayUnits : stays) && (
-                            <button
-                              type="button"
-                              className={hub.row}
-                              disabled={locked || loading}
-                              onClick={() => setStayBusiness(item)}
-                            >
-                              <Icon name="bed" aria-hidden="true" />
-                              <span>
-                                {t("Sobe i apartmani")}
-                                <small>{t("Jedinice, zahtjevi i zauzetost")}</small>
-                              </span>
-                              <Icon name="chevron" aria-hidden="true" />
-                            </button>
-                          )}
-                          {(item.status === "archived" ? item.hasRentalVehicles : cars) && (
-                            <button
-                              type="button"
-                              className={hub.row}
-                              disabled={locked || loading}
-                              onClick={() => {
-                                setRentalBusiness(item);
-                                setError("");
-                                setNotice("");
-                                setBookingNote("");
-                              }}
-                            >
-                              <Icon name="car" aria-hidden="true" />
-                              <span>
-                                {t("Automobili")}
-                                <small>{t("Vozila, zahtjevi i zauzetost")}</small>
-                              </span>
-                              <Icon name="chevron" aria-hidden="true" />
-                            </button>
-                          )}
-                          {item.status !== "archived" && !stays && !cars && (
-                            <button
-                              type="button"
-                              className={hub.row}
-                              disabled={locked || loading}
-                              onClick={() => {
-                                setBookingBusiness(item);
-                                setError("");
-                                setNotice("");
-                                setBookingNote("");
-                              }}
-                            >
-                              <Icon name="calendar" aria-hidden="true" />
-                              <span>
-                                {t("Zahtjevi i termini")}
-                                <small>{t("Usluge, termini i zahtjevi")}</small>
-                              </span>
-                              <Icon name="chevron" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {item.status === "published" && opened && (
-                      <div className={hub.group}>
-                        <h3>{t("Rast")}</h3>
-                        <div className={hub.rows}>
-                          <Link className={hub.row} href={`/nalog/analitika?djelatnost=${item.id}`}>
-                            <Icon name="chart" aria-hidden="true" />
-                            <span>
-                              {t("Analitika")}
-                              <small>{t("Pregledi, dodiri i odakle ljudi dolaze")}</small>
-                            </span>
-                            <Icon name="chevron" aria-hidden="true" />
-                          </Link>
-                          {item.ownerId === expectedAccountId && (
-                            <Link className={hub.row} href={`/nalog/reels?djelatnost=${item.id}`}>
-                              <Icon name="play" aria-hidden="true" />
-                              <span>
-                                {t("Moji reels")}
-                                <small>{t("Kratki video djelatnosti")}</small>
-                              </span>
-                              <Icon name="chevron" aria-hidden="true" />
-                            </Link>
-                          )}
-                          {memberFacts?.sponsored && (
+                          <Icon name="chevron" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => {
+                            setMediaBusiness(item);
+                            setError("");
+                            setNotice("");
+                            setBookingNote("");
+                          }}
+                        >
+                          <Icon name="layers" aria-hidden="true" />
+                          <span>{t("Slike")}</span>
+                          <Icon name="chevron" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => {
+                            detailsFromList.current = true;
+                            setDetailsBusiness(item);
+                            setError("");
+                            setNotice("");
+                          }}
+                        >
+                          <Icon name="clock" aria-hidden="true" />
+                          <span>
+                            {t("Radno vrijeme")}
+                            <small>{t("Dani, sati i pogodnosti")}</small>
+                          </span>
+                          <Icon name="chevron" aria-hidden="true" />
+                        </button>
+                        {/* Only food and meat businesses have a menu; stays and rentals never. */}
+                        {!stays &&
+                          !cars &&
+                          hasMenuCategory(categories, item.categoryId, item.subcategoryId) && (
                             <Link
                               className={hub.row}
-                              href={`${sponsoredPath}?djelatnost=${item.id}`}
+                              href={`/nalog/jelovnik?djelatnost=${item.id}`}
                             >
-                              <Icon name="star" aria-hidden="true" />
+                              <Icon name="coffee" aria-hidden="true" />
                               <span>
-                                {t("Sponzorisano")}
-                                <small>{t("Istakni djelatnost za Ahi kredite")}</small>
+                                {t("Jelovnik i meso")}
+                                <small>{t("Jela, cijene i porijeklo mesa")}</small>
                               </span>
                               <Icon name="chevron" aria-hidden="true" />
                             </Link>
                           )}
-                        </div>
                       </div>
-                    )}
-                    {item.status === "published" &&
-                      !opened &&
-                      item.ownerId === expectedAccountId && (
-                        <div className={hub.group}>
-                          <h3>{t("Vidljivost")}</h3>
-                          <div className={hub.rows}>
-                            <Link className={hub.row} href={`/nalog/reels?djelatnost=${item.id}`}>
-                              <Icon name="play" aria-hidden="true" />
-                              <span>Reels</span>
-                              <Icon name="chevron" aria-hidden="true" />
-                            </Link>
-                          </div>
-                        </div>
-                      )}
+                    </div>
+                  )}
+                  {((item.status === "archived" ? item.hasStayUnits : stays) ||
+                    (item.status === "archived" ? item.hasRentalVehicles : cars) ||
+                    (item.status !== "archived" && !stays && !cars)) && (
                     <div className={hub.group}>
-                      <h3>{t("Stanje")}</h3>
+                      <h3>Booking</h3>
                       <div className={hub.rows}>
-                        {(item.status === "draft" || (isOwner && item.status === "pending")) &&
-                          !businessSuspended(item) && (
-                            <button
-                              type="button"
-                              className={hub.row}
-                              data-main
-                              disabled={locked || loading}
-                              onClick={() => move(item, "publish")}
-                            >
-                              <Icon name="check" aria-hidden="true" />
-                              <span>{isOwner ? t("Objavi") : t("Pošalji na pregled")}</span>
-                            </button>
-                          )}
-                        {isOwner && (item.editorialRevision || item.pendingMedia) && (
-                          <>
-                            <button
-                              type="button"
-                              className={hub.row}
-                              data-main
-                              disabled={locked || loading}
-                              onClick={() => void move(item, "approve-changes")}
-                            >
-                              <Icon name="check" aria-hidden="true" />
-                              <span>{t("Odobri izmjene")}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className={hub.row}
-                              disabled={locked || loading}
-                              onClick={() => {
-                                setRejectRevision(true);
-                                setReturning(item);
-                                setReturnReason("");
-                                setError("");
-                                setNotice("");
-                              }}
-                            >
-                              <Icon name="close" aria-hidden="true" />
-                              <span>{t("Odbij izmjene")}</span>
-                            </button>
-                          </>
+                        {(item.status === "archived" ? item.hasStayUnits : stays) && (
+                          <button
+                            type="button"
+                            className={hub.row}
+                            disabled={locked || loading}
+                            onClick={() => setStayBusiness(item)}
+                          >
+                            <Icon name="bed" aria-hidden="true" />
+                            <span>
+                              {t("Sobe i apartmani")}
+                              <small>{t("Jedinice, zahtjevi i zauzetost")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </button>
                         )}
-                        {isOwner && ["pending", "published"].includes(item.status) && (
+                        {(item.status === "archived" ? item.hasRentalVehicles : cars) && (
                           <button
                             type="button"
                             className={hub.row}
                             disabled={locked || loading}
                             onClick={() => {
-                              setRejectRevision(false);
+                              setRentalBusiness(item);
+                              setError("");
+                              setNotice("");
+                              setBookingNote("");
+                            }}
+                          >
+                            <Icon name="car" aria-hidden="true" />
+                            <span>
+                              {t("Automobili")}
+                              <small>{t("Vozila, zahtjevi i zauzetost")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </button>
+                        )}
+                        {item.status !== "archived" && !stays && !cars && (
+                          <button
+                            type="button"
+                            className={hub.row}
+                            disabled={locked || loading}
+                            onClick={() => {
+                              setBookingBusiness(item);
+                              setError("");
+                              setNotice("");
+                              setBookingNote("");
+                            }}
+                          >
+                            <Icon name="calendar" aria-hidden="true" />
+                            <span>
+                              {t("Zahtjevi i termini")}
+                              <small>{t("Usluge, termini i zahtjevi")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {item.status === "published" && item.ownerId === expectedAccountId && (
+                    <div className={hub.group}>
+                      <h3>{t("Vidljivost")}</h3>
+                      <div className={hub.rows}>
+                        <Link className={hub.row} href={`/nalog/reels?djelatnost=${item.id}`}>
+                          <Icon name="play" aria-hidden="true" />
+                          <span>Reels</span>
+                          <Icon name="chevron" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                  <div className={hub.group}>
+                    <h3>{t("Stanje")}</h3>
+                    <div className={hub.rows}>
+                      {(item.status === "draft" || (isOwner && item.status === "pending")) &&
+                        !businessSuspended(item) && (
+                          <button
+                            type="button"
+                            className={hub.row}
+                            data-main
+                            disabled={locked || loading}
+                            onClick={() => move(item, "publish")}
+                          >
+                            <Icon name="check" aria-hidden="true" />
+                            <span>{isOwner ? t("Objavi") : t("Pošalji na pregled")}</span>
+                          </button>
+                        )}
+                      {isOwner && (item.editorialRevision || item.pendingMedia) && (
+                        <>
+                          <button
+                            type="button"
+                            className={hub.row}
+                            data-main
+                            disabled={locked || loading}
+                            onClick={() => void move(item, "approve-changes")}
+                          >
+                            <Icon name="check" aria-hidden="true" />
+                            <span>{t("Odobri izmjene")}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={hub.row}
+                            disabled={locked || loading}
+                            onClick={() => {
+                              setRejectRevision(true);
                               setReturning(item);
                               setReturnReason("");
                               setError("");
                               setNotice("");
                             }}
                           >
-                            <Icon name="refresh" aria-hidden="true" />
-                            <span>{t("Vrati u nacrt")}</span>
+                            <Icon name="close" aria-hidden="true" />
+                            <span>{t("Odbij izmjene")}</span>
                           </button>
-                        )}
-                        {item.status !== "archived" ? (
-                          <button
-                            type="button"
-                            className={hub.row}
-                            disabled={locked || loading}
-                            onClick={() => move(item, "archive")}
-                          >
-                            <Icon name="block" aria-hidden="true" />
-                            <span>
-                              {t("Arhiviraj")}
-                              <small>{t("Sakriva djelatnost; može se vratiti")}</small>
-                            </span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className={hub.row}
-                            disabled={locked || loading}
-                            onClick={() => move(item, "recover")}
-                          >
-                            <Icon name="refresh" aria-hidden="true" />
-                            <span>{t("Vrati u nacrte")}</span>
-                          </button>
-                        )}
-                      </div>
-                      {expectedAccountId && (isOwner || expectedAccountId === item.ownerId) && (
-                        <div className={hub.delete}>
-                          <BusinessDeleteAction
-                            business={item}
-                            accountId={expectedAccountId}
-                            disabled={locked || loading}
-                            onDeleted={() => {
-                              setItems(
-                                (current) => current?.filter((b) => b.id !== item.id) ?? null,
-                              );
-                              setRefresh((value) => value + 1);
-                            }}
-                          />
-                        </div>
+                        </>
+                      )}
+                      {isOwner && ["pending", "published"].includes(item.status) && (
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => {
+                            setRejectRevision(false);
+                            setReturning(item);
+                            setReturnReason("");
+                            setError("");
+                            setNotice("");
+                          }}
+                        >
+                          <Icon name="refresh" aria-hidden="true" />
+                          <span>{t("Vrati u nacrt")}</span>
+                        </button>
+                      )}
+                      {item.status !== "archived" ? (
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => move(item, "archive")}
+                        >
+                          <Icon name="block" aria-hidden="true" />
+                          <span>
+                            {t("Arhiviraj")}
+                            <small>{t("Sakriva djelatnost; može se vratiti")}</small>
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={hub.row}
+                          disabled={locked || loading}
+                          onClick={() => move(item, "recover")}
+                        >
+                          <Icon name="refresh" aria-hidden="true" />
+                          <span>{t("Vrati u nacrte")}</span>
+                        </button>
                       )}
                     </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-          {member && !opened && items && (
-            <ListTools
-              archived={archived}
-              disabled={locked || loading}
-              onArchived={(next) => {
-                setFilter(next ? "archived" : "active");
-                setPage(1);
-              }}
-              onRefresh={() => {
-                setError("");
-                setRefresh((value) => value + 1);
-              }}
-            />
-          )}
-          {!loginRequired && !opened && !onlyBusinessId && (page > 1 || canContinue) && (
+                    {expectedAccountId && (isOwner || expectedAccountId === item.ownerId) && (
+                      <div className={hub.delete}>
+                        <BusinessDeleteAction
+                          business={item}
+                          accountId={expectedAccountId}
+                          disabled={locked || loading}
+                          onDeleted={() => {
+                            setItems((current) => current?.filter((b) => b.id !== item.id) ?? null);
+                            setRefresh((value) => value + 1);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {!loginRequired && !onlyBusinessId && (page > 1 || canContinue) && (
             <div className={styles.pagination}>
               <button
                 type="button"

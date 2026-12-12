@@ -69,7 +69,9 @@
   position: absolute;
   z-index: 3;
 }
+.bar,
 .turn,
+.sheet,
 .centre {
   border: 1px solid var(--hairline);
 }
@@ -79,25 +81,26 @@
   left: 16px;
   display: flex;
   align-items: center;
-  pointer-events: none;
+  gap: 10px;
+  height: 64px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
-.bar > * {
-  pointer-events: auto;
-}
-/* The white round over the map (prototype v5): the same in both themes, like a photo's. */
 .round {
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--tap);
-  height: var(--tap);
+  width: 44px;
+  height: 44px;
   box-sizing: border-box;
-  border: 0;
+  border: 1px solid var(--hairline-strong);
   border-radius: 50%;
-  background: var(--ui-photo-button);
-  color: var(--ui-on-photo-button);
-  box-shadow: var(--ui-shadow-photo);
-  transition: scale var(--motion-press) var(--ease-out);
+  color: var(--ui-text);
+  transition: scale 160ms var(--ease-out);
 }
 .round:active {
   scale: 0.94;
@@ -113,57 +116,56 @@
 :global([dir="rtl"]) .round svg[data-back] {
   rotate: none;
 }
-.handle {
-  align-self: center;
-  width: 36px;
-  height: 5px;
-  margin: -8px 0 2px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-rub-jak);
-}
 .title {
-  margin: 0;
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
 }
-/* Pješice or Automobilom: two halves of one soft field, the chosen one lifted in white. */
+.title span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.title h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  display: flex;
+  flex: none;
+  gap: 2px;
   min-inline-size: 0;
   margin: 0;
   padding: 4px;
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-meko);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ui-text) 5%, transparent);
 }
 .modes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  padding: 0;
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--ui-text-secondary);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
+  color: var(--ui-text);
   cursor: pointer;
   transition:
-    background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
+    background-color 150ms ease,
+    color 150ms ease;
 }
 .modes button[aria-pressed="true"] {
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  box-shadow: var(--ui-shadow-1);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
 .modes svg {
   width: 18px;
@@ -248,9 +250,9 @@
 /* What stands at the foot, raised a little so Google's marks under it stay readable: the way
    back to the person's own place while they look around, and the sheet. */
 .foot {
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: 12px;
+  bottom: max(30px, env(safe-area-inset-bottom, 0px));
+  left: 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -263,7 +265,6 @@
 .centre {
   display: grid;
   place-items: center;
-  margin-inline-end: 12px;
   width: 48px;
   height: 48px;
   padding: 0;
@@ -294,13 +295,13 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  gap: 12px;
+  padding: 18px;
   box-sizing: border-box;
-  border: 0;
-  border-radius: var(--ui-radius-xl) var(--ui-radius-xl) 0 0;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
+  border-radius: 28px;
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
   animation: directions-sheet-in 500ms var(--ease-drawer) backwards;
 }
 @keyframes directions-sheet-in {
@@ -375,7 +376,7 @@
   justify-content: center;
   height: 52px;
   box-sizing: border-box;
-  border-radius: var(--ui-radius-md);
+  border-radius: 18px;
   font: inherit;
   font-size: 16px;
   font-weight: 800;
@@ -449,12 +450,5 @@
     right: auto;
     left: 24px;
     width: 400px;
-  }
-  .foot {
-    bottom: 24px;
-  }
-  .sheet {
-    border-radius: var(--ui-radius-xl);
-    padding-bottom: 18px;
   }
 }

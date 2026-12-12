@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { EmptyState } from "../../../components/EmptyState";
-import { Icon } from "../../../components/Icon";
 import { ReelCards } from "../../../components/reels/ReelShelf";
 import styles from "../../../components/reels/reels.module.css";
 import { businessUuid } from "../../../lib/business-today";
@@ -34,34 +32,21 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
   const href = (n: number) =>
     `/reels?stranica=${n}${businessId ? `&djelatnost=${businessId}` : ""}`;
   return (
-    <main id="glavni-sadrzaj" className={styles.feed}>
-      {/* As drawn (prototype v5, Reels): back, the title big, the 24-hour rule under it. */}
-      <header className={styles.feedHead}>
-        <Link
-          href={businessId ? `/djelatnosti/${businessId}` : homePath}
-          className="ui-round"
-          data-look="soft"
-          aria-label={businessId ? t("Na djelatnost") : t("Početna")}
-        >
-          <Icon name="chevron" data-back="" />
+    <main id="glavni-sadrzaj" className={styles.page}>
+      <header>
+        <Link href={businessId ? `/djelatnosti/${businessId}` : homePath} className={styles.back}>
+          {businessId ? t("Na djelatnost") : t("Početna")}
         </Link>
-        <h1 dir="auto">{businessTitle ? `Reels · ${businessTitle}` : t("Reels djelatnosti")}</h1>
-        {results?.length ? <p>{t("Svaki Reel je vidljiv najviše 24 sata od objave.")}</p> : null}
+        <h1>{businessTitle ? `Reels · ${businessTitle}` : t("Reels djelatnosti")}</h1>
       </header>
       {results?.length ? (
         <ReelCards reels={results.slice(0, pageSize)} businessScope={businessId} page={page} />
       ) : (
-        // Empty as drawn (v5): an icon in a soft circle, one line and the one way on.
-        <EmptyState
-          icon="play"
-          title={
-            results
-              ? t("Na ovoj stranici još nema reelova.")
-              : t("Reels trenutno nisu dostupni. Pokušaj ponovo kasnije.")
-          }
-          text={t("Svaki Reel je vidljiv najviše 24 sata od objave.")}
-          action={results ? { href: "/nalog/reels", label: t("Objavi Reel") } : undefined}
-        />
+        <p className={styles.empty}>
+          {results
+            ? t("Na ovoj stranici još nema reelova.")
+            : t("Reels trenutno nisu dostupni. Pokušaj ponovo kasnije.")}
+        </p>
       )}
       {(page > 1 || (results && results.length > pageSize && page < 999)) && (
         <nav className={styles.pagination} aria-label={t("Stranice reelova")}>
@@ -71,12 +56,10 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
           )}
         </nav>
       )}
-      {results?.length ? (
-        <Link href="/nalog/reels" className={`ui-pill ${styles.feedPost}`}>
-          <Icon name="plus" aria-hidden="true" />
-          {t("Objavi Reel")}
-        </Link>
-      ) : null}
+      <Link href="/nalog/reels" className={styles.primary}>
+        {t("Objavi Reel")}
+      </Link>
+      <p className={styles.caption}>{t("Svaki Reel je vidljiv najviše 24 sata od objave.")}</p>
     </main>
   );
 }

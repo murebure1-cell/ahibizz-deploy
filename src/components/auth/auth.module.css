@@ -1,365 +1,408 @@
 /*
- * Signing in, joining and the two password screens as one window (prototype "Web i ulaz",
- * stranica-ulaz): Airbnb's "Prijava ili registracija" card with its title in a bar, the heading,
- * fields whose names sit inside them (joined for email and password), "ili" and Google, and the
- * way to the other screen as underlined ink. On a phone the card loses its edge and fills the
- * width. Colours, radii and curves are tokens; sizes are the prototype's --w-* values.
+ * Signing in, registering and the two password screens. On a phone each is one plain column on
+ * the page colour: a photograph or a sign at the top and the form under it, with no card around
+ * it. On a wide screen the same column sits in a card beside the photograph.
  */
-/* The window keeps the web's text size in the app's frame too, as it has in the landing frame. */
 .page {
+  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   display: grid;
-  place-items: start center;
-  padding: 48px var(--w-strana, 20px) 72px;
-  color: var(--w-tinta);
-  font-size: var(--w-fs-tekst);
-  line-height: var(--w-lh-tekst);
+  grid-template-columns: 1.15fr 1fr;
+  width: min(1040px, calc(100% - 48px));
+  min-height: 610px;
+  margin: 55px auto 72px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
 }
 .card {
-  width: min(568px, 100%);
-  border: 1px solid var(--w-okvir);
-  border-radius: var(--w-radius-prozor);
-  background: var(--w-povrsina);
+  min-width: 0;
+  padding: 36px 48px 42px;
+}
+
+/* Top of the column: a photograph with the logo over it, or a bar with a way back. */
+.cover {
+  display: none;
+}
+.logo {
+  display: block;
+  color: var(--ui-text);
+}
+.logo svg {
+  display: block;
+  width: 104px;
+  height: auto;
 }
 .bar {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  display: flex;
   align-items: center;
-  min-height: 64px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--w-linija);
+  justify-content: space-between;
+  min-height: 44px;
 }
-.barTitle {
-  margin: 0;
-  font-size: var(--w-fs-tekst);
-  font-weight: var(--fw-heavy);
-  line-height: 22px;
-  letter-spacing: 0;
-  text-align: center;
+/* On a wide screen the site header already carries the logo. */
+.bar .logo {
+  display: none;
 }
 .round {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 0;
+  border: 1px solid var(--ui-border);
   border-radius: 50%;
-  background: none;
-  color: var(--w-tinta);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  transition: scale 160ms var(--ease-out);
 }
-.round:hover {
-  background: var(--w-hover);
-}
-.round:disabled {
-  background: none;
-  color: var(--ui-muted);
-  cursor: default;
+.round:active {
+  scale: 0.94;
 }
 .round svg {
   width: 20px;
   height: 20px;
+  transform: rotate(180deg);
 }
-/* The chevron points onwards; back is the other way (and Arabic mirrors it again, globals.css). */
-.backIcon {
-  rotate: 180deg;
-}
-.body {
-  padding: 24px;
-}
-.title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: var(--fw-heavy);
-  line-height: 28px;
-  letter-spacing: -0.02em;
-}
-.intro {
-  margin: 6px 0 0;
-  color: var(--ui-text-secondary);
-}
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
-}
-
-/* Fields: the name inside the field, rising when it is focused or filled (Airbnb). */
-.field {
-  position: relative;
-  display: block;
-  min-height: 56px;
-  border: 1px solid var(--w-rub);
-  border-radius: var(--w-radius-polje);
-  background: var(--ui-field-bg);
-  transition:
-    border-color var(--motion-fast) linear,
-    box-shadow var(--motion-fast) linear;
-}
-.field:hover {
-  border-color: var(--w-tinta);
-}
-.field:focus-within {
-  border-color: var(--w-tinta);
-  box-shadow: inset 0 0 0 1px var(--w-tinta);
-}
-.field input {
-  display: block;
-  width: 100%;
-  min-height: 54px;
-  padding: 24px 14px 8px;
-  border: 0;
-  border-radius: inherit;
-  outline: none;
-  background: transparent;
-  color: var(--w-tinta);
-  font-size: var(--w-fs-tekst);
-  line-height: 20px;
-}
-.field input:disabled {
-  color: var(--ui-muted);
-}
-.fieldLabel {
-  position: absolute;
-  top: 17px;
-  inset-inline: 14px;
-  overflow: hidden;
-  color: var(--ui-muted);
-  font-size: var(--w-fs-tekst);
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-  transform-origin: 0 0;
-  transition:
-    transform var(--motion-base) var(--ease-out),
-    font-size var(--motion-base) var(--ease-out);
-}
-[dir="rtl"] .fieldLabel {
-  transform-origin: 100% 0;
-}
-.field:focus-within .fieldLabel,
-.field:has(input:not(:placeholder-shown)) .fieldLabel {
-  font-size: 12px;
-  font-weight: var(--fw-semibold);
-  transform: translateY(-9px);
-}
-.field[data-with-button] input {
-  padding-inline-end: 96px;
-}
-.field[data-with-button] .fieldLabel {
-  inset-inline-end: 96px;
-}
-.fieldButton {
-  position: absolute;
-  top: 6px;
-  inset-inline-end: 6px;
+.barLink {
+  display: grid;
+  place-items: center;
   min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: none;
-  color: var(--w-tinta);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.fieldButton:hover {
-  background: var(--w-hover);
-}
-.joined {
-  display: flex;
-  flex-direction: column;
-}
-.joined .field {
-  border-radius: 0;
-}
-.joined .field:first-child {
-  border-radius: var(--w-radius-polje) var(--w-radius-polje) 0 0;
-}
-.joined .field:last-child {
-  border-radius: 0 0 var(--w-radius-polje) var(--w-radius-polje);
-}
-.joined .field + .field {
-  margin-top: -1px;
-}
-.joined .field:focus-within {
-  z-index: 1;
-}
-.help {
-  margin: 8px 0 0;
-  color: var(--ui-muted);
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
-}
-.form > .help {
-  margin-top: 0;
-}
-.help a {
-  color: var(--w-tinta);
-  font-weight: var(--fw-bold);
-}
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  margin-inline-start: auto;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--w-tinta);
-  font-size: inherit;
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.link:hover {
   color: var(--ui-accent-text);
-}
-.link svg {
-  width: 20px;
-  height: 20px;
-}
-.link:disabled {
-  color: var(--ui-muted);
-}
-.between {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 44px;
-  padding-block: 4px;
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
-.check input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--ui-accent);
-  cursor: pointer;
-}
-.check a {
-  color: var(--w-tinta);
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.submit {
-  min-height: 56px;
-  font-size: var(--w-fs-tekst);
-}
-.submit[aria-busy="true"] {
-  cursor: progress;
-}
-.dots {
-  display: inline-flex;
-  gap: 5px;
-}
-.dots span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.notice {
+
+.head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 6px;
+  margin-top: 20px;
+}
+.head h1 {
   margin: 0;
-  padding: 14px 16px;
-  border-radius: var(--ui-radius-md);
-  background: var(--w-meko);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-semibold);
-  line-height: var(--w-lh-sitno);
+  color: var(--ui-text);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
-.notice svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-.notice[data-tone="error"] {
-  background: var(--ui-danger-soft);
-}
-.notice[data-tone="error"] svg {
-  color: var(--ui-danger);
-}
-.notice[data-tone="ok"] svg {
-  color: var(--ui-accent-text);
-}
-.or {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 20px 0 16px;
+.intro {
+  margin: 0;
   color: var(--ui-muted);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-bold);
+  font-size: 15px;
+  line-height: 22px;
 }
-.or::before,
-.or::after {
-  flex: 1;
-  height: 1px;
-  background: var(--w-linija);
-  content: "";
-}
-.google {
-  min-height: 56px;
-  font-size: var(--w-fs-tekst);
-}
-.google svg {
-  width: 20px;
-  height: 20px;
-}
-.foot {
-  margin: 20px 0 0;
-  color: var(--ui-text-secondary);
-  font-size: var(--w-fs-sitno);
-  text-align: center;
-}
-.mark {
+.sign {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 16px;
-  border-radius: 18px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 10px;
+  border-radius: 22px;
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
 }
-.mark svg {
-  width: 26px;
-  height: 26px;
-}
-.mark[data-tone="wait"] {
+.sign[data-kind="wait"] {
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
 }
-.steps {
-  margin: 20px 0 0;
+.sign svg {
+  width: 28px;
+  height: 28px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+}
+.body form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+.body form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.body input:not([type="checkbox"]) {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-field-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.body input:disabled {
+  background: var(--ui-surface-soft);
+  cursor: not-allowed;
+}
+.password {
+  position: relative;
+  display: flex;
+}
+.body .password input {
+  padding-inline-end: 88px;
+}
+.password button {
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-end: 6px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.body small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+.suggestion,
+.resend {
+  align-self: flex-start;
+  min-height: 44px;
   padding: 0;
-  border: 1px solid var(--w-okvir);
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.options > a,
+.terms a {
+  color: var(--ui-accent-text);
+  font-weight: 700;
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-text);
+  font-weight: 500;
+}
+/* The terms checkbox is a direct form label: beside its text, aligned to the first line. */
+.body form > label.remember {
+  flex-direction: row;
+  align-items: flex-start;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.body .remember input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+}
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 54px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+.quiet,
+.outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border-radius: var(--ui-radius-md);
+  font-size: 14px;
+  font-weight: 700;
+}
+.quiet {
+  color: var(--ui-accent-text);
+}
+.outline {
+  border: 1px solid var(--hairline);
+  color: var(--ui-text);
+}
+.outline svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Google sign-in keeps Google's own four-colour mark on a button in the colours of the theme. */
+.social {
+  margin-top: 18px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.google:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.google svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.socialNote {
+  margin: 12px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+}
+.socialNote a {
+  color: var(--ui-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.switch p {
+  margin: 0;
+}
+.switch a {
+  color: var(--ui-accent-text);
+  font-weight: 700;
+}
+
+.notice {
+  margin: 16px 0 0;
+  padding: 13px 15px;
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-success-soft);
+  color: var(--ui-accent-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.notice a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.error {
+  margin: 0;
+  color: var(--ui-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 28px;
+}
+.done h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.done > p {
+  margin: 0 0 16px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* An account that waits: what is done, what is under way and what comes next. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 24px 0 0;
+  padding: 0;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
+  background: var(--ui-input);
   list-style: none;
 }
 .steps li {
@@ -367,19 +410,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 56px;
-  padding: 8px 16px;
-  font-weight: var(--fw-semibold);
+  min-height: 54px;
+  padding: 0 14px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
 }
 .steps li + li {
-  border-top: 1px solid var(--w-linija);
+  border-top: 1px solid var(--ui-border);
 }
 .stepDone {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  flex: none;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
@@ -387,149 +432,141 @@
 .stepDone svg {
   width: 14px;
   height: 14px;
-  stroke-width: 3;
+  stroke-width: 2.6;
 }
 .pill {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 12px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--w-meko);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-label);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.pill[data-tone="wait"] {
+.pill[data-kind="wait"] {
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
 }
-/* "Poseban nalog" over the administration's heading, 12 px above it as drawn. */
-.pill[data-tone="accent"] {
-  margin-block-end: 12px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+.pill[data-kind="off"] {
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ui-muted);
 }
-.pill[data-tone="accent"] svg {
-  width: 16px;
-  height: 16px;
-}
-.pill[data-tone="wait"]::before {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
-}
-
-/*
- * Registration's second step, the community rules (owner, 2026-12-12; Airbnb's "Our community
- * commitment"), and the screen after "Ne prihvatam". The rules scroll inside their own box,
- * which is as tall as the screen leaves room for, so both answers stay in view under it; a step
- * slides in from its side (motion.css, [data-step-in]) and the window cuts what is still
- * outside it.
- */
-.page {
-  overflow-x: clip;
-}
-.rules {
-  max-block-size: clamp(200px, calc(100dvh - 480px), 336px);
-  margin-block-start: 20px;
-  padding-inline: 16px;
-  overflow-y: auto;
-  border: 1px solid var(--w-okvir);
-  border-radius: var(--ui-radius-lg);
-}
-.ruleList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: rule;
-}
-.rule {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 12px;
-  padding-block: 14px;
-  color: var(--ui-text-secondary);
-  font-size: var(--w-fs-sitno);
-  line-height: var(--w-lh-sitno);
-  overflow-wrap: break-word;
-  counter-increment: rule;
-}
-.rule + .rule {
-  border-block-start: 1px solid var(--w-linija);
-}
-.rule::before {
-  display: grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: var(--w-meko);
-  color: var(--w-tinta);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-heavy);
-  font-variant-numeric: tabular-nums;
-  content: counter(rule);
-}
-.actions {
+.after {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-block-start: 20px;
+  gap: 8px;
+  margin-top: 20px;
 }
-.actions > .help {
-  margin: 0;
-  text-align: center;
+
+/* Wide screens: the photograph of the screen, darkened so the line over it stays readable. */
+.story {
+  position: relative;
+  /* Its own layer, so the logo pattern (LogoPattern) sits above its background and overlay. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 40px;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--ui-ink-raised), var(--ui-ink)) center / cover;
+  color: var(--ui-on-ink);
 }
-@media (min-width: 744px) {
-  .card {
-    overflow-x: clip;
-  }
-  /* The web's header and the window's edge stand over the step here. */
-  .rules {
-    max-block-size: clamp(200px, calc(100dvh - 610px), 336px);
-  }
+.story::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Under the logo pattern (z-index -1), so the overlay does not wash the pattern out. */
+  z-index: -2;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-ink) 25%, transparent) 0%,
+    color-mix(in srgb, var(--ui-ink) 88%, transparent) 100%
+  );
 }
-@media (max-width: 743px) {
+.story > span {
+  position: relative;
+  font-size: 38px;
+  line-height: 1.16;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.story > i {
+  position: relative;
+  color: var(--ui-ink-accent);
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
   .page {
-    padding-block: 16px 40px;
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    min-height: 0;
+    margin: 0 auto;
+    padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
   .card {
-    border: 0;
+    padding: 0;
   }
-  .bar,
-  .body {
-    padding-inline: 0;
+  .story {
+    display: none;
+  }
+  .cover {
+    position: relative;
+    display: block;
+    height: 150px;
+    background: center / cover;
+  }
+  .cover[data-tall] {
+    height: 236px;
+  }
+  /* The photograph fades into the page, so the heading can start on it. */
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ui-page) 58%, transparent) 0%,
+      color-mix(in srgb, var(--ui-page) 18%, transparent) 40%,
+      var(--ui-page) 100%
+    );
+  }
+  .cover .logo {
+    position: absolute;
+    z-index: 1;
+    top: 20px;
+    left: 24px;
   }
   .bar {
-    min-height: 56px;
+    padding: 18px 20px 0;
+  }
+  .bar .logo {
+    display: block;
+  }
+  .head {
+    margin-top: 0;
+    padding: 40px 24px 0;
+  }
+  .head[data-over] {
+    position: relative;
+    margin-top: -34px;
     padding-top: 0;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dots span {
-    animation: auth-dot var(--motion-draw) var(--ease-in-out) infinite;
+  .body {
+    padding: 0 24px;
   }
-  .dots span:nth-child(2) {
-    animation-delay: var(--motion-fast);
+  .steps {
+    margin-inline: 20px;
   }
-  .dots span:nth-child(3) {
-    animation-delay: var(--motion-base);
-  }
-}
-@keyframes auth-dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.3;
-    transform: scale(0.8);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1);
+  .after {
+    padding: 0 20px;
   }
 }

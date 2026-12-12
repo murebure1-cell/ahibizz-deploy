@@ -1,4 +1,4 @@
-import { type BusinessDetails, businessOpenState, readBusinessDetails } from "./business-details";
+import { type BusinessDetails, readBusinessDetails } from "./business-details";
 import { initialLocationPoint, type LocationPoint } from "./business-location";
 import type { BusinessMediaSummary } from "./business-media";
 import { distanceMetres } from "./device-location";
@@ -26,8 +26,6 @@ export type MapPin = {
   details: BusinessDetails | null;
   /** The average of the visible reviews, or null when there are none. */
   rating: number | null;
-  /** The owner stated "Usluga samo za žene": the map's "Za žene" filter keeps it. */
-  womenOnly?: true;
 };
 export type MapCity = { name: string; count: number; latitude: number; longitude: number };
 export type MapCountry = MapCity & { code: string | null; cities: MapCity[] };
@@ -46,7 +44,6 @@ type PinSource = {
   sponsored?: boolean | null;
   details?: unknown;
   reviews?: unknown;
-  womenOnly?: boolean | null;
 };
 
 function pinDetails(value: unknown): BusinessDetails | null {
@@ -104,7 +101,6 @@ export function mapPins(rows: PinSource[]): MapPin[] {
         ...(row.sponsored === true ? { sponsored: true as const } : {}),
         details: pinDetails(row.details),
         rating: pinRating(row.reviews),
-        ...(row.womenOnly === true ? { womenOnly: true as const } : {}),
       },
     ];
   });
@@ -375,23 +371,6 @@ export function moveIntoRoom(
     x: over(point.x, room.left, Math.max(room.left, size.width - room.right)),
     y: over(point.y, room.top, Math.max(room.top, size.height - room.bottom)),
   };
-}
-
-/** What the map's filters hold: one main category and the two switches the search has too. */
-export type MapFilters = { category: string | null; openNow: boolean; womenOnly: boolean };
-export const noMapFilters: MapFilters = { category: null, openNow: false, womenOnly: false };
-export function mapFilterCount(filters: MapFilters): number {
-  return [filters.category, filters.openNow, filters.womenOnly].filter(Boolean).length;
-}
-/**
- * Whether a pin passes the map's filters at a moment. "Otvoreno sada" reads the business's own
- * stored hours on its own clock, as the search does; a business without hours is not open.
- */
-export function pinPasses(pin: MapPin, filters: MapFilters, now: Date): boolean {
-  if (filters.category && pin.category !== filters.category) return false;
-  if (filters.womenOnly && !pin.womenOnly) return false;
-  if (filters.openNow && businessOpenState(pin.details, now) !== "open") return false;
-  return true;
 }
 
 /** Whether a pin answers to what was typed in the map's search field. */

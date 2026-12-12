@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { businessMediaUrl, readBusinessMediaSummary } from "../../lib/business-media";
 import {
   type AccountWarnings,
   type InspectorAccount,
@@ -11,16 +10,12 @@ import {
   type QueueItem,
   type QueueReviewReport,
   type QueueState,
-  type WarningBusinesses,
   type WarningDraft,
   type WarningResult,
-  type WarningSummary,
   warningLimit,
 } from "../../lib/moderation";
-import { isPackageId } from "../../lib/packages";
 import { createAccountAccess, suspendAccountInTransaction } from "../auth/accounts";
 import type { AuthService, CurrentAuthUser } from "../auth/service";
-import { businessMediaProjection } from "../business-media/service";
 import { normalizeRasterImage } from "../media/normalize-image";
 import { queueModerationMail } from "./mail";
 import { moderationTransaction } from "./transaction";
@@ -53,17 +48,6 @@ export const moderationImage = {
 type Session = Awaited<ReturnType<ReturnType<typeof createAccountAccess>["session"]>>;
 
 const iso = (value: Date | null) => value?.toISOString() ?? null;
-
-/** The logo, else the cover, as the public profile shows it; none when the business has neither. */
-function businessPhoto(id: string, media: unknown): string | null {
-  try {
-    const summary = readBusinessMediaSummary(media);
-    const asset = summary.logo ?? summary.cover;
-    return asset ? businessMediaUrl(id, asset) : null;
-  } catch {
-    return null;
-  }
-}
 
 export function initials(name: string): string {
   return name
@@ -157,38 +141,6 @@ const queueStates: Record<
     reviewReports: [],
   },
 };
-
-/**
- * Izdate opomene (owner, 2026-12-11): a warning as the list shows it, with its business, the
- * business's count and the owner it was given to (no name once that account is erased).
- */
-export type IssuedWarning = WarningSummary & {
-  businessId: string;
-  businessTitle: string;
-  city: string | null;
-  suspended: boolean;
-  count: number;
-  ownerId: string;
-  ownerName: string | null;
-};
-export type IssuedWarnings = {
-  page: number;
-  hasMore: boolean;
-  query: string | null;
-  items: IssuedWarning[];
-};
-/** The list's search: a business's title or its owner's name, at most 80 characters. */
-export function issuedWarningsQuery(input: unknown): string | null {
-  if (input === undefined || input === null) return null;
-  if (typeof input !== "string") refuse(400, "INVALID_REQUEST");
-  const text = input.normalize("NFC").replace(/\s+/gu, " ").trim();
-  if (text.length > 80) refuse(400, "INVALID_REQUEST");
-  return text || null;
-}
-/** A LIKE pattern that finds the text anywhere, with its own %, _ and \ taken literally. */
-export function containsPattern(text: string): string {
-  return `%${text.replace(/[\\%_]/g, "\\$&")}%`;
-}
 
 /** An inspector who may get a task now: marked, approved, confirmed, not erased. */
 export const activeInspector = `u.approval = 'approved' AND u."emailVerified" AND u.erased_at IS NULL
@@ -485,27 +437,12 @@ export function createModerationService(auth: AuthService, pool: Pool) {
       });
     },
 
-    /**
-     * Screen 1: the account and the warnings of each of its businesses, with the slots of each
-     * warning's evidence photos. The e-mail and the membership (owner, 2026-12-11) are read for
-     * the administration alone; an account the memberships do not limit has none.
-     */
+    /** Screen 1: the account and the warnings of each of its businesses. */
     async account(headers: Headers, userInput: unknown): Promise<AccountWarnings> {
       const userId = moderationAccountId(userInput);
       return admin(headers, "read", async (client, actor) => {
-        const user = await client.query<{
-          id: string;
-          name: string;
-          email: string;
-          approval: string;
-          membership: string | null;
-        }>(
-          `SELECT u.id, u.name, u.email, u.approval,
-             CASE WHEN u.role = 'owner' OR COALESCE(u.founder, false)
-                    OR u.account_kind = 'administration' THEN NULL
-               ELSE COALESCE((SELECT p.package FROM account_package p WHERE p.user_id = u.id),
-                 'basic') END AS membership
-           FROM auth_user u WHERE u.id = $1 AND u.erased_at IS NULL`,
+        const user = await client.query<{ id: string; name: string; approval: string }>(
+          "SELECT id, name, approval FROM auth_user WHERE id = $1 AND erased_at IS NULL",
           [userId],
         );
         const found = user.rows[0];
@@ -514,9 +451,7 @@ export function createModerationService(auth: AuthService, pool: Pool) {
           `SELECT b.id, b.title, b.city, b.suspended_at IS NOT NULL AS suspended,
              (SELECT count(*)::int FROM business_warning w WHERE w.business_id = b.id) AS count,
              COALESCE((SELECT jsonb_agg(jsonb_build_object('id', w.id, 'sequence', w.sequence,
-                 'rule', w.rule, 'finding', w.finding, 'source', w.source, 'issuedAt', w.issued_at,
-                 'images', COALESCE((SELECT jsonb_agg(x.slot ORDER BY x.slot)
-                   FROM business_warning_image x WHERE x.warning_id = w.id), '[]'::jsonb))
+                 'rule', w.rule, 'finding', w.finding, 'source', w.source, 'issuedAt', w.issued_at)
                  ORDER BY w.sequence) FROM business_warning w WHERE w.business_id = b.id),
                '[]'::jsonb) AS warnings
            FROM directory_business b WHERE b.owner_user_id = $1 AND b.deleted_at IS NULL
@@ -527,8 +462,6 @@ export function createModerationService(auth: AuthService, pool: Pool) {
           id: found.id,
           name: found.name,
           initials: initials(found.name),
-          email: found.email,
-          membership: isPackageId(found.membership) ? found.membership : null,
           approval: found.approval as AccountWarnings["approval"],
           businesses: rows.map((row) => ({
             ...row,
@@ -538,88 +471,6 @@ export function createModerationService(auth: AuthService, pool: Pool) {
             })),
           })),
           operatorId: actor.id,
-        };
-      });
-    },
-
-    /**
-     * Izdate opomene: every warning given, newest first, a page at a time. Only reads
-     * business_warning with its business and owner; the administration alone reaches it.
-     */
-    async issued(headers: Headers, page: number, queryInput: unknown): Promise<IssuedWarnings> {
-      if (!Number.isSafeInteger(page) || page < 0 || page > 9999) refuse(400, "INVALID_REQUEST");
-      const query = issuedWarningsQuery(queryInput);
-      return admin(headers, "read", async (client) => {
-        const { rows } = await client.query<Omit<IssuedWarning, "issuedAt"> & { issuedAt: Date }>(
-          `SELECT w.id, w.sequence, w.rule, w.finding, w.source, w.issued_at AS "issuedAt",
-             b.id AS "businessId", b.title AS "businessTitle", b.city,
-             b.suspended_at IS NOT NULL AS suspended,
-             (SELECT count(*)::int FROM business_warning x WHERE x.business_id = b.id) AS count,
-             w.owner_user_id AS "ownerId",
-             CASE WHEN u.erased_at IS NULL THEN u.name END AS "ownerName"
-           FROM business_warning w
-           JOIN directory_business b ON b.id = w.business_id
-           JOIN auth_user u ON u.id = w.owner_user_id
-           WHERE $3::text IS NULL OR b.title ILIKE $3
-             OR (u.erased_at IS NULL AND u.name ILIKE $3)
-           ORDER BY w.issued_at DESC, w.id DESC LIMIT $1 OFFSET $2`,
-          [moderationPageSize + 1, page * moderationPageSize, query && containsPattern(query)],
-        );
-        return {
-          page,
-          hasMore: rows.length > moderationPageSize,
-          query,
-          items: rows.slice(0, moderationPageSize).map((row) => ({
-            ...row,
-            issuedAt: row.issuedAt.toISOString(),
-          })),
-        };
-      });
-    },
-
-    /**
-     * "Nova opomena" without a business (owner, 2026-12-11, "DA"): the published businesses the
-     * administration may warn, a page at a time, with the owner's name and the count to three,
-     * found by title, city or owner's name. Only reads; an administration account's business
-     * takes no warning and is left out.
-     */
-    async warningBusinesses(
-      headers: Headers,
-      page: number,
-      queryInput: unknown,
-    ): Promise<WarningBusinesses> {
-      if (!Number.isSafeInteger(page) || page < 0 || page > 9999) refuse(400, "INVALID_REQUEST");
-      const query = issuedWarningsQuery(queryInput);
-      return admin(headers, "read", async (client) => {
-        const { rows } = await client.query<{
-          id: string;
-          title: string;
-          city: string | null;
-          media: unknown;
-          ownerId: string;
-          ownerName: string | null;
-          count: number;
-        }>(
-          `SELECT b.id, b.title, NULLIF(btrim(b.city), '') AS city, ${businessMediaProjection} AS media,
-             b.owner_user_id AS "ownerId",
-             CASE WHEN u.erased_at IS NULL THEN u.name END AS "ownerName",
-             (SELECT count(*)::int FROM business_warning w WHERE w.business_id = b.id) AS count
-           FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
-           WHERE b.status = 'published' AND b.deleted_at IS NULL AND b.suspended_at IS NULL
-             AND u.role <> 'owner'
-             AND ($3::text IS NULL OR b.title ILIKE $3 OR b.city ILIKE $3
-               OR (u.erased_at IS NULL AND u.name ILIKE $3))
-           ORDER BY lower(b.title), b.id LIMIT $1 OFFSET $2`,
-          [moderationPageSize + 1, page * moderationPageSize, query && containsPattern(query)],
-        );
-        return {
-          page,
-          hasMore: rows.length > moderationPageSize,
-          query,
-          items: rows.slice(0, moderationPageSize).map(({ media, ...row }) => ({
-            ...row,
-            photo: businessPhoto(row.id, media),
-          })),
         };
       });
     },
@@ -789,11 +640,9 @@ export function createModerationService(auth: AuthService, pool: Pool) {
       return admin(headers, "read", async (client, actor) => {
         const business = await client.query<WarningDraft["business"]>(
           `SELECT b.id, b.title, b.city, b.owner_user_id AS "ownerId",
-             CASE WHEN u.erased_at IS NULL THEN u.name END AS "ownerName",
              b.suspended_at IS NOT NULL AS suspended,
              (SELECT count(*)::int FROM business_warning w WHERE w.business_id = b.id) AS count
-           FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
-           WHERE b.id = $1 AND b.deleted_at IS NULL`,
+           FROM directory_business b WHERE b.id = $1 AND b.deleted_at IS NULL`,
           [businessId],
         );
         if (!business.rows[0]) refuse(404, "BUSINESS_NOT_FOUND");

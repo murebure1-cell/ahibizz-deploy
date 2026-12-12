@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fromInstalledApp, frontPage, homePath, homePlacePath } from "../src/lib/front-page";
-import { userTabs } from "../src/lib/header-navigation";
+import { headerDestinations } from "../src/lib/header-navigation";
 import { translate } from "../src/lib/i18n/translate-catalog";
 import {
   businessLimitText,
@@ -162,9 +162,12 @@ test("the installed app is known by its start address and by nothing else", () =
 test("the way into the app from the landing page, and the app's own Početna, is the directory home", () => {
   assert.equal(homePath, "/pocetna");
   assert.equal(landingPaths.enter, homePath);
-  // Istraži, the first tab of the bar every visitor sees, is the directory home.
-  assert.equal(userTabs[0]?.id, "explore");
-  assert.equal(userTabs[0]?.href, homePath);
+  for (const access of ["guest", "unknown", "member", "owner"] as const)
+    assert.equal(
+      headerDestinations(access, { installed: false, playEdition: false, supportAvailable: true })
+        .primary[0]?.href,
+      homePath,
+    );
 });
 
 test("the landing menu jumps within the landing page and leads back to it from the other pages", () => {
@@ -331,20 +334,19 @@ test("the landing menu and the page call the paid membership članarina, in the 
   for (const file of readdirSync(dir).filter((name) => /\.tsx?$/.test(name)))
     assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /paket/i, file);
   const page = readFileSync(new URL("LandingPage.tsx", dir), "utf8");
-  // The fifth version's prototype ("Web i ulaz", owner 2026-12-11: "1:1"), top to bottom; the
-  // editor's built order says the same (tests/landing-editor.test.ts).
+  // The approved drawing of 2026-12-02, top to bottom.
   const order = [
     "<LandingHero",
     "<LandingAbout",
     "<LandingFeatures",
     "<LandingCategories",
     "<LandingWhy",
-    "<LandingSisters",
     "<LandingSteps",
+    "<LandingSisters",
     "<LandingDot",
     "<LandingMemberships",
-    "<LandingFaq",
     "<LandingCommunity",
+    "<LandingFaq",
     "<LandingClosing",
   ].map((part) => page.indexOf(part));
   assert.ok(
@@ -364,12 +366,7 @@ test("the landing page says what AhiBizz promotes, that anyone can use it, and n
     "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.";
   assert.ok(landingHero.lead.startsWith(positioning));
   assert.ok(landingHero.lead.endsWith("Koristiti ga može svako."));
-  // "Šta je AhiBizz?" says the same in its own sentence (Dot's clip that repeated it is gone).
-  assert.match(
-    landingAbout.lead,
-    /isključivo za djelatnosti muslimana i muslimanki – praktičara –/,
-  );
-  assert.ok(landingAbout.lead.endsWith("Koristiti je može svako."));
+  assert.equal(landingAbout.intro.text, positioning);
   assert.ok(landingQuestions[0]?.answer.startsWith(positioning));
   const said = JSON.stringify([
     landingHero,

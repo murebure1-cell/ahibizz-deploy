@@ -1,9 +1,0 @@
-/* The bell in a screen's own head (HeaderBell): the dot sits on the button's soft ground. */
-.bell {
-  position: relative;
-}
-.bell.bell > [data-placement="corner"] {
-  top: 9px;
-  inset-inline-end: 9px;
-  box-shadow: 0 0 0 2px var(--ui-meko);
-}

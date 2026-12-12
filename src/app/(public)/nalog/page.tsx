@@ -1,9 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { AccountDashboard } from "../../../components/account/AccountDashboard";
-import { AppNewsSlot } from "../../../components/app-news/AppNewsSlot";
 import { accountReturnPath, accountSection } from "../../../lib/account-return";
 import {
   businessInquiryPath,
@@ -86,25 +84,14 @@ export default async function AccountPage({
   const administration = kind === "administration";
   if (administration && initialSection !== "settings") redirect("/administracija");
   return (
-    <>
-      <AccountDashboard
-        key={profile.id}
-        initial={profile}
-        administration={administration}
-        inspector={inspector && !administration}
-        messageTarget={messageTarget}
-        invalidMessageTarget={invalidMessageTarget}
-        initialSection={initialSection}
-      />
-      {/*
-        "Novosti u aplikaciji" stands on the account's first screen only (the bar's Profil), never
-        over messages, appointments, a business's tools or the settings.
-      */}
-      {initialSection === "overview" && (
-        <Suspense fallback={null}>
-          <AppNewsSlot />
-        </Suspense>
-      )}
-    </>
+    <AccountDashboard
+      key={profile.id}
+      initial={profile}
+      administration={administration}
+      inspector={inspector && !administration}
+      messageTarget={messageTarget}
+      invalidMessageTarget={invalidMessageTarget}
+      initialSection={initialSection}
+    />
   );
 }

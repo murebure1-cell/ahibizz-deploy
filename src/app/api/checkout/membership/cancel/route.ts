@@ -3,7 +3,7 @@ import { administrationWhileClosed } from "../../../../../server/closed-api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// "Moja članarina". 404 while billing is off; closed to all but the administration while the app
+// "Moj paket". 404 while billing is off; closed to all but the administration while the app
 // is closed.
 export const POST = administrationWhileClosed(memberHandlers.cancel, {
   closed: closedForBilling,

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { categorySlug } from "../../src/components/admin/responses.ts";
-import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { createAccountExportService } from "../../src/server/account-export.ts";
 import { createAccountHttpHandler } from "../../src/server/account-http.ts";
 import {
@@ -1004,7 +1003,6 @@ export async function testPreregistrations(t, { auth, pool, owner, member, direc
           name: "Neko Ko Se Registruje",
           email,
           password,
-          rulesVersion: COMMUNITY_RULES_VERSION,
         });
         assert.equal(answer.status, 200);
         assert.equal(await count("auth_user"), users);

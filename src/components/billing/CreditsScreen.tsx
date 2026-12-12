@@ -2,20 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { frameBreakdown, frameReportsSuccess } from "../../lib/billing-frame";
 import { billingPrice } from "../../lib/billing-theme";
 import type { CreditPackId } from "../../lib/credits";
 import { accountDate } from "../../lib/display-date";
-import { msg, type Translate } from "../../lib/i18n/translate";
+import type { Locale } from "../../lib/i18n/locales";
+import { bosnianForm, msg, type Translate } from "../../lib/i18n/translate";
+import { localNumber } from "../../lib/number-format";
 import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponsored";
 import type { CreditsState } from "../../server/billing/credits";
-import { ListGroup, ListRow } from "../account/AccountRows";
-import { SubFoot } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./billing.module.css";
-import { creditCount } from "./credit-count";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
 import { readOrder } from "./PaymentScreen";
 
@@ -24,6 +23,12 @@ import { readOrder } from "./PaymentScreen";
  * Like the payment page of a package, the screen creates the order, opens the frame and then only
  * asks the server what happened; nothing the frame says is taken as the outcome.
  */
+export function creditCount(t: Translate, locale: Locale, count: number): string {
+  return t(
+    bosnianForm(count, msg("{count} kredit"), msg("{count} kredita"), msg("{count} kredita")),
+    { count: localNumber(locale, count) },
+  );
+}
 const historyTexts: Record<string, string> = {
   purchase: msg("Kupovina kredita"),
   refund: msg("Povrat uplate"),
@@ -53,11 +58,6 @@ export function CreditsScreen({
   const { t, locale } = useI18n();
   const router = useRouter();
   const [chosen, setChosen] = useState<CreditPackId | null>(null);
-  const [picked, setPicked] = useState<CreditPackId | null>(
-    () => initial.packs[1]?.id ?? initial.packs[0]?.id ?? null,
-  );
-  const pickedPack = initial.packs.find((entry) => entry.id === picked);
-  const packsTitle = useId();
   const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState<ReturnType<typeof readOrder>>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -208,34 +208,29 @@ export function CreditsScreen({
 
   return (
     <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top} data-screen-bar="">
-        <Link
-          className={`${styles.round} ${styles.phoneOnly}`}
-          href="/naplata"
-          aria-label={t("Nazad")}
-        >
+      <div className={styles.top}>
+        <Link className={styles.back} href="/naplata">
           <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <Link className={`${styles.back} ${styles.desktopOnly}`} href="/naplata">
-          <Icon name="chevron" aria-hidden="true" />
-          {t("Moja članarina")}
+          {t("Moj paket")}
         </Link>
       </div>
       <div className={styles.column}>
         <h1 className={styles.title}>{t("Ahi krediti")}</h1>
-        <p className={styles.lead}>
-          {t(
-            "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
-          )}
-        </p>
-        {/* The balance in its own card, as drawn (prototype "krediti"). */}
-        <section className={styles.balance}>
-          <span>{t("Stanje")}</span>
-          <strong>{initial.unlimited ? "∞" : creditCount(t, locale, initial.balance)}</strong>
+        <section className={styles.current}>
+          <h2 className={styles.currentName}>
+            {t("Stanje: {credits}", {
+              credits: initial.unlimited ? "∞" : creditCount(t, locale, initial.balance),
+            })}
+          </h2>
+          <p className={styles.currentLine}>
+            {t(
+              "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
+            )}
+          </p>
+          <Link className="button button-primary" href={sponsoredPath}>
+            {t("Uključi Sponzorisano")}
+          </Link>
         </section>
-        <ListGroup className={styles.rowGroup}>
-          <ListRow icon="megaphone" title={t("Uključi Sponzorisano")} href={sponsoredPath} />
-        </ListGroup>
         {(problem === "declined" || problem === "unpaid") && (
           <div role="alert" className={styles.alert}>
             <Icon name="info" aria-hidden="true" />
@@ -303,72 +298,50 @@ export function CreditsScreen({
           </section>
         ) : (
           <section className={styles.group}>
-            <h2 className={styles.groupTitle} id={packsTitle}>
-              {t("Kupi kredite")}
-            </h2>
-            {/* A pack is chosen first and paid from the foot (prototype "krediti"). */}
-            <fieldset className={styles.packs} aria-labelledby={packsTitle}>
+            <h2 className={styles.groupTitle}>{t("Kupi kredite")}</h2>
+            <div className={styles.choices}>
               {initial.packs.map((entry) => (
-                <label key={entry.id} className={styles.pack}>
-                  <input
-                    type="radio"
-                    name="paket-kredita"
-                    value={entry.id}
-                    checked={picked === entry.id}
-                    onChange={() => setPicked(entry.id)}
-                  />
-                  <strong>{creditCount(t, locale, entry.credits)}</strong>
-                  <span>{billingPrice(entry.price, entry.chargeEurCents)}</span>
-                </label>
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={styles.choice}
+                  onClick={() => {
+                    setProblem(null);
+                    setChosen(entry.id);
+                  }}
+                >
+                  <span className={styles.choiceText}>
+                    <strong>{creditCount(t, locale, entry.credits)}</strong>
+                    <span>{billingPrice(entry.price, entry.chargeEurCents)}</span>
+                    <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>
+                      {t("Plati karticom")}
+                    </span>
+                  </span>
+                  <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />
+                </button>
               ))}
-            </fieldset>
-            <p className={styles.note}>
-              {t("Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.")}
-            </p>
+            </div>
           </section>
         )}
         {initial.history.length > 0 && (
           <section className={styles.group}>
             <h2 className={styles.groupTitle}>{t("Historija")}</h2>
-            {/* What happened first, the day under it, the change at the end (prototype "krediti"). */}
-            <ul className={styles.history}>
+            <ul className={styles.invoices}>
               {initial.history.map((entry) => (
                 <li key={`${entry.at}${entry.kind}${entry.delta}`}>
-                  <span>
-                    <strong>{historyText(t, entry)}</strong>
-                    <span>{accountDate(entry.at)}</span>
+                  <span className={styles.choiceText}>
+                    <strong>
+                      {entry.delta > 0 ? "+" : "−"}
+                      {creditCount(t, locale, Math.abs(entry.delta))}
+                    </strong>
+                    <span>
+                      {accountDate(entry.at)} · {historyText(t, entry)}
+                    </span>
                   </span>
-                  <strong className={styles.delta}>
-                    {entry.delta > 0 ? "+" : "−"}
-                    {creditCount(t, locale, Math.abs(entry.delta))}
-                  </strong>
                 </li>
               ))}
             </ul>
           </section>
-        )}
-        <p className={styles.resultFine}>{t("Krediti ne daju oznaku provjere ni Halal oznaku.")}</p>
-        {/* Paid from the foot, under everything, as drawn. */}
-        {!pack && pickedPack && (
-          <SubFoot
-            info={
-              <>
-                <strong>{billingPrice(pickedPack.price, pickedPack.chargeEurCents)}</strong>
-                {creditCount(t, locale, pickedPack.credits)}
-              </>
-            }
-          >
-            <button
-              type="button"
-              className={`button button-primary ${styles.footAction}`}
-              onClick={() => {
-                setProblem(null);
-                setChosen(pickedPack.id);
-              }}
-            >
-              {t("Plati karticom")}
-            </button>
-          </SubFoot>
         )}
       </div>
     </div>

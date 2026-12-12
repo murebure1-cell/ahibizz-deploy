@@ -1,12 +1,11 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SubScreen } from "../../../../components/account/SubScreen";
-import screen from "../../../../components/account/screen.module.css";
-import { MembershipTitle } from "../../../../components/membership/MembershipTitle";
 import { ReelManager } from "../../../../components/reels/ReelManager";
 import styles from "../../../../components/reels/reels.module.css";
+import { ScreenBar } from "../../../../components/ui/Rows";
 import { businessUuid } from "../../../../lib/business-today";
+import { packageName } from "../../../../lib/packages";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
@@ -37,35 +36,33 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
   const href = (n: number) =>
     `/nalog/reels?stranica=${n}${selected ? `&djelatnost=${selected}` : ""}`;
   return (
-    <main id="glavni-sadrzaj" className={screen.screen}>
-      {/* The fifth version's frame (prototype "reels"): the way back, the large title and the
-          membership under it; the list itself is the reels' own. */}
-      <SubScreen
-        title={t("Moji reels")}
-        intro={list?.allowance ? <MembershipTitle pack={list.allowance.package} /> : undefined}
-        backHref="/nalog"
-        hidesTabBar={false}
-      >
-        {list ? (
-          <ReelManager
-            key={list.accountId}
-            accountId={list.accountId}
-            businesses={list.businesses}
-            businessId={selected}
-            reels={list.reels}
-            admin={false}
-            allowance={list.allowance}
-          />
-        ) : (
-          <p className={styles.empty}>{t("Moji reels trenutno nisu dostupni.")}</p>
+    <main id="glavni-sadrzaj" className={styles.page}>
+      <ScreenBar title={t("Moji reels")} backHref="/nalog" backLabel={t("Moj nalog")}>
+        {list?.allowance && (
+          <span className={styles.packagePill} data-package={list.allowance.package}>
+            {t("Članarina")} <strong>{packageName(list.allowance.package)}</strong>
+          </span>
         )}
-        {(page > 1 || (list?.hasMore && page < 999)) && (
-          <nav className={styles.pagination} aria-label={t("Stranice mojih reelova")}>
-            {page > 1 && <Link href={href(page - 1)}>{t("Prethodna")}</Link>}
-            {list?.hasMore && page < 999 && <Link href={href(page + 1)}>{t("Sljedeća")}</Link>}
-          </nav>
-        )}
-      </SubScreen>
+      </ScreenBar>
+      {list ? (
+        <ReelManager
+          key={list.accountId}
+          accountId={list.accountId}
+          businesses={list.businesses}
+          businessId={selected}
+          reels={list.reels}
+          admin={false}
+          allowance={list.allowance}
+        />
+      ) : (
+        <p className={styles.empty}>{t("Moji reels trenutno nisu dostupni.")}</p>
+      )}
+      {(page > 1 || (list?.hasMore && page < 999)) && (
+        <nav className={styles.pagination} aria-label={t("Stranice mojih reelova")}>
+          {page > 1 && <Link href={href(page - 1)}>{t("Prethodna")}</Link>}
+          {list?.hasMore && page < 999 && <Link href={href(page + 1)}>{t("Sljedeća")}</Link>}
+        </nav>
+      )}
     </main>
   );
 }

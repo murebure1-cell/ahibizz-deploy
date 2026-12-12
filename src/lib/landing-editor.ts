@@ -8,23 +8,18 @@ import { type Locale, locales } from "./i18n/locales";
 export const landingEditorPath = "/administracija/naslovna";
 export const landingPreviewPath = "/pregled-naslovne";
 
-/**
- * The sections in the order the page is built in: the fifth version's prototype ("Web i ulaz",
- * owner 2026-12-11: "1:1"), top to bottom. A document he saved keeps his own order; this one is
- * the start and what "Vrati na izgrađeno" goes back to.
- */
 export const landingSectionIds = [
   "hero",
   "about",
   "features",
   "categories",
   "why",
-  "sisters",
   "steps",
+  "sisters",
   "dot",
   "memberships",
-  "faq",
   "community",
+  "faq",
   "closing",
 ] as const;
 export type LandingSectionId = (typeof landingSectionIds)[number];
@@ -130,7 +125,7 @@ export function accentProblem(hex: string, theme: keyof typeof pages): string | 
 /** The landing page's accent tokens for his colours, scoped to the landing page. */
 export function landingThemeCss(theme: LandingTheme): string {
   const tokens = (hex: string, mix: string) =>
-    `--ui-accent:${hex};--ui-accent-hover:color-mix(in srgb,${hex} 86%,${mix});--ui-accent-text:${hex};--ui-accent-soft:color-mix(in srgb,${hex} 14%,var(--ui-screen));--ui-accent-border:color-mix(in srgb,${hex} 45%,var(--ui-screen));--ui-on-accent:${onAccent(hex)};`;
+    `--ui-accent:${hex};--ui-accent-hover:color-mix(in srgb,${hex} 86%,${mix});--ui-accent-text:${hex};--ui-accent-soft:color-mix(in srgb,${hex} 14%,var(--ui-page));--ui-accent-border:color-mix(in srgb,${hex} 45%,var(--ui-page));--ui-on-accent:${onAccent(hex)};`;
   let css = "";
   if (theme.light) css += `[data-landing-theme]{${tokens(theme.light, "#000")}}`;
   if (theme.dark)

@@ -1,6 +1,5 @@
 import type { Pool, PoolClient } from "pg";
 import { type AccountChoices, accountChoiceKeys } from "../lib/account-choices";
-import { defaultAppearance } from "../lib/appearance";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
 
@@ -78,7 +77,7 @@ export function createAccountChoicesService(auth: AuthService, pool: Pool) {
         const keys = Object.keys(change) as (keyof AccountChoices)[];
         const names = keys.map((key) => columns[key]);
         await client.query(
-          `INSERT INTO auth_account_preferences(user_id,appearance,${names.join(",")}) VALUES ($1,'${defaultAppearance}',${keys.map((_, i) => `$${i + 2}`).join(",")})
+          `INSERT INTO auth_account_preferences(user_id,appearance,${names.join(",")}) VALUES ($1,'dark',${keys.map((_, i) => `$${i + 2}`).join(",")})
            ON CONFLICT (user_id) DO UPDATE SET ${names.map((name) => `${name}=excluded.${name}`).join(",")},updated_at=clock_timestamp()`,
           [actor.id, ...keys.map((key) => change[key])],
         );

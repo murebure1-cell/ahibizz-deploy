@@ -5,13 +5,7 @@ import type { BillingConfig } from "../billing/config";
 import { billingService } from "../billing/http";
 import { creditsExempt, readPurchaseFacts } from "../billing/orders";
 import {
-  type BannerCounts,
-  type BannerState,
-  bannerStates,
-  countBanners,
-  type DecidedBanner,
   decideBanner,
-  listDecidedBanners,
   listPendingBanners,
   type PendingBanner,
   SponsoredRefusal,
@@ -115,53 +109,19 @@ export const handleSwitchOn = createSwitchOnHandler(() => {
   };
 });
 
-export type SponsoredAdminList = { operatorId: string; counts: BannerCounts } & (
-  | { state: "pending"; banners: PendingBanner[]; page: 0; hasMore: false }
-  | {
-      state: Exclude<BannerState, "pending">;
-      banners: DecidedBanner[];
-      page: number;
-      hasMore: boolean;
-    }
-);
-
 /**
- * The administration's lists of banners (waiting, approved, rejected; owner 2026-12-11), its
- * decision and the picture for its preview. Each asks for the administrator's account itself;
- * none depends on billing being on, so a banner bought before credits were switched off is still
- * decided.
+ * The administration's list of banners waiting for approval, its decision and the picture for
+ * its preview. Each asks for the administrator's account itself; none depends on billing being
+ * on, so a banner bought before credits were switched off is still decided.
  */
 export function createSponsoredAdmin(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
   return {
-    async list(
-      headers: Headers,
-      state: BannerState = "pending",
-      page = 0,
-    ): Promise<SponsoredAdminList> {
-      if (!bannerStates.includes(state)) throw new AccountAccessError(400, "INVALID_INPUT");
-      if (!Number.isSafeInteger(page) || page < 0 || page > 9999 || (state === "pending" && page))
-        throw new AccountAccessError(400, "INVALID_INPUT");
+    async list(headers: Headers): Promise<{ operatorId: string; banners: PendingBanner[] }> {
       const session = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const operator = await access.authority(client, session, true, "read");
-        const counts = await countBanners(client);
-        if (state === "pending")
-          return {
-            operatorId: operator.id,
-            counts,
-            state,
-            banners: await listPendingBanners(client),
-            page: 0,
-            hasMore: false,
-          };
-        return {
-          operatorId: operator.id,
-          counts,
-          state,
-          page,
-          ...(await listDecidedBanners(client, state, page)),
-        };
+        return { operatorId: operator.id, banners: await listPendingBanners(client) };
       });
     },
     async decide(headers: Headers, orderId: unknown, approve: boolean): Promise<void> {

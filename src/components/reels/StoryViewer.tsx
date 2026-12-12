@@ -19,9 +19,8 @@ function hoursAgo(value: string | null) {
 }
 
 /**
- * A business's live Reels as a story (prototype v5): bars at the top fill while a Reel plays, a
- * tap at the end side goes on, at the start side goes back, holding pauses, the end closes. The
- * foot carries "Otvori djelatnost" as a white pill and the heart, as drawn.
+ * A business's live Reels as a story (drawn 2026-11-27): bars at the top fill while a Reel
+ * plays, a tap on the right goes on, on the left goes back, holding pauses, the end closes.
  */
 export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHref: string }) {
   const t = useT();
@@ -127,11 +126,9 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
-      // The arrows follow the reading direction: in Arabic "on" is to the left.
-      const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
       if (event.key === "Escape") close();
-      else if (event.key === "ArrowRight" || event.key === "ArrowLeft")
-        go(event.key === forward ? 1 : -1);
+      else if (event.key === "ArrowRight") go(1);
+      else if (event.key === "ArrowLeft") go(-1);
       else if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
         setHeld((paused) => !paused);
@@ -180,11 +177,11 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
           </span>
         ))}
       </div>
-      {/* Tap zones (prototype v5): a third at the start goes back, the rest goes on; holding pauses. */}
+      {/* Tap zones: a third on the left goes back, the rest goes on; holding pauses. */}
       <button
         type="button"
         className={styles.back}
-        aria-label={t("Prethodni Reel")}
+        aria-label={t("Prethodni")}
         onPointerDown={() => {
           pressed.current = Date.now();
           setHeld(true);
@@ -201,7 +198,7 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
       <button
         type="button"
         className={styles.next}
-        aria-label={t("Sljedeći Reel")}
+        aria-label={t("Sljedeći")}
         onPointerDown={() => {
           pressed.current = Date.now();
           setHeld(true);
@@ -219,7 +216,7 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
         <Link href={`/djelatnosti/${reel.businessId}`} className={styles.who}>
           <span className={styles.logo}>
             {logo ? (
-              <Image src={logo} alt="" width={76} height={76} unoptimized />
+              <Image src={logo} alt="" width={68} height={68} unoptimized />
             ) : (
               <AhiMark size={18} />
             )}
@@ -247,36 +244,24 @@ export function StoryViewer({ reels, closeHref }: { reels: PublicReel[]; closeHr
         >
           <Icon name={muted ? "mute" : "volume"} />
         </button>
-        <button
-          type="button"
-          className={styles.icon}
-          aria-label={t("Zatvori Reels")}
-          onClick={close}
-        >
+        <button type="button" className={styles.icon} aria-label={t("Zatvori")} onClick={close}>
           <Icon name="close" />
         </button>
       </header>
-      {/* As drawn: the title big over the foot, then the one way on and the heart. */}
       <div className={styles.text}>
         <strong dir="auto">{reel.title}</strong>
         {reel.caption && <span dir="auto">{reel.caption}</span>}
       </div>
-      <div className={styles.foot}>
-        <Link href={`/djelatnosti/${reel.businessId}`} className={styles.open}>
-          {t("Otvori djelatnost")}
-          <Icon name="chevron" />
-        </Link>
-        <button
-          type="button"
-          className={styles.like}
-          aria-pressed={engagement?.liked ?? false}
-          aria-label={t("Sviđa mi se")}
-          disabled={!engagement || liking}
-          onClick={() => void like()}
-        >
-          <Icon name="heart" fill={engagement?.liked ? "currentColor" : "none"} />
-        </button>
-      </div>
+      <button
+        type="button"
+        className={styles.like}
+        aria-pressed={engagement?.liked ?? false}
+        aria-label={t("Sviđa mi se")}
+        disabled={!engagement || liking}
+        onClick={() => void like()}
+      >
+        <Icon name="heart" fill={engagement?.liked ? "currentColor" : "none"} />
+      </button>
     </div>
   );
 }

@@ -45,6 +45,56 @@
 .openInline .openDot {
   background: currentColor;
 }
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.amenities li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.amenities svg {
+  flex: 0 0 20px;
+  color: var(--ui-accent-text);
+}
+.amenities[data-compact] {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.amenities[data-compact] li {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+}
+.amenities:where([data-compact]) svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.amenities[data-compact] li span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .srOnly {
   position: absolute;
   width: 1px;

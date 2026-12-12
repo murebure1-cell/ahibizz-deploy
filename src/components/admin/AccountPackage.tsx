@@ -29,8 +29,6 @@ type Props = {
   disabled?: boolean;
   onAccessDenied?: (failure: unknown) => void;
   request?: AdminRequest;
-  /** The look of the button that opens the dialog; the administration's own by default. */
-  className?: string;
 };
 
 /** The administrator's manual package choice for one account, until web billing sets it. */
@@ -39,7 +37,7 @@ export function AccountPackage(props: Props) {
   return (
     <>
       <button
-        className={props.className ?? shared.secondary}
+        className={shared.secondary}
         type="button"
         aria-haspopup="dialog"
         disabled={props.disabled}
