@@ -61,7 +61,8 @@ Pri startu (`scripts/start.mjs`) redom: provjera baze, migracije, sjeme, server.
 `Proba seed: this database was seeded before; nothing was added.` i ništa ne dodaje ni ne briše.
 
 Baza koja je posijana prije nego što je sjeme dobilo dodatak (dio 10) pri sljedećem pokretanju dobije samo taj
-dodatak, jednom: `Proba seed: added v5-ekrani to the seeded database (now 15 accounts, 20 businesses).` Ako je
+dodatak, jednom: `Proba seed: added nove-funkcije to the seeded database (now 15 accounts, 20 businesses).`
+(ili `added v5-ekrani, nove-funkcije …` ako nema nijedan). Ako je
 u probi u međuvremenu nešto urađeno na istom mjestu, taj red dodatka se preskoči i log kaže koliko ih je
 (`… N rows were left out because the trial holds its own there`).
 
@@ -130,6 +131,10 @@ može dovršiti.
 | Zahtjev za boravak od izbora jedinice do „Zahtjev je poslan” | profil „Apartmani Dolina”, „Rezerviši” (bilo koji član osim vlasnice) |
 | Najam vozila na dan i na sat | profil „Rent a car Jablan” (Mostar) |
 | „Dopuni profil” od početka | `novi@`, Profil |
+| Najava novosti „Primjer: nova karta djelatnosti” s dugmetom „Otvori kartu” | svaki nalog pri prvom ulasku (jednom po nalogu); administracija je vidi u novostima |
+| Razgovor s fotografijom i oznakom „Pročitano” | `clan@`, Poruke, „Apartmani Dolina” (druga strana: `business@`) |
+| Broj osoba („Ko dolazi?”), kućni red i pravila otkazivanja | profil „Apartmani Dolina”, „Rezerviši”; Apartman Vrelo prima najviše 4, Igman 2, Bašta nema granicu |
+| Galerija u redoslijedu koji je postavio vlasnik | profil „Restoran Lipa” (vlasnik ga mijenja u `startup@`, Djelatnosti, Fotografije) |
 | Poslan zahtjev za verifikaciju profila | `amar@`, `/nalog/verifikacija` |
 | Četiri razgovora, tri nepročitana | Poruke |
 | Sačuvano s listama „Za vikend” i „Uređenje stana” | Sačuvano |
@@ -141,6 +146,7 @@ može dovršiti.
 | Situacija | Nalog i mjesto |
 |---|---|
 | Zahtjevi za termin koji čekaju odobrenje | `startup@`, Danas, izaberi „Salon Ruža”; `basic@`, Danas |
+| Zahtjev za boravak s brojem osoba (2 odraslih i 1 dijete, Emina S.) i pravilom otkazivanja pod kojim je poslan | `business@`, Kalendar, „Apartmani Dolina” |
 | Smještaj: tri zahtjeva „Čeka odgovor”, kalendar po jedinici sa zauzetim, potvrđenim i zatvorenim danima, boravak koji traje i dolazak danas | `business@`, Danas ili Kalendar, „Apartmani Dolina” |
 | Najam vozila: zahtjevi koji čekaju, kalendar po vozilu, zatvoreni dani | `business@`, Kalendar, „Rent a car Jablan” |
 | „Moje djelatnosti”: devet djelatnosti, pretraga po nazivu, gradu i kategoriji, kartice i lista | `business@`, Djelatnosti |
@@ -296,10 +302,15 @@ više ne primjenjuje, pa pokretanje svakih šest sati i dalje samo vraća Reels.
   (Lipa, Dolina, Javor), sve pogodnosti (Lipa, Dolina), tri dobavljača mesa, vještine na sedam profila, 20
   recenzija s 9 odgovora vlasnika i jednim dokazom, dvije osobe u Salonu Ruža, 6 termina usluge, 3 jedinice i
   13 boravaka u Apartmanima Dolina, 3 vozila i 8 najmova, zahtjev za verifikaciju.
-- **Novi dodatak** (npr. za pomjeranje fotografija, broj osoba i pravila smještaja, sliku u poruci i
-  „Pročitano”, najavu novosti, pristanak u registraciji): dodaj novi objekat na kraj niza `dodaci` s novim
+- Drugi dodatak je `nove-funkcije`: redoslijed galerije Restorana Lipa, najviše osoba na dvije jedinice,
+  kućni red i pravilo otkazivanja Apartmana Dolina (tekstovi počinju s „Primjer:”), zahtjev za boravak s
+  odraslima i djetetom, razgovor s jednom fotografijom koji je druga strana pročitala, objavljena novost
+  „Primjer: nova karta djelatnosti” s engleskim prijevodom i pristanak na pravila zajednice za dva naloga
+  koja još čekaju (`nepotvrden@`, `ceka@`). Pristanak imaju svi nalozi osim pretprijavljenog, koji se još
+  nije registrovao.
+- **Novi dodatak**: dodaj novi objekat na kraj niza `dodaci` s novim
   ključem i koristi postojeće dijelove (`accounts`, `businesses`, `gallery`, `reviews`, `bookings`, `stays`,
-  `rentals` …). Za novu vrstu redova dodaj dio u dodatak i jedan red u `seedDodatak` u
+  `rentals`, `threads`, `news` …). Boravci kasnijeg dodatka nose `stays.series`, da se ne sudare s ranijim. Za novu vrstu redova dodaj dio u dodatak i jedan red u `seedDodatak` u
   `scripts/proba-seed.mjs`, s upisom kroz `ctx.step`. Dodatak koji je izašao se ne uređuje, samo se dodaje
   sljedeći. `tests/proba.test.ts` provjerava pravila podataka i da sjeme primjenjuje svaki dio.
 - Nova skripta koju sjeme uvozi mora stajati i u `Dockerfile` (red s `proba-*.mjs`); test to provjerava.

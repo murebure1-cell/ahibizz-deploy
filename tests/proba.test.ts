@@ -272,7 +272,6 @@ test("a seeded database gets a new supplement once, beside what the trial holds"
   // and nobody counts the accounts of a database that carries the mark.
   for (const table of [
     "directory_category",
-    "message_thread",
     "credit_ledger",
     "promotion_order",
     "business_reel",
@@ -292,6 +291,8 @@ test("a seeded database gets a new supplement once, beside what the trial holds"
     /^UPDATE business_menu SET meat = \$3::jsonb[\s\S]*WHERE business_id = \$1 AND meat = \$2::jsonb/,
     /^UPDATE personal_profile SET skills = \$2::text\[\][\s\S]*AND skills = '\{\}'/,
     /^UPDATE platform_settings SET value = \$2::jsonb, updated_at = now\(\) WHERE key = \$1$/,
+    /^UPDATE directory_business SET gallery_order = \$2::integer\[\]\s+WHERE [\s\S]*gallery_order = '\{\}'/,
+    /^UPDATE stay_unit SET max_guests = \$2::smallint\s+WHERE [\s\S]*max_guests IS NULL/,
   ];
   let inside = false;
   let tried = 0;
@@ -508,10 +509,41 @@ type Supplement = {
     hour: number;
     steps: Array<[string, string]>;
   }>;
+  rulesConsent?: string[];
+  galleryOrder?: Array<[string, number[]]>;
+  stayRules?: {
+    business: string;
+    maxGuests?: Array<[string, number]>;
+    rules?: { cancelDays: number; cancelNote: string; extra: string };
+  };
+  threads?: Array<{
+    business?: string;
+    from: string;
+    to?: string;
+    read?: boolean;
+    messages: Array<[string, string, { photo: string; small: string }?]>;
+  }>;
+  news?: Array<{
+    key: string;
+    title: string;
+    body: string;
+    button?: { label: string; target: string };
+    translations?: Record<string, { title: string; body: string; button?: string }>;
+  }>;
   stays?: {
     business: string;
+    series?: string;
     units: Array<{ key: string; type: string; beds: number; price: number; photos: number[] }>;
-    bookings: Array<{ unit: string; guest?: string; from: number; to: number; steps: string[] }>;
+    bookings: Array<{
+      unit: string;
+      guest?: string;
+      from: number;
+      to: number;
+      steps: string[];
+      adults?: number;
+      children?: number;
+      cancelNote?: string;
+    }>;
   };
   rentals?: {
     business: string;
@@ -594,6 +626,19 @@ test("every supplement keeps the rules of the invented world", () => {
   );
   const staff = new Set<string>();
   const sections = new Set<string>();
+  type Stays = NonNullable<Supplement["stays"]>;
+  const stayUnits = new Map<string, Stays["units"]>();
+  const stayBookings = new Map<string, Stays["bookings"]>();
+  const staySeries = new Set<string>();
+  const newsKeys = new Set<string>();
+  const threadPairs = new Set<string>(
+    world.threads.map((thread: { business?: string; from: string; to?: string }) => {
+      const other = thread.business
+        ? world.businesses.find((b: Invented) => b.key === thread.business).owner
+        : thread.to;
+      return `${thread.business ?? ""}:${[thread.from, other].sort().join(":")}`;
+    }),
+  );
   const member = (key: string | undefined, what: string) =>
     assert.ok(key !== undefined && accounts.has(key), `${what}: ${key}`);
   const owned = (key: string, what: string) => {
@@ -713,10 +758,100 @@ test("every supplement keeps the rules of the invented world", () => {
       if (booking.staff) assert.ok(staff.has(`${booking.business}:${booking.staff}`), hour);
       assert.deepEqual(booking.steps[0], ["create", "requested"]);
     }
+    for (const key of dodatak.rulesConsent ?? []) member(key, "consent");
+    for (const [key, order] of dodatak.galleryOrder ?? []) {
+      owned(key, "order");
+      // Every photo of the gallery has its place in the order, once.
+      const places = (gallery.get(key) ?? []).map((_, index) => index + 1);
+      assert.deepEqual(
+        [...order].sort((a, b) => a - b),
+        places,
+        key,
+      );
+      assert.notDeepEqual(order, places, key);
+    }
+    if (dodatak.stayRules) {
+      const known = stayUnits.get(dodatak.stayRules.business) ?? [];
+      for (const [unit, guests] of dodatak.stayRules.maxGuests ?? []) {
+        assert.ok(
+          known.some((entry) => entry.key === unit),
+          unit,
+        );
+        assert.ok(guests >= 1 && guests <= 99);
+      }
+      const rules = dodatak.stayRules.rules;
+      if (rules) {
+        assert.ok([0, 1, 3, 7, 14].includes(rules.cancelDays));
+        assert.match(rules.cancelNote, /^Primjer: /);
+        assert.match(rules.extra, /^Primjer: /);
+      }
+    }
+    for (const thread of dodatak.threads ?? []) {
+      member(thread.from, "thread");
+      const other = thread.business ? owned(thread.business, "thread").owner : thread.to;
+      member(other, "thread");
+      assert.notEqual(thread.from, other);
+      const pair = `${thread.business ?? ""}:${[thread.from, other].sort().join(":")}`;
+      assert.ok(!threadPairs.has(pair), pair);
+      threadPairs.add(pair);
+      for (const [sender, body, picture] of thread.messages) {
+        assert.ok(sender === thread.from || sender === other, sender);
+        assert.ok(body.trim() || picture);
+        if (picture) {
+          photo(picture.photo);
+          photo(picture.small);
+          // What the app itself would store: at most 1600 by 1200, the small one 480 wide.
+          const [width, height] = sizes[picture.photo] ?? [0, 0];
+          assert.ok(width <= 1600 && height <= 1200, picture.photo);
+          assert.ok((sizes[picture.small]?.[0] ?? 0) <= 480, picture.small);
+        }
+      }
+    }
+    for (const item of dodatak.news ?? []) {
+      assert.ok(!newsKeys.has(item.key), item.key);
+      newsKeys.add(item.key);
+      // Invented news says so in what a person reads, in every language it is written in.
+      assert.match(item.title, /^Primjer: /);
+      assert.match(item.body, /^Primjer: /);
+      assert.ok(item.title.length <= 60 && item.body.length <= 500);
+      if (item.button) {
+        assert.ok(item.button.label.length <= 30);
+        assert.match(item.button.target, /^\/[a-z0-9][A-Za-z0-9/?&=_-]*$/);
+      }
+      for (const [locale, text] of Object.entries(item.translations ?? {})) {
+        assert.match(locale, /^(en|de|ar|tr)$/);
+        assert.ok(text.title.length <= 60 && text.body.length <= 500);
+        assert.equal(Boolean(text.button), Boolean(item.button));
+        if (locale === "en") {
+          assert.match(text.title, /^Example: /);
+          assert.match(text.body, /^Example: /);
+        }
+      }
+    }
     if (dodatak.stays) {
-      const { business: key, units, bookings } = dodatak.stays;
+      const { business: key, units, bookings: added } = dodatak.stays;
       const business = owned(key, "stays");
-      assert.ok(units.length > 0 && units.length <= packageUnitLimit(membership(business.owner)));
+      const before = stayUnits.get(key) ?? [];
+      // Stays of a later supplement go beside the earlier ones under a name of their own.
+      assert.ok(!staySeries.has(`${key}:${dodatak.stays.series ?? ""}`));
+      staySeries.add(`${key}:${dodatak.stays.series ?? ""}`);
+      for (const unit of units) assert.ok(!before.some((entry) => entry.key === unit.key));
+      const allUnits = [...before, ...units];
+      stayUnits.set(key, allUnits);
+      const bookings = [...(stayBookings.get(key) ?? []), ...added];
+      stayBookings.set(key, bookings);
+      assert.ok(
+        allUnits.length > 0 && allUnits.length <= packageUnitLimit(membership(business.owner)),
+      );
+      for (const booking of added) {
+        assert.equal(booking.adults === undefined, booking.children === undefined);
+        if (booking.adults !== undefined) {
+          assert.ok(booking.guest && booking.adults >= 1 && (booking.children ?? 0) >= 0);
+          const most = (dodatak.stayRules?.maxGuests ?? []).find(([u]) => u === booking.unit)?.[1];
+          if (most) assert.ok(booking.adults + (booking.children ?? 0) <= most, booking.unit);
+        }
+        if (booking.cancelNote) assert.match(booking.cancelNote, /^Primjer: /);
+      }
       assert.equal(new Set(units.map((unit) => unit.key)).size, units.length);
       for (const unit of units) {
         assert.match(unit.type, /^(room|apartment)$/);
@@ -726,7 +861,7 @@ test("every supplement keeps the rules of the invented world", () => {
         for (const place of unit.photos)
           assert.ok(place >= 1 && place <= (gallery.get(key) ?? []).length, `${unit.key}:${place}`);
       }
-      for (const unit of units) {
+      for (const unit of allUnits) {
         const held = bookings.filter(
           (booking) => booking.unit === unit.key && requestState(booking.steps).holds,
         );
@@ -734,7 +869,7 @@ test("every supplement keeps the rules of the invented world", () => {
       }
       for (const booking of bookings) {
         assert.ok(
-          units.some((unit) => unit.key === booking.unit),
+          allUnits.some((unit) => unit.key === booking.unit),
           booking.unit,
         );
         assert.ok(booking.from < booking.to);
@@ -828,6 +963,38 @@ test("every supplement keeps the rules of the invented world", () => {
   for (const address of data.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? [])
     assert.ok(probaAddress(address), address);
   assert.doesNotMatch(data, /halal|verified|provjeren/i);
+});
+
+test("the second supplement shows the five new functions", () => {
+  const added = supplements.find((dodatak) => dodatak.key === "nove-funkcije");
+  assert.ok(added);
+  // A gallery of six to eight photos in an order its owner set.
+  assert.ok((added.galleryOrder ?? []).some(([, order]) => order.length >= 6 && order.length <= 8));
+  // The most guests on some units, house rules, a request with adults and children.
+  assert.ok((added.stayRules?.maxGuests ?? []).length >= 1);
+  assert.ok(added.stayRules?.rules);
+  assert.ok(
+    (added.stays?.bookings ?? []).some((b) => (b.adults ?? 0) >= 1 && (b.children ?? 0) >= 1),
+  );
+  // A conversation with one photo that the other side has read.
+  const withPhoto = (added.threads ?? []).filter(
+    (thread) => thread.read && thread.messages.filter(([, , picture]) => picture).length === 1,
+  );
+  assert.equal(withPhoto.length, 1);
+  // One published piece of news with a button and an English translation, published at the
+  // moment of seeding: after every seeded account was made, or nobody would see it.
+  assert.equal(added.news?.length, 1);
+  assert.equal(added.news?.[0]?.button?.target, "/mapa");
+  assert.ok(added.news?.[0]?.translations?.en);
+  assert.match(read("scripts/proba-seed.mjs"), /'published', \$2, \$3, \$4, \$5,\s+now\(\)/);
+  // Everyone who registered has accepted the rules in force: the seed gives it to the accounts
+  // that may sign in, this supplement to the two who still wait.
+  const waiting = Object.entries(world.accounts)
+    .filter(([, account]) =>
+      ["unverified", "pending"].includes((account as { state?: string }).state ?? ""),
+    )
+    .map(([key]) => key);
+  assert.deepEqual([...(added.rulesConsent ?? [])].sort(), waiting.sort());
 });
 
 test("the first supplement fills the screens of the fifth version", () => {

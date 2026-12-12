@@ -548,5 +548,111 @@ const v5Screens = {
   ],
 };
 
+/**
+ * The five functions built after the first supplement went out: the order of a gallery, the
+ * number of guests and the rules of an accommodation, a picture in a message with "Pročitano",
+ * news in the app. Every text a person reads here that describes something invented starts
+ * with "Primjer".
+ *
+ * Sections beside the ones above:
+ * - `galleryOrder`: `[business, places of its gallery in the order they are shown]`; only while
+ *   the business has no order of its own.
+ * - `stayRules`: for one accommodation business, the most guests of a unit (`[unit, number]`,
+ *   only while the unit has none) and its house rules with the cancellation rule.
+ * - `stays.series`: a name that keeps the stays of this supplement apart from earlier ones;
+ *   a stay may carry `adults`, `children` and the cancellation rule it was sent under.
+ * - `threads`: as in proba-data.mjs; a message may be `[sender, text, { photo, small }]`, and
+ *   `read: true` says both sides have read the conversation to its end.
+ * - `news`: published news of the app, with translations by language.
+ * - `rulesConsent`: accounts whose acceptance of the community rules in force is recorded.
+ */
+const cancelNote = "Primjer: ako ti se plan promijeni, javi nam se porukom što prije.";
+const newFunctions = {
+  key: "nove-funkcije",
+
+  // Registration now records the acceptance at once, so the two who registered and still wait
+  // (for their e-mail, for the administration) have it too. The pre-registered person has not
+  // registered yet and has none.
+  rulesConsent: ["nepotvrden", "ceka"],
+
+  // Restoran Lipa has seven photos in its gallery; the owner put the hall and the tables first.
+  galleryOrder: [["lipa", [5, 1, 2, 6, 3, 4, 7]]],
+
+  stayRules: {
+    business: "dolina",
+    // Apartman Bašta stays without a number, so both cases are seen.
+    maxGuests: [
+      ["vrelo", 4],
+      ["igman", 2],
+    ],
+    rules: {
+      cancelDays: 3,
+      cancelNote,
+      checkInFrom: "14:00",
+      checkOutUntil: "10:00",
+      smoking: "outside",
+      pets: "ask",
+      gatherings: "forbidden",
+      quietFrom: "22:00",
+      quietUntil: "07:00",
+      extra:
+        "Primjer: obuća ostaje u hodniku.\nKljuč se pri odlasku ostavlja u sandučiću kod ulaza.",
+    },
+  },
+
+  stays: {
+    business: "dolina",
+    series: "nove-funkcije",
+    units: [],
+    bookings: [
+      // A request that says who is coming and keeps the rule it was sent under.
+      {
+        unit: "vrelo",
+        guest: "emina",
+        from: 27,
+        to: 30,
+        steps: ["request"],
+        adults: 2,
+        children: 1,
+        cancelDays: 3,
+        cancelNote,
+      },
+    ],
+  },
+
+  threads: [
+    {
+      business: "dolina",
+      from: "clan",
+      read: true,
+      messages: [
+        ["clan", "Selam! Može li se auto ostaviti u dvorištu i poslije odjave, do podne?"],
+        [
+          "business",
+          "Ve alejkumu selam! Može, mjesto je slobodno do 14 sati. Ovako izgleda dnevni boravak u Apartmanu Vrelo.",
+          { photo: "galerija-boravak-sofa", small: "poruka-boravak-mala" },
+        ],
+        ["clan", "Odlično, hvala. Vidimo se!"],
+      ],
+    },
+  ],
+
+  news: [
+    {
+      key: "karta",
+      title: "Primjer: nova karta djelatnosti",
+      body: "Primjer: karta sada pokazuje djelatnosti u tvojoj blizini. Otvori je i pogledaj šta je novo oko tebe.",
+      button: { label: "Otvori kartu", target: "/mapa" },
+      translations: {
+        en: {
+          title: "Example: the new map of businesses",
+          body: "Example: the map now shows the businesses near you. Open it and see what is new around you.",
+          button: "Open the map",
+        },
+      },
+    },
+  ],
+};
+
 /** Every supplement, oldest first. A new one goes to the end and gets a key of its own. */
-export const dodaci = [v5Screens];
+export const dodaci = [v5Screens, newFunctions];

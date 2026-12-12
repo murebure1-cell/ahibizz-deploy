@@ -581,60 +581,89 @@ async function insertBooking(ctx, booking, name, index) {
   await ctx.q("UPDATE booking_entry SET updated_at = $2 WHERE id = $1", [id, last]);
 }
 
-async function seedThreads(ctx) {
-  for (const [index, thread] of world.threads.entries()) {
-    const id = probaUuid(`razgovor:${index}`);
-    const from = ctx.account(thread.from);
-    const to = ctx.account(thread.business ? ctx.business(thread.business).owner : thread.to);
-    // Two people are kept in the order of their ids; a business thread starts with who wrote.
-    const [left, right] = thread.business || from < to ? [from, to] : [to, from];
-    const start = thread.messages.length * 3 + 1 + index;
+async function seedThreads(ctx, threads = world.threads, prefix = "") {
+  for (const [index, thread] of threads.entries())
+    await ctx.step(() => insertThread(ctx, thread, `${prefix}${index}`));
+}
+
+/** One conversation with its messages; a message may carry a picture (`{ photo, small }`). */
+async function insertThread(ctx, thread, name) {
+  const index = Number(name.split(":").at(-1));
+  const id = probaUuid(`razgovor:${name}`);
+  const from = ctx.account(thread.from);
+  const to = ctx.account(thread.business ? ctx.business(thread.business).owner : thread.to);
+  // Two people are kept in the order of their ids; a business thread starts with who wrote.
+  const [left, right] = thread.business || from < to ? [from, to] : [to, from];
+  const start = thread.messages.length * 3 + 1 + index;
+  await ctx.q(
+    `INSERT INTO message_thread (id, kind, left_user_id, right_user_id, business_id,
+       created_by_user_id, latest_sequence, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, 0, now() - make_interval(hours => $7),
+       now() - make_interval(hours => $7))`,
+    [
+      id,
+      thread.business ? "business" : "person",
+      left,
+      right,
+      thread.business ? ctx.businessId(thread.business) : null,
+      from,
+      start,
+    ],
+  );
+  for (const user of [left, right])
     await ctx.q(
-      `INSERT INTO message_thread (id, kind, left_user_id, right_user_id, business_id,
-         created_by_user_id, latest_sequence, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, 0, now() - make_interval(hours => $7),
-         now() - make_interval(hours => $7))`,
-      [
-        id,
-        thread.business ? "business" : "person",
-        left,
-        right,
-        thread.business ? ctx.businessId(thread.business) : null,
-        from,
-        start,
-      ],
+      "INSERT INTO message_thread_member (thread_id, user_id, read_sequence) VALUES ($1, $2, 0)",
+      [id, user],
     );
-    for (const user of [left, right])
+  for (const [position, [sender, body, picture]] of thread.messages.entries()) {
+    const sequence = position + 1;
+    const hoursAgo = (thread.messages.length - position) * 3 - 2 + index;
+    await ctx.q(
+      "UPDATE message_thread SET latest_sequence = $2, updated_at = now() - make_interval(hours => $3) WHERE id = $1",
+      [id, sequence, hoursAgo],
+    );
+    await ctx.q(
+      `INSERT INTO message_message (id, thread_id, sender_user_id, sequence, body, created_at)
+       VALUES ($1, $2, $3, $4, $5, now() - make_interval(hours => $6))`,
+      [probaUuid(`poruka:${name}:${sequence}`), id, ctx.account(sender), sequence, body, hoursAgo],
+    );
+    if (picture) {
+      // The picture is stored first, as an upload of the sender, and then tied to the message.
+      const full = await ctx.photo(picture.photo);
+      const small = await ctx.photo(picture.small);
+      const imageId = probaUuid(`slika:${name}:${sequence}`);
       await ctx.q(
-        "INSERT INTO message_thread_member (thread_id, user_id, read_sequence) VALUES ($1, $2, 0)",
-        [id, user],
-      );
-    for (const [position, [sender, body]] of thread.messages.entries()) {
-      const sequence = position + 1;
-      const hoursAgo = (thread.messages.length - position) * 3 - 2 + index;
-      await ctx.q(
-        "UPDATE message_thread SET latest_sequence = $2, updated_at = now() - make_interval(hours => $3) WHERE id = $1",
-        [id, sequence, hoursAgo],
-      );
-      await ctx.q(
-        `INSERT INTO message_message (id, thread_id, sender_user_id, sequence, body, created_at)
-         VALUES ($1, $2, $3, $4, $5, now() - make_interval(hours => $6))`,
+        `INSERT INTO message_image (id, thread_id, uploader_user_id, mime, width, height, bytes,
+           thumb, created_at)
+         VALUES ($1, $2, $3, 'image/webp', $4, $5, $6, $7, now() - make_interval(hours => $8))`,
         [
-          probaUuid(`poruka:${index}:${sequence}`),
+          imageId,
           id,
           ctx.account(sender),
-          sequence,
-          body,
+          full.width,
+          full.height,
+          full.bytes,
+          small.bytes,
           hoursAgo,
         ],
       );
-      // Whoever wrote has read everything up to her own message.
-      await ctx.q(
-        "UPDATE message_thread_member SET read_sequence = $3 WHERE thread_id = $1 AND user_id = $2",
-        [id, ctx.account(sender), sequence],
-      );
+      await ctx.q("UPDATE message_image SET message_id = $2 WHERE id = $1", [
+        imageId,
+        probaUuid(`poruka:${name}:${sequence}`),
+      ]);
     }
+    // Whoever wrote has read everything up to her own message.
+    await ctx.q(
+      "UPDATE message_thread_member SET read_sequence = $3 WHERE thread_id = $1 AND user_id = $2",
+      [id, ctx.account(sender), sequence],
+    );
   }
+  // "Pročitano": the other side has opened the conversation after the last message.
+  if (thread.read)
+    await ctx.q("UPDATE message_thread_member SET read_sequence = $2 WHERE thread_id = $1", [
+      id,
+      thread.messages.length,
+    ]);
 }
 
 async function seedPeople(ctx) {
@@ -1216,28 +1245,30 @@ async function seedStays(ctx, stays) {
         [unitId(unit.key), businessId, unit.photos],
       );
     });
+  const series = stays.series ? `${stays.series}:` : "";
   for (const [index, booking] of stays.bookings.entries())
     await ctx.step(async () => {
-      const id = probaUuid(`boravak:${stays.business}:${index}`);
+      const id = probaUuid(`boravak:${stays.business}:${series}${index}`);
       const guest = booking.guest ? ctx.account(booking.guest) : null;
       const checkIn = probaDate(booking.from);
       const { rows } = await ctx.q(
         `INSERT INTO stay_booking (id, business_id, unit_id, unit_key, actor_user_id, request_id,
            fingerprint, unit_version, unit_name, business_title, timezone, customer_id,
-           customer_name, kind, status, check_in, check_out, price_minor, total_minor, version)
+           customer_name, kind, status, check_in, check_out, price_minor, total_minor, version,
+           adults, children, cancel_days, cancel_note)
          SELECT $1::uuid, u.business_id, u.id, u.unit_key, $2::text, $3::uuid, $4::text, u.version,
            u.name, b.title, $5::text, $6::text, $7::text, $8::text, $9::text, $10::date, $11::date,
            u.price_minor,
            CASE WHEN $8::text = 'block' THEN 0
              ELSE u.price_minor::bigint * ($11::date - $10::date) END,
-           $12::int
+           $12::int, $14::smallint, $15::smallint, $16::smallint, $17::text
          FROM stay_unit u JOIN directory_business b ON b.id = u.business_id
          WHERE u.id = $13 AND u.archived_at IS NULL
          RETURNING id`,
         [
           id,
           guest ?? owner,
-          probaUuid(`boravak:${stays.business}:${index}:zahtjev`),
+          probaUuid(`boravak:${stays.business}:${series}${index}:zahtjev`),
           fingerprintOf(id),
           zone,
           guest,
@@ -1248,6 +1279,10 @@ async function seedStays(ctx, stays) {
           probaDate(booking.to),
           booking.steps.length,
           unitId(booking.unit),
+          booking.adults ?? null,
+          booking.children ?? null,
+          booking.cancelDays ?? null,
+          booking.cancelNote ?? null,
         ],
       );
       if (!rows.length) throw held(`boravak:${index}`);
@@ -1361,6 +1396,74 @@ async function seedRentals(ctx, rentals) {
     });
 }
 
+/** The order of a gallery, only while its owner has not set one. */
+async function addGalleryOrder(ctx, orders) {
+  for (const [key, order] of orders) {
+    const { rows } = await ctx.q(
+      `UPDATE directory_business SET gallery_order = $2::integer[]
+       WHERE id = $1 AND deleted_at IS NULL AND gallery_order = '{}' RETURNING id`,
+      [ctx.businessId(key), order],
+    );
+    if (!rows.length) ctx.leftOut(`redoslijed:${key}`);
+  }
+}
+
+/** The most guests of a unit, only while it has none, and the rules of the accommodation. */
+async function addStayRules(ctx, stayRules) {
+  const businessId = ctx.businessId(stayRules.business);
+  for (const [unit, guests] of stayRules.maxGuests ?? []) {
+    const { rows } = await ctx.q(
+      `UPDATE stay_unit SET max_guests = $2::smallint
+       WHERE id = $1 AND archived_at IS NULL AND max_guests IS NULL RETURNING id`,
+      [probaUuid(`jedinica:${stayRules.business}:${unit}`), guests],
+    );
+    if (!rows.length) ctx.leftOut(`osobe:${unit}`);
+  }
+  const rules = stayRules.rules;
+  if (rules)
+    await ctx.step(() =>
+      ctx.q(
+        `INSERT INTO stay_rules (business_id, cancel_days, cancel_note, check_in_from,
+           check_out_until, smoking, pets, gatherings, quiet_from, quiet_until, extra_rules)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          businessId,
+          rules.cancelDays,
+          rules.cancelNote,
+          rules.checkInFrom,
+          rules.checkOutUntil,
+          rules.smoking,
+          rules.pets,
+          rules.gatherings,
+          rules.quietFrom,
+          rules.quietUntil,
+          rules.extra,
+        ],
+      ),
+    );
+}
+
+/** News of the app, published now: after every seeded account was made, so each of them sees it. */
+async function addNews(ctx, news) {
+  const admin = ctx.account("admin");
+  for (const item of news)
+    await ctx.step(async () => {
+      const id = probaUuid(`novost:${item.key}`);
+      await ctx.q(
+        `INSERT INTO app_news (id, status, title, body, button_label, button_target,
+           published_at, created_by, updated_by)
+         VALUES ($1, 'published', $2, $3, $4, $5, now(), $6, $6)`,
+        [id, item.title, item.body, item.button?.label ?? null, item.button?.target ?? null, admin],
+      );
+      for (const [locale, text] of Object.entries(item.translations ?? {}))
+        await ctx.q(
+          `INSERT INTO app_news_translation (news_id, locale, title, body, button_label)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, locale, text.title, text.body, text.button ?? null],
+        );
+    });
+}
+
 /**
  * One supplement, section by section (proba-dodaci.mjs says what each holds). Its accounts were
  * made with the others, by seedAccounts. A later feature that needs rows of a new kind adds its
@@ -1374,10 +1477,21 @@ async function seedDodatak(ctx, dodatak, placement) {
   await addReviews(ctx, dodatak.reviews ?? []);
   await addStaff(ctx, dodatak.staff ?? []);
   await seedBookings(ctx, dodatak.bookings ?? [], `termin:${dodatak.key}`);
+  for (const key of dodatak.rulesConsent ?? [])
+    await ctx.step(() =>
+      ctx.q("INSERT INTO community_rules_acceptance (account_id, rules_version) VALUES ($1, $2)", [
+        ctx.account(key),
+        probaRulesVersion,
+      ]),
+    );
+  if (dodatak.galleryOrder) await addGalleryOrder(ctx, dodatak.galleryOrder);
+  if (dodatak.stayRules) await addStayRules(ctx, dodatak.stayRules);
   if (dodatak.stays) await seedStays(ctx, dodatak.stays);
   if (dodatak.rentals) await seedRentals(ctx, dodatak.rentals);
   for (const request of dodatak.supportRequests ?? [])
     await ctx.step(() => insertSupportRequest(ctx, request));
+  if (dodatak.threads) await seedThreads(ctx, dodatak.threads, `${dodatak.key}:`);
+  if (dodatak.news) await addNews(ctx, dodatak.news);
 }
 
 async function begin(client) {
