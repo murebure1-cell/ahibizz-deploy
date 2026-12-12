@@ -16,7 +16,9 @@ import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Moja članarina", {
+  robots: { index: false, follow: false },
+});
 
 /**
  * "Plaćanje": a member pays a package inside this page, in Dodo's frame; with `kartica=1`, a
@@ -69,7 +71,6 @@ export default async function PaymentPage({
           email={facts.email}
           package={charged}
           held={facts.held}
-          basicOffered={false}
           trial={false}
           nextPayment={accountDateInSentence(nextMonth)}
           cardUpdate
@@ -92,7 +93,6 @@ export default async function PaymentPage({
         email={facts.email}
         package={paket}
         held={facts.held}
-        basicOffered={basicOffered}
         trial={trial}
         nextPayment={accountDateInSentence(trial && facts.freeUntil ? facts.freeUntil : nextMonth)}
       />

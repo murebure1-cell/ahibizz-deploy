@@ -1,0 +1,23 @@
+/* The head of Ljudi as drawn: the way back alone, the big title, one line on who is shown. */
+.head {
+  padding: var(--space-2) var(--rows-inset, 20px) 0;
+}
+.head > a {
+  margin-inline-start: calc(var(--space-3) * -1);
+}
+.head svg[data-back] {
+  rotate: 180deg;
+}
+.head h1 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+}
+.head p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}

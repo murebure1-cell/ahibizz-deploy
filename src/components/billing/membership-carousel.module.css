@@ -1,0 +1,170 @@
+/*
+ * "Članarine": the cards in a row that snaps to the middle (prototype "clanarine"), the dots,
+ * and what the card in the middle gives.
+ */
+.carousel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-6);
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  position: relative;
+  flex: none;
+  width: min(82%, 340px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-lg);
+  background: none;
+  color: inherit;
+  font: inherit;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.slide:active {
+  scale: 0.98;
+}
+.slide:focus-visible {
+  outline-offset: 4px;
+}
+/*
+ * "Tvoja članarina" in the card's top corner, in place of "Članska kartica" (prototype .clanska
+ * .stanje): a mint pill with its dot, measured in the card's own pixels (--p).
+ */
+.own {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--p, 1px) * 6);
+  height: calc(var(--p, 1px) * 22);
+  padding: 0 calc(var(--p, 1px) * 10);
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--member-mint) 18%, transparent);
+  color: var(--member-mint);
+  font-size: calc(var(--p, 1px) * 11);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.own::before {
+  content: "";
+  width: calc(var(--p, 1px) * 7);
+  height: calc(var(--p, 1px) * 7);
+  border-radius: 50%;
+  background: currentColor;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+/* Each dot is pressed over 44px and drawn as a small point; the chosen one is a short bar. */
+.dots button {
+  position: relative;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dots button::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-rub-jak);
+  translate: -50% -50%;
+  transition:
+    width var(--motion-base) var(--ease-out),
+    background-color var(--motion-fast) linear;
+}
+.dots button[aria-current]::after {
+  width: 20px;
+  background: var(--ui-text);
+}
+.details {
+  margin-top: var(--space-4);
+}
+.details h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+}
+/* Gold only for the word Business. */
+.details h2.gold {
+  color: var(--ui-gold-text);
+}
+.details dl {
+  margin: var(--space-3) 0 0;
+}
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+}
+.details dt {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.details dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  text-align: end;
+}
+/* Enterprise: what it includes, one line each (prototype .uslov in one column). */
+.includes {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.includes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.includes small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.note {
+  margin: var(--space-4) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    scroll-behavior: auto;
+  }
+}

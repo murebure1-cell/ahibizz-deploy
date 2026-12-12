@@ -168,7 +168,7 @@ export function Memberships({
       ) : (
         <p className={styles.hint}>
           Naplata je isključena: promjena je ručna, s razlogom, i ništa ne naplaćuje. „Iznad
-          članarine” je samo informacija; Reelsi se po članarini još ne ograničavaju.
+          članarine” je samo informacija.
         </p>
       )}
       {billing && <HeldEvents held={billing.held} resolve={resolve} onResolved={reload} />}

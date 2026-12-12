@@ -56,7 +56,7 @@ export function BasicIncluded({ freeUntil, t }: { freeUntil: string; t: Translat
           {t("Otvori AhiBizz")}
         </Link>
       </div>
-      <p className={styles.note}>{t("Paket ne daje oznaku provjere ni Halal oznaku.")}</p>
+      <p className={styles.note}>{t("Članarina ne daje oznaku provjere ni Halal oznaku.")}</p>
     </div>
   );
 }

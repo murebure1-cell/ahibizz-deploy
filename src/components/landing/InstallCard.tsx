@@ -7,19 +7,10 @@ import { useT } from "../i18n/LocaleProvider";
 import { installLabel, useOptionalAppPwa } from "../pwa/AppPwa";
 import styles from "./landing-install.module.css";
 
-/** The phone with an arrow into it, as drawn on the card. */
-function InstallMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="6" y="2.5" width="12" height="19" rx="3" />
-      <path d="M12 7.5v7m-3-3 3 3 3-3" />
-    </svg>
-  );
-}
-
 /**
- * "Instaliraj AhiBizz već sada" in the landing page's closing call (WebPocetna,
- * WebPocetnaMobilna; approved on 2026-11-30, placed there on 2026-12-02). The two stores are named as coming, in plain text: no store is live and no
+ * "Instaliraj AhiBizz već sada" in the landing page's closing call, as drawn in the fifth version
+ * (prototype "Web i ulaz", instaliraj-karta): the app's icon, the title, one line, the two stores
+ * marked "uskoro" and the button. The two stores are named as coming, in plain text: no store is live and no
  * store's mark is used. "Instaliraj" opens the browser's own install dialog where it has one
  * (AppPwa); elsewhere it shows the one line with the taps (InstallHelp). Without JavaScript it
  * leads to /instaliraj.
@@ -33,26 +24,20 @@ export function InstallCard({ className }: { className?: string }) {
   const stage = pwa?.stage ?? "idle";
   return (
     <div className={`${styles.card}${className ? ` ${className}` : ""}`}>
-      <div className={styles.head}>
-        <span className={styles.mark}>
-          <InstallMark />
-        </span>
-        <span className={styles.words}>
-          <span className={styles.title}>{t(landingInstall.title)}</span>
-          <span className={styles.text}>{t(landingInstall.text)}</span>
-        </span>
-      </div>
-      <div className={styles.row}>
+      <img className={styles.icon} src="/app-icons/icon.svg" alt="" width={64} height={64} />
+      <h3 className={styles.title}>{t(landingInstall.title)}</h3>
+      <p className={styles.text}>{t(landingInstall.text)}</p>
+      <div className={styles.stores}>
         {landingInstall.stores.map((store) => (
           <span className={styles.store} key={store}>
-            {store}
-            <span>· {t(landingInstall.soon)}</span>
+            {store} <small>{t(landingInstall.soon)}</small>
           </span>
         ))}
-        <span className={styles.space} />
+      </div>
+      <div>
         {/* AppPwa turns this link into the install itself; without JavaScript it opens the page. */}
         <a
-          className={styles.action}
+          className="button button-primary"
           href={landingInstall.href}
           aria-disabled={stage === "idle" ? undefined : true}
         >

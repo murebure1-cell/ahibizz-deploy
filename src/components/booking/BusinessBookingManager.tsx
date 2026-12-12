@@ -25,7 +25,10 @@ import {
   bookingWrite,
 } from "../../lib/booking-client";
 import { addDays, dateKey, isTimeZone, localInstant } from "../../lib/booking-time";
+import { ownerCalendarPath } from "../../lib/business-today";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
+import form from "../account/form.module.css";
+import { SubFoot, SubScreen } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { Switch } from "../ui/Switch";
@@ -38,6 +41,8 @@ type Props = {
   businessId: string;
   businessTitle: string;
   onBack?: () => void;
+  /** Opened as the owner's Kalendar tab, whose screen already names the calendar and business. */
+  calendar?: boolean;
   request?: typeof bookingRequest;
   expectedAccountId?: string;
   active?: boolean;
@@ -397,6 +402,7 @@ function BookingWorkspace({
   businessId,
   businessTitle,
   onBack,
+  calendar = false,
   request,
   expectedAccountId,
   active = true,
@@ -916,35 +922,410 @@ function BookingWorkspace({
     : [];
   const allZones = draft && !zones.includes(draft.timezone) ? [draft.timezone, ...zones] : zones;
   const staffWomen = draft?.staff.filter((person) => person.woman).length ?? 0;
+  const servicesScreen = Boolean(onBack) && !calendar;
 
-  return (
-    <section className={styles.workspace} aria-labelledby="business-booking-title">
-      <header className={styles.header}>
-        <div>
-          {onBack && (
-            <button
-              className={styles.back}
-              type="button"
-              disabled={busy !== null || uncertain}
-              onClick={onBack}
-            >
-              <Icon name="arrow" />
-              {t("Djelatnosti")}
-            </button>
-          )}
-          {!requiresLogin && <p className={styles.eyebrow}>{businessTitle}</p>}
-          <h1 id="business-booking-title">{t("Termini")}</h1>
-        </div>
+  const editingDisabled = busy !== null || settingsBlocked;
+  // On the services screen the foot holds the one save, as drawn; the calendar's panel keeps the
+  // way back to what is saved beside it.
+  const settingsActions = draft && (
+    <>
+      {!servicesScreen && (
         <button
-          className={styles.secondary}
           type="button"
-          disabled={requiresLogin}
-          onClick={() => setSettingsOpen(!settingsOpen)}
+          className={form.quiet}
+          disabled={busy !== null}
+          onClick={() => settings && setDraft(toDraft(settings))}
         >
-          <Icon name="sliders" />
-          {settingsOpen ? t("Zatvori postavke") : t("Usluge i raspored")}
+          {t("Vrati sačuvano")}
         </button>
-      </header>
+      )}
+      <button
+        className={`button button-ink ${servicesScreen ? form.save : styles.saveSettings}`}
+        type="submit"
+        disabled={uncertain}
+      >
+        {busy === "settings" ? t("Spremanje…") : t("Sačuvaj usluge")}
+      </button>
+    </>
+  );
+  const settingsForm = draft && (
+    <form
+      className={servicesScreen ? `${styles.settings} ${form.fill}` : styles.settings}
+      onSubmit={saveSettings}
+    >
+      <div className={styles.onlineRow}>
+        <span>
+          <strong>{t("Online rezervacija")}</strong>
+          <small>{t("Ljudi šalju zahtjev za termin, a ti ga odobriš u Kalendaru.")}</small>
+          {draft.enabled && !ready && (
+            <small>{t("Booking postane dostupan nakon usluge i rasporeda.")}</small>
+          )}
+        </span>
+        <Switch
+          checked={draft.enabled}
+          label={t("Online rezervacija")}
+          disabled={editingDisabled}
+          onChange={(enabled) => setDraft({ ...draft, enabled })}
+        />
+      </div>
+      <fieldset disabled={editingDisabled} className={styles.settingsFields}>
+        <section className={form.section}>
+          <h2>{t("Usluge")}</h2>
+          {draft.services.length === 0 && <p className={form.lead}>{t("Još nema usluga.")}</p>}
+          {draft.services.map((service) => {
+            const change = (next: Partial<(typeof draft.services)[number]>) =>
+              setDraft({
+                ...draft,
+                services: draft.services.map((item) =>
+                  item.key === service.key ? { ...item, ...next } : item,
+                ),
+              });
+            return (
+              <div className={form.card} key={service.key}>
+                <label className={form.frame}>
+                  <span className={form.name}>{t("Naziv")}</span>
+                  <input
+                    required
+                    maxLength={120}
+                    value={service.name}
+                    onChange={(event) => change({ name: event.target.value })}
+                  />
+                </label>
+                <div className={form.pair}>
+                  <label className={form.frame}>
+                    <span className={form.name}>{t("Trajanje · min")}</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={15}
+                      max={240}
+                      step={5}
+                      required
+                      value={service.duration}
+                      onChange={(event) => change({ duration: event.target.value })}
+                    />
+                  </label>
+                  <label className={form.frame}>
+                    <span className={form.name}>{t("Cijena (KM)")}</span>
+                    <input
+                      inputMode="decimal"
+                      required
+                      value={service.price}
+                      onChange={(event) => change({ price: event.target.value })}
+                    />
+                  </label>
+                </div>
+                <div className={styles.cardEnd}>
+                  <span className={styles.cardSwitch}>
+                    {t("Dostupna")}
+                    <Switch
+                      checked={service.active}
+                      label={`${t("Dostupna")}: ${service.name.trim() || t("Naziv")}`}
+                      disabled={editingDisabled}
+                      onChange={(active) => change({ active })}
+                    />
+                  </span>
+                  {!service.id && (
+                    <button
+                      type="button"
+                      className={form.quiet}
+                      aria-label={t("Ukloni {name}", { name: service.name.trim() || t("Naziv") })}
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          services: draft.services.filter((item) => item.key !== service.key),
+                        })
+                      }
+                    >
+                      {t("Ukloni")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <button
+            className={form.add}
+            type="button"
+            disabled={draft.services.length >= 20}
+            onClick={() =>
+              setDraft({
+                ...draft,
+                services: [
+                  ...draft.services,
+                  {
+                    key: `new-service-${++sequence.current}`,
+                    name: "",
+                    duration: "",
+                    price: "",
+                    active: true,
+                  },
+                ],
+              })
+            }
+          >
+            <Icon name="plus" />
+            {t("Dodaj uslugu")}
+          </button>
+        </section>
+        <section className={form.section}>
+          <h2>{t("Osoblje")}</h2>
+          <p className={form.lead}>
+            {t("Ko radi usluge i koje su žene.")}
+            {draft.staff.length > 0 &&
+              ` ${t(
+                bosnianForm(
+                  draft.staff.length,
+                  msg("{count} osoba"),
+                  msg("{count} osobe"),
+                  msg("{count} osoba"),
+                ),
+                { count: draft.staff.length },
+              )} · ${t(
+                bosnianForm(
+                  staffWomen,
+                  msg("{count} žena"),
+                  msg("{count} žene"),
+                  msg("{count} žena"),
+                ),
+                { count: staffWomen },
+              )}`}
+          </p>
+          {draft.staff.length === 0 && <p className={form.lead}>{t("Nema upisanog osoblja.")}</p>}
+          {draft.staff.map((person) => {
+            const change = (next: Partial<StaffDraft>) =>
+              setDraft({
+                ...draft,
+                staff: draft.staff.map((item) =>
+                  item.key === person.key ? { ...item, ...next } : item,
+                ),
+              });
+            return (
+              <div className={form.card} key={person.key}>
+                <div className={styles.staffHead}>
+                  <span className={styles.staffInitials} aria-hidden="true">
+                    {initials(person.name) || "?"}
+                  </span>
+                  <label className={form.frame}>
+                    <span className={form.name}>{t("Ime i prezime")}</span>
+                    <input
+                      required
+                      maxLength={80}
+                      autoComplete="off"
+                      value={person.name}
+                      onChange={(event) => change({ name: event.target.value })}
+                    />
+                  </label>
+                </div>
+                <label className={form.frame}>
+                  <span className={form.name}>{t("Zanimanje")}</span>
+                  <input
+                    maxLength={60}
+                    autoComplete="off"
+                    value={person.title}
+                    onChange={(event) => change({ title: event.target.value })}
+                  />
+                </label>
+                <div className={styles.cardEnd}>
+                  <span className={styles.cardSwitch}>
+                    {t("Žena")}
+                    <Switch
+                      checked={person.woman}
+                      label={`${t("Žena")}: ${person.name.trim() || t("Ime i prezime")}`}
+                      disabled={editingDisabled}
+                      onChange={(woman) => change({ woman })}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    className={form.quiet}
+                    aria-label={t("Ukloni {name}", {
+                      name: person.name.trim() || t("Ime i prezime"),
+                    })}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        staff: draft.staff.filter((item) => item.key !== person.key),
+                      })
+                    }
+                  >
+                    {t("Ukloni")}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          <button
+            className={form.add}
+            type="button"
+            disabled={draft.staff.length >= bookingStaffLimit}
+            onClick={() =>
+              setDraft({
+                ...draft,
+                staff: [
+                  ...draft.staff,
+                  { key: `new-staff-${++sequence.current}`, name: "", title: "", woman: false },
+                ],
+              })
+            }
+          >
+            <Icon name="plus" />
+            {t("Dodaj osobu")}
+          </button>
+          {draft.staff.length >= bookingStaffLimit && (
+            <p className={form.lead}>{t("Najviše 20 osoba.")}</p>
+          )}
+          <p className={form.note}>
+            <Icon name="info" />
+            <span>
+              {t(
+                "Ime i oznaku „Žena“ vide svi posjetioci. Upiši osobu samo uz njen pristanak; dovoljno je ime.",
+              )}{" "}
+              {t(
+                "Svi dijele jedan kalendar: dva termina u isto vrijeme nisu moguća. Kad neko traži samo žensko osoblje, to vidiš pri odobravanju termina.",
+              )}
+            </span>
+          </p>
+        </section>
+        <section className={form.section}>
+          <h2>{t("Sedmični raspored")}</h2>
+          <div className={styles.week}>
+            {weekdays.map((label, index) => {
+              const rows = draft.windows.filter((window) => window.weekday === index + 1);
+              const filled = draft.windows.find((window) => window.start && window.end);
+              return (
+                <div className={styles.weekday} key={label}>
+                  <span className={styles.daySwitch}>
+                    <Switch
+                      checked={rows.length > 0}
+                      label={t(label)}
+                      disabled={editingDisabled}
+                      onChange={(open) =>
+                        setDraft({
+                          ...draft,
+                          windows: open
+                            ? [
+                                ...draft.windows,
+                                {
+                                  key: `new-window-${++sequence.current}`,
+                                  weekday: index + 1,
+                                  // A day switched on takes the hours of a day already set,
+                                  // or a usual working day, rather than empty fields.
+                                  start: filled?.start ?? "08:00",
+                                  end: filled?.end ?? "16:00",
+                                },
+                              ]
+                            : draft.windows.filter((window) => window.weekday !== index + 1),
+                        })
+                      }
+                    />
+                    {t(label)}
+                  </span>
+                  {rows.length ? (
+                    <div className={styles.windows}>
+                      {rows.map((window) => (
+                        <div key={window.key}>
+                          <input
+                            aria-label={t("{day} od", { day: t(label) })}
+                            type="time"
+                            step={60}
+                            required
+                            value={window.start}
+                            onChange={(event) =>
+                              setDraft({
+                                ...draft,
+                                windows: draft.windows.map((item) =>
+                                  item.key === window.key
+                                    ? { ...item, start: event.target.value }
+                                    : item,
+                                ),
+                              })
+                            }
+                          />
+                          <span>–</span>
+                          <input
+                            aria-label={t("{day} do", { day: t(label) })}
+                            type="time"
+                            step={60}
+                            required
+                            value={window.end}
+                            onChange={(event) =>
+                              setDraft({
+                                ...draft,
+                                windows: draft.windows.map((item) =>
+                                  item.key === window.key
+                                    ? { ...item, end: event.target.value }
+                                    : item,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className={styles.closed}>{t("Zatvoreno")}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <label className={`${form.frame} ${styles.zone}`}>
+            <span className={form.name}>{t("Vremenska zona")}</span>
+            <select
+              value={draft.timezone}
+              onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
+            >
+              {allZones.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+      </fieldset>
+      {settingsBlocked && (
+        <div className={form.note} data-tone="error">
+          <Icon name="warning" />
+          <span>
+            {t(
+              "Učitaj aktuelne postavke prije novog spremanja. Tvoj unos je i dalje prikazan iznad.",
+            )}{" "}
+            <button
+              type="button"
+              className={form.quiet}
+              disabled={settingsLoading || busy !== null}
+              onClick={() => void loadSettings(true)}
+            >
+              {t("Učitaj sačuvane postavke")}
+            </button>
+          </span>
+        </div>
+      )}
+      {servicesScreen && (
+        <Link
+          className={styles.calendarRow}
+          href={ownerCalendarPath({ businessId, kind: "service" })}
+          prefetch={false}
+        >
+          <Icon name="calendar" aria-hidden="true" />
+          <span>
+            {t("Kalendar")}
+            <small>{t("Zahtjevi, termini i zauzeto vrijeme")}</small>
+          </span>
+          <Icon name="chevron" aria-hidden="true" />
+        </Link>
+      )}
+      {servicesScreen ? (
+        <SubFoot>{settingsActions}</SubFoot>
+      ) : (
+        <div className={styles.formActions}>{settingsActions}</div>
+      )}
+    </form>
+  );
+  const status = (
+    <>
       {notice && (
         <p className={styles.notice} role="status">
           {notice}
@@ -975,6 +1356,53 @@ function BookingWorkspace({
           {t("Pokušaj ponovo")}
         </button>
       )}
+    </>
+  );
+  // Opened from the business's screen ("Usluge i termini", prototype screen "usluge"): the
+  // services, staff and week as one form with its save at the foot. Requests and entries live in
+  // the owner's Kalendar.
+  if (servicesScreen)
+    return (
+      <SubScreen
+        title={t("Usluge i termini")}
+        intro={<bdi>{businessTitle}</bdi>}
+        onBack={onBack}
+        backDisabled={busy !== null || uncertain}
+      >
+        {status}
+        {settingsForm}
+      </SubScreen>
+    );
+
+  return (
+    <section className={styles.workspace} aria-labelledby="business-booking-title">
+      <header className={styles.header} data-calendar={calendar || undefined}>
+        <div>
+          {onBack && (
+            <button
+              className={styles.back}
+              type="button"
+              disabled={busy !== null || uncertain}
+              onClick={onBack}
+            >
+              <Icon name="arrow" />
+              {t("Djelatnosti")}
+            </button>
+          )}
+          {!requiresLogin && <p className={styles.eyebrow}>{businessTitle}</p>}
+          <h1 id="business-booking-title">{t("Termini")}</h1>
+        </div>
+        <button
+          className={styles.secondary}
+          type="button"
+          disabled={requiresLogin}
+          onClick={() => setSettingsOpen(!settingsOpen)}
+        >
+          <Icon name="sliders" />
+          {settingsOpen ? t("Zatvori postavke") : t("Usluge i raspored")}
+        </button>
+      </header>
+      {status}
       {settings && (
         <div className={styles.summary}>
           <span className={styles.onlineState} data-enabled={Boolean(ready)}>
@@ -989,396 +1417,7 @@ function BookingWorkspace({
         </div>
       )}
 
-      {settingsOpen && draft && (
-        <form className={styles.settings} onSubmit={saveSettings}>
-          <div className={styles.cardHeading}>
-            <div>
-              <h2>{t("Usluge i radno vrijeme")}</h2>
-              <p>{t("Booking postane dostupan nakon usluge i rasporeda.")}</p>
-            </div>
-            <label className={styles.switch}>
-              <input
-                type="checkbox"
-                checked={draft.enabled}
-                disabled={busy !== null || settingsBlocked}
-                onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })}
-              />
-              <span />
-              {t("Online booking")}
-            </label>
-          </div>
-          <fieldset disabled={busy !== null || settingsBlocked}>
-            <label className={styles.field}>
-              {t("Vremenska zona")}
-              <select
-                value={draft.timezone}
-                onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
-              >
-                {allZones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className={styles.subheading}>
-              <h3>{t("Usluge")}</h3>
-              <button
-                className={styles.textButton}
-                type="button"
-                disabled={draft.services.length >= 20}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    services: [
-                      ...draft.services,
-                      {
-                        key: `new-service-${++sequence.current}`,
-                        name: "",
-                        duration: "",
-                        price: "",
-                        active: true,
-                      },
-                    ],
-                  })
-                }
-              >
-                + Dodaj uslugu
-              </button>
-            </div>
-            {draft.services.length === 0 && <p className={styles.help}>{t("Još nema usluga.")}</p>}
-            <div className={styles.services}>
-              {draft.services.map((service) => (
-                <div className={styles.service} key={service.key}>
-                  <label className={styles.field}>
-                    {t("Naziv")}
-                    <input
-                      required
-                      maxLength={120}
-                      value={service.name}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          services: draft.services.map((item) =>
-                            item.key === service.key ? { ...item, name: event.target.value } : item,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    {t("Trajanje · min")}
-                    <input
-                      type="number"
-                      min={15}
-                      max={240}
-                      step={5}
-                      required
-                      value={service.duration}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          services: draft.services.map((item) =>
-                            item.key === service.key
-                              ? { ...item, duration: event.target.value }
-                              : item,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    Cijena · KM
-                    <input
-                      inputMode="decimal"
-                      required
-                      value={service.price}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          services: draft.services.map((item) =>
-                            item.key === service.key
-                              ? { ...item, price: event.target.value }
-                              : item,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                  <div className={styles.serviceState}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={service.active}
-                        onChange={(event) =>
-                          setDraft({
-                            ...draft,
-                            services: draft.services.map((item) =>
-                              item.key === service.key
-                                ? { ...item, active: event.target.checked }
-                                : item,
-                            ),
-                          })
-                        }
-                      />
-                      {t("Dostupna")}
-                    </label>
-                    {!service.id && (
-                      <button
-                        type="button"
-                        className={styles.textButton}
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            services: draft.services.filter((item) => item.key !== service.key),
-                          })
-                        }
-                      >
-                        {t("Ukloni")}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className={styles.subheading}>
-              <h3>{t("Osoblje")}</h3>
-              <button
-                className={styles.textButton}
-                type="button"
-                disabled={
-                  busy !== null || settingsBlocked || draft.staff.length >= bookingStaffLimit
-                }
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    staff: [
-                      ...draft.staff,
-                      { key: `new-staff-${++sequence.current}`, name: "", title: "", woman: false },
-                    ],
-                  })
-                }
-              >
-                + {t("Dodaj osobu")}
-              </button>
-            </div>
-            <p className={styles.help}>
-              {t("Ko radi usluge i koje su žene.")}
-              {draft.staff.length > 0 &&
-                ` ${t(
-                  bosnianForm(
-                    draft.staff.length,
-                    msg("{count} osoba"),
-                    msg("{count} osobe"),
-                    msg("{count} osoba"),
-                  ),
-                  { count: draft.staff.length },
-                )} · ${t(
-                  bosnianForm(
-                    staffWomen,
-                    msg("{count} žena"),
-                    msg("{count} žene"),
-                    msg("{count} žena"),
-                  ),
-                  { count: staffWomen },
-                )}`}
-            </p>
-            {draft.staff.length === 0 && (
-              <p className={styles.help}>{t("Nema upisanog osoblja.")}</p>
-            )}
-            {draft.staff.length >= bookingStaffLimit && (
-              <p className={styles.help}>{t("Najviše 20 osoba.")}</p>
-            )}
-            <div className={styles.services}>
-              {draft.staff.map((person) => {
-                const change = (next: Partial<StaffDraft>) =>
-                  setDraft({
-                    ...draft,
-                    staff: draft.staff.map((item) =>
-                      item.key === person.key ? { ...item, ...next } : item,
-                    ),
-                  });
-                return (
-                  <div className={styles.staff} key={person.key}>
-                    <span className={styles.staffInitials} aria-hidden="true">
-                      {initials(person.name) || "?"}
-                    </span>
-                    <label className={styles.field}>
-                      {t("Ime i prezime")}
-                      <input
-                        required
-                        maxLength={80}
-                        autoComplete="off"
-                        value={person.name}
-                        onChange={(event) => change({ name: event.target.value })}
-                      />
-                    </label>
-                    <label className={styles.field}>
-                      {t("Zanimanje")}
-                      <input
-                        maxLength={60}
-                        autoComplete="off"
-                        value={person.title}
-                        onChange={(event) => change({ title: event.target.value })}
-                      />
-                    </label>
-                    <div className={styles.staffState}>
-                      <span className={styles.staffWoman}>
-                        {t("Žena")}
-                        <Switch
-                          checked={person.woman}
-                          label={`${t("Žena")}: ${person.name.trim() || t("Ime i prezime")}`}
-                          disabled={busy !== null || settingsBlocked}
-                          onChange={(woman) => change({ woman })}
-                        />
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.textButton}
-                        aria-label={t("Ukloni {name}", {
-                          name: person.name.trim() || t("Ime i prezime"),
-                        })}
-                        disabled={busy !== null || settingsBlocked}
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            staff: draft.staff.filter((item) => item.key !== person.key),
-                          })
-                        }
-                      >
-                        {t("Ukloni")}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p className={styles.staffNote}>
-              {t(
-                "Ime i oznaku „Žena“ vide svi posjetioci. Upiši osobu samo uz njen pristanak; dovoljno je ime.",
-              )}
-            </p>
-            <p className={styles.staffNote}>
-              {t(
-                "Svi dijele jedan kalendar: dva termina u isto vrijeme nisu moguća. Kad neko traži samo žensko osoblje, to vidiš pri odobravanju termina.",
-              )}
-            </p>
-            <div className={styles.subheading}>
-              <h3>{t("Sedmični raspored")}</h3>
-            </div>
-            <div className={styles.week}>
-              {weekdays.map((label, index) => {
-                const rows = draft.windows.filter((window) => window.weekday === index + 1);
-                const filled = draft.windows.find((window) => window.start && window.end);
-                return (
-                  <div className={styles.weekday} key={label}>
-                    <label className={styles.daySwitch}>
-                      <input
-                        type="checkbox"
-                        checked={rows.length > 0}
-                        onChange={(event) =>
-                          setDraft({
-                            ...draft,
-                            windows: event.target.checked
-                              ? [
-                                  ...draft.windows,
-                                  {
-                                    key: `new-window-${++sequence.current}`,
-                                    weekday: index + 1,
-                                    // A day switched on takes the hours of a day already set,
-                                    // or a usual working day, rather than empty fields.
-                                    start: filled?.start ?? "08:00",
-                                    end: filled?.end ?? "16:00",
-                                  },
-                                ]
-                              : draft.windows.filter((window) => window.weekday !== index + 1),
-                          })
-                        }
-                      />
-                      {t(label)}
-                    </label>
-                    {rows.length ? (
-                      <div className={styles.windows}>
-                        {rows.map((window) => (
-                          <div key={window.key}>
-                            <input
-                              aria-label={t("{day} od", { day: t(label) })}
-                              type="time"
-                              step={60}
-                              required
-                              value={window.start}
-                              onChange={(event) =>
-                                setDraft({
-                                  ...draft,
-                                  windows: draft.windows.map((item) =>
-                                    item.key === window.key
-                                      ? { ...item, start: event.target.value }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                            <span>–</span>
-                            <input
-                              aria-label={t("{day} do", { day: t(label) })}
-                              type="time"
-                              step={60}
-                              required
-                              value={window.end}
-                              onChange={(event) =>
-                                setDraft({
-                                  ...draft,
-                                  windows: draft.windows.map((item) =>
-                                    item.key === window.key
-                                      ? { ...item, end: event.target.value }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className={styles.closed}>{t("Zatvoreno")}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className={styles.formActions}>
-              <button className={styles.primary} type="submit" disabled={uncertain}>
-                {busy === "settings" ? t("Spremanje…") : t("Sačuvaj postavke")}
-                <Icon name="check" />
-              </button>
-              <button
-                type="button"
-                className={styles.textButton}
-                onClick={() => settings && setDraft(toDraft(settings))}
-              >
-                {t("Vrati sačuvano")}
-              </button>
-            </div>
-          </fieldset>
-          {settingsBlocked && (
-            <div className={styles.conflict}>
-              <p>
-                {t(
-                  "Učitaj aktuelne postavke prije novog spremanja. Tvoj unos je i dalje prikazan iznad.",
-                )}
-              </p>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={settingsLoading || busy !== null}
-                onClick={() => void loadSettings(true)}
-              >
-                {t("Učitaj sačuvane postavke")}
-              </button>
-            </div>
-          )}
-        </form>
-      )}
+      {settingsOpen && settingsForm}
 
       {settings && month && (
         <div className={styles.calendarLayout}>

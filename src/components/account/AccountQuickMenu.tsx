@@ -1,30 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { accountShortcuts as path } from "../../lib/account-shortcuts";
 import { type ActivityRow, activityTarget } from "../../lib/activity";
 import { inboxShows } from "../../lib/arrivals";
 import type { HeaderMenuAccount } from "../../lib/header-access";
-import type { NavigationDestination } from "../../lib/header-navigation";
+import {
+  type NavigationDestination,
+  type NavigationMode,
+  navigation,
+} from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { moderationPaths } from "../../lib/moderation";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { useOptionalAppAppearance } from "../appearance/AppAppearance";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
+import styles from "../navigation/navigation.module.css";
 import { useBanner } from "../ui/Toast";
 import { AccountSwitch } from "./AccountSwitch";
-import styles from "./account-quick-menu.module.css";
+import quick from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
-import { UnreadDot } from "./UnreadDot";
 
 type QuickMenuProps = {
   account: HeaderMenuAccount;
   currentHref: string | null;
   close: () => void;
+  /** The bar the person is in: a customer's rows, or the business owner's (Airbnb's hosting). */
+  mode?: NavigationMode;
 };
 
 export function AccountQuickMenu(props: QuickMenuProps) {
@@ -35,8 +42,12 @@ export function AccountQuickMenu(props: QuickMenuProps) {
   );
 }
 
-/** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
-function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
+/**
+ * The account's rows in the computer's profile menu (fifth redesign, Airbnb's web): what the
+ * phone's bar carries for the mode the person is in, then the account itself. Notifications are
+ * the bell beside the button, so they are not repeated here (docs/DEFINICIJA.md, part 8).
+ */
+function PersonalQuickMenu({ account, currentHref, close, mode = "user" }: QuickMenuProps) {
   const t = useT();
   // Only an account the administration marked "Inspektor" sees its tasks here. The server says
   // so with the account; the menu asks nothing of its own.
@@ -59,100 +70,48 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
     [banner, t],
   );
   useActivityWatch(account.id, announce);
-  const initials = account.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toUpperCase();
-  function link(
-    { href, label, icon }: NavigationDestination,
-    appearance?: string,
-    mark?: ReactNode,
-  ) {
+  function link({ href, label, icon }: NavigationDestination, strong = false) {
     return (
       <Link
         key={href}
         href={href}
         prefetch={false}
-        className={appearance ?? styles.row}
+        className={styles.menuRow}
         aria-current={currentHref === href ? "page" : undefined}
         data-design="app-menu-item"
         onClick={close}
       >
         <Icon name={icon} />
-        <span>{t(label)}</span>
-        {mark}
-        <Icon name="chevron" className={styles.chevron} />
+        <span>{strong ? <strong>{t(label)}</strong> : t(label)}</span>
       </Link>
     );
   }
+  const host = mode === "host";
   return (
-    <div className={styles.menu}>
-      <Link href={path.profile} className={styles.profile} prefetch={false} onClick={close}>
-        <span className={styles.avatar} aria-hidden="true">
-          {initials || "A"}
-        </span>
-        <span className={styles.profileText}>
-          <span>{t("Moj AhiBizz")}</span>
-          <strong>{account.name}</strong>
-        </span>
-        <Icon name="arrow" />
-      </Link>
-      <div className={styles.tiles}>
-        {link({ href: path.businesses, label: msg("Moje djelatnosti"), icon: "shop" }, styles.tile)}
-        {link(
-          { href: "/nalog?odjeljak=poruke", label: msg("Poruke"), icon: "message" },
-          styles.tile,
+    <>
+      <div className={styles.group}>
+        {host ? (
+          <>
+            {link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "plus" }, true)}
+            {link({ href: path.manageReels, label: msg("Objavi Reel"), icon: "play" })}
+            {link({ href: navigation.analytics, label: msg("Analitika"), icon: "chart" })}
+          </>
+        ) : (
+          <>
+            {link({ href: navigation.saved, label: msg("Sačuvano"), icon: "heart" }, true)}
+            {link({ href: navigation.appointments, label: msg("Termini"), icon: "calendar" }, true)}
+            {link({ href: navigation.messages, label: msg("Poruke"), icon: "message" }, true)}
+            {link({ href: navigation.account, label: msg("Profil"), icon: "user" }, true)}
+          </>
         )}
       </div>
-      <div className={styles.groups}>
-        <details
-          open={currentHref === path.appointments || currentHref === path.appointmentHistory}
-        >
-          <summary>
-            <Icon name="calendar" />
-            <span>{t("Termini")}</span>
-            <Icon name="chevron" className={styles.chevron} />
-          </summary>
-          {link({ href: path.appointments, label: msg("Aktuelni termini"), icon: "calendar" })}
-          {link({ href: path.appointmentHistory, label: msg("Historija termina"), icon: "clock" })}
-        </details>
-        <details
-          open={
-            currentHref === path.saved ||
-            currentHref === path.savedSearches ||
-            currentHref === "/blog?sacuvano=1"
-          }
-        >
-          <summary>
-            <Icon name="heart" />
-            <span>{t("Sačuvano")}</span>
-            <Icon name="chevron" className={styles.chevron} />
-          </summary>
-          {link({ href: path.saved, label: msg("Djelatnosti"), icon: "shop" })}
-          {link({ href: path.savedSearches, label: msg("Pretrage"), icon: "search" })}
-          {link({ href: "/blog?sacuvano=1", label: msg("Članci"), icon: "info" })}
-        </details>
+      <div className={styles.group}>
+        {!host && link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "shop" })}
         {inspector &&
           link({ href: moderationPaths.inspection, label: msg("Inspekcija"), icon: "shield" })}
-        {link(
-          { href: path.notifications, label: msg("Obavijesti"), icon: "bell" },
-          undefined,
-          <UnreadDot />,
-        )}
         {link({ href: path.settings, label: msg("Postavke"), icon: "sliders" })}
       </div>
-      <div className={styles.publish}>
-        {link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "shop" })}
-        {link({
-          href: path.manageReels,
-          label: msg("Objavi Reel"),
-          icon: "play",
-        })}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -169,53 +128,42 @@ function AdministrationQuickMenu({ account, currentHref, close }: QuickMenuProps
     { href: "/nalog/prijave", label: msg("Aktivne prijave"), icon: "phone" },
   ];
   return (
-    <div className={styles.menu}>
-      <Link href="/administracija" className={styles.profile} prefetch={false} onClick={close}>
-        <span className={styles.avatar} aria-hidden="true">
-          <Icon name="shield" />
-        </span>
-        <span className={styles.profileText}>
-          <span>{t("Administracija")}</span>
-          <strong dir="auto">{account.name}</strong>
-        </span>
-        <Icon name="arrow" />
-      </Link>
-      <div className={styles.groups}>
-        {rows.map(({ href, label, icon }) => (
-          <Link
-            key={href}
-            href={href}
-            prefetch={false}
-            className={styles.row}
-            aria-current={currentHref === href ? "page" : undefined}
-            data-design="app-menu-item"
-            onClick={close}
-          >
-            <Icon name={icon} />
-            <span>{t(label)}</span>
-            <Icon name="chevron" className={styles.chevron} />
-          </Link>
-        ))}
-        <AccountSwitch currentId={account.id} buttonClassName={styles.row} />
-      </div>
+    <div className={styles.group}>
+      <h3 dir="auto">{account.name}</h3>
+      {rows.map(({ href, label, icon }) => (
+        <Link
+          key={href}
+          href={href}
+          prefetch={false}
+          className={styles.menuRow}
+          aria-current={currentHref === href ? "page" : undefined}
+          data-design="app-menu-item"
+          onClick={close}
+        >
+          <Icon name={icon} />
+          <span>{t(label)}</span>
+        </Link>
+      ))}
+      <AccountSwitch currentId={account.id} buttonClassName={styles.menuRow} />
     </div>
   );
 }
 
-/** Language and sign-out close the whole menu, below the app groups. */
+/** Language, theme and sign-out close the menu, below the app's groups (Airbnb: "Log out"). */
 export function AccountMenuFooter({
   account,
   close,
 }: {
-  account: HeaderMenuAccount;
+  account: HeaderMenuAccount | null;
   close: () => void;
 }) {
   const t = useT();
-  const { resetAppearance } = useAppAppearance();
+  // The design simulator draws the header without the appearance provider.
+  const appearance = useOptionalAppAppearance();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function logout() {
-    if (saving) return;
+    if (saving || !account) return;
     setSaving(true);
     setError("");
     try {
@@ -227,7 +175,7 @@ export function AccountMenuFooter({
       if (!response.ok || (await response.json()).ok !== true) throw new Error("logout");
       clearBrowserMessagingRecovery(account.id);
       forgetRememberedArea();
-      resetAppearance();
+      appearance?.resetAppearance();
       close();
       window.location.assign("/prijava");
     } catch {
@@ -236,17 +184,28 @@ export function AccountMenuFooter({
     }
   }
   return (
-    <div className={styles.preferences}>
-      <LanguagePicker className={styles.language} />
-      <button
-        type="button"
-        className={styles.logout}
-        disabled={saving}
-        onClick={() => void logout()}
-      >
-        <Icon name="external" /> {t("Odjavi se")}
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <div className={styles.group}>
+      <LanguagePicker className={quick.language} />
+      <div className={quick.theme}>
+        <span>{t("Izgled")}</span>
+        <ThemeSwitch account={account !== null} />
+      </div>
+      {account && (
+        <button
+          type="button"
+          className={styles.menuRow}
+          disabled={saving}
+          onClick={() => void logout()}
+        >
+          <Icon name="logout" />
+          <span>{t("Odjavi se")}</span>
+        </button>
+      )}
+      {error && (
+        <p className={styles.status} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

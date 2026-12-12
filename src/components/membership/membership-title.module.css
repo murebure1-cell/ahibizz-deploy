@@ -1,0 +1,4 @@
+/* Gold is only for the word Business; on the light theme it is the deeper gold of the canvas. */
+.business {
+  color: var(--ui-gold-text);
+}

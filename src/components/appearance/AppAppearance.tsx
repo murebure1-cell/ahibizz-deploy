@@ -17,7 +17,6 @@ import {
   applyThemeColor,
   defaultAppearance,
   isAppearance,
-  pageTheme,
   type ResolvedAppearance,
   resolveAppearance,
 } from "../../lib/appearance";
@@ -39,8 +38,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
   const apply = useCallback((value: Appearance, path: string = window.location.pathname) => {
     current.current = value;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    // An always-dark page ("Uskoro otvaramo") is drawn dark; the stored choice is kept.
-    const resolved = pageTheme(resolveAppearance(value, systemDark), path);
+    const resolved = resolveAppearance(value, systemDark);
     document.documentElement.dataset.appearance = value;
     document.documentElement.dataset.theme = resolved;
     applyThemeColor(resolved, path);
@@ -91,9 +89,9 @@ export function AppAppearance({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
-  // A page change can redraw the browser bar's tag with the dark default, and a page may be
-  // always dark ("Uskoro otvaramo"): the current choice is drawn again for each page. A layout
-  // effect, so entering or leaving such a page switches the theme before the new page is painted.
+  // A page change can redraw the browser bar's tag with the light default, and the full-screen
+  // viewers keep a dark bar: the current choice is drawn again for each page. A layout effect,
+  // so entering or leaving such a page switches the bar before the new page is painted.
   // On first load the stored choice is not read yet; the first-paint script has already drawn it
   // and the effect above repeats it, so nothing flicks.
   useLayoutEffect(() => {

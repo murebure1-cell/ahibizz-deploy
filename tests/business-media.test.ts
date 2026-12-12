@@ -59,7 +59,7 @@ test("media asset reader accepts only supported fixed dimensions, bounded galler
     assert.throws(() => readBusinessMediaAsset(asset));
 });
 
-test("summary validates kind/slot uniqueness and returns ordered metadata without source bytes or private URLs", () => {
+test("summary validates kind/slot uniqueness and keeps the server's gallery order, without source bytes or private URLs", () => {
   const source = {
     logo: { ...logo, url: "private.invalid", filename: "private-name.png" },
     cover: null,
@@ -67,9 +67,10 @@ test("summary validates kind/slot uniqueness and returns ordered metadata withou
     bytes: "private",
   };
   const safe = readBusinessMediaSummary(source);
+  // The gallery arrives in its owner's order (migration 0093) and is not sorted again.
   assert.deepEqual(
     safe.gallery.map((asset) => asset.slot),
-    [1, 2, 8],
+    [8, 2, 1],
   );
   assert.deepEqual(safe.logo, logo);
   assert.equal(Object.hasOwn(safe, "bytes"), false);
@@ -79,7 +80,7 @@ test("summary validates kind/slot uniqueness and returns ordered metadata withou
   assert.equal(safe.logo?.version, 2);
   assert.deepEqual(
     safe.gallery.map((asset) => asset.slot),
-    [1, 2, 8],
+    [8, 2, 1],
   );
   for (const invalid of [
     { logo: cover, cover: null, gallery: [] },
@@ -241,6 +242,9 @@ test("client rejects foreign/traversal/query paths before fetch and sends author
     "mine/fixture-business?all=1",
     "mine/fixture-business/logo/0?v=2&owner=1",
     "mine/fixture-business/../logo/0",
+    "mine/fixture-business/order?v=2",
+    "mine/fixture-business/order/1",
+    "mine/fixture-business/gallery/order",
   ])
     await assert.rejects(
       businessMediaRequest(path),
@@ -252,6 +256,10 @@ test("client rejects foreign/traversal/query paths before fetch and sends author
   assert.equal(calls[0]?.input, "/api/business-media/mine/fixture-business");
   assert.equal(calls[0]?.init?.credentials, "same-origin");
   assert.equal(calls[0]?.init?.cache, "no-store");
+  // The gallery's order has its own address under the business.
+  await businessMediaRequest("mine/fixture-business/order", { method: "PUT" });
+  assert.equal(calls[1]?.input, "/api/business-media/mine/fixture-business/order");
+  assert.equal(calls[1]?.init?.method, "PUT");
 });
 
 test("client failures retain typed status/code and malformed JSON cannot become an acknowledgement", async (t) => {

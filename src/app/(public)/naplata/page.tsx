@@ -11,13 +11,19 @@ import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Moja članarina", {
+  robots: { index: false, follow: false },
+});
 
 /**
- * "Moj paket": the package the account holds, how it stands, and what can be done with it.
+ * "Moja članarina": the package the account holds, how it stands, and what can be done with it.
  * Absent while billing is off and in the Play edition, and for accounts that are never charged.
  */
-export default async function MembershipPage() {
+export default async function MembershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireOpen();
   const service = billingService();
   if (service === "off" || !service) notFound();
@@ -44,7 +50,16 @@ export default async function MembershipPage() {
     : undefined;
   return (
     <main id="glavni-sadrzaj">
-      <MembershipScreen accountId={userId} initial={state} invoices={invoices} credits={credits} />
+      <MembershipScreen
+        accountId={userId}
+        initial={state}
+        invoices={invoices}
+        credits={credits}
+        memberName={session.user.name}
+        memberSince={new Date(session.user.createdAt).getFullYear()}
+        // Back from paying for a membership: the row of cards it was chosen on.
+        choosing={(await searchParams).clanarine === "1"}
+      />
     </main>
   );
 }

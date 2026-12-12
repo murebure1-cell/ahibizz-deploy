@@ -8,11 +8,11 @@ export const homeBanner: Messages = {
 
   // The administration's screen
   "Reklamni baner": ["Advertising banner", "Werbebanner", "اللافتة الإعلانية", "Reklam afişi"],
-  "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s paketom.": [
-    "Only the administration sets the banner on the home page. It is not charged and does not come with a package.",
-    "Das Banner auf der Startseite setzt nur die Verwaltung. Es wird nicht berechnet und gehört zu keinem Paket.",
-    "لا تضع اللافتة على الصفحة الرئيسية إلا الإدارة. لا تُحتسب عليها رسوم ولا تأتي مع أي باقة.",
-    "Ana sayfadaki afişi yalnızca yönetim belirler. Ücretlendirilmez ve bir paketle gelmez.",
+  "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.": [
+    "Only the administration sets the banner on the home page. It is not charged and does not come with a membership.",
+    "Das Banner auf der Startseite setzt nur die Verwaltung. Es wird nicht berechnet und gehört zu keiner Mitgliedschaft.",
+    "لا تضع اللافتة على الصفحة الرئيسية إلا الإدارة. لا تُحتسب عليها رسوم ولا تأتي مع أي عضوية.",
+    "Ana sayfadaki afişi yalnızca yönetim belirler. Ücretlendirilmez ve üyelikle gelmez.",
   ],
   Baneri: ["Banners", "Banner", "اللافتات", "Afişler"],
   "Novi baner": ["New banner", "Neues Banner", "لافتة جديدة", "Yeni afiş"],

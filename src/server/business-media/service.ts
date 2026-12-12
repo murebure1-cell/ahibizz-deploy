@@ -8,6 +8,13 @@ import type {
   PublicBusinessMediaManifest,
 } from "../../lib/business-media";
 import {
+  galleryInOrder,
+  galleryOrderAfterArranging,
+  galleryOrderWithNew,
+  namesGallery,
+  readGalleryOrder,
+} from "../../lib/gallery-order";
+import {
   AccountAccessError,
   type AccountService,
   type AuthService,
@@ -17,7 +24,7 @@ import {
 } from "../auth";
 import { getAuthDatabasePool } from "../auth/service";
 import { normalizeBusinessImage } from "./normalize";
-import { editableImages } from "./proposals";
+import { editableImages, galleryRank } from "./proposals";
 import { BusinessMediaAccessError, fail, kindSlot, object, uuid, version } from "./validation";
 
 type Query = Pick<PoolClient, "query">;
@@ -28,12 +35,14 @@ type Business = {
   status: "draft" | "pending" | "published" | "archived";
   version: number;
   pending_media: boolean;
+  /** The owner's order of the gallery's places (migration 0093); see lib/gallery-order. */
+  gallery_order: number[];
 };
 type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number; version: number };
 type ReceiptRow = BusinessMediaReceipt & { fingerprint: string };
 const columns = `image.kind,image.slot,image.version,image.width,image.height`;
 const eligibleOwner = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
-export const businessMediaProjection = `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=b.id) asset)`;
+export const businessMediaProjection = `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY ${galleryRank("b.gallery_order", "asset.slot")}) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=b.id) asset)`;
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
@@ -106,7 +115,7 @@ async function context(client: PoolClient, session: SignedSession, businessId: s
   if (signed.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
   const business = (
     await client.query<Business>(
-      `SELECT b.id,b.owner_user_id,b.status,b.version,
+      `SELECT b.id,b.owner_user_id,b.status,b.version,b.gallery_order,
               EXISTS(SELECT 1 FROM directory_business_image_proposal p WHERE p.business_id=b.id) AS pending_media
          FROM directory_business b WHERE b.id=$1 AND b.deleted_at IS NULL FOR UPDATE OF b`,
       [businessId],
@@ -120,8 +129,8 @@ async function context(client: PoolClient, session: SignedSession, businessId: s
 async function manifest(query: Query, business: Business): Promise<BusinessMediaManifest> {
   const images = (
     await query.query<BusinessMediaAsset>(
-      `SELECT ${columns} FROM ${editableImages} ORDER BY CASE image.kind WHEN 'logo' THEN 0 WHEN 'cover' THEN 1 ELSE 2 END,image.slot`,
-      [business.id],
+      `SELECT ${columns} FROM ${editableImages} ORDER BY CASE image.kind WHEN 'logo' THEN 0 WHEN 'cover' THEN 1 ELSE 2 END,${galleryRank("$2::integer[]", "image.slot")}`,
+      [business.id, business.gallery_order],
     )
   ).rows;
   const approved =
@@ -142,6 +151,26 @@ async function manifest(query: Query, business: Business): Promise<BusinessMedia
     logo: images.find((row) => row.kind === "logo") ?? null,
     cover: images.find((row) => row.kind === "cover") ?? null,
     gallery: images.filter((row) => row.kind === "gallery"),
+  };
+}
+/**
+ * The gallery places that hold a photo: those the owner sees, and those that are public. They
+ * differ only while a member's change to a published business waits for review.
+ */
+async function galleryPlacesOf(query: Query, id: string) {
+  const rows = (
+    await query.query<{ slot: number; shown: boolean; live: boolean }>(
+      `SELECT place.slot,bool_or(place.shown) AS shown,bool_or(place.live) AS live FROM (
+         SELECT image.slot,true AS shown,false AS live FROM ${editableImages} WHERE image.kind='gallery'
+         UNION ALL
+         SELECT i.slot,false,true FROM directory_business_image i WHERE i.business_id=$1 AND i.kind='gallery'
+       ) place GROUP BY place.slot ORDER BY place.slot`,
+      [id],
+    )
+  ).rows;
+  return {
+    shown: rows.filter((row) => row.shown).map((row) => row.slot),
+    live: rows.filter((row) => row.live).map((row) => row.slot),
   };
 }
 async function clearSlot(client: PoolClient, id: string, kind: string, slot: number) {
@@ -397,6 +426,17 @@ export function createBusinessMediaService({
           fingerprint,
           inputHash,
         );
+        if (kind === "gallery" && previous === null) {
+          // A photo at a place that held none goes to the end of the gallery.
+          const places = await galleryPlacesOf(client, id);
+          await client.query(
+            "UPDATE directory_business SET gallery_order=$2::integer[] WHERE id=$1",
+            [
+              id,
+              galleryOrderWithNew(business.gallery_order, [...places.shown, ...places.live], slot),
+            ],
+          );
+        }
         const stage = actor.role === "member" && business.status === "published";
         const table = stage ? "directory_business_image_proposal" : "directory_business_image";
         if (!stage && business.pending_media) await clearSlot(client, id, kind, slot);
@@ -472,7 +512,53 @@ export function createBusinessMediaService({
             [id, kind, slot],
           );
         }
+        // A place that holds no photo any more leaves the order, so the next photo put there
+        // starts at the end. An approved photo whose removal waits for review keeps its place.
+        if (kind === "gallery")
+          await client.query(
+            `UPDATE directory_business SET gallery_order=array_remove(gallery_order,$2::integer)
+              WHERE id=$1 AND $2::integer=ANY(gallery_order) AND NOT EXISTS (
+                SELECT 1 FROM directory_business_image i
+                 WHERE i.business_id=$1 AND i.kind='gallery' AND i.slot=$2::integer)`,
+            [id, slot],
+          );
         return saved;
+      });
+    },
+    /**
+     * The owner's order of the gallery: the list must name exactly the photos the owner sees.
+     * It moves no photo from its place (rooms and cars keep pointing at the same pictures) and
+     * adds nothing to review: the public gallery shows its approved photos in the new order at
+     * once. The business version rises, so a second window with the older order is refused.
+     */
+    async reorder(
+      headers: Headers,
+      inputId: string,
+      input: unknown,
+    ): Promise<BusinessMediaManifest> {
+      const id = uuid(inputId),
+        value = object(input, ["expectedVersion", "order"]),
+        wanted = version(value.expectedVersion),
+        order = readGalleryOrder(value.order);
+      if (!order?.length) fail(400, "INVALID_BUSINESS_MEDIA_INPUT");
+      const signed = await session(headers);
+      return transaction(pool, async (client) => {
+        const { business } = await context(client, signed, id);
+        editable(business, wanted);
+        const places = await galleryPlacesOf(client, id);
+        if (!namesGallery(order, places.shown)) fail(409, "GALLERY_ORDER_MISMATCH");
+        // Asking for the order the gallery already has changes nothing.
+        if (galleryInOrder(business.gallery_order, places.shown).join() === order.join())
+          return manifest(client, business);
+        const next = galleryOrderAfterArranging(business.gallery_order, order, places.live);
+        const saved = (
+          await client.query<{ version: number }>(
+            "UPDATE directory_business SET gallery_order=$2::integer[],version=version+1,updated_at=now() WHERE id=$1 AND version=$3 RETURNING version",
+            [id, next, business.version],
+          )
+        ).rows[0];
+        if (!saved) fail(409, "VERSION_CONFLICT");
+        return manifest(client, { ...business, version: saved.version, gallery_order: next });
       });
     },
   };

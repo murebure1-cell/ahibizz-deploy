@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { adminMailPath } from "../../lib/admin-navigation";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { OpeningMailSending, OpeningMailStatus, OpeningVariant } from "../../lib/opening-mail";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
-import styles from "./preregistration-import.module.css";
+import { AdminScreen, kit, Note, Pills, State, Who } from "./AdminKit";
+import look from "./opening-mail.module.css";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
 const closedText = msg("Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.");
@@ -55,8 +57,8 @@ const variants: {
 /**
  * "AhiBizz je otvoren", for the administration: who would get which form of the message, an
  * example of each, and one action that sends it, confirmed on the page and never in a browser
- * dialog. While the app is closed for the public nothing is sent. The screen is not drawn on
- * the canvas; it is built from the list screens' own rows, as the pre-registrations beside it.
+ * dialog. While the app is closed for the public nothing is sent, and the button says why.
+ * Laid out as the prototype "ostalo/otvaranje": one card with the numbers, then the e-mail.
  *
  * `fixture` is for the local preview only: it shows a result without a server, and no request
  * is made.
@@ -64,13 +66,17 @@ const variants: {
 export function OpeningMail({
   operatorId,
   status: initialStatus,
+  previews,
   fixture,
 }: {
   operatorId: string;
   status: OpeningMailStatus | null;
+  /** Each form of the message drawn as the e-mail itself, from the made-up examples. */
+  previews?: Partial<Record<OpeningVariant, { subject: string; doc: string }>>;
   fixture?: { sending?: Pick<OpeningMailSending, "delivered" | "sentTo" | "failed"> };
 }) {
   const { t } = useI18n();
+  const [variant, setVariant] = useState<OpeningVariant>("sign-in");
   const request = adminActorRequest(operatorId);
   const [status, setStatus] = useState(initialStatus);
   const [busy, setBusy] = useState(false);
@@ -151,157 +157,220 @@ export function OpeningMail({
 
   const closed = status?.closed !== false;
   const waiting = status?.waiting ?? 0;
+  const shown = variants.find((item) => item.id === variant) ?? variants[0];
+  const preview = previews?.[variant];
+  const count = (value: number | undefined) => (value === undefined ? "—" : String(value));
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="opening-mail">
-      <ScreenBar title={t("Email o otvaranju")} backHref="/administracija" backLabel={t("Nazad")} />
-      <p className={rowStyles.lead}>
-        {t(
-          "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.",
-        )}
-      </p>
-      {status && (
-        <p
-          className={styles.notice}
-          data-bad={status.closed ? "" : undefined}
-          role={status.closed ? "alert" : "status"}
-        >
-          {status.closed ? t(closedText) : t("Aplikacija je otvorena.")}
+    <AdminScreen
+      title={t("Email o otvaranju")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="opening-mail"
+    >
+      <section className={`${kit.card} ${kit.cardInner}`} aria-labelledby="otvaranje-naslov">
+        <h2 id="otvaranje-naslov" className={look.title}>
+          {t("Email o otvaranju")}
+        </h2>
+        <p className={look.lead}>
+          {t(
+            "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.",
+          )}
         </p>
-      )}
+        {status && (
+          <div className={look.note}>
+            {status.closed ? (
+              <Note tone="wait" icon="lock" role="alert">
+                <b>{t(closedText)}</b>
+                <br />
+                {t("Otvaranje je vlasnikova odluka i samo po sebi ne šalje nijedan email.")}
+              </Note>
+            ) : (
+              <Note tone="ok" icon="check" role="status">
+                {t("Aplikacija je otvorena.")}
+              </Note>
+            )}
+          </div>
+        )}
+        <dl className={look.summary}>
+          <div>
+            <dt>{t("Primaoci")}</dt>
+            <dd>{count(status?.waiting)}</dd>
+          </div>
+          <div>
+            <dt>{t("Od toga čeka odobrenje")}</dt>
+            <dd>{count(status?.groups.pending)}</dd>
+          </div>
+          <div>
+            <dt>{t("Ukupno")}</dt>
+            <dd>{count(status ? status.waiting + status.sent : undefined)}</dd>
+          </div>
+          <div>
+            <dt>{t("Poslano")}</dt>
+            <dd>{count(status?.sent)}</dd>
+          </div>
+        </dl>
 
-      <RowGroup title={t("Primaoci")}>
-        {variants.map((variant) => (
-          <Row
-            key={variant.id}
-            icon="mail"
-            title={t(variant.title)}
-            sub={t(variant.sub)}
-            value={status ? String(status.groups[variant.key]) : "—"}
-          />
-        ))}
-        <Row
-          icon="clock"
-          title={t("Od toga čeka odobrenje")}
-          value={status ? String(status.groups.pending) : "—"}
-        />
-        <Row icon="people" title={t("Ukupno")} value={status ? String(status.waiting) : "—"} />
-        <Row icon="check" title={t("Poslano")} value={status ? String(status.sent) : "—"} />
-      </RowGroup>
-
-      <RowGroup title={t("Pogledaj email")}>
-        {variants.map((variant) => (
-          <Row
-            key={variant.id}
-            icon="eye"
-            title={t(variant.title)}
-            href={`${adminMailPath}?primjer=opening-${variant.id}`}
-          />
-        ))}
-      </RowGroup>
-
-      <section className={styles.panel} aria-label={t("Slanje emaila o otvaranju")}>
-        {!confirming ? (
-          <div className={styles.actions}>
+        <section className={look.send} aria-label={t("Slanje emaila o otvaranju")}>
+          {!confirming ? (
             <button
               ref={startButton}
               className="button button-primary"
               type="button"
               disabled={busy || closed || !status?.waiting || Boolean(fixture)}
               aria-busy={busy}
+              aria-describedby={closed ? "otvaranje-razlog" : undefined}
               onClick={() => {
                 setSending(null);
                 setError("");
                 setConfirming(true);
               }}
             >
+              <Icon name="mail" />
               {busy ? t("Šaljemo…") : t("Pošalji email o otvaranju")}
             </button>
-          </div>
-        ) : (
-          <>
-            <p role="alert">
-              {t(
-                bosnianForm(
-                  waiting,
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                ),
-                { count: waiting },
-              )}
-            </p>
-            <div className={styles.actions}>
-              <button
-                ref={confirmButton}
-                className="button button-primary"
-                type="button"
-                onClick={() => void send()}
-              >
+          ) : (
+            <div className={look.confirm}>
+              <Note tone="wait" icon="warning" role="alert">
                 {t(
                   bosnianForm(
                     waiting,
-                    msg("Pošalji na {count} adresu"),
-                    msg("Pošalji na {count} adrese"),
-                    msg("Pošalji na {count} adresa"),
+                    msg(
+                      "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                    ),
+                    msg(
+                      "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                    ),
+                    msg(
+                      "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
+                    ),
                   ),
                   { count: waiting },
                 )}
-              </button>
-              <button className="button" type="button" onClick={() => setConfirming(false)}>
-                {t("Odustani")}
-              </button>
+              </Note>
+              <div className={look.actions}>
+                <button className="button" type="button" onClick={() => setConfirming(false)}>
+                  {t("Odustani")}
+                </button>
+                <button
+                  ref={confirmButton}
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => void send()}
+                >
+                  {t(
+                    bosnianForm(
+                      waiting,
+                      msg("Pošalji na {count} adresu"),
+                      msg("Pošalji na {count} adrese"),
+                      msg("Pošalji na {count} adresa"),
+                    ),
+                    { count: waiting },
+                  )}
+                </button>
+              </div>
             </div>
-          </>
-        )}
-        {sending && (
-          <p role="status">
-            {t("Poslano sada: {count}.", { count: sending.delivered })}
-            {sending.failed.length > 0 && (
-              <>
-                {" "}
-                {t("Nije poslano: {count}. Pokušaj ponovo za nekoliko minuta.", {
-                  count: sending.failed.length,
-                })}
-              </>
-            )}
+          )}
+        </section>
+        {closed && status && (
+          <p id="otvaranje-razlog" className={`${kit.quiet} ${look.reason}`}>
+            {t("Dugme radi tek kad je aplikacija otvorena.")}
           </p>
         )}
+        {sending && (
+          <div className={look.result}>
+            <Note tone={sending.failed.length ? "error" : "ok"} icon="check" role="status">
+              {t("Poslano sada: {count}.", { count: sending.delivered })}
+              {sending.failed.length > 0 && (
+                <>
+                  {" "}
+                  {t("Nije poslano: {count}. Pokušaj ponovo za nekoliko minuta.", {
+                    count: sending.failed.length,
+                  })}
+                </>
+              )}
+            </Note>
+          </div>
+        )}
         {sending && sending.failed.length > 0 && (
-          <ul className={styles.problems}>
+          <ul className={look.people}>
             {sending.failed.map((person) => (
               <li key={person.email}>
-                <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
+                <Who name={person.name} sub={person.email} />
+                <State tone="error">{t("Nije poslano")}</State>
               </li>
             ))}
           </ul>
         )}
         {sending && sending.sentTo.length > 0 && (
-          <details>
+          <details className={look.sent}>
             <summary>{t("Kome je poslano")}</summary>
-            <ul className={styles.problems}>
+            <ul className={look.people}>
               {sending.sentTo.map((name, index) => (
                 // Two people may share a name; the order of sending tells them apart.
                 // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at its end.
-                <li key={`${index}:${name}`} dir="auto">
-                  {name}
+                <li key={`${index}:${name}`}>
+                  <Who name={name} />
+                  <State tone="ok">{t("Poslano")}</State>
                 </li>
               ))}
             </ul>
           </details>
         )}
         {error && (
-          <p className={styles.bad} role="alert">
-            {t(error)}
-          </p>
+          <div className={look.result}>
+            <Note tone="error" icon="warning" role="alert">
+              {t(error)}
+            </Note>
+          </div>
         )}
-        {!status && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
+        {!status && (
+          <div className={look.result}>
+            <Note tone="error" icon="warning" role="alert">
+              {t("Brojevi trenutno nisu dostupni.")}
+            </Note>
+          </div>
+        )}
       </section>
-    </main>
+
+      <section className={kit.section} aria-labelledby="otvaranje-email">
+        <div className={kit.sectionHead}>
+          <h2 id="otvaranje-email">{t("Pogledaj email")}</h2>
+        </div>
+        <div className={kit.toolbar}>
+          <Pills
+            label={t("Varijanta emaila")}
+            row
+            value={variant}
+            onChange={setVariant}
+            items={variants.map((item) => ({
+              id: item.id,
+              label: t(item.title),
+              count: status ? status.groups[item.key] : null,
+            }))}
+          />
+          {shown && <span className={kit.quiet}>{t(shown.sub)}</span>}
+        </div>
+        {preview && (
+          <div className={look.frame}>
+            <iframe
+              key={variant}
+              title={t("Pregled emaila: {predmet}", { predmet: preview.subject })}
+              sandbox=""
+              referrerPolicy="no-referrer"
+              srcDoc={preview.doc}
+            />
+          </div>
+        )}
+        <p className={look.more}>
+          <Link
+            className={kit.textLink}
+            href={`${adminMailPath}?primjer=opening-${variant}`}
+            prefetch={false}
+          >
+            {t("Otvori u Email porukama")}
+          </Link>
+        </p>
+      </section>
+    </AdminScreen>
   );
 }

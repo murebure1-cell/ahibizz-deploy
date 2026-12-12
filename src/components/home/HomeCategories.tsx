@@ -2,10 +2,14 @@ import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
-import home from "./home.module.css";
+import { categoryToneClass } from "./category-tone";
 import styles from "./home-rows.module.css";
 
-/** "Kategorije": the main categories as one strip of chips; "Sve kategorije" opens the list of all of them. */
+/**
+ * The main categories as one row of pills under the search pill (prototype v5, .pilule): "Sve"
+ * is this page and stands chosen, every other pill opens search with its category. The icon is
+ * drawn in the category's colour, the words in the text colour.
+ */
 export function HomeCategories({
   categories,
   allHref = "/kategorije",
@@ -21,29 +25,35 @@ export function HomeCategories({
   if (!categories.length) return null;
   return (
     <nav
-      className={`${home.container} ${home.section}`}
-      aria-labelledby="home-categories-heading"
+      className={styles.pills}
+      aria-label={title ?? t("Kategorije")}
       data-design="home-categories"
     >
-      <div className={home.sectionHeading}>
-        <h2 id="home-categories-heading">{title ?? t("Kategorije")}</h2>
-        <Link href={allHref} className={home.subtleLink}>
-          {t("Sve kategorije")}
+      <Link
+        href="/pocetna"
+        className={`ui-pill ${styles.pill}`}
+        aria-current="page"
+        data-design="home-category"
+      >
+        <Icon name="grid" />
+        <span>{t("Sve")}</span>
+      </Link>
+      {categories.map((category) => (
+        <Link
+          key={category.id}
+          href={category.href}
+          className={`ui-pill ${styles.pill} ${categoryToneClass(category.label)}`}
+          data-design="home-category"
+          prefetch={false}
+        >
+          <Icon name={category.icon ?? "shop"} />
+          <span>{t(category.label)}</span>
         </Link>
-      </div>
-      <div className={styles.chips}>
-        {categories.map((category) => (
-          <Link
-            key={category.id}
-            href={category.href}
-            className={styles.chip}
-            data-design="home-category"
-          >
-            <Icon name={category.icon ?? "shop"} />
-            <span>{t(category.label)}</span>
-          </Link>
-        ))}
-      </div>
+      ))}
+      <Link href={allHref} className={`ui-pill ${styles.pill}`} prefetch={false}>
+        <Icon name="more" />
+        <span>{t("Sve kategorije")}</span>
+      </Link>
     </nav>
   );
 }

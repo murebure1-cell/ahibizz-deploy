@@ -6,6 +6,7 @@ import {
   type EmailRateLimiter,
 } from "./auth/email-rate-limit";
 import { authIpAddressHeaders } from "./auth/ingress";
+import { acceptsCurrentRules } from "./auth/rules-consent";
 import { getDatabase } from "./db";
 
 type CurrentUser = {
@@ -17,14 +18,21 @@ type CurrentUser = {
   approval: string;
 };
 type UserReader = (id: string) => Promise<CurrentUser | null>;
+// rulesVersion: the version of the community rules accepted in registration's own step.
 const fields: Record<string, readonly string[]> = {
-  "/sign-up/email": ["name", "email", "password", "callbackURL"],
+  "/sign-up/email": ["name", "email", "password", "callbackURL", "rulesVersion"],
   "/sign-in/email": ["email", "password", "rememberMe", "callbackURL"],
   "/sign-out": [],
   "/send-verification-email": ["email", "callbackURL"],
   "/request-password-reset": ["email", "redirectTo"],
   "/reset-password": ["newPassword", "token"],
-  "/sign-in/social": ["provider", "callbackURL", "errorCallbackURL", "newUserCallbackURL"],
+  "/sign-in/social": [
+    "provider",
+    "callbackURL",
+    "errorCallbackURL",
+    "newUserCallbackURL",
+    "rulesVersion",
+  ],
   // The native app trades its one-time code for a session; starting one is server-only.
   "/app-handoff/exchange": ["code", "verifier"],
 };
@@ -139,6 +147,18 @@ export function createAuthHttpHandler(options: {
           if (address) body.email = address;
         }
         if (path === "/sign-in/email") signInEmail = body.email;
+        // Registering by email always carries the rules the person accepted; starting Google
+        // carries them when it comes from registration. A missing or older version is refused
+        // here, before an attempt is counted or anything reaches the library, and the form
+        // shows the step again.
+        if (
+          path === "/sign-up/email"
+            ? !acceptsCurrentRules(body.rulesVersion)
+            : path === "/sign-in/social" &&
+              body.rulesVersion !== undefined &&
+              !acceptsCurrentRules(body.rulesVersion)
+        )
+          return reply({ code: "RULES_VERSION_CHANGED" }, 409);
         for (const name of redirectFields) {
           const value = body[name];
           if (
@@ -165,7 +185,17 @@ export function createAuthHttpHandler(options: {
           }
         }
         // The browser follows the URL in the JSON reply, so the library needs no Location header.
-        const forwarded = path === "/sign-in/social" ? { ...body, disableRedirect: true } : body;
+        // The accepted rules ride in the state that goes to Google and comes back, where a new
+        // account's creation reads them (auth/service.ts); the browser cannot set that field.
+        const { rulesVersion, ...start } = body;
+        const forwarded =
+          path === "/sign-in/social"
+            ? {
+                ...start,
+                disableRedirect: true,
+                ...(rulesVersion === undefined ? {} : { additionalData: { rulesVersion } }),
+              }
+            : body;
         const headers = new Headers(request.headers);
         headers.delete("content-length");
         target = new Request(request.url, {

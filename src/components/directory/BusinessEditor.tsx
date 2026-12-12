@@ -15,6 +15,7 @@ import {
 } from "../../lib/category-suggestion";
 import { categoryIcon } from "../../lib/home";
 import { countryLabel, profileCountries } from "../../lib/people";
+import { SubFoot } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./directory.module.css";
@@ -24,7 +25,10 @@ import {
   PublishHead,
   PublishIntro,
   PublishMapNote,
+  PublishPartIntro,
   publishStyles,
+  type StepMove,
+  stepIn,
 } from "./PublishSteps";
 
 export type CategoryOption = {
@@ -76,6 +80,7 @@ export function BusinessEditor({
   currentStatus,
   bookingEnabled,
   onDirty,
+  bare = false,
 }: {
   initial?: Partial<BusinessFields>;
   categories: CategoryOption[];
@@ -86,11 +91,25 @@ export function BusinessEditor({
   currentStatus?: "draft" | "pending" | "published" | "archived";
   bookingEnabled?: boolean;
   onDirty?: () => void;
+  /**
+   * Inside a sub-screen (account/SubScreen) that already carries the title and the way back:
+   * no heading of its own and no "Odustani", the save in the foot.
+   */
+  bare?: boolean;
 }) {
   const { t, locale } = useI18n();
   const prefix = useId();
   const creating = !initial;
-  const [step, setStep] = useState(1);
+  const [step, setStepNow] = useState(1);
+  // Steps 1 and 3 open their part with a screen of its own ("Korak 1", "Korak 2") first.
+  const [intro, setIntro] = useState(creating);
+  // Which way the last move went, so the step that comes slides in from that side.
+  const [move, setMove] = useState<StepMove>();
+  const setStep = (next: number, opening = false) => {
+    setMove(next > step || (next === step && intro && !opening) ? "next" : "back");
+    setStepNow(next);
+    setIntro(opening);
+  };
   const [problem, setProblem] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const [category, setCategory] = useState(initial?.categoryId ?? "");
@@ -136,11 +155,13 @@ export function BusinessEditor({
   // A new step starts at its top, not where the previous one was left.
   useEffect(() => {
     if (!creating) return;
-    if (step > 1) form.current?.scrollIntoView({ block: "start" });
+    if (step > 1 || !intro) form.current?.scrollIntoView({ block: "start" });
     form.current
-      ?.querySelector<HTMLElement>(`[data-publish-step="${step}"] h2`)
+      ?.querySelector<HTMLElement>(
+        intro ? `[data-publish-part="${step}"] h2` : `[data-publish-step="${step}"] h2`,
+      )
       ?.focus({ preventScroll: true });
-  }, [creating, step]);
+  }, [creating, step, intro]);
   // Bosnian order (Č, Š and Ž after C, S and Z), whatever the database's collation.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "bs");
   const roots = categories.filter((item) => item.parentId === null).sort(byName);
@@ -221,6 +242,10 @@ export function BusinessEditor({
   }
   function forward() {
     setProblem("");
+    if (intro) {
+      setStep(step);
+      return;
+    }
     if (step === 1) {
       const fields = form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
         '[data-step="1"] :is(input, textarea)',
@@ -232,13 +257,19 @@ export function BusinessEditor({
       setProblem(t("Izaberi kategoriju."));
       return;
     }
-    setStep(step + 1);
+    setStep(step + 1, step + 1 === 3);
+  }
+  function backward() {
+    setProblem("");
+    // The first step goes back to its opening screen; the place step's opening screen to step 2.
+    if (intro) setStep(step - 1);
+    else setStep(step, step === 1 || step === 3);
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || locationPending) return;
     // Enter in a field of an earlier step moves on; only the last step saves.
-    if (creating && step < 3) {
+    if (creating && (step < 3 || intro)) {
       forward();
       return;
     }
@@ -307,13 +338,13 @@ export function BusinessEditor({
         onInput={noteTyping}
         maxLength={120}
         required
-        placeholder={t("Kako se zove tvoj posao?")}
+        placeholder={t("Kako se zove tvoja djelatnost?")}
       />
     </label>
   );
   const descriptionField = (
     <label htmlFor={`${prefix}-description`}>
-      {t("O tvom poslu")}
+      {t("Opis")}
       <textarea
         id={`${prefix}-description`}
         name="description"
@@ -340,7 +371,7 @@ export function BusinessEditor({
         />
       </label>
       <label htmlFor={`${prefix}-email`}>
-        {t("Poslovni email")}
+        {t("Email")}
         <input
           id={`${prefix}-email`}
           name="contactEmail"
@@ -372,6 +403,7 @@ export function BusinessEditor({
       <LocationPicker
         value={point}
         disabled={busy}
+        framed={creating}
         country={country || null}
         onPending={setLocationPending}
         onMapUnavailable={setMapDown}
@@ -543,19 +575,36 @@ export function BusinessEditor({
         className={`${publishStyles.flow} ${publishStyles.form}`}
         aria-label={t("Podaci djelatnosti")}
         data-publish-flow=""
+        data-hides-tab-bar=""
         noValidate={step < 3}
       >
         <fieldset disabled={busy}>
-          <PublishHead step={step} onClose={onCancel} />
+          <PublishHead step={step} onClose={onCancel} reviewed={!canPublish} />
           <div
             className={publishStyles.step}
-            hidden={step !== 1}
+            hidden={!(intro && step === 1)}
+            data-publish-part="1"
+            data-step-in={stepIn(intro && step === 1, move)}
+          >
+            <PublishPartIntro
+              part={1}
+              title={t("Reci nam šta radiš")}
+              text={t(
+                "Izaberi kategoriju i upiši osnovne podatke, da te ljudi pronađu u pretrazi.",
+              )}
+              photo="/foto/v4-boravak-fotelje.webp"
+            />
+          </div>
+          <div
+            className={publishStyles.step}
+            hidden={intro || step !== 1}
             data-step="1"
             data-publish-step="1"
+            data-step-in={stepIn(!intro && step === 1, move)}
           >
             <PublishIntro
-              title={t("Osnovni podaci")}
-              text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
+              title={t("Kako se zove tvoja djelatnost?")}
+              text={t("Ovo ljudi vide prvo, u pretrazi i na mapi.")}
             />
             <div className={publishStyles.fields}>
               {titleField}
@@ -564,9 +613,14 @@ export function BusinessEditor({
               {websiteField}
             </div>
           </div>
-          <div className={publishStyles.step} hidden={step !== 2} data-publish-step="2">
+          <div
+            className={publishStyles.step}
+            hidden={step !== 2}
+            data-publish-step="2"
+            data-step-in={stepIn(step === 2, move)}
+          >
             <PublishIntro
-              title={t("Čime se baviš?")}
+              title={t("Šta najbolje opisuje tvoju djelatnost?")}
               text={t("Po kategoriji te ljudi nalaze u pretrazi.")}
             />
             {suggestionCard(publishStyles)}
@@ -600,9 +654,27 @@ export function BusinessEditor({
               </fieldset>
             )}
           </div>
-          <div className={publishStyles.step} hidden={step !== 3} data-publish-step="3">
+          <div
+            className={publishStyles.step}
+            hidden={!(intro && step === 3)}
+            data-publish-part="3"
+            data-step-in={stepIn(intro && step === 3, move)}
+          >
+            <PublishPartIntro
+              part={2}
+              title={t("Pokaži gdje si i kako izgledaš")}
+              text={t("Upiši adresu, označi mjesto na mapi i dodaj slike.")}
+              photo="/foto/v4-enterijer-sto.webp"
+            />
+          </div>
+          <div
+            className={publishStyles.step}
+            hidden={intro || step !== 3}
+            data-publish-step="3"
+            data-step-in={stepIn(!intro && step === 3, move)}
+          >
             <PublishIntro
-              title={t("Gdje te ljudi nalaze?")}
+              title={t("Gdje se nalazi djelatnost?")}
               text={t("Upiši adresu, pa provjeri mjesto na mapi.")}
             />
             {placeFields}
@@ -615,15 +687,15 @@ export function BusinessEditor({
               {problem}
             </p>
           )}
-          <PublishBar>
-            {step > 1 && (
-              <button type="button" data-kind="back" onClick={() => setStep(step - 1)}>
+          <PublishBar step={step} intro={intro}>
+            {(step > 1 || !intro) && (
+              <button type="button" data-kind="back" onClick={backward}>
                 {t("Nazad")}
               </button>
             )}
-            {step < 3 ? (
+            {step < 3 || intro ? (
               <button type="button" onClick={forward}>
-                {t("Dalje")}
+                {intro && step === 1 ? t("Počni") : t("Dalje")}
               </button>
             ) : (
               <>
@@ -632,7 +704,7 @@ export function BusinessEditor({
                     type="submit"
                     name="intent"
                     value="publish"
-                    data-kind="back"
+                    data-kind="quiet"
                     disabled={locationPending}
                   >
                     {t("Sačuvaj i objavi")}
@@ -652,23 +724,59 @@ export function BusinessEditor({
       </form>
     );
 
+  const saveButtons = (
+    <>
+      <button
+        type="submit"
+        name="intent"
+        value="publish"
+        className={styles.primary}
+        disabled={locationPending}
+      >
+        {busy
+          ? t("Spremanje…")
+          : currentStatus === "published"
+            ? canPublish
+              ? t("Sačuvaj izmjene")
+              : t("Pošalji izmjene na pregled")
+            : canPublish
+              ? t("Sačuvaj i objavi")
+              : currentStatus === "pending"
+                ? t("Sačuvaj izmjene")
+                : t("Sačuvaj nacrt")}
+      </button>
+      {canPublish && currentStatus !== "published" && (
+        <button
+          type="submit"
+          name="intent"
+          value="draft"
+          className={styles.secondary}
+          disabled={locationPending}
+        >
+          {currentStatus === "pending" ? t("Sačuvaj izmjene") : t("Sačuvaj nacrt")}
+        </button>
+      )}
+    </>
+  );
   return (
     <form
       ref={form}
       onSubmit={submit}
       onChange={onDirty}
-      className={styles.editor}
+      className={bare ? `${styles.editor} ${publishStyles.bare}` : styles.editor}
       aria-label={t("Podaci djelatnosti")}
     >
       <fieldset disabled={busy}>
-        <div className={styles.formHeading}>
-          <span>
-            <Icon name="shop" />
-          </span>
-          <div>
-            <h2>{initial?.title ? t("Uredi djelatnost") : t("Predstavi svoj posao.")}</h2>
+        {!bare && (
+          <div className={styles.formHeading}>
+            <span>
+              <Icon name="shop" />
+            </span>
+            <div>
+              <h2>{initial?.title ? t("Uredi djelatnost") : t("Predstavi svoju djelatnost.")}</h2>
+            </div>
           </div>
-        </div>
+        )}
         {titleField}
         <div className={styles.twoColumns}>
           <label htmlFor={`${prefix}-category`}>
@@ -723,41 +831,24 @@ export function BusinessEditor({
             {problem}
           </p>
         )}
-        <div className={styles.formActions}>
-          <button
-            type="submit"
-            name="intent"
-            value="publish"
-            className={styles.primary}
-            disabled={locationPending}
+        {bare ? (
+          <SubFoot
+            info={
+              !canPublish && currentStatus === "published"
+                ? t("Izmjene vidi administrator prije objave.")
+                : undefined
+            }
           >
-            {busy
-              ? t("Spremanje…")
-              : currentStatus === "published"
-                ? canPublish
-                  ? t("Sačuvaj izmjene")
-                  : t("Pošalji izmjene na pregled")
-                : canPublish
-                  ? t("Sačuvaj i objavi")
-                  : currentStatus === "pending"
-                    ? t("Sačuvaj izmjene")
-                    : t("Sačuvaj nacrt")}
-          </button>
-          {canPublish && currentStatus !== "published" && (
-            <button
-              type="submit"
-              name="intent"
-              value="draft"
-              className={styles.secondary}
-              disabled={locationPending}
-            >
-              {currentStatus === "pending" ? t("Sačuvaj izmjene") : t("Sačuvaj nacrt")}
+            {saveButtons}
+          </SubFoot>
+        ) : (
+          <div className={styles.formActions}>
+            {saveButtons}
+            <button type="button" className={styles.cancel} onClick={onCancel}>
+              {t("Odustani")}
             </button>
-          )}
-          <button type="button" className={styles.cancel} onClick={onCancel}>
-            {t("Odustani")}
-          </button>
-        </div>
+          </div>
+        )}
       </fieldset>
     </form>
   );

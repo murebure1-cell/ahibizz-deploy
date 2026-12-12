@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BlockedPeople } from "../../../components/account/BlockedPeople";
-import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
+import styles from "../../../components/connections/people-search-page.module.css";
+import { Icon } from "../../../components/Icon";
+import { rowStyles } from "../../../components/ui/Rows";
 import { blockedPeoplePath } from "../../../lib/account-blocks";
 import { createAccountBlocksService } from "../../../server/account-blocks";
 import { AccountAccessError, getAccountService } from "../../../server/auth/accounts";
@@ -17,6 +20,15 @@ export const generateMetadata = titled("Blokirani korisnici", {
 export default async function BlockedPeoplePage() {
   await requireOpen();
   const t = await getTranslator();
+  // As drawn (prototype v5): the way back alone, then the big title.
+  const head = (
+    <header className={styles.head}>
+      <Link className="ui-round" href="/nalog?odjeljak=postavke" aria-label={t("Postavke")}>
+        <Icon name="chevron" data-back="" />
+      </Link>
+      <h1>{t("Blokirani korisnici")}</h1>
+    </header>
+  );
   try {
     const req = await headers();
     const auth = getAuthService(),
@@ -29,17 +41,15 @@ export default async function BlockedPeoplePage() {
     const blocks = await createAccountBlocksService(auth, pool).list(bound, 1);
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title={t("Blokirani korisnici")}
-          backHref="/nalog?odjeljak=postavke"
-          backLabel={t("Postavke")}
-        />
-        <p className={rowStyles.lead}>
-          {t(
+        {head}
+        <BlockedPeople
+          key={account.id}
+          accountId={account.id}
+          initial={blocks}
+          note={t(
             "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ne dobija obavijest da je blokiran.",
           )}
-        </p>
-        <BlockedPeople key={account.id} accountId={account.id} initial={blocks} />
+        />
       </main>
     );
   } catch (error) {
@@ -47,11 +57,7 @@ export default async function BlockedPeoplePage() {
       redirect(`/prijava?nastavi=${encodeURIComponent(blockedPeoplePath)}`);
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title={t("Blokirani korisnici")}
-          backHref="/nalog?odjeljak=postavke"
-          backLabel={t("Postavke")}
-        />
+        {head}
         <p className={rowStyles.lead}>
           {t("Lista trenutno nije dostupna. Pokušaj ponovo kasnije.")}
         </p>

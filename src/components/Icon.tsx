@@ -2,6 +2,7 @@ import type { ReactNode, SVGProps } from "react";
 
 export type IconName =
   | "camera"
+  | "image"
   | "card"
   | "qr"
   | "arrow"
@@ -68,7 +69,17 @@ export type IconName =
   | "grid"
   | "ball"
   | "paddle"
-  | "board";
+  | "board"
+  | "clipboard"
+  | "approve"
+  | "warning"
+  | "coin"
+  | "film"
+  | "megaphone"
+  | "medal"
+  | "mobile"
+  | "tag"
+  | "today";
 
 const paths: Record<IconName, ReactNode> = {
   // A tennis ball, a table-tennis paddle and a board for talks (the headquarters on /zajednica).
@@ -86,6 +97,25 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   board: <path d="M3 4h18M4.5 4v10.5h15V4M12 14.5V18m-4 3 4-3 4 3" />,
+  // The owner's "Danas", the administration's "Odobrenja" and "Opomene" (fifth redesign).
+  clipboard: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2.5" />
+      <path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4" />
+    </>
+  ),
+  approve: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m8.5 12.2 2.4 2.4 4.6-5" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6Z" />
+      <path d="M12 8.5V13m0 3h.01" />
+    </>
+  ),
   knife: <path d="M4 20 15 9l3 3-6 6H6Zm11-11 3-5 2 2-2 6" />,
   wrench: <path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3Zm0 0L17 4l3 3-2.3 2.3" />,
   // Zdravstvo: a medical cross, so it differs from the heart of Ljepota i njega.
@@ -268,6 +298,14 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="12" cy="13" r="3.5" />
     </>
   ),
+  // A photo: a frame with the sun over a hill (the picture button of a message).
+  image: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.6" />
+      <path d="m4 16.5 4.6-4.6 4 4 2.6-2.6 4.8 4.8" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="7" r="4" />
@@ -356,6 +394,49 @@ const paths: Record<IconName, ReactNode> = {
   close: (
     <>
       <path d="m6 6 12 12M18 6 6 18" />
+    </>
+  ),
+  coin: (
+    <>
+      <ellipse cx="12" cy="6.5" rx="7" ry="3" />
+      <path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" />
+    </>
+  ),
+  film: (
+    <>
+      <rect x="3.5" y="4" width="17" height="16" rx="3" />
+      <path d="M3.5 9h17M8.5 4l2 5M14 4l2 5" />
+      <path d="M10.5 12.5v4.2l3.6-2.1-3.6-2.1Z" />
+    </>
+  ),
+  megaphone: (
+    <>
+      <path d="M3.5 10v4h3l8 5V5l-8 5h-3Z" />
+      <path d="M18 9a4.2 4.2 0 0 1 0 6" />
+    </>
+  ),
+  medal: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="M8.8 13.5 7.5 21l4.5-2.6 4.5 2.6-1.3-7.5" />
+    </>
+  ),
+  mobile: (
+    <>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M4 4h8l8 8-8 8-8-8V4Z" />
+      <circle cx="8.5" cy="8.5" r="1.4" />
+    </>
+  ),
+  today: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2.5" />
+      <path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4" />
     </>
   ),
 };

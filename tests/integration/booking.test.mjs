@@ -5,6 +5,8 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
+import { readCustomerAppointment } from "../../src/server/customer-appointment.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { testBusinessToday } from "./business-today-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -191,6 +193,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0089_business_subcategories.sql",
           "0090_landing_images.sql",
           "0091_business_price_9990.sql",
+          "0092_saved_lists.sql",
+          "0093_gallery_order.sql",
+          "0094_stay_guests.sql",
+          "0095_stay_rules.sql",
+          "0096_message_images.sql",
+          "0097_app_news.sql",
+          "0098_reported_conversation_views.sql",
+          "0099_reported_conversation_until_deleted.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -273,6 +283,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `Booking fixture ${index}`,
               email,
               password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,
@@ -696,6 +707,34 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await readNextAppointment(pool, professional.user.id, new Date(winner.startsAt)),
             null,
           );
+          // The appointment's own screen: read for the person who asked, and for nobody else.
+          const detail = await readCustomerAppointment(
+            pool,
+            winnerActor.user.id,
+            "service",
+            winner.id,
+          );
+          assert.equal(detail.id, winner.id);
+          assert.equal(detail.kind, "service");
+          assert.equal(detail.status, "requested");
+          assert.equal(detail.version, winner.version);
+          assert.equal(detail.businessId, winner.businessId);
+          assert.equal(detail.businessTitle, winner.businessTitle);
+          assert.equal(detail.name, winner.serviceName);
+          assert.equal(detail.startsAt, winner.startsAt);
+          assert.equal(detail.endsAt, winner.endsAt);
+          assert.equal(detail.amountMinor, winner.priceMinor);
+          assert.equal(detail.durationMinutes, winner.durationMinutes);
+          assert.equal(detail.timezone, "Europe/Sarajevo");
+          // The business is public, so where it stands is read with it.
+          assert.notEqual(detail.place, null);
+          for (const stranger of [professional.user.id, [customer, other][1 - index].user.id])
+            assert.equal(await readCustomerAppointment(pool, stranger, "service", winner.id), null);
+          for (const kind of ["rental", "stay"])
+            assert.equal(
+              await readCustomerAppointment(pool, winnerActor.user.id, kind, winner.id),
+              null,
+            );
           assert.equal(winner.timezone, "Europe/Sarajevo");
           assert.equal(await count("booking_entry"), 1);
           assert.equal(await count("booking_create_commands"), 1);
@@ -973,6 +1012,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await readNextAppointment(pool, winnerActor.user.id, new Date(winner.startsAt)),
             null,
           );
+          const givenUp = await readCustomerAppointment(
+            pool,
+            winnerActor.user.id,
+            "service",
+            winner.id,
+          );
+          assert.equal(givenUp.status, "cancelled");
+          assert.equal(givenUp.version, cancelled.data.entry.version);
           assert.deepEqual((await events(winner.id)).at(-1), {
             actor_user_id: winnerActor.user.id,
             action: "cancel",

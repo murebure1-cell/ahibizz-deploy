@@ -1,0 +1,184 @@
+/*
+ * One appointment on its own screen (the fifth version, Airbnb's reservation details): the kind's
+ * sign with the state beside it, then when, what and where in the list screen's groups, and the
+ * actions as rows under them.
+ */
+.detail {
+  display: flex;
+  flex-direction: column;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--rows-inset, var(--space-6)) 0;
+}
+.head > :last-child {
+  align-self: center;
+}
+.sign {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+}
+.sign svg {
+  width: 24px;
+  height: 24px;
+}
+.notice,
+.problem {
+  margin: var(--space-4) var(--rows-inset, var(--space-6)) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ui-radius-md);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.notice {
+  background: var(--ui-meko);
+  color: var(--ui-text);
+}
+.problem {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2) 0 0;
+}
+.when strong {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.when strong::first-letter {
+  text-transform: uppercase;
+}
+.when span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+/* Arrival and departure, or pick-up and return, side by side with a hairline between them. */
+.ends {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-2);
+}
+.end {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-1);
+}
+.end + .end {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--ui-line);
+}
+.endLabel {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.endDay {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.endDay::first-letter {
+  text-transform: uppercase;
+}
+.endTime {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--ui-line);
+}
+.rows > div:first-child {
+  border-top: 0;
+}
+.rows dt {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.rows dd {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+/* The business's rule of cancelling, as the request was sent under it. */
+.rule {
+  margin-top: var(--space-2);
+}
+.where {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2) 0 0;
+}
+.where strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.where span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.map {
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--ui-radius-card);
+}
+.danger {
+  color: var(--ui-danger);
+}

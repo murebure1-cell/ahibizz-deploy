@@ -33,6 +33,10 @@ export function stayError(error: unknown) {
       return msg("Status ovog boravka se promijenio. Provjeri kalendar.");
     if (error.code === "STAY_HAS_BOOKINGS")
       return msg("Jedinica ima predstojeći boravak ili blokadu. Provjeri kalendar.");
+    if (error.code === "STAY_GUEST_LIMIT")
+      return msg("Jedinica ne prima toliko osoba. Smanji broj osoba i pošalji ponovo.");
+    if (error.code === "STAY_RULES_VERSION_CONFLICT")
+      return msg("Djelatnost je izmijenila pravila. Pročitaj ih ponovo prije slanja.");
     if (error.code === "MEMBERSHIP_LAPSED") return membershipLapsedText;
     if (error.code === "STAY_LIMIT") return stayPackageFullText;
     if (

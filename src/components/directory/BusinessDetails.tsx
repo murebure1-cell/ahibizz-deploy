@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   type BusinessDetails,
-  businessAmenities,
   businessTimeLabel,
   businessWeekdays,
 } from "../../lib/business-details";
@@ -124,31 +123,6 @@ export function AmenityIcon({ id }: { id: string }) {
     >
       {path[id]}
     </svg>
-  );
-}
-export function BusinessAmenities({
-  details,
-  compact = false,
-}: {
-  details?: BusinessDetails | null;
-  compact?: boolean;
-}) {
-  const t = useT();
-  const amenities = businessAmenities.filter((entry) => details?.amenities.includes(entry.id));
-  if (!amenities.length) return null;
-  return (
-    <ul
-      className={styles.amenities}
-      data-compact={compact || undefined}
-      aria-label={t("Sadržaji i pogodnosti")}
-    >
-      {amenities.map((entry) => (
-        <li key={entry.id} title={t(entry.label)}>
-          <AmenityIcon id={entry.id} />
-          <span>{t(entry.label)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 /** The week as drawn: whether it is open now and until when, then the seven days with today marked. */

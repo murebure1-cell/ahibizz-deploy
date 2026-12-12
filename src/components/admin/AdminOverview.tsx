@@ -1,23 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type AlertItem, alertRules, shortDate } from "../../lib/admin-alerts";
 import {
-  type AlertItem,
-  ageText,
-  alertRules,
-  attentionCount,
-  shortDate,
-} from "../../lib/admin-alerts";
-import type { AdminSection } from "../../lib/admin-navigation";
-import {
-  adminStorageKey,
-  loadStored,
-  moveItem,
-  readOrder,
-  saveStored,
-} from "../../lib/admin-order";
+  type AdminSection,
+  adminSectionPath,
+  moderationQueuePath,
+  sponsoredBannersPath,
+} from "../../lib/admin-navigation";
 import {
   type AdminDecisions,
+  type DecisionColumn,
+  type DecisionKind,
+  type DecisionRow,
   groupDigits,
   type AdminOverview as Overview,
   type PositiveItem,
@@ -25,19 +21,42 @@ import {
   readAdminOverview,
   signedPercent,
 } from "../../lib/admin-overview";
+import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { useAppAppearance } from "../appearance/AppAppearance";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
+import { useI18n } from "../i18n/LocaleProvider";
+import {
+  Avatar,
+  Chip,
+  Empty,
+  ErrorBox,
+  Kind,
+  kit,
+  Pills,
+  SkeletonRows,
+  State,
+  useAgo,
+} from "./AdminKit";
 import { type Resource, useAdminResource } from "./admin-data";
-import { CountUp, order, Pulse, useReorder } from "./admin-motion";
-import styles from "./admin-web.module.css";
-import { DecisionCardActions } from "./DecisionBoard";
-import { kindLabels } from "./decision-actions";
+import { CountUp } from "./admin-motion";
+import { ReturnSheet } from "./DecisionBoard";
+import { DecisionDrawer, kindIds, outcomeName } from "./DecisionDrawer";
+import { decisionTitle, kindLabels } from "./decision-actions";
 import { MessagePreview, type PreparedMessage } from "./MessagePreview";
+import look from "./today.module.css";
 
-const days = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"];
+const days = [
+  msg("Nedjelja"),
+  msg("Ponedjeljak"),
+  msg("Utorak"),
+  msg("Srijeda"),
+  msg("Četvrtak"),
+  msg("Petak"),
+  msg("Subota"),
+];
 
-/** "Dobro jutro." and "Ponedjeljak, 30. 11. 2026." in Sarajevo, without Bosnian data in Intl. */
+/** "Dobro jutro." and "Petak, 11. 12. 2026." in Sarajevo. */
 function greeting(now: Date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB-u-nu-latn", {
@@ -54,48 +73,21 @@ function greeting(now: Date) {
   );
   const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday ?? "");
   const hour = Number(parts.hour);
-  const name = days[weekday] ?? "";
   return {
-    hello: hour < 11 ? "Dobro jutro." : hour < 18 ? "Dobar dan." : "Dobro veče.",
-    date: `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${parts.day}. ${parts.month}. ${parts.year}.`,
+    hello: hour < 11 ? msg("Dobro jutro.") : hour < 18 ? msg("Dobar dan.") : msg("Dobro veče."),
+    day: days[weekday] ?? "",
+    date: `${parts.day}. ${parts.month}. ${parts.year}.`,
   };
 }
 
 const tileIds = ["accounts", "businesses", "views", "bookings"] as const;
 type TileId = (typeof tileIds)[number];
 const tileNames: Record<TileId, string> = {
-  accounts: "Nalozi",
-  businesses: "Aktivne djelatnosti",
-  views: "Pregledi danas",
-  bookings: "Termini ove sedmice",
+  accounts: msg("Članovi"),
+  businesses: msg("Aktivne djelatnosti"),
+  views: msg("Pregledi danas"),
+  bookings: msg("Termini ove sedmice"),
 };
-
-function tile(id: TileId, data: Overview) {
-  if (id === "accounts")
-    return {
-      value: data.accounts.total,
-      sub: `+${groupDigits(data.accounts.thisWeek)} novih aktivnih ove sedmice`,
-    };
-  if (id === "businesses")
-    return {
-      value: data.businesses.active,
-      sub: `+${groupDigits(data.businesses.thisMonth)} objavljeno ovaj mjesec`,
-    };
-  if (id === "views") {
-    const change = percentChange(data.views.today, data.views.yesterday);
-    return {
-      value: data.views.today,
-      sub:
-        change === null
-          ? "Jučer bez pregleda, nema poređenja"
-          : `${signedPercent(change)} od jučer`,
-    };
-  }
-  return {
-    value: data.bookings.week,
-    sub: `${groupDigits(data.bookings.requested)} čeka potvrdu · s najmom i smještajem`,
-  };
-}
 
 function positiveMessage(item: PositiveItem): PreparedMessage {
   return {
@@ -120,19 +112,86 @@ function positiveMessage(item: PositiveItem): PreparedMessage {
   };
 }
 
+const reviewLabels: Record<DecisionKind, string> = {
+  nalog: msg("Pregledaj nalog"),
+  djelatnost: msg("Pregledaj djelatnost"),
+  reel: msg("Pregledaj snimak"),
+  prijava: msg("Pregledaj prijavu"),
+  investitor: msg("Otvori prijavu"),
+};
+type Step = {
+  href: string;
+  icon: IconName;
+  name: string;
+  kind: DecisionKind | null;
+  forms: [string, string, string];
+};
+const steps: Step[] = [
+  {
+    href: adminSectionPath("accounts"),
+    icon: "user",
+    name: msg("Članovi"),
+    kind: "nalog",
+    forms: [msg("{n} čeka tebe"), msg("{n} čekaju tebe"), msg("{n} čeka tebe")],
+  },
+  {
+    href: adminSectionPath("businessQueue"),
+    icon: "shop",
+    name: msg("Djelatnosti prije objave"),
+    kind: "djelatnost",
+    forms: [msg("{n} čeka pregled"), msg("{n} čekaju pregled"), msg("{n} čeka pregled")],
+  },
+  {
+    href: "/administracija/zahtjevi",
+    icon: "message",
+    name: msg("Zahtjevi i prijave"),
+    kind: "prijava",
+    forms: [
+      msg("{n} otvoren zahtjev"),
+      msg("{n} otvorena zahtjeva"),
+      msg("{n} otvorenih zahtjeva"),
+    ],
+  },
+  {
+    href: moderationQueuePath,
+    icon: "warning",
+    name: msg("Nalazi i prijave"),
+    kind: null,
+    forms: ["", "", ""],
+  },
+  {
+    href: "/administracija/reels",
+    icon: "play",
+    name: msg("Reels"),
+    kind: "reel",
+    forms: [msg("{n} čeka pregled"), msg("{n} čekaju pregled"), msg("{n} čeka pregled")],
+  },
+  {
+    href: sponsoredBannersPath,
+    icon: "star",
+    name: msg("Sponzorisano"),
+    kind: null,
+    forms: ["", "", ""],
+  },
+];
+const keyOf = (row: DecisionRow) => `${row.kind}:${row.id}`;
+
 /**
- * The administration's start, as drawn: the day in numbers, good news ready to send, one list
- * of what waits for a decision, and what ends in the next 30 days.
+ * Danas (Airbnb's "Today" for hosts): the greeting and what waits, where it waits, the decisions
+ * as cards with their detail in the side panel, the day in numbers, good news ready to send and
+ * what ends in the next 30 days. Every figure is the database's; nothing is made up.
  */
 export function AdminOverview({
   accountId,
   decisions,
-  alerts,
   onNavigate,
   onDecided,
   billing = null,
+  tabs,
 }: {
   accountId: string;
+  /** Danas' sub-tabs (Pregled, Odluke, Upozorenja), under the greeting. */
+  tabs?: ReactNode;
   /** The mode of web billing from the server's render; null while it is off. */
   billing?: "test" | "live" | null;
   decisions: Resource<AdminDecisions>;
@@ -140,6 +199,8 @@ export function AdminOverview({
   onNavigate: (section: AdminSection) => void;
   onDecided: () => void;
 }) {
+  const { t, locale } = useI18n();
+  const ago = useAgo();
   const overview = useAdminResource(
     accountId,
     "/api/admin/overview",
@@ -149,27 +210,21 @@ export function AdminOverview({
   const { resetAppearance } = useAppAppearance();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), []);
-  const storageKey = adminStorageKey(accountId, "raspored");
-  const [tiles, setTiles] = useState<string[]>([...tileIds]);
-  useEffect(() => setTiles(readOrder(loadStored(storageKey), tileIds)), [storageKey]);
-  const [arranging, setArranging] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
+  const [column, setColumn] = useState<DecisionColumn>("novo");
+  const [open, setOpen] = useState<string | null>(null);
+  const [returning, setReturning] = useState<DecisionRow | null>(null);
   const [message, setMessage] = useState<PreparedMessage | null>(null);
   const [sent, setSent] = useState<string[]>([]);
   const [leaving, setLeaving] = useState(false);
-  function move(from: number, to: number) {
-    setTiles((current) => {
-      const next = moveItem(current, from, to);
-      saveStored(storageKey, next);
-      const id = next[to] as TileId | undefined;
-      if (id && from !== to)
-        setAnnouncement(`${tileNames[id]}: mjesto ${to + 1} od ${next.length}.`);
-      return next;
-    });
-  }
-  const reorder = useReorder(tiles, move);
-  const waiting = decisions.data?.rows.filter((row) => row.column === "novo") ?? [];
-  const attention = alerts.data ? attentionCount(alerts.data) : null;
+  const rows = decisions.data?.rows ?? [];
+  const byColumn = useMemo(() => {
+    const result: Record<DecisionColumn, DecisionRow[]> = { novo: [], dopuna: [], rijeseno: [] };
+    for (const row of rows) result[row.column].push(row);
+    return result;
+  }, [rows]);
+  const list = byColumn[column];
+  const openIndex = open ? list.findIndex((row) => keyOf(row) === open) : -1;
+  const waitingBy = (kind: DecisionKind) => byColumn.novo.filter((row) => row.kind === kind).length;
   const ending = overview.data?.promotions ?? [];
   const endingWeek = ending.filter(
     (item) => Date.parse(item.endsAt) - Date.now() <= alertRules.promotionDays * 86_400_000,
@@ -192,288 +247,476 @@ export function AdminOverview({
     }
   }
   const hello = now ? greeting(now) : null;
+  const weekday =
+    now && locale !== "bs"
+      ? new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "Europe/Sarajevo" }).format(
+          now,
+        )
+      : hello
+        ? t(hello.day)
+        : "";
+  const count = (n: number, forms: readonly [string, string, string]) =>
+    t(bosnianForm(n, forms[0], forms[1], forms[2]), { n: groupDigits(n) });
+  function tile(id: TileId, data: Overview) {
+    if (id === "accounts")
+      return {
+        value: data.accounts.total,
+        sub: t("+{n} novih aktivnih ove sedmice", { n: groupDigits(data.accounts.thisWeek) }),
+      };
+    if (id === "businesses")
+      return {
+        value: data.businesses.active,
+        sub: t("+{n} objavljeno ovaj mjesec", { n: groupDigits(data.businesses.thisMonth) }),
+      };
+    if (id === "views") {
+      const change = percentChange(data.views.today, data.views.yesterday);
+      return {
+        value: data.views.today,
+        sub:
+          change === null
+            ? t("Jučer bez pregleda, nema poređenja")
+            : t("{p} od jučer", { p: signedPercent(change) }),
+      };
+    }
+    return {
+      value: data.bookings.week,
+      sub: count(data.bookings.requested, [
+        msg("{n} čeka potvrdu"),
+        msg("{n} čekaju potvrdu"),
+        msg("{n} čeka potvrdu"),
+      ]),
+    };
+  }
+  const empties: Record<DecisionColumn, { title: string; text: string }> = {
+    novo: {
+      title: t("Sve je odlučeno."),
+      text: t("Kad stigne novi nalog, djelatnost, reel ili prijava, pojavi se ovdje."),
+    },
+    dopuna: {
+      title: t("Niko ne dopunjuje."),
+      text: t("Ovdje stoji ono što si vratio uz razlog, dok vlasnik ne pošalje ponovo."),
+    },
+    rijeseno: {
+      title: t("Danas još ništa nije riješeno."),
+      text: t("Odluke koje doneseš danas stoje ovdje do ponoći."),
+    },
+  };
   return (
-    <div className={styles.stack}>
-      <section className={styles.hello} aria-label="Danas">
-        <p>
-          <b>{hello?.hello ?? "Dobar dan."}</b> {hello?.date}
-          {decisions.data && (
-            <>
-              {" · "}
-              {groupDigits(decisions.data.open)} čeka tvoju odluku
-            </>
-          )}
-          {overview.data && (
-            <>
-              {" · "}
-              {endingWeek === 1
-                ? "1 isticanje ističe ove sedmice"
-                : `${groupDigits(endingWeek)} isticanja ističe ove sedmice`}
-            </>
-          )}
-          {attention !== null && <> · {groupDigits(attention)} upozorenja</>}
-        </p>
-        <span className={styles.offPill}>
-          <Icon name="info" />{" "}
+    <>
+      <div className={look.hello}>
+        <div>
+          <h1 id="naslov-stranice" tabIndex={-1} data-design="admin-heading">
+            {t(hello?.hello ?? msg("Dobar dan."))}
+          </h1>
+          <p>{hello ? `${weekday}, ${hello.date}` : " "}</p>
+          <p>
+            {decisions.data && (
+              <b>
+                {count(decisions.data.open, [
+                  msg("{n} čeka tvoju odluku"),
+                  msg("{n} čekaju tvoju odluku"),
+                  msg("{n} čeka tvoju odluku"),
+                ])}
+              </b>
+            )}
+            {overview.data && endingWeek > 0 && (
+              <>
+                {decisions.data ? ", " : ""}
+                {count(endingWeek, [
+                  msg("{n} isticanje ističe ove sedmice"),
+                  msg("{n} isticanja ističu ove sedmice"),
+                  msg("{n} isticanja ističe ove sedmice"),
+                ])}
+              </>
+            )}
+          </p>
+        </div>
+        <Chip icon="info">
           {billing ? `Naplata uključena · Dodo (${billing})` : "Naplata isključena"}
-        </span>
+        </Chip>
+      </div>
+
+      {tabs}
+
+      <section className={kit.section} aria-labelledby="gdje-ceka">
+        <div className={kit.sectionHead}>
+          <h2 id="gdje-ceka">{t("Gdje čeka")}</h2>
+        </div>
+        <div className={look.steps} aria-busy={decisions.loading || undefined}>
+          {steps.map((step) => {
+            const waiting = step.kind && decisions.data ? waitingBy(step.kind) : null;
+            return (
+              <Link key={step.href} href={step.href} prefetch={false} className={look.step}>
+                <Icon name={step.icon} aria-hidden="true" />
+                <b>{t(step.name)}</b>
+                <span>
+                  {step.kind === null
+                    ? t("Otvori listu")
+                    : waiting === null
+                      ? " "
+                      : waiting
+                        ? count(waiting, step.forms)
+                        : t("Ništa ne čeka")}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
-      <section aria-labelledby="admin-tiles">
-        <div className={styles.sectionHead}>
-          <h2 id="admin-tiles" className={styles.srOnly}>
-            Brojke
-          </h2>
-          <button
-            type="button"
-            className={styles.ghost}
-            aria-pressed={arranging}
-            onClick={() => setArranging(!arranging)}
-          >
-            <Icon name="sliders" /> {arranging ? "Gotovo" : "Uredi raspored"}
-          </button>
+      <section className={kit.section} aria-labelledby="za-odluku">
+        <div className={kit.sectionHead}>
+          <h2 id="za-odluku">{t("Čeka tebe")}</h2>
         </div>
-        <p className={styles.srOnly} aria-live="polite">
-          {announcement}
-        </p>
-        {overview.error ? (
-          <p role="alert" className={styles.error}>
-            {overview.error}{" "}
-            <button type="button" className={styles.link} onClick={overview.reload}>
-              Pokušaj ponovo
-            </button>
-          </p>
-        ) : (
-          <ol className={styles.tiles} aria-busy={overview.loading || undefined}>
-            {tiles.map((id, index) => {
-              const key = id as TileId;
-              const facts = overview.data ? tile(key, overview.data) : null;
-              return (
-                <li
-                  key={id}
-                  data-reorder-id={id}
-                  className={styles.tile}
-                  data-dragging={reorder.dragging === id || undefined}
-                  data-admin-anim={reorder.dragging === id ? "float" : "rise"}
-                  style={order(index)}
+        <div className={kit.toolbar}>
+          <Pills
+            label={t("Čeka tebe")}
+            row
+            value={column}
+            onChange={(next) => {
+              setOpen(null);
+              setColumn(next);
+            }}
+            items={[
+              {
+                id: "novo",
+                label: t("Čeka odluku"),
+                count: decisions.data ? byColumn.novo.length : null,
+              },
+              {
+                id: "dopuna",
+                label: t("Čeka dopunu"),
+                count: decisions.data ? byColumn.dopuna.length : null,
+              },
+              {
+                id: "rijeseno",
+                label: t("Riješeno danas"),
+                count: decisions.data ? byColumn.rijeseno.length : null,
+              },
+            ]}
+          />
+        </div>
+        {decisions.error ? (
+          <ErrorBox text={decisions.error} onRetry={decisions.reload} />
+        ) : !decisions.data ? (
+          <div className={look.decisions} aria-busy="true">
+            {[0, 1, 2].map((index) => (
+              <div
+                key={index}
+                className={look.decision}
+                style={{ cursor: "default" }}
+                aria-hidden="true"
+              >
+                <span
+                  className={kit.skeleton}
+                  style={{ height: 28, width: "40%", borderRadius: 999 }}
+                />
+                <span className={kit.skeleton} style={{ height: 18, width: "80%" }} />
+                <span className={kit.skeleton} style={{ height: 14, width: "60%" }} />
+                <span className={kit.skeleton} style={{ height: 44, marginTop: 8 }} />
+              </div>
+            ))}
+          </div>
+        ) : !list.length ? (
+          <Empty
+            heading="h3"
+            title={empties[column].title}
+            text={empties[column].text}
+            action={
+              column === "novo" && byColumn.rijeseno.length ? (
+                <button
+                  type="button"
+                  className="button button-ink button-small"
+                  onClick={() => setColumn("rijeseno")}
                 >
-                  <span className={styles.tileHead}>
-                    <span>{tileNames[key]}</span>
-                    <span
-                      className={styles.grip}
-                      title="Prevuci za novi raspored"
-                      aria-hidden="true"
-                      {...reorder.handle(id)}
-                    >
-                      <Icon name="more" />
+                  {t("Pogledaj riješeno danas")}
+                </button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className={look.decisions}>
+            {list.map((row) => {
+              const key = keyOf(row);
+              return (
+                <article
+                  key={key}
+                  className={look.decision}
+                  aria-current={open === key || undefined}
+                >
+                  <div className={look.decisionTop}>
+                    <Kind kind={kindIds[row.kind]}>{t(kindLabels[row.kind])}</Kind>
+                    <span className={kit.age}>
+                      {row.column === "rijeseno"
+                        ? shortDate(row.at)
+                        : now
+                          ? ago(row.at, now.getTime())
+                          : ""}
                     </span>
-                  </span>
-                  <strong className={styles.tileValue}>
-                    {facts ? <CountUp value={facts.value} /> : "…"}
-                  </strong>
-                  <small>{facts?.sub ?? " "}</small>
-                  {arranging && (
-                    <span className={styles.moveButtons}>
+                  </div>
+                  <div className={look.decisionBody}>
+                    <Avatar name={row.title} size={48} />
+                    <div>
+                      <h3>
+                        <button type="button" onClick={() => setOpen(key)}>
+                          {decisionTitle(row, t)}
+                        </button>
+                      </h3>
+                      <p>{t(row.detail)}</p>
+                    </div>
+                  </div>
+                  <div className={look.decisionFoot}>
+                    {row.column === "novo" ? (
                       <button
                         type="button"
-                        disabled={index === 0}
-                        onClick={() => move(index, index - 1)}
-                        aria-label={`Pomjeri gore: ${tileNames[key]}`}
+                        className="button button-small"
+                        onClick={() => setOpen(key)}
                       >
-                        Gore
+                        {t(reviewLabels[row.kind])}
                       </button>
-                      <button
-                        type="button"
-                        disabled={index === tiles.length - 1}
-                        onClick={() => move(index, index + 1)}
-                        aria-label={`Pomjeri dolje: ${tileNames[key]}`}
-                      >
-                        Dolje
-                      </button>
-                    </span>
-                  )}
-                </li>
+                    ) : row.column === "rijeseno" ? (
+                      <State tone="ok">{t(outcomeName(row))}</State>
+                    ) : (
+                      <State tone="wait">
+                        {row.kind === "nalog"
+                          ? t("Čeka potvrdu emaila")
+                          : t("Čeka dopunu vlasnika")}
+                      </State>
+                    )}
+                  </div>
+                </article>
               );
             })}
-          </ol>
+          </div>
         )}
       </section>
 
-      <div className={styles.overviewGrid}>
-        <section className={styles.card} aria-labelledby="admin-decide">
-          <div className={styles.cardHead}>
-            <span>
-              <h2 id="admin-decide" className={styles.cardTitle}>
-                Čeka tebe
-              </h2>
-              <small>
-                Članovi, djelatnosti, reels, prijave i investitori u jednoj listi
-                {decisions.data && ` · ${decisions.data.open} · najstarije prvo`}
-              </small>
-            </span>
-            <button type="button" className={styles.ghost} onClick={() => onNavigate("decisions")}>
-              Otvori ploču
-            </button>
+      <section className={kit.section} aria-labelledby="brojke">
+        <div className={kit.sectionHead}>
+          <h2 id="brojke">{t("Brojke")}</h2>
+          <button type="button" className={kit.textLink} onClick={() => onNavigate("statistics")}>
+            {t("Statistika")}
+          </button>
+        </div>
+        {overview.error ? (
+          <ErrorBox text={overview.error} onRetry={overview.reload} />
+        ) : (
+          <div className={look.numbers} aria-busy={overview.loading || undefined}>
+            {tileIds.map((id) => {
+              const facts = overview.data ? tile(id, overview.data) : null;
+              return (
+                <div key={id} className={look.number}>
+                  <span>{t(tileNames[id])}</span>
+                  <strong>
+                    {facts ? (
+                      <CountUp value={facts.value} />
+                    ) : (
+                      <span
+                        className={kit.skeleton}
+                        style={{ display: "block", height: 34, width: 64 }}
+                      />
+                    )}
+                  </strong>
+                  <small>{facts?.sub ?? " "}</small>
+                </div>
+              );
+            })}
           </div>
-          {decisions.error && (
-            <p role="alert" className={styles.error}>
-              {decisions.error}
-            </p>
-          )}
-          {decisions.data && !waiting.length && <p className={styles.empty}>Ništa ne čeka tebe.</p>}
-          <ul className={styles.decideList}>
-            {waiting.map((row, index) => (
-              <li key={`${row.kind}:${row.id}`} data-admin-anim="rise" style={order(index)}>
-                <span className={styles.kind} data-kind={row.kind}>
-                  {kindLabels[row.kind]}
-                </span>
-                <span className={styles.decideText}>
-                  <b>{row.title}</b>
-                  <small>{row.detail}</small>
-                </span>
-                <span className={styles.age}>{now ? ageText(row.at, now.getTime()) : ""}</span>
-                <DecisionCardActions accountId={accountId} row={row} onDecided={onDecided} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        )}
+      </section>
 
-        <div className={styles.stack}>
-          <section className={styles.card} aria-labelledby="admin-good">
-            <div className={styles.cardHead}>
-              <span>
-                <h2 id="admin-good" className={styles.cardTitle}>
-                  Pozitivno
-                </h2>
-                <small>Čestitke su spremne, šalješ ih ti</small>
-              </span>
+      <div className={`${look.twoColumns} ${kit.section}`}>
+        <section aria-labelledby="pozitivno">
+          <div className={kit.sectionHead}>
+            <div>
+              <h2 id="pozitivno">{t("Pozitivno")}</h2>
+              <p>{t("Čestitke su spremne, šalješ ih ti")}</p>
             </div>
-            {overview.data && !overview.data.positive.length && (
-              <p className={styles.empty}>
-                Još nema djelatnosti s dovoljno pregleda ili termina za čestitku.
-              </p>
-            )}
-            <ul className={styles.goodList}>
-              {overview.data?.positive.slice(0, 5).map((item, index) => {
+          </div>
+          {!overview.data ? (
+            overview.error ? null : (
+              <SkeletonRows count={3} />
+            )
+          ) : !overview.data.positive.length ? (
+            <Empty
+              heading="h3"
+              icon="star"
+              title={t("Nema novih čestitki.")}
+              text={t("Još nema djelatnosti s dovoljno pregleda ili termina za čestitku.")}
+            />
+          ) : (
+            <ul className={kit.rows}>
+              {overview.data.positive.slice(0, 5).map((item) => {
                 const prepared = positiveMessage(item);
                 return (
-                  <li key={prepared.id} data-admin-anim="rise" style={order(index)}>
-                    <span className={styles.goodMark} aria-hidden="true">
+                  <li key={prepared.id}>
+                    <span className={kit.mark} data-tone="ok" aria-hidden="true">
                       <Icon name="star" />
                     </span>
-                    <span className={styles.decideText}>
+                    <span className={kit.whoText}>
                       <b>{item.title}</b>
-                      <small>
+                      <span>
                         {item.kind === "najposjeceniji"
-                          ? `Najposjećeniji: ${item.category}${item.city ? `, ${item.city}` : ""}`
+                          ? t("Najposjećeniji: {kategorija}", {
+                              kategorija: `${item.category}${item.city ? `, ${item.city}` : ""}`,
+                            })
                           : item.kind === "termini"
-                            ? `Najviše termina ove sedmice: ${item.value}`
-                            : `Pregledi +${item.percent} % za 30 dana`}
-                      </small>
+                            ? t("Najviše termina ove sedmice: {n}", { n: item.value })
+                            : t("Pregledi +{p} % za 30 dana", { p: item.percent ?? 0 })}
+                        {" · "}
+                        {t("Vlasnik: {ime}", { ime: item.ownerName })}
+                      </span>
                     </span>
                     {sent.includes(prepared.id) ? (
-                      <span className={styles.sentMark}>Poslano</span>
+                      <State tone="ok">{t("Poslano")}</State>
                     ) : (
                       <button
                         type="button"
-                        className={styles.small}
+                        className="button button-soft button-small"
                         onClick={() => setMessage(prepared)}
                       >
-                        Pošalji
+                        {t("Pošalji čestitku")}
                       </button>
                     )}
                   </li>
                 );
               })}
             </ul>
-          </section>
+          )}
+        </section>
 
-          <section className={styles.card} aria-labelledby="admin-ending">
-            <div className={styles.cardHead}>
-              <span>
-                <h2 id="admin-ending" className={styles.cardTitle}>
-                  Ističe uskoro
-                </h2>
-                <small>Sljedećih 30 dana</small>
-              </span>
-              <button type="button" className={styles.ghost} onClick={() => onNavigate("alerts")}>
-                Upozorenja
-              </button>
+        <section aria-labelledby="istice">
+          <div className={kit.sectionHead}>
+            <div>
+              <h2 id="istice">{t("Ističe uskoro")}</h2>
+              <p>{t("Sljedećih 30 dana")}</p>
             </div>
-            <div className={styles.timeline} aria-hidden="true">
-              {[0, 7, 14, 21, 30].map((day) => (
-                <span key={day} style={{ left: `${(day / 30) * 100}%` }}>
-                  {day === 0 ? "danas" : day === 30 ? "30 dana" : day}
-                </span>
-              ))}
-              {now &&
-                ending.map((item) => {
-                  const left = Math.min(
-                    1,
-                    (Date.parse(item.endsAt) - now.getTime()) / (30 * 86_400_000),
-                  );
-                  return (
-                    <i
-                      key={item.id}
-                      style={{ left: `${left * 100}%` }}
-                      data-urgent={left * 30 <= alertRules.promotionUrgentDays || undefined}
-                    />
-                  );
-                })}
-            </div>
-            <ul className={styles.endingList}>
-              {now &&
-                ending.map((item, index) => {
-                  const daysLeft = Math.max(
-                    0,
-                    Math.ceil((Date.parse(item.endsAt) - now.getTime()) / 86_400_000),
-                  );
-                  return (
-                    <li key={item.id} data-admin-anim="rise" style={order(index)}>
-                      <span className={styles.daysLeft}>
-                        {daysLeft === 1 ? "1 dan" : `${daysLeft} dana`}
-                      </span>
-                      <span className={styles.decideText}>
-                        <b>{item.title}</b>
-                        <small>Sponzorisano ističe {shortDate(item.endsAt)}</small>
-                      </span>
-                      {daysLeft <= alertRules.promotionUrgentDays && (
-                        <Pulse tone="danger" label="Hitno" />
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
-            {overview.data && !ending.length && (
-              <p className={styles.empty}>Nijedno isticanje ne ističe u sljedećih 30 dana.</p>
-            )}
-            {billing ? (
-              <p className={styles.missing}>
-                Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”.
+            <button type="button" className={kit.textLink} onClick={() => onNavigate("alerts")}>
+              {t("Upozorenja")}
+            </button>
+          </div>
+          {!overview.data ? (
+            overview.error ? null : (
+              <SkeletonRows count={2} />
+            )
+          ) : (
+            <>
+              {ending.length > 0 && now && (
+                <div
+                  className={look.timeline}
+                  role="img"
+                  aria-label={t("Vremenska linija isticanja za sljedećih 30 dana")}
+                >
+                  {ending.map((item) => {
+                    const left = Math.max(
+                      0,
+                      Math.min(1, (Date.parse(item.endsAt) - now.getTime()) / (30 * 86_400_000)),
+                    );
+                    return (
+                      <i
+                        key={item.id}
+                        style={{ insetInlineStart: `${left * 100}%` }}
+                        data-urgent={left * 30 <= alertRules.promotionDays || undefined}
+                      />
+                    );
+                  })}
+                  <span>{t("danas")}</span>
+                  <span>{t("za 30 dana")}</span>
+                </div>
+              )}
+              {ending.length ? (
+                <ul className={kit.rows}>
+                  {now &&
+                    ending.map((item) => {
+                      const daysLeft = Math.max(
+                        0,
+                        Math.ceil((Date.parse(item.endsAt) - now.getTime()) / 86_400_000),
+                      );
+                      return (
+                        <li key={item.id}>
+                          <span className={kit.mark} aria-hidden="true">
+                            <Icon name="clock" />
+                          </span>
+                          <span className={kit.whoText}>
+                            <b>{item.title}</b>
+                            <span>
+                              {t("Sponzorisano, ističe {datum}", { datum: shortDate(item.endsAt) })}
+                            </span>
+                          </span>
+                          <span className={kit.age}>
+                            {count(daysLeft, [
+                              msg("za {n} dan"),
+                              msg("za {n} dana"),
+                              msg("za {n} dana"),
+                            ])}
+                          </span>
+                        </li>
+                      );
+                    })}
+                </ul>
+              ) : (
+                <Empty
+                  heading="h3"
+                  icon="clock"
+                  title={t("Ništa ne ističe u sljedećih 30 dana.")}
+                />
+              )}
+              <p className={`${kit.quiet} ${kit.spaced}`}>
+                {billing
+                  ? "Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”."
+                  : "Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina."}
               </p>
-            ) : (
-              <p className={styles.missing}>
-                Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina.
-              </p>
-            )}
-          </section>
-        </div>
+            </>
+          )}
+        </section>
       </div>
 
-      <p className={styles.note}>
+      <div className={kit.footNote}>
         <Icon name="info" aria-hidden="true" />
-        <span>Ovo je nalog administracije. Objave i odluke nose ovo ime, ne tvoje lično.</span>
-        <button type="button" disabled={leaving} onClick={() => void signOut()}>
-          Odjava
+        <span>
+          {t("Ovo je nalog administracije. Objave i odluke nose ovo ime, ne tvoje lično.")}
+        </span>
+        <button
+          type="button"
+          className={kit.textLink}
+          disabled={leaving}
+          onClick={() => void signOut()}
+        >
+          {t("Odjava")}
         </button>
-      </p>
+      </div>
 
+      <DecisionDrawer
+        accountId={accountId}
+        rows={list}
+        index={openIndex}
+        label={t("Čeka tebe")}
+        onMove={(next) => {
+          const row = list[next];
+          if (row) setOpen(keyOf(row));
+        }}
+        onClose={() => setOpen(null)}
+        onReturn={(row) => setReturning(row)}
+        onDecided={() => {
+          setOpen(null);
+          onDecided();
+        }}
+      />
+      <ReturnSheet
+        accountId={accountId}
+        row={returning}
+        onClose={() => setReturning(null)}
+        onDone={() => {
+          setOpen(null);
+          onDecided();
+        }}
+      />
       <MessagePreview
         accountId={accountId}
         message={message}
         onClose={() => setMessage(null)}
-        onSent={(id) => setSent((list) => [...list, id])}
+        onSent={(id) => setSent((all) => [...all, id])}
       />
-    </div>
+    </>
   );
 }
