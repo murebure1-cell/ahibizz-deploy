@@ -205,6 +205,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           page: 1,
           hasMore: false,
           summary: { count: 0, sum: 0 },
+          stars: [0, 0, 0, 0, 0],
         });
         assert.equal(
           (await pool.query("SELECT count(*)::integer AS n FROM business_review")).rows[0].n,
@@ -296,6 +297,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         b = await service.save(bob.headers, business, input(3));
         const listed = await service.list(business);
         assert.deepEqual(listed.summary, { count: 2, sum: 8 });
+        // The spread by stars counts the same visible reviews as the summary: one 3 and one 5.
+        assert.deepEqual(listed.stars, [0, 0, 1, 0, 1]);
         const author = listed.items.find((r) => r.id === b.id).author;
         assert.deepEqual(author, { id: bob.user.id, name: bob.user.name, photoVersion: null });
         assert.equal(
