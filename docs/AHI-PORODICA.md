@@ -145,3 +145,10 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   njemu samo prikazuje, bez stvarne naplate. Pull request i izdanje čekaju dok on ne prođe taj prototip.
   Pitao je i da li su iskorišteni svi ekrani s Airbnb linka; nisu svi, pa Ahi Design pravi popis pokrivenosti
   (`redizajn/airbnb-v5-pokrivenost.md` u `ahi-media`).
+- 12. 12. 2026., vlasnik: „redizajniraj sve” i, na prijedlog probne aplikacije na posebnoj adresi, „Može,
+  napravi na proba.ahibizz.com”. Probna aplikacija je druga aplikacija u njegovom OctaDeployu: cijela
+  redizajnirana aplikacija, otvorena, sa zasebnom bazom izmišljenih podataka i nalozima za svaku ulogu; plaćanje
+  ide kroz Dodo u probnom načinu, bez stvarnog novca. Ekrani iz grupe B popisa pokrivenosti (AhiBizz ima
+  funkciju, a Airbnbov obrazac nije bio primijenjen) grade se odmah u aplikaciji i vlasnik ih prvi put vidi u
+  probnoj aplikaciji, ne na platnu; to je vođino tumačenje njegovih riječi „redizajniraj sve … nemoj me
+  ograničavati”. Grupa C (traži novu funkciju) čeka njegovu odluku. Ništa od toga ne ide uživo bez posebnog „da”.
