@@ -755,7 +755,10 @@
 }
 
 /* Tables. */
+/* The wrapper is the containing block of what stands in the table: a visually hidden label in a
+   far column would otherwise escape the scroll and widen the whole page on a phone. */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);

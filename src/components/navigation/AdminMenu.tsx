@@ -53,6 +53,11 @@ export function AdminMenuList({
       ))}
       <section aria-labelledby={`${id}-settings`}>
         <h3 id={`${id}-settings`}>{t("Postavke")}</h3>
+        <Link href="/inspekcija" prefetch={false} className={styles.row} onClick={onNavigate}>
+          <Icon name="shield" />
+          <span>{t("Pogled inspektora")}</span>
+          <Icon name="chevron" />
+        </Link>
         <Link href={languagePath} prefetch={false} className={styles.row} onClick={onNavigate}>
           <Icon name="globe" />
           <span>{t("Jezik")}</span>
