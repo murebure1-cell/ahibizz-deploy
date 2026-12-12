@@ -75,7 +75,9 @@ na `ahibizz.com`.
   stranice, ni adrese obrasca, ni ekrana; red u Meniju tamo piše „Uskoro” i ne vodi nikuda.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
-  `/nalog/obavijesti`, `/nalog/reels`.
+  `/nalog/obavijesti`, `/nalog/reels`. Jedan termin, najam ili boravak ima svoj ekran na
+  `/nalog/termini/{usluga|najam|boravak}/{id}` (otvara se s kartice u Terminima); vidi ga samo
+  osoba koja je zahtjev poslala.
 - **Liste u Sačuvanom (odluka vlasnika od 11. 12. 2026.):** u odjeljku sačuvano
   (`/nalog?odjeljak=sacuvani`) korisnik sam pravi liste, kao Airbnbove liste želja. Jedna lista
   se otvara na istoj adresi s `&lista=<id liste>`, pa je dugme nazad zatvara. Srce na kartici

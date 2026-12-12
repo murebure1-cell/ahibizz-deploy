@@ -150,25 +150,6 @@
   stroke-width: 1.8;
 }
 
-/* The filter panel opens under the pills: place, category, subcategory. */
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  align-items: end;
-  gap: var(--space-3);
-  margin: 0 var(--gutter) 14px;
-  padding: var(--space-4);
-  border-radius: var(--ui-radius-card);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
-}
-.filters[hidden] {
-  display: none;
-}
-.filters :global(.button) {
-  min-height: 56px;
-}
-
 /* The floating "Mapa" over the list (prototype v5, .plutajuca), above the tab bar. */
 /* "Mapa" floats over the results and stops where they end, so it never covers the footer and
    its choice of language under them (sticky, not fixed). */
@@ -327,10 +308,6 @@
   }
   .pills {
     padding-inline: 0;
-  }
-  .filters {
-    max-width: 920px;
-    margin-inline: 0;
   }
   .mapButton {
     bottom: 32px;

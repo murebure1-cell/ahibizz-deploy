@@ -528,6 +528,25 @@
   padding-top: 14px;
   border-top: 1px solid var(--ui-line);
 }
+/* The row with the day leads to the appointment's own screen. */
+a.when {
+  color: inherit;
+  text-decoration: none;
+}
+a.when:focus-visible {
+  border-radius: var(--ui-radius-sm);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.whenGo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+}
+:global([dir="rtl"]) .whenGo {
+  rotate: 180deg;
+}
 .card[data-look="trip"] .tile {
   width: 56px;
   height: 62px;
@@ -603,4 +622,37 @@
     line-height: 36px;
     letter-spacing: -0.03em;
   }
+}
+
+/*
+ * The question before an appointment is given up, in a sheet from the foot of the screen: what is
+ * being given up, what follows, and the two answers one under the other, each a full row so a
+ * thumb cannot press both.
+ */
+.ask {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+.askAbout {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.askNote {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.askButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }

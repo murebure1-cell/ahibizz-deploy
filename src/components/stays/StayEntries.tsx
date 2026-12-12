@@ -4,6 +4,12 @@ import { useState } from "react";
 import { appointmentDate, appointmentTile } from "../../lib/appointment-display";
 import { bookingDate, bookingMoney } from "../../lib/booking";
 import { dateKey } from "../../lib/booking-time";
+import {
+  appointmentPath,
+  cancelConfirm,
+  cancelKeep,
+  cancelTexts,
+} from "../../lib/customer-appointment";
 import { msg } from "../../lib/i18n/translate";
 import { dayRange } from "../../lib/rental-request";
 import { type StayBooking, stayNights } from "../../lib/stays";
@@ -14,6 +20,7 @@ import {
   appointmentLongDay,
   BusinessActions,
   CancelAppointment,
+  CancelInSheet,
   OwnerCard,
 } from "../booking/AppointmentCard";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -80,11 +87,13 @@ export function StayEntry({
     const year = today.slice(0, 4);
     const nights = stayNights(entry.checkIn, entry.checkOut);
     const until = appointmentDate(entry.checkOut, locale, year);
+    const day = appointmentLongDay(new Date(`${entry.checkIn}T12:00:00Z`), locale, "UTC");
     return (
       <AppointmentCard
+        detailHref={appointmentPath("stay", entry.id)}
         tile={appointmentTile(entry.checkIn, locale)}
         spoken={starts}
-        day={appointmentLongDay(new Date(`${entry.checkIn}T12:00:00Z`), locale, "UTC")}
+        day={day}
         hours={t("do {when}", { when: until })}
         icon="bed"
         title={
@@ -112,9 +121,22 @@ export function StayEntry({
           directions={entry.status === "confirmed" && canChangeArrival}
         />
         {canCancel && (
-          <CancelAppointment
+          <CancelInSheet
             label={t("Otkaži")}
             disabled={working}
+            question={t(cancelTexts.stay.question)}
+            about={
+              <>
+                <span dir="auto">{entry.businessTitle}</span>
+                {" · "}
+                <span dir="auto">{entry.unitName}</span>
+                {" · "}
+                {day}, {t("do {when}", { when: until })}
+              </>
+            }
+            note={t(cancelTexts.stay.note)}
+            confirmLabel={t(cancelConfirm)}
+            keepLabel={t(cancelKeep)}
             onConfirm={() => void decide("cancel")}
           />
         )}

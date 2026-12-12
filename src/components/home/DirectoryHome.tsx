@@ -26,6 +26,7 @@ import { DirectorySearchSheet } from "./DirectorySearchSheet";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
+import { HomeCardsSkeleton, HomePillsSkeleton } from "./HomeSkeleton";
 import { HomeSponsoredSlot } from "./HomeSponsoredSlot";
 import {
   HomeBusinessRail,
@@ -342,6 +343,11 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
     (homeRowKeys as readonly string[]).includes(id),
   );
   const nearbyTitle = t(titles.nearby || msg("U blizini"));
+  // While the home loads, the pills and the first two rows of cards keep their places as a
+  // skeleton, so the sections do not arrive on an empty screen.
+  const cardRows: readonly string[] = ["featured", "newest", ...homeRowKeys];
+  const waiting = design.homeOrder.filter((id) => cardRows.includes(id)).slice(0, 2);
+  const waitingRow = (id: string) => (waiting.includes(id) ? <HomeCardsSkeleton /> : null);
   return (
     <>
       <LogoIntro />
@@ -379,7 +385,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ...Object.fromEntries(
             homeRowKeys.map((id) => [
               id,
-              <Suspense key={id} fallback={null}>
+              <Suspense key={id} fallback={waitingRow(id)}>
                 <HomeRow
                   id={id}
                   data={rows}
@@ -399,7 +405,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             </Suspense>
           ),
           categories: (
-            <Suspense fallback={null}>
+            <Suspense fallback={<HomePillsSkeleton />}>
               <HomeDirectoryCategories
                 data={classification}
                 place={place}
@@ -409,7 +415,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             </Suspense>
           ),
           featured: (
-            <Suspense fallback={null}>
+            <Suspense fallback={waitingRow("featured")}>
               <HomeFeaturedListings
                 data={featured}
                 classification={classification}
@@ -419,7 +425,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             </Suspense>
           ),
           newest: (
-            <Suspense fallback={null}>
+            <Suspense fallback={waitingRow("newest")}>
               <HomeNewestListings
                 data={newest}
                 example={example}

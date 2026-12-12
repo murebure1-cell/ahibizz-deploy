@@ -3,6 +3,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { appointmentDay, appointmentTile, rentalSpan } from "../../lib/appointment-display";
 import { bookingDate, bookingMoney } from "../../lib/booking";
+import {
+  appointmentPath,
+  cancelConfirm,
+  cancelKeep,
+  cancelTexts,
+} from "../../lib/customer-appointment";
 import { msg } from "../../lib/i18n/translate";
 import type { RentalBooking } from "../../lib/rentals";
 import {
@@ -12,6 +18,7 @@ import {
   appointmentLongDay,
   BusinessActions,
   CancelAppointment,
+  CancelInSheet,
   OwnerCard,
 } from "../booking/AppointmentCard";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -70,13 +77,20 @@ export function RentalEntry({
     }
   }
   // The person who asked for the vehicle sees it as one of their appointments, as drawn.
-  if (!owner)
+  if (!owner) {
+    const day = appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone);
+    const hours = rentalSpan(
+      entry,
+      appointmentDay(new Date().toISOString(), entry.timezone),
+      locale,
+    );
     return (
       <AppointmentCard
+        detailHref={appointmentPath("rental", entry.id)}
         tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
         spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
-        day={appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone)}
-        hours={rentalSpan(entry, appointmentDay(new Date().toISOString(), entry.timezone), locale)}
+        day={day}
+        hours={hours}
         icon="car"
         title={
           <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
@@ -100,14 +114,28 @@ export function RentalEntry({
           directions={entry.status === "confirmed" && beforePickup}
         />
         {canCancel && (
-          <CancelAppointment
+          <CancelInSheet
             label={t("Otkaži")}
             disabled={working}
+            question={t(cancelTexts.rental.question)}
+            about={
+              <>
+                <span dir="auto">{entry.businessTitle}</span>
+                {" · "}
+                <span dir="auto">{entry.vehicleName}</span>
+                {" · "}
+                {day} <bdi dir="ltr">{hours}</bdi>
+              </>
+            }
+            note={t(cancelTexts.rental.note)}
+            confirmLabel={t(cancelConfirm)}
+            keepLabel={t(cancelKeep)}
             onConfirm={() => void decide("cancel")}
           />
         )}
       </AppointmentCard>
     );
+  }
   // The owner's view, as drawn on the board "Zahtjevi i termini".
   return (
     <OwnerCard

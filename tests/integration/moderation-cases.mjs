@@ -304,9 +304,12 @@ export async function testModeration(
       );
       await refused(publicDirectory.readPublic(shop), 404, "BUSINESS_NOT_FOUND");
       assert.equal((await publicDirectory.readPublic(second)).id, second);
-      const pins = (await publicDirectory.mapPins()).map((pin) => pin.id);
+      const mapRows = await publicDirectory.mapPins();
+      const pins = mapRows.map((pin) => pin.id);
       assert.ok(!pins.includes(shop));
       assert.ok(pins.includes(second));
+      // Every pin carries the public mark "Usluga samo za žene" for the map's filter.
+      assert.ok(mapRows.every((pin) => typeof pin.womenOnly === "boolean"));
       assert.ok(!(await publicDirectory.homeNewest()).some((item) => item.id === shop));
       assert.deepEqual(await listPublicReels(shop, 20, 0, null, pool), []);
       assert.deepEqual(reelIds(await listPublicReels(second, 20, 0, null, pool)), [reels.second]);
