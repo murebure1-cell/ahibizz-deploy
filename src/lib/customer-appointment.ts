@@ -48,6 +48,14 @@ export type CustomerAppointment = {
   durationMinutes: number | null;
   staffName: string | null;
   womenOnly: boolean;
+  /** Who comes to a stay; null for a service, a vehicle and a stay asked for before the count. */
+  guests: { adults: number; children: number } | null;
+  /**
+   * A stay's rule of cancelling as the business stated it when the request was sent: until how
+   * many days before arrival (0 is the arrival day) and the business's own note. Null where it
+   * stated none. The app does not carry it out; `appointmentActions` decides as before.
+   */
+  cancelRule: { days: number; note: string | null } | null;
   /** Where the business is, while its profile is public; null once it is not. */
   place: {
     addressLine: string | null;

@@ -20,6 +20,8 @@ import {
   type StayInterval,
   type StayRequestInput,
   type StayUnit,
+  stayGuestLimit,
+  stayGuestsFit,
   stayNights,
   stayQuote,
 } from "../../lib/stays";
@@ -38,8 +40,18 @@ import {
 import { useI18n } from "../i18n/LocaleProvider";
 import { SendLabel } from "../ui/SendLabel";
 import { Sheet } from "../ui/Sheet";
+import { GuestCounters } from "./GuestCounters";
+import { StayRulesInRequest, StayRulesRows } from "./StayRulesView";
 import { stayError, useStayRead, writeStay } from "./stay-client";
-import { bedsText, nightsText, unitKinds } from "./stay-labels";
+import {
+  bedsText,
+  capacitySentence,
+  capacityText,
+  guestsLine,
+  guestsText,
+  nightsText,
+  unitKinds,
+} from "./stay-labels";
 
 type Photo = Pick<BusinessMediaAsset, "slot" | "kind" | "version" | "width" | "height">;
 type Done = {
@@ -50,9 +62,15 @@ type Done = {
   checkIn: string;
   checkOut: string;
   total: number;
+  /** Everyone who comes, as the server kept it. */
+  guests: number;
 };
-/** The sheet's steps: which unit, which nights, the request before it goes, and that it went. */
-type Step = "unit" | "dates" | "review" | "sent";
+/**
+ * The sheet's steps: which unit, which nights, who comes, the request before it goes, and that
+ * it went.
+ */
+type Step = "unit" | "dates" | "guests" | "review" | "sent";
+const oneAdult = { adults: 1, children: 0 };
 
 const states: Record<StayBooking["status"], string> = {
   requested: msg("Čeka potvrdu djelatnosti"),
@@ -64,9 +82,12 @@ const states: Record<StayBooking["status"], string> = {
 /**
  * Booking a stay, as a visitor of the business's page sees it (fifth version, after Airbnb's
  * reservation): the units as cards on the page, and a sheet that walks through the request:
- * which unit, arrival and departure in a month of nights, the request with what it comes to, and
- * that it was sent and waits for the business. Nothing is paid in the app and the price is the
- * one the owner entered. The owner marks taken nights in the unit's calendar (StayCalendar).
+ * which unit, arrival and departure in a month of nights, who comes ("Ko dolazi?", adults and
+ * children within what the unit takes), the request with what it comes to and the business's
+ * rules, and that it was sent and waits for the business. Nothing is paid in the app and the
+ * price is the one the owner entered. The owner marks taken nights in the unit's calendar
+ * (StayCalendar). Under the units stands "Šta treba znati": the business's house rules and its
+ * rule of cancelling, where it entered them.
  */
 export function StayRequest({
   businessId,
@@ -98,6 +119,7 @@ export function StayRequest({
   const [today, setToday] = useState("");
   const [month, setMonth] = useState("");
   const [choice, setChoice] = useState<StayChoice>(noStayChoice);
+  const [guests, setGuests] = useState(oneAdult);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("dates");
   const [busy, setBusy] = useState(false);
@@ -168,6 +190,11 @@ export function StayRequest({
   const ready = Boolean(valid && calendar?.data && (!crossesMonth || availability?.data));
   const nights = valid ? stayNights(arrival, departure) : 0;
   const total = valid ? stayQuote(unit.priceMinor, arrival, departure) : null;
+  // Who comes is held to what this unit takes; a count kept from a larger unit starts again.
+  const limit = stayGuestLimit(unit);
+  const { adults, children } = stayGuestsFit(guests.adults, guests.children, limit)
+    ? guests
+    : oneAdult;
   const sendable = ready && !occupied && total !== null;
   const year = today.slice(0, 4) || undefined;
   const price = (minor: number) => (
@@ -176,7 +203,13 @@ export function StayRequest({
     </>
   );
   const kind = (item: StayUnit) =>
-    `${t(unitKinds[item.type])} · ${t(bedsText(item.beds), { count: item.beds })}`;
+    [
+      t(unitKinds[item.type]),
+      t(bedsText(item.beds), { count: item.beds }),
+      item.maxGuests === null ? "" : t(capacityText(item.maxGuests), { count: item.maxGuests }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const cover = (item: StayUnit, size: number) => {
     const photo = item.photoSlots
       .map((slot) => photos.find((image) => image.slot === slot))
@@ -239,12 +272,17 @@ export function StayRequest({
                   expectedUnitVersion: unit.version,
                   checkIn: arrival,
                   checkOut: departure,
+                  adults,
+                  children,
+                  // The rules as read on this page; changed ones are read again before sending.
+                  expectedRulesVersion: catalog.rules?.version ?? 0,
                 },
               },
               send,
             );
       setPending(null);
       setChoice(noStayChoice);
+      setGuests(oneAdult);
       setRevision((value) => value + 1);
       if (recover) setNotice(t("Prethodni zahtjev je potvrđen u evidenciji."));
       else {
@@ -256,6 +294,7 @@ export function StayRequest({
           checkIn: receipt.checkIn,
           checkOut: receipt.checkOut,
           total: total ?? 0,
+          guests: (receipt.adults ?? adults) + (receipt.children ?? children),
         });
         setStep("sent");
       }
@@ -273,6 +312,11 @@ export function StayRequest({
         if (failure.status === 409) {
           setRevision((value) => value + 1);
           if (failure.code.includes("VERSION") || failure.code.includes("OFFER")) onChangedOffer();
+        }
+        // The unit takes fewer people than were asked for: back to the count.
+        if (failure.code === "STAY_GUEST_LIMIT") {
+          onChangedOffer();
+          setStep("guests");
         }
       }
     } finally {
@@ -326,6 +370,7 @@ export function StayRequest({
   const titles: Record<Step, string> = {
     unit: t("Izaberi jedinicu"),
     dates: t("Dolazak i odlazak"),
+    guests: t("Ko dolazi?"),
     review: t("Pregled zahtjeva"),
     sent: t("Rezerviši boravak"),
   };
@@ -378,6 +423,7 @@ export function StayRequest({
           />
         ))}
       </div>
+      <StayRulesRows rules={catalog.rules} />
 
       <Sheet
         open={open}
@@ -388,10 +434,12 @@ export function StayRequest({
           busy
             ? undefined
             : step === "review"
-              ? () => setStep("dates")
-              : step === "dates" && several
-                ? () => setStep("unit")
-                : undefined
+              ? () => setStep("guests")
+              : step === "guests"
+                ? () => setStep("dates")
+                : step === "dates" && several
+                  ? () => setStep("unit")
+                  : undefined
         }
         backLabel={t("Nazad")}
       >
@@ -509,6 +557,45 @@ export function StayRequest({
                 disabled={frozen || !sendable}
                 onClick={() => {
                   clear();
+                  setStep("guests");
+                }}
+              >
+                {t("Dalje")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === "guests" && (
+          <div className={flow.step} data-step="guests">
+            <PickedOffer picture={cover(unit, 112)} sign="bed" name={unit.name} meta={kind(unit)} />
+            <GuestCounters
+              adults={adults}
+              kids={children}
+              limit={limit}
+              frozen={frozen}
+              onChange={(next) => {
+                setGuests(next);
+                clear();
+              }}
+            />
+            {unit.maxGuests !== null && (
+              <p className={flow.hint}>
+                {t(capacitySentence(unit.maxGuests), { count: unit.maxGuests })}
+              </p>
+            )}
+            {problem}
+            <div className={flow.foot}>
+              <span className={flow.footSum}>
+                <b>{t(guestsText(adults + children), { count: adults + children })}</b>
+                {hint}
+              </span>
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={frozen || !sendable}
+                onClick={() => {
+                  clear();
                   setStep("review");
                 }}
               >
@@ -529,6 +616,10 @@ export function StayRequest({
               <div>
                 <dt>{t("Odlazak")}</dt>
                 <dd>{departure ? longDay(departure) : "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("Ko dolazi")}</dt>
+                <dd>{t(guestsLine(children), { adults, children })}</dd>
               </div>
             </dl>
             {total !== null && (
@@ -555,6 +646,10 @@ export function StayRequest({
               </p>
               <p>{t("Zahtjev odmah zauzima jedinicu. Vlasnik ga potvrđuje ili odbija.")}</p>
             </div>
+            <StayRulesInRequest
+              rules={catalog.rules}
+              stay={valid ? { checkIn: arrival, today } : undefined}
+            />
             {taken}
             {problem}
             <div className={flow.foot}>
@@ -585,6 +680,8 @@ export function StayRequest({
                 {t(nightsText(stayNights(done.checkIn, done.checkOut)), {
                   count: stayNights(done.checkIn, done.checkOut),
                 })}
+                {" · "}
+                {t(guestsText(done.guests), { count: done.guests })}
                 {" · "}
                 {bookingMoney(done.total)}
               </>

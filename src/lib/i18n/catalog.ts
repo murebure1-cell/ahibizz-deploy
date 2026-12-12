@@ -23,6 +23,7 @@ import { redizajnAdmin } from "./messages/redizajn-admin";
 import { redizajnKorisnik } from "./messages/redizajn-korisnik";
 import { redizajnNalog } from "./messages/redizajn-nalog";
 import { redizajnWeb } from "./messages/redizajn-web";
+import { stayGuestsRules } from "./messages/stay-guests-rules";
 import type { Messages } from "./messages/types";
 import { webHome } from "./messages/web-home";
 import { webMenu } from "./messages/web-menu";
@@ -1033,6 +1034,7 @@ export const catalogAreas: Record<string, Messages> = {
   redizajnKorisnik,
   redizajnNalog,
   redizajnAdmin,
+  stayGuestsRules,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

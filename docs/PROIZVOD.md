@@ -622,6 +622,40 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   mijenjaju, a zatvoreni period koji je već počeo ne može se otvoriti (list to kaže). Iznad su
   zahtjevi koji čekaju, ispod dogovoreni boravci i najmovi; „Uredi jedinice" i „Uredi vozila" vode
   na iste ekrane kao prije. Cijena po danu nema.
+- **Ko dolazi: broj osoba u zahtjevu za boravak [urađeno 12. 12. 2026.]:** nije crtano na platnu;
+  vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi"). Između „Dolazak i
+  odlazak" i „Pregled zahtjeva" stoji korak „Ko dolazi?", po uzoru na Airbnb: brojači „Odrasli"
+  (najmanje 1) i „Djeca" (od 0) s dugmadima − i +, čitljivi tastaturom i čitačem ekrana. Jedinica
+  ima novo, opcionalno polje „Najviše osoba" (1 do 99), koje upisuje vlasnik djelatnosti; kreveti
+  nisu kapacitet. Kad je upisano, zbir odraslih i djece ne može preći tu granicu, kartica jedinice
+  kaže „do N osoba", a korak „Ova jedinica prima najviše N osoba."; bez njega važi samo tehnička
+  granica od 99. Server traži broj osoba u svakom novom zahtjevu i sam provjerava granicu; ručne
+  blokade ga ne nose. Zahtjevi poslani ranije ostaju važeći i prikazuju se bez tog reda. Broj se
+  vidi u pregledu prije slanja, na „Zahtjev je poslan.", na kartici i u detalju boravka gosta, na
+  kartici zahtjeva kod vlasnika, u emailu o zahtjevu („Broj osoba") i u izvozu podataka naloga.
+  Ovim prestaje da važi „zahtjev ne nosi broj osoba" iz reda „Rezerviši boravak". Najam vozila
+  ovo nema. Granica dobi za „Djeca" nije upisana **[pitanje]**.
+- **Pravila otkazivanja i kućni red [urađeno 12. 12. 2026.]:** nije crtano na platnu; vlasnik prvi
+  put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi"). To su izjave vlasnika
+  djelatnosti, a ne garancija AhiBizza, i tako pišu svuda gdje se vide („Pravila određuje
+  djelatnost, ne AhiBizz."). AhiBizz ne naplaćuje boravak, pa pravila ne govore o novcu.
+  Vlasnik ih upisuje u „Sobe i apartmani", u dijelu „Pravila za goste", u dva lista koja se čuvaju
+  svaki za sebe. Pravila otkazivanja: do kada gost može otkazati (do dana dolaska ili najkasnije
+  1, 3, 7 ili 14 dana prije dolaska) i kratka napomena. Kućni red: prijava od, odjava do, pušenje,
+  kućni ljubimci, okupljanja i slavlja, mir od–do i „Dodatna pravila". Sve je opcionalno; što
+  nije upisano, ne prikazuje se. Jedan skup pravila važi za sve jedinice djelatnosti: gost pravila
+  čita na stranici djelatnosti prije nego izabere jedinicu, vlasnik ih upisuje jednom, a ništa u
+  bazi ne traži pravila po jedinici; ako ustrebaju, dodaju se kasnije kao izuzetak jedinice.
+  Gost ih vidi na profilu djelatnosti pod „Šta treba znati" (redovi „Kućni red" i „Pravila
+  otkazivanja" sa sažetkom, svaki otvara cijeli prikaz) i u „Pregledu zahtjeva" prije slanja,
+  bez kućice za pristanak. Pravilo otkazivanja koje je gost vidio čuva se uz zahtjev, pa ga
+  njegov boravak pokazuje i kad ga djelatnost kasnije promijeni; ako se pravila promijene dok gost
+  gleda stranicu, zahtjev se ne šalje dok ih ponovo ne pročita. Aplikacija pravilo ne provodi:
+  „Otkaži" radi kao prije (do dana dolaska), a list za potvrdu otkazivanja samo podsjeti na
+  pravilo djelatnosti i dan do kojeg ono važi za taj boravak. Da li aplikacija sama treba
+  zabraniti kasno otkazivanje je **[pitanje]**. Tekst pravila je sadržaj djelatnosti i ne prevodi
+  se; nazivi i ponuđeni izbori su na pet jezika. Nije građeno: „Sigurnost objekta" (detektori i
+  slično) i kućni red na ekranu samog boravka (tamo stoji pravilo otkazivanja).
 - **Radnje nad fotografijom [urađeno 12. 12. 2026.]:** dodir na fotografiju u galeriji djelatnosti
   otvara list s radnjama: „Postavi kao naslovnu" (ista fotografija se šalje kao naslovna, pa
   prolazi isti pregled kao svaka izmjena slike), „Zamijeni fotografiju" i „Obriši fotografiju" uz
@@ -812,3 +846,9 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
    samo administracija.
 10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
     turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.
+11. Smještaj: treba li aplikacija sama zabraniti otkazivanje poslije roka iz pravila djelatnosti.
+    Danas gost može otkazati do dana dolaska, a pravilo djelatnosti se samo prikazuje.
+12. Smještaj: do koje dobi se gost broji pod „Djeca”. Granica nije upisana, pa brojač samo
+    razdvaja odrasle i djecu.
+13. Smještaj: treba li djelatnost upisivati i „Sigurnost objekta” (detektori dima i slično), kao
+    kod Airbnba. Nije građeno.

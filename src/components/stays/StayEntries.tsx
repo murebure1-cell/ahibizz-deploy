@@ -24,8 +24,9 @@ import {
   OwnerCard,
 } from "../booking/AppointmentCard";
 import { useI18n } from "../i18n/LocaleProvider";
+import { CancelRuleReminder } from "./StayRulesView";
 import { stayError, writeStay } from "./stay-client";
-import { nightsText } from "./stay-labels";
+import { guestsLine, guestsText, nightsText } from "./stay-labels";
 
 const statuses = {
   requested: msg("Čeka potvrdu"),
@@ -107,6 +108,11 @@ export function StayEntry({
             {Number.isInteger(nights) && nights > 0
               ? ` · ${t(nightsText(nights), { count: nights })}`
               : ""}
+            {/* A request sent before the count was asked for names no guests. */}
+            {entry.adults !== null &&
+              ` · ${t(guestsText(entry.adults + (entry.children ?? 0)), {
+                count: entry.adults + (entry.children ?? 0),
+              })}`}
             {" · "}
             <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
@@ -135,6 +141,16 @@ export function StayEntry({
               </>
             }
             note={t(cancelTexts.stay.note)}
+            extra={
+              entry.cancelDays !== null && (
+                <CancelRuleReminder
+                  days={entry.cancelDays}
+                  note={entry.cancelNote}
+                  checkIn={entry.checkIn}
+                  today={today}
+                />
+              )
+            }
             confirmLabel={t(cancelConfirm)}
             keepLabel={t(cancelKeep)}
             onConfirm={() => void decide("cancel")}
@@ -152,6 +168,14 @@ export function StayEntry({
     <OwnerCard
       who={isBlock ? null : entry.customerName || t("Gost")}
       detail={`${entry.unitName} · ${span}`}
+      more={
+        entry.adults === null
+          ? undefined
+          : t(guestsLine(entry.children ?? 0), {
+              adults: entry.adults,
+              children: entry.children ?? 0,
+            })
+      }
       amount={isBlock ? undefined : bookingMoney(entry.totalMinor)}
       state={
         isBlock

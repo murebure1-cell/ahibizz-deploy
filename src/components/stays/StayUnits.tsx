@@ -27,8 +27,9 @@ import { Switch } from "../ui/Switch";
 import { StayCalendar } from "./StayCalendar";
 import { StayEntry } from "./StayEntries";
 import { StayRequest } from "./StayRequest";
+import { StayRulesEditor } from "./StayRulesEditor";
 import { stayError, useStayRead, writeStay } from "./stay-client";
-import { bedsText, unitKinds } from "./stay-labels";
+import { bedsText, capacityText, unitKinds } from "./stay-labels";
 import owner from "./stay-owner.module.css";
 
 function UnitForm({
@@ -72,6 +73,12 @@ function UnitForm({
       return;
     }
     const [whole, fraction = ""] = price.split(".");
+    // "Najviše osoba" is optional: empty means the unit sets no limit of its own.
+    const most = field("maxGuests");
+    if (most && (!/^\d{1,2}$/.test(most) || Number(most) < 1)) {
+      setError(t("Za najviše osoba upiši broj od 1 do 99 ili ostavi prazno."));
+      return;
+    }
     id.current ??= crypto.randomUUID();
     const input: StayUnitInput = {
       id: unit?.id ?? id.current,
@@ -79,6 +86,7 @@ function UnitForm({
       name: field("name"),
       type: field("type") as StayUnit["type"],
       beds: Number(field("beds")),
+      maxGuests: most ? Number(most) : null,
       priceMinor: Number(whole) * 100 + Number(fraction.padEnd(2, "0")),
       description: field("description") || null,
       enabled: data.has("enabled"),
@@ -134,6 +142,17 @@ function UnitForm({
           />
         </label>
         <label>
+          {t("Najviše osoba")} <small>{t("(opcionalno)")}</small>
+          <input
+            name="maxGuests"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={99}
+            defaultValue={unit?.maxGuests ?? ""}
+          />
+        </label>
+        <label className={owner.beside}>
           {t("Cijena po noći (KM)")}
           <input
             name="price"
@@ -273,6 +292,7 @@ export function StayUnits({
         name: unit.name,
         type: unit.type,
         beds: unit.beds,
+        maxGuests: unit.maxGuests,
         priceMinor: unit.priceMinor,
         description: unit.description,
         enabled,
@@ -411,6 +431,8 @@ export function StayUnits({
                     <span className={owner.name}>
                       <strong dir="auto">{unit.name}</strong>
                       {t(unitKinds[unit.type])} · {t(bedsText(unit.beds), { count: unit.beds })}
+                      {unit.maxGuests !== null &&
+                        ` · ${t(capacityText(unit.maxGuests), { count: unit.maxGuests })}`}
                       <span className={owner.price}>
                         {bookingMoney(unit.priceMinor)} / {t("noć")}
                       </span>
@@ -470,6 +492,17 @@ export function StayUnits({
                 t("Dosegnut je broj jedinica za ovu djelatnost.")
               )}
             </p>
+          )}
+          {actor && data.eligible && (
+            <StayRulesEditor
+              businessId={businessId}
+              actor={actor}
+              rules={data.rules ?? null}
+              saved={() => {
+                setNotice("");
+                refresh();
+              }}
+            />
           )}
           {shown && (
             <section className={owner.occupancy} aria-label={t("Zauzetost")}>

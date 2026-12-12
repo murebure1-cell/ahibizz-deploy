@@ -10,6 +10,7 @@ import {
   bookingRequest,
   bookingWrite,
 } from "../../lib/booking-client";
+import { dateKey } from "../../lib/booking-time";
 import { initialLocationPoint } from "../../lib/business-location";
 import {
   type AppointmentKind,
@@ -27,8 +28,9 @@ import { PayAtBusiness } from "../billing/BillingOffer";
 import { Icon, type IconName } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { rentalError, writeRental } from "../rentals/rental-client";
+import { CancelRule, CancelRuleReminder } from "../stays/StayRulesView";
 import { stayError, writeStay } from "../stays/stay-client";
-import { nightsText } from "../stays/stay-labels";
+import { guestsLine, nightsText } from "../stays/stay-labels";
 import { Row, RowGroup, rowStyles } from "../ui/Rows";
 import { type AppointmentTone, appointmentLongDay, CancelInSheet } from "./AppointmentCard";
 import styles from "./appointment-detail.module.css";
@@ -79,8 +81,10 @@ const cancelLabels: Record<AppointmentKind, string> = {
  * One appointment, rental or stay on its own screen, opened from its card in "Termini": the state,
  * when it is, what was asked for and at what price, where the business is with its place on the
  * map, and under them what the card offers too: a message, the way there, a review once it was
- * held, and giving it up, asked in a sheet. It changes nothing but the cancelling the card
- * already does, by the same calls.
+ * held, and giving it up, asked in a sheet. A stay also says who comes and, where the business
+ * stated one, the rule of cancelling the request was sent under; the sheet reminds of it and the
+ * button works as it always did. It changes nothing but the cancelling the card already does, by
+ * the same calls.
  */
 export function AppointmentDetail({
   appointment,
@@ -122,6 +126,9 @@ export function AppointmentDetail({
   const fromDay = appointmentLongDay(from, locale, zone);
   const toDay = appointmentLongDay(to, locale, zone);
   const nights = stay ? stayNights(current.startsAt, current.endsAt) : 0;
+  // The business's rule of cancelling, on the business's own clock.
+  const rule = stay ? current.cancelRule : null;
+  const today = dateKey(clock, timezone);
   const hours = stay
     ? ""
     : `${appointmentClock(current.startsAt, timezone)}–${appointmentClock(current.endsAt, timezone)}`;
@@ -235,6 +242,17 @@ export function AppointmentDetail({
               <dd>{t(nightsText(nights), { count: nights })}</dd>
             </div>
           )}
+          {stay && current.guests && (
+            <div>
+              <dt>{t("Ko dolazi")}</dt>
+              <dd>
+                {t(guestsLine(current.guests.children), {
+                  adults: current.guests.adults,
+                  children: current.guests.children,
+                })}
+              </dd>
+            </div>
+          )}
           {current.staffName && (
             <div>
               <dt>{t("Osoblje")}</dt>
@@ -261,6 +279,19 @@ export function AppointmentDetail({
           <PayAtBusiness />
         </p>
       </section>
+
+      {rule && (
+        <section className={rowStyles.group} aria-label={t("Pravila otkazivanja")}>
+          <h2>{t("Pravila otkazivanja")}</h2>
+          <div className={styles.rule}>
+            <CancelRule
+              days={rule.days}
+              note={rule.note}
+              stay={{ checkIn: current.startsAt, today }}
+            />
+          </div>
+        </section>
+      )}
 
       <section className={rowStyles.group} aria-label={t("Gdje")}>
         <h2>{t("Gdje")}</h2>
@@ -329,6 +360,16 @@ export function AppointmentDetail({
               </>
             }
             note={t(cancelTexts[kind].note)}
+            extra={
+              rule && (
+                <CancelRuleReminder
+                  days={rule.days}
+                  note={rule.note}
+                  checkIn={current.startsAt}
+                  today={today}
+                />
+              )
+            }
             confirmLabel={t(cancelConfirm)}
             keepLabel={t(cancelKeep)}
             onConfirm={() => void cancel()}

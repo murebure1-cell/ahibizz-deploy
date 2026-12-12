@@ -149,6 +149,10 @@
   line-height: var(--lh-meta);
   font-weight: var(--fw-medium);
 }
+/* The business's rule of cancelling, as the request was sent under it. */
+.rule {
+  margin-top: var(--space-2);
+}
 .where {
   display: flex;
   flex-direction: column;
