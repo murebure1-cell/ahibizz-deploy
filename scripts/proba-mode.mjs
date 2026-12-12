@@ -38,6 +38,26 @@ export function probaMode(env = process.env) {
   return env.AHIBIZZ_PROBA === "1" && !probaOnLiveAddress(env);
 }
 
+/** The mail settings the trial app can do without (docs/handover/PROBA.md, part 2). */
+export const probaMailKeys = Object.freeze([
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "SMTP_PASSWORD",
+  "SMTP_FROM",
+]);
+
+/** The host that stands for "no mail" in the settings of a trial app without them; never dialled. */
+export const probaNoMailHost = "mail.proba.invalid";
+
+/**
+ * True when the trial app has none of the mail settings: it then lets people sign in and sends
+ * no mail at all. A half-filled set is a mistake and stays one, as on the live app.
+ */
+export function probaWithoutMail(env = process.env) {
+  return probaMode(env) && probaMailKeys.every((key) => !env[key]?.trim());
+}
+
 /** True for an address of a seeded account. */
 export function probaAddress(email) {
   return typeof email === "string" && email.toLowerCase().endsWith(`@${probaMailDomain}`);

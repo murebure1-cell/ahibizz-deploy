@@ -13,10 +13,12 @@ import {
   probaMode,
   probaRefusalText,
   probaSeedRefusal,
+  probaWithoutMail,
 } from "../scripts/proba-mode.mjs";
 import robots from "../src/app/robots";
 import { COMMUNITY_RULES_VERSION } from "../src/lib/community-rules";
 import { isPackageId, packageBusinessLimit } from "../src/lib/packages";
+import { readAuthConfiguration } from "../src/server/auth/config";
 import { createSmtpSender } from "../src/server/auth/mail";
 
 // The trial app ("proba", docs/handover/PROBA.md): what switches it on, what its seed refuses
@@ -504,6 +506,60 @@ test("a message to a seeded address counts as sent on the trial and is sent ever
   delete process.env.AHIBIZZ_PROBA;
   await send(message("clan@proba.test"));
   assert.equal(sent, 2);
+});
+
+test("the trial runs without mail settings and then sends nothing; a half-filled set is still a mistake", async (t) => {
+  const base = {
+    NODE_ENV: "production",
+    DATABASE_URL: "postgresql://ahibizz_ci:fixture-only@127.0.0.1:5432/ahibizz_ci?sslmode=disable",
+    BETTER_AUTH_URL: "https://proba.fixture.invalid",
+    BETTER_AUTH_SECRET: "fixture-only-secret-with-at-least-thirty-two-characters",
+  };
+  const mail = {
+    SMTP_HOST: "smtp.fixture.invalid",
+    SMTP_PORT: "465",
+    SMTP_USER: "fixture-mailer",
+    SMTP_PASSWORD: "fixture-only-mail-password",
+    SMTP_FROM: "no-reply@fixture.invalid",
+  };
+  // Only the trial may do without mail, and never on an address of the live app.
+  assert.equal(readAuthConfiguration(base), null);
+  assert.equal(
+    readAuthConfiguration({ ...base, AHIBIZZ_PROBA: "1", BETTER_AUTH_URL: "https://ahibizz.com" }),
+    null,
+  );
+  assert.equal(probaWithoutMail({ ...base, AHIBIZZ_PROBA: "1" }), true);
+  assert.equal(probaWithoutMail({ ...base, ...mail, AHIBIZZ_PROBA: "1" }), false);
+  assert.equal(probaWithoutMail({ ...base, AHIBIZZ_PROBA: "1", SMTP_HOST: mail.SMTP_HOST }), false);
+  const trial = readAuthConfiguration({ ...base, AHIBIZZ_PROBA: "1" });
+  assert.equal(trial?.baseURL, "https://proba.fixture.invalid");
+  assert.match(trial?.smtp.host ?? "", /\.invalid$/);
+  // With its mail settings the trial keeps them; with only some of them it stays unavailable.
+  assert.equal(
+    readAuthConfiguration({ ...base, ...mail, AHIBIZZ_PROBA: "1" })?.smtp.host,
+    mail.SMTP_HOST,
+  );
+  assert.equal(
+    readAuthConfiguration({ ...base, AHIBIZZ_PROBA: "1", SMTP_HOST: mail.SMTP_HOST }),
+    null,
+  );
+
+  let sent = 0;
+  t.mock.method(nodemailer, "createTransport", () => ({
+    async sendMail() {
+      sent++;
+    },
+  }));
+  if (!trial) throw new Error("the trial configuration is missing");
+  const send = createSmtpSender(trial.smtp);
+  const message = {
+    kind: "verification",
+    to: "recipient@mail-fixture.invalid",
+    url: "https://proba.fixture.invalid/api/auth/verify-email",
+  } as const;
+  withEnvironment(t, { AHIBIZZ_PROBA: "1", BETTER_AUTH_URL: "https://proba.fixture.invalid" });
+  await send(message);
+  assert.equal(sent, 0);
 });
 
 test("the Proba label is drawn from tokens, without gold, and only when the page says so", () => {

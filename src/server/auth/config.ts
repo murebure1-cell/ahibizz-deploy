@@ -1,3 +1,4 @@
+import { probaMailKeys, probaNoMailHost, probaWithoutMail } from "../../../scripts/proba-mode.mjs";
 import { type DatabaseConfiguration, type Environment, readDatabaseConfiguration } from "../env";
 import { type AuthIngressConfiguration, readAuthIngressConfiguration } from "./ingress";
 
@@ -81,18 +82,27 @@ export function authSecret(value: string): string {
   return value;
 }
 
+/** What stands in the place of the mail settings on a trial app that has none; never dialled. */
+const probaNoMail: SmtpConfiguration = Object.freeze({
+  host: probaNoMailHost,
+  port: 587,
+  secure: false,
+  user: "",
+  password: "",
+  from: "proba@proba.test",
+});
+
 /** No connection, SMTP transport, secret logging or request-derived origin. */
 export function readAuthConfiguration(env: Environment = process.env): AuthConfiguration | null {
+  // The trial app (docs/handover/PROBA.md) may run with no mail settings: people sign in and
+  // nothing is sent. Everywhere else, and with a half-filled set, mail stays required.
+  const withoutMail = probaWithoutMail(env);
   const keys = [
     "DATABASE_URL",
     "BETTER_AUTH_URL",
     "BETTER_AUTH_SECRET",
-    "SMTP_HOST",
-    "SMTP_PORT",
-    "SMTP_USER",
-    "SMTP_PASSWORD",
-    "SMTP_FROM",
-  ] as const;
+    ...(withoutMail ? [] : probaMailKeys),
+  ];
   if (keys.some((key) => !env[key]?.trim())) return null;
   try {
     const production = env.NODE_ENV === "production";
@@ -100,6 +110,16 @@ export function readAuthConfiguration(env: Environment = process.env): AuthConfi
     const secret = authSecret(env.BETTER_AUTH_SECRET ?? "");
     const database = readDatabaseConfiguration(env);
     if (!database) return null;
+    if (withoutMail)
+      return Object.freeze({
+        baseURL,
+        secret,
+        production,
+        database,
+        smtp: probaNoMail,
+        ingress: readAuthIngressConfiguration(env, baseURL),
+        google: readGoogleConfiguration(env),
+      });
     const host = env.SMTP_HOST ?? "";
     const portText = env.SMTP_PORT ?? "";
     const user = env.SMTP_USER ?? "";

@@ -24,7 +24,7 @@ Vrijednosti upisuje vlasnik u OctaDeploy. Ne pišu se u chat ni u Git.
 | `DATABASE_URL` | Nova, prazna baza samo za probu. Nikad baza žive aplikacije. |
 | `BETTER_AUTH_URL` | `https://proba.ahibizz.com` |
 | `BETTER_AUTH_SECRET` | Nova tajna samo za probu (ne ona sa žive aplikacije), najmanje 32 znaka. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Slanje maila stvarnim adresama (potvrda registracije, zaboravljena lozinka). Bez svih šest prijava ne radi ni posijanim nalozima. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Po želji. Slanje maila stvarnim adresama (potvrda registracije, zaboravljena lozinka). Bez njih proba radi i posijani nalozi ulaze, ali se nijedan mail ne šalje, pa se nova registracija ne može potvrditi. Ako se upišu, upisuju se sve; samo dio postavki je greška i prijava tada ne radi. |
 | `AHIBIZZ_OPENING_AT` | `off`: proba je otvorena, bez stranice „Uskoro”. |
 | `AHIBIZZ_PROBA` | `1`: uključuje probni način. |
 | `AHIBIZZ_PROBA_PASSWORD` | Lozinka svih posijanih naloga, 12 do 128 znakova. Čita se samo pri prvom sijanju. |
@@ -81,8 +81,9 @@ Svi imaju istu lozinku, onu iz `AHIBIZZ_PROBA_PASSWORD`.
 | `suspendovan@proba.test` | Kenan Z. | Suspendovan nalog: prijava ga odbija. |
 | `pretprijava@proba.test` | Mirza P. | Pretprijavljen, bez lozinke (Stolarija Hrast). |
 
-Za registraciju od početka koristi svoju stvarnu adresu: potvrda stiže mailom, a nalog zatim čeka u
-administraciji.
+Za registraciju od početka koristi svoju stvarnu adresu: potvrda stiže mailom ako su mail postavke upisane
+(dio 2), a nalog zatim čeka u administraciji. Bez mail postavki potvrda ne stiže, pa se nova registracija ne
+može dovršiti.
 
 ## 6. Gotove situacije i gdje se vide
 
@@ -135,8 +136,9 @@ administraciji.
 Oznaku provjere imaju samo Restoran Lipa, Apartmani Dolina i Emina S., odlukom administracije; ne prati
 članarinu, kredite ni isticanje.
 
-**Reels** traju 24 sata kao na živoj aplikaciji. Dva posijana se ponovo objave pri svakom pokretanju probe:
-kad isteknu, ponovo pokreni aplikaciju u OctaDeployu.
+**Reels** traju 24 sata kao na živoj aplikaciji. Dva posijana se ponovo objave pri svakom pokretanju probe i
+zatim svakih šest sati dok proba radi, pa su na Početnoj kad god je otvoriš. Reel koji je administracija
+uklonila ili ga je vlasnik povukao ostaje takav.
 
 ## 7. Plaćanje
 
@@ -155,7 +157,8 @@ Stvarne naplate nema ni u jednom slučaju.
 ## 8. Šta proba ne radi kao živa aplikacija
 
 - Mail na adrese `@proba.test` se ne šalje, jer ne postoje. Zato posijani nalozi ne mogu tražiti novu
-  lozinku. Stvarne adrese dobijaju mail normalno.
+  lozinku. Stvarne adrese dobijaju mail normalno ako su mail postavke upisane; bez njih se ne šalje nijedan
+  mail.
 - Bez ključeva: mapa piše „Mapa trenutno nije dostupna”, AhiDot ne odgovara, prijave Googleom nema, a
   obavijesti stižu samo u aplikaciju, ne na telefon.
 - Datumi u sjemenu su vezani za dan sijanja, pa primjeri vremenom zastare (termini prođu, „jučer” postane

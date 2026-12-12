@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
 import nodemailer from "nodemailer";
-import { probaAddress, probaMode } from "../../../scripts/proba-mode.mjs";
+import { probaAddress, probaMode, probaNoMailHost } from "../../../scripts/proba-mode.mjs";
 import type { CalendarKind } from "../../lib/business-today";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import type { PackageId } from "../../lib/packages";
@@ -327,9 +327,10 @@ export function createSmtpSender(config: SmtpConfiguration) {
   let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
   return async (message: Outgoing): Promise<void> => {
     const { to } = message;
-    // The trial app's seeded accounts live on a domain no server delivers to; a message to one
-    // counts as sent, so no queue keeps retrying it (docs/handover/PROBA.md).
-    if (probaMode() && probaAddress(to)) return;
+    // The trial app's seeded accounts live on a domain no server delivers to, and a trial app
+    // without mail settings has nowhere to send: such a message counts as sent, so no queue
+    // keeps retrying it (docs/handover/PROBA.md).
+    if (probaMode() && (probaAddress(to) || config.host === probaNoMailHost)) return;
     try {
       if (!transport)
         transport = nodemailer.createTransport({

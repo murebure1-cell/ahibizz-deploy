@@ -93,6 +93,16 @@ try {
       await run(path.join(root, "scripts/proba-seed.mjs"));
       if (stopping) process.exit(1);
     }
+    if (proba) {
+      // A published Reel lasts a day. The trial puts its seeded ones back every six hours, so
+      // they are there whenever the owner opens the app, without a restart.
+      setInterval(
+        () => {
+          if (!stopping) run(path.join(root, "scripts/proba-seed.mjs")).catch(() => {});
+        },
+        6 * 60 * 60 * 1000,
+      ).unref();
+    }
   } else {
     console.warn("DATABASE_URL is not configured; starting without database readiness.");
   }
