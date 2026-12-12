@@ -220,6 +220,11 @@ test("bad input is rejected before any connection; real initial SQL has a fixed 
       "0090_landing_images.sql",
       "0091_business_price_9990.sql",
       "0092_saved_lists.sql",
+      "0093_gallery_order.sql",
+      "0094_stay_guests.sql",
+      "0095_stay_rules.sql",
+      "0096_message_images.sql",
+      "0097_app_news.sql",
     ],
   );
   assert.equal(files[0].version, "0001_platform.sql");

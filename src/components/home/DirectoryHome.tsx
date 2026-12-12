@@ -17,6 +17,7 @@ import { getTranslator } from "../../server/i18n";
 import { listPublicReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
+import { AppNewsSlot } from "../app-news/AppNewsSlot";
 import { LogoColdOpen } from "../brand/LogoColdOpen";
 import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
@@ -448,6 +449,10 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ),
         }}
       />
+      {/* "Novosti u aplikaciji": for a signed-in person, the newest announcement not yet seen. */}
+      <Suspense fallback={null}>
+        <AppNewsSlot />
+      </Suspense>
     </>
   );
 }

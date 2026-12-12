@@ -316,6 +316,28 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   stavke iz svih lista (`erase_business_content`). Liste idu u „Preuzmi svoje podatke” (dio
   „Sačuvano”). Server: `src/server/saved-lists.ts`; svako čitanje i pisanje traži nalog i
   vlastitu listu, pa tuđa lista izgleda kao da ne postoji (404).
+- Migracija 0093 (redoslijed galerije, odluka vlasnika od 12. 12. 2026.): `directory_business`
+  dobija `gallery_order`, popis mjesta galerije (1 do 8, bez ponavljanja; baza to provjerava)
+  redom kojim ih je vlasnik složio. Fotografija ne mijenja svoje mjesto, jer ga koriste sobe,
+  vozila i adresa slike; mjesto koje popis ne navodi dolazi poslije navedenih, po svom broju.
+  Popis je na početku prazan, pa se nijedna galerija ne mijenja dok je vlasnik ne složi. Red
+  mijenjaju vlasnik djelatnosti i administracija (`PUT /api/business-media/mine/{id}/order`, uz
+  verziju djelatnosti); promjena važi odmah i podiže verziju djelatnosti, a u historiju slika se
+  ne upisuje. Pravila: `src/lib/gallery-order.ts`; server: `src/server/business-media/service.ts`.
+- Migracija 0096 (fotografija u poruci i oznaka „Pročitano”, odluka vlasnika od 12. 12. 2026.):
+  `message_image` (razgovor, pošiljalac, poruka, širina i visina, obrađena fotografija i njena
+  mala kopija kao bajtovi u bazi). Uz poruku ide najviše jedna fotografija, a poruka smije biti
+  bez teksta samo kad je ima. Server prima JPEG, PNG ili WebP do 4 MB i čuva samo WebP do
+  1600 × 1200 bez podataka iz datoteke (uređaj, vrijeme, lokacija). Fotografiju čitaju samo dvije
+  strane razgovora, uz prijavu, na `/api/messaging/threads/{razgovor}/images/{slika}`; za sve
+  druge, i za administraciju, ona ne postoji (404), a odgovor se ne kešira i ne indeksira. Sadržaj
+  reda se ne mijenja; baza sama pazi da fotografiju veže samo njen pošiljalac za svoju poruku u
+  istom razgovoru. Brisanje naloga briše fotografije tog naloga (`src/server/account-erasure.ts`
+  i okidač uz brisanje teksta poruke); izvoz ih navodi uz poruke. Tehnička granica, ne pravilo
+  članarine: 10 fotografija u minuti i 200 na dan po nalogu. „Pročitano” ne traži novu kolonu:
+  čita postojeći `message_thread_member.read_sequence` druge strane, i server ga šalje samo dok
+  se u razgovoru smije pisati. Server: `src/server/messaging/image.ts`, `service.ts`
+  (`attachImage`, `image`) i `src/server/messaging-http.ts`.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [važi od 11. 12. 2026.]
@@ -360,9 +382,12 @@ dugmetom „Objavi” time je zamijenjen.
   „Administracija” uz logo stoji samo gdje stane. Pod ulazima: Danas
   (Pregled, Odluke, Upozorenja), Članovi (jedna lista i kartica člana), Djelatnosti (jedna lista
   i kartica djelatnosti, Opomene, Izdate opomene, Uvoz, Pretprijave), Sadržaj (Naslovna, Baner,
-  Članci, Kategorije, Izgled i sadržaj korisnika), Članarine i brojke (Članarine, Statistika),
+  Članci, Kategorije, Novosti u aplikaciji, Izgled i sadržaj korisnika), Članarine i brojke
+  (Članarine, Statistika),
   Alati (Emailovi, Inspektori, Investitori, Odvojena administracija i ostale stavke iz dijela
-  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje.
+  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje. „Novosti u aplikaciji”
+  (`/administracija/novosti`, od 12. 12. 2026.) su pod Sadržajem: najava koju prijavljena osoba
+  vidi jednom, na Početnoj ili korijenu Naloga (PROIZVOD, dio 9b).
 
 Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
 

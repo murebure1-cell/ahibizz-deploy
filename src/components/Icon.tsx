@@ -2,6 +2,7 @@ import type { ReactNode, SVGProps } from "react";
 
 export type IconName =
   | "camera"
+  | "image"
   | "card"
   | "qr"
   | "arrow"
@@ -295,6 +296,14 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2h5.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" />
       <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  // A photo: a frame with the sun over a hill (the picture button of a message).
+  image: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.6" />
+      <path d="m4 16.5 4.6-4.6 4 4 2.6-2.6 4.8 4.8" />
     </>
   ),
   user: (

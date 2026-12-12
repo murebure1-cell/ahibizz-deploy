@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 const baseURL = "https://people-ci.ahibizz.invalid";
@@ -175,6 +176,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0090_landing_images.sql",
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
+          "0093_gallery_order.sql",
+          "0094_stay_guests.sql",
+          "0095_stay_rules.sql",
+          "0096_message_images.sql",
+          "0097_app_news.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -244,6 +250,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `People fixture ${index}`,
               email,
               password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,

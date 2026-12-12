@@ -6,6 +6,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 const baseURL = "https://auth-ci.ahibizz.invalid";
@@ -419,7 +420,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         "wrapped account traffic retains origin, role, verification, approval and expected-actor guards",
         async () => {
           const beforeCounters = await rows();
-          const signup = { name: "Wrapped Fixture Member", email: fixtureEmail, password };
+          const signup = {
+            name: "Wrapped Fixture Member",
+            email: fixtureEmail,
+            password,
+            rulesVersion: COMMUNITY_RULES_VERSION,
+          };
           assert.equal(
             (
               await send(clients.account, "/api/auth/sign-up/email", {
@@ -440,6 +446,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).status,
             400,
           );
+          // Registration without the community rules in force makes no account either.
+          for (const rulesVersion of [undefined, "2026-10-01"]) {
+            const refused = await send(clients.account, "/api/auth/sign-up/email", {
+              body: { ...signup, rulesVersion },
+            });
+            assert.equal(refused.status, 409);
+            assert.deepEqual(refused.data, { code: "RULES_VERSION_CHANGED" });
+          }
           assert.equal(
             (await pool.query("SELECT count(*)::integer AS n FROM auth_user")).rows[0].n,
             0,
@@ -460,6 +474,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             approval: "approved",
             emailVerified: false,
           });
+          assert.deepEqual(
+            (await pool.query("SELECT account_id, rules_version FROM community_rules_acceptance"))
+              .rows,
+            [{ account_id: user.id, rules_version: COMMUNITY_RULES_VERSION }],
+          );
           assert.equal(mail.length, 1);
           const credentials = { email: fixtureEmail, password };
           assert.equal(
@@ -758,6 +777,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0090_landing_images.sql",
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
+          "0093_gallery_order.sql",
+          "0094_stay_guests.sql",
+          "0095_stay_rules.sql",
+          "0096_message_images.sql",
+          "0097_app_news.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -891,6 +915,46 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal((await request("GET", "/api/admin/accounts")).response.status, 401);
       });
 
+      const acceptances = async (id) =>
+        (
+          await pool.query(
+            "SELECT rules_version, accepted_at::text FROM community_rules_acceptance WHERE account_id=$1 ORDER BY rules_version",
+            [id],
+          )
+        ).rows;
+
+      await t.test(
+        "registration without the community rules in force makes no account and sends nothing",
+        async () => {
+          const limits = async () =>
+            (await pool.query("SELECT count(*)::integer AS n FROM auth_rate_limit")).rows[0].n;
+          const counted = await limits();
+          const details = { name: "Fixture Member", email, password };
+          for (const rulesVersion of [undefined, "", "2026-10-01", ` ${COMMUNITY_RULES_VERSION}`]) {
+            const refused = await request("POST", "/api/auth/sign-up/email", {
+              body: { ...details, rulesVersion },
+            });
+            assert.equal(refused.response.status, 409, String(rulesVersion));
+            assert.deepEqual(refused.data, { code: "RULES_VERSION_CHANGED" });
+          }
+          // The form's request was refused before the library, so nothing was counted against it.
+          assert.equal(await limits(), counted);
+          // The library refuses the same for any caller that does not come through the form.
+          for (const body of [details, { ...details, rulesVersion: "2026-10-01" }])
+            await assert.rejects(
+              () => auth.api.signUpEmail({ body }),
+              (error) => error.statusCode === 409 && error.body?.code === "RULES_VERSION_CHANGED",
+            );
+          assert.deepEqual(await users(), []);
+          assert.equal(
+            (await pool.query("SELECT count(*)::integer AS n FROM community_rules_acceptance"))
+              .rows[0].n,
+            0,
+          );
+          assert.equal(mail.length, 0);
+        },
+      );
+
       await t.test(
         "forged authority is rejected before creation; signup stores an approved unverified member",
         async () => {
@@ -908,13 +972,40 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(await users(), []);
           assert.equal(mail.length, 0);
           const signup = await request("POST", "/api/auth/sign-up/email", {
-            body: { name: "Fixture Member", email, password },
+            body: {
+              name: "Fixture Member",
+              email,
+              password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
+            },
             cookies: first,
           });
           assert.equal(signup.response.status, 200);
           const rows = await users();
           assert.equal(rows.length, 1);
           userId = rows[0].id;
+          // The rules accepted in the form's own step are on record with their version and time.
+          const accepted = await acceptances(userId);
+          assert.equal(accepted.length, 1);
+          assert.equal(accepted[0].rules_version, COMMUNITY_RULES_VERSION);
+          assert.ok(Math.abs(Date.now() - new Date(accepted[0].accepted_at).getTime()) < 60000);
+          // Registering again with the same address answers the same and writes nothing more.
+          const repeated = await request("POST", "/api/auth/sign-up/email", {
+            body: {
+              name: "Someone Else",
+              email,
+              password: replacementPassword,
+              rulesVersion: COMMUNITY_RULES_VERSION,
+            },
+          });
+          assert.equal(repeated.response.status, 200);
+          assert.equal((await users()).length, 1);
+          assert.deepEqual(await acceptances(userId), accepted);
+          assert.equal(
+            (await pool.query("SELECT count(*)::integer AS n FROM community_rules_acceptance"))
+              .rows[0].n,
+            1,
+          );
           assert.deepEqual(rows[0], {
             id: userId,
             email,
@@ -1040,6 +1131,78 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (await pool.query("SELECT count(*)::integer AS n FROM auth_session")).rows[0].n,
             2,
           );
+        },
+      );
+
+      await t.test(
+        "a member who accepted the rules while registering is not asked again; an account without that record still is",
+        async () => {
+          const { createCommunityRulesService, communityRulesRequest, contributionPermission } =
+            await import("../../src/server/community-rules.ts");
+          const rules = createCommunityRulesService(auth, pool);
+          const address = new URL("/api/community-rules", baseURL);
+          const headers = (extra = {}) =>
+            new Headers({
+              origin: baseURL,
+              cookie: first.header(),
+              "X-AhiBizz-Account-ID": userId,
+              ...extra,
+            });
+          // What CommunityRulesPrompt reads when a page opens, and what guards a contribution.
+          const asked = async () =>
+            (
+              await communityRulesRequest(
+                new Request(address, { headers: headers() }),
+                baseURL,
+                rules,
+              )
+            ).json();
+          const contribution = () =>
+            contributionPermission(
+              new Request(address, { method: "POST", headers: headers() }),
+              baseURL,
+              rules,
+            );
+          const registered = await acceptances(userId);
+          assert.deepEqual(await asked(), { accepted: true, version: COMMUNITY_RULES_VERSION });
+          assert.equal(await contribution(), null);
+          // An account made before registration had the step has no record: it is asked.
+          await pool.query("DELETE FROM community_rules_acceptance WHERE account_id=$1", [userId]);
+          assert.deepEqual(await asked(), { accepted: false, version: COMMUNITY_RULES_VERSION });
+          assert.equal((await contribution()).status, 428);
+          // So is one whose record is of an earlier version of the rules.
+          await pool.query(
+            "INSERT INTO community_rules_acceptance(account_id,rules_version) VALUES($1,$2)",
+            [userId, "2026-10-01"],
+          );
+          assert.equal((await asked()).accepted, false);
+          assert.equal((await contribution()).status, 428);
+          // Accepting where it is asked works as before, and only with the version in force.
+          const accept = (version) =>
+            communityRulesRequest(
+              new Request(address, {
+                method: "POST",
+                headers: headers({ "X-AhiBizz-Community-Rules": version }),
+              }),
+              baseURL,
+              rules,
+            );
+          assert.equal((await accept("2026-10-01")).status, 409);
+          assert.equal((await asked()).accepted, false);
+          assert.equal((await accept(COMMUNITY_RULES_VERSION)).status, 200);
+          assert.deepEqual(await asked(), { accepted: true, version: COMMUNITY_RULES_VERSION });
+          assert.equal(await contribution(), null);
+          assert.deepEqual(
+            (await acceptances(userId)).map((row) => row.rules_version),
+            ["2026-10-01", COMMUNITY_RULES_VERSION],
+          );
+          // The fixture goes on as registration left it.
+          await pool.query("DELETE FROM community_rules_acceptance WHERE account_id=$1", [userId]);
+          await pool.query(
+            "INSERT INTO community_rules_acceptance(account_id,rules_version,accepted_at) VALUES($1,$2,$3)",
+            [userId, registered[0].rules_version, registered[0].accepted_at],
+          );
+          assert.deepEqual(await acceptances(userId), registered);
         },
       );
 
@@ -1728,7 +1891,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         "explicit fixture owner bootstrap and approval CAS enforce fresh authority and revoke sessions",
         async () => {
           const signup = await request("POST", "/api/auth/sign-up/email", {
-            body: { name: "Pending Member", email: pendingEmail, password },
+            body: {
+              name: "Pending Member",
+              email: pendingEmail,
+              password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
+            },
           });
           assert.equal(signup.response.status, 200);
           assert.equal(mail.length, 3);
@@ -2565,6 +2733,147 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const confirmed = await signIn({ ...profile, email_verified: true });
           assert.equal(confirmed.data?.user.id, localId);
           assert.deepEqual(await links(), [{ userId: localId }]);
+        },
+      );
+      await t.test(
+        "Google from registration's rules step records the acceptance for a new account only",
+        async () => {
+          const googleAuth = createAuthService({
+            pool,
+            baseURL,
+            secret: randomBytes(32).toString("hex"),
+            google: {
+              clientId: "fixture-google-id",
+              clientSecret: randomBytes(32).toString("hex"),
+            },
+            sendEmail: async () => assert.fail("Registering with Google should not send mail"),
+          });
+          const googleHttp = createAuthHttpHandler({
+            auth: googleAuth,
+            baseURL,
+            readUser: (id) => readCurrentAuthUser(pool, id),
+            socialProviders: ["google"],
+          });
+          const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+          // Only Google's token answer is stood in for, in-process: the library reads the
+          // profile from its id_token. Every other outbound request still fails and is counted.
+          const refusing = globalThis.fetch;
+          let profile;
+          let exchanges = 0;
+          globalThis.fetch = async (input, init) => {
+            const target = input instanceof Request ? input.url : String(input);
+            if (target !== "https://oauth2.googleapis.com/token") return refusing(input, init);
+            exchanges++;
+            return Response.json({
+              access_token: "fixture-access",
+              token_type: "Bearer",
+              expires_in: 3600,
+              scope: "openid email profile",
+              id_token: `${part({ alg: "RS256", typ: "JWT" })}.${part(profile)}.fixture`,
+            });
+          };
+          try {
+            // The whole way: the form starts Google, Google returns to the callback.
+            const through = async (subject, address, rules = {}) => {
+              profile = {
+                sub: subject,
+                email: address,
+                email_verified: true,
+                name: "Google registration fixture",
+              };
+              const cookies = new Cookies();
+              const call = async (method, route, body) => {
+                const headers = new Headers({ origin: baseURL });
+                if (body) headers.set("content-type", "application/json");
+                if (cookies.header()) headers.set("cookie", cookies.header());
+                const response = await googleHttp(
+                  new Request(new URL(route, baseURL), {
+                    method,
+                    headers,
+                    body: body ? JSON.stringify(body) : undefined,
+                  }),
+                );
+                cookies.read(response);
+                return response;
+              };
+              const started = await call("POST", "/api/auth/sign-in/social", {
+                provider: "google",
+                callbackURL: "/nalog",
+                errorCallbackURL: "/prijava?google=1",
+                ...rules,
+              });
+              if (started.status !== 200) return started;
+              const authorize = new URL((await started.json()).url);
+              assert.equal(authorize.origin, "https://accounts.google.com");
+              const state = authorize.searchParams.get("state");
+              const back = await call(
+                "GET",
+                `/api/auth/callback/google?code=fixture-code&state=${encodeURIComponent(state)}`,
+              );
+              assert.equal(back.status, 302);
+              const landed = new URL(back.headers.get("location"), baseURL);
+              assert.equal(landed.origin, baseURL);
+              assert.equal(landed.pathname, "/nalog");
+              assert.equal(landed.searchParams.get("error"), null);
+              return (
+                await pool.query(
+                  'SELECT id, "emailVerified", role, approval FROM auth_user WHERE email=$1',
+                  [address],
+                )
+              ).rows[0];
+            };
+            const accepting = { rulesVersion: COMMUNITY_RULES_VERSION };
+            // A new account that came through registration's rules step.
+            const joined = await through(
+              "fixture-google-joined",
+              "google-joined@fixture.invalid",
+              accepting,
+            );
+            assert.deepEqual(joined, {
+              id: joined.id,
+              emailVerified: true,
+              role: "member",
+              approval: "approved",
+            });
+            const recorded = await acceptances(joined.id);
+            assert.equal(recorded.length, 1);
+            assert.equal(recorded[0].rules_version, COMMUNITY_RULES_VERSION);
+            // A new account made from the sign-in page saw no step: nothing is recorded for it.
+            const direct = await through("fixture-google-direct", "google-direct@fixture.invalid");
+            assert.equal(direct.approval, "approved");
+            assert.deepEqual(await acceptances(direct.id), []);
+            // An account that already exists gets no record by signing in with Google, whichever
+            // page it started from, and the record of the one that has it does not change.
+            assert.equal(
+              (await through("fixture-google-direct", "google-direct@fixture.invalid", accepting))
+                .id,
+              direct.id,
+            );
+            assert.deepEqual(await acceptances(direct.id), []);
+            assert.equal(
+              (await through("fixture-google-joined", "google-joined@fixture.invalid")).id,
+              joined.id,
+            );
+            assert.deepEqual(await acceptances(joined.id), recorded);
+            assert.equal(exchanges, 4);
+            // Rules that changed while the form stood open stop the way to Google.
+            const stale = await through("fixture-google-stale", "google-stale@fixture.invalid", {
+              rulesVersion: "2026-10-01",
+            });
+            assert.equal(stale.status, 409);
+            assert.deepEqual(await stale.json(), { code: "RULES_VERSION_CHANGED" });
+            assert.equal(exchanges, 4);
+            assert.equal(
+              (
+                await pool.query("SELECT count(*)::integer AS n FROM auth_user WHERE email=$1", [
+                  "google-stale@fixture.invalid",
+                ])
+              ).rows[0].n,
+              0,
+            );
+          } finally {
+            globalThis.fetch = refusing;
+          }
         },
       );
       assert.ok(

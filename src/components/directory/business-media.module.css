@@ -159,9 +159,18 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+.galleryHint {
+  margin: 0 0 var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+/* A photo that changed its place glides there from where it stood (BusinessMediaManager). */
 .galleryItem {
   margin: 0;
   min-width: 0;
+  transition: translate var(--motion-base) var(--ease-out);
 }
 /* A gallery photo is one press: it opens the sheet with what can be done with it. */
 .photo {
@@ -211,6 +220,10 @@
 }
 .sheetRows {
   display: grid;
+}
+/* "Pomjeri naprijed": the arrow turned to the start of the line; right-to-left mirrors it too. */
+.toStart {
+  rotate: 180deg;
 }
 .sheetText {
   margin: var(--space-2) 0 0;
@@ -297,6 +310,9 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace * {
     scroll-behavior: auto;
+  }
+  .galleryItem {
+    transition: none;
   }
 }
 

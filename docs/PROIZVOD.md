@@ -489,6 +489,21 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   koraka (registracija, potvrda emaila, odobrenje administratora) i javlja se nakon registracije,
   nakon potvrde emaila i kad se neodobren nalog pokuša prijaviti. Dugme za Google ostaje s
   Googleovim znakom u četiri boje. Na širokom ekranu obrazac je u kartici pored fotografije.
+- **Pravila zajednice kao korak registracije [urađeno 12. 12. 2026.]:** nije crtano na platnu;
+  vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „da promjeni"). Registracija
+  ima dva koraka, po uzoru na Airbnbov „Our community commitment". Prvi su podaci (ime, email,
+  lozinka) i potvrda „Imam najmanje 18 godina i prihvatam privatnost na AhiBizzu"; dugme je
+  „Nastavi". Drugi je „Pravila AhiBizz zajednice": pravila u okviru koji se pomjera, link na puna
+  pravila u novoj kartici, „Prihvatam i nastavljam" i „Ne prihvatam". Nalog nastaje tek
+  prihvatanjem, a server tada upisuje prihvatanje s verzijom pravila i vremenom
+  (`community_rules_acceptance`). Zahtjev bez važeće verzije server odbija i obrazac ponovo
+  pokazuje korak. „Ne prihvatam" ne šalje ništa: ekran kaže da nalog nije napravljen i nudi
+  povratak na pravila ili izlaz. „Nastavi s Googleom" na registraciji vodi kroz isti korak, a
+  prihvatanje se upisuje kad Google napravi nov nalog; postojeći nalog prijavom preko Googlea
+  ne dobija zapis. Google s ekrana Prijava ostaje kakav je bio (rečenica ispod dugmeta, bez
+  zapisa). Nazad u pregledniku i u obrascu vraća na podatke bez gubitka upisanog; lozinka
+  ostaje samo u svom polju. Naloge bez zapisa, i sve kad se verzija promijeni, i dalje pita
+  prozor s pravilima u Play izdanju. Tekst pristanka čeka pregled pravnika.
 - **Moj profil, Meni, Postavke i Jezik [urađeno 25. 11. 2026.]:** po crtežima. Na telefonu je
   „Moj profil” prvi ekran naloga: avatar s prstenom u boji akcenta, paket, „Moje djelatnosti” s
   inicijalima i stanjem, pa redovi Poruke, Termini, Prijatelji, Sačuvano i Moji reels. Dugme u
@@ -622,11 +637,57 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   mijenjaju, a zatvoreni period koji je već počeo ne može se otvoriti (list to kaže). Iznad su
   zahtjevi koji čekaju, ispod dogovoreni boravci i najmovi; „Uredi jedinice" i „Uredi vozila" vode
   na iste ekrane kao prije. Cijena po danu nema.
+- **Ko dolazi: broj osoba u zahtjevu za boravak [urađeno 12. 12. 2026.]:** nije crtano na platnu;
+  vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi"). Između „Dolazak i
+  odlazak" i „Pregled zahtjeva" stoji korak „Ko dolazi?", po uzoru na Airbnb: brojači „Odrasli"
+  (najmanje 1) i „Djeca" (od 0) s dugmadima − i +, čitljivi tastaturom i čitačem ekrana. Jedinica
+  ima novo, opcionalno polje „Najviše osoba" (1 do 99), koje upisuje vlasnik djelatnosti; kreveti
+  nisu kapacitet. Kad je upisano, zbir odraslih i djece ne može preći tu granicu, kartica jedinice
+  kaže „do N osoba", a korak „Ova jedinica prima najviše N osoba."; bez njega važi samo tehnička
+  granica od 99. Server traži broj osoba u svakom novom zahtjevu i sam provjerava granicu; ručne
+  blokade ga ne nose. Zahtjevi poslani ranije ostaju važeći i prikazuju se bez tog reda. Broj se
+  vidi u pregledu prije slanja, na „Zahtjev je poslan.", na kartici i u detalju boravka gosta, na
+  kartici zahtjeva kod vlasnika, u emailu o zahtjevu („Broj osoba") i u izvozu podataka naloga.
+  Ovim prestaje da važi „zahtjev ne nosi broj osoba" iz reda „Rezerviši boravak". Najam vozila
+  ovo nema. Granica dobi za „Djeca" nije upisana **[pitanje]**.
+- **Pravila otkazivanja i kućni red [urađeno 12. 12. 2026.]:** nije crtano na platnu; vlasnik prvi
+  put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi"). To su izjave vlasnika
+  djelatnosti, a ne garancija AhiBizza, i tako pišu svuda gdje se vide („Pravila određuje
+  djelatnost, ne AhiBizz."). AhiBizz ne naplaćuje boravak, pa pravila ne govore o novcu.
+  Vlasnik ih upisuje u „Sobe i apartmani", u dijelu „Pravila za goste", u dva lista koja se čuvaju
+  svaki za sebe. Pravila otkazivanja: do kada gost može otkazati (do dana dolaska ili najkasnije
+  1, 3, 7 ili 14 dana prije dolaska) i kratka napomena. Kućni red: prijava od, odjava do, pušenje,
+  kućni ljubimci, okupljanja i slavlja, mir od–do i „Dodatna pravila". Sve je opcionalno; što
+  nije upisano, ne prikazuje se. Jedan skup pravila važi za sve jedinice djelatnosti: gost pravila
+  čita na stranici djelatnosti prije nego izabere jedinicu, vlasnik ih upisuje jednom, a ništa u
+  bazi ne traži pravila po jedinici; ako ustrebaju, dodaju se kasnije kao izuzetak jedinice.
+  Gost ih vidi na profilu djelatnosti pod „Šta treba znati" (redovi „Kućni red" i „Pravila
+  otkazivanja" sa sažetkom, svaki otvara cijeli prikaz) i u „Pregledu zahtjeva" prije slanja,
+  bez kućice za pristanak. Pravilo otkazivanja koje je gost vidio čuva se uz zahtjev, pa ga
+  njegov boravak pokazuje i kad ga djelatnost kasnije promijeni; ako se pravila promijene dok gost
+  gleda stranicu, zahtjev se ne šalje dok ih ponovo ne pročita. Aplikacija pravilo ne provodi:
+  „Otkaži" radi kao prije (do dana dolaska), a list za potvrdu otkazivanja samo podsjeti na
+  pravilo djelatnosti i dan do kojeg ono važi za taj boravak. Da li aplikacija sama treba
+  zabraniti kasno otkazivanje je **[pitanje]**. Tekst pravila je sadržaj djelatnosti i ne prevodi
+  se; nazivi i ponuđeni izbori su na pet jezika. Nije građeno: „Sigurnost objekta" (detektori i
+  slično) i kućni red na ekranu samog boravka (tamo stoji pravilo otkazivanja).
 - **Radnje nad fotografijom [urađeno 12. 12. 2026.]:** dodir na fotografiju u galeriji djelatnosti
   otvara list s radnjama: „Postavi kao naslovnu" (ista fotografija se šalje kao naslovna, pa
   prolazi isti pregled kao svaka izmjena slike), „Zamijeni fotografiju" i „Obriši fotografiju" uz
-  potvrdu. Pomjeranje fotografije nije urađeno: redoslijed galerije server ne čuva, a mjesto
-  fotografije koriste sobe i vozila **[pitanje]**.
+  potvrdu.
+- **Pomjeranje fotografija u galeriji [urađeno 12. 12. 2026.; nije crtano na platnu; vlasnik prvi
+  put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok uredi")]:** U istom listu s radnjama stoje „Pomjeri naprijed", „Pomjeri nazad" i
+  „Postavi na početak", svaka s mjestom na koje fotografija ide („Na mjesto 2 od 6"); radnja koja
+  ne bi ništa promijenila se ne nudi. Galerija odmah pokaže novi red, fotografija klizne na svoje
+  mjesto, a obavijest kaže gdje je sada („Fotografija je na mjestu 2 od 6."), pa to čuje i čitač
+  ekrana; ako server odbije, vraća se prethodni red uz poruku. Redoslijed je vlasnikov i trajan:
+  istim redom se fotografije vide na profilu djelatnosti i svuda gdje se galerija čita. Nova
+  fotografija ide na kraj, a obrisana ne ostavlja prazninu. Red smije mijenjati vlasnik
+  djelatnosti i administracija. Promjena reda ne donosi novi sadržaj, pa važi odmah i ne čeka
+  pregled; fotografije koje čekaju pregled i dalje ga čekaju. Naslovna i logo nisu dio reda.
+  Fotografija zadržava svoje mjesto u bazi (1 do 8), pa sobe i vozila koji je koriste pokazuju
+  istu sliku; red je popis tih mjesta na djelatnosti (migracija 0093). Povlačenje mišem ili prstom
+  nije urađeno **[pitanje]**.
 - **Moje djelatnosti: pretraga i prikaz [urađeno 12. 12. 2026.]:** vlasnik s više djelatnosti ima
   polje „Naziv, grad ili kategorija" i izbor Kartice ili Lista; izbor prikaza se pamti na uređaju.
 - **Pozovi djelatnost [urađeno 12. 12. 2026.]:** red u Profilu i u Meniju vlasnika vodi na
@@ -759,6 +820,33 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   zaglavlju razgovora, „Odgovara za oko 1 h”, kvačice „pročitano”, jedna lista „Sve” za lične i
   poslovne razgovore zajedno, te vlasnikovi brzi odgovori i oznaka „nove poruke” u razgovoru, jer
   podatak ili funkcija još ne postoji **[novo]**.
+- **Poruke: fotografija i „Pročitano” [urađeno 12. 12. 2026.]:** nije crtano na platnu; vlasnik
+  prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi”). Tok i raspored su po
+  Airbnbovim razgovorima, boje i slova su naši.
+  - **Fotografija:** uz poruku ide jedna fotografija, s tekstom ili sama. Dugme sa slikom stoji
+    ispred polja za pisanje; izabrana fotografija se vidi iznad polja i može se ukloniti prije
+    slanja; dok se šalje piše „Šaljem fotografiju…”, a kad ne uspije stoji razlog i „Pokušaj
+    ponovo”. U razgovoru je mala slika; dodir je otvara preko cijelog ekrana, „Nazad” je zatvara.
+    Prima se JPEG, PNG ili WebP do 4 MB (veću fotografiju uređaj prvo smanji). Server čuva kopiju
+    do 1600 × 1200 bez podataka o uređaju i lokaciji.
+  - **Ko je vidi:** samo dvije strane razgovora (u razgovoru s djelatnošću: osoba i vlasnik
+    djelatnosti), i samo dok su prijavljene. Fotografija nema javnu adresu. Lista razgovora,
+    kartica na Početnoj i obavijesti kažu samo „Fotografija”; push i email je nikad ne nose.
+  - **Pravila poruka važe i za fotografiju:** „Ko ti može pisati”, blokiranje i ograničenje broja
+    poruka. Uz to, kao tehnička granica, 10 fotografija u minuti i 200 na dan po nalogu.
+    Brisanje naloga briše i njegove fotografije iz poruka; „Preuzmi svoje podatke” ih navodi.
+  - **„Pročitano”:** ispod posljednje vlastite poruke koju je druga strana vidjela piše
+    „Pročitano”; ako ima novija koju još nije vidjela, ispod nje piše „Poslano”. Nema tačnog
+    vremena čitanja ni oznake „na mreži”. Oznaka se osvježava kad i razgovor. Ko je blokiran ili
+    kome je pisanje zatvoreno („Ko ti može pisati”) ne vidi ni „Pročitano” ni „Poslano”.
+  - **[pitanje]** Prekidač u Privatnosti kojim osoba isključuje „Pročitano” nije izgrađen; sada
+    je uključeno svima.
+  - **[pitanje]** Prijava razgovora administraciji ne nosi poruke ni fotografije, pa ih
+    administracija ne vidi ni kad je razgovor prijavljen.
+  - **[pitanje]** Pojedinačna poruka ili fotografija se ne može obrisati; ostaje dok postoji
+    nalog pošiljaoca. Rok čuvanja nije određen.
+  - **[pitanje]** Fotografije iz poruka su u bazi, kao i ostale slike u aplikaciji; da li se
+    mediji sele izvan baze, odlučuje vlasnik za sve medije zajedno.
 - **Zamućenje** samo na slojevima koji leže preko sadržaja: donja traka, meni, listovi koji
   izlaze odozdo, prelaz pri zamjeni slike. Ne na karticama.
 - **Pokret:** kratak (150–250 ms) i sa svrhom. Tačkice za „učitavam” i za „novo”.
@@ -780,6 +868,35 @@ Odluka vlasnika od 26. 11. 2026:
   3. Doda taj nalog na uređaj (Prebaci nalog → Dodaj nalog).
   4. Kao administracija pritisne „Završi odvajanje“.
 - Svaki korak ostaje zabilježen (auth_account_audit). Migracija je 0059.
+
+## 9b. Novosti u aplikaciji (odluka vlasnika od 12. 12. 2026.)
+
+Nije crtano na platnu; vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok
+radi”). Uzor je Airbnbova najava novosti; tok i raspored su preuzeti, boje i slova su naši.
+**[postoji]**
+
+- **Administracija** (Sadržaj → Novosti u aplikaciji, `/administracija/novosti`) piše kratku
+  najavu: naslov (do 60 znakova) i tekst (do 500) na bosanskom su obavezni; engleski, njemački,
+  arapski i turski su po želji, a ko nema prijevod čita bosanski. Po želji dugme s natpisom (do
+  30 znakova) koje vodi samo na stranicu unutar aplikacije (s popisa, na djelatnost ili na
+  članak), nikad na vanjsku adresu, i „Prikazuj do” (zadnji dan prikaza). Bez slike. Dugme se
+  ne prikazuje ako njegova djelatnost ili članak više nisu javni, ni u Play izdanju kad vodi na
+  Članarine (tamo te stranice nema); tekst najave ostaje.
+- **Stanja:** nacrt → objavljeno → povučeno; nijedan korak ne ide nazad. Nacrt se može obrisati.
+  Objavljena najava se može ispraviti i tada se ne prikazuje ponovo onima koji su je zatvorili.
+  Povučena se više ne prikazuje nikome i ostaje u spisku samo za čitanje. „Pregled najave”
+  pokazuje najavu onako kako je osoba vidi, na svakom od pet jezika, i ništa ne upisuje.
+- **Osoba** s nalogom, kad otvori aplikaciju (Početna ili korijen Naloga), vidi najnoviju
+  objavljenu najavu koju još nije vidjela: list odozdo na telefonu, prozor na računaru, s
+  naslovom, tekstom, „U redu” i dugmetom ako ga ima. Najviše jedna po otvaranju. Kad je zatvori,
+  ona i sve starije se bilježe kao viđene za taj nalog, na svakom uređaju. Novi nalog ne vidi
+  najave objavljene prije registracije. Gost ne vidi ništa.
+- **Gdje se ne prikazuje:** nigdje osim ta dva ekrana, dakle nikad preko poruka, termina,
+  postavki, plaćanja, prijave i registracije; ne otvara se ni preko drugog prozora ni dok osoba
+  piše u polje.
+- Najava ne šalje email ni push obavijest i ne mijenja pravilo otvaranja: dok je aplikacija
+  zatvorena, vidi je samo administracija.
+- Samo administracija piše i objavljuje; provjerava se na serveru. Migracija je 0097.
 
 ## 10. Redoslijed gradnje
 
@@ -812,3 +929,13 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
    samo administracija.
 10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
     turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.
+11. Poruke (dio 9, „Poruke: fotografija i „Pročitano””): treba li prekidač u Privatnosti kojim
+    osoba isključuje „Pročitano”; smije li administracija vidjeti poruke i fotografije
+    prijavljenog razgovora; može li osoba obrisati pojedinačnu poruku ili fotografiju i koliko
+    dugo se fotografije iz poruka čuvaju.
+12. Smještaj: treba li aplikacija sama zabraniti otkazivanje poslije roka iz pravila djelatnosti.
+    Danas gost može otkazati do dana dolaska, a pravilo djelatnosti se samo prikazuje.
+13. Smještaj: do koje dobi se gost broji pod „Djeca”. Granica nije upisana, pa brojač samo
+    razdvaja odrasle i djecu.
+14. Smještaj: treba li djelatnost upisivati i „Sigurnost objekta” (detektori dima i slično), kao
+    kod Airbnba. Nije građeno.

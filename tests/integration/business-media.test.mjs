@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 const baseURL = "https://business-media-ci.ahibizz.invalid";
@@ -175,6 +176,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0090_landing_images.sql",
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
+          "0093_gallery_order.sql",
+          "0094_stay_guests.sql",
+          "0095_stay_rules.sql",
+          "0096_message_images.sql",
+          "0097_app_news.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -244,6 +250,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `Fixture ${index}`,
               email,
               password,
+              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,
@@ -759,6 +766,295 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await t.test(
+        "the owner's order of the gallery is validated, public at once and moves no photo from its place",
+        async () => {
+          const id = memberBusiness.id;
+          const slots = (summary) => summary.gallery.map((row) => row.slot);
+          const stored = async () =>
+            (await pool.query("SELECT gallery_order FROM directory_business WHERE id=$1", [id]))
+              .rows[0].gallery_order;
+          const start = await media.readOwn(member.headers, id);
+          let version = memberBusiness.version;
+          assert.equal(start.businessVersion, version);
+          assert.deepEqual(await stored(), [1, 2, 3, 4, 5, 6, 7, 8]);
+          const before = await counts();
+          const wanted = [8, 1, 2, 3, 4, 5, 6, 7];
+          for (const order of [
+            undefined,
+            null,
+            "8,1,2,3,4,5,6,7",
+            [],
+            [1, 1, 2, 3, 4, 5, 6, 7],
+            [0, 1, 2, 3, 4, 5, 6, 7],
+            [1, 2, 3, 4, 5, 6, 7, 9],
+            [1, 2, 3, 4, 5, 6, 7, 8, 1],
+            [1, 2, 3, 4, 5, 6, 7, "8"],
+          ])
+            await deny(
+              () => media.reorder(member.headers, id, { expectedVersion: version, order }),
+              400,
+              "INVALID_BUSINESS_MEDIA_INPUT",
+            );
+          await deny(
+            () =>
+              media.reorder(member.headers, id, {
+                expectedVersion: version,
+                order: wanted,
+                status: "published",
+              }),
+            400,
+            "INVALID_BUSINESS_MEDIA_INPUT",
+          );
+          // A list that is not exactly this gallery, an older version and a stranger are refused.
+          await deny(
+            () =>
+              media.reorder(member.headers, id, {
+                expectedVersion: version,
+                order: [1, 2, 3, 4, 5, 6, 7],
+              }),
+            409,
+            "GALLERY_ORDER_MISMATCH",
+          );
+          await deny(
+            () =>
+              media.reorder(member.headers, id, { expectedVersion: version - 1, order: wanted }),
+            409,
+            "VERSION_CONFLICT",
+          );
+          await deny(
+            () => media.reorder(other.headers, id, { expectedVersion: version, order: wanted }),
+            404,
+            "BUSINESS_NOT_FOUND",
+          );
+          await deny(
+            () => media.reorder(new Headers(), id, { expectedVersion: version, order: wanted }),
+            401,
+          );
+          const changed = new Headers(member.headers);
+          changed.set("X-AhiBizz-Account-ID", other.user.id);
+          await deny(
+            () => media.reorder(changed, id, { expectedVersion: version, order: wanted }),
+            401,
+            "ACCOUNT_IDENTITY_CHANGED",
+          );
+          assert.equal((await readMember()).version, version);
+          assert.deepEqual(await stored(), [1, 2, 3, 4, 5, 6, 7, 8]);
+          assert.deepEqual(slots(await media.readPublic(id)), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+          // The member moves the last photo to the start of a published business: no review.
+          const moved = await media.reorder(member.headers, id, {
+            expectedVersion: version,
+            order: wanted,
+          });
+          assert.equal(moved.businessVersion, ++version);
+          assert.equal(moved.status, "published");
+          assert.equal(moved.pendingMedia, undefined);
+          assert.deepEqual(slots(moved), wanted);
+          // Each photo is the same picture at the same place: only the sequence changed.
+          assert.deepEqual(
+            [...moved.gallery].sort((a, b) => a.slot - b.slot),
+            start.gallery,
+          );
+          assert.deepEqual(slots(await media.readPublic(id)), wanted);
+          assert.deepEqual(slots((await directory.readPublic(id)).media), wanted);
+          assert.deepEqual(
+            slots((await directory.listPublic()).items.find((row) => row.id === id).media),
+            wanted,
+          );
+          assert.deepEqual(slots((await readMember()).media), wanted);
+          assert.ok(await media.readPublicImage(id, "gallery", 8, moved.gallery[0].version));
+          assert.deepEqual(await stored(), wanted);
+          // An order is not a media command: nothing joins the upload receipts or their history.
+          assert.deepEqual(await counts(), before);
+          // The order the gallery already has is not a change.
+          assert.equal(
+            (await media.reorder(member.headers, id, { expectedVersion: version, order: wanted }))
+              .businessVersion,
+            version,
+          );
+          assert.equal((await readMember()).version, version);
+
+          // The same write over HTTP, by the administration.
+          const { createBusinessMediaHttpHandler } = await import(
+            "../../src/server/business-media-http.ts"
+          );
+          const http = createBusinessMediaHttpHandler({ service: media, baseURL });
+          const put = (expected, order) => {
+            const headers = new Headers(owner.headers);
+            headers.set("content-type", "application/json");
+            headers.set("if-match", `"${expected}"`);
+            return http(
+              new Request(`${baseURL}/api/business-media/mine/${id}/order`, {
+                method: "PUT",
+                headers,
+                body: JSON.stringify({ order }),
+              }),
+            );
+          };
+          const byAdministration = [8, 7, 1, 2, 3, 4, 5, 6];
+          const stale = await put(version - 1, byAdministration);
+          assert.equal(stale.status, 409);
+          assert.deepEqual(await stale.json(), { code: "VERSION_CONFLICT" });
+          const sent = await put(version, byAdministration);
+          assert.equal(sent.status, 200);
+          const reply = (await sent.json()).manifest;
+          assert.equal(reply.businessVersion, ++version);
+          assert.deepEqual(slots(reply), byAdministration);
+          assert.deepEqual(slots(await media.readPublic(id)), byAdministration);
+
+          // Two windows with the same version: one order is kept, the other is told to reload.
+          const gate = await pool.connect();
+          let outcomes;
+          try {
+            await gate.query("BEGIN");
+            await gate.query("SELECT id FROM auth_user WHERE id=$1 FOR UPDATE", [member.user.id]);
+            const running = Promise.allSettled([
+              media.reorder(member.headers, id, {
+                expectedVersion: version,
+                order: [1, 2, 3, 4, 5, 6, 7, 8],
+              }),
+              media.reorder(member.headers, id, {
+                expectedVersion: version,
+                order: [2, 1, 3, 4, 5, 6, 7, 8],
+              }),
+            ]);
+            await waitForTwoLockWaiters(pool, applicationName);
+            await gate.query("COMMIT");
+            outcomes = await running;
+          } finally {
+            await gate.query("ROLLBACK").catch(() => {});
+            gate.release();
+          }
+          assert.equal(outcomes.filter((row) => row.status === "fulfilled").length, 1);
+          assert.equal(
+            outcomes.filter(
+              (row) =>
+                row.status === "rejected" &&
+                row.reason.status === 409 &&
+                row.reason.code === "VERSION_CONFLICT",
+            ).length,
+            1,
+          );
+          const kept = slots(outcomes.find((row) => row.status === "fulfilled").value);
+          assert.equal((await readMember()).version, ++version);
+          assert.deepEqual(slots(await media.readPublic(id)), kept);
+
+          // A member's removal waits for review: the photo stays public and keeps its turn until
+          // the member arranges what they still see; then it follows the arranged ones.
+          const removed = await media.remove(
+            member.headers,
+            id,
+            "gallery",
+            2,
+            { expectedVersion: version },
+            randomUUID(),
+          );
+          version = removed.businessVersion;
+          const seen = kept.filter((slot) => slot !== 2);
+          assert.deepEqual(slots(await media.readOwn(member.headers, id)), seen);
+          assert.deepEqual(slots(await media.readPublic(id)), kept);
+          await deny(
+            () => media.reorder(member.headers, id, { expectedVersion: version, order: kept }),
+            409,
+            "GALLERY_ORDER_MISMATCH",
+          );
+          const arranged = [...seen].reverse();
+          const waiting = await media.reorder(member.headers, id, {
+            expectedVersion: version,
+            order: arranged,
+          });
+          assert.equal(waiting.businessVersion, ++version);
+          assert.equal(waiting.pendingMedia, true);
+          assert.deepEqual(slots(waiting), arranged);
+          assert.deepEqual(slots(waiting.approvedMedia), [...arranged, 2]);
+          assert.deepEqual(slots(await media.readPublic(id)), [...arranged, 2]);
+          memberBusiness = await directory.moderate(owner.headers, id, {
+            expectedVersion: version,
+            status: "approve-changes",
+          });
+          version = memberBusiness.version;
+          assert.deepEqual(slots(await media.readPublic(id)), arranged);
+
+          // A new photo goes to the end, also into the place that was just emptied; the member
+          // may put it first before it is approved, and the public sees it there only afterwards.
+          const added = await media.save(
+            member.headers,
+            id,
+            "gallery",
+            2,
+            { expectedVersion: version, bytes: image },
+            randomUUID(),
+          );
+          version = added.businessVersion;
+          assert.deepEqual(slots(await media.readOwn(member.headers, id)), [...arranged, 2]);
+          assert.deepEqual(slots(await media.readPublic(id)), arranged);
+          const first = await media.reorder(member.headers, id, {
+            expectedVersion: version,
+            order: [2, ...arranged],
+          });
+          assert.equal(first.businessVersion, ++version);
+          assert.deepEqual(slots(first), [2, ...arranged]);
+          assert.deepEqual(slots(await media.readPublic(id)), arranged);
+          assert.equal(await media.readPublicImage(id, "gallery", 2, added.mediaVersion), null);
+          memberBusiness = await directory.moderate(owner.headers, id, {
+            expectedVersion: version,
+            status: "approve-changes",
+          });
+          version = memberBusiness.version;
+          assert.deepEqual(slots(await media.readPublic(id)), [2, ...arranged]);
+
+          // A photo removed at once leaves the order without a gap; the next one put in its
+          // place starts at the end, and replacing a photo keeps its turn.
+          const gone = await media.remove(
+            owner.headers,
+            id,
+            "gallery",
+            2,
+            { expectedVersion: version },
+            randomUUID(),
+          );
+          version = gone.businessVersion;
+          assert.deepEqual(await stored(), arranged);
+          assert.deepEqual(slots(await media.readPublic(id)), arranged);
+          const back = await media.save(
+            owner.headers,
+            id,
+            "gallery",
+            2,
+            { expectedVersion: version, bytes: image },
+            randomUUID(),
+          );
+          version = back.businessVersion;
+          assert.deepEqual(await stored(), [...arranged, 2]);
+          const replaced = await media.save(
+            owner.headers,
+            id,
+            "gallery",
+            arranged[0],
+            { expectedVersion: version, bytes: replacement },
+            randomUUID(),
+          );
+          version = replaced.businessVersion;
+          assert.deepEqual(await stored(), [...arranged, 2]);
+          assert.deepEqual(slots(await media.readOwn(member.headers, id)), [...arranged, 2]);
+          assert.deepEqual(slots(await media.readPublic(id)), [...arranged, 2]);
+
+          // The database itself refuses a list that is not an order of places.
+          for (const invalid of ["{1,1}", "{0}", "{9}", "{1,2,3,4,5,6,7,8,1}", "{{1,2},{3,4}}"])
+            await assert.rejects(
+              pool.query("UPDATE directory_business SET gallery_order=$2::integer[] WHERE id=$1", [
+                id,
+                invalid,
+              ]),
+              { code: "23514" },
+              invalid,
+            );
+          memberBusiness = await readMember();
+          assert.equal(memberBusiness.version, version);
+          assert.equal(memberBusiness.status, "published");
+        },
+      );
+      await t.test(
         "deletion and replay release only the chosen slot, while stale public URLs immediately stop returning bytes",
         async () => {
           const key = randomUUID(),
@@ -1123,6 +1419,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       await t.test(
         "archived businesses are immutable and hidden; recovering preserves private normalized images",
         async () => {
+          const arranged = (await media.readOwn(owner.headers, memberBusiness.id)).gallery.map(
+            (row) => row.slot,
+          );
+          assert.notDeepEqual(arranged, [1, 2, 3, 4, 5, 6, 7, 8]);
           memberBusiness = await directory.archive(owner.headers, memberBusiness.id, {
             expectedVersion: memberBusiness.version,
           });
@@ -1153,12 +1453,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             409,
             "BUSINESS_ARCHIVED",
           );
+          await deny(
+            () =>
+              media.reorder(owner.headers, memberBusiness.id, {
+                expectedVersion: memberBusiness.version,
+                order: [1, 2, 3, 4, 5, 6, 7, 8],
+              }),
+            409,
+            "BUSINESS_ARCHIVED",
+          );
           await deny(() => media.readPublic(memberBusiness.id), 404);
           memberBusiness = await directory.recover(owner.headers, memberBusiness.id, {
             expectedVersion: memberBusiness.version,
           });
           assert.equal(memberBusiness.status, "draft");
-          assert.equal((await media.readOwn(owner.headers, memberBusiness.id)).gallery.length, 8);
+          assert.deepEqual(
+            (await media.readOwn(owner.headers, memberBusiness.id)).gallery.map((row) => row.slot),
+            arranged,
+          );
         },
       );
       await t.test(

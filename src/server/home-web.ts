@@ -30,7 +30,7 @@ export type HomePerson = {
   weekViews: number;
   reels: ReelAllowance | null;
   /** The newest unread conversation's name and last words, read only when one is unread. */
-  latestUnread: { title: string; body: string } | null;
+  latestUnread: { title: string; body: string; photo?: true } | null;
 };
 
 /**
@@ -94,7 +94,9 @@ async function newestUnread(
     )[0];
   if (!newest?.lastMessage) return null;
   const body = newest.lastMessage.body.replace(/\s+/g, " ").trim();
-  return body ? { title: newest.title, body } : null;
+  if (body) return { title: newest.title, body };
+  // A photo without text is named on the card; the photo itself is read only in the conversation.
+  return newest.lastMessage.image ? { title: newest.title, body: "", photo: true } : null;
 }
 
 /** The signed-in person for this request, or null for a guest or when nothing can be read. */

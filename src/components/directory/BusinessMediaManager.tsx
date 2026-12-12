@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type BusinessMediaAsset,
   type BusinessMediaKind,
@@ -19,10 +19,11 @@ import {
   businessMediaNeedsRecovery,
   businessMediaRequest,
 } from "../../lib/business-media-client";
+import { type GalleryMove, galleryMoveTarget, moveInGallery } from "../../lib/gallery-order";
 import { msg } from "../../lib/i18n/translate";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { Row } from "../ui/Rows";
+import { Row, rowStyles } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import { BusinessLogo } from "./BusinessLogo";
@@ -103,6 +104,42 @@ function UploadButton({
   );
 }
 
+/**
+ * One way to move the chosen photo, with the place it would take. The arrow that points to the
+ * start of the line is the ordinary arrow turned round, so it follows the reading direction.
+ */
+function MoveRow({
+  icon,
+  toStart = false,
+  title,
+  sub,
+  disabled,
+  onClick,
+}: {
+  icon: IconName;
+  toStart?: boolean;
+  title: string;
+  sub: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={rowStyles.row}
+      data-two=""
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon name={icon} className={`${rowStyles.icon}${toStart ? ` ${styles.toStart}` : ""}`} />
+      <span className={rowStyles.text}>
+        <span className={rowStyles.title}>{title}</span>
+        <span className={rowStyles.sub}>{sub}</span>
+      </span>
+    </button>
+  );
+}
+
 export function BusinessMediaManager({
   businessId,
   businessTitle,
@@ -141,10 +178,19 @@ export function BusinessMediaManager({
     // The gallery photo whose sheet of actions is open, and its step that asks before deleting.
     [chosen, setChosen] = useState<number | null>(null),
     [confirming, setConfirming] = useState(false),
-    [copying, setCopying] = useState(false);
+    [copying, setCopying] = useState(false),
+    // The gallery's new order is shown at once and is on its way to the server.
+    [ordering, setOrdering] = useState(false),
+    [orderError, setOrderError] = useState("");
   const replacement = useRef<HTMLInputElement>(null),
     // An action taken in the sheet is confirmed where the person is looking, not only up the page.
     sayDone = useRef(false);
+  // The gallery's photos by their place: where each stood before a move, so it can glide to its
+  // new spot, and which one takes the focus once it has moved.
+  const figures = useRef(new Map<number, HTMLElement>()),
+    photoButtons = useRef(new Map<number, HTMLButtonElement>()),
+    stoodAt = useRef<Map<number, { left: number; top: number }> | null>(null),
+    focusAfter = useRef<number | null>(null);
   const scopedRequest = useMemo(
     () => businessMediaActorRequest(expectedAccountId, request),
     [expectedAccountId, request],
@@ -271,6 +317,8 @@ export function BusinessMediaManager({
     setNotice("");
     setError("");
     setBusy(false);
+    setOrdering(false);
+    setOrderError("");
     setLoginRequired(false);
     accessEpoch.current++;
     writeToken.current++;
@@ -302,6 +350,7 @@ export function BusinessMediaManager({
     setBusy(true);
     setError("");
     setNotice("");
+    setOrderError("");
     setPending(intent);
     pendingRef.current = intent;
     let refreshConflict = false;
@@ -438,7 +487,112 @@ export function BusinessMediaManager({
       file,
     });
   }
-  const disabled =
+  /**
+   * The owner's new order of the gallery. The photos take their new places at once; the server
+   * then confirms, or the gallery goes back to the order it last confirmed and says why.
+   */
+  async function arrange(slot: number, order: number[]) {
+    if (
+      !manifest ||
+      writing.current ||
+      pending ||
+      !active ||
+      manifest.status === "archived" ||
+      (preview && request === businessMediaRequest)
+    )
+      return;
+    const before = manifest,
+      bySlot = new Map(before.gallery.map((asset) => [asset.slot, asset])),
+      gallery = order.flatMap((place) => bySlot.get(place) ?? []);
+    if (gallery.length !== before.gallery.length) return;
+    writing.current = true;
+    const token = ++writeToken.current,
+      access = accessEpoch.current,
+      expectedActor = expectedAccountId,
+      transport = api.current;
+    const current = () =>
+      live.current &&
+      api.current === transport &&
+      actor.current === expectedActor &&
+      access === accessEpoch.current &&
+      token === writeToken.current &&
+      currentId.current === before.businessId;
+    read.current?.abort();
+    revision.current++;
+    stoodAt.current = new Map(
+      [...figures.current].map(([place, figure]) => [
+        place,
+        { left: figure.offsetLeft, top: figure.offsetTop },
+      ]),
+    );
+    focusAfter.current = slot;
+    setOrdering(true);
+    setError("");
+    setNotice("");
+    setOrderError("");
+    setManifest({ ...before, gallery });
+    let conflict = false;
+    try {
+      const fresh = readBusinessMediaManifest(
+        (
+          await transport(`mine/${encodeURIComponent(before.businessId)}/order`, {
+            method: "PUT",
+            headers: {
+              "If-Match": `"${before.businessVersion}"`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ order }),
+          })
+        ).manifest,
+      );
+      if (
+        fresh.businessId !== before.businessId ||
+        fresh.gallery.map((asset) => asset.slot).join() !== order.join()
+      )
+        throw new Error("unconfirmed_gallery_order");
+      if (!current()) return;
+      setManifest(fresh);
+      changed.current?.(fresh);
+      toast(
+        t("Fotografija je na mjestu {number} od {total}.", {
+          number: order.indexOf(slot) + 1,
+          total: order.length,
+        }),
+      );
+    } catch (failure) {
+      if (!current()) return;
+      setOrdering(false);
+      if (clearDeniedAccess(failure)) return;
+      // The photos go back to where the server last confirmed them.
+      stoodAt.current = null;
+      setManifest(before);
+      conflict = failure instanceof BusinessMediaRequestError && failure.status === 409;
+      setOrderError(
+        failure instanceof BusinessMediaRequestError && failure.code === "BUSINESS_ARCHIVED"
+          ? t("Prvo vrati djelatnost iz arhive.")
+          : conflict
+            ? t("Galerija je izmijenjena na drugom mjestu, pa redoslijed nije sačuvan.")
+            : t("Redoslijed nije sačuvan. Pokušaj ponovo."),
+      );
+    } finally {
+      if (
+        api.current === transport &&
+        actor.current === expectedActor &&
+        access === accessEpoch.current &&
+        token === writeToken.current
+      ) {
+        writing.current = false;
+        if (live.current && currentId.current === before.businessId) {
+          setOrdering(false);
+          // What the gallery holds now, when another window changed it meanwhile.
+          if (conflict) void load();
+        }
+      }
+    }
+  }
+  // Everything that stops a new change, except an order on its way: the photos stay pressable
+  // then, so the one that moved keeps the focus.
+  const blocked =
     !active ||
     busy ||
     loading ||
@@ -446,9 +600,66 @@ export function BusinessMediaManager({
     pending !== null ||
     !manifest ||
     manifest.status === "archived";
+  const disabled = blocked || ordering;
+  const order = manifest?.gallery.map((asset) => asset.slot) ?? [];
+  const orderKey = order.join();
+  // A photo that changed its place glides there from where it stood (the curve and the length
+  // are the gallery's own, in its stylesheet; with less motion it is there at once).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order changes.
+  useLayoutEffect(() => {
+    const stood = stoodAt.current;
+    stoodAt.current = null;
+    if (!stood) return;
+    for (const [place, figure] of figures.current) {
+      const was = stood.get(place);
+      if (!was) continue;
+      const x = was.left - figure.offsetLeft,
+        y = was.top - figure.offsetTop;
+      if (!x && !y) continue;
+      figure.style.transition = "none";
+      figure.style.translate = `${x}px ${y}px`;
+      figure.getBoundingClientRect();
+      figure.style.transition = "";
+      figure.style.translate = "";
+    }
+  }, [orderKey]);
+  // The photo that moved takes the focus in its new place, once its sheet has closed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order or the sheet changes.
+  useEffect(() => {
+    if (chosen !== null || focusAfter.current === null) return;
+    const place = focusAfter.current;
+    focusAfter.current = null;
+    photoButtons.current.get(place)?.focus();
+  }, [orderKey, chosen]);
   const source = (asset: BusinessMediaAsset | null) =>
     asset ? safeImage(imageUrl(businessId, asset, "mine")) : null;
   const chosenAsset = manifest?.gallery.find((asset) => asset.slot === chosen) ?? null;
+  const chosenIndex = chosenAsset ? order.indexOf(chosenAsset.slot) : -1;
+  // The sheet keeps naming the photo it was opened for while it closes.
+  const sheetPlace = useRef({ number: 1, total: 1 });
+  if (chosenAsset) sheetPlace.current = { number: chosenIndex + 1, total: order.length };
+  /** One move of the chosen photo: the sheet closes and the gallery shows the new order. */
+  function moveChosen(move: GalleryMove) {
+    const next = chosenAsset && moveInGallery(order, chosenAsset.slot, move);
+    const slot = chosenAsset?.slot;
+    closeSheet();
+    if (next && slot !== undefined) void arrange(slot, next);
+  }
+  const moveRow = (move: GalleryMove, icon: IconName, title: string, toStart = false) => {
+    const target = galleryMoveTarget(chosenIndex, order.length, move);
+    return (
+      target !== null && (
+        <MoveRow
+          icon={icon}
+          toStart={toStart}
+          title={title}
+          sub={t("Na mjesto {number} od {total}", { number: target + 1, total: order.length })}
+          disabled={disabled}
+          onClick={() => moveChosen(move)}
+        />
+      )
+    );
+  };
   function closeSheet() {
     setChosen(null);
     setConfirming(false);
@@ -645,36 +856,65 @@ export function BusinessMediaManager({
                 <h3>{t("Galerija")}</h3>
                 <p>{t("Do 8 fotografija · JPG, PNG ili WebP · do 4 MB")}</p>
               </div>
+              {manifest.gallery.length > 1 && (
+                <p className={styles.galleryHint}>
+                  {t(
+                    "Ovim redom se fotografije vide na profilu djelatnosti. Dodirni fotografiju da je pomjeriš.",
+                  )}
+                </p>
+              )}
+              {orderError && (
+                <p role="alert" className={styles.error}>
+                  {orderError}
+                </p>
+              )}
               <div className={styles.gallery}>
-                {manifest.gallery.map((asset) => (
-                  <figure key={asset.slot} className={styles.galleryItem}>
-                    <button
-                      type="button"
-                      className={styles.photo}
-                      aria-haspopup="dialog"
-                      aria-label={t("Radnje za fotografiju {n}", { n: asset.slot })}
-                      disabled={disabled}
-                      onClick={() => {
-                        setConfirming(false);
-                        setChosen(asset.slot);
+                {manifest.gallery.map((asset, index) => {
+                  const place = t("Fotografija {number} od {total}", {
+                    number: index + 1,
+                    total: manifest.gallery.length,
+                  });
+                  return (
+                    <figure
+                      key={asset.slot}
+                      className={styles.galleryItem}
+                      ref={(figure) => {
+                        if (figure) figures.current.set(asset.slot, figure);
+                        else figures.current.delete(asset.slot);
                       }}
                     >
-                      {source(asset) && (
-                        <Image
-                          src={source(asset) as string}
-                          alt={`Fotografija ${asset.slot}: ${businessTitle}`}
-                          width={asset.width}
-                          height={asset.height}
-                          unoptimized
-                        />
-                      )}
-                      <span className={styles.more} aria-hidden="true">
-                        <Icon name="more" />
-                      </span>
-                    </button>
-                    <figcaption>Fotografija {asset.slot}</figcaption>
-                  </figure>
-                ))}
+                      <button
+                        type="button"
+                        className={styles.photo}
+                        aria-haspopup="dialog"
+                        aria-label={t("Radnje za fotografiju {n}", { n: index + 1 })}
+                        disabled={blocked}
+                        ref={(button) => {
+                          if (button) photoButtons.current.set(asset.slot, button);
+                          else photoButtons.current.delete(asset.slot);
+                        }}
+                        onClick={() => {
+                          setConfirming(false);
+                          setChosen(asset.slot);
+                        }}
+                      >
+                        {source(asset) && (
+                          <Image
+                            src={source(asset) as string}
+                            alt={`${place}: ${businessTitle}`}
+                            width={asset.width}
+                            height={asset.height}
+                            unoptimized
+                          />
+                        )}
+                        <span className={styles.more} aria-hidden="true">
+                          <Icon name="more" />
+                        </span>
+                      </button>
+                      <figcaption>{place}</figcaption>
+                    </figure>
+                  );
+                })}
                 {nextSlot && (
                   <div className={styles.addPhoto}>
                     <Icon name="shop" />
@@ -700,7 +940,7 @@ export function BusinessMediaManager({
         title={
           confirming
             ? t("Obrisati fotografiju?")
-            : t("Fotografija {n}", { n: chosenAsset?.slot ?? chosen ?? 1 })
+            : t("Fotografija {number} od {total}", sheetPlace.current)
         }
         closeLabel={t("Zatvori")}
         onBack={confirming ? () => setConfirming(false) : undefined}
@@ -719,6 +959,9 @@ export function BusinessMediaManager({
               />
             )}
             <div className={styles.sheetRows}>
+              {moveRow("forward", "arrow", t("Pomjeri naprijed"), true)}
+              {moveRow("back", "arrow", t("Pomjeri nazad"))}
+              {chosenIndex > 1 && moveRow("first", "straight", t("Postavi na početak"))}
               <Row
                 icon="star"
                 title={t("Postavi kao naslovnu")}
