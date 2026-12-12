@@ -209,6 +209,195 @@
   background: var(--dot, var(--ui-text-secondary));
 }
 
+/* Above the list: the search over it and the choice of cards or rows. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 48px;
+  padding-inline: var(--space-4) var(--space-1);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  transition: box-shadow var(--motion-fast) var(--ease-out);
+}
+.search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ui-text);
+}
+.search > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* 16 px, so a phone does not zoom in. */
+  font-size: var(--fs-card);
+  font-weight: var(--fw-semibold);
+  appearance: none;
+}
+/* The pill shows the focus (above), so the field's own ring would be a second one inside it. */
+.search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.search input::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.clear svg {
+  width: 16px;
+  height: 16px;
+}
+.views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+}
+.view {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+.view[aria-pressed="true"] {
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
+.view svg {
+  width: 18px;
+  height: 18px;
+}
+.noMatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+
+/* The compact list: a small photo, the name with the place under it, the state. */
+.rows {
+  display: grid;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row:disabled {
+  cursor: default;
+}
+.row:focus-visible {
+  outline: 2px solid var(--ui-text);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-md);
+}
+.thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.thumb img {
+  object-fit: cover;
+}
+.thumb .monogram {
+  font-size: 26px;
+}
+.row:active .thumb {
+  scale: 0.96;
+}
+.rowText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.rowName {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  overflow-wrap: anywhere;
+}
+.rowText .state {
+  margin-top: var(--space-1);
+}
+.rowChevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-text-secondary);
+}
+
 /* One business: the bar with the way back and to the public profile, then its photos. */
 .head {
   min-width: 0;
@@ -313,7 +502,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo {
+  .photo,
+  .thumb {
     transition: none;
   }
 }

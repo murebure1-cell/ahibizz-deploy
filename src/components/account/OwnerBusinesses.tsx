@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { AccountOverviewFacts } from "../../lib/account-overview";
+import type { BusinessListView } from "../../lib/owner-business-list";
 import { membershipPath } from "../../lib/packages";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -129,6 +130,134 @@ export function BusinessPhotoCard({
         {title}
       </span>
       <BusinessMeta category={category} categorySlug={categorySlug} city={city} />
+    </button>
+  );
+}
+
+/**
+ * Above the owner's businesses (fifth version; Airbnb's "Your listings" as the model): a search
+ * over the loaded list and the choice between photo cards and a compact list.
+ */
+export function BusinessListControls({
+  query,
+  view,
+  onQuery,
+  onView,
+}: {
+  query: string;
+  view: BusinessListView;
+  onQuery: (query: string) => void;
+  onView: (view: BusinessListView) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className={styles.controls}>
+      <search className={styles.search} aria-label={t("Pretraga djelatnosti")}>
+        <Icon name="search" aria-hidden="true" />
+        <input
+          type="search"
+          enterKeyHint="search"
+          maxLength={120}
+          aria-label={t("Pretraži djelatnosti")}
+          placeholder={t("Naziv, grad ili kategorija")}
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+        />
+        {query && (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={t("Očisti pretragu")}
+            onClick={() => onQuery("")}
+          >
+            <Icon name="close" />
+          </button>
+        )}
+      </search>
+      {/* biome-ignore lint/a11y/useSemanticElements: Two pressed buttons, not a form's fieldset. */}
+      <div className={styles.views} role="group" aria-label={t("Prikaz")}>
+        <button
+          type="button"
+          className={styles.view}
+          aria-label={t("Kartice")}
+          aria-pressed={view === "cards"}
+          onClick={() => onView("cards")}
+        >
+          <Icon name="grid" />
+        </button>
+        <button
+          type="button"
+          className={styles.view}
+          aria-label={t("Lista")}
+          aria-pressed={view === "list"}
+          onClick={() => onView("list")}
+        >
+          <Icon name="menu" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The owner's businesses as a compact list: one row each, under one another on every screen. */
+export function BusinessRows({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.rows} data-design="owner-businesses" data-view="list">
+      {children}
+    </div>
+  );
+}
+
+/** One business as a row: a small photo, the name, the category and the place, its state. */
+export function BusinessRow({
+  id,
+  title,
+  photo,
+  monogram,
+  state,
+  category,
+  categorySlug,
+  city,
+  disabled,
+  onOpen,
+}: {
+  id: string;
+  title: string;
+  photo: string | null;
+  monogram: string;
+  state: BusinessState | null;
+  category: string;
+  categorySlug?: string;
+  city?: string | null;
+  disabled?: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={id}
+      className={styles.row}
+      disabled={disabled}
+      onClick={onOpen}
+      data-design="owner-business-row"
+    >
+      <span className={styles.thumb}>
+        {photo ? (
+          <Image src={photo} alt="" fill sizes="72px" unoptimized />
+        ) : (
+          <span className={styles.monogram} aria-hidden="true">
+            {monogram}
+          </span>
+        )}
+      </span>
+      <span className={styles.rowText}>
+        <span className={styles.rowName} dir="auto">
+          {title}
+        </span>
+        <BusinessMeta category={category} categorySlug={categorySlug} city={city} />
+        {state && <StateChip state={state} />}
+      </span>
+      <Icon name="chevron" className={styles.rowChevron} aria-hidden="true" />
     </button>
   );
 }

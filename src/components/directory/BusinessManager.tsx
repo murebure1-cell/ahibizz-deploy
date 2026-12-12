@@ -51,6 +51,12 @@ import {
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
 import { hasMenuCategory } from "../../lib/menu-categories";
+import {
+  type BusinessListView,
+  businessListViewKey,
+  matchesBusinessSearch,
+  readBusinessListView,
+} from "../../lib/owner-business-list";
 import { businessLimitReached, membershipLapsedText, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
 import { sponsoredPath } from "../../lib/sponsored";
@@ -59,11 +65,15 @@ import type { DirectoryBusiness } from "../../server/directory/types";
 import {
   BusinessCards,
   BusinessHead,
+  BusinessListControls,
   BusinessPhotoCard,
   BusinessQuota,
+  BusinessRow,
+  BusinessRows,
   ListTools,
   StateChip,
 } from "../account/OwnerBusinesses";
+import ownerList from "../account/owner-businesses.module.css";
 import { SubScreen } from "../account/SubScreen";
 import screen from "../account/screen.module.css";
 import { useOverviewFacts } from "../account/use-overview-facts";
@@ -340,6 +350,25 @@ export function BusinessManager({
   // "djelatnosti" and "djelatnost"). The administration keeps every business open in its list.
   const member = !isOwner;
   const [openId, setOpenId] = useState<string | null>(null);
+  // The member's list as she chose to see it (cards or rows, remembered on the device) and her
+  // search over the businesses already loaded.
+  const [memberSearch, setMemberSearch] = useState("");
+  const [listView, setListView] = useState<BusinessListView>("cards");
+  useEffect(() => {
+    try {
+      setListView(readBusinessListView(window.localStorage.getItem(businessListViewKey)));
+    } catch {
+      // Storage is closed: the cards, as drawn.
+    }
+  }, []);
+  function chooseListView(view: BusinessListView) {
+    setListView(view);
+    try {
+      window.localStorage.setItem(businessListViewKey, view);
+    } catch {
+      // The choice then lasts for this visit only.
+    }
+  }
   const memberFacts = useOverviewFacts(member ? expectedAccountId : undefined, active, refresh);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -1526,6 +1555,11 @@ export function BusinessManager({
     [item.media?.cover, ...(item.media?.gallery ?? [])]
       .map((asset) => (asset ? mediaImageUrl(item.id, asset, "mine") : null))
       .filter((url): url is string => Boolean(url));
+  const found = (items ?? []).filter((item) =>
+    matchesBusinessSearch(memberSearch, [item.title, item.city, t(categoryOf(item)?.name ?? "")]),
+  );
+  const MemberList = listView === "list" ? BusinessRows : BusinessCards;
+  const MemberItem = listView === "list" ? BusinessRow : BusinessPhotoCard;
   const openBusiness = (id: string) => {
     setOpenId(id);
     setError("");
@@ -1613,6 +1647,14 @@ export function BusinessManager({
               </button>
             </header>
             <BusinessQuota facts={memberFacts} />
+            {items && (items.length > 1 || memberSearch) && (
+              <BusinessListControls
+                query={memberSearch}
+                view={listView}
+                onQuery={setMemberSearch}
+                onView={chooseListView}
+              />
+            )}
           </>
         )
       ) : member ? null : (
@@ -2018,26 +2060,40 @@ export function BusinessManager({
             </div>
           )}
           {member && !opened ? (
-            <BusinessCards>
-              {items?.map((item) => (
-                <BusinessPhotoCard
-                  key={item.id}
-                  id={`djelatnost-${item.id}`}
-                  title={item.title}
-                  photo={photosOf(item)[0] ?? null}
-                  monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
-                  state={{
-                    label: stateLabel(item),
-                    status: businessSuspended(item) ? "suspended" : item.status,
-                  }}
-                  category={t(categoryOf(item)?.name ?? "")}
-                  categorySlug={categoryOf(item)?.slug}
-                  city={item.city}
-                  disabled={locked}
-                  onOpen={() => openBusiness(item.id)}
-                />
-              ))}
-            </BusinessCards>
+            <>
+              {items && items.length > 0 && found.length === 0 && (
+                <p role="status" className={ownerList.noMatch}>
+                  {t("Nema rezultata za ovu pretragu.")}
+                  <button
+                    type="button"
+                    className={screen.textButton}
+                    onClick={() => setMemberSearch("")}
+                  >
+                    {t("Očisti pretragu")}
+                  </button>
+                </p>
+              )}
+              <MemberList>
+                {found.map((item) => (
+                  <MemberItem
+                    key={item.id}
+                    id={`djelatnost-${item.id}`}
+                    title={item.title}
+                    photo={photosOf(item)[0] ?? null}
+                    monogram={item.title.slice(0, 1).toLocaleUpperCase("bs")}
+                    state={{
+                      label: stateLabel(item),
+                      status: businessSuspended(item) ? "suspended" : item.status,
+                    }}
+                    category={t(categoryOf(item)?.name ?? "")}
+                    categorySlug={categoryOf(item)?.slug}
+                    city={item.city}
+                    disabled={locked}
+                    onOpen={() => openBusiness(item.id)}
+                  />
+                ))}
+              </MemberList>
+            </>
           ) : (
             <div className={styles.list}>
               {(opened ? [opened] : items)?.map((item) => {

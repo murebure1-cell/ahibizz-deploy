@@ -3,6 +3,7 @@ import { accountNotificationsPath, accountSectionPath } from "./account-return";
 import { accountShortcuts } from "./account-shortcuts";
 import { msg } from "./i18n/translate";
 import { investmentPaths } from "./investment";
+import { invitePath } from "./invite";
 import { memberCardPath } from "./member-card";
 import { moderationPaths } from "./moderation";
 import { marketingPath } from "./social-posts";
@@ -82,6 +83,7 @@ export function appMenuGroups(
             ? [{ label: msg("Ahi krediti"), icon: "coin" as const, href: creditsPath }]
             : []),
           { label: msg("Marketing"), icon: "tag", href: marketingPath },
+          { label: msg("Pozovi djelatnost"), icon: "share", href: invitePath },
         ],
       },
       {

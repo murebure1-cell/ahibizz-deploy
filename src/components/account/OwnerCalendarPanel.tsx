@@ -12,8 +12,7 @@ import screen from "./screen.module.css";
 const BusinessBookingManager = dynamic(() =>
   import("../booking/BusinessBookingManager").then((m) => m.BusinessBookingManager),
 );
-const RentalFleet = dynamic(() => import("../rentals/RentalFleet").then((m) => m.RentalFleet));
-const StayUnits = dynamic(() => import("../stays/StayUnits").then((m) => m.StayUnits));
+const UnitCalendar = dynamic(() => import("./UnitCalendar").then((m) => m.UnitCalendar));
 
 export function OwnerCalendarPanel({
   target,
@@ -93,23 +92,13 @@ export function OwnerCalendarPanel({
               expectedAccountId={accountId}
             />
           )}
-          {target.kind === "rental" && (
-            <RentalFleet
-              agenda
-              businessId={business.id}
-              actor={accountId}
-              photos={business.media?.gallery}
-              mediaOnReview={business.pendingMedia}
-            />
-          )}
-          {target.kind === "stay" && (
-            <StayUnits
-              agenda
-              businessId={business.id}
-              businessTitle={business.title}
-              actor={accountId}
-              photos={business.media?.gallery}
-              mediaOnReview={business.pendingMedia}
+          {/* Rooms, apartments and vehicles: occupancy by unit, with days to close or open. */}
+          {target.kind !== "service" && (
+            <UnitCalendar
+              key={`${accountId}:${business.id}:${target.kind}`}
+              kind={target.kind}
+              business={business}
+              accountId={accountId}
             />
           )}
         </>
