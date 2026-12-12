@@ -169,3 +169,7 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   otkazivanje ostaje izjava djelatnosti, aplikacija ga ne provodi („Djelatnost”); to što se ponuda „Instaliraj
   AhiBizz” može pojaviti ubrzo poslije najave novosti ne smeta („Ne”). Vođino tumačenje: administracija vidi
   samo razgovor koji je neko prijavio, a u tekstu o privatnosti to mora pisati; taj tekst ide pravniku.
+- 12. 12. 2026., vlasnik o prijavljenom razgovoru u administraciji: pristup ne prestaje kad se prijava obradi,
+  „neka ostane dok ja ne obrišem”; druga strana, koja nije prijavila, o čitanju se ne obavještava („ne”). Vođino
+  tumačenje: razgovor se može otvoriti dok prijava postoji, a administracija prijavu briše sama. Pravni osnov i
+  rok čuvanja zapisa otvaranja ostaju pitanja za pravnika.
