@@ -173,3 +173,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   „neka ostane dok ja ne obrišem”; druga strana, koja nije prijavila, o čitanju se ne obavještava („ne”). Vođino
   tumačenje: razgovor se može otvoriti dok prijava postoji, a administracija prijavu briše sama. Pravni osnov i
   rok čuvanja zapisa otvaranja ostaju pitanja za pravnika.
+- 12. 12. 2026., vlasnik, kad je postavljanje probne aplikacije u OctaDeployu zapelo (forma ne nudi izbor grane):
+  „Meni je ovo mrsko sad više raditi. Ja hoću da ovo kompletno sad bude u aplikaciji … tamo gdje je glavni …
+  treba mi neki link”. Vođino tumačenje: to je zahtjev za pull request redizajna u `integration/ahibizz` (#202);
+  probna aplikacija na proba.ahibizz.com se ne postavlja dok je on ponovo ne zatraži. Spajanje i izdanje uživo
+  i dalje traže njegovo posebno „da”.
