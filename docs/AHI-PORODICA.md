@@ -139,3 +139,9 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   `integration/ahibizz` spojila svoj redizajn administracije: „6 ulaza (Preporuka)”. Administracija ima šest
   ulaza, Danas · Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati, u izgledu pete verzije; ekrani
   pete verzije (Opomene, Naslovna, Izdate opomene …) idu pod te ulaze, a funkcije iz oba toka ostaju.
+- 12. 12. 2026., vlasnik prije izdanja: „Hoću prvo ja da imam jedan prototip kompletni … kompletne aplikacije
+  kad sve redizajniraš”, u koji može ući i sve koristiti, „baš kao da je uživo aplikacija, ali prototip da ja
+  prođem kroz sve moguće situacije”, uključujući to kako mu stvari dolaze u administraciju. Plaćanje se u
+  njemu samo prikazuje, bez stvarne naplate. Pull request i izdanje čekaju dok on ne prođe taj prototip.
+  Pitao je i da li su iskorišteni svi ekrani s Airbnb linka; nisu svi, pa Ahi Design pravi popis pokrivenosti
+  (`redizajn/airbnb-v5-pokrivenost.md` u `ahi-media`).
