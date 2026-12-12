@@ -12,6 +12,7 @@ import { useT } from "../i18n/LocaleProvider";
  */
 function Counter({
   label,
+  hint,
   value,
   canLess,
   canMore,
@@ -19,6 +20,8 @@ function Counter({
   onChange,
 }: {
   label: string;
+  /** Who is counted here, by age (the owner's decision of 2026-12-12: children are up to 17). */
+  hint: string;
   value: number;
   canLess: boolean;
   canMore: boolean;
@@ -27,15 +30,21 @@ function Counter({
 }) {
   const t = useT();
   const name = useId();
+  const about = useId();
   const step = (by: number, allowed: boolean) => () => {
     if (allowed && !frozen) onChange(value + by);
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: A row of two buttons and a number, named by its label; a fieldset would bring its own frame.
-    <div className={flow.counter} role="group" aria-labelledby={name}>
-      <strong id={name} className={flow.counterName}>
-        {label}
-      </strong>
+    <div className={flow.counter} role="group" aria-labelledby={name} aria-describedby={about}>
+      <span className={flow.counterText}>
+        <strong id={name} className={flow.counterName}>
+          {label}
+        </strong>
+        <span id={about} className={flow.counterHint}>
+          {hint}
+        </span>
+      </span>
       <span className={flow.counterControls}>
         <button
           type="button"
@@ -65,7 +74,8 @@ function Counter({
 
 /**
  * "Ko dolazi?": adults (at least one) and children (from none), together no more than the unit
- * takes. The server checks the same count again when the request is sent.
+ * takes. A guest counts as a child up to 17 (the owner's decision of 2026-12-12), which each row
+ * says under its name; the server is told the two counts and no age. The server checks the same count again when the request is sent.
  */
 export function GuestCounters({
   adults,
@@ -87,6 +97,7 @@ export function GuestCounters({
     <div className={flow.counters}>
       <Counter
         label={t("Odrasli")}
+        hint={t("18 i više godina")}
         value={adults}
         canLess={stayGuestsFit(adults - 1, kids, limit)}
         canMore={stayGuestsFit(adults + 1, kids, limit)}
@@ -95,6 +106,7 @@ export function GuestCounters({
       />
       <Counter
         label={t("Djeca")}
+        hint={t("Do 17 godina")}
         value={kids}
         canLess={stayGuestsFit(adults, kids - 1, limit)}
         canMore={stayGuestsFit(adults, kids + 1, limit)}

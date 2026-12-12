@@ -338,6 +338,14 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   čita postojeći `message_thread_member.read_sequence` druge strane, i server ga šalje samo dok
   se u razgovoru smije pisati. Server: `src/server/messaging/image.ts`, `service.ts`
   (`attachImage`, `image`) i `src/server/messaging-http.ts`.
+- Migracija 0098 (prijavljeni razgovor, odluka vlasnika od 12. 12. 2026.): administracija čita
+  razgovor samo iz otvorene prijave koju je poslao jedan od dvoje učesnika
+  (`/administracija/zahtjevi/razgovor/{prijava}`; fotografije na
+  `/api/admin/reported-conversations/{prijava}/images/{slika}`). Adresa nosi prijavu, nikad
+  razgovor; bez takve prijave odgovor je 404. Samo čitanje: ne mijenja „Pročitano”, ne piše i ne
+  briše. Rečenica gore „za administraciju ona ne postoji” i dalje važi za adresu učesnika.
+  `reported_conversation_view` bilježi svako otvaranje (ko, koji razgovor, koja prijava, kada) i
+  ne može se mijenjati ni brisati. Server: `src/server/reported-conversation.ts`.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [važi od 11. 12. 2026.]

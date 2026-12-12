@@ -33,7 +33,7 @@ const uuid = new RegExp(`^${uuidPattern}$`, "i"),
  * A picture is answered to its two people only, so nothing between the server and the screen may
  * keep it, guess its type, run it, show it inside another site or list it in a search engine.
  */
-const pictureHeaders = {
+export const pictureHeaders = {
   "Cache-Control": "private, no-store",
   Pragma: "no-cache",
   "X-Content-Type-Options": "nosniff",
