@@ -164,3 +164,8 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   u `ahibizz-next` kao `claude/proba`, bez pull requesta i bez objave; kad proba bude gotova i provjerena, šalje
   se u `ahibizz-deploy` kao nova grana `proba`, iz koje vlasnik pravi drugu aplikaciju u OctaDeployu. Grana
   `main` u `ahibizz-deploy`, iz koje se gradi živa aplikacija, ne dira se.
+- 12. 12. 2026., vlasnik na pet pitanja uz nove funkcije: osoba ne može ugasiti oznaku „Pročitano” („ne”);
+  administracija smije vidjeti prijavljeni razgovor („da”); gost se računa kao „Djeca” „do 17” godina; kasno
+  otkazivanje ostaje izjava djelatnosti, aplikacija ga ne provodi („Djelatnost”); to što se ponuda „Instaliraj
+  AhiBizz” može pojaviti ubrzo poslije najave novosti ne smeta („Ne”). Vođino tumačenje: administracija vidi
+  samo razgovor koji je neko prijavio, a u tekstu o privatnosti to mora pisati; taj tekst ide pravniku.
