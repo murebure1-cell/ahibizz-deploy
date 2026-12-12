@@ -125,6 +125,11 @@ export const homeBannerPath = "/administracija/baner";
 export const homeFeaturedPath = "/administracija/istaknute";
 /** Banners bought with Ahi credits that wait for the administration's approval (0085). */
 export const sponsoredBannersPath = "/administracija/sponzorisano";
+/**
+ * "Novosti u aplikaciji": short announcements the administration writes and a signed-in person
+ * sees once when she opens the app (the owner's "ok radi" of 2026-12-12, migration 0097).
+ */
+export const appNewsPath = "/administracija/novosti";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const account = "[A-Za-z0-9_-]{1,128}";
 /**
@@ -163,6 +168,7 @@ export function adminReturnPath(value: unknown): string | null {
     value === homeBannerPath ||
     value === homeFeaturedPath ||
     value === sponsoredBannersPath ||
+    value === appNewsPath ||
     // The landing editor, the social posts and the separate administration account.
     value === "/administracija/naslovna" ||
     value === "/administracija/objave" ||

@@ -3,6 +3,7 @@ import {
   adminMailPath,
   adminMenuItem,
   adminSectionPath,
+  appNewsPath,
   businessCategoryPath,
   businessImportPath,
   businessLocationBatchPath,
@@ -115,6 +116,7 @@ export const adminMenuGroups: readonly AdminMenuGroup[] = [
       { href: contentPaths.categories, label: msg("Kategorije"), icon: "grid" },
       { href: contentPaths.design, label: msg("Izgled"), icon: "sliders" },
       { href: "/administracija/objave", label: msg("Sadržaj korisnika"), icon: "play" },
+      { href: appNewsPath, label: msg("Novosti u aplikaciji"), icon: "megaphone" },
     ],
   },
   {
@@ -290,6 +292,7 @@ export const adminGroups: readonly AdminGroup[] = [
       { href: `${contentPaths.design}?prikaz=pregled`, label: msg("Pregled izgleda") },
       { href: "/pregled-naslovne", label: msg("Pregled naslovne") },
       { href: "/administracija/objave", label: msg("Sadržaj korisnika") },
+      { href: appNewsPath, label: msg("Novosti u aplikaciji") },
     ],
   },
   {

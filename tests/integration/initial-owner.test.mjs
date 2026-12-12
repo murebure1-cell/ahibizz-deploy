@@ -161,6 +161,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0094_stay_guests.sql",
           "0095_stay_rules.sql",
           "0096_message_images.sql",
+          "0097_app_news.sql",
         ],
       );
 

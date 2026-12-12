@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { type ExportPart, exportParts } from "../lib/account-export";
+import { exportAppNewsSeen } from "./app-news";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
 import { exportSavedLists } from "./saved-lists";
@@ -72,6 +73,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       requestsToWrite: asked,
       preregistration: imported ?? null,
       knownDevices: devices,
+      // The last announcement of "Novosti u aplikaciji" this account closed (migration 0097).
+      lastAnnouncementClosed: await exportAppNewsSeen(client, user),
     };
   },
   async businesses(client, user) {

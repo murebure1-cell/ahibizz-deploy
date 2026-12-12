@@ -65,6 +65,8 @@ export async function eraseAccountRows(
   await client.query("DELETE FROM native_push_device WHERE user_id=$1", [target.id]);
   // Posts prepared for AhiBizz's networks (migration 0087), published or not.
   await client.query("DELETE FROM social_post WHERE account_id=$1", [target.id]);
+  // Which announcement of "Novosti u aplikaciji" the account closed last (migration 0097).
+  await client.query("DELETE FROM app_news_seen WHERE user_id=$1", [target.id]);
   // The package and the notes about it belong to the erased account.
   await client.query("DELETE FROM account_package_decision WHERE user_id=$1", [target.id]);
   await client.query("DELETE FROM account_package WHERE user_id=$1", [target.id]);
