@@ -360,9 +360,12 @@ dugmetom „Objavi” time je zamijenjen.
   „Administracija” uz logo stoji samo gdje stane. Pod ulazima: Danas
   (Pregled, Odluke, Upozorenja), Članovi (jedna lista i kartica člana), Djelatnosti (jedna lista
   i kartica djelatnosti, Opomene, Izdate opomene, Uvoz, Pretprijave), Sadržaj (Naslovna, Baner,
-  Članci, Kategorije, Izgled i sadržaj korisnika), Članarine i brojke (Članarine, Statistika),
+  Članci, Kategorije, Novosti u aplikaciji, Izgled i sadržaj korisnika), Članarine i brojke
+  (Članarine, Statistika),
   Alati (Emailovi, Inspektori, Investitori, Odvojena administracija i ostale stavke iz dijela
-  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje.
+  2). Starije adrese i dalje rade. Link nazad na javnu stranicu ostaje. „Novosti u aplikaciji”
+  (`/administracija/novosti`, od 12. 12. 2026.) su pod Sadržajem: najava koju prijavljena osoba
+  vidi jednom, na Početnoj ili korijenu Naloga (PROIZVOD, dio 9b).
 
 Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
 

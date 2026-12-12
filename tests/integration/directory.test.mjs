@@ -9,6 +9,7 @@ import { decisionHref } from "../../src/components/admin/decision-actions.ts";
 import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
+import { testAppNews } from "./app-news-cases.mjs";
 import { testCategoryMove } from "./category-move-cases.mjs";
 import { testDirectoryRemoval } from "./directory-removal-cases.mjs";
 import { testHomeBanner } from "./home-banner-cases.mjs";
@@ -193,6 +194,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0090_landing_images.sql",
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
+          "0097_app_news.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -2133,6 +2135,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
       // Before the administration is separated: `owner` still holds the administrator's role.
       await testHomeFeatured(t, { auth, pool, owner, member, other, categoryId: root.id });
+      // Before the administration is separated: `owner` still holds the administrator's role.
+      await testAppNews(t, { auth, pool, owner, member, other, baseURL });
       await testLandingEditor(t, { auth, pool, owner, member });
       await testAccountPackages(t, {
         auth,

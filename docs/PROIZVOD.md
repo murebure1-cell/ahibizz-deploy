@@ -781,6 +781,35 @@ Odluka vlasnika od 26. 11. 2026:
   4. Kao administracija pritisne „Završi odvajanje“.
 - Svaki korak ostaje zabilježen (auth_account_audit). Migracija je 0059.
 
+## 9b. Novosti u aplikaciji (odluka vlasnika od 12. 12. 2026.)
+
+Nije crtano na platnu; vlasnik prvi put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok
+radi”). Uzor je Airbnbova najava novosti; tok i raspored su preuzeti, boje i slova su naši.
+**[postoji]**
+
+- **Administracija** (Sadržaj → Novosti u aplikaciji, `/administracija/novosti`) piše kratku
+  najavu: naslov (do 60 znakova) i tekst (do 500) na bosanskom su obavezni; engleski, njemački,
+  arapski i turski su po želji, a ko nema prijevod čita bosanski. Po želji dugme s natpisom (do
+  30 znakova) koje vodi samo na stranicu unutar aplikacije (s popisa, na djelatnost ili na
+  članak), nikad na vanjsku adresu, i „Prikazuj do” (zadnji dan prikaza). Bez slike. Dugme se
+  ne prikazuje ako njegova djelatnost ili članak više nisu javni, ni u Play izdanju kad vodi na
+  Članarine (tamo te stranice nema); tekst najave ostaje.
+- **Stanja:** nacrt → objavljeno → povučeno; nijedan korak ne ide nazad. Nacrt se može obrisati.
+  Objavljena najava se može ispraviti i tada se ne prikazuje ponovo onima koji su je zatvorili.
+  Povučena se više ne prikazuje nikome i ostaje u spisku samo za čitanje. „Pregled najave”
+  pokazuje najavu onako kako je osoba vidi, na svakom od pet jezika, i ništa ne upisuje.
+- **Osoba** s nalogom, kad otvori aplikaciju (Početna ili korijen Naloga), vidi najnoviju
+  objavljenu najavu koju još nije vidjela: list odozdo na telefonu, prozor na računaru, s
+  naslovom, tekstom, „U redu” i dugmetom ako ga ima. Najviše jedna po otvaranju. Kad je zatvori,
+  ona i sve starije se bilježe kao viđene za taj nalog, na svakom uređaju. Novi nalog ne vidi
+  najave objavljene prije registracije. Gost ne vidi ništa.
+- **Gdje se ne prikazuje:** nigdje osim ta dva ekrana, dakle nikad preko poruka, termina,
+  postavki, plaćanja, prijave i registracije; ne otvara se ni preko drugog prozora ni dok osoba
+  piše u polje.
+- Najava ne šalje email ni push obavijest i ne mijenja pravilo otvaranja: dok je aplikacija
+  zatvorena, vidi je samo administracija.
+- Samo administracija piše i objavljuje; provjerava se na serveru. Migracija je 0097.
+
 ## 10. Redoslijed gradnje
 
 Svaka faza završava nečim što se vidi i može probati.

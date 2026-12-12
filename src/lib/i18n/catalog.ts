@@ -1,5 +1,6 @@
 import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
+import { appNews } from "./messages/app-news";
 import { billing } from "./messages/billing";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
@@ -1025,6 +1026,7 @@ export const catalogAreas: Record<string, Messages> = {
   membership,
   homeBanner,
   homeFeatured,
+  appNews,
   webMenu,
   webHome,
   homeCards,
