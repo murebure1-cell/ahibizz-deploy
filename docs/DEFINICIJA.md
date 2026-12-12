@@ -354,7 +354,10 @@ dugmetom „Objavi” time je zamijenjen.
 - **Administracija i CMS (odluka vlasnika od 12. 12. 2026., „6 ulaza”):** šest ulaza, Danas ·
   Članovi · Djelatnosti · Sadržaj · Članarine i brojke · Alati, u izgledu pete verzije. Na
   računaru su gornji tabovi i tabele s bočnim detaljem; na telefonu donja traka Danas · Članovi ·
-  Djelatnosti · Sadržaj · Meni, a Članarine i brojke i Alati stoje u Meniju. Pod ulazima: Danas
+  Djelatnosti · Sadržaj · Meni, a Članarine i brojke i Alati stoje u Meniju. Gdje zaglavlje na
+  računaru nema mjesta za šest tabova (prozor uži od 1024 px ili duži jezik), gore stoje ista
+  četiri i Meni, a Članarine i brojke i Alati su u Meniju, kao na telefonu; riječ
+  „Administracija” uz logo stoji samo gdje stane. Pod ulazima: Danas
   (Pregled, Odluke, Upozorenja), Članovi (jedna lista i kartica člana), Djelatnosti (jedna lista
   i kartica djelatnosti, Opomene, Izdate opomene, Uvoz, Pretprijave), Sadržaj (Naslovna, Baner,
   Članci, Kategorije, Izgled i sadržaj korisnika), Članarine i brojke (Članarine, Statistika),
