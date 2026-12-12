@@ -316,6 +316,14 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   stavke iz svih lista (`erase_business_content`). Liste idu u „Preuzmi svoje podatke” (dio
   „Sačuvano”). Server: `src/server/saved-lists.ts`; svako čitanje i pisanje traži nalog i
   vlastitu listu, pa tuđa lista izgleda kao da ne postoji (404).
+- Migracija 0093 (redoslijed galerije, odluka vlasnika od 12. 12. 2026.): `directory_business`
+  dobija `gallery_order`, popis mjesta galerije (1 do 8, bez ponavljanja; baza to provjerava)
+  redom kojim ih je vlasnik složio. Fotografija ne mijenja svoje mjesto, jer ga koriste sobe,
+  vozila i adresa slike; mjesto koje popis ne navodi dolazi poslije navedenih, po svom broju.
+  Popis je na početku prazan, pa se nijedna galerija ne mijenja dok je vlasnik ne složi. Red
+  mijenjaju vlasnik djelatnosti i administracija (`PUT /api/business-media/mine/{id}/order`, uz
+  verziju djelatnosti); promjena važi odmah i podiže verziju djelatnosti, a u historiju slika se
+  ne upisuje. Pravila: `src/lib/gallery-order.ts`; server: `src/server/business-media/service.ts`.
 - Backup prije svakog izdanja; čuva se 30 dana.
 
 ## 8. Navigacija — jedan model [važi od 11. 12. 2026.]

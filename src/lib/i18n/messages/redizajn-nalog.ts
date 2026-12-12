@@ -879,4 +879,45 @@ export const redizajnNalog: Messages = {
     "تم تعديل الملف في مكان آخر في هذه الأثناء. راجع الملخص واحفظ مجددًا.",
     "Profil bu arada başka bir yerde değiştirildi. Özeti kontrol edip yeniden kaydet.",
   ],
+  // ---------------------------------------------------------------------------------------------
+  // Galerija djelatnosti: pomjeranje fotografija (vlasnik, 12. 12. 2026., „ok uredi”).
+  // ---------------------------------------------------------------------------------------------
+  "Pomjeri naprijed": ["Move forward", "Nach vorne verschieben", "حرّك إلى الأمام", "Öne taşı"],
+  "Pomjeri nazad": ["Move backward", "Nach hinten verschieben", "حرّك إلى الخلف", "Arkaya taşı"],
+  "Postavi na početak": [
+    "Move to the start",
+    "An den Anfang setzen",
+    "انقل إلى البداية",
+    "Başa taşı",
+  ],
+  "Na mjesto {number} od {total}": [
+    "To place {number} of {total}",
+    "Auf Platz {number} von {total}",
+    "إلى الموضع {number} من {total}",
+    "{total} içinde {number}. sıraya",
+  ],
+  "Fotografija je na mjestu {number} od {total}.": [
+    "The photo is in place {number} of {total}.",
+    "Das Foto steht auf Platz {number} von {total}.",
+    "الصورة في الموضع {number} من {total}.",
+    "Fotoğraf {total} içinde {number}. sırada.",
+  ],
+  "Redoslijed nije sačuvan. Pokušaj ponovo.": [
+    "The order was not saved. Try again.",
+    "Die Reihenfolge wurde nicht gespeichert. Versuch es noch einmal.",
+    "لم يُحفظ الترتيب. حاول مجددًا.",
+    "Sıra kaydedilmedi. Yeniden dene.",
+  ],
+  "Galerija je izmijenjena na drugom mjestu, pa redoslijed nije sačuvan.": [
+    "The gallery was changed elsewhere, so the order was not saved.",
+    "Die Galerie wurde an anderer Stelle geändert, daher wurde die Reihenfolge nicht gespeichert.",
+    "تم تعديل المعرض في مكان آخر، لذلك لم يُحفظ الترتيب.",
+    "Galeri başka bir yerde değiştirildi, bu yüzden sıra kaydedilmedi.",
+  ],
+  "Ovim redom se fotografije vide na profilu djelatnosti. Dodirni fotografiju da je pomjeriš.": [
+    "Photos show on the business profile in this order. Tap a photo to move it.",
+    "In dieser Reihenfolge erscheinen die Fotos im Profil des Betriebs. Tippe auf ein Foto, um es zu verschieben.",
+    "تظهر الصور بهذا الترتيب في ملف النشاط التجاري. اضغط على صورة لتحريكها.",
+    "Fotoğraflar işletme profilinde bu sırayla görünür. Taşımak için bir fotoğrafa dokun.",
+  ],
 };

@@ -627,6 +627,20 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   prolazi isti pregled kao svaka izmjena slike), „Zamijeni fotografiju" i „Obriši fotografiju" uz
   potvrdu. Pomjeranje fotografije nije urađeno: redoslijed galerije server ne čuva, a mjesto
   fotografije koriste sobe i vozila **[pitanje]**.
+- **Pomjeranje fotografija u galeriji [urađeno 12. 12. 2026.; nije crtano na platnu; vlasnik prvi
+  put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok uredi")]:** zamjenjuje posljednju
+  rečenicu prethodne stavke. U istom listu s radnjama stoje „Pomjeri naprijed", „Pomjeri nazad" i
+  „Postavi na početak", svaka s mjestom na koje fotografija ide („Na mjesto 2 od 6"); radnja koja
+  ne bi ništa promijenila se ne nudi. Galerija odmah pokaže novi red, fotografija klizne na svoje
+  mjesto, a obavijest kaže gdje je sada („Fotografija je na mjestu 2 od 6."), pa to čuje i čitač
+  ekrana; ako server odbije, vraća se prethodni red uz poruku. Redoslijed je vlasnikov i trajan:
+  istim redom se fotografije vide na profilu djelatnosti i svuda gdje se galerija čita. Nova
+  fotografija ide na kraj, a obrisana ne ostavlja prazninu. Red smije mijenjati vlasnik
+  djelatnosti i administracija. Promjena reda ne donosi novi sadržaj, pa važi odmah i ne čeka
+  pregled; fotografije koje čekaju pregled i dalje ga čekaju. Naslovna i logo nisu dio reda.
+  Fotografija zadržava svoje mjesto u bazi (1 do 8), pa sobe i vozila koji je koriste pokazuju
+  istu sliku; red je popis tih mjesta na djelatnosti (migracija 0093). Povlačenje mišem ili prstom
+  nije urađeno **[pitanje]**.
 - **Moje djelatnosti: pretraga i prikaz [urađeno 12. 12. 2026.]:** vlasnik s više djelatnosti ima
   polje „Naziv, grad ili kategorija" i izbor Kartice ili Lista; izbor prikaza se pamti na uređaju.
 - **Pozovi djelatnost [urađeno 12. 12. 2026.]:** red u Profilu i u Meniju vlasnika vodi na
