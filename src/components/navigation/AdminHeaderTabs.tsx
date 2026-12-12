@@ -15,6 +15,7 @@ import {
   adminCountsShown,
   adminEntries,
   adminEntryCurrent,
+  adminTabs,
   noAdminCounts,
   subscribeAdminCounts,
 } from "../../lib/admin-tabs";
@@ -28,11 +29,17 @@ import { AdminMenuList } from "./AdminMenu";
 import styles from "./admin-nav.module.css";
 import { useDismiss } from "./dismiss";
 
+/** The entries a phone's bar leaves to Meni: Članarine i brojke and Alati. */
+const entriesInMenu = adminEntries.slice(adminTabs.length);
+
 /**
  * The administration's and the content's tabs on a computer (docs/DEFINICIJA.md, part 8, the
  * owner's "6 ulaza" of 2026-12-12): Danas, Članovi, Djelatnosti, Sadržaj, Članarine i brojke and
  * Alati. Each page's sub-tabs stand under its head; Meni keeps the inspector's view, every page in
  * groups, the language and the way back to the public page. The line slides to the chosen tab.
+ * Where the header has no room for six, the last two stand in Meni, as on a phone's bar: by width
+ * on a narrow computer (admin-nav.module.css), and wherever the six still do not fit, in a longer
+ * language for one, which `place` measures.
  */
 export function AdminHeaderTabs({
   pathname,
@@ -63,7 +70,15 @@ export function AdminHeaderTabs({
     const bar = nav.current;
     const mark = line.current;
     if (!bar || !mark) return;
-    const chosen = bar.querySelector<HTMLElement>('[aria-current="page"]');
+    // Measured with all six each time, so the two come back as soon as there is room again.
+    const box = area.current;
+    if (box) {
+      delete box.dataset.short;
+      if (bar.scrollWidth - bar.clientWidth > 1) box.dataset.short = "";
+    }
+    let chosen = bar.querySelector<HTMLElement>('[aria-current="page"]');
+    // A chosen entry that stands in Meni: the line goes under Meni.
+    if (chosen && chosen.offsetWidth === 0) chosen = toggle.current;
     if (!chosen) {
       mark.style.opacity = "0";
       return;
@@ -91,14 +106,14 @@ export function AdminHeaderTabs({
     return () => window.removeEventListener("resize", place);
   }, [place]);
   return (
-    <div ref={area} style={{ position: "relative", minWidth: 0 }}>
+    <div ref={area} className={styles.bar}>
       <nav ref={nav} className={styles.tabs} aria-label={t("Administracija")}>
-        {adminEntries.map((tab) => (
+        {adminEntries.map((tab, index) => (
           <Link
             key={tab.id}
             href={tab.href}
             prefetch={false}
-            className={styles.tab}
+            className={index < adminTabs.length ? styles.tab : `${styles.tab} ${styles.wide}`}
             aria-current={current === tab.id ? "page" : undefined}
           >
             {t(tab.label)}
@@ -120,6 +135,7 @@ export function AdminHeaderTabs({
           ref={toggle}
           type="button"
           className={styles.tab}
+          data-holds-current={entriesInMenu.some((tab) => tab.id === current) ? "" : undefined}
           aria-expanded={open}
           aria-controls={id}
           aria-haspopup="true"
@@ -131,6 +147,21 @@ export function AdminHeaderTabs({
         <span ref={line} className={styles.line} aria-hidden="true" />
       </nav>
       <div id={id} className={styles.list} hidden={!open}>
+        <div className={styles.more}>
+          {entriesInMenu.map((tab) => (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              prefetch={false}
+              aria-current={current === tab.id ? "page" : undefined}
+              onClick={close}
+            >
+              <Icon name={tab.icon} />
+              {t(tab.label)}
+            </Link>
+          ))}
+          <hr />
+        </div>
         <Link href="/inspekcija" prefetch={false} onClick={close}>
           <Icon name="shield" />
           {t("Pogled inspektora")}

@@ -187,6 +187,29 @@
   line-height: var(--lh-meta);
   font-weight: var(--fw-medium);
 }
+/* "Dopuni profil": the same card with a round mark instead of a photo and the count at its end. */
+.completeMark {
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ui-meko);
+}
+.completeMark svg {
+  width: 24px;
+  height: 24px;
+}
+.completeCount {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .firstRows {
   margin-top: var(--space-5);
 }

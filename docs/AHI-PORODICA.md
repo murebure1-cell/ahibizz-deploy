@@ -145,3 +145,18 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   njemu samo prikazuje, bez stvarne naplate. Pull request i izdanje čekaju dok on ne prođe taj prototip.
   Pitao je i da li su iskorišteni svi ekrani s Airbnb linka; nisu svi, pa Ahi Design pravi popis pokrivenosti
   (`redizajn/airbnb-v5-pokrivenost.md` u `ahi-media`).
+- 12. 12. 2026., vlasnik: „redizajniraj sve” i, na prijedlog probne aplikacije na posebnoj adresi, „Može,
+  napravi na proba.ahibizz.com”. Probna aplikacija je druga aplikacija u njegovom OctaDeployu: cijela
+  redizajnirana aplikacija, otvorena, sa zasebnom bazom izmišljenih podataka i nalozima za svaku ulogu; plaćanje
+  ide kroz Dodo u probnom načinu, bez stvarnog novca. Ekrani iz grupe B popisa pokrivenosti (AhiBizz ima
+  funkciju, a Airbnbov obrazac nije bio primijenjen) grade se odmah u aplikaciji i vlasnik ih prvi put vidi u
+  probnoj aplikaciji, ne na platnu; to je vođino tumačenje njegovih riječi „redizajniraj sve … nemoj me
+  ograničavati”. Grupa C (traži novu funkciju) čeka njegovu odluku. Ništa od toga ne ide uživo bez posebnog „da”.
+- 12. 12. 2026., vlasnik na četiri otvorene stavke poslije dorada: pristanak na pravila zajednice u registraciji
+  „da promjeni”; pomjeranje fotografija u galeriji „ok uredi”; zahtjev za verifikaciju koji stiže u Zahtjeve u
+  administraciji „odlično”; 23 Airbnb cjeline koje traže novu funkciju „ok radi”. Vođino tumačenje: pristanak
+  postaje poseban korak registracije i bilježi se s verzijom pravila već pri registraciji; od 23 cjeline grade se
+  četiri koje je vođa preporučio u istoj poruci (broj osoba u zahtjevu za boravak, pravila otkazivanja i kućni
+  red za smještaj, slika u poruci i oznaka „pročitano”, najava novosti u aplikaciji). Cjeline koje nose novac
+  (plaćanje boravka, osiguranje, isplate, poklon kartice, nagrade) i one o kojima je ranije odlučio drugačije ne
+  grade se bez njegove izričite odluke za svaku.

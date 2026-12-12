@@ -259,7 +259,7 @@ export function SiteHeader({
       <Suspense>
         <QueryReporter onQuery={setQuery} />
       </Suspense>
-      <div className={`container ${styles.inner}`}>
+      <div className={`container ${styles.inner}${adminArea ? ` ${styles.innerAdmin}` : ""}`}>
         <div className={styles.start}>
           <Link
             className="brand"
@@ -271,7 +271,13 @@ export function SiteHeader({
                 the light runs along the symbol (LogoAnimStanja) and the full stop wakes as AhiDot. */}
             <AhiLogo decorative loading={navigating} live />
           </Link>
-          {adminArea && <span className={styles.area}>{t("Administracija")}</span>}
+          {adminArea && (
+            <span className={styles.areaFit}>
+              <span className={`${styles.area} ${styles.areaBesideTabs}`}>
+                {t("Administracija")}
+              </span>
+            </span>
+          )}
           {inspectionArea && (
             <span className={`${styles.area} ${styles.desktopOnly}`}>{t("Inspekcija")}</span>
           )}

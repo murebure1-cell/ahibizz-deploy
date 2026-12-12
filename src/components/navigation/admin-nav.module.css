@@ -240,6 +240,42 @@
     font-size: var(--fs-meta);
   }
 }
+/*
+ * Where the header has no room for six entries, Članarine i brojke and Alati stand in Meni, as on
+ * a phone's bar: by width on a narrow computer, and wherever the six still do not fit (a longer
+ * language, a wider badge), which the tabs measure and mark on the bar as "short".
+ */
+.bar {
+  position: relative;
+  min-width: 0;
+}
+.more {
+  display: none;
+}
+.bar[data-short] .wide {
+  display: none;
+}
+.bar[data-short] .more {
+  display: block;
+}
+.bar[data-short] .tab[data-holds-current] {
+  color: var(--ui-text);
+}
+/* The open list covers the line under Meni all but for its round corner: the line waits. */
+.tab[aria-expanded="true"][data-holds-current] ~ .line {
+  visibility: hidden;
+}
+@media (max-width: 1023px) {
+  .wide {
+    display: none;
+  }
+  .more {
+    display: block;
+  }
+  .tab[data-holds-current] {
+    color: var(--ui-text);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .line,
   .tab > svg {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readCustomerAppointment } from "../../src/server/customer-appointment.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createStayService } from "../../src/server/stays/service.ts";
 import { createStayHttpHandler } from "../../src/server/stays-http.ts";
@@ -222,6 +223,21 @@ export async function testAccommodation(
       assert.equal(onArrival.startsAt, arrival);
       assert.equal(onArrival.endsAt, departure);
       assert.equal(onArrival.kind, "stay");
+      // The stay's own screen: read for the guest who asked, and for nobody else.
+      const detail = await readCustomerAppointment(pool, winner.user.id, "stay", winning.id);
+      assert.equal(detail.id, winning.id);
+      assert.equal(detail.kind, "stay");
+      assert.equal(detail.status, "requested");
+      assert.equal(detail.version, winning.version);
+      assert.equal(detail.name, winning.unitName);
+      assert.equal(detail.startsAt, arrival);
+      assert.equal(detail.endsAt, departure);
+      assert.equal(detail.amountMinor, 15100);
+      assert.equal(
+        await readCustomerAppointment(pool, competitor.user.id, "stay", winning.id),
+        null,
+      );
+      assert.equal(await readCustomerAppointment(pool, winner.user.id, "rental", winning.id), null);
       assert.equal((await request(room, winner, inputs[i])).data.entry.id, winning.id);
       assert.equal(
         (await request(room, winner, { ...inputs[i], checkOut: day(2) })).data.code,

@@ -10,6 +10,7 @@ import { languageSettingsPath } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { localeNames } from "../../lib/i18n/locales";
 import { investmentPaths } from "../../lib/investment";
+import { invitePath } from "../../lib/invite";
 import { memberCardPath } from "../../lib/member-card";
 import { moderationPaths } from "../../lib/moderation";
 import {
@@ -19,6 +20,11 @@ import {
   packageName,
 } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
+import {
+  completionParts,
+  missingProfileParts,
+  profileCompletionPath,
+} from "../../lib/profile-completion";
 import { creditsPath } from "../../lib/sponsored";
 import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
@@ -73,6 +79,7 @@ export function ProfileHome({
     facts !== null && facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
   const credits = creditBalance(t, locale, facts?.credits);
   const joined = facts ? new Date(facts.joinedAt).getFullYear() : null;
+  const missing = profile ? missingProfileParts(profile).length : 0;
   return (
     <div className={screen.screen} data-root-screen="profile" data-design="profile-home">
       <header className={screen.rootHead}>
@@ -192,6 +199,29 @@ export function ProfileHome({
         </Link>
       </div>
 
+      {/* Offered while "O meni", the city or the skills are missing; gone once all three stand. */}
+      {profile && missing > 0 && (
+        <Link
+          href={profileCompletionPath}
+          className={`${screen.card} ${screen.press} ${styles.invite}`}
+          prefetch={false}
+          data-design="profile-completion-card"
+        >
+          <span className={styles.completeMark} aria-hidden="true">
+            <Icon name="user" />
+          </span>
+          <span className={styles.inviteText}>
+            <strong>{t("Dopuni profil")}</strong>
+            <span>{t("Dodaj „O meni”, grad i vještine u tri kratka koraka.")}</span>
+          </span>
+          <span className={styles.completeCount}>
+            {t("{done} od {total}", {
+              done: completionParts.length - missing,
+              total: completionParts.length,
+            })}
+          </span>
+        </Link>
+      )}
       {facts && !administrator && (
         <AddBusinessCard
           title={
@@ -257,6 +287,7 @@ export function ProfileHome({
         {inspector && (
           <ListRow icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
         )}
+        <ListRow icon="share" title={t("Pozovi djelatnost")} href={invitePath} />
       </ListGroup>
 
       <ListGroup title={t("Pomoć i pravila")}>

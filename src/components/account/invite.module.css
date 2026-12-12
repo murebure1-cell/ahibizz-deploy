@@ -1,0 +1,32 @@
+/* "Pozovi djelatnost": the link in its field and the two ways to pass it on. */
+.invite {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--rows-inset, var(--space-6)) 0;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.actions > * {
+  flex: 1;
+}
+.status {
+  min-height: var(--lh-meta);
+  margin: 0;
+  color: var(--ui-success);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.status:empty {
+  display: none;
+}
