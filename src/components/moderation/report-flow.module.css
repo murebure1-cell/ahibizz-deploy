@@ -1,0 +1,120 @@
+/*
+ * The report of a business (prototype v5, prijava): the rules as a list of rows with a round
+ * choice at the end, then the description with its hint, count and the error of a field that is
+ * too short. The screen around it is ui/flow-screen.module.css.
+ */
+.step {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rules {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border: 0;
+}
+.rule {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+/* The round choice (prototype .radio-krug): an outlined ring, filled in ink with a dot. */
+.rule input {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  place-items: center;
+  border: 1.5px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--ui-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.rule input::after {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-on-inverse);
+  content: "";
+  scale: 0;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.rule input:checked {
+  border-color: var(--ui-inverse);
+  background: var(--ui-inverse);
+}
+.rule input:checked::after {
+  scale: 1;
+}
+.rule input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+.field label {
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.field textarea {
+  min-height: 132px;
+  padding: var(--space-3) var(--space-4);
+  resize: vertical;
+  line-height: var(--lh-body);
+}
+.hint {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.error {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-danger);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.field .error {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rule input,
+  .rule input::after {
+    transition: none;
+  }
+}

@@ -116,8 +116,7 @@
   background: var(--ui-surface-hover);
 }
 .notice,
-.error,
-.conflict {
+.error {
   border: 1px solid var(--ui-warning-border);
   border-radius: var(--ui-radius-sm);
   padding: 12px 14px;
@@ -171,7 +170,6 @@
   background: var(--ui-success);
 }
 
-.settings,
 .calendar,
 .dayPanel {
   background: var(--ui-surface);
@@ -179,9 +177,111 @@
   border-radius: var(--ui-radius-lg);
   min-width: 0;
 }
+/*
+ * "Usluge i termini" (prototype screen "usluge"): the online switch as a row, then the services,
+ * the staff and the week as sections of framed fields (account/form.module.css).
+ */
 .settings {
-  padding: 24px;
-  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: var(--space-6);
+}
+.settingsFields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.onlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 72px;
+  margin-bottom: var(--space-8);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.onlineRow > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.onlineRow strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+}
+.onlineRow small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.cardEnd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap);
+}
+.cardSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+.staffHead {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.zone {
+  margin-top: var(--space-4);
+}
+.saveSettings {
+  flex: none;
+}
+/* The calendar of the business, where its requests and entries are. */
+.calendarRow {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.calendarRow > span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+}
+.calendarRow small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.calendarRow > svg {
+  width: 22px;
+  height: 22px;
+}
+.calendarRow > svg:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+}
+:global([dir="rtl"]) .calendarRow > svg:last-child {
+  rotate: 180deg;
 }
 .cardHeading {
   display: flex;
@@ -205,58 +305,6 @@
   line-height: 1.6;
   margin-top: 6px;
 }
-.settings > .cardHeading {
-  padding-bottom: 22px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--booking-line);
-}
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 44px;
-  position: relative;
-}
-.switch input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.switch > span {
-  width: 38px;
-  height: 23px;
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-switch-track);
-  position: relative;
-  transition: background 150ms;
-}
-.switch > span::after {
-  content: "";
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: 17px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px #0e121824;
-  transition: transform 150ms;
-}
-.switch :where(input:checked + span) {
-  background: var(--ui-primary);
-}
-.switch :where(input:checked + span)::after {
-  transform: translateX(15px);
-}
-.switch :where(input:focus-visible + span) {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 3px;
-}
-.switch :where(input:disabled + span) {
-  opacity: 0.5;
-}
 .field {
   display: flex;
   flex-direction: column;
@@ -266,8 +314,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
-.field :is(input, select),
-.windows input {
+.field :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -284,116 +331,69 @@
 .field select:disabled {
   background: var(--ui-surface-soft);
 }
-.settings fieldset > .field {
-  max-width: 320px;
-}
-.subheading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 26px;
-  margin-bottom: 12px;
-}
-.subheading h3 {
-  font-size: 0.95rem;
-  font-weight: 650;
-}
 .help {
   color: var(--booking-muted);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
-.services {
-  display: grid;
-  gap: 10px;
+.week {
+  border-top: 1px solid var(--ui-line);
 }
-.service {
-  display: grid;
-  grid-template-columns: minmax(140px, 2fr) minmax(80px, 1fr) minmax(100px, 1fr) minmax(110px, 1fr);
-  align-items: end;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  background: var(--ui-surface-soft);
-  border-radius: var(--ui-radius-md);
-}
-.serviceState {
+.weekday {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0 6px;
-  min-height: 44px;
+  gap: var(--space-2) var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--ui-line);
 }
-.serviceState label,
 .daySwitch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
-  min-height: 44px;
-  cursor: pointer;
-}
-.serviceState input,
-.daySwitch input {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-}
-.serviceState .textButton {
-  font-size: 0.8125rem;
-}
-.week {
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  overflow: hidden;
-}
-.weekday {
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-}
-.weekday + .weekday {
-  border-top: 1px solid var(--ui-border);
-}
-.daySwitch {
-  font-weight: 600;
+  gap: 12px;
+  min-height: var(--tap);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-semibold);
 }
 .windows {
   display: grid;
   gap: 8px;
-  width: 100%;
-  max-width: 360px;
 }
 .windows > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .windows > :where(div) > span {
   color: var(--ui-muted);
 }
+.windows input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 10px;
+  border: 1px solid var(--ui-field-border);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-field-bg);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.windows input:focus-visible {
+  outline: none;
+  border-color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-text);
+}
 .closed {
   color: var(--ui-muted);
-  font-size: 0.8125rem;
-}
-/*
- * The people who perform services, as drawn on "Osoblje": initials, the name and the role, the
- * "Žena" switch and the way to remove the person. The two notes under the list say what visitors
- * see and that everyone shares the one calendar.
- */
-.staff {
-  display: grid;
-  grid-template-columns: auto minmax(140px, 2fr) minmax(110px, 1.4fr) auto;
-  align-items: end;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  background: var(--ui-surface-soft);
-  border-radius: var(--ui-radius-md);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
 }
 .staffInitials {
   display: grid;
@@ -401,37 +401,10 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-text) 9%, transparent);
+  background: var(--ui-meko);
   color: var(--ui-text);
-  font-size: 0.8125rem;
-  font-weight: 800;
-}
-.staffState {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  min-height: 44px;
-}
-.staffWoman {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ui-text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.staffState .textButton {
-  font-size: 0.8125rem;
-}
-.staffNote {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
-  color: var(--ui-text-secondary);
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-heavy);
 }
 .entryStaff {
   display: flex;
@@ -457,33 +430,12 @@
   height: 13px;
   stroke-width: 1.9;
 }
-@media (max-width: 760px) {
-  .staff {
-    grid-template-columns: auto minmax(0, 1fr);
-    padding: 12px;
-    gap: 12px;
-  }
-  .staff > .field:nth-of-type(2),
-  .staffState {
-    grid-column: 1 / -1;
-  }
-  .staffState {
-    justify-content: space-between;
-  }
-}
 .formActions {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 24px;
-}
-.conflict {
-  margin-top: 18px;
-  background: var(--ui-warning-soft);
-}
-.conflict button {
-  margin-top: 10px;
 }
 
 .calendarLayout {
@@ -778,12 +730,6 @@
   .dayPanel {
     padding: 20px;
   }
-  .service {
-    grid-template-columns: minmax(0, 2fr) minmax(70px, 1fr) minmax(90px, 1fr);
-  }
-  .serviceState {
-    grid-column: 1 / -1;
-  }
   .entries > article {
     grid-template-columns: 1fr;
   }
@@ -814,33 +760,9 @@
   .summary {
     gap: 10px 18px;
   }
-  .settings,
   .dayPanel {
     padding: 18px;
     border-radius: var(--ui-radius-md);
-  }
-  .settings > .cardHeading {
-    gap: 14px;
-  }
-  .service {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 12px;
-    gap: 12px;
-  }
-  .service > .field:first-child {
-    grid-column: 1 / -1;
-  }
-  .weekday {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 8px 14px;
-  }
-  .windows {
-    padding-bottom: 6px;
-    max-width: none;
-  }
-  .closed {
-    padding: 0 0 6px 25px;
   }
   .dayPanel > .cardHeading {
     align-items: flex-start;
@@ -854,7 +776,6 @@
   .header > .secondary {
     width: 100%;
   }
-  .settings,
   .dayPanel {
     padding: 14px;
   }
@@ -869,9 +790,108 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .switch > span,
-  .switch > span::after {
-    transition: none;
-  }
+/*
+ * Fifth version (prototype "kalendar", Airbnb's hosting calendar): the month stands on the page
+ * without a frame, its name large and to the start with the arrows beside it, each day a round
+ * place with a dot under it, the chosen day a black circle; the day below under its own title.
+ */
+.header[data-calendar] {
+  margin-bottom: var(--space-4);
+}
+.header[data-calendar] > div {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.header[data-calendar] > .secondary {
+  border-radius: var(--ui-radius-pill);
+}
+.calendar,
+.dayPanel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.calendarLayout {
+  gap: var(--space-8);
+}
+.monthHeading {
+  margin-bottom: var(--space-4);
+}
+.calendar .monthHeading h2 {
+  order: -1;
+  flex: 1;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+  text-align: start;
+}
+.monthHeading button {
+  border-radius: 50%;
+}
+.dayNames span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.days {
+  row-gap: var(--space-1);
+}
+.days button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  justify-self: center;
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.days button[data-outside="true"] {
+  color: color-mix(in srgb, var(--ui-text) 28%, transparent);
+  font-weight: var(--fw-medium);
+}
+.days button[data-today="true"] {
+  border-color: transparent;
+  font-weight: var(--fw-heavy);
+}
+.dayDot {
+  bottom: 6px;
+}
+.days button[aria-pressed="true"] .dayDot {
+  background: var(--ui-on-inverse);
+}
+.today {
+  margin: var(--space-4) 0 var(--space-2);
+  border-color: var(--ui-rub);
+  border-radius: var(--ui-radius-pill);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+}
+.calendarLegend {
+  justify-content: flex-start;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.dayPanel > .cardHeading .eyebrow {
+  display: none;
+}
+.dayPanel > .cardHeading h2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.dayPanel > .cardHeading h2::first-letter {
+  text-transform: uppercase;
+}
+.actions :is(.primary, .secondary) {
+  border-radius: var(--ui-radius-pill);
 }

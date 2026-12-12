@@ -122,7 +122,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--ui-text);
-  color: var(--ui-page);
+  color: var(--ui-screen);
   font-size: 12px;
   font-weight: 800;
 }
@@ -165,4 +165,111 @@
 }
 .empty {
   text-align: center;
+}
+
+/*
+ * The fifth version (prototype v5): no cards. "Vidljivost u pretrazi" and "Blokirani" are big
+ * headings, the switch row stands under a hairline, and each blocked person is a row with initials
+ * on the person's soft colour and an outlined "Odblokiraj".
+ */
+.workspace {
+  gap: var(--space-8);
+  padding-top: var(--space-5);
+}
+.filterPanel,
+.listPanel {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.filterPanel h2,
+.listPanel h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.note {
+  margin: 0 0 var(--space-2);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 20px;
+}
+.option {
+  padding: var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--ui-line);
+}
+.workspace .option strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.workspace .list li {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+.workspace .list li + li {
+  border-top: 1px solid var(--ui-line);
+}
+.initials {
+  width: 56px;
+  height: 56px;
+  background: var(--avatar-soft, var(--ui-meko));
+  color: var(--avatar-ink, var(--ui-text));
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+.initials[data-tone="lavanda"] {
+  --avatar-soft: var(--ton-lavanda-soft);
+  --avatar-ink: var(--ton-lavanda);
+}
+.initials[data-tone="limeta"] {
+  --avatar-soft: var(--ton-limeta-soft);
+  --avatar-ink: var(--ton-limeta);
+}
+.initials[data-tone="orhideja"] {
+  --avatar-soft: var(--ton-orhideja-soft);
+  --avatar-ink: var(--ton-orhideja);
+}
+.initials[data-tone="cijan"] {
+  --avatar-soft: var(--ton-cijan-soft);
+  --avatar-ink: var(--ton-cijan);
+}
+.initials[data-tone="plava"] {
+  --avatar-soft: var(--ton-plava-soft);
+  --avatar-ink: var(--ton-plava);
+}
+.initials[data-tone="ljubicasta"] {
+  --avatar-soft: var(--ton-ljubicasta-soft);
+  --avatar-ink: var(--ton-ljubicasta);
+}
+.list .who strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.workspace .list button {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-color: var(--ui-text);
+  border-radius: var(--ui-radius-button);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+.workspace .list button.quiet {
+  border-color: transparent;
+}
+.empty {
+  padding: var(--space-4) 0;
+  text-align: start;
+}
+/* "Odblokiraj" stays at the end of its row on a phone, as drawn; its confirmation wraps under. */
+@media (max-width: 450px) {
+  .workspace .list li {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+  .actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
 }

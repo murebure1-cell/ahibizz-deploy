@@ -369,7 +369,10 @@ test("a late confirmation after a reported payment is said calmly, and two reque
   assert.match(screen, /state\.failures = answer === null \? state\.failures \+ 1 : 0;/);
   assert.match(screen, /const late = reported\.current && state\.failures >= 3;/);
   assert.match(screen, /const wait = late \? 15000 : 5000;/);
-  assert.match(screen, /Plaćanje je primljeno\. Potvrda kasni; paket će se uključiti čim stigne\./);
+  assert.match(
+    screen,
+    /Plaćanje je primljeno\. Potvrda kasni; članarina će se uključiti čim stigne\./,
+  );
   // The calm state stands in the frame's place before any error could.
   assert.ok(screen.indexOf("{delayed ? (") > 0);
   assert.ok(
@@ -453,7 +456,7 @@ test("the new-card page: no amount promised, no invoice claimed for nothing char
   // Whatever total the frame reports for that page (it said 0) is accepted: nothing is compared.
   assert.match(screen, /case "checkout\.breakdown": \{[^}]*?if \(cardUpdate\) return;/s);
   const paid = read("src/components/billing/PaidResult.tsx");
-  assert.match(paid, /t\("Paket se već vidi u aplikaciji\."\)/);
+  assert.match(paid, /t\("Članarina se već vidi u aplikaciji\."\)/);
   assert.equal(paid.split("Račun je poslan na email.").length - 1, 1);
   assert.match(
     read("src/components/billing/billing.module.css"),

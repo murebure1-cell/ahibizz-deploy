@@ -41,23 +41,30 @@ export function GuestReviewForm({ businessId, api }: { businessId: string; api: 
   const today = reviewToday();
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
-  const [visitDate, setVisitDate] = useState("");
+  // Danas is preselected, as in the prototype; another day is one tap away.
+  const [visitDate, setVisitDate] = useState(today);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<GuestReviewField, string>>>({});
   const [sent, setSent] = useState<"" | "sent" | "proof-failed">("");
 
   async function submit() {
     if (busy) return;
     const read = readGuestReview({ name, email, rating, text, visitDate }, today);
     if (!read.ok) {
-      // The first refused field in the order the form shows them.
+      // Each refused field names its error under it; the first, in the form's order, takes focus.
+      setErrors(Object.fromEntries(read.fields.map((field) => [field, t(fieldErrors[field])])));
+      setError("");
       const order: GuestReviewField[] = ["rating", "text", "visitDate", "name", "email"];
-      setError(t(fieldErrors[order.find((field) => read.fields.includes(field)) ?? "text"]));
+      const first = order.find((field) => read.fields.includes(field));
+      const focus = { text: "text", visitDate: "day", name: "name", email: "email" } as const;
+      if (first && first !== "rating") document.getElementById(`${id}-${focus[first]}`)?.focus();
       return;
     }
+    setErrors({});
     setBusy(true);
     setError("");
     try {
@@ -112,21 +119,33 @@ export function GuestReviewForm({ businessId, api }: { businessId: string; api: 
         proof={proof}
         onProof={setProof}
         disabled={busy}
+        errors={errors}
       />
-      <label className={styles.field}>
+      <label className={styles.guestField}>
         {t("Ime i prezime")}
         <input
+          id={`${id}-name`}
+          className="ui-input"
           value={name}
           onChange={(event) => setName(event.target.value)}
           autoComplete="name"
           maxLength={80}
           required
           disabled={busy}
+          aria-invalid={Boolean(errors.name) || undefined}
+          aria-describedby={errors.name ? `${id}-name-error` : undefined}
         />
       </label>
-      <label className={styles.field}>
+      {errors.name && (
+        <p className={styles.fieldError} id={`${id}-name-error`}>
+          {errors.name}
+        </p>
+      )}
+      <label className={styles.guestField}>
         {t("Email (ne objavljuje se)")}
         <input
+          id={`${id}-email`}
+          className="ui-input"
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -134,8 +153,15 @@ export function GuestReviewForm({ businessId, api }: { businessId: string; api: 
           maxLength={254}
           required
           disabled={busy}
+          aria-invalid={Boolean(errors.email) || undefined}
+          aria-describedby={errors.email ? `${id}-email-error` : undefined}
         />
       </label>
+      {errors.email && (
+        <p className={styles.fieldError} id={`${id}-email-error`}>
+          {errors.email}
+        </p>
+      )}
       {error && (
         <p role="alert" className={styles.error}>
           {error}

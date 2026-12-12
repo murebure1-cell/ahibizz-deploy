@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   AccountSettingsError,
@@ -9,7 +10,7 @@ import {
   saveAccountAppearance,
 } from "../src/lib/account-settings";
 import { appMenuGroups } from "../src/lib/app-menu";
-import type { Appearance } from "../src/lib/appearance";
+import { type Appearance, defaultAppearance } from "../src/lib/appearance";
 import {
   AccountAccessError,
   createAccountService,
@@ -340,4 +341,64 @@ test("the header theme switch saves the choice on the signed-in account against 
     "system",
   );
   assert.equal(writes, 0);
+});
+
+test("an account without a saved theme reads and keeps the app's default theme, never a literal dark", async () => {
+  // The fifth version starts in the light theme (src/lib/appearance.ts, owner 2026-12-11); /nalog
+  // applies the account's theme, so a hard-coded 'dark' there turned the page dark.
+  const statements: string[] = [];
+  const client = {
+    async query(sql: string) {
+      statements.push(sql);
+      if (sql.includes("FROM auth_user WHERE")) return { rows: [account] };
+      if (sql.includes("WITH locked_session")) return { rowCount: 1, rows: [{ id: "session_1" }] };
+      if (sql.includes("LEFT JOIN auth_account_preferences"))
+        return { rows: [{ ...account, appearance: defaultAppearance }] };
+      return { rows: [], rowCount: 1 };
+    },
+    release() {},
+  };
+  const service = createAccountService({
+    auth: {
+      api: {
+        async getSession() {
+          return {
+            session: { id: "session_1", userId: account.id, token: "fixture" },
+            user: { id: account.id },
+          };
+        },
+      },
+    } as never,
+    pool: { connect: async () => client } as never,
+  });
+  const headers = new Headers({ "X-AhiBizz-Account-ID": account.id });
+  await service.read(headers);
+  // Saving only the language must not write a theme the person never chose.
+  await service.update(headers, { locale: "en" });
+  const reads = statements.filter((sql) => sql.includes("LEFT JOIN auth_account_preferences"));
+  const insert = statements.find((sql) => sql.startsWith("INSERT INTO auth_account_preferences"));
+  assert.ok(reads.length >= 2 && insert);
+  for (const sql of [...reads, insert]) {
+    assert.ok(sql.includes(`'${defaultAppearance}'`), sql);
+    assert.equal(sql.includes("'dark'"), false, sql);
+  }
+  assert.equal(defaultAppearance, "light");
+});
+
+test("every place that first saves a person's preferences gives the app's default theme", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  for (const file of [
+    "server/auth/initial-owner.ts",
+    "server/account-choices.ts",
+    "server/account-blocks.ts",
+    "server/message-policy.ts",
+  ]) {
+    const source = read(file);
+    assert.doesNotMatch(source, /'dark'/, file);
+    // The operator command loads initial-owner.ts on plain Node, so there the value is written out.
+    if (file === "server/auth/initial-owner.ts")
+      assert.ok(source.includes(`COALESCE(p.appearance,'${defaultAppearance}')`), file);
+    else assert.match(source, /'\$\{defaultAppearance\}'/, file);
+  }
+  assert.equal(defaultAppearance, "light");
 });

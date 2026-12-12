@@ -1,0 +1,163 @@
+/*
+ * "Novosti u aplikaciji" for the administration. The list is the kit's table; one announcement
+ * is a card with its fields, as "Nova opomena" (moderation/warnings.module.css), in the kit's
+ * own fields. Tokens only; inline and block sides, so Arabic mirrors by itself.
+ */
+.gap {
+  margin-block-end: var(--space-4);
+}
+/* The first cell of a row: the title, and one line of the text under it. */
+.name {
+  max-width: 420px;
+}
+.detail {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+.form {
+  display: grid;
+  gap: 20px;
+  padding: var(--space-6);
+}
+.fields {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* The grid's gap stands between the fields; the kit's own top margin is not added to it. */
+.fields > div,
+.pair > div {
+  margin-block-start: 0;
+}
+/* A refused field is marked, as the notice under the form names it. */
+.form :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--ui-danger);
+}
+.textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+.date {
+  max-width: 240px;
+}
+/* A part of the form under its own small heading: the button, the last day, the translations. */
+.group {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--ui-line);
+}
+.group h2 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.group > p {
+  margin: 0 0 var(--space-2);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px var(--space-4);
+}
+/* One language: closed until somebody writes in it. */
+.translation {
+  border-block-start: 1px solid var(--ui-line);
+}
+.translation:last-child {
+  border-block-end: 1px solid var(--ui-line);
+}
+.translation summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding-block: var(--space-2);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  list-style: none;
+}
+.translation summary::-webkit-details-marker {
+  display: none;
+}
+.translation summary small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.translation summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline-start: auto;
+  color: var(--ui-muted);
+  rotate: 90deg;
+  transition: rotate var(--motion-fast) var(--ease-out);
+}
+.translation[open] summary svg {
+  rotate: -90deg;
+}
+.translation > div {
+  padding-block: var(--space-2) var(--space-5);
+}
+.actions,
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.actions {
+  justify-content: space-between;
+}
+/* Withdrawing and deleting stand apart from the form, under it. */
+.more {
+  display: flex;
+  justify-content: flex-start;
+}
+.question {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-medium);
+}
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* Above the previewed announcement: the language it is read in, and what the preview is. */
+.previewBar {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--ui-line);
+}
+.previewBar label {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.previewBar p {
+  margin: 0;
+}
+
+@media (max-width: 743px) {
+  .form {
+    padding: 20px var(--space-4);
+  }
+  .actions,
+  .end {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+  }
+  .more > button {
+    width: 100%;
+  }
+}

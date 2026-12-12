@@ -10,7 +10,7 @@
   overflow: hidden;
   border: 1px solid var(--ui-border-strong);
   border-radius: 30px;
-  background: var(--ui-page);
+  background: var(--ui-screen);
   box-shadow: 0 18px 40px var(--ui-shadow);
 }
 .screen {

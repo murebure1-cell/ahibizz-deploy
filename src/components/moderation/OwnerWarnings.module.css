@@ -1,0 +1,27 @@
+/*
+ * "Bez opomena" on one business's own screen (fifth version): the prototype's state pill, a dot
+ * and the word in the accent on its soft surface, the same as "Objavljena" beside it.
+ */
+.clear {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.clear::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

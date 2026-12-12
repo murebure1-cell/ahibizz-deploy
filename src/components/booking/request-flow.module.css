@@ -1,0 +1,686 @@
+/*
+ * Asking for a stay or a vehicle (fifth version, Airbnb's reservation flow in our colours): what
+ * the business offers as cards on its page, and a sheet that walks through the request: which
+ * one, from when until when in a month of days, what is being asked for, and that it was sent.
+ * The frame around the cards and the sent screen's parts are the booking panel's own.
+ */
+
+/* What is offered, on the page: a card for each, the whole of it a button that opens the sheet. */
+.offers {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.offer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+.offer:active:not(:disabled) {
+  scale: 0.985;
+}
+.offer:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.offer[aria-checked="true"] {
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+}
+.picture {
+  display: grid;
+  overflow: hidden;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+}
+.picture[data-size="small"] {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--ui-radius-sm);
+}
+.picture svg {
+  width: 28px;
+  height: 28px;
+}
+.picture[data-size="small"] svg {
+  width: 22px;
+  height: 22px;
+}
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.offerText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.offerText strong {
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.offerAbout {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* The price as the owner entered it: the amount in ink, what it is counted in beside it. */
+.price {
+  margin-top: 2px;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.price b {
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+.go {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+}
+:global([dir="rtl"]) .go {
+  rotate: 180deg;
+}
+/* In the sheet's first step the same card is one of a choice: a ring where the arrow stood. */
+.mark {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 2px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  color: transparent;
+}
+.offer[aria-checked="true"] .mark {
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
+.mark svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+/* One step of the sheet: its parts one under another, the foot at the bottom. */
+.step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* What was chosen, said again at the top of the next steps. */
+.picked {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.picked[data-card] {
+  padding: var(--space-3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips span {
+  padding: 3px 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+.about {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  overflow-wrap: anywhere;
+}
+/* The chosen unit's other pictures, in a row that slides. */
+.photos {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+.photos li {
+  flex: none;
+}
+.photos img {
+  display: block;
+  width: 132px;
+  height: 88px;
+  border-radius: var(--ui-radius-sm);
+  object-fit: cover;
+}
+
+/* The two ends of the period, as tiles; the one the next press on a day sets has the ring. */
+.ends {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.end {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--ui-rub-jak);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.end[data-current] {
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+}
+.endPress {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.endPress:disabled {
+  cursor: default;
+}
+.endLabel {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.endDay {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.endDay[data-empty] {
+  color: var(--ui-muted);
+  font-weight: var(--fw-semibold);
+}
+/* The hour under the day, for a vehicle: the device's own list over the words. */
+.hour {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.hour select {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hour select:disabled {
+  cursor: default;
+}
+.hour svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  rotate: 90deg;
+  pointer-events: none;
+}
+.hour:focus-within {
+  border-radius: var(--ui-radius-xs);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* A month of days. The chosen ends are ink, the days between them a soft band. */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.month strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+}
+.month strong::first-letter {
+  text-transform: uppercase;
+}
+.monthStep {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--ui-line);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.monthStep svg {
+  width: 16px;
+  height: 16px;
+}
+.monthStep[data-back] svg {
+  rotate: 180deg;
+}
+:global([dir="rtl"]) .monthStep svg {
+  rotate: 180deg;
+}
+:global([dir="rtl"]) .monthStep[data-back] svg {
+  rotate: none;
+}
+.monthStep:active:not(:disabled) {
+  scale: 0.94;
+}
+.monthStep:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekdays {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+.days {
+  row-gap: 2px;
+}
+.day {
+  position: relative;
+  display: grid;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-swap) ease,
+    color var(--motion-swap) ease;
+}
+.day:disabled {
+  color: var(--ui-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.day[data-taken] {
+  font-weight: var(--fw-medium);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+/* Today: a small dot under the number. Part of the day taken: a short line there instead. */
+.day[aria-current="date"]::after,
+.day[data-part]::after {
+  position: absolute;
+  inset-block-end: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.day[data-part]::after {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ui-warning);
+}
+.day[data-role="between"] {
+  border-radius: 0;
+  background: var(--ui-meko);
+}
+.day[data-role="arrival"],
+.day[data-role="departure"] {
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+  font-weight: var(--fw-heavy);
+  opacity: 1;
+}
+.day:focus-visible,
+.monthStep:focus-visible,
+.offer:focus-visible,
+.endPress:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.hint {
+  margin: 0;
+  min-height: var(--lh-meta);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ui-warning);
+}
+.legend s {
+  color: var(--ui-text);
+  font-weight: var(--fw-semibold);
+}
+.taken {
+  margin: 0;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--ui-danger-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-danger-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/*
+ * "Ko dolazi?" (Airbnb's "Who?"): a row for each count, its name at the start, and at the end a
+ * round button, the number and a round button. A button that cannot step further is pale and
+ * stays where the keyboard finds it.
+ */
+.counters {
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+}
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 72px;
+}
+.counter + .counter {
+  border-top: 1px solid var(--ui-line);
+}
+.counterText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.counterHint {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  overflow-wrap: anywhere;
+}
+.counterName {
+  min-width: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.counterControls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.counterStep {
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+.counterStep:active:not([aria-disabled="true"]) {
+  scale: 0.94;
+}
+.counterStep[aria-disabled="true"] {
+  border-color: var(--ui-line);
+  color: var(--ui-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.counterStep:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.counterValue {
+  min-width: 28px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The request before it is sent: rows of what and when, then what it comes to. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--ui-line);
+}
+.rows > div:first-child {
+  border-top: 0;
+}
+.rows dt {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.rows dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  text-align: end;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}
+.sectionHead h3 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+}
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.notes p {
+  margin: 0;
+}
+
+/* The foot of a step: it stays at the bottom of the sheet over a line while the step scrolls. */
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-6))
+    calc(-1 * max(var(--space-6), env(safe-area-inset-bottom, 0px)));
+  padding: var(--space-3) var(--space-6) max(var(--space-4), env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-surface-raised);
+}
+.foot > :global(.button) {
+  min-width: 132px;
+}
+.foot > :global(.button-block) {
+  flex: 1;
+}
+.footSum {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--ui-muted);
+}
+.footSum b {
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sent: the booking panel's sent screen, without its own frame inside the sheet. */
+.sent {
+  padding: var(--space-5) 0 0;
+  border: 0;
+  background: none;
+}
+.sentRange {
+  font-size: 32px;
+  line-height: 38px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .offer:hover:not(:disabled) {
+    border-color: var(--ui-rub-jak);
+    box-shadow: var(--ui-shadow-1);
+  }
+  .day:not(:disabled, [data-role]):hover {
+    background: var(--ui-meko);
+  }
+  .counterStep:hover:not([aria-disabled="true"]) {
+    border-color: var(--ui-text);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer,
+  .monthStep,
+  .day,
+  .counterStep {
+    transition: none;
+  }
+}

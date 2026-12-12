@@ -2244,13 +2244,6 @@ export const account: Messages = {
     "إن كان لديك نشاط تجاري، أنه ملكك فعلًا",
     "Bir işletmen varsa, gerçekten sana ait olduğu",
   ],
-  "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.":
-    [
-      "Administration contacts you to arrange the check. The badge cannot be bought and does not come with a membership.",
-      "Die Verwaltung meldet sich und vereinbart die Prüfung. Das Abzeichen kann nicht gekauft werden und gehört zu keiner Mitgliedschaft.",
-      "تتواصل معك الإدارة لترتيب التحقق. لا تُشترى الشارة ولا تأتي مع العضوية.",
-      "Yönetim seninle iletişime geçip kontrolü ayarlar. Rozet satın alınamaz ve üyelikle gelmez.",
-    ],
   "Ne sjećaš se trenutne?": [
     "Can't remember the current one?",
     "Du erinnerst dich nicht an das aktuelle?",
@@ -2835,11 +2828,11 @@ export const account: Messages = {
     "Kişi izin verilenlerden kaldırıldı.",
   ],
   // Badges (board "Bedževi", 2026-12-07)
-  "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s paketom.": [
-    "Badges are earned by what you do on AhiBizz. They cannot be bought and do not come with a package.",
-    "Abzeichen verdienst du durch das, was du auf AhiBizz tust. Man kann sie nicht kaufen, und kein Paket bringt sie mit.",
-    "تُكتسب الشارات بما تفعله على AhiBizz. لا تُشترى ولا تأتي مع باقة.",
-    "Rozetler AhiBizz'de yaptıklarınla kazanılır. Satın alınmaz ve paketle gelmez.",
+  "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s članarinom.": [
+    "Badges are earned by what you do on AhiBizz. They cannot be bought and do not come with a membership.",
+    "Abzeichen verdienst du durch das, was du auf AhiBizz tust. Man kann sie nicht kaufen, und keine Mitgliedschaft bringt sie mit.",
+    "تُكتسب الشارات بما تفعله على AhiBizz. لا تُشترى ولا تأتي مع العضوية.",
+    "Rozetler AhiBizz'de yaptıklarınla kazanılır. Satın alınmaz ve üyelikle gelmez.",
   ],
   Osvojeni: ["Earned", "Verdient", "المكتسبة", "Kazanılanlar"],
   "Još nisu tvoji": ["Not yours yet", "Noch nicht deine", "ليست لك بعد", "Henüz senin değil"],

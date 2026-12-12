@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
   createInspectionApi,
@@ -12,11 +13,11 @@ import {
   moderationRules,
   type InspectionTask as Task,
 } from "../../lib/moderation";
-import investor from "../admin/investor-applications.module.css";
+import { AdminScreen, Chip, Facts, Note, State } from "../admin/AdminKit";
+import kit from "../admin/kit.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { moderationErrorText } from "./errors";
-import styles from "./moderation.module.css";
+import styles from "./inspection.module.css";
 import { PhotoPicker, type PickedPhoto } from "./PhotoPicker";
 
 const api = createInspectionApi();
@@ -37,9 +38,9 @@ function sarajevoDay(value: Date | string) {
 }
 
 /**
- * One task (screen 5, "Nenajavljena provjera"): what the administration asks, and the finding
- * the inspector sends after the visit: confirmed or all fine, what was seen, the day and up to
- * four photos. Photos are stored as soon as they are picked and can be removed until the finding
+ * One task (prototype v5 "inspekcija/zadatak", "Nenajavljena provjera"): what the administration
+ * asks on the start side, and beside it the finding the inspector sends after the visit:
+ * confirmed or all fine, what was seen, the day and up to four photos. Photos are stored as soon as they are picked and can be removed until the finding
  * is sent; after that the task is only read.
  */
 export function InspectionTask({
@@ -51,7 +52,7 @@ export function InspectionTask({
   accountId: string;
   badge: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [finding, setFinding] = useState<FindingKind | null>(task.finding);
   const [observed, setObserved] = useState(task.observed ?? "");
@@ -114,110 +115,166 @@ export function InspectionTask({
     }
   }
 
-  return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspection-task">
-      <ScreenBar
-        title={t("Nenajavljena provjera")}
-        backHref={moderationPaths.inspection}
-        backLabel={t("Nazad")}
+  const place = [task.addressLine, task.city].filter(Boolean).join(", ");
+  const requestFacts: [ReactNode, ReactNode][] = [
+    [t("Pravilo"), t(moderationRules[task.rule])],
+    [t("Dodijeljeno"), localDate(task.assignedAt, locale)],
+  ];
+  if (place) requestFacts.unshift([t("Adresa"), <bdi key="a">{place}</bdi>]);
+  const photos = (
+    <div className={kit.field}>
+      <span className={kit.fieldLabel}>{t("Dokaz")}</span>
+      <PhotoPicker
+        stored={stored.filter((slot) => !uploaded.some((photo) => photo.slot === slot))}
+        picked={uploaded}
+        disabled={!open || busy}
+        onPick={open ? (photo) => void addPhoto(photo) : undefined}
+        onRemove={open ? (slot) => void removePhoto(slot) : undefined}
+        onRefused={() => setError(msg("Fotografija mora biti JPEG, PNG ili WebP do 4 MB."))}
       />
+      <small className={styles.hint}>
+        {t("Fotografija, račun ili zapis posjete. Vidi ga samo administracija.")}
+      </small>
+    </div>
+  );
+  return (
+    <AdminScreen
+      title={task.businessTitle}
+      description={place ? <span dir="auto">{place}</span> : undefined}
+      backHref={moderationPaths.inspection}
+      backLabel={t("Nazad na zadatke")}
+      design="inspection-task"
+      detail
+    >
       {badge}
-      <section className={styles.task} aria-labelledby="task-head">
-        <h2 id="task-head">{t("Zadatak od administracije")}</h2>
-        <strong dir="auto">
-          {task.businessTitle}
-          {task.city && (
+      {open && (
+        <Note tone="wait" icon="warning">
+          <b>{t("Nenajavljena provjera")}</b>
+          <br />
+          {t("Ne najavljuj posjetu.")}
+        </Note>
+      )}
+      {sent && (
+        <Note tone="ok" icon="check" role="status">
+          {t("Nalaz je poslan administraciji.")}
+        </Note>
+      )}
+      <div className={styles.columns}>
+        <section className={styles.panel} aria-labelledby="task-head">
+          <h2 id="task-head">{t("Zadatak od administracije")}</h2>
+          <p className={kit.quote} dir="auto">
+            {task.brief}
+          </p>
+          <Facts rows={requestFacts} />
+        </section>
+
+        <section className={styles.panel} aria-labelledby="nalaz-naslov">
+          <h2 id="nalaz-naslov">{t("Nalaz")}</h2>
+          {open ? (
+            <form
+              className={kit.form}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send();
+              }}
+            >
+              <fieldset className={styles.choice}>
+                <legend>{t("Šta je nalaz")}</legend>
+                {(Object.keys(findingKinds) as FindingKind[]).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={finding === kind}
+                    onClick={() => setFinding(kind)}
+                  >
+                    {t(findingKinds[kind])}
+                  </button>
+                ))}
+              </fieldset>
+              <label className={kit.field} htmlFor="inspection-observed">
+                <span className={kit.fieldLabel}>{t("Šta si vidio")}</span>
+                <textarea
+                  id="inspection-observed"
+                  className={`${kit.input} ${styles.textarea}`}
+                  rows={5}
+                  maxLength={moderationLimits.observed[1]}
+                  value={observed}
+                  onChange={(event) => setObserved(event.target.value)}
+                />
+                <small className={styles.hint}>
+                  {t("Opiši šta si vidio, bez procjena. Najmanje 10 znakova.")}
+                </small>
+              </label>
+              <label className={`${kit.field} ${styles.date}`} htmlFor="inspection-day">
+                <span className={kit.fieldLabel}>{t("Datum posjete")}</span>
+                <input
+                  id="inspection-day"
+                  className={kit.input}
+                  type="date"
+                  min={assignedDay}
+                  max={today}
+                  value={visitedOn}
+                  onChange={(event) => setVisitedOn(event.target.value)}
+                />
+              </label>
+              {photos}
+              {error && (
+                <Note tone="error" icon="warning" role="alert">
+                  {t(error)}
+                </Note>
+              )}
+              <button
+                type="submit"
+                className={`button button-ink ${styles.send}`}
+                disabled={!ready}
+              >
+                {busy ? t("Šaljem…") : t("Pošalji nalaz")}
+              </button>
+            </form>
+          ) : (
             <>
-              {", "}
-              <bdi>{task.city}</bdi>
+              <Facts
+                rows={[
+                  [
+                    t("Nalaz"),
+                    finding ? (
+                      <Chip key="n" tone={finding === "confirmed" ? "error" : "ok"}>
+                        {t(findingKinds[finding])}
+                      </Chip>
+                    ) : (
+                      "—"
+                    ),
+                  ],
+                  [t("Datum posjete"), visitedOn ? localDate(visitedOn, locale) : "—"],
+                  [
+                    t("Stanje"),
+                    <State key="s" tone="ok">
+                      {t("Nalaz poslan")}
+                    </State>,
+                  ],
+                ]}
+              />
+              {observed && (
+                <div className={kit.field}>
+                  <span className={kit.fieldLabel}>{t("Šta si vidio")}</span>
+                  <p className={`${kit.quote} ${styles.observed}`} dir="auto">
+                    {observed}
+                  </p>
+                </div>
+              )}
+              {photos}
+              {error && (
+                <Note tone="error" icon="warning" role="alert">
+                  {t(error)}
+                </Note>
+              )}
+              <p className={kit.quiet}>
+                {t("Poslan nalaz se ne mijenja. Odluku o opomeni donosi administracija.")}
+              </p>
             </>
           )}
-        </strong>
-        {task.addressLine && <p dir="auto">{task.addressLine}</p>}
-        <p>
-          <b>{t(moderationRules[task.rule])}.</b> <bdi>{task.brief}</bdi>
-        </p>
-        <p>{t("Ne najavljuj posjetu.")}</p>
-      </section>
-      {sent && (
-        <p className={investor.notice} role="status">
-          {t("Nalaz je poslan administraciji.")}
-        </p>
-      )}
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-      >
-        <fieldset className={styles.field} disabled={!open}>
-          <legend>{t("Nalaz")}</legend>
-          <div className={styles.chips}>
-            {(Object.keys(findingKinds) as FindingKind[]).map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={finding === kind}
-                onClick={() => setFinding(kind)}
-              >
-                {t(findingKinds[kind])}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div className={styles.field}>
-          <label htmlFor="inspection-observed">{t("Šta si vidio")}</label>
-          <textarea
-            id="inspection-observed"
-            rows={4}
-            readOnly={!open}
-            maxLength={moderationLimits.observed[1]}
-            value={observed}
-            onChange={(event) => setObserved(event.target.value)}
-          />
-          {open && <small>{t("Najmanje 10 znakova.")}</small>}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="inspection-day">{t("Datum posjete")}</label>
-          <input
-            id="inspection-day"
-            type="date"
-            readOnly={!open}
-            min={assignedDay}
-            max={today}
-            value={visitedOn}
-            onChange={(event) => setVisitedOn(event.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <span className={styles.label}>{t("Dokaz")}</span>
-          <PhotoPicker
-            stored={stored.filter((slot) => !uploaded.some((photo) => photo.slot === slot))}
-            picked={uploaded}
-            disabled={!open || busy}
-            onPick={open ? (photo) => void addPhoto(photo) : undefined}
-            onRemove={open ? (slot) => void removePhoto(slot) : undefined}
-            onRefused={() => setError(msg("Fotografija mora biti JPEG, PNG ili WebP do 4 MB."))}
-          />
-          <small>{t("Fotografija, račun ili zapis posjete. Vidi ga samo administracija.")}</small>
-        </div>
-        {error && (
-          <p className={styles.alert} role="alert">
-            {t(error)}
-          </p>
-        )}
-        {open && (
-          <button
-            type="submit"
-            className={`${styles.button} ${styles.wide}`}
-            data-kind="main"
-            disabled={!ready}
-          >
-            {busy ? t("Šaljem…") : t("Pošalji nalaz")}
-          </button>
-        )}
-      </form>
-    </main>
+        </section>
+      </div>
+    </AdminScreen>
   );
 }

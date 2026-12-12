@@ -3,18 +3,124 @@
  * password form, the theme choice and the device notifications.
  */
 .settings {
-  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
+  --hairline: var(--ui-line);
+  width: min(640px, 100%);
   min-width: 0;
-  padding-bottom: 8px;
+  margin: 0 auto;
+  padding-bottom: var(--space-10);
 }
-/* On a wide screen the sidebar leads back, and the column already has its own margins. */
-@media (min-width: 701px) {
+@media (min-width: 761px) {
   .settings {
-    --rows-inset: 0px;
+    padding-top: var(--space-6);
   }
-  .back {
-    display: none;
-  }
+}
+/* "Postavke naloga" (prototype v5 "postavke"): one list without group titles. */
+.list {
+  margin-top: var(--space-5);
+  padding: 0 var(--rows-inset, var(--space-6));
+}
+/* "Jezik i izgled": each choice a bordered card with a round mark; the chosen one in ink. */
+.choiceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-8) var(--rows-inset, var(--space-6)) 0;
+  border: 0;
+}
+.choiceGroup legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) linear,
+    box-shadow var(--motion-fast) linear,
+    background-color var(--motion-fast) linear;
+}
+.choice:hover {
+  border-color: var(--ui-rub-jak);
+}
+.choice[data-selected="true"] {
+  border-color: var(--ui-selected);
+  box-shadow: inset 0 0 0 1px var(--ui-selected);
+  background: var(--ui-meko);
+}
+.choice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 1.5px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  appearance: none;
+  cursor: pointer;
+}
+.choice input:checked {
+  border: 7px solid var(--ui-selected);
+}
+.choice input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.choiceGroup:disabled .choice {
+  opacity: 0.6;
+  cursor: default;
+}
+.linkWord {
+  flex: none;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.note {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-4) var(--rows-inset, var(--space-6)) 0;
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-meko);
+}
+.note svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.note p {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.note strong {
+  display: block;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
 }
 
 /* The password row opens its form in place. */
@@ -137,7 +243,7 @@
 
 /* The device's own notification control brings its layout; here it only needs room. */
 .push {
-  padding: 4px 14px 12px;
+  padding: var(--space-5) var(--rows-inset, var(--space-6)) 0;
 }
 .push > * {
   border-top: 0;

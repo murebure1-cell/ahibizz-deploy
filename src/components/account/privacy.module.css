@@ -26,21 +26,6 @@
   width: 1px;
   height: 1px;
 }
-.radio {
-  position: relative;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--ui-border-strong, var(--ui-border));
-  border-radius: 50%;
-  transition: border-color 150ms ease;
-}
-.choice input:checked + .radio {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  box-shadow: inset 0 0 0 4px var(--ui-surface);
-}
-.choice input:focus-visible + .radio,
 .check:focus-visible + span {
   outline: 3px solid var(--ui-focus);
   outline-offset: 2px;
@@ -112,19 +97,20 @@ label:has(> .check:checked)::before {
 .actions {
   margin: 16px var(--rows-inset, 20px) 0;
 }
+/* "Pripremi arhivu" as the ink button, as drawn ("podaci"). */
 .primary {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 52px;
-  border-radius: 16px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 15px;
-  font-weight: 700;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
   text-decoration: none;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .primary:active {
   scale: 0.98;
@@ -143,32 +129,66 @@ label:has(> .check:checked)::before {
   border-top: 0;
 }
 
-/* Ko ti može pisati, as drawn (2026-11-29): the accent card, the choice, and lists of people. */
+/* "Pogodnosti za sestre" as a plain line with its switch, as drawn ("pisati"). */
 .benefit {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 14px var(--rows-inset, 20px) 0;
-  padding: 12px 14px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-accent-soft);
+  gap: var(--space-3);
+  margin: var(--space-4) var(--rows-inset, var(--space-6)) 0;
+  padding: var(--space-2) 0;
 }
 .benefit > svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--ui-accent-text);
+  display: none;
 }
 .benefitTitle {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
 }
 .benefitSub {
-  color: var(--ui-text-secondary);
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+/* The three answers as choice cards ("izbor"): the chosen one in an ink ring. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--space-5) var(--rows-inset, var(--space-6)) 0;
+}
+.cards label {
+  min-height: 64px;
+  padding: 14px var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-screen);
+}
+.cards label:has(input:checked) {
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+  background: var(--ui-hover);
+}
+.cardRadio {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  transition: border-width var(--motion-fast) var(--ease-out);
+}
+.cards input:checked + .cardRadio {
+  border: 7px solid var(--ui-text);
+}
+.cards input:focus-visible + .cardRadio {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* Inside a titled group ("Vidljivost profila" on Privatnost) the group already keeps the inset. */
+.cardsInGroup {
+  margin: var(--space-2) 0 0;
 }
 /* As drawn here, the mark of the chosen line stands at its end. */
 .radioEnd {

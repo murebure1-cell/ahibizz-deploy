@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { attentionCount, readAdminAlerts } from "../../lib/admin-alerts";
@@ -8,86 +7,32 @@ import {
   type AdminSection,
   adminMenuItem,
   adminSectionPath,
-  businessImportPath,
-  businessLocationBatchPath,
-  preregistrationsPath,
   readAdminBusiness,
   readAdminNavigation,
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
+import { adminGroups } from "../../lib/admin-tabs";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { AccountApprovals } from "./AccountApprovals";
 import { AdminAlerts } from "./AdminAlerts";
 import { AdminBusinesses } from "./AdminBusinesses";
+import { AdminGroupHead, AdminSubTabs } from "./AdminKit";
 import { AdminOverview } from "./AdminOverview";
-import { AdminBell, AdminShell } from "./AdminShell";
+import { AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
 import { AdminContent, AdminSystem } from "./AdminSystem";
 import { useAdminResource } from "./admin-data";
-import styles from "./admin-web.module.css";
 import { DecisionBoard } from "./DecisionBoard";
 import { Memberships } from "./Memberships";
 
-const titles: Record<AdminSection, string> = {
-  today: "Danas",
-  decisions: "Danas",
-  alerts: "Danas",
-  approvalQueue: "Članovi",
-  accounts: "Članovi",
-  businessQueue: "Djelatnosti",
-  businesses: "Djelatnosti",
-  content: "Sadržaj",
-  reviews: "Sadržaj",
-  memberships: "Članarine i brojke",
-  statistics: "Članarine i brojke",
-  system: "Alati",
-};
-const todayTabs = [
-  ["today", "Pregled"],
-  ["decisions", "Odluke"],
-  ["alerts", "Upozorenja"],
-] as const;
-const numbersTabs = [
-  ["memberships", "Članarine"],
-  ["statistics", "Statistika"],
-] as const;
+const todayGroup = adminGroups.find((group) => group.id === "today");
 
-/** The tabs inside one menu item: each is its own address, as the item's sections were before. */
-function SectionTabs({
-  label,
-  tabs,
-  section,
-  onNavigate,
-  counts = {},
-}: {
-  label: string;
-  tabs: readonly (readonly [AdminSection, string])[];
-  section: AdminSection;
-  onNavigate: (section: AdminSection) => void;
-  counts?: Partial<Record<AdminSection, number | null>>;
-}) {
-  return (
-    <nav className={styles.tabs} aria-label={label}>
-      {tabs.map(([id, text]) => (
-        <a
-          key={id}
-          href={adminSectionPath(id)}
-          aria-current={section === id ? "page" : undefined}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-            event.preventDefault();
-            onNavigate(id);
-          }}
-        >
-          {text}
-          {counts[id] ? ` · ${counts[id]}` : ""}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-/** The server page authorizes access; each endpoint independently checks the current owner. */
+/**
+ * The server page authorizes access; each endpoint independently checks the current owner. The
+ * six entries (docs/DEFINICIJA.md, part 8) stand in the header; each section here carries its
+ * entry's head and sub-tabs: Danas (Pregled, Odluke, Upozorenja), Članovi, Djelatnosti, Sadržaj
+ * korisnika, Članarine i brojke and Alati.
+ */
 export function AdminDashboard({
   initial,
   initialSection = "today",
@@ -104,7 +49,7 @@ export function AdminDashboard({
     () => (query === undefined ? initialSection : readAdminNavigation(new URLSearchParams(query))),
     [query, initialSection],
   );
-  // "Otvori" on a business in Odluke names it; the review queue then brings it into view.
+  // "Otvori" on a business in Odluke names it; Djelatnosti then opens it at once.
   const focusBusiness = useMemo(
     () => (query === undefined ? null : readAdminBusiness(new URLSearchParams(query))),
     [query],
@@ -116,6 +61,7 @@ export function AdminDashboard({
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+  // Which entry is open: the queues and sub-views share the one they belong to.
   const menu = adminMenuItem(section);
   const decisions = useAdminResource(
     initial.id,
@@ -163,93 +109,60 @@ export function AdminDashboard({
   const businessesQueue = businessesActive ? section === "businessQueue" : queue.businesses;
   const seen = (...ids: AdminSection[]) => ids.some((id) => visited[id] || id === section);
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <AdminShell
-        accountId={initial.id}
-        name={initial.name}
-        current={menu}
-        decisions={decisions.data?.open ?? null}
-        alerts={attention}
-        onNavigate={navigate}
-      >
-        <header className={styles.heading}>
-          <h1 data-design="admin-heading">{titles[section]}</h1>
-          <AdminBell count={attention} onOpen={() => navigate("alerts")} />
-        </header>
+    <AdminShell decisions={decisions.data?.open ?? null} alerts={attention}>
+      {section !== "today" && <AdminGroupHead />}
 
-        {menu === "today" && (
-          <SectionTabs
-            label="Danas"
-            tabs={todayTabs}
-            section={section}
-            onNavigate={navigate}
-            counts={{ decisions: decisions.data?.open ?? null, alerts: attention }}
-          />
-        )}
-        {section === "today" && (
-          <AdminOverview
-            accountId={initial.id}
-            decisions={decisions}
-            alerts={alerts}
-            onNavigate={navigate}
-            onDecided={refresh}
-            billing={billing}
-          />
-        )}
-        {section === "decisions" && (
-          <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
-        )}
+      {section === "today" && (
+        <AdminOverview
+          accountId={initial.id}
+          decisions={decisions}
+          alerts={alerts}
+          onNavigate={navigate}
+          onDecided={refresh}
+          billing={billing}
+          tabs={
+            todayGroup && <AdminSubTabs group={todayGroup} current={adminSectionPath("today")} />
+          }
+        />
+      )}
+      {section === "decisions" && (
+        <DecisionBoard accountId={initial.id} decisions={decisions} onDecided={refresh} />
+      )}
 
-        {(menu === "members" || seen("accounts", "approvalQueue")) && (
-          <div hidden={!accountsActive}>
-            <AccountApprovals
-              key={`${initial.id}:${accountsQueue}`}
-              expectedAccountId={initial.id}
-              initialFilter={accountsQueue ? "pending" : "all"}
-              active={accountsActive}
-              embedded
-            />
-          </div>
-        )}
-        {(menu === "businesses" || seen("businesses", "businessQueue")) && (
-          <div hidden={!businessesActive}>
-            <nav className={styles.tabs} aria-label="Alati za djelatnosti">
-              <span className={styles.tabLinks}>
-                <Link href={businessImportPath}>Uvezi prijave</Link>
-                <Link href={preregistrationsPath}>Pretprijave</Link>
-                <Link href={businessLocationBatchPath}>Lokacije</Link>
-              </span>
-            </nav>
-            <AdminBusinesses
-              key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
-              expectedAccountId={initial.id}
-              active={businessesActive}
-              initialFilter={businessesQueue ? "pending" : "all"}
-              openBusinessId={businessesQueue ? focusBusiness : null}
-            />
-          </div>
-        )}
-
-        {(menu === "content" || seen("content", "reviews")) && (
-          <div hidden={menu !== "content"}>
-            <AdminContent accountId={initial.id} active={menu === "content"} />
-          </div>
-        )}
-        {menu === "numbers" && (
-          <SectionTabs
-            label="Članarine i brojke"
-            tabs={numbersTabs}
-            section={section}
-            onNavigate={navigate}
+      {(menu === "members" || seen("accounts", "approvalQueue")) && (
+        <div hidden={!accountsActive}>
+          <AccountApprovals
+            key={`${initial.id}:${accountsQueue}`}
+            expectedAccountId={initial.id}
+            initialFilter={accountsQueue ? "pending" : "all"}
+            active={accountsActive}
+            embedded
           />
-        )}
-        {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
-        {section === "statistics" && <AdminStatistics accountId={initial.id} />}
-        {section === "alerts" && (
-          <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
-        )}
-        {section === "system" && <AdminSystem />}
-      </AdminShell>
-    </main>
+        </div>
+      )}
+      {(menu === "businesses" || seen("businesses", "businessQueue")) && (
+        <div hidden={!businessesActive}>
+          <AdminBusinesses
+            key={`${initial.id}:${businessesQueue}:${businessesQueue ? (focusBusiness ?? "") : ""}`}
+            expectedAccountId={initial.id}
+            active={businessesActive}
+            initialFilter={businessesQueue ? "pending" : "all"}
+            openBusinessId={businessesQueue ? focusBusiness : null}
+          />
+        </div>
+      )}
+
+      {(menu === "content" || seen("content", "reviews")) && (
+        <div hidden={menu !== "content"}>
+          <AdminContent accountId={initial.id} active={menu === "content"} />
+        </div>
+      )}
+      {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
+      {section === "statistics" && <AdminStatistics accountId={initial.id} />}
+      {section === "alerts" && (
+        <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
+      )}
+      {section === "system" && <AdminSystem />}
+    </AdminShell>
   );
 }
