@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   pulledIn,
   showInboxThreads,
@@ -22,10 +22,13 @@ import {
   type MessageInbox,
   type MessageTarget,
   messageIdentifier,
+  messageImagePath,
   messageLink,
+  messageReceipts,
   messageSearchLimit,
   normalizeMessageBody,
   normalizeMessageSearch,
+  normalizeMessageText,
   readChatConversation,
   readChatReceipt,
   readChatThreadPage,
@@ -40,6 +43,7 @@ import {
   messagingError,
   messagingRequest,
   messagingWrite,
+  uploadMessageImage,
 } from "../../lib/messaging-client";
 import {
   messagingAccessDenied,
@@ -60,8 +64,12 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptySwap } from "../ui/EmptySwap";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
+import { Spinner } from "../ui/Spinner";
 import { useBanner } from "../ui/Toast";
+import { useHistoryLayer } from "../ui/useHistoryLayer";
 import { HeaderBell } from "./HeaderBell";
+import { type MessagePhoto, MessagePhotoViewer } from "./MessagePhotoViewer";
+import { fitMessagePicture, messagePictureAllowed } from "./message-picture";
 import styles from "./messaging.module.css";
 
 const messageZone = "Europe/Sarajevo";
@@ -147,6 +155,23 @@ function threadContext(thread: ChatThread) {
   if (thread.kind === "person") return msg("Lični razgovor");
   return thread.inbox === "business" ? msg("Upit za djelatnost") : msg("Djelatnost");
 }
+/** The other side by the name the conversation shows: a customer after the business's own name. */
+function peerName(thread: ChatThread) {
+  return thread.inbox === "business"
+    ? (thread.title.split(" · ").at(-1) ?? thread.title)
+    : thread.title;
+}
+/** The photo chosen for the next message: shown before it is sent, and gone once it is. */
+type Attachment = {
+  thread: string;
+  blob: Blob;
+  url: string;
+  status: "ready" | "sending" | "failed";
+  /** The name the server gave the upload; a new try of the message does not upload again. */
+  imageId: string | null;
+  /** Why it was not sent, when the reason lies with the photo itself. */
+  problem: string | null;
+};
 function ThreadAvatar({ thread }: { thread?: ChatThread }) {
   return (
     <span className={styles.avatar} data-kind={thread?.kind} aria-hidden="true">
@@ -270,6 +295,22 @@ export function MessagingInbox({
   const [reading, setReading] = useState(false);
   const [older, setOlder] = useState(false);
   const [draft, setDraft] = useState("");
+  // The photo for the next message of the open conversation. It lives in this screen's memory
+  // only; nothing of it is kept on the device.
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const attachmentRef = useRef<Attachment | null>(null);
+  const filePicker = useRef<HTMLInputElement | null>(null);
+  const composerField = useRef<HTMLTextAreaElement | null>(null);
+  // One photo of the open conversation shown whole; the phone's back closes it.
+  const [openPhoto, showPhoto, hidePhoto] = useHistoryLayer("ahiMessagePhoto", (value) => {
+    const row = value as { thread?: unknown; image?: unknown } | null;
+    return row &&
+      typeof row === "object" &&
+      messageIdentifier(row.thread) &&
+      messageIdentifier(row.image)
+      ? { thread: row.thread, image: row.image }
+      : null;
+  });
   const newFrom = useRef<{ id: string; after: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // A person I have no conversation with and may not write to: shown in place of a conversation.
@@ -349,6 +390,23 @@ export function MessagingInbox({
     [expectedAccountId, request],
   );
 
+  const putAttachment = useCallback((next: Attachment | null) => {
+    const previous = attachmentRef.current;
+    if (previous && previous.url !== next?.url) URL.revokeObjectURL(previous.url);
+    attachmentRef.current = next;
+    setAttachment(next);
+  }, []);
+  // The chosen photo belongs to the conversation it was chosen in, and goes with this screen.
+  useEffect(() => {
+    if (attachmentRef.current && attachmentRef.current.thread !== selected) putAttachment(null);
+  }, [selected, putAttachment]);
+  useEffect(
+    () => () => {
+      if (attachmentRef.current) URL.revokeObjectURL(attachmentRef.current.url);
+      attachmentRef.current = null;
+    },
+    [],
+  );
   const clearPrivate = useCallback((resetTarget = false, preserveRecovery = false) => {
     const command = pendingRef.current;
     // A denied concurrent read cannot prove that a dispatched first write did not commit.
@@ -746,6 +804,13 @@ export function MessagingInbox({
           if (selection.current === receipt.threadId) setDraft(remaining);
         }
         store?.completePending(intent.key, receipt);
+        // The photo went with this message.
+        if (
+          intent.action === "send" &&
+          intent.body.imageId !== undefined &&
+          attachmentRef.current?.imageId === intent.body.imageId
+        )
+          putAttachment(null);
         const nextPending = store?.readPending() ?? null;
         pendingRef.current = nextPending?.intent ?? null;
         pendingInbox.current = nextPending?.inbox ?? fresh.thread.inbox;
@@ -761,6 +826,24 @@ export function MessagingInbox({
       } catch (failure) {
         if (!alive.current || scope.current !== generation) return;
         const command = pendingRef.current?.key === intent.key ? pendingRef.current : intent;
+        const chosen = attachmentRef.current;
+        if (
+          intent.action === "send" &&
+          intent.body.imageId !== undefined &&
+          chosen?.imageId === intent.body.imageId
+        )
+          // The photo stays for a new try. One the server no longer holds is uploaded again
+          // then; while the outcome is unknown, the check of the request decides first.
+          putAttachment({
+            ...chosen,
+            status: messagingCommandNeedsRecovery(command, failure) ? "ready" : "failed",
+            imageId:
+              failure instanceof MessagingRequestError &&
+              failure.code === "MESSAGE_IMAGE_UNAVAILABLE"
+                ? null
+                : chosen.imageId,
+            problem: null,
+          });
         if (messagingCommandNeedsRecovery(command, failure)) {
           const recovery = { ...command, uncertain: true };
           pendingRef.current = recovery;
@@ -805,6 +888,7 @@ export function MessagingInbox({
       fail,
       loadConversation,
       loadList,
+      putAttachment,
       scopedRequest,
       usable,
       store,
@@ -1157,6 +1241,13 @@ export function MessagingInbox({
     if (peerTyping && box && box.scrollHeight - box.scrollTop - box.clientHeight < 120)
       box.scrollTo({ top: box.scrollHeight, behavior: "instant" });
   }, [peerTyping]);
+  // The chosen photo's strip takes room from the conversation; its end stays in view too.
+  const stripShown = attachment !== null && attachment.thread === selected;
+  useEffect(() => {
+    const box = scroll.current;
+    if (stripShown && box && box.scrollHeight - box.scrollTop - box.clientHeight < 240)
+      box.scrollTo({ top: box.scrollHeight, behavior: "instant" });
+  }, [stripShown]);
   // While this screen is open it announces new messages in its list itself.
   useEffect(() => (active ? watchInbox() : undefined), [active]);
   // A conversation other than the open one that brings something unread drops in from the top
@@ -1182,7 +1273,10 @@ export function MessagingInbox({
     if (arrived)
       banner({
         title: arrived.title,
-        text: arrived.lastMessage?.body ?? t("Nova poruka"),
+        // A photo without text is named, never shown here.
+        text:
+          arrived.lastMessage?.body ||
+          (arrived.lastMessage?.image ? t("Fotografija") : t("Nova poruka")),
         // A customer's question to my business has no public link; the list shows it.
         href:
           arrived.inbox === "personal"
@@ -1364,8 +1458,91 @@ export function MessagingInbox({
     void loadList(inbox, page, true);
     if (selection.current) void loadConversation(selection.current);
   }
+  /** Takes the chosen file as the photo of the next message; nothing is uploaded yet. */
+  async function choosePicture(file: File | undefined) {
+    if (!file || !conversation?.thread.canSend) return;
+    const threadId = conversation.thread.id;
+    setError("");
+    if (!messagePictureAllowed(file)) {
+      setError(t("Fotografija mora biti JPEG, PNG ili WebP do 4 MB."));
+      return;
+    }
+    let blob: Blob;
+    try {
+      blob = await fitMessagePicture(file);
+    } catch {
+      setError(t("Fotografija je prevelika. Najviše 4 MB."));
+      return;
+    }
+    if (!alive.current || selection.current !== threadId) return;
+    putAttachment({
+      thread: threadId,
+      blob,
+      url: URL.createObjectURL(blob),
+      status: "ready",
+      imageId: null,
+      problem: null,
+    });
+    composerField.current?.focus();
+  }
+  /** Uploads the chosen photo, unless the server already has it, and sends the message with it. */
+  async function sendPicture(chosen: Attachment, text: string) {
+    const generation = scope.current,
+      threadId = chosen.thread;
+    let imageId = chosen.imageId;
+    setError("");
+    putAttachment({ ...chosen, status: "sending", problem: null });
+    if (!imageId) {
+      const controller = new AbortController();
+      controllers.current.add(controller);
+      setBusy(true);
+      try {
+        imageId = (
+          await uploadMessageImage(threadId, chosen.blob, {
+            accountId: expectedAccountId,
+            signal: controller.signal,
+          })
+        ).id;
+      } catch (failure) {
+        if (!alive.current || scope.current !== generation) return;
+        setBusy(false);
+        if (attachmentRef.current?.url === chosen.url)
+          putAttachment({ ...chosen, status: "failed", problem: t(messagingError(failure)) });
+        // A session that ended, or a conversation that is gone, is told as for any request.
+        if (failure instanceof MessagingRequestError && [401, 403, 404].includes(failure.status))
+          fail(failure);
+        return;
+      } finally {
+        controllers.current.delete(controller);
+      }
+      if (!alive.current || scope.current !== generation) return;
+      setBusy(false);
+      if (attachmentRef.current?.url !== chosen.url) return;
+      putAttachment({ ...chosen, status: "sending", imageId, problem: null });
+    }
+    // Its own key: the photo, unlike a draft's text, is not shared with another window.
+    await commit({
+      action: "send",
+      path: `threads/${threadId}/messages`,
+      body: { body: text, imageId },
+      threadId,
+      key: crypto.randomUUID(),
+    });
+    const left = attachmentRef.current;
+    if (alive.current && left?.imageId === imageId && left.status === "sending")
+      putAttachment({ ...left, status: "ready" });
+  }
   function send() {
     if (!conversation?.thread.canSend || busy || pending) return;
+    const chosen = attachmentRef.current;
+    if (chosen && chosen.thread === conversation.thread.id) {
+      try {
+        void sendPicture(chosen, normalizeMessageText(draft, true));
+      } catch {
+        setError(t("Napiši poruku do 2.000 znakova."));
+      }
+      return;
+    }
     try {
       let commandKey = crypto.randomUUID(),
         draftRevision: string | undefined;
@@ -1422,6 +1599,28 @@ export function MessagingInbox({
       : 0;
   const shownThread = thread ?? threads.find((item) => item.id === selected);
   const interactionLocked = busy || Boolean(pending);
+  // "Pročitano" and "Poslano" under my own messages; nothing where the server tells no reading.
+  const receipts = messageReceipts(conversation?.items ?? [], thread?.peerReadSequence);
+  const photoAlt = (item: ChatMessage) =>
+    item.from === "me"
+      ? t("Tvoja fotografija")
+      : t("Fotografija od {name}", { name: thread ? peerName(thread) : "" });
+  const viewedItem =
+    openPhoto && thread && openPhoto.thread === thread.id
+      ? conversation?.items.find((item) => item.image?.id === openPhoto.image)
+      : undefined;
+  const viewedPhoto: MessagePhoto | null =
+    thread && viewedItem?.image
+      ? {
+          src: messageImagePath(thread.id, viewedItem.image.id, "full"),
+          alt: photoAlt(viewedItem),
+          width: viewedItem.image.width,
+          height: viewedItem.image.height,
+        }
+      : null;
+  // Photos are sent over the live connection only; the fixture of a preview has no upload.
+  const pictures = usable && !preview && request === messagingRequest;
+  const chosenPicture = attachment && attachment.thread === thread?.id ? attachment : null;
   const today = new Date();
   if (conversation) {
     const last = conversation.items.at(-1)?.sequence ?? 0;
@@ -1695,7 +1894,10 @@ export function MessagingInbox({
                           <span className={styles.threadContext}>{t(threadContext(item))}</span>
                         )}
                         <span className={styles.threadPreview}>
-                          {item.lastMessage?.body ?? t("Započni razgovor")}
+                          {item.lastMessage
+                            ? item.lastMessage.body ||
+                              (item.lastMessage.image ? t("Fotografija") : "")
+                            : t("Započni razgovor")}
                         </span>
                       </span>
                       <span className={styles.threadMeta}>
@@ -1848,8 +2050,46 @@ export function MessagingInbox({
                           className={styles.bubble}
                           data-fresh={freshBubbles?.has(item.id) || undefined}
                         >
-                          <p dir="auto">{item.body}</p>
-                          <time dateTime={item.createdAt}>{messageTime.format(date)}</time>
+                          {item.image && thread && (
+                            <button
+                              type="button"
+                              className={styles.photo}
+                              title={t("Otvori fotografiju")}
+                              style={
+                                {
+                                  "--photo-ratio": item.image.width / item.image.height,
+                                } as CSSProperties
+                              }
+                              onClick={() =>
+                                item.image && showPhoto({ thread: thread.id, image: item.image.id })
+                              }
+                            >
+                              {/* biome-ignore lint/performance/noImgElement: private to the conversation, never optimized or cached. */}
+                              <img
+                                src={messageImagePath(thread.id, item.image.id, "thumb")}
+                                alt={photoAlt(item)}
+                                width={item.image.width}
+                                height={item.image.height}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </button>
+                          )}
+                          {item.body && <p dir="auto">{item.body}</p>}
+                          <span
+                            className={styles.bubbleMeta}
+                            data-mark={
+                              item.id === receipts.read || item.id === receipts.sent || undefined
+                            }
+                          >
+                            <time dateTime={item.createdAt}>{messageTime.format(date)}</time>
+                            {item.id === receipts.read && (
+                              <span className={styles.receipt}>{t("Pročitano")}</span>
+                            )}
+                            {item.id === receipts.sent && (
+                              <span className={styles.receipt}>{t("Poslano")}</span>
+                            )}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -1941,10 +2181,81 @@ export function MessagingInbox({
                     send();
                   }}
                 >
+                  {chosenPicture && (
+                    <div className={styles.attachment} data-state={chosenPicture.status}>
+                      <span className={styles.attachmentThumb}>
+                        {/* biome-ignore lint/performance/noImgElement: the chosen file itself, shown from the device's memory. */}
+                        <img src={chosenPicture.url} alt={t("Izabrana fotografija")} />
+                        <button
+                          type="button"
+                          className={styles.attachmentRemove}
+                          aria-label={t("Ukloni fotografiju")}
+                          title={t("Ukloni fotografiju")}
+                          disabled={interactionLocked}
+                          onClick={() => {
+                            putAttachment(null);
+                            composerField.current?.focus();
+                          }}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </span>
+                      <span
+                        className={styles.attachmentState}
+                        role={chosenPicture.status === "failed" ? "alert" : "status"}
+                      >
+                        {chosenPicture.status === "sending" && (
+                          <>
+                            <Spinner />
+                            {t("Šaljem fotografiju…")}
+                          </>
+                        )}
+                        {chosenPicture.status === "failed" &&
+                          (chosenPicture.problem ?? t("Fotografija nije poslana. Pokušaj ponovo."))}
+                      </span>
+                      {chosenPicture.status === "failed" && (
+                        <button
+                          type="button"
+                          className={styles.attachmentRetry}
+                          disabled={interactionLocked}
+                          onClick={send}
+                        >
+                          {t("Pokušaj ponovo")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {pictures && (
+                    <>
+                      <input
+                        ref={filePicker}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          // The same file can be chosen again after it was removed.
+                          event.target.value = "";
+                          void choosePicture(file);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className={styles.attach}
+                        aria-label={t("Dodaj fotografiju")}
+                        title={t("Dodaj fotografiju")}
+                        disabled={interactionLocked}
+                        onClick={() => filePicker.current?.click()}
+                      >
+                        <Icon name="image" />
+                      </button>
+                    </>
+                  )}
                   <label className={styles.srOnly} htmlFor={`message-${selected}`}>
                     {t("Tvoja poruka")}
                   </label>
                   <textarea
+                    ref={composerField}
                     id={`message-${selected}`}
                     rows={1}
                     maxLength={2000}
@@ -1963,7 +2274,12 @@ export function MessagingInbox({
                     type="submit"
                     className={styles.send}
                     aria-label={t("Pošalji poruku")}
-                    disabled={!thread?.canSend || !draft.trim() || busy || Boolean(pending)}
+                    disabled={
+                      !thread?.canSend ||
+                      (!draft.trim() && !chosenPicture) ||
+                      busy ||
+                      Boolean(pending)
+                    }
                   >
                     <Icon name="arrow" />
                     <span>{t("Pošalji")}</span>
@@ -2020,6 +2336,7 @@ export function MessagingInbox({
           )}
         </section>
       </div>
+      <MessagePhotoViewer photo={viewedPhoto} onClose={hidePhoto} />
     </section>
   );
 }

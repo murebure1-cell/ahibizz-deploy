@@ -163,6 +163,12 @@ export function createMessagingPreviewApi(options: Options) {
       blocked: thread.blocks.size > 0,
       latestSequence: last?.sequence ?? 0,
       readSequence,
+      // As the server: how far the other side has read is told only while I may write.
+      ...(thread.blocks.size === 0 &&
+      !contact &&
+      (!thread.businessId || Boolean(business?.published))
+        ? { peerReadSequence: thread.reads.get(peerId) ?? 0 }
+        : {}),
       unreadCount: thread.messages.filter(
         (message) => message.senderId !== actor.id && message.sequence > readSequence,
       ).length,
@@ -468,6 +474,8 @@ export function createMessagingPreviewApi(options: Options) {
         fail(409, thread.blocks.size ? "MESSAGING_BLOCKED" : "CONVERSATION_UNAVAILABLE");
       const peer = thread.participants.find((id) => id !== actor.id) as string;
       if (!options.person(peer)) fail(404, "PERSON_NOT_FOUND");
+      // Whoever answers has read what was written to her, so "Pročitano" shows in the preview.
+      thread.reads.set(peer, thread.messages.at(-1)?.sequence ?? 0);
       return append(thread, peer, text(body));
     },
     /** She answers the actor's request: "allow" lets the actor write, "decline" lets it be asked again. */

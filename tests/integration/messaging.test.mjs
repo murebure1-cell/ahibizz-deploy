@@ -177,6 +177,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
           "0093_gallery_order.sql",
+          "0096_message_images.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -439,6 +440,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               "readSequence",
               "unreadCount",
               "lastMessage",
+              // How far the other side has read ("Pročitano"), told while this side may write.
+              "peerReadSequence",
             ].sort(),
           );
           assert.equal(JSON.stringify(view).includes(other.user.email), false);
@@ -1331,6 +1334,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         messaging,
         directory,
         category,
+        baseURL,
+        owner,
+        member,
+        other,
+        personal,
+        deny,
+        snapshot,
+      });
+
+      // A picture in a message and the mark "Pročitano" (migration 0096). The member alone
+      // sends here, so the minute's count of his messages below still comes out the same.
+      const { testMessageImages } = await import("./message-image-cases.mjs");
+      await testMessageImages(t, {
+        pool,
+        auth,
+        messaging,
         baseURL,
         owner,
         member,

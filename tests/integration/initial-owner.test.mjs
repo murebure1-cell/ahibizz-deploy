@@ -158,6 +158,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0091_business_price_9990.sql",
           "0092_saved_lists.sql",
           "0093_gallery_order.sql",
+          "0096_message_images.sql",
         ],
       );
 

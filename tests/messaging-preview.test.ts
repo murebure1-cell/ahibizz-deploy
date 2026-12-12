@@ -625,3 +625,24 @@ test("requests to write are bounded to twenty new ones an hour", async () => {
     "MESSAGE_REQUEST_REQUIRED",
   );
 });
+
+test("the preview tells how far the other side has read only while I may write, as the server does", async () => {
+  const { api, policy } = fixture(),
+    opened = await open(api);
+  const path = `threads/${opened.threadId}`;
+  await api.request(`${path}/messages`, messagingWrite({ body: "Prva" }, crypto.randomUUID()));
+  assert.equal(readChatConversation(await api.request(path)).thread.peerReadSequence, 0);
+  // Whoever answers has read what was written to her.
+  api.simulatePeerReply(opened.threadId, "Odgovor");
+  await api.request(`${path}/messages`, messagingWrite({ body: "Druga" }, crypto.randomUUID()));
+  const view = readChatConversation(await api.request(path));
+  assert.equal(view.thread.peerReadSequence, 1);
+  assert.equal(view.thread.latestSequence, 3);
+  // Once she takes no new messages, or the conversation is blocked, nothing more is told.
+  policy("nobody");
+  assert.equal("peerReadSequence" in readChatConversation(await api.request(path)).thread, false);
+  policy(null);
+  await api.request(`${path}/block`, messagingWrite({ blocked: true }, crypto.randomUUID()));
+  assert.equal("peerReadSequence" in readChatConversation(await api.request(path)).thread, false);
+  api.dispose();
+});
