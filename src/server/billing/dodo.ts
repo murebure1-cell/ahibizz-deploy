@@ -1,9 +1,13 @@
 import type { BillingConfig } from "./config";
+import { probaDodoTransport } from "./proba-dodo";
 
 /**
  * The calls the app makes to Dodo Payments, with `fetch` only (no server SDK). Every answer is
  * read field by field: a field of the wrong type is an invalid answer, never a guess. A GET is
  * repeated once after a network error or a 5xx; a call that changes something is never repeated.
+ *
+ * The trial app's simulated configuration (config.ts) is the one case without a network: its
+ * client talks to the simulator inside this process (proba-dodo.ts) and `fetch` is never used.
  */
 export class DodoError extends Error {
   constructor(
@@ -247,7 +251,8 @@ export type DodoPaymentMethodUpdate = {
 
 const invoiceLimit = 5 * 1024 * 1024;
 
-export function createDodoClient(config: BillingConfig, transport: DodoTransport = fetch) {
+export function createDodoClient(config: BillingConfig, given?: DodoTransport) {
+  const transport = given ?? (config.simulated ? probaDodoTransport() : fetch);
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
     const attempt = () =>
       transport(`${config.baseUrl}${path}`, {

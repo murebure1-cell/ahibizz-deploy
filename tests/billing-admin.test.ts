@@ -359,6 +359,6 @@ test("no address of billing is written outside billing's own files and its liste
   );
   assert.match(
     read("src/server/billing/config.ts"),
-    /if \(!mode \|\| IS_PLAY_EDITION\) return null;/,
+    /if \(IS_PLAY_EDITION\) return null;\s+const mode = selectedMode\(env\);/,
   );
 });

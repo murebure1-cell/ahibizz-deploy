@@ -10,6 +10,7 @@ import {
   packageMonthlyChargeEurCents,
   packageRank,
 } from "../../lib/packages";
+import { probaCheckoutSession } from "../../lib/proba-checkout";
 import { AccountAccessError, accountTransaction } from "../auth/accounts";
 import type { BillingConfig } from "./config";
 import { type DodoClient, DodoError, type DodoPayment, type DodoSubscription } from "./dodo";
@@ -413,13 +414,22 @@ export function checkoutBody(input: {
   };
 }
 
-/** Whether Dodo's answer names a session and a checkout page on Dodo's own host for this mode. */
+/**
+ * Whether Dodo's answer names a session and a checkout page on Dodo's own host for this mode.
+ * The trial app's simulated configuration is the one exception: its checkout is the simulator's
+ * own page on this very site (`origin`), for exactly that session, and never an address of Dodo.
+ */
 export function checkoutAccepted(
-  config: Pick<BillingConfig, "mode">,
+  config: Pick<BillingConfig, "mode" | "simulated">,
   answer: { sessionId: string; checkoutUrl: string },
+  origin?: string,
 ): boolean {
   if (!/^cks_[A-Za-z0-9_-]{1,100}$/.test(answer.sessionId) || answer.checkoutUrl.length > 500)
     return false;
+  if (config.simulated)
+    return (
+      origin !== undefined && probaCheckoutSession(answer.checkoutUrl, origin) === answer.sessionId
+    );
   let url: URL;
   try {
     url = new URL(answer.checkoutUrl);
@@ -645,7 +655,7 @@ export async function placeOrder(
     if (error.status >= 400 && error.status < 500) await fail();
     refuse(502, "CHECKOUT_UNAVAILABLE");
   }
-  if (!checkoutAccepted(config, answer)) {
+  if (!checkoutAccepted(config, answer, origin)) {
     await fail();
     refuse(502, "CHECKOUT_UNAVAILABLE");
   }

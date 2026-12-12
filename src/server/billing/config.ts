@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { probaMode } from "../../../scripts/proba-mode.mjs";
 import { type CreditPackId, creditPackIds } from "../../lib/credits";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { openingState } from "../../lib/opening";
@@ -8,6 +10,11 @@ import { type PackageId, packageIds } from "../../lib/packages";
  * `AHIBIZZ_BILLING`, is both the switch and the mode: absent, empty, `off` or anything unknown
  * keeps billing off; `test` and `live` switch it on with that mode's own values. While it is off
  * the app behaves as it did before billing existed: no route, page, sweep or lapse.
+ *
+ * The trial app (docs/handover/PROBA.md, part 7) is the one exception, and only there: with no
+ * `test` setting of its own it pays through a built-in stand-in for Dodo (`simulated` below), so
+ * the owner walks the whole flow without a key and without money. `live` is never read on the
+ * trial app: nothing there may charge a card.
  */
 export type BillingMode = "test" | "live";
 export type BillingConfig = {
@@ -21,6 +28,12 @@ export type BillingConfig = {
    * not all set: credits are then not offered at all, and memberships work as they did.
    */
   creditProducts?: Record<CreditPackId, string>;
+  /**
+   * Only on the trial app without Dodo settings: the client of this configuration talks to the
+   * simulator inside this process (proba-dodo.ts) and never to the network. Every value above
+   * is then made up here; none is a key, a secret or a product of any Dodo account.
+   */
+  simulated?: true;
 };
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -41,18 +54,76 @@ function incomplete(): null {
   return null;
 }
 
-export function billingMode(env: Environment = process.env): BillingMode | null {
+/** What the setting itself asks for, before the trial app's own rules. */
+function selectedMode(env: Environment): BillingMode | null {
   const flag = env.AHIBIZZ_BILLING;
   return flag === "test" || flag === "live" ? flag : null;
 }
 
 /**
+ * Whether this server pays through the trial app's simulator: it is the trial app (which the
+ * live app's addresses never are, scripts/proba-mode.mjs), the setting asks for neither `test`
+ * nor `live`, and it is not the Play edition. Real Dodo settings always come first.
+ */
+export function probaBillingSimulated(env: Environment = process.env): boolean {
+  return probaMode(env) && selectedMode(env) === null && !IS_PLAY_EDITION;
+}
+
+export function billingMode(env: Environment = process.env): BillingMode | null {
+  const mode = selectedMode(env);
+  // The trial app never runs live billing, whatever its settings say.
+  if (mode === "live" && probaMode(env)) return null;
+  return mode ?? (probaBillingSimulated(env) ? "test" : null);
+}
+
+/** The address the simulated configuration carries. The name can never resolve; it is never dialled. */
+export const probaDodoBaseUrl = "https://dodo.proba.invalid";
+/** The products the simulator knows: the three memberships and the three packs of credits. */
+export const probaProducts: Record<PackageId, string> = {
+  basic: "pdt_proba_basic",
+  startup: "pdt_proba_startup",
+  business: "pdt_proba_business",
+};
+export const probaCreditProducts: Record<CreditPackId, string> = {
+  small: "pdt_proba_credits_small",
+  medium: "pdt_proba_credits_medium",
+  large: "pdt_proba_credits_large",
+};
+// What the simulator signs its events with: made here when first needed, kept only in this
+// process's memory and never written anywhere. It guards nothing of value (the webhook's public
+// address is closed while billing is simulated), so it need not outlive a restart.
+let probaSecret: string | undefined;
+function probaBillingConfiguration(): BillingConfig {
+  probaSecret ??= `whsec_${randomBytes(32).toString("base64")}`;
+  return {
+    mode: "test",
+    baseUrl: probaDodoBaseUrl,
+    apiKey: "dodo_test_proba_simulator",
+    webhookSecret: probaSecret,
+    products: { ...probaProducts },
+    creditProducts: { ...probaCreditProducts },
+    simulated: true,
+  };
+}
+let liveReported = false;
+
+/**
  * The billing configuration, or null when billing is off, in the Play edition, or when a value
  * of the selected mode is missing or malformed. Only the selected mode's variables are read.
+ * On the trial app with no mode selected it is the simulated one; `test` there reads the real
+ * test values exactly as everywhere else, and a half-filled set stays an error, not a simulation.
  */
 export function billingConfiguration(env: Environment = process.env): BillingConfig | null {
-  const mode = billingMode(env);
-  if (!mode || IS_PLAY_EDITION) return null;
+  if (IS_PLAY_EDITION) return null;
+  const mode = selectedMode(env);
+  if (!mode) return probaMode(env) ? probaBillingConfiguration() : null;
+  if (mode === "live" && probaMode(env)) {
+    if (!liveReported) {
+      liveReported = true;
+      console.error("Live billing is not available on the trial app; billing stays off.");
+    }
+    return null;
+  }
   const prefix = mode === "test" ? "DODO_TEST_" : "DODO_LIVE_";
   const apiKey = env[`${prefix}API_KEY`] ?? "";
   const webhookSecret = env[`${prefix}WEBHOOK_SECRET`] ?? "";

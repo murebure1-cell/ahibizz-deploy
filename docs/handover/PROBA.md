@@ -29,15 +29,20 @@ Vrijednosti upisuje vlasnik u OctaDeploy. Ne pišu se u chat ni u Git.
 | `AHIBIZZ_PROBA` | `1`: uključuje probni način. |
 | `AHIBIZZ_PROBA_PASSWORD` | Lozinka svih posijanih naloga, 12 do 128 znakova. Čita se samo pri prvom sijanju. |
 
-Po želji, za probno plaćanje karticom (dio 6): `AHIBIZZ_BILLING=test`, `DODO_TEST_API_KEY`,
+Za plaćanje se ne upisuje ništa: bez postavki naplate proba plaća kroz ugrađeno „probno plaćanje” (dio 7),
+bez ključa, bez Dodo naloga i bez novca.
+
+Po želji, umjesto toga, pravi Dodo test način (dio 7): `AHIBIZZ_BILLING=test`, `DODO_TEST_API_KEY`,
 `DODO_TEST_WEBHOOK_SECRET`, `DODO_TEST_PRODUCT_BASIC`, `DODO_TEST_PRODUCT_STARTUP`,
 `DODO_TEST_PRODUCT_BUSINESS`, `DODO_TEST_PRODUCT_CREDITS_SMALL`, `DODO_TEST_PRODUCT_CREDITS_MEDIUM`,
-`DODO_TEST_PRODUCT_CREDITS_LARGE`.
+`DODO_TEST_PRODUCT_CREDITS_LARGE`. Te postavke imaju prednost: s njima se probno plaćanje ne uključuje. Ako
+su upisane samo djelimično, naplata je isključena (greška u logu), a probno plaćanje se ni tada ne uključuje.
 
 Ne postavljaju se: `AHIBIZZ_INGRESS_*` (zaštita ulaza na probi ostaje isključena) i ništa od `DODO_LIVE_*`.
+`AHIBIZZ_BILLING=live` na probi ne uključuje ništa: naplata tada ostaje isključena.
 Mapa (`GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID`), prijava Googleom (`GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`), AhiDot (`ANTHROPIC_API_KEY`) i obavijesti na telefon (`FCM_*`) nisu potrebni; šta bez
-njih ne radi piše u dijelu 7.
+njih ne radi piše u dijelu 8.
 
 Trajni disk nije potreban: fotografije i videi su u bazi.
 
@@ -131,7 +136,8 @@ može dovršiti.
 | Opomene s „Uloži žalbu”, suspendovana djelatnost, djelatnost na pregledu | `opomene@`, Djelatnosti (otvori djelatnost) |
 | Odbijen termin | `amar@`, Termini, Historija |
 | Zadatak inspektora i poslani nalazi | `inspektor@`, `/inspekcija` |
-| Ahi krediti i Sponzorisano (samo uz Dodo test, dio 7) | `business@` i `startup@`, `/naplata/krediti`, `/naplata/sponzorisano` |
+| Ahi krediti i Sponzorisano (probno plaćanje, dio 7) | `business@` i `startup@`, `/naplata/krediti`, `/naplata/sponzorisano` |
+| Kupovina članarine, odbijena kartica, odustajanje (probno plaćanje, dio 7) | `basic@`, `/naplata`, „Članarine” |
 
 Oznaku provjere imaju samo Restoran Lipa, Apartmani Dolina i Emina S., odlukom administracije; ne prati
 članarinu, kredite ni isticanje.
@@ -142,17 +148,95 @@ uklonila ili ga je vlasnik povukao ostaje takav.
 
 ## 7. Plaćanje
 
-Stvarne naplate nema ni u jednom slučaju.
+Stvarne naplate nema ni u jednom slučaju. Proba nikad ne radi sa živim Dodo postavkama.
 
-- **Bez Dodo postavki** (osnovno): naplata je isključena. Stranice `/naplata` ne postoje, vlasnik ne vidi
-  kredite ni Sponzorisano, a administracija vidi „Naplata isključena” i članarine dodjeljuje ručno.
-  Posijani krediti i baneri vide se samo u administraciji.
-- **S Dodo test postavkama** (dio 2): vlasnik vidi članarinu, pakete kredita, stanje i historiju
-  (`business@` 1.000, `startup@` 200 kredita) i Sponzorisano; plaćanje ide Dodovom probnom karticom, bez
-  novca. U Dodo test načinu treba: probni API ključ, tri proizvoda za članarine (zapisani u
-  `DODO-PRIPREMA.md`), tri jednokratna proizvoda za pakete kredita (20, 50 i 100 KM) i webhook na
-  `https://proba.ahibizz.com/api/checkout/webhook` s njegovom tajnom.
-- Nalog se ne može označiti plaćenim mimo Doda; sjeme članarine upisuje kao ručnu dodjelu administracije.
+### Probno plaćanje (osnovno, bez ijedne postavke)
+
+Kad je `AHIBIZZ_PROBA=1`, a `AHIBIZZ_BILLING` nije ni `test` ni `live`, proba plaća kroz ugrađeni simulator
+Doda. Vlasnik prolazi cijeli tok plaćanja bez ključa i bez novca; nijedan zahtjev ne ide prema Dodu.
+
+**Šta se vidi.** Sve stranice naplate rade kao na živoj aplikaciji: `/naplata` („Moja članarina” i
+„Članarine”), plaćanje, računi, Ahi krediti (`business@` 1.000, `startup@` 200 kredita) i Sponzorisano.
+Administracija piše „Naplata uključena · probno plaćanje”. Tamo gdje na živoj aplikaciji stoji Dodov okvir s
+poljima za karticu, u probi stoji ploča „Probno plaćanje · Ništa se ne naplaćuje” s nazivom i iznosom onoga
+što se kupuje i tri radnje:
+
+- „Plati (proba)”: plaćanje prolazi. Članarina se uključi, odnosno krediti se dodaju, i otvori se ista
+  stranica „Plaćeno” kao uživo, s dodatnim redom da novac nije skinut i da račun nije poslan.
+- „Kartica odbijena (proba)”: isti ekran „Plaćanje nije prošlo” koji bi vidio član kome banka odbije
+  karticu. Ništa se ne mijenja; može se pokušati ponovo.
+- „Odustani”: nazad, bez ičega.
+
+Ostatak ekrana je namjerno isti kao uživo, pa i dalje piše „Plaćanje obrađuje Dodo Payments”, na „Plaćeno”
+„Račun je poslan na email”, a u administraciji uz promjenu članarine „Dodo: plaćena članarina …”; da je riječ
+o probi kažu ploča i red ispod „Plaćeno”. Ista ploča postoji i kao stranica `/naplata/proba/<sesija>` (adresa
+koju simulator daje na mjestu Dodove adrese za plaćanje); vidi je samo nalog čija je narudžba.
+
+**Kako radi.** Simulator stoji na mjestu Dodovog API-ja (`src/server/billing/proba-dodo.ts`), u istom
+procesu. Sav kod aplikacije radi neizmijenjen: narudžbe, prijem događaja, članstvo, krediti, računi i
+povremeni prolaz kroz naplatu. „Plati (proba)” i „Kartica odbijena (proba)” upišu ishod u simulator, a on
+aplikaciji javi isto što javlja Dodo (`payment.succeeded` i `subscription.active`, odnosno
+`payment.failed`), potpisano, istom prijemniku koji obrađuje webhook (`src/server/billing/proba-checkout.ts`).
+Šta član dobija odlučuje taj kod, kao uživo; ništa što pošalje preglednik ne označava narudžbu plaćenom.
+Iznosi su iz cjenovnika aplikacije.
+
+**Šta pokriva.**
+
+| Tok | Kako se vidi |
+|---|---|
+| Kupovina članarine Basic, Startup ili Business | `basic@`, `/naplata`, „Članarine”, izaberi članarinu, „Plati (proba)” |
+| Basic dok traje besplatni period | Danas 0, prva naplata kad period istekne |
+| Odbijena kartica i novi pokušaj | „Kartica odbijena (proba)” |
+| „Moja članarina”: stanje, sljedeće plaćanje, probna kartica Visa •••• 4242 | `/naplata` nakon kupovine |
+| Računi | Lista je prava; PDF je jedna stranica na kojoj piše da nije stvarna faktura i da novac nije skinut |
+| Otkazivanje do kraja plaćenog mjeseca | „Otkaži članarinu” |
+| Prelazak na drugu članarinu od sljedećeg plaćanja i odustajanje od prelaska | „Moja članarina” |
+| Obnova nakon mjesec dana | Kad datum naplate prođe, simulator upiše uplatu za novi mjesec (ili završi otkazanu članarinu, ili uključi zakazanu), a aplikacija to pročita sama, kao kad Dodov događaj ne stigne. Vrijeme se ne može ubrzati, pa se ovo vidi tek nakon mjesec dana. |
+| Paket kredita, stanje, historija i trošenje na Sponzorisano | `startup@`, `/naplata/krediti`, zatim `/naplata/sponzorisano`. Baner za Sarajevo je u sjemenu već zauzet, pa za baner izaberi drugi grad. |
+| Administracija: članarina i stanje naplate po nalogu, baner na pregledu | `admin@`: „Članarine i brojke”, kolona „Naplata” („Plaćeno do …”, „Otkazano, važi do …”), i „Sponzorisano” (s „Danas”). Posebne liste pojedinačnih uplata aplikacija nema ni uživo. |
+
+**Šta ne pokriva.** Ovi koraci u probnom plaćanju ne postoje i ništa se umjesto njih ne izmišlja:
+
+- Neuspjela obnova, stanje „problem s plaćanjem” i unos nove kartice. Simulator nikad ne odbije obnovu, a na
+  zahtjev za novu karticu odgovara da to ne simulira.
+- Povrat novca i spor s bankom.
+- Dodatna potvrda kartice (3-D Secure) i sam izgled Dodovog okvira s poljima za karticu.
+- Dodovi emailovi (račun nakon uplate) i Dodove naknade; naknada po uplati ostaje nepoznata.
+- Brisanje naloga dok članarina traje: aplikacija ga odbija dok pretplata postoji, a u probi nema Dodovog
+  panela u kojem bi se odmah ugasila. Otkazana članarina se završi kad istekne plaćeni mjesec.
+- Probno plaćanje pokazuje kako se ponaša aplikacija. O samom Dodu ne dokazuje ništa: da li webhook stiže,
+  šta Dodo naplati pri prelasku na drugu članarinu i slično provjerava se samo u Dodo test načinu
+  (`DODO-PRIPREMA.md`).
+
+**Zaštite.**
+
+- Simulator radi samo dok je uključen probni način, koji se na adresama žive aplikacije ne uključuje (dio 4).
+  Bez `AHIBIZZ_PROBA=1` naplata je kao i do sada: bez postavki isključena, a stranica i interfejs probnog
+  plaćanja vraćaju 404 i ništa ne čitaju ni ne upisuju.
+- Prave Dodo postavke imaju prednost (dio 2). `AHIBIZZ_BILLING=live` se na probi odbija.
+- Simulator ne poziva mrežu. Adresa u njegovoj konfiguraciji (`dodo.proba.invalid`) ne postoji, a „ključ” i
+  tajna za potpis nisu ključevi nijednog naloga: tajna se pravi pri pokretanju, živi samo u memoriji i ne
+  ispisuje se.
+- Javna adresa webhooka (`/api/checkout/webhook`) u probnom plaćanju vraća 404: Dodo je ne zove, a
+  simulator događaje predaje unutar servera.
+- Članarina, krediti i isticanje ni u probi ne daju oznaku provjere ni Halal oznaku.
+- Stanje simulatora (sesije, uplate, pretplate) je u tabeli `proba_dodo` u bazi probe, pa preživljava
+  restart. Tabelu pravi sam simulator pri prvoj upotrebi; migracije probe ostaju iste kao na živoj aplikaciji.
+
+Provjere: `tests/proba-billing.test.ts` (u `pnpm check`) i `tests/integration/proba-billing.test.mjs` (cijeli
+tok na pravoj bazi).
+
+### Dodo test način (po želji)
+
+S `AHIBIZZ_BILLING=test` i svim vrijednostima iz dijela 2 proba radi s pravim Dodo test načinom, isto kao
+prije probnog plaćanja: plaća se u Dodovom okviru njegovom probnom karticom, bez novca. U Dodo test načinu
+treba: probni API ključ, tri proizvoda za članarine (zapisani u `DODO-PRIPREMA.md`), tri jednokratna
+proizvoda za pakete kredita (20, 50 i 100 KM) i webhook na `https://proba.ahibizz.com/api/checkout/webhook`
+s njegovom tajnom. Prelazak s probnog plaćanja na Dodo test traži novu praznu bazu (dio 9): probne uplate i
+pretplate su upisane u istom, test načinu, a Dodo za njih ne zna.
+
+Nalog se ni u jednom načinu ne može označiti plaćenim mimo naplate; sjeme članarine upisuje kao ručnu
+dodjelu administracije.
 
 ## 8. Šta proba ne radi kao živa aplikacija
 
@@ -174,5 +258,6 @@ Stvarne naplate nema ni u jednom slučaju.
 - **Gašenje:** zaustavi aplikaciju u OctaDeployu. Samo uklanjanje `AHIBIZZ_PROBA` nije gašenje: aplikacija
   bi ostala otvorena s probnim podacima, bez oznake i s dozvoljenim indeksiranjem.
 - **Brisanje:** obriši aplikaciju i njenu bazu u OctaDeployu, DNS zapis `proba.ahibizz.com` i, ako su
-  korišteni, Dodo test webhook i probne proizvode za kredite. Grana `claude/proba` se briše kad vlasnik
+  korišteni, Dodo test webhook i probne proizvode za kredite. Stanje probnog plaćanja (tabela `proba_dodo`)
+  nestaje s bazom. Grana `claude/proba` se briše kad vlasnik
   završi pregled; u `integration/ahibizz` ne ulazi ništa od probe.

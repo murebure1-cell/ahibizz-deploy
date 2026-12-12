@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CreditsPaid } from "../../../../../components/billing/CreditsScreen";
+import { ProbaReturnNote } from "../../../../../components/billing/ProbaCheckout";
 import { ReturnStatus } from "../../../../../components/billing/ReturnStatus";
 import { AccountAccessError } from "../../../../../server/auth/accounts";
 import { getAuthService } from "../../../../../server/auth/service";
@@ -56,7 +57,11 @@ export default async function CreditsReturnPage({
   return (
     <main id="glavni-sadrzaj">
       {state.state === "paid" ? (
-        <CreditsPaid credits={state.credits} />
+        <>
+          <CreditsPaid credits={state.credits} />
+          {/* The trial app's simulator took no money and sent no invoice; the page says so. */}
+          {service.config.simulated && <ProbaReturnNote />}
+        </>
       ) : (
         <ReturnStatus accountId={userId} orderId={orderId} held={state.state === "held"} />
       )}

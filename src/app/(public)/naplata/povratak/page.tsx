@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { PaidResult } from "../../../../components/billing/PaidResult";
+import { ProbaReturnNote } from "../../../../components/billing/ProbaCheckout";
 import { ReturnStatus } from "../../../../components/billing/ReturnStatus";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthService } from "../../../../server/auth/service";
@@ -68,6 +69,8 @@ export default async function PaymentReturnPage({
   return (
     <main id="glavni-sadrzaj">
       <PaidResult package={state.package} paidEurCents={paid} t={await getTranslator()} />
+      {/* The trial app's simulator took no money and sent no invoice; the page says so. */}
+      {service.config.simulated && <ProbaReturnNote />}
     </main>
   );
 }

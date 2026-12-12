@@ -41,7 +41,7 @@ export function AdminDashboard({
   initial: SafeAccountProfile;
   initialSection?: AdminSection;
   /** The mode of web billing as the server knows it; null (off): nothing of billing is asked. */
-  billing?: "test" | "live" | null;
+  billing?: "test" | "live" | "proba" | null;
 }) {
   const searchParams = useSearchParams();
   const query = searchParams?.toString();

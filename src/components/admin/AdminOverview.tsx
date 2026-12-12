@@ -192,8 +192,11 @@ export function AdminOverview({
   accountId: string;
   /** Danas' sub-tabs (Pregled, Odluke, Upozorenja), under the greeting. */
   tabs?: ReactNode;
-  /** The mode of web billing from the server's render; null while it is off. */
-  billing?: "test" | "live" | null;
+  /**
+   * The mode of web billing from the server's render; null while it is off. "proba": the trial
+   * app pays through its own simulator, with no Dodo account behind it.
+   */
+  billing?: "test" | "live" | "proba" | null;
   decisions: Resource<AdminDecisions>;
   alerts: Resource<AlertItem[]>;
   onNavigate: (section: AdminSection) => void;
@@ -332,7 +335,11 @@ export function AdminOverview({
           </p>
         </div>
         <Chip icon="info">
-          {billing ? `Naplata uključena · Dodo (${billing})` : "Naplata isključena"}
+          {billing === "proba"
+            ? "Naplata uključena · probno plaćanje"
+            : billing
+              ? `Naplata uključena · Dodo (${billing})`
+              : "Naplata isključena"}
         </Chip>
       </div>
 

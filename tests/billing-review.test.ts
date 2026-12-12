@@ -236,9 +236,10 @@ test("the pages of billing ask the gate first, like every page of the app, and s
 });
 
 test("with billing off the administration asks nothing of billing", () => {
+  // The mode, or "proba" where the trial app pays through its own simulator (PROBA.md, part 7).
   assert.match(
     read("src/app/(public)/administracija/page.tsx"),
-    /billing=\{billingConfiguration\(\)\?\.mode \?\? null\}/,
+    /const billing = billingConfiguration\(\);[\s\S]+billing=\{billing\?\.simulated \? "proba" : \(billing\?\.mode \?\? null\)\}/,
   );
   assert.match(
     read("src/components/admin/AdminDashboard.tsx"),
@@ -405,7 +406,7 @@ test("the administration's overview follows the billing mode the server rendered
   const overview = read("src/components/admin/AdminOverview.tsx");
   assert.match(
     overview,
-    /billing \? `Naplata uključena · Dodo \(\$\{billing\}\)` : "Naplata isključena"/,
+    /billing === "proba"\s+\? "Naplata uključena · probno plaćanje"\s+: billing\s+\? `Naplata uključena · Dodo \(\$\{billing\}\)`\s+: "Naplata isključena"/,
   );
   assert.match(
     overview,

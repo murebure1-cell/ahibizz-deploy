@@ -1,0 +1,131 @@
+/* The trial app's checkout panel (docs/handover/PROBA.md, part 7): it stands where Dodo's frame
+   stands on the live app and says so. Tokens only; the accent follows the theme. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--ui-accent-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.badge {
+  padding: 2px var(--space-3);
+  border: 1px solid var(--ui-accent-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-heavy);
+}
+.lead {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+}
+.text {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.row > :last-child {
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+  text-align: end;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.cancel {
+  align-self: center;
+  color: var(--ui-accent-text);
+}
+.status {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.problem {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-danger-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.skeleton {
+  height: 280px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+
+/* The page of its own (an address opened directly): the panel alone, in a narrow column. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) max(var(--space-10), env(safe-area-inset-bottom, 0px));
+  color: var(--ui-text);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+}
+
+/* The line on the return pages: what was shown is a trial, and nothing was taken or sent. */
+.returnNote {
+  width: min(580px, calc(100% - 2 * var(--space-4)));
+  margin: 0 auto var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--ui-accent-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  text-align: center;
+}
+.returnNote strong {
+  color: var(--ui-accent-text);
+}

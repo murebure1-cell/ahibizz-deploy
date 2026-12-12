@@ -47,7 +47,7 @@ export function Memberships({
 }: {
   accountId: string;
   /** The mode of web billing from the server's render. Null (off): its interface is never asked. */
-  billing?: "test" | "live" | null;
+  billing?: "test" | "live" | "proba" | null;
   /** For the preview pages only: stand-ins for the billing interfaces. */
   billingLoader?: BillingLoader;
   heldResolver?: HeldResolver;
@@ -132,9 +132,11 @@ export function Memberships({
           </span>
           <strong className={styles.tileValue}>{counts ? <CountUp value={total} /> : "…"}</strong>
           <small>
-            {mode
-              ? `ručna dodjela i naplata · Dodo (${mode})`
-              : "ručna dodjela · naplata isključena"}
+            {mode === "proba"
+              ? "ručna dodjela i naplata · probno plaćanje"
+              : mode
+                ? `ručna dodjela i naplata · Dodo (${mode})`
+                : "ručna dodjela · naplata isključena"}
           </small>
         </li>
       </ol>

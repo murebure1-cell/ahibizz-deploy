@@ -286,6 +286,9 @@ export function PaymentScreen(props: PaymentScreenProps) {
     setProblem(true);
   }, [stopPolling]);
 
+  // The membership is chosen on "Članarine", so the way back opens that row again; a new card
+  // after a failed charge goes back to "Moja članarina".
+  const back = cardUpdate ? membershipPath : `${membershipPath}?clanarine=1`;
   const today = billingPrice(trial ? 0 : packageMonthlyPrice(pkg), todayCents);
   const limits = t(packageLimitTexts[pkg]);
   const secure = (
@@ -323,6 +326,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           mode={order.mode}
           onEvent={onEvent}
           onUnavailable={onUnavailable}
+          onCancel={() => router.push(back)}
         />
       ) : (
         <div className={styles.frameBody}>
@@ -337,9 +341,6 @@ export function PaymentScreen(props: PaymentScreenProps) {
     </p>
   );
   const support = enterpriseOffer.contactHref;
-  // The membership is chosen on "Članarine", so the way back opens that row again; a new card
-  // after a failed charge goes back to "Moja članarina".
-  const back = cardUpdate ? membershipPath : `${membershipPath}?clanarine=1`;
 
   if (failure)
     return (

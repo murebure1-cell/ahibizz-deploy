@@ -32,7 +32,7 @@ import { receiveWebhook } from "./webhook";
  * The HTTP side of billing. Every reply is uncached. With billing off (or in the Play edition)
  * every interface under /api/checkout answers 404 as if it were not there.
  */
-function reply(body: unknown, status = 200) {
+export function reply(body: unknown, status = 200) {
   return Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
@@ -81,7 +81,9 @@ export function createWebhookHandler(
   return async (request: Request): Promise<Response> => {
     try {
       const { config, pool } = service();
-      if (!config) return reply({ code: "NOT_FOUND" }, 404);
+      // The trial app's simulator hands its events over inside the server (proba-checkout.ts);
+      // Dodo never calls it, so this address is not there, as with billing off.
+      if (!config || config.simulated) return reply({ code: "NOT_FOUND" }, 404);
       if (request.method !== "POST") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
       const raw = await rawBody(request, webhookBodyLimit);
       if (!raw) return reply({ code: "REQUEST_TOO_LARGE" }, 413);
@@ -301,7 +303,7 @@ type MembersSource = () => { members: BillingMembers; origin: string } | "off" |
  * One interface of "Moja članarina". A change needs the app's own origin; one with a body needs
  * JSON (read flat, unknown keys refused by the action), one without a body reads none.
  */
-function memberRoute<Members = BillingMembers>(
+export function memberRoute<Members = BillingMembers>(
   source: () => { members: Members; origin: string } | "off" | null,
   method: "GET" | "POST" | "DELETE",
   body: "json" | "empty" | "none",

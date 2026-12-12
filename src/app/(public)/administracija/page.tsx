@@ -38,11 +38,13 @@ export default async function AdminPage({
         <Link href={loginPath}>Na prijavu</Link>
       </main>
     );
+  // On the trial app without Dodo settings the simulator pays, and the screens say so.
+  const billing = billingConfiguration();
   return (
     <AdminDashboard
       initial={profile}
       initialSection={initialSection}
-      billing={billingConfiguration()?.mode ?? null}
+      billing={billing?.simulated ? "proba" : (billing?.mode ?? null)}
     />
   );
 }
