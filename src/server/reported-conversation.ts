@@ -21,6 +21,8 @@ export type ReportedConversation = {
   /** What the person wrote in the report, and when. */
   details: string;
   reportedAt: string;
+  /** Whether the report has been marked as handled; it is read either way. */
+  resolved: boolean;
   kind: "person" | "business";
   /** The business the conversation is with, when it is one. */
   business: string | null;
@@ -36,6 +38,7 @@ type Found = {
   thread_id: string;
   details: string;
   reported_at: Date | string;
+  resolved: boolean;
   kind: "person" | "business";
   business: string | null;
   actor_id: string;
@@ -44,9 +47,10 @@ type Found = {
   other_name: string;
 };
 /**
- * The one door: an open report of a conversation, sent by one of its two people. Whatever else
- * the id names (another kind of report, a closed one, a report whose conversation is gone, a
- * guess) is the same "not found".
+ * The one door: a report of a conversation, sent by one of its two people, for as long as the
+ * report exists: handled or not (the owner, 2026-12-12: "neka ostane dok ja ne obrišem"), until
+ * the administration deletes it. Whatever else the id names (another kind of report, a deleted
+ * one, a report whose conversation is gone, a guess) is the same "not found".
  */
 const reported = `FROM support_request r
   JOIN message_thread t ON t.id::text=lower(r.reference)
@@ -54,7 +58,7 @@ const reported = `FROM support_request r
   JOIN auth_user reporter ON reporter.id=r.actor_id
   JOIN auth_user peer ON peer.id=CASE WHEN t.left_user_id=r.actor_id THEN t.right_user_id ELSE t.left_user_id END
   LEFT JOIN directory_business b ON b.id=t.business_id
-  WHERE r.id=$1 AND r.subject='conversation' AND r.resolved_at IS NULL`;
+  WHERE r.id=$1 AND r.subject='conversation'`;
 
 function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -75,7 +79,8 @@ export function createReportedConversations(auth: AuthService, pool: Pool) {
   async function find(client: PoolClient, requestId: string) {
     const row = (
       await client.query<Found>(
-        `SELECT t.id AS thread_id,r.details,r.created_at AS reported_at,t.kind,b.title AS business,
+        `SELECT t.id AS thread_id,r.details,r.created_at AS reported_at,
+           r.resolved_at IS NOT NULL AS resolved,t.kind,b.title AS business,
            r.actor_id,reporter.name AS reporter_name,reporter.email AS reporter_email,
            peer.name AS other_name ${reported}`,
         [requestId],
@@ -85,6 +90,26 @@ export function createReportedConversations(auth: AuthService, pool: Pool) {
     return row;
   }
   return {
+    /**
+     * Deletes a report of a conversation, handled or not; with it the administration's way into
+     * that conversation is gone. The record of openings stays as it is. Deleting a report that is
+     * already gone changes nothing, so a repeated press is no error.
+     */
+    async remove(headers: Headers, inputId: unknown): Promise<void> {
+      if (typeof inputId !== "string" || !uuid.test(inputId)) fail(400, "INVALID_REQUEST");
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        await access.authority(client, current, true);
+        const other = await client.query(
+          "SELECT 1 FROM support_request WHERE id=$1 AND subject<>'conversation'",
+          [inputId.toLowerCase()],
+        );
+        if (other.rowCount) fail(409, "REQUEST_CHANGED");
+        await client.query("DELETE FROM support_request WHERE id=$1 AND subject='conversation'", [
+          inputId.toLowerCase(),
+        ]);
+      });
+    },
     async read(
       headers: Headers,
       inputId: unknown,
@@ -131,6 +156,7 @@ export function createReportedConversations(auth: AuthService, pool: Pool) {
           requestId,
           details: found.details,
           reportedAt: iso(found.reported_at),
+          resolved: found.resolved,
           kind: found.kind,
           business: found.business,
           reporter: { name: found.reporter_name, email: found.reporter_email },
@@ -151,7 +177,7 @@ export function createReportedConversations(auth: AuthService, pool: Pool) {
     },
     /**
      * A photograph of the reported conversation, by the report and the photograph's own id. It is
-     * answered only while the report is open and only when the photograph went with a message of
+     * answered only while the report exists and only when the photograph went with a message of
      * that conversation; the opening of the conversation itself is what the record keeps.
      */
     async image(

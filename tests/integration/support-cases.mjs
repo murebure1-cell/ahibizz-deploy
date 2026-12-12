@@ -124,7 +124,8 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   }
   assert.deepEqual(
     (await inbox.pending(owner.headers, 0)).requests.map((row) => row.subject),
-    ["deletion"],
+    // A handled report of a conversation stays listed until the administration deletes it.
+    ["deletion", "conversation"],
   );
   assert.equal(
     (await pool.query("SELECT count(*)::int AS count FROM auth_user WHERE id=$1", [member.user.id]))

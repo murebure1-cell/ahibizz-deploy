@@ -124,7 +124,7 @@ export default async function PrivacyPage() {
                 "recenzije su javne, poruke vide samo učesnici razgovora, a prijave samo moderatori.",
               )}{" "}
               {t(
-                "Izuzetak je prijavljen razgovor: kad ga neko od učesnika prijavi, administracija AhiBizza može pročitati taj razgovor, s porukama i fotografijama obje strane, dok prijavu ne obradi. U razgovor ne može pisati niti iz njega brisati, a svako otvaranje se bilježi.",
+                "Izuzetak je prijavljen razgovor: kad ga neko od učesnika prijavi, administracija AhiBizza može pročitati taj razgovor, s porukama i fotografijama obje strane, sve dok prijavu ne obriše. U razgovor ne može pisati niti iz njega brisati, a svako otvaranje se bilježi.",
               )}
             </li>
             <li>

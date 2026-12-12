@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
  * A reported conversation read by the administration (migration 0098, the owner's decision of
  * 2026-12-12) against the real database. `member` and `other` share the personal conversation
  * `personal`, which by now holds messages and a photograph; `owner` is the administration and no
- * part of it. Nothing here sends a message, and the report is closed at the end.
+ * part of it. Nothing here sends a message, and the report is deleted at the end.
  */
 export async function testReportedConversation(
   t,
@@ -196,10 +196,46 @@ export async function testReportedConversation(
   );
 
   await t.test(
-    "once the report is closed the conversation is closed to the administration again",
+    "a handled report still opens the conversation; once the report is deleted nothing does",
     async () => {
-      const recorded = await views();
+      const before = await snapshot();
       await inbox.resolve(owner.headers, requestId);
+      // Handled, it stays in the administration's list, marked, and still opens (migration 0099).
+      const listed = (await inbox.pending(owner.headers, 0)).requests.find(
+        (row) => row.id === requestId,
+      );
+      assert.equal(listed?.resolved, true);
+      const seen = await reports.read(owner.headers, requestId);
+      assert.equal(seen.resolved, true);
+      assert.ok(seen.items.length > 0);
+      assert.equal((await picture(requestId, photo.id, owner.headers)).status, 200);
+      const recorded = await views();
+      assert.equal(recorded.length, 3);
+
+      // Only the administration deletes a report, and only a report of a conversation.
+      for (const actor of [member, other])
+        await refused(() => reports.remove(actor.headers, requestId), 403, "OWNER_REQUIRED");
+      await refused(() => reports.remove(guest, requestId), 401, "AUTHENTICATION_REQUIRED");
+      await refused(() => reports.remove(owner.headers, "nije-oznaka"), 400, "INVALID_REQUEST");
+      const help = randomUUID();
+      await pool.query(
+        "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,'person',$3,'Druga prijava')",
+        [help, member.user.id, other.user.id],
+      );
+      await refused(() => reports.remove(owner.headers, help), 409, "REQUEST_CHANGED");
+      await pool.query("DELETE FROM support_request WHERE id=$1", [help]);
+      assert.equal(
+        (await pool.query("SELECT 1 FROM support_request WHERE id=$1", [requestId])).rowCount,
+        1,
+      );
+
+      await reports.remove(owner.headers, requestId);
+      // A repeated press is no error.
+      await reports.remove(owner.headers, requestId);
+      assert.equal(
+        (await pool.query("SELECT 1 FROM support_request WHERE id=$1", [requestId])).rowCount,
+        0,
+      );
       await missing(() => reports.read(owner.headers, requestId));
       assert.equal((await picture(requestId, photo.id, owner.headers)).status, 404);
       await assert.rejects(
@@ -209,7 +245,9 @@ export async function testReportedConversation(
         ),
         /reported_conversation_view_without_report/,
       );
+      // The record of openings stays as it was, and so does the conversation.
       assert.deepEqual(await views(), recorded);
+      assert.deepEqual(await snapshot(), before);
     },
   );
 }

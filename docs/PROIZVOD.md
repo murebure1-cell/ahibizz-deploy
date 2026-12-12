@@ -847,14 +847,19 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     administracija vidjeti prijavljeni razgovor? – da”. Administracija vidi samo razgovor koji je
     prijavio neko od dvoje učesnika, i samo iz te prijave; opšteg pregleda poruka nema. Na
     obrascu prijave, prije slanja, piše: „Kad pošalješ prijavu, administracija AhiBizza može
-    pročitati ovaj razgovor, s porukama i fotografijama obje strane, dok prijavu ne obradi.” U
+    pročitati ovaj razgovor, s porukama i fotografijama obje strane, sve dok prijavu ne obriše.” U
     Zahtjevima i prijavama kartica prijave ima „Otvori prijavljeni razgovor”
     (`/administracija/zahtjevi/razgovor/{prijava}`, bez novog ulaza u meniju): ko je prijavio i
     zašto, druga strana, pa poruke s pošiljaocem i vremenom i fotografije. Samo se čita:
     administracija ne piše u razgovor i ne briše. Čitanje ne mijenja „Pročitano” ni broj
-    nepročitanih i učesnici ga ne vide. Pristup prestaje kad se prijava označi obrađenom ili kad
-    se obriše nalog osobe koja je prijavila. Svako otvaranje se bilježi (ko, koji razgovor, koja
-    prijava, kada; migracija 0098). Tekst na Privatnosti je dopunjen i čeka pravnika
+    nepročitanih i učesnici ga ne vide. Vlasnik, 12. 12. 2026., o pristupu poslije obrade
+    prijave: „neka ostane dok ja ne obrišem”. Obrađena prijava razgovora zato ostaje u Zahtjevima
+    i prijavama s oznakom „Obrađeno” i razgovor se i dalje otvara; kartica prijave ima „Obriši
+    prijavu razgovora” s potvrdom (samo za prijave razgovora). Pristup prestaje kad administracija
+    obriše prijavu ili kad se obriše nalog osobe koja je prijavila. Treba li druga strana saznati
+    da je administracija čitala razgovor: „ne” (vlasnik, 12. 12. 2026.); ne obavještava se i
+    ništa se za to ne gradi. Svako otvaranje se bilježi (ko, koji razgovor, koja
+    prijava, kada; migracije 0098 i 0099) i zapis ostaje i kad se prijava obriše. Tekst na Privatnosti je dopunjen i čeka pravnika
     (`docs/handover/PRIVATNOST.md`).
   - **[pitanje]** Pojedinačna poruka ili fotografija se ne može obrisati; ostaje dok postoji
     nalog pošiljaoca. Rok čuvanja nije određen.
