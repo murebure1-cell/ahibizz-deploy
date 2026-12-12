@@ -160,3 +160,7 @@ pravilo, njegovim riječima gdje je moguće. Ništa se ne dopisuje bez izvora.
   red za smještaj, slika u poruci i oznaka „pročitano”, najava novosti u aplikaciji). Cjeline koje nose novac
   (plaćanje boravka, osiguranje, isplate, poklon kartice, nagrade) i one o kojima je ranije odlučio drugačije ne
   grade se bez njegove izričite odluke za svaku.
+- 12. 12. 2026., vlasnik na dva pitanja o granama za probnu aplikaciju: „da za obje grane”. Probna grana se čuva
+  u `ahibizz-next` kao `claude/proba`, bez pull requesta i bez objave; kad proba bude gotova i provjerena, šalje
+  se u `ahibizz-deploy` kao nova grana `proba`, iz koje vlasnik pravi drugu aplikaciju u OctaDeployu. Grana
+  `main` u `ahibizz-deploy`, iz koje se gradi živa aplikacija, ne dira se.
