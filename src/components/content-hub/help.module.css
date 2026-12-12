@@ -843,6 +843,23 @@
   flex: none;
   color: var(--ui-danger);
 }
+/* What sending this report lets the administration read, said before the button. */
+.formNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--w-meko);
+  color: var(--w-tinta);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
+}
+.formNote svg {
+  flex: none;
+}
 .form :global(.button) {
   justify-self: start;
   min-height: 56px;

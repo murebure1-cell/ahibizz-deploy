@@ -649,7 +649,9 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   vidi u pregledu prije slanja, na „Zahtjev je poslan.", na kartici i u detalju boravka gosta, na
   kartici zahtjeva kod vlasnika, u emailu o zahtjevu („Broj osoba") i u izvozu podataka naloga.
   Ovim prestaje da važi „zahtjev ne nosi broj osoba" iz reda „Rezerviši boravak". Najam vozila
-  ovo nema. Granica dobi za „Djeca" nije upisana **[pitanje]**.
+  ovo nema. Vlasnik, 12. 12. 2026.: „Do koje godine se gost računa kao Djeca? – do 17". Uz
+  „Djeca" zato piše „Do 17 godina", a uz „Odrasli" „18 i više godina", na pet jezika. Server i
+  dalje prima samo dva broja, bez dobi.
 - **Pravila otkazivanja i kućni red [urađeno 12. 12. 2026.]:** nije crtano na platnu; vlasnik prvi
   put vidi u probnoj aplikaciji (odluka 12. 12. 2026., „ok radi"). To su izjave vlasnika
   djelatnosti, a ne garancija AhiBizza, i tako pišu svuda gdje se vide („Pravila određuje
@@ -667,8 +669,8 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   njegov boravak pokazuje i kad ga djelatnost kasnije promijeni; ako se pravila promijene dok gost
   gleda stranicu, zahtjev se ne šalje dok ih ponovo ne pročita. Aplikacija pravilo ne provodi:
   „Otkaži" radi kao prije (do dana dolaska), a list za potvrdu otkazivanja samo podsjeti na
-  pravilo djelatnosti i dan do kojeg ono važi za taj boravak. Da li aplikacija sama treba
-  zabraniti kasno otkazivanje je **[pitanje]**. Tekst pravila je sadržaj djelatnosti i ne prevodi
+  pravilo djelatnosti i dan do kojeg ono važi za taj boravak. Odlučeno 12. 12. 2026.: kasno
+  otkazivanje ostaje izjava djelatnosti i aplikacija ga ne zabranjuje. Tekst pravila je sadržaj djelatnosti i ne prevodi
   se; nazivi i ponuđeni izbori su na pet jezika. Nije građeno: „Sigurnost objekta" (detektori i
   slično) i kućni red na ekranu samog boravka (tamo stoji pravilo otkazivanja).
 - **Radnje nad fotografijom [urađeno 12. 12. 2026.]:** dodir na fotografiju u galeriji djelatnosti
@@ -839,10 +841,21 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     „Pročitano”; ako ima novija koju još nije vidjela, ispod nje piše „Poslano”. Nema tačnog
     vremena čitanja ni oznake „na mreži”. Oznaka se osvježava kad i razgovor. Ko je blokiran ili
     kome je pisanje zatvoreno („Ko ti može pisati”) ne vidi ni „Pročitano” ni „Poslano”.
-  - **[pitanje]** Prekidač u Privatnosti kojim osoba isključuje „Pročitano” nije izgrađen; sada
-    je uključeno svima.
-  - **[pitanje]** Prijava razgovora administraciji ne nosi poruke ni fotografije, pa ih
-    administracija ne vidi ni kad je razgovor prijavljen.
+  - **Odlučeno 12. 12. 2026.:** oznaka „Pročitano” se ne može ugasiti; prekidač u Privatnosti se
+    ne gradi i uključena je svima.
+  - **Prijavljeni razgovor [urađeno 12. 12. 2026.]:** vlasnik, 12. 12. 2026.: „Smije li
+    administracija vidjeti prijavljeni razgovor? – da”. Administracija vidi samo razgovor koji je
+    prijavio neko od dvoje učesnika, i samo iz te prijave; opšteg pregleda poruka nema. Na
+    obrascu prijave, prije slanja, piše: „Kad pošalješ prijavu, administracija AhiBizza može
+    pročitati ovaj razgovor, s porukama i fotografijama obje strane, dok prijavu ne obradi.” U
+    Zahtjevima i prijavama kartica prijave ima „Otvori prijavljeni razgovor”
+    (`/administracija/zahtjevi/razgovor/{prijava}`, bez novog ulaza u meniju): ko je prijavio i
+    zašto, druga strana, pa poruke s pošiljaocem i vremenom i fotografije. Samo se čita:
+    administracija ne piše u razgovor i ne briše. Čitanje ne mijenja „Pročitano” ni broj
+    nepročitanih i učesnici ga ne vide. Pristup prestaje kad se prijava označi obrađenom ili kad
+    se obriše nalog osobe koja je prijavila. Svako otvaranje se bilježi (ko, koji razgovor, koja
+    prijava, kada; migracija 0098). Tekst na Privatnosti je dopunjen i čeka pravnika
+    (`docs/handover/PRIVATNOST.md`).
   - **[pitanje]** Pojedinačna poruka ili fotografija se ne može obrisati; ostaje dok postoji
     nalog pošiljaoca. Rok čuvanja nije određen.
   - **[pitanje]** Fotografije iz poruka su u bazi, kao i ostale slike u aplikaciji; da li se
@@ -897,6 +910,8 @@ radi”). Uzor je Airbnbova najava novosti; tok i raspored su preuzeti, boje i s
 - Najava ne šalje email ni push obavijest i ne mijenja pravilo otvaranja: dok je aplikacija
   zatvorena, vidi je samo administracija.
 - Samo administracija piše i objavljuje; provjerava se na serveru. Migracija je 0097.
+- Odlučeno 12. 12. 2026.: ponuda „Instaliraj AhiBizz” koja se može pojaviti poslije najave ne
+  smeta; ostaje kako jest.
 
 ## 10. Redoslijed gradnje
 
@@ -929,13 +944,15 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
    samo administracija.
 10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i
     turskom čekaju pregled vlasnika. Native aplikacija dobija svoje ekrane poslije weba.
-11. Poruke (dio 9, „Poruke: fotografija i „Pročitano””): treba li prekidač u Privatnosti kojim
-    osoba isključuje „Pročitano”; smije li administracija vidjeti poruke i fotografije
-    prijavljenog razgovora; može li osoba obrisati pojedinačnu poruku ili fotografiju i koliko
-    dugo se fotografije iz poruka čuvaju.
-12. Smještaj: treba li aplikacija sama zabraniti otkazivanje poslije roka iz pravila djelatnosti.
-    Danas gost može otkazati do dana dolaska, a pravilo djelatnosti se samo prikazuje.
-13. Smještaj: do koje dobi se gost broji pod „Djeca”. Granica nije upisana, pa brojač samo
-    razdvaja odrasle i djecu.
+11. Poruke (dio 9, „Poruke: fotografija i „Pročitano””): može li osoba obrisati pojedinačnu
+    poruku ili fotografiju i koliko dugo se fotografije iz poruka čuvaju. ~~Prekidač za
+    „Pročitano”~~ i ~~smije li administracija vidjeti prijavljeni razgovor~~: odlučeno
+    12. 12. 2026. Oznaka „Pročitano” se ne može ugasiti. „Smije li administracija vidjeti
+    prijavljeni razgovor? – da”: izgrađeno, samo iz prijave učesnika i samo za čitanje (dio 9).
+12. ~~Smještaj: treba li aplikacija sama zabraniti otkazivanje poslije roka iz pravila
+    djelatnosti.~~ Odlučeno 12. 12. 2026.: ne; kasno otkazivanje ostaje izjava djelatnosti.
+    Gost može otkazati do dana dolaska, a pravilo djelatnosti se samo prikazuje.
+13. ~~Smještaj: do koje dobi se gost broji pod „Djeca”.~~ Odlučeno 12. 12. 2026.: „do 17”.
+    Brojač to kaže uz „Djeca” („Do 17 godina”).
 14. Smještaj: treba li djelatnost upisivati i „Sigurnost objekta” (detektori dima i slično), kao
     kod Airbnba. Nije građeno.

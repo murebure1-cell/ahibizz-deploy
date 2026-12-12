@@ -22,6 +22,7 @@ import {
   SidePanel,
   Who,
 } from "./AdminKit";
+import { reportedConversationPath } from "./ReportedConversation";
 
 const subjectKinds: Record<SupportSubject, KindId> = {
   deletion: "report",
@@ -204,6 +205,15 @@ export function SupportRequests({
                     {t("Otvori prijavljeni Reel")}
                   </Link>
                 )}
+                {card.subject === "conversation" && (
+                  <Link
+                    className="button button-block"
+                    href={reportedConversationPath(card.id)}
+                    prefetch={false}
+                  >
+                    {t("Otvori prijavljeni razgovor")}
+                  </Link>
+                )}
                 {card.subject === "warning" && (
                   <Link
                     className="button button-block"
@@ -251,6 +261,11 @@ export function SupportRequests({
                   </button>
                 </form>
               </div>
+            )}
+            {card.subject === "conversation" && (
+              <p className={kit.quiet}>
+                {t("Razgovor se otvara samo za čitanje. Svako otvaranje se bilježi.")}
+              </p>
             )}
             <p className={kit.keysHint}>
               {t("Esc zatvara, a strelice lijevo i desno prelaze na prethodnu i sljedeću.")}

@@ -7,6 +7,9 @@ export const stayGuestsRules: Messages = {
   "Ko dolazi": ["Who is coming", "Wer kommt", "من سيأتي", "Kim geliyor"],
   Odrasli: ["Adults", "Erwachsene", "البالغون", "Yetişkinler"],
   Djeca: ["Children", "Kinder", "الأطفال", "Çocuklar"],
+  // The owner's decision of 2026-12-12: a guest counts as a child up to 17.
+  "18 i više godina": ["Ages 18 and over", "Ab 18 Jahren", "18 سنة فأكثر", "18 yaş ve üzeri"],
+  "Do 17 godina": ["Ages up to 17", "Bis 17 Jahre", "حتى 17 سنة", "17 yaşa kadar"],
   "Smanji: {what}": ["Decrease: {what}", "Verringern: {what}", "إنقاص: {what}", "Azalt: {what}"],
   "Povećaj: {what}": ["Increase: {what}", "Erhöhen: {what}", "زيادة: {what}", "Artır: {what}"],
   "Odrasli: {adults} · Djeca: {children}": [
