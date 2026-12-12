@@ -56,7 +56,7 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
           <WebIcon name="info" />
           <span>
             {t(
-              "Kad pošalješ prijavu, administracija AhiBizza može pročitati ovaj razgovor, s porukama i fotografijama obje strane, dok prijavu ne obradi.",
+              "Kad pošalješ prijavu, administracija AhiBizza može pročitati ovaj razgovor, s porukama i fotografijama obje strane, sve dok prijavu ne obriše.",
             )}
           </span>
         </p>

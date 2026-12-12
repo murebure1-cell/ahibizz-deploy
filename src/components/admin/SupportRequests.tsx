@@ -20,9 +20,11 @@ import {
   Note,
   Pills,
   SidePanel,
+  State,
   Who,
 } from "./AdminKit";
 import { reportedConversationPath } from "./ReportedConversation";
+import styles from "./reported-conversation.module.css";
 
 const subjectKinds: Record<SupportSubject, KindId> = {
   deletion: "report",
@@ -47,11 +49,14 @@ export function SupportRequests({
   operatorId,
   closeAction,
   eraseAction,
+  deleteReportAction,
 }: {
   requests: OpenSupportRequest[];
   operatorId: string;
   closeAction: Action;
   eraseAction: Action;
+  /** Deletes a report of a conversation; the conversation can then no longer be opened. */
+  deleteReportAction: Action;
 }) {
   const t = useT();
   const [subject, setSubject] = useState<SupportSubject | "all">("all");
@@ -113,6 +118,11 @@ export function SupportRequests({
           first: (
             <button type="button" className={kit.bare} onClick={() => setOpenId(item.id)}>
               <Kind kind={subjectKinds[item.subject]}>{t(supportQueueHeading(item.subject))}</Kind>
+              {item.resolved && (
+                <span className={styles.handled}>
+                  <State tone="ok">{t("Obrađeno")}</State>
+                </span>
+              )}
             </button>
           ),
           cells: [
@@ -140,7 +150,7 @@ export function SupportRequests({
             : null
         }
         footer={
-          card && card.subject !== "deletion" ? (
+          card && card.subject !== "deletion" && !card.resolved ? (
             <form action={closeAction}>
               <input type="hidden" name="operator" value={operatorId} />
               <input type="hidden" name="id" value={card.id} />
@@ -160,6 +170,7 @@ export function SupportRequests({
                 <Kind kind={subjectKinds[card.subject]}>
                   {t(supportQueueHeading(card.subject))}
                 </Kind>
+                {card.resolved && <State tone="ok">{t("Obrađeno")}</State>}
                 <h2>
                   <bdi>{card.name}</bdi>
                 </h2>
@@ -264,8 +275,31 @@ export function SupportRequests({
             )}
             {card.subject === "conversation" && (
               <p className={kit.quiet}>
-                {t("Razgovor se otvara samo za čitanje. Svako otvaranje se bilježi.")}
+                {t(
+                  "Razgovor se otvara samo za čitanje. Svako otvaranje se bilježi. Može se otvoriti i kad je prijava obrađena, sve dok je ne obrišeš.",
+                )}
               </p>
+            )}
+            {card.subject === "conversation" && (
+              <div className={kit.panelBlock}>
+                <h3>{t("Obriši prijavu razgovora")}</h3>
+                <p className={kit.quiet}>
+                  {t(
+                    "Poslije brisanja administracija više ne može otvoriti ovaj razgovor. Poruke ostaju učesnicima.",
+                  )}
+                </p>
+                <form action={deleteReportAction} className={kit.form}>
+                  <input type="hidden" name="operator" value={operatorId} />
+                  <input type="hidden" name="id" value={card.id} />
+                  <label className={styles.confirm}>
+                    <input type="checkbox" name="confirm" required />
+                    <span>{t("Potvrđujem trajno brisanje ove prijave razgovora.")}</span>
+                  </label>
+                  <button className={`button button-block ${kit.dangerOutline}`} type="submit">
+                    {t("Trajno obriši prijavu razgovora")}
+                  </button>
+                </form>
+              </div>
             )}
             <p className={kit.keysHint}>
               {t("Esc zatvara, a strelice lijevo i desno prelaze na prethodnu i sljedeću.")}

@@ -105,3 +105,25 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
+
+/* The box that confirms deleting a report, on the card of the report. */
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+.confirm input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ui-danger);
+}
+.handled {
+  margin-inline-start: var(--space-2);
+}

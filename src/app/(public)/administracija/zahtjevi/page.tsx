@@ -10,6 +10,7 @@ import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
+import { getReportedConversations } from "../../../../server/reported-conversation";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
 
@@ -47,6 +48,29 @@ async function closeReport(form: FormData) {
   }
   revalidatePath(route);
   redirect(route);
+}
+
+async function deleteReport(form: FormData) {
+  "use server";
+  const reports = getReportedConversations();
+  const operatorId = form.get("operator");
+  if (
+    !reports ||
+    typeof operatorId !== "string" ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(operatorId) ||
+    form.get("confirm") !== "on"
+  )
+    redirect(`${route}?status=provjeri`);
+  // Bound to the administrator who saw the card, as closing a request is.
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await reports.remove(requestHeaders, form.get("id"));
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(`${route}?status=prijava-obrisana`);
 }
 
 async function eraseAccount(form: FormData) {
@@ -104,6 +128,11 @@ export default async function SupportQueue({
           {t("Zahtjev za brisanje je obrađen.")}
         </Note>
       )}
+      {params.status === "prijava-obrisana" && data && (
+        <Note tone="ok" icon="check" role="status">
+          {t("Prijava razgovora je obrisana. Razgovor se više ne može otvoriti.")}
+        </Note>
+      )}
       {!data ? (
         <ErrorBox text={t("Zahtjevi trenutno nisu dostupni.")} />
       ) : (
@@ -114,6 +143,7 @@ export default async function SupportQueue({
             operatorId={data.operatorId}
             closeAction={closeReport}
             eraseAction={eraseAccount}
+            deleteReportAction={deleteReport}
           />
           {(index > 0 || data.more) && (
             <nav className={kit.pager} aria-label={t("Stranice zahtjeva")}>

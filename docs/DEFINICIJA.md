@@ -339,7 +339,9 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   se u razgovoru smije pisati. Server: `src/server/messaging/image.ts`, `service.ts`
   (`attachImage`, `image`) i `src/server/messaging-http.ts`.
 - Migracija 0098 (prijavljeni razgovor, odluka vlasnika od 12. 12. 2026.): administracija čita
-  razgovor samo iz otvorene prijave koju je poslao jedan od dvoje učesnika
+  razgovor samo iz prijave koju je poslao jedan od dvoje učesnika, dok ta prijava postoji, i kad
+  je obrađena (migracija 0099; vlasnik: „neka ostane dok ja ne obrišem”); administracija prijavu
+  razgovora briše na kartici prijave, i tada pristup prestaje
   (`/administracija/zahtjevi/razgovor/{prijava}`; fotografije na
   `/api/admin/reported-conversations/{prijava}/images/{slika}`). Adresa nosi prijavu, nikad
   razgovor; bez takve prijave odgovor je 404. Samo čitanje: ne mijenja „Pročitano”, ne piše i ne
