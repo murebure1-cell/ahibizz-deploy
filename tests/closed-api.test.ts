@@ -91,6 +91,7 @@ const open = new Set([
   "admin/overview",
   "admin/packages/[id]",
   "admin/preregistrations/[action]",
+  "admin/reported-conversations/[...path]",
   "admin/review-reports/[[...path]]",
   "admin/statistics",
   "admin/today",

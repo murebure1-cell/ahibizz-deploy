@@ -181,6 +181,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0095_stay_rules.sql",
           "0096_message_images.sql",
           "0097_app_news.sql",
+          "0098_reported_conversation_views.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1359,6 +1360,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         other,
         personal,
         deny,
+        snapshot,
+      });
+
+      // A reported conversation, read by the administration (migration 0098). It sends no
+      // message, so the counts below are as they were.
+      const { testReportedConversation } = await import("./reported-conversation-cases.mjs");
+      await testReportedConversation(t, {
+        pool,
+        auth,
+        messaging,
+        baseURL,
+        owner,
+        member,
+        other,
+        personal,
         snapshot,
       });
 

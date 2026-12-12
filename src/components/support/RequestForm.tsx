@@ -50,6 +50,17 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
         <label htmlFor={`${id}-razlog`}>{warning ? t("Razlog žalbe") : t("Razlog prijave")}</label>
         <textarea id={`${id}-razlog`} name="details" required rows={4} maxLength={800} />
       </div>
+      {target.subject === "conversation" && (
+        // Said before the report is sent (the owner's decision of 2026-12-12).
+        <p className={styles.formNote}>
+          <WebIcon name="info" />
+          <span>
+            {t(
+              "Kad pošalješ prijavu, administracija AhiBizza može pročitati ovaj razgovor, s porukama i fotografijama obje strane, dok prijavu ne obradi.",
+            )}
+          </span>
+        </p>
+      )}
       <button
         disabled={pending}
         aria-busy={pending || undefined}

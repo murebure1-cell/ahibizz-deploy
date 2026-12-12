@@ -494,6 +494,18 @@
 .counter + .counter {
   border-top: 1px solid var(--ui-line);
 }
+.counterText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.counterHint {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  overflow-wrap: anywhere;
+}
 .counterName {
   min-width: 0;
   font-size: var(--fs-card);

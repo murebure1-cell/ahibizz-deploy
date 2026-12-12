@@ -1,0 +1,107 @@
+/*
+ * A reported conversation as the administration reads it: the report in a card, then the
+ * messages one under another with who sent each and when. Read only, so nothing here is a field.
+ */
+.layout {
+  display: flex;
+  max-width: 760px;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.person small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.label {
+  margin-top: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.older {
+  margin-bottom: var(--space-4);
+}
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.message {
+  padding: var(--space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.message[data-from="reporter"] {
+  border-color: transparent;
+  background: var(--ui-meko-jace);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.head strong {
+  min-width: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.head time {
+  margin-inline-start: auto;
+  color: var(--ui-muted);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  padding: 2px var(--space-2);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+.body {
+  margin-top: var(--space-2);
+  color: var(--ui-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.photo {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--space-2);
+  border-radius: var(--ui-radius-md);
+  overflow: hidden;
+}
+.photo img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 320px);
+  height: auto;
+  max-height: 320px;
+}
+.photo:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
