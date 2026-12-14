@@ -29,10 +29,13 @@ const restMs = 2200;
 const turnMs = 700;
 /** Many more lights than this stop being places and become a smear. */
 const mostLights = 400;
-/** The slow turn by itself needs no more frames than this; a drag still gets every frame. */
-const idleFrameMs = 1000 / 30;
+/**
+ * The slow turn by itself moves a quarter of a degree in 50 ms, so it needs no more than 20
+ * frames a second; a drag or a turn to a place still gets every frame.
+ */
+const idleFrameMs = 1000 / 20;
 
-/** A round mark drawn once, so a frame copies it instead of filling a circle for every dot. */
+/** A light drawn once, so a frame copies it instead of building a gradient for every light. */
 function sprite(radius: number, paint: (context: CanvasRenderingContext2D, r: number) => void) {
   const r = Math.max(1, Math.ceil(radius));
   const surface = document.createElement("canvas");
@@ -110,7 +113,6 @@ export function DotGlobe({
     let tabShown = document.visibilityState === "visible";
     let sprites: {
       key: string;
-      dot: HTMLCanvasElement;
       lights: HTMLCanvasElement[];
     } | null = null;
     let cancelled = false;
@@ -143,17 +145,10 @@ export function DotGlobe({
       };
     }
 
-    /** The dot and the three lights, drawn at their largest for this size and these colours. */
-    function readySprites(ratio: number, dotSize: number, unit: number) {
-      const key = `${ratio}|${dotSize}|${unit}|${colours.dot}|${colours.light}|${colours.glow}|${colours.clear}`;
-      if (sprites?.key === key) return sprites;
-      // Drawn at twice the size it is shown, so the copy shrinks into a smooth round mark.
-      const dot = sprite(dotSize * ratio * 2, (c, r) => {
-        c.fillStyle = colours.dot;
-        c.beginPath();
-        c.arc(r, r, r, 0, fullTurn);
-        c.fill();
-      });
+    /** The three lights for this size and these colours. */
+    function readyLights(ratio: number, unit: number) {
+      const key = `${ratio}|${unit}|${colours.light}|${colours.glow}|${colours.clear}`;
+      if (sprites?.key === key) return sprites.lights;
       const lights = [1, 3, 10].map((count) => {
         const { core, glow } = lightSize(count);
         const reach = Math.max(4, glow * unit);
@@ -170,8 +165,8 @@ export function DotGlobe({
           c.fill();
         });
       });
-      sprites = { key, dot, lights };
-      return sprites;
+      sprites = { key, lights };
+      return lights;
     }
 
     function draw() {
@@ -195,7 +190,9 @@ export function DotGlobe({
       // A dot is about a sixth of the way to its neighbour, whatever the size of the globe. Dots
       // get smaller towards the rim, as round marks on a ball do when seen from the side.
       const dotSize = Math.max(0.9, 0.18 * step * (Math.PI / 180) * radius);
-      const { dot, lights } = readySprites(ratio, dotSize, unit);
+      // One path for all the dots: a frame fills it once (measured faster than a copy per dot).
+      context.fillStyle = colours.dot;
+      context.beginPath();
       for (let i = 0; i < dots.length; i += 3) {
         const x = dots[i] ?? 0;
         const y = dots[i + 1] ?? 0;
@@ -205,8 +202,11 @@ export function DotGlobe({
         const px = radius + (xx * x + xy * y + xz * z) * radius;
         const py = radius - (yx * x + yy * y + yz * z) * radius;
         const r = dotSize * (0.4 + 0.6 * depth);
-        context.drawImage(dot, px - r, py - r, r * 2, r * 2);
+        context.moveTo(px + r, py);
+        context.arc(px, py, r, 0, fullTurn);
       }
+      context.fill();
+      const lights = readyLights(ratio, unit);
 
       for (const place of places.current) {
         const [x, y, z] = place.vector;
