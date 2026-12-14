@@ -342,7 +342,7 @@ export function createHeadquartersScene(
     scene.add(p);
     streetLights.push(p);
   }
-  const plaza = new THREE.PointLight("#7BE3B7", 10, 12, 2);
+  const plaza = new THREE.PointLight("#3ccb8f", 10, 12, 2);
   plaza.position.set(3, 1.2, 12);
   scene.add(plaza);
 

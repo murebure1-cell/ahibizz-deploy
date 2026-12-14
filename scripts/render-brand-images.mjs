@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { logoLetters, logoSymbol, logoViewBox } from "../src/components/brand/logo-paths.ts";
 
 const graphite = "#0b0d10";
-const mint = "#7be3b7";
+const mint = "#3ccb8f";
 const white = "#f3f5f7";
 
 const mark = (await readFile("public/app-icons/source-mark.svg", "utf8"))

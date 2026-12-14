@@ -91,13 +91,13 @@ test("each section offers its own built texts, and the model's answer is checked
 
 test("an accent colour is kept only when the page and its buttons stay readable", () => {
   assert.equal(Math.round(contrast("#ffffff", "#000000")), 21);
-  assert.equal(accentProblem("#0e6b60", "light"), null, "the built light accent");
-  assert.equal(accentProblem("#7be3b7", "dark"), null, "the built dark accent");
-  assert.match(accentProblem("#7be3b7", "light") ?? "", /pozadine/);
-  assert.match(accentProblem("#0e6b60", "dark") ?? "", /pozadine/);
+  assert.equal(accentProblem("#0a6e4b", "light"), null, "the built light accent");
+  assert.equal(accentProblem("#3ccb8f", "dark"), null, "the built dark accent");
+  assert.match(accentProblem("#3ccb8f", "light") ?? "", /pozadine/);
+  assert.match(accentProblem("#0a6e4b", "dark") ?? "", /pozadine/);
   assert.match(accentProblem("red", "light") ?? "", /#1a2b3c/);
-  assert.equal(onAccent("#0e6b60"), "#ffffff");
-  assert.equal(onAccent("#7be3b7"), "#0b0d10");
+  assert.equal(onAccent("#0a6e4b"), "#ffffff");
+  assert.equal(onAccent("#3ccb8f"), "#0b0d10");
   assert.equal(landingThemeCss({ light: null, dark: null }), "");
   const css = landingThemeCss({ light: "#1d4ed8", dark: null });
   assert.match(css, /^\[data-landing-theme\]\{--ui-accent:#1d4ed8;/);

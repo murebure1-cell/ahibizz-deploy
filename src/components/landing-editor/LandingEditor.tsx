@@ -780,7 +780,7 @@ function PictureField({
   );
 }
 
-const builtAccent = { light: "#0e6b60", dark: "#7be3b7" } as const;
+const builtAccent = { light: "#0a6e4b", dark: "#3ccb8f" } as const;
 
 function ThemeFields({
   theme,

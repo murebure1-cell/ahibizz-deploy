@@ -1,0 +1,274 @@
+/*
+ * The membership card at the top of "Profil" (canvas App, MOJ PROFIL; Dizajn temelj). Each
+ * membership sets its material through the custom properties below; Basic is the app itself.
+ */
+.card {
+  --tc-b1: var(--ui-surface);
+  --tc-b2: var(--ui-surface-soft);
+  --tc-ring: var(--ui-accent);
+  --tc-av: var(--ui-accent-soft);
+  --tc-av-ink: var(--ui-accent-text);
+  --tc-medal-ink: var(--ui-on-accent);
+  --tc-ink: var(--ui-text);
+  --tc-sub: var(--ui-muted);
+  --tc-word: var(--ui-accent-text);
+  --tc-pill: var(--ui-accent-text);
+  --tc-line: var(--ui-line);
+  --tc-line2: var(--ui-accent);
+  --tc-shadow: var(--ui-shadow-2);
+  --tc-shine-opacity: 0;
+  /* The owner's pattern stands still on the card. */
+  --pattern-drift-time: 0s;
+  --pattern-first: var(--tc-ink);
+  --pattern-second: var(--ui-accent);
+  --pattern-first-opacity: 0.07;
+  --pattern-second-opacity: 0.26;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--ui-radius-member);
+  background: linear-gradient(135deg, var(--tc-b1), var(--tc-b2));
+  box-shadow: var(--tc-shadow);
+  color: var(--tc-ink);
+}
+.card[data-tier="startup"],
+.card[data-tier="business"],
+.card[data-tier="enterprise"] {
+  --tc-av-ink: var(--tc-m2);
+  --tc-pill: var(--tc-m2);
+  --pattern-second: var(--tc-m2);
+  --pattern-first-opacity: 0.08;
+}
+.card[data-tier="startup"] {
+  --tc-b1: var(--tier-startup-b1);
+  --tc-b2: var(--tier-startup-b2);
+  --tc-m2: var(--tier-startup-m2);
+  --tc-ring: var(--tier-startup-ring);
+  --tc-av: var(--tier-startup-av);
+  --tc-medal-ink: var(--tier-startup-av);
+  --tc-ink: var(--tier-startup-ink);
+  --tc-sub: var(--tier-startup-sub);
+  --tc-word: var(--tier-startup-word);
+  --tc-line: var(--tier-startup-line);
+  --tc-line2: var(--tier-startup-line2);
+  --tc-shadow: var(--tier-startup-shadow);
+  --tc-shine-opacity: 0.16;
+  --tc-shine-time: var(--motion-tier-shine-startup);
+  --pattern-second-opacity: 0.34;
+}
+.card[data-tier="business"] {
+  --tc-b1: var(--tier-business-b1);
+  --tc-b2: var(--tier-business-b2);
+  --tc-m2: var(--tier-business-m2);
+  --tc-ring: var(--tier-business-ring);
+  --tc-av: var(--tier-business-av);
+  --tc-medal-ink: var(--tier-business-av);
+  --tc-ink: var(--tier-business-ink);
+  --tc-sub: var(--tier-business-sub);
+  --tc-word: var(--tier-business-word);
+  --tc-line: var(--tier-business-line);
+  --tc-line2: var(--tier-business-line2);
+  --tc-shadow: var(--tier-business-shadow);
+  --tc-shine-opacity: 0.22;
+  --tc-shine-time: var(--motion-tier-shine-business);
+  --pattern-second-opacity: 0.4;
+}
+.card[data-tier="enterprise"] {
+  --tc-b1: var(--tier-enterprise-b1);
+  --tc-b2: var(--tier-enterprise-b2);
+  --tc-m2: var(--tier-enterprise-m2);
+  --tc-ring: var(--tier-enterprise-ring);
+  --tc-av: var(--tier-enterprise-av);
+  --tc-medal-ink: var(--tier-enterprise-av);
+  --tc-ink: var(--tier-enterprise-ink);
+  --tc-sub: var(--tier-enterprise-sub);
+  --tc-word: var(--tier-enterprise-word);
+  --tc-line: var(--tier-enterprise-line);
+  --tc-line2: var(--tier-enterprise-line2);
+  --tc-shadow: var(--tier-enterprise-shadow);
+  --tc-shine-opacity: 0.32;
+  --tc-shine-time: var(--motion-tier-shine-enterprise);
+  --pattern-first-opacity: 0.1;
+  --pattern-second-opacity: 0.46;
+}
+
+/* The pattern gives way towards the text on the start side, as drawn (45 % to full). */
+.pattern {
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.7) 45%, #000);
+}
+:global([dir="rtl"]) .pattern {
+  mask-image: linear-gradient(to left, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.7) 45%, #000);
+}
+
+/* The diagonal light: a band at 18 degrees that crosses the card in 22 % of each period. */
+.shine {
+  position: absolute;
+  inset: -40% auto -40% 0;
+  z-index: 0;
+  width: 120px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--tier-shine) calc(var(--tc-shine-opacity) * 100%), transparent),
+    transparent
+  );
+  transform: translateX(-200px) rotate(18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card:not([data-tier="basic"]) .shine {
+    opacity: 1;
+    animation: tier-shine var(--tc-shine-time) linear var(--motion-tier-shine-delay) infinite;
+  }
+}
+@keyframes tier-shine {
+  0% {
+    transform: translateX(-200px) rotate(18deg);
+  }
+  22%,
+  100% {
+    transform: translateX(calc(100cqw + 200px)) rotate(18deg);
+  }
+}
+.card {
+  container-type: inline-size;
+}
+
+.main,
+.foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.main {
+  gap: var(--space-4);
+  padding: 20px 20px 18px;
+}
+.foot {
+  gap: var(--space-3);
+  padding: 12px 16px 14px 20px;
+  border-top: 1px solid var(--tc-line);
+}
+.main:focus-visible,
+.foot:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -4px;
+  border-radius: var(--ui-radius-member);
+}
+.main {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+.main:active {
+  transform: scale(0.97);
+}
+
+.ring {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--tc-ring);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--tc-av);
+  color: var(--tc-av-ink);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.name {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.sub,
+.edit {
+  color: var(--tc-sub);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: var(--fw-bold);
+}
+.chevron {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tc-ring);
+  color: var(--tc-medal-ink);
+}
+.tier {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.word {
+  color: var(--tc-word);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--tc-line2);
+  border-radius: var(--ui-radius-pill);
+  color: var(--tc-pill);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+}
