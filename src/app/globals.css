@@ -414,8 +414,8 @@
   --ui-input: #1b2027;
   --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
   /* Hairlines sit just above the surface, so chips and cards do not each draw their own box. */
-  --ui-border: #ffffff1a;
-  --ui-border-strong: #ffffff2e;
+  --ui-border: #262c34;
+  --ui-border-strong: #3a414b;
   --ui-primary: #3ccb8f;
   --ui-primary-hover: #5ed9a5;
   --ui-on-primary: #03140b;

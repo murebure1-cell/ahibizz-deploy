@@ -98,7 +98,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  * The accent colour he may choose (canvas board "Tema"): checked against the page it stands on
  * and the text it carries, 4.5 : 1 at least (WCAG AA), so the landing page stays readable.
  */
-const pages = { light: "#f6f5f2", dark: "#090b0e" } as const;
+const pages = { light: "#e8ebef", dark: "#0b0d10" } as const;
 const darkText = "#0b0d10";
 const hexPattern = /^#[0-9a-f]{6}$/;
 function luminance(hex: string) {

@@ -799,8 +799,8 @@ function ThemeFields({
       </p>
       {(
         [
-          ["light", "Svijetla tema", "#f6f5f2"],
-          ["dark", "Tamna tema", "#090b0e"],
+          ["light", "Svijetla tema", "#e8ebef"],
+          ["dark", "Tamna tema", "#0b0d10"],
         ] as const
       ).map(([mode, label, page]) => (
         <AccentField
