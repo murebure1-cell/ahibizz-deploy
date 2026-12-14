@@ -28,7 +28,7 @@ import { Icon } from "../Icon";
 import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
@@ -277,17 +277,7 @@ function SettingsWorkspace({
   const manual = t("Ručna provjera. Ne dolazi s članarinom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
-      <header className={rowStyles.bar}>
-        <Link
-          href={menuPath}
-          className={`${rowStyles.back} ${styles.back}`}
-          aria-label={t("Nazad")}
-          prefetch={false}
-        >
-          <Icon name="chevron" />
-        </Link>
-        <h1>{t("Postavke")}</h1>
-      </header>
+      <ScreenBar title={t("Postavke")} backHref={menuPath} backLabel={t("Nazad")} />
       {own && (
         <RowGroup title={t("Nalog")}>
           {administration ? (

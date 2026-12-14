@@ -57,9 +57,11 @@ export function MobileDock() {
           ? navigation.account
           : atHome
             ? navigation.home
-            : current === navigation.search || streetMap
-              ? navigation.search
-              : null;
+            : pathname === "/ljudi" || pathname.startsWith("/ljudi/")
+              ? "/ljudi"
+              : current === navigation.search || streetMap
+                ? navigation.search
+                : null;
   const activeIndex = dockDestinations.findIndex(({ href }) => href === active);
   // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
   // the first appearance and a fade out do not count as a move.
@@ -82,7 +84,12 @@ export function MobileDock() {
           data-publish={href === navigation.publish || undefined}
         >
           <span className={styles.glyph}>
-            <Icon name={icon} />
+            {/* In the middle the app's own icon, the same height as the others (Dizajn temelj). */}
+            {href === navigation.search && !administration ? (
+              <span className={styles.appIcon} aria-hidden="true" />
+            ) : (
+              <Icon name={icon} />
+            )}
           </span>
           <span>{t(label)}</span>
         </Link>

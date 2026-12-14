@@ -108,12 +108,17 @@ export const administrationPlaces: readonly NavigationDestination[] = [
 ];
 
 /** The phone dock: notifications open from the bell in the header, so the dock carries search. */
+/**
+ * The phone dock as drawn (iPhone look, owner 2026-12-14): Početna, Ljudi, the app's own icon in
+ * the middle for the businesses, Poruke and the profile. Publishing moved to "Objavi" on the
+ * profile.
+ */
 export const dockDestinations: readonly NavigationDestination[] = [
   { href: navigation.home, label: msg("Početna"), icon: "home" },
-  { href: navigation.search, label: msg("Pretraga"), icon: "search" },
-  { href: navigation.publish, label: msg("Objavi"), icon: "plus" },
+  { href: "/ljudi", label: msg("Ljudi"), icon: "people" },
+  { href: navigation.search, label: msg("Djelatnosti"), icon: "search" },
   { href: navigation.messages, label: msg("Poruke"), icon: "message" },
-  { href: navigation.account, label: msg("Moj nalog"), icon: "user" },
+  { href: navigation.account, label: msg("Moj profil"), icon: "user" },
 ];
 
 /**

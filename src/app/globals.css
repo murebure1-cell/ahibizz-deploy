@@ -91,6 +91,41 @@
   --ui-list-lift: 0 0 0 1px #d9dee4, 0 1px 3px rgb(14 18 24 / 0.07);
   --ui-bar: rgb(244 246 248 / 0.8);
   --ui-bar-line: #d9dee4;
+  /* Type, space and soft fills of Dizajn temelj (2026-12-14). */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --fs-display: 34px;
+  --lh-display: 38px;
+  --fs-title: 24px;
+  --lh-title: 30px;
+  --fs-section: 20px;
+  --lh-section: 26px;
+  --fs-card: 16px;
+  --lh-card: 22px;
+  --fs-body: 15px;
+  --lh-body: 22px;
+  --fs-meta: 13px;
+  --lh-meta: 18px;
+  --fs-label: 12px;
+  --lh-label: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --tap: 44px;
+  --ui-meko: #f0f2f5;
+  --ui-meko-jace: #e4e8ed;
+  --ui-hover: rgb(14 18 24 / 0.045);
+  --ui-line: #d9dee4;
+  --ui-rub: rgb(14 18 24 / 0.14);
+  --ui-rub-jak: #9aa3ae;
 }
 
 /*
@@ -417,6 +452,12 @@
   --ui-list-lift: none;
   --ui-bar: rgb(22 26 32 / 0.66);
   --ui-bar-line: rgb(255 255 255 / 0.1);
+  --ui-meko: rgb(255 255 255 / 0.08);
+  --ui-meko-jace: rgb(255 255 255 / 0.13);
+  --ui-hover: rgb(255 255 255 / 0.06);
+  --ui-line: rgb(255 255 255 / 0.1);
+  --ui-rub: rgb(255 255 255 / 0.15);
+  --ui-rub-jak: rgb(255 255 255 / 0.18);
 }
 
 * {
