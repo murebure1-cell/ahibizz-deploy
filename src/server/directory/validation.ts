@@ -116,7 +116,7 @@ export function businessInput(
         fail(400, "INVALID_DIRECTORY_INPUT");
       normalized = normalized.toLowerCase();
     }
-    if (normalized && key === "contactPhone" && !/^[+0-9][0-9 ().-]{3,39}$/.test(normalized))
+    if (normalized && key === "contactPhone" && !/^[+0-9][0-9 ()/.-]{3,39}$/.test(normalized))
       fail(400, "INVALID_DIRECTORY_INPUT");
     if (normalized && key === "countryCode") {
       if (!/^[a-z]{2}$/i.test(normalized)) fail(400, "INVALID_DIRECTORY_INPUT");
