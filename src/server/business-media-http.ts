@@ -16,7 +16,8 @@ import {
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 // A public image address carries its version, so the bytes behind one address never change.
 // Only a published business's pictures reach this (readPublicImage); a draft's stay no-store.
-const publicImageCache = { "Cache-Control": "public, max-age=31536000, immutable" };
+// A day, so a photo the owner removes or unpublishes leaves shared caches soon.
+const publicImageCache = { "Cache-Control": "public, max-age=86400" };
 /** Smaller copies already made, newest last, at most this many bytes in all. */
 const resizedLimit = 48 * 1024 * 1024;
 const resized = new Map<string, Buffer>();

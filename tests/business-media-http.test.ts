@@ -124,7 +124,7 @@ function fixture(
       /^\/api\/business-media\/public\/[^/]+\/(logo|cover|gallery)\//.test(path);
     assert.equal(
       response.headers.get("cache-control"),
-      keptImage ? "public, max-age=31536000, immutable" : "no-store",
+      keptImage ? "public, max-age=86400" : "no-store",
     );
     assert.equal(response.headers.get("pragma"), keptImage ? null : "no-cache");
     return response;
@@ -333,7 +333,7 @@ test("images require the exact requested version; own images stay no-store and p
     assert.equal(response.headers.get("content-type"), "image/webp");
     assert.equal(
       response.headers.get("cache-control"),
-      area === "mine" ? "no-store" : "public, max-age=31536000, immutable",
+      area === "mine" ? "no-store" : "public, max-age=86400",
     );
     assert.equal(response.headers.get("pragma"), area === "mine" ? "no-cache" : null);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
