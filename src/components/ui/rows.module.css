@@ -361,3 +361,165 @@
     display: none;
   }
 }
+
+/*
+ * iPhone form pieces (canvas PostavkeApp and VlasnikDetaljiApp, 2026-12-14). A screen uses them
+ * through rowStyles; they keep the screen's own markup and behaviour and only give the look.
+ */
+/* The quiet line under a group (".gf" on the canvas). */
+.footnote {
+  margin: var(--space-2) var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-semibold);
+}
+/* A card that explains, before a group (".crd"). */
+.infoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.infoCard strong,
+.infoCard h2,
+.infoCard h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+}
+/* A form field inside a grouped card: the label small above, the input plain (".frow"). */
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 16px;
+}
+.field > :is(span, label):first-child {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: 16px;
+  font-weight: var(--fw-bold);
+}
+.field :is(input, textarea, select) {
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+}
+.field textarea {
+  resize: none;
+}
+.field :is(input, textarea)::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.85;
+}
+.field:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+/* The round mark at the end of a choice row (".radio"): a real radio input, drawn. */
+.radio {
+  flex: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: border-width var(--motion-fast) var(--ease-out);
+}
+.radio:checked {
+  border: 7px solid var(--ui-accent);
+}
+.radio:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* Buttons under a group (".btn wide"): full width, 50 px, radius 14. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-5) var(--rows-inset, var(--space-4)) 0;
+}
+.actions :global(.button) {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+}
+.actions :global(.button:not(.button-primary, .button-danger, .button-ink)) {
+  border-color: transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+/* A small pill button at the end of a row (".btn sm"). */
+.smallButton {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.smallButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The segmented control (".seg"). */
+.segment {
+  display: flex;
+  gap: 2px;
+  margin: 0 var(--rows-inset, var(--space-4));
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ui-meko);
+}
+.segment > * {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segment > [aria-pressed="true"],
+.segment > [aria-selected="true"],
+.segment > [aria-current="page"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
