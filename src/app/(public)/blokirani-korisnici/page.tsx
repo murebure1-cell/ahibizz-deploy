@@ -1,10 +1,7 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BlockedPeople } from "../../../components/account/BlockedPeople";
-import styles from "../../../components/connections/people-search-page.module.css";
-import { Icon } from "../../../components/Icon";
-import { rowStyles } from "../../../components/ui/Rows";
+import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { blockedPeoplePath } from "../../../lib/account-blocks";
 import { createAccountBlocksService } from "../../../server/account-blocks";
 import { AccountAccessError, getAccountService } from "../../../server/auth/accounts";
@@ -20,14 +17,13 @@ export const generateMetadata = titled("Blokirani korisnici", {
 export default async function BlockedPeoplePage() {
   await requireOpen();
   const t = await getTranslator();
-  // As drawn (prototype v5): the way back alone, then the big title.
+  // iPhone look (2026-12-14): the shared bar with the way back, then the large title.
   const head = (
-    <header className={styles.head}>
-      <Link className="ui-round" href="/nalog?odjeljak=postavke" aria-label={t("Postavke")}>
-        <Icon name="chevron" data-back="" />
-      </Link>
-      <h1>{t("Blokirani korisnici")}</h1>
-    </header>
+    <ScreenBar
+      title={t("Blokirani korisnici")}
+      backHref="/nalog?odjeljak=postavke"
+      backLabel={t("Postavke")}
+    />
   );
   try {
     const req = await headers();

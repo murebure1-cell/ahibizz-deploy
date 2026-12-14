@@ -1,223 +1,34 @@
-.page {
-  max-width: 760px;
-  padding-block: clamp(26px, 5vw, 56px);
-  padding-bottom: 66px;
-}
-.empty {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  line-height: 1.6;
-}
-.workspace {
-  display: grid;
-  gap: 14px;
-}
-.filterPanel,
-.listPanel {
-  background: var(--ui-surface);
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-lg);
-}
-.option {
-  display: flex;
-  align-items: flex-start;
-  cursor: pointer;
-  gap: 14px;
-  padding: 16px 18px;
-}
-.option input {
-  appearance: auto;
-  accent-color: var(--ui-accent);
-  margin: 4px 0 0;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-.option span span {
-  display: block;
-  margin-top: 5px;
-  color: var(--ui-text-secondary);
-  font-size: 0.9375rem;
-}
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.list li {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-}
-.list li + li {
-  border-top: 1px solid var(--line);
-}
-.list li strong {
-  overflow-wrap: anywhere;
-}
-.actions,
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-.pagination {
-  border-top: 1px solid var(--line);
-  justify-content: space-between;
-  padding: 12px 16px;
-}
-.workspace button {
-  font: inherit;
-  font-weight: 650;
-  border: 1px solid var(--line);
-  background: var(--ui-surface);
-  color: var(--ink);
-  padding: 6px 10px;
-  min-height: 40px;
-  border-radius: var(--ui-radius-xs);
-  cursor: pointer;
-}
-.workspace button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.workspace button:hover:enabled {
-  border-color: var(--ui-accent);
-}
-.workspace button.quiet {
-  border-color: transparent;
-}
-.empty {
-  padding: 26px 18px;
-}
-.feedback {
-  display: grid;
-  gap: 7px;
-  justify-items: start;
-}
-.feedback p {
-  margin: 0;
-}
-@media (max-width: 450px) {
-  .list li {
-    grid-template-columns: 38px minmax(0, 1fr);
-  }
-  .actions {
-    grid-column: 2;
-  }
-}
-
-/* Blokirani korisnici as drawn (2026-11-27): the list first, initials in a dark circle, the
-   day of the block under the name, and the search option as a switch row below. */
-.workspace {
-  padding: 16px var(--rows-inset, 20px) 0;
-}
-.initials {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ui-text);
-  color: var(--ui-screen);
-  font-size: 12px;
-  font-weight: 800;
-}
-.who {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-.who small {
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.list li {
-  padding: 12px 14px;
-}
-.workspace .list button {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.option {
-  align-items: center;
-  justify-content: space-between;
-  cursor: default;
-}
-.option > span:first-child {
-  flex: 1;
-}
-.option input {
-  appearance: none;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-.option span span[aria-hidden="true"] {
-  margin-top: 0;
-}
-.empty {
-  text-align: center;
-}
-
 /*
- * The fifth version (prototype v5): no cards. "Vidljivost u pretrazi" and "Blokirani" are big
- * headings, the switch row stands under a hairline, and each blocked person is a row with initials
- * on the person's soft colour and an outlined "Odblokiraj".
+ * Blokirani korisnici in the iPhone look (owner, 2026-12-14; canvas PostavkeApp): the people in a
+ * grouped card (ui/rows), a 36 px initials circle on the person's soft colour, the day of the
+ * block as the second line and a small pill "Odblokiraj" at the row end.
  */
 .workspace {
-  gap: var(--space-8);
-  padding-top: var(--space-5);
+  padding-bottom: var(--space-4);
 }
-.filterPanel,
-.listPanel {
-  border: 0;
-  border-radius: 0;
-  background: none;
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.filterPanel h2,
-.listPanel h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+/* A confirmation that does not fit beside the name goes under it, at the end. */
+.list > li {
+  flex-wrap: wrap;
 }
-.note {
-  margin: 0 0 var(--space-2);
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-body);
-  line-height: 20px;
-}
-.option {
-  padding: var(--space-2) 0 var(--space-4);
-  border-bottom: 1px solid var(--ui-line);
-}
-.workspace .option strong {
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-}
-.workspace .list li {
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-}
-.workspace .list li + li {
-  border-top: 1px solid var(--ui-line);
+/* The hairline between people starts after the circle, as after an icon tile. */
+.list > li + li::before {
+  inset-inline-start: 62px;
 }
 .initials {
-  width: 56px;
-  height: 56px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   background: var(--avatar-soft, var(--ui-meko));
   color: var(--avatar-ink, var(--ui-text));
-  font-size: var(--fs-body);
+  font-size: var(--fs-meta);
   font-weight: var(--fw-bold);
 }
 .initials[data-tone="lavanda"] {
@@ -244,32 +55,49 @@
   --avatar-soft: var(--ton-ljubicasta-soft);
   --avatar-ink: var(--ton-ljubicasta);
 }
-.list .who strong {
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
-.workspace .list button {
-  min-height: var(--tap);
-  padding: 0 var(--space-4);
-  border-color: var(--ui-text);
-  border-radius: var(--ui-radius-button);
-  font-size: var(--fs-body);
+.actions:has(> button + button) {
+  flex-basis: 100%;
+}
+.quiet {
+  background: none;
+  color: var(--ui-muted);
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-inline: var(--space-2);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
   font-weight: var(--fw-bold);
-}
-.workspace .list button.quiet {
-  border-color: transparent;
+  font-variant-numeric: tabular-nums;
 }
 .empty {
-  padding: var(--space-4) 0;
-  text-align: start;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: 22px;
 }
-/* "Odblokiraj" stays at the end of its row on a phone, as drawn; its confirmation wraps under. */
-@media (max-width: 450px) {
-  .workspace .list li {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-  }
-  .actions {
-    grid-column: auto;
-    justify-content: flex-end;
-  }
+.feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-danger);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+}
+.feedback p {
+  margin: 0;
 }

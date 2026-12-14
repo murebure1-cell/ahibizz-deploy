@@ -25,7 +25,6 @@ import {
 import { marketingPath } from "../../lib/social-posts";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
-import { Icon } from "../Icon";
 import { chooseLocale, chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
@@ -328,49 +327,60 @@ function SettingsWorkspace({
     return (
       <div className={styles.settings} aria-busy={loading || saving} data-settings-view="language">
         <ScreenBar title={t("Jezik i izgled")} backHref={listPath} backLabel={t("Nazad")} />
-        <p className={rowStyles.lead}>{t("Sadržaj koji ljudi upišu ne prevodi se.")}</p>
+        {/* iPhone look (2026-12-14): each choice a row of a grouped card, its mark at the end. */}
         <fieldset className={styles.choiceGroup}>
           <legend>{t("Jezik")}</legend>
-          {(["auto", ...locales] as LanguageChoice[]).map((value) => (
-            <label key={value} className={styles.choice} data-selected={languageChoice === value}>
-              <span lang={value === "auto" ? undefined : value} dir="auto">
-                {value === "auto" ? t("Automatski") : localeNames[value]}
-              </span>
-              <input
-                type="radio"
-                name="language"
-                value={value}
-                checked={languageChoice === value}
-                onChange={() => {
-                  setLanguageChoice(value);
-                  chooseLocale(value);
-                }}
-              />
-            </label>
-          ))}
+          <div className={rowStyles.card}>
+            {(["auto", ...locales] as LanguageChoice[]).map((value) => (
+              <label key={value} className={rowStyles.row} data-selected={languageChoice === value}>
+                <span
+                  className={`${rowStyles.text} ${rowStyles.title}`}
+                  lang={value === "auto" ? undefined : value}
+                  dir="auto"
+                >
+                  {value === "auto" ? t("Automatski") : localeNames[value]}
+                </span>
+                <input
+                  type="radio"
+                  className={rowStyles.radio}
+                  name="language"
+                  value={value}
+                  checked={languageChoice === value}
+                  onChange={() => {
+                    setLanguageChoice(value);
+                    chooseLocale(value);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
         </fieldset>
+        <p className={rowStyles.footnote}>{t("Sadržaj koji ljudi upišu ne prevodi se.")}</p>
         <fieldset className={styles.choiceGroup} disabled={loading || saving || !loaded || blocked}>
           <legend>{t("Tema aplikacije")}</legend>
-          {choices.map((choice) => (
-            <label
-              key={choice.value}
-              className={styles.choice}
-              data-selected={draft === choice.value}
-            >
-              <span>{t(choice.label)}</span>
-              <input
-                type="radio"
-                name="appearance"
-                value={choice.value}
-                checked={draft === choice.value}
-                onChange={() => {
-                  setDraft(choice.value);
-                  setNotice("");
-                  void save(choice.value);
-                }}
-              />
-            </label>
-          ))}
+          <div className={rowStyles.card}>
+            {choices.map((choice) => (
+              <label
+                key={choice.value}
+                className={rowStyles.row}
+                data-selected={draft === choice.value}
+              >
+                <span className={`${rowStyles.text} ${rowStyles.title}`}>{t(choice.label)}</span>
+                <input
+                  type="radio"
+                  className={rowStyles.radio}
+                  name="appearance"
+                  value={choice.value}
+                  checked={draft === choice.value}
+                  onChange={() => {
+                    setDraft(choice.value);
+                    setNotice("");
+                    void save(choice.value);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
         </fieldset>
         {feedback}
       </div>
@@ -389,13 +399,9 @@ function SettingsWorkspace({
           {!administration && <ListRow title={t("Google nalog")} href="/nalog/google" />}
           <ListRow title={t("Aktivne prijave")} href="/nalog/prijave" />
         </RowGroup>
-        <div className={styles.note}>
-          <Icon name="shield" />
-          <p>
-            <strong>{t("Ne prepoznaješ neki uređaj?")}</strong>
-            {t("Odjavi ga i promijeni lozinku.")}
-          </p>
-        </div>
+        <p className={rowStyles.footnote}>
+          {t("Ne prepoznaješ neki uređaj?")} {t("Odjavi ga i promijeni lozinku.")}
+        </p>
         {!administration && (
           <RowGroup title={t("Nalog")}>
             <ListRow

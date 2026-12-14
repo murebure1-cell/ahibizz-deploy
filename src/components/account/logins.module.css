@@ -1,77 +1,9 @@
-/* The sign-in screens under Postavke: a small action at the end of a row, a full-width action
-   under a group, and a short note. */
+/* The sign-in screens under Postavke, beside the shared iPhone rows (ui/rows.module.css): a form
+   at the end of a row, the outcome line, and the cards these screens draw their own way. */
 .inline {
   margin: 0;
 }
-/* "Odjavi" at the end of a row: an underlined word, as drawn ("tekst-dugme"). */
-.small {
-  flex: none;
-  min-height: var(--tap);
-  padding: 0 var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.small:active,
-.wide:active,
-.primary:active {
-  scale: 0.97;
-}
-.actions {
-  display: flex;
-  padding: var(--space-5) var(--rows-inset, var(--space-6)) 0;
-}
-.actions form {
-  display: flex;
-  flex: 1;
-}
-/* A full-width outline button, and the main one as the accent ("dugme-okvir", "dugme"). */
-.wide,
-.primary {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 52px;
-  border-radius: var(--ui-radius-md);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.wide {
-  border: 1px solid var(--ui-outline);
-  background: transparent;
-  color: var(--ui-text);
-}
-.wide:hover {
-  border-color: var(--ui-text);
-  background: var(--ui-hover);
-}
-.primary {
-  border: 0;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-}
-.note {
-  margin: 0;
-  padding: var(--space-3) var(--rows-inset, var(--space-6)) 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
-}
-/* A quiet fact in a soft card with its icon ("napomena"). */
+/* A quiet fact in a soft card with its icon ("napomena"); Pozovi uses it. */
 .info {
   display: flex;
   align-items: flex-start;
@@ -99,6 +31,28 @@
 .info p {
   margin: 2px 0 0;
 }
+/* Where the verification stands: the explaining card with its icon in a soft tile beside the
+   text, as drawn ("verifikacija"). */
+.status {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.status > svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent-soft);
+  stroke-width: 2;
+  color: var(--ui-accent-text);
+}
+.status p {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+}
 .feedback {
   margin: 0;
   padding: var(--space-3) var(--rows-inset, var(--space-6)) 0;
@@ -109,16 +63,13 @@
 .feedback[data-kind="error"] {
   color: var(--ui-danger);
 }
-/* The way to ask stays at the foot of the screen on a phone, as drawn. */
-.foot {
-  position: sticky;
-  bottom: 0;
-  margin-top: var(--space-6);
-  padding: var(--space-3) var(--rows-inset, var(--space-6))
-    max(var(--space-3), env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-line);
-  background: var(--ui-screen);
+/* The way to a new password, centred under the button ("Zaboravila si lozinku?"). */
+p.forgot {
+  margin-top: var(--space-4);
+  text-align: center;
 }
-.foot .primary {
-  width: 100%;
+.forgot a {
+  color: var(--ui-accent-text);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
 }

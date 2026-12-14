@@ -102,3 +102,25 @@
   min-width: 0;
   max-width: 100%;
 }
+/* iPhone look (2026-12-14): the editor's groups sit flush inside the sub-screen's own margins;
+   a dish or a meat source is one row of a grouped card, its two fields side by side, the bin at
+   the end. */
+.editor {
+  --rows-inset: 0px;
+}
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px var(--tap);
+  align-items: center;
+  padding-inline-end: 6px;
+}
+.item[data-even] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap);
+}
+.add {
+  gap: var(--space-2);
+}
+.add svg {
+  width: 18px;
+  height: 18px;
+}

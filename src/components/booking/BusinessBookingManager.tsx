@@ -31,6 +31,7 @@ import form from "../account/form.module.css";
 import { SubFoot, SubScreen } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { rowStyles } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
 import styles from "./booking.module.css";
@@ -969,9 +970,11 @@ function BookingWorkspace({
         />
       </div>
       <fieldset disabled={editingDisabled} className={styles.settingsFields}>
-        <section className={form.section}>
+        <section className={`${rowStyles.group} ${styles.stack}`}>
           <h2>{t("Usluge")}</h2>
-          {draft.services.length === 0 && <p className={form.lead}>{t("Još nema usluga.")}</p>}
+          {draft.services.length === 0 && (
+            <p className={rowStyles.footnote}>{t("Još nema usluga.")}</p>
+          )}
           {draft.services.map((service) => {
             const change = (next: Partial<(typeof draft.services)[number]>) =>
               setDraft({
@@ -981,9 +984,9 @@ function BookingWorkspace({
                 ),
               });
             return (
-              <div className={form.card} key={service.key}>
-                <label className={form.frame}>
-                  <span className={form.name}>{t("Naziv")}</span>
+              <div className={rowStyles.card} key={service.key}>
+                <label className={rowStyles.field}>
+                  <span>{t("Naziv")}</span>
                   <input
                     required
                     maxLength={120}
@@ -991,9 +994,9 @@ function BookingWorkspace({
                     onChange={(event) => change({ name: event.target.value })}
                   />
                 </label>
-                <div className={form.pair}>
-                  <label className={form.frame}>
-                    <span className={form.name}>{t("Trajanje · min")}</span>
+                <div className={styles.pair}>
+                  <label className={rowStyles.field}>
+                    <span>{t("Trajanje · min")}</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -1005,8 +1008,8 @@ function BookingWorkspace({
                       onChange={(event) => change({ duration: event.target.value })}
                     />
                   </label>
-                  <label className={form.frame}>
-                    <span className={form.name}>{t("Cijena (KM)")}</span>
+                  <label className={rowStyles.field}>
+                    <span>{t("Cijena (KM)")}</span>
                     <input
                       inputMode="decimal"
                       required
@@ -1028,7 +1031,7 @@ function BookingWorkspace({
                   {!service.id && (
                     <button
                       type="button"
-                      className={form.quiet}
+                      className={rowStyles.smallButton}
                       aria-label={t("Ukloni {name}", { name: service.name.trim() || t("Naziv") })}
                       onClick={() =>
                         setDraft({
@@ -1044,33 +1047,35 @@ function BookingWorkspace({
               </div>
             );
           })}
-          <button
-            className={form.add}
-            type="button"
-            disabled={draft.services.length >= 20}
-            onClick={() =>
-              setDraft({
-                ...draft,
-                services: [
-                  ...draft.services,
-                  {
-                    key: `new-service-${++sequence.current}`,
-                    name: "",
-                    duration: "",
-                    price: "",
-                    active: true,
-                  },
-                ],
-              })
-            }
-          >
-            <Icon name="plus" />
-            {t("Dodaj uslugu")}
-          </button>
+          <div className={rowStyles.actions}>
+            <button
+              className={`button ${styles.add}`}
+              type="button"
+              disabled={draft.services.length >= 20}
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  services: [
+                    ...draft.services,
+                    {
+                      key: `new-service-${++sequence.current}`,
+                      name: "",
+                      duration: "",
+                      price: "",
+                      active: true,
+                    },
+                  ],
+                })
+              }
+            >
+              <Icon name="plus" />
+              {t("Dodaj uslugu")}
+            </button>
+          </div>
         </section>
-        <section className={form.section}>
+        <section className={`${rowStyles.group} ${styles.stack}`}>
           <h2>{t("Osoblje")}</h2>
-          <p className={form.lead}>
+          <p className={rowStyles.footnote}>
             {t("Ko radi usluge i koje su žene.")}
             {draft.staff.length > 0 &&
               ` ${t(
@@ -1091,7 +1096,9 @@ function BookingWorkspace({
                 { count: staffWomen },
               )}`}
           </p>
-          {draft.staff.length === 0 && <p className={form.lead}>{t("Nema upisanog osoblja.")}</p>}
+          {draft.staff.length === 0 && (
+            <p className={rowStyles.footnote}>{t("Nema upisanog osoblja.")}</p>
+          )}
           {draft.staff.map((person) => {
             const change = (next: Partial<StaffDraft>) =>
               setDraft({
@@ -1101,13 +1108,13 @@ function BookingWorkspace({
                 ),
               });
             return (
-              <div className={form.card} key={person.key}>
+              <div className={rowStyles.card} key={person.key}>
                 <div className={styles.staffHead}>
                   <span className={styles.staffInitials} aria-hidden="true">
                     {initials(person.name) || "?"}
                   </span>
-                  <label className={form.frame}>
-                    <span className={form.name}>{t("Ime i prezime")}</span>
+                  <label className={rowStyles.field}>
+                    <span>{t("Ime i prezime")}</span>
                     <input
                       required
                       maxLength={80}
@@ -1117,8 +1124,8 @@ function BookingWorkspace({
                     />
                   </label>
                 </div>
-                <label className={form.frame}>
-                  <span className={form.name}>{t("Zanimanje")}</span>
+                <label className={rowStyles.field}>
+                  <span>{t("Zanimanje")}</span>
                   <input
                     maxLength={60}
                     autoComplete="off"
@@ -1138,7 +1145,7 @@ function BookingWorkspace({
                   </span>
                   <button
                     type="button"
-                    className={form.quiet}
+                    className={rowStyles.smallButton}
                     aria-label={t("Ukloni {name}", {
                       name: person.name.trim() || t("Ime i prezime"),
                     })}
@@ -1155,28 +1162,29 @@ function BookingWorkspace({
               </div>
             );
           })}
-          <button
-            className={form.add}
-            type="button"
-            disabled={draft.staff.length >= bookingStaffLimit}
-            onClick={() =>
-              setDraft({
-                ...draft,
-                staff: [
-                  ...draft.staff,
-                  { key: `new-staff-${++sequence.current}`, name: "", title: "", woman: false },
-                ],
-              })
-            }
-          >
-            <Icon name="plus" />
-            {t("Dodaj osobu")}
-          </button>
+          <div className={rowStyles.actions}>
+            <button
+              className={`button ${styles.add}`}
+              type="button"
+              disabled={draft.staff.length >= bookingStaffLimit}
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  staff: [
+                    ...draft.staff,
+                    { key: `new-staff-${++sequence.current}`, name: "", title: "", woman: false },
+                  ],
+                })
+              }
+            >
+              <Icon name="plus" />
+              {t("Dodaj osobu")}
+            </button>
+          </div>
           {draft.staff.length >= bookingStaffLimit && (
-            <p className={form.lead}>{t("Najviše 20 osoba.")}</p>
+            <p className={rowStyles.footnote}>{t("Najviše 20 osoba.")}</p>
           )}
-          <p className={form.note}>
-            <Icon name="info" />
+          <p className={rowStyles.footnote}>
             <span>
               {t(
                 "Ime i oznaku „Žena“ vide svi posjetioci. Upiši osobu samo uz njen pristanak; dovoljno je ime.",
@@ -1187,7 +1195,7 @@ function BookingWorkspace({
             </span>
           </p>
         </section>
-        <section className={form.section}>
+        <section className={`${rowStyles.group} ${styles.stack}`}>
           <h2>{t("Sedmični raspored")}</h2>
           <div className={styles.week}>
             {weekdays.map((label, index) => {
@@ -1270,19 +1278,21 @@ function BookingWorkspace({
               );
             })}
           </div>
-          <label className={`${form.frame} ${styles.zone}`}>
-            <span className={form.name}>{t("Vremenska zona")}</span>
-            <select
-              value={draft.timezone}
-              onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
-            >
-              {allZones.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={`${rowStyles.card} ${styles.zone}`}>
+            <label className={rowStyles.field}>
+              <span>{t("Vremenska zona")}</span>
+              <select
+                value={draft.timezone}
+                onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
+              >
+                {allZones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </section>
       </fieldset>
       {settingsBlocked && (

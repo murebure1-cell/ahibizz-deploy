@@ -12,13 +12,14 @@ import { accountDate } from "../../lib/display-date";
 import { personTone } from "../connections/PeopleSearch";
 import { useT } from "../i18n/LocaleProvider";
 import { profileInitials } from "../people/PersonalProfileCard";
+import { rowStyles } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import styles from "./blocks.module.css";
 
 /**
- * Blokirani korisnici of the fifth version (prototype v5): "Vidljivost u pretrazi" with its switch
- * first, then "Blokirani" with what a block does and a row per person: initials on the person's
- * soft colour, the name, the day of the block and "Odblokiraj" with its confirmation.
+ * Blokirani korisnici: a row per person (initials on the person's soft colour, the name, the day
+ * of the block and "Odblokiraj" with its confirmation), what a block does, then "Vidljivost u
+ * pretrazi" with its switch.
  */
 export function BlockedPeople({
   accountId,
@@ -74,14 +75,18 @@ export function BlockedPeople({
     }
   }
 
-  return (
-    <div className={styles.workspace} aria-busy={busy}>
-      <section className={styles.filterPanel} aria-labelledby="blokirani-vidljivost">
-        <h2 id="blokirani-vidljivost">{t("Vidljivost u pretrazi")}</h2>
-        <div className={styles.option}>
-          <span>
-            <strong>{t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}</strong>
-            <span>{t("Važi za pretragu i prijedloge u Reelsima dok koristiš svoj nalog.")}</span>
+  const filter = (
+    <section className={rowStyles.group} aria-labelledby="blokirani-vidljivost">
+      <h2 id="blokirani-vidljivost">{t("Vidljivost u pretrazi")}</h2>
+      <div className={rowStyles.card}>
+        <div className={rowStyles.row} data-two="">
+          <span className={rowStyles.text}>
+            <span className={rowStyles.title}>
+              {t("Sakrij djelatnosti blokiranih korisnika u pretrazi")}
+            </span>
+            <span className={rowStyles.sub}>
+              {t("Važi za pretragu i prijedloge u Reelsima dok koristiš svoj nalog.")}
+            </span>
           </span>
           <Switch
             checked={data.hideInSearch}
@@ -98,14 +103,23 @@ export function BlockedPeople({
             }}
           />
         </div>
-      </section>
-      <section className={styles.listPanel} aria-labelledby="blokirani-lista">
+      </div>
+    </section>
+  );
+  // iPhone look (2026-12-14, canvas PostavkeApp): the people in one grouped card, what a block
+  // does as the quiet line under it, then the search option as its own group.
+  return (
+    <div className={styles.workspace} aria-busy={busy}>
+      <section className={rowStyles.group} aria-labelledby="blokirani-lista">
         <h2 id="blokirani-lista">{t("Blokirani")}</h2>
-        {note && <p className={styles.note}>{note}</p>}
         {data.items.length > 0 ? (
-          <ul className={styles.list}>
+          <ul className={`${rowStyles.card} ${styles.list}`}>
             {data.items.map((item) => (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                className={rowStyles.row}
+                data-two={item.blockedAt ? "" : undefined}
+              >
                 <span
                   className={styles.initials}
                   data-tone={personTone(item.id)}
@@ -113,12 +127,14 @@ export function BlockedPeople({
                 >
                   {profileInitials(item.name)}
                 </span>
-                <span className={styles.who}>
-                  <strong dir="auto">{item.name}</strong>
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title} dir="auto">
+                    {item.name}
+                  </span>
                   {item.blockedAt && (
-                    <small>
+                    <span className={rowStyles.sub}>
                       {t("Blokiran")} {accountDate(item.blockedAt)}
-                    </small>
+                    </span>
                   )}
                 </span>
                 <div className={styles.actions}>
@@ -126,6 +142,7 @@ export function BlockedPeople({
                     <>
                       <button
                         type="button"
+                        className={rowStyles.smallButton}
                         disabled={busy}
                         onClick={() => {
                           void update(data.page, async (signal) => {
@@ -149,7 +166,7 @@ export function BlockedPeople({
                       <button
                         type="button"
                         disabled={busy}
-                        className={styles.quiet}
+                        className={`${rowStyles.smallButton} ${styles.quiet}`}
                         onClick={() => setConfirm(null)}
                       >
                         {t("Odustani")}
@@ -158,6 +175,7 @@ export function BlockedPeople({
                   ) : (
                     <button
                       type="button"
+                      className={rowStyles.smallButton}
                       disabled={busy}
                       onClick={() => setConfirm(item.id)}
                       aria-label={`${t("Odblokiraj")} ${item.name}`}
@@ -170,12 +188,13 @@ export function BlockedPeople({
             ))}
           </ul>
         ) : (
-          <p className={styles.empty}>{t("Nemaš blokiranih korisnika.")}</p>
+          <p className={`${rowStyles.card} ${styles.empty}`}>{t("Nemaš blokiranih korisnika.")}</p>
         )}
         {(data.page > 1 || data.hasMore) && (
           <nav className={styles.pagination} aria-label={t("Stranice blokiranih korisnika")}>
             <button
               type="button"
+              className={rowStyles.smallButton}
               disabled={busy || data.page === 1}
               onClick={() => void update(data.page - 1)}
             >
@@ -184,6 +203,7 @@ export function BlockedPeople({
             <span>{data.page}</span>
             <button
               type="button"
+              className={rowStyles.smallButton}
               disabled={busy || !data.hasMore}
               onClick={() => void update(data.page + 1)}
             >
@@ -192,11 +212,22 @@ export function BlockedPeople({
           </nav>
         )}
       </section>
-      {message && <p role="status">{message}</p>}
+      {note && <p className={rowStyles.footnote}>{note}</p>}
+      {filter}
+      {message && (
+        <p role="status" className={rowStyles.footnote}>
+          {message}
+        </p>
+      )}
       {error && (
         <div className={styles.feedback} role="alert">
           <p>{error}</p>
-          <button disabled={busy} onClick={() => void update(data.page)} type="button">
+          <button
+            className={rowStyles.smallButton}
+            disabled={busy}
+            onClick={() => void update(data.page)}
+            type="button"
+          >
             {t("Učitaj trenutno stanje")}
           </button>
         </div>

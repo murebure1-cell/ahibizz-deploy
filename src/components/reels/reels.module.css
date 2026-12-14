@@ -547,13 +547,16 @@
 }
 /* The week's card (prototype nalog, dozvola): the label, "X od Y" large, a bar for each reel the
    week allows, filled in ink for each one used, then how the week and the membership count. */
+/* iPhone look (2026-12-14, canvas "Moji reels"): an explaining card (".crd"), the bars in the
+   accent. */
 .allowance {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-5);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-meko);
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .allowanceLabel {
   color: var(--ui-muted);
@@ -579,7 +582,7 @@
   background: var(--ui-rub);
 }
 .meter i[data-full] {
-  background: var(--ui-text);
+  background: var(--ui-accent);
 }
 .allowance p {
   margin: var(--space-2) 0 0;
@@ -596,17 +599,19 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+/* The group's name, small and quiet above its tiles (".gh"). */
 .tiles h2 {
-  margin: 0;
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  margin: var(--space-3) 0 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -619,8 +624,9 @@
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-md);
+  border-radius: 14px;
   background: var(--ui-meko);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-on-photo-button);
   cursor: pointer;
   transition: scale var(--motion-press) var(--ease-out);
@@ -717,7 +723,11 @@
   gap: var(--space-3);
 }
 
-/* A new reel in its sheet: the app's fields, the files with their hint, and the send. */
+/* A new reel in its sheet: the fields as rows of grouped cards, the files with their hint, and
+   the wide send. */
+.newReel {
+  --rows-inset: 0px;
+}
 .newReel fieldset {
   display: flex;
   flex-direction: column;
@@ -735,16 +745,10 @@
   width: 100%;
 }
 .picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
+  gap: var(--space-1);
 }
 .picker input {
   min-height: var(--tap);
-  font: inherit;
-  font-weight: var(--fw-medium);
 }
 .sr {
   position: absolute;
@@ -769,6 +773,8 @@
 }
 .ownerFoot :global(.button) {
   width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
 }
 /* On a phone the foot stands on the screen's edge (or the tab bar) however short the list is;
    the space before it keeps the last tiles clear of it. */

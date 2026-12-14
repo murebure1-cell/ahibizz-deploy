@@ -113,10 +113,12 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* iPhone look (2026-12-14, canvas "Lokacija"): the map is a rounded, lifted tile. */
 .mapWrap {
   position: relative;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--ui-list-lift);
   overflow: hidden;
   isolation: isolate;
   z-index: 0;

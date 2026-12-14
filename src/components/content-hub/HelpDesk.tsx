@@ -18,6 +18,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { type AccordionItem, WebAccordion } from "../landing/WebAccordion";
 import { WebIcon, type WebIconName } from "../landing/web-icons";
 import { submitSupportRequest } from "../support/request-actions";
+import { Row, rowStyles } from "../ui/Rows";
 import styles from "./help.module.css";
 
 /** The icon of each topic, as the prototype draws them. */
@@ -271,26 +272,27 @@ export function HelpContact({
     }
   }
 
+  // iPhone look (owner, 2026-12-14; canvas PostavkeApp, kontakt): the topic and the message as
+  // fields in one grouped card, the label small above each, and the hint under the card.
   const fields = (
     <>
-      <div className={styles.field}>
-        <label htmlFor={`${id}-tema`}>{t("Tema")}</label>
-        <select
-          id={`${id}-tema`}
-          value={topic}
-          onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
-        >
-          {helpTopicIds.map((topicId) => (
-            <option key={topicId} value={topicId}>
-              {t(helpTopicContent(topicId, IS_PLAY_EDITION).label)}
-            </option>
-          ))}
-          <option value="ostalo">{t("Ostalo")}</option>
-        </select>
-        <WebIcon name="down" size={18} />
-      </div>
-      <div>
-        <div className={styles.field}>
+      <div className={rowStyles.card}>
+        <div className={rowStyles.field}>
+          <label htmlFor={`${id}-tema`}>{t("Tema")}</label>
+          <select
+            id={`${id}-tema`}
+            value={topic}
+            onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
+          >
+            {helpTopicIds.map((topicId) => (
+              <option key={topicId} value={topicId}>
+                {t(helpTopicContent(topicId, IS_PLAY_EDITION).label)}
+              </option>
+            ))}
+            <option value="ostalo">{t("Ostalo")}</option>
+          </select>
+        </div>
+        <div className={rowStyles.field}>
           <label htmlFor={`${id}-poruka`}>{t("Poruka")}</label>
           <textarea
             ref={detailsField}
@@ -305,10 +307,10 @@ export function HelpContact({
             placeholder={t("Kada se desilo i na kojoj stranici?")}
           />
         </div>
-        <p className={styles.hint} id={`${id}-uputa`}>
-          {t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}
-        </p>
       </div>
+      <p className={rowStyles.footnote} id={`${id}-uputa`}>
+        {t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}
+      </p>
     </>
   );
 
@@ -317,15 +319,14 @@ export function HelpContact({
       <div>
         <h2 id={titleId}>{t("Kontakt")}</h2>
         <p>{t("Piši nam. Odgovor stiže na email naloga.")}</p>
-        <a className={styles.email} href={`mailto:${supportEmail}?subject=AhiBizz%20podr%C5%A1ka`}>
-          <span className={styles.emailIcon}>
-            <WebIcon name="mail" />
-          </span>
-          <span>
-            <small>{t("Email podrške")}</small>
-            <strong>{supportEmail}</strong>
-          </span>
-        </a>
+        <div className={`${rowStyles.card} ${styles.contactRows}`}>
+          <Row
+            icon="mail"
+            title={supportEmail}
+            sub={t("Email podrške")}
+            href={`mailto:${supportEmail}?subject=AhiBizz%20podr%C5%A1ka`}
+          />
+        </div>
       </div>
       <div>
         {member && actor && requestId ? (
@@ -339,7 +340,7 @@ export function HelpContact({
               </h3>
             </div>
           ) : (
-            <form action={action} className={styles.form}>
+            <form action={action}>
               {result.message && (
                 <p className={styles.error} role="alert">
                   <WebIcon name="warning" />
@@ -350,26 +351,30 @@ export function HelpContact({
               <input type="hidden" name="subject" value="help" />
               <input type="hidden" name="reference" value={`${topic}--${requestId}`} />
               {fields}
-              <button
-                className="button button-primary"
-                type="submit"
-                disabled={pending}
-                aria-busy={pending || undefined}
-              >
-                {pending ? t("Šaljem…") : t("Pošalji")}
-              </button>
+              <div className={rowStyles.actions}>
+                <button
+                  className="button button-primary"
+                  type="submit"
+                  disabled={pending}
+                  aria-busy={pending || undefined}
+                >
+                  {pending ? t("Šaljem…") : t("Pošalji")}
+                </button>
+              </div>
             </form>
           )
         ) : (
-          <div className={styles.form}>
+          <div>
             {fields}
-            <Link
-              href="/prijava?nastavi=%2Fpomoc"
-              className="button button-primary"
-              onClick={keepDraft}
-            >
-              {t("Prijavi se za slanje zahtjeva")}
-            </Link>
+            <div className={rowStyles.actions}>
+              <Link
+                href="/prijava?nastavi=%2Fpomoc"
+                className="button button-primary"
+                onClick={keepDraft}
+              >
+                {t("Prijavi se za slanje zahtjeva")}
+              </Link>
+            </div>
           </div>
         )}
       </div>

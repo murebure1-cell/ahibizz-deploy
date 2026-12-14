@@ -53,7 +53,10 @@ export default async function VerificationPage() {
         backLabel={t("Postavke")}
       />
       {/* Where the profile stands, in a soft card at the top, as drawn ("verifikacija"). */}
-      <div className={styles.info} data-verification={state?.kind ?? "unknown"}>
+      <div
+        className={`${rowStyles.infoCard} ${styles.status}`}
+        data-verification={state?.kind ?? "unknown"}
+      >
         <Icon name="shield" aria-hidden="true" />
         <div>
           {state?.kind === "verified" ? (
@@ -127,24 +130,24 @@ export default async function VerificationPage() {
           sub={t("Ako imaš djelatnost, da je zaista tvoja")}
         />
       </RowGroup>
-      <p className={styles.note}>
-        {t("Oznaka se ne kupuje i ne dolazi s članarinom, kreditima ni isticanjem.")}
-      </p>
       {state && mayRequestVerification(state) && (
-        <div className={styles.foot}>
-          <Link href={verificationRequestPath} className={styles.primary} prefetch={false}>
+        <div className={rowStyles.actions}>
+          <Link href={verificationRequestPath} className="button button-primary" prefetch={false}>
             {state.kind === "none" ? t("Zatraži verifikaciju") : t("Pošalji novi zahtjev")}
           </Link>
         </div>
       )}
       {/* Without the database the state is unknown: the old way to ask, through support, stays. */}
       {!state && (
-        <div className={styles.foot}>
-          <Link href="/pomoc?tema=nalog#kontakt" className={styles.primary} prefetch={false}>
+        <div className={rowStyles.actions}>
+          <Link href="/pomoc?tema=nalog#kontakt" className="button button-primary" prefetch={false}>
             {t("Zatraži verifikaciju")}
           </Link>
         </div>
       )}
+      <p className={rowStyles.footnote}>
+        {t("Oznaka se ne kupuje i ne dolazi s članarinom, kreditima ni isticanjem.")}
+      </p>
     </main>
   );
 }

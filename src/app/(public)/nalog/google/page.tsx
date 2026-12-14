@@ -111,26 +111,31 @@ export default async function GoogleSignInPage({
               }
             />
           </RowGroup>
-          <p className={styles.info}>
-            <Icon name="lock" aria-hidden="true" />
-            {t("AhiBizz ne vidi tvoju Google lozinku.")}
-          </p>
+          <p className={rowStyles.footnote}>{t("AhiBizz ne vidi tvoju Google lozinku.")}</p>
           {logins.google &&
             (logins.password ? (
-              <div className={styles.actions}>
-                <form action={unlink}>
-                  <button type="submit" className={styles.wide}>
-                    {t("Odvoji Google nalog")}
+              // Detaching is a red row in its own group, as drawn ("google").
+              <section className={rowStyles.group}>
+                <form action={unlink} className={rowStyles.card}>
+                  <button type="submit" className={rowStyles.row} data-tone="danger">
+                    <Icon name="close" className={rowStyles.icon} />
+                    <span className={rowStyles.text}>
+                      <span className={rowStyles.title}>{t("Odvoji Google nalog")}</span>
+                    </span>
                   </button>
                 </form>
-              </div>
+              </section>
             ) : (
               <>
-                <p className={styles.note}>
+                <p className={rowStyles.footnote}>
                   {t("Prije odvajanja postavi lozinku, da se možeš prijaviti emailom.")}
                 </p>
-                <div className={styles.actions}>
-                  <Link href="/zaboravljena-lozinka" className={styles.primary} prefetch={false}>
+                <div className={rowStyles.actions}>
+                  <Link
+                    href="/zaboravljena-lozinka"
+                    className="button button-primary"
+                    prefetch={false}
+                  >
                     {t("Postavi lozinku")}
                   </Link>
                 </div>
@@ -138,7 +143,7 @@ export default async function GoogleSignInPage({
             ))}
         </>
       ) : (
-        <p className={styles.note}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
+        <p className={rowStyles.footnote}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
       )}
     </main>
   );

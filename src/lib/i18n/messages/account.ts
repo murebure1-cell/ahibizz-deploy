@@ -2977,4 +2977,7 @@ export const account: Messages = {
     "احجز خدمة أو إقامة أو مركبة لدى نشاط تجاري يقدّم مواعيد.",
     "Randevu veren bir işletmede hizmet, konaklama ya da araç ayırt.",
   ],
+  // Vrste obavijesti: the two channels as group names (iPhone look, 2026-12-14).
+  "Na telefon": ["On the phone", "Aufs Telefon", "على الهاتف", "Telefona"],
+  "Na email": ["By email", "Per E-Mail", "عبر البريد الإلكتروني", "E-postayla"],
 };

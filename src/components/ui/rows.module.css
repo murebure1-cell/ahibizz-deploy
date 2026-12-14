@@ -173,7 +173,7 @@
   min-height: 50px;
   padding: 8px 14px;
   border: 0;
-  background: none;
+  background-color: transparent;
   color: var(--ui-text);
   font: inherit;
   text-align: start;
@@ -183,26 +183,26 @@
 .row[data-two] {
   min-height: 60px;
 }
-/* An inset hairline between rows: after the icon tile, or from the edge where there is none. */
-.card > * + *::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 16px 0;
-  height: 1px;
-  background: var(--hairline);
-  content: "";
-}
-.card > * + *:has(> .icon)::before {
-  inset-inline-start: 56px;
-}
+/* An inset hairline between rows: after the icon tile, or from the edge where there is none.
+   Drawn as a background line, so a row's own ::before and ::after stay free. */
 .card > * + * {
-  position: relative;
+  --hairline-start: 16px;
+  background-image: linear-gradient(var(--hairline), var(--hairline));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - var(--hairline-start)) 1px;
+}
+.card > * + *:has(> .icon) {
+  --hairline-start: 56px;
+}
+:global([dir="rtl"]) .card > * + * {
+  background-position: left top;
 }
 :is(a, button).row {
   cursor: pointer;
 }
 :is(a, button).row:active {
-  background: var(--ui-surface-hover);
+  background-color: var(--ui-surface-hover);
 }
 .row:disabled {
   opacity: 0.55;
@@ -321,7 +321,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   :is(a, button).row:hover {
-    background: var(--ui-hover);
+    background-color: var(--ui-hover);
   }
 }
 @media (min-width: 761px) {

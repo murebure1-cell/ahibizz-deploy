@@ -118,3 +118,92 @@
     width: 100%;
   }
 }
+
+/*
+ * iPhone look (owner, 2026-12-14; canvas PostavkeApp, Dozvole), only inside "Dozvole uređaja":
+ * the permissions as rows of one grouped card, the icon in a soft accent tile, a small pill at
+ * the row's end, and the last answer full width. DevicePush elsewhere keeps its own look.
+ */
+.permissions .card {
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.permissions .row {
+  position: relative;
+  min-height: 50px;
+  padding: 8px 14px;
+  border-top: 0;
+}
+.permissions .card > * + *::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 56px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.permissions .card > * + * {
+  position: relative;
+}
+.permissions .icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.permissions .icon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+.permissions .description h3 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+}
+.permissions .description p {
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.permissions .row :is(button, .action) {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+}
+.permissions > .dismiss {
+  min-height: 50px;
+  margin-top: var(--space-5);
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+/* "Probaj za 30 s" stands as a row of the card, in the accent. */
+.permissions .card > .dismiss {
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ui-accent-text);
+}
+.permissions .card > .dismiss::before,
+.permissions .card > .note::before {
+  inset-inline-start: 16px;
+}
+.permissions .card > .note {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}

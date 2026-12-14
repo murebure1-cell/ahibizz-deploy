@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "../../../components/content-hub/help.module.css";
+import legal from "../../../components/content-hub/legal.module.css";
 import { WebIcon } from "../../../components/landing/web-icons";
 import { communityRules } from "../../../lib/community-rules";
 import { reportHelpPath } from "../../../lib/help-center";
@@ -20,7 +21,7 @@ export const generateMetadata = indexedPage(
 export default async function CommunityRulesPage() {
   const t = await getTranslator();
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
+    <main id="glavni-sadrzaj" className={`${styles.page} ${legal.legal}`}>
       <h1 className={styles.title}>{t("Pravila AhiBizz zajednice")}</h1>
       <ol className={styles.numbered}>
         {communityRules.map((rule) => (

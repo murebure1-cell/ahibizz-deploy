@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "../../../components/content-hub/help.module.css";
+import legal from "../../../components/content-hub/legal.module.css";
 import { rich } from "../../../components/i18n/Rich";
 import { WebIcon } from "../../../components/landing/web-icons";
 import { noPurchasesText, purchasesOfferedText } from "../../../lib/billing-texts";
@@ -35,7 +36,7 @@ const privacyParts = [
 export default async function PrivacyPage() {
   const t = await getTranslator();
   return (
-    <main id="glavni-sadrzaj" className={`${styles.page} ${styles.columns}`}>
+    <main id="glavni-sadrzaj" className={`${styles.page} ${styles.columns} ${legal.legal}`}>
       <nav className={styles.toc} aria-labelledby="privatnost-dijelovi">
         <h2 id="privatnost-dijelovi">{t("Na ovoj stranici")}</h2>
         <ul>
