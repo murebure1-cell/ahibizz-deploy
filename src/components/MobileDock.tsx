@@ -18,7 +18,18 @@ import styles from "./mobile-dock.module.css";
 
 // The five destinations come from the one navigation model (lib/header-navigation.ts); the
 // administration account has its own five, read from the account the header last read.
-const sectionRoots = ["/pretraga", "/djelatnosti", "/ljudi", "/reels", "/blog", "/pomoc"];
+// Pushed screens keep the dock, as drawn (iPhone look, 2026-12-14).
+const sectionRoots = [
+  "/pretraga",
+  "/djelatnosti",
+  "/ljudi",
+  "/reels",
+  "/blog",
+  "/pomoc",
+  "/kategorije",
+  "/ahi-investment",
+  "/podrzi",
+];
 
 export function MobileDock() {
   const t = useT();

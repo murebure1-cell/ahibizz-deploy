@@ -14,9 +14,12 @@ import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponso
 import type { CreditsState } from "../../server/billing/credits";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./billing.module.css";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
 import { readOrder } from "./PaymentScreen";
+import { FrameCard, Glyph, ResultBar, Secure, StepBar } from "./PayParts";
+import pay from "./pay.module.css";
 
 /**
  * "Ahi krediti": the balance, the three packs, Dodo's frame for the chosen pack, and the history.
@@ -206,144 +209,147 @@ export function CreditsScreen({
   );
   const onUnavailable = useCallback(() => leave("generic"), [leave]);
 
-  return (
-    <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
-        <Link className={styles.back} href="/naplata">
-          <Icon name="chevron" aria-hidden="true" />
-          {t("Moj paket")}
-        </Link>
+  const problemNote = (
+    <>
+      {(problem === "declined" || problem === "unpaid") && (
+        <div role="alert" className={`${pay.card} ${pay.alert} ${pay.spaced}`}>
+          <span className={pay.alertIcon}>
+            <Glyph name="alert" />
+          </span>
+          <span>
+            <strong>{t("Plaćanje nije prošlo")}</strong>
+            {problem === "declined" && <p>{t("Banka je odbila karticu. Novac nije skinut.")}</p>}
+          </span>
+        </div>
+      )}
+      {(problem === "generic" || problem === "limit") && (
+        <p role="alert" className={pay.problem}>
+          {t(
+            problem === "limit"
+              ? msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.")
+              : msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."),
+          )}
+        </p>
+      )}
+    </>
+  );
+
+  // Paying for a pack is a step of its own, as drawn ("Plaćanje karticom").
+  if (pack)
+    return (
+      <div className={rowStyles.screen} data-design="credits-card">
+        <StepBar title={t("Ahi krediti")} backLabel={t("Ahi krediti")} onBack={() => leave(null)}>
+          <Secure />
+        </StepBar>
+        <h2 className={`${pay.heading} ${pay.headingFirst}`}>{t("Plaćanje karticom")}</h2>
+        <div className={pay.card}>
+          <div className={pay.line}>
+            <span>{creditCount(t, locale, pack.credits)}</span>
+            <strong>{billingPrice(pack.price, pack.chargeEurCents)}</strong>
+          </div>
+          <p className={pay.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
+        </div>
+        <FrameCard>
+          {order ? (
+            <DodoFrame
+              key={order.orderId}
+              checkoutUrl={order.checkoutUrl}
+              mode={order.mode}
+              onEvent={onEvent}
+              onUnavailable={onUnavailable}
+            />
+          ) : (
+            <div className={styles.frameBody}>
+              <div className={styles.frameSkeleton} aria-hidden="true" />
+            </div>
+          )}
+        </FrameCard>
+        <p className={rowStyles.footnote}>
+          {t("Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.")}
+        </p>
+        <button type="button" className={pay.textButton} onClick={() => leave(null)}>
+          {t("Odustani")}
+        </button>
       </div>
-      <div className={styles.column}>
-        <h1 className={styles.title}>{t("Ahi krediti")}</h1>
-        <section className={styles.current}>
-          <h2 className={styles.currentName}>
+    );
+
+  return (
+    <div className={rowStyles.screen} data-design="credits">
+      <ScreenBar title={t("Ahi krediti")} backHref="/naplata" backLabel={t("Članarine")} />
+      <section className={pay.card}>
+        <div className={pay.balanceHead}>
+          <span className={pay.coinTile}>
+            <Glyph name="coin" />
+          </span>
+          <h2 className={pay.balanceValue}>
             {t("Stanje: {credits}", {
               credits: initial.unlimited ? "∞" : creditCount(t, locale, initial.balance),
             })}
           </h2>
-          <p className={styles.currentLine}>
-            {t(
-              "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
-            )}
-          </p>
-          <Link className="button button-primary" href={sponsoredPath}>
-            {t("Uključi Sponzorisano")}
-          </Link>
-        </section>
-        {(problem === "declined" || problem === "unpaid") && (
-          <div role="alert" className={styles.alert}>
-            <Icon name="info" aria-hidden="true" />
-            <div>
-              <strong>{t("Plaćanje nije prošlo")}</strong>
-              {problem === "declined" && <p>{t("Banka je odbila karticu. Novac nije skinut.")}</p>}
-            </div>
-          </div>
-        )}
-        {(problem === "generic" || problem === "limit") && (
-          <p role="alert" className={styles.problem}>
-            {t(
-              problem === "limit"
-                ? msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.")
-                : msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."),
-            )}
-          </p>
-        )}
-        {pack ? (
-          <section className={styles.group}>
-            <h2 className={styles.groupTitle}>{t("Plaćanje karticom")}</h2>
-            <div className={styles.card}>
-              <div className={styles.row}>
-                <span>{creditCount(t, locale, pack.credits)}</span>
-                <strong className={styles.total}>
-                  {billingPrice(pack.price, pack.chargeEurCents)}
-                </strong>
-              </div>
-              <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
-            </div>
-            <section
-              className={styles.frameCard}
-              aria-label={t("Plaćanje karticom, okvir Dodo Payments")}
+        </div>
+        <p className={pay.body}>
+          {t(
+            "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
+          )}
+        </p>
+        <Link className={`button button-primary ${pay.btn}`} href={sponsoredPath}>
+          <Glyph name="megaphone" />
+          {t("Uključi Sponzorisano")}
+        </Link>
+      </section>
+      {problemNote}
+      <RowGroup title={t("Kupi kredite")}>
+        {initial.packs.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            className={rowStyles.row}
+            data-two=""
+            onClick={() => {
+              setProblem(null);
+              setChosen(entry.id);
+            }}
+          >
+            <Glyph name="coin" className={rowStyles.icon} />
+            <span className={rowStyles.text}>
+              <span className={`${rowStyles.title} ${pay.strong}`}>
+                {creditCount(t, locale, entry.credits)}
+              </span>
+              <span className={rowStyles.sub}>
+                {billingPrice(entry.price, entry.chargeEurCents)}
+              </span>
+            </span>
+            <Icon name="chevron" className={rowStyles.chevron} />
+          </button>
+        ))}
+      </RowGroup>
+      {initial.history.length > 0 && (
+        <RowGroup title={t("Historija")}>
+          {initial.history.map((entry) => (
+            <div
+              key={`${entry.at}${entry.kind}${entry.delta}`}
+              className={rowStyles.row}
+              data-two=""
             >
-              <div className={styles.frameHead}>
-                <strong>
-                  <Icon name="card" aria-hidden="true" />
-                  {t("Kartica")}
-                </strong>
-                <span>
-                  <Icon name="lock" aria-hidden="true" />
-                  Dodo Payments
+              <Glyph
+                name={
+                  entry.kind === "spend" || entry.kind === "spend_reversal" ? "megaphone" : "coin"
+                }
+                className={rowStyles.icon}
+              />
+              <span className={rowStyles.text}>
+                <span className={`${rowStyles.title} ${pay.strong}`}>
+                  {entry.delta > 0 ? "+" : "−"}
+                  {creditCount(t, locale, Math.abs(entry.delta))}
                 </span>
-              </div>
-              {order ? (
-                <DodoFrame
-                  key={order.orderId}
-                  checkoutUrl={order.checkoutUrl}
-                  mode={order.mode}
-                  onEvent={onEvent}
-                  onUnavailable={onUnavailable}
-                />
-              ) : (
-                <div className={styles.frameBody}>
-                  <div className={styles.frameSkeleton} aria-hidden="true" />
-                </div>
-              )}
-            </section>
-            <p className={styles.note}>
-              {t("Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.")}
-            </p>
-            <button type="button" className={styles.textAction} onClick={() => leave(null)}>
-              {t("Odustani")}
-            </button>
-          </section>
-        ) : (
-          <section className={styles.group}>
-            <h2 className={styles.groupTitle}>{t("Kupi kredite")}</h2>
-            <div className={styles.choices}>
-              {initial.packs.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={styles.choice}
-                  onClick={() => {
-                    setProblem(null);
-                    setChosen(entry.id);
-                  }}
-                >
-                  <span className={styles.choiceText}>
-                    <strong>{creditCount(t, locale, entry.credits)}</strong>
-                    <span>{billingPrice(entry.price, entry.chargeEurCents)}</span>
-                    <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>
-                      {t("Plati karticom")}
-                    </span>
-                  </span>
-                  <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />
-                </button>
-              ))}
+                <span className={rowStyles.sub}>
+                  {accountDate(entry.at)} · {historyText(t, entry)}
+                </span>
+              </span>
             </div>
-          </section>
-        )}
-        {initial.history.length > 0 && (
-          <section className={styles.group}>
-            <h2 className={styles.groupTitle}>{t("Historija")}</h2>
-            <ul className={styles.invoices}>
-              {initial.history.map((entry) => (
-                <li key={`${entry.at}${entry.kind}${entry.delta}`}>
-                  <span className={styles.choiceText}>
-                    <strong>
-                      {entry.delta > 0 ? "+" : "−"}
-                      {creditCount(t, locale, Math.abs(entry.delta))}
-                    </strong>
-                    <span>
-                      {accountDate(entry.at)} · {historyText(t, entry)}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+          ))}
+        </RowGroup>
+      )}
     </div>
   );
 }
@@ -352,33 +358,20 @@ export function CreditsScreen({
 export function CreditsPaid({ credits }: { credits: number }) {
   const { t, locale } = useI18n();
   return (
-    <div className={styles.result}>
-      {/* The reward coin (LogoAnimSkok): it jumps up, turns once and lands. */}
-      <svg className={styles.coin} viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="18" fill="var(--member-gold)" />
-        <circle
-          cx="20"
-          cy="20"
-          r="13"
-          fill="none"
-          stroke="var(--member-gold-deep)"
-          strokeWidth="2"
-        />
-        <path
-          d="M12.5 17a8 8 0 0 1 6-6"
-          fill="none"
-          stroke="var(--member-gold-light)"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </svg>
-      <h1 className={styles.title}>{t("Ahi krediti")}</h1>
-      <p className={styles.resultText}>
-        {t("Uplata je primljena. Dodali smo {credits}.", {
-          credits: creditCount(t, locale, credits),
-        })}
-      </p>
-      <div className={styles.actions}>
+    <div className={`${rowStyles.screen} ${pay.result}`} data-design="credits-paid">
+      <ResultBar title={t("Ahi krediti")} />
+      <div className={pay.empty}>
+        <span className={`${pay.mark} ${pay.round} ${pay.coin}`}>
+          <Glyph name="coin" />
+        </span>
+        <h1>{t("Ahi krediti")}</h1>
+        <p>
+          {t("Uplata je primljena. Dodali smo {credits}.", {
+            credits: creditCount(t, locale, credits),
+          })}
+        </p>
+      </div>
+      <div className={pay.wide}>
         <Link className="button button-primary" href="/naplata/krediti">
           {t("Ahi krediti")}
         </Link>

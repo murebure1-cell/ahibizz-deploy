@@ -28,7 +28,7 @@ const kept =
 
 /** The sentences of each reminder, in order. */
 export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
-  const note = "Paket ne daje oznaku provjere ni Halal oznaku.";
+  const note = "Članarina ne daje oznaku provjere ni Halal oznaku.";
   // The date is written with its own full stop; a sentence that ends with it adds none.
   const ends = until.endsWith(".") ? until : `${until}.`;
   if (kind === "membership-free-30")

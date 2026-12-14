@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { frameBreakdown, frameReportsSuccess } from "../../lib/billing-frame";
-import { billingPrice, kmAmount, packagePrice } from "../../lib/billing-theme";
+import { billingPrice, packagePrice } from "../../lib/billing-theme";
 import { msg } from "../../lib/i18n/translate";
 import {
   enterpriseOffer,
@@ -15,11 +15,13 @@ import {
   packageName,
   packageRank,
 } from "../../lib/packages";
-import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
+import { FrameCard, Glyph, Secure } from "./PayParts";
+import pay from "./pay.module.css";
 
 /**
  * "Plaćanje" and "Plaćanje · greška" (boards WebPlacanje / MWebPlacanje and their error boards):
@@ -39,7 +41,7 @@ const businessCountTexts: Record<PackageId, string> = {
 };
 const genericError = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
 const lateConfirmation = msg(
-  "Plaćanje je primljeno. Potvrda kasni; paket će se uključiti čim stigne.",
+  "Plaćanje je primljeno. Potvrda kasni; članarina će se uključiti čim stigne.",
 );
 const limitError = msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.");
 
@@ -215,7 +217,7 @@ export function PaymentScreen(props: PaymentScreenProps) {
           const solved = (answer as { paymentProblem?: unknown } | null)?.paymentProblem === false;
           if (solved || state.count >= 60) {
             stopPolling();
-            if (solved) toast(t("Paket {name} je aktivan", { name }));
+            if (solved) toast(t("Članarina {name} je aktivna", { name }));
             router.replace("/naplata");
           } else state.timer = window.setTimeout(ask, 5000);
           return;
@@ -290,31 +292,14 @@ export function PaymentScreen(props: PaymentScreenProps) {
   }, [stopPolling]);
 
   const today = billingPrice(trial ? 0 : packageMonthlyPrice(pkg), todayCents);
-  const limits = t(packageLimitTexts[pkg]);
-  const secure = (
-    <span className={styles.secure}>
-      <Icon name="lock" aria-hidden="true" />
-      {t("Sigurno plaćanje")}
-    </span>
-  );
   const frameCard = (
-    <section className={styles.frameCard} aria-label={t("Plaćanje karticom, okvir Dodo Payments")}>
-      <div className={styles.frameHead}>
-        <strong>
-          <Icon name="card" aria-hidden="true" />
-          {t("Kartica")}
-        </strong>
-        <span>
-          <Icon name="lock" aria-hidden="true" />
-          Dodo Payments
-        </span>
-      </div>
+    <FrameCard>
       {delayed ? (
-        <p role="status" className={styles.calm}>
-          {t(lateConfirmation)} <Link href="/naplata">{t("Moj paket")}</Link>
+        <p role="status" className={pay.calm}>
+          {t(lateConfirmation)} <Link href="/naplata">{t("Moja članarina")}</Link>
         </p>
       ) : problem ? (
-        <p role="alert" className={styles.problem}>
+        <p role="alert" className={pay.problem}>
           {t(limited ? limitError : genericError)}
         </p>
       ) : stage ? (
@@ -332,187 +317,127 @@ export function PaymentScreen(props: PaymentScreenProps) {
           <div className={styles.frameSkeleton} aria-hidden="true" />
         </div>
       )}
-    </section>
+    </FrameCard>
   );
   const dodoLine = (
-    <p className={styles.note}>
+    <p className={rowStyles.footnote}>
       {t("Plaćanje obrađuje Dodo Payments. AhiBizz ne vidi broj tvoje kartice.")}
     </p>
   );
   const support = enterpriseOffer.contactHref;
+  const bar = (
+    <ScreenBar
+      title={t("Članarina {name}", { name })}
+      backHref="/naplata"
+      backLabel={t("Članarine")}
+    >
+      <Secure />
+    </ScreenBar>
+  );
 
   if (failure)
     return (
-      <div className={styles.page}>
-        <div className={styles.top}>
-          <span />
-          {secure}
+      <div className={rowStyles.screen} data-design="payment-failed">
+        {bar}
+        <div role="alert" className={`${pay.card} ${pay.alert}`}>
+          <span className={pay.alertIcon}>
+            <Glyph name="alert" />
+          </span>
+          <span>
+            <strong>{t("Plaćanje nije prošlo")}</strong>
+            {failure === "verified" && <p>{t("Banka je odbila karticu. Novac nije skinut.")}</p>}
+          </span>
         </div>
-        <div className={styles.columns}>
-          <div className={`${styles.column} ${styles.desktopOnly}`}>
-            <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
-            <div className={styles.card}>
-              <div className={styles.row}>
-                <span>
-                  {name} · {limits}
-                </span>
-                <span>{kmAmount(packageMonthlyPrice(pkg))}&nbsp;KM</span>
-              </div>
-              <hr className={styles.divider} />
-              <div className={styles.row}>
-                <span>{t("Danas plaćaš")}</span>
-                <strong className={styles.total}>{today}</strong>
-              </div>
-              <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
-            </div>
-          </div>
-          <div className={styles.column}>
-            <div role="alert" className={styles.alert}>
-              <Icon name="info" aria-hidden="true" />
-              <div>
-                <strong>{t("Plaćanje nije prošlo")}</strong>
-                {failure === "verified" && (
-                  <>
-                    <p className={styles.phoneOnly}>
-                      {t("Banka je odbila karticu. Novac nije skinut.")}
-                    </p>
-                    <p className={styles.desktopOnly}>
-                      {t(
-                        "Banka je odbila karticu. Novac nije skinut. Provjeri podatke ili pokušaj drugom karticom.",
-                      )}
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className={`${styles.row} ${styles.phoneOnly}`}>
-              <span>{t("{name} · mjesečno", { name })}</span>
-              <strong>{packagePrice(pkg)}</strong>
-            </div>
-            {frameCard}
-            {dodoLine}
-            <p className={`${styles.note} ${styles.phoneOnly}`}>
-              {t("Provjeri podatke ili pokušaj drugom karticom. Ako se ponovi, piši podršci.")}
-            </p>
-            <p className={styles.phoneOnly}>
-              <Link className={styles.textButton} href={support}>
-                {t("Piši podršci")}
-              </Link>
-            </p>
-            <p className={`${styles.note} ${styles.desktopOnly}`}>
-              {t("Ako se ponovi,")} <Link href={support}>{t("piši podršci")}</Link>.{" "}
-              {t("Paket se ne uključuje dok plaćanje ne prođe.")}
-            </p>
+        <div className={`${rowStyles.card} ${pay.inset} ${pay.spaced}`}>
+          <div className={rowStyles.row}>
+            <span className={rowStyles.text}>{t("{name} · mjesečno", { name })}</span>
+            <strong className={pay.end}>{packagePrice(pkg)}</strong>
           </div>
         </div>
+        {frameCard}
+        {dodoLine}
+        <p className={rowStyles.footnote}>
+          {t("Provjeri podatke ili pokušaj drugom karticom. Ako se ponovi, piši podršci.")}
+        </p>
+        <Link className={pay.textButton} href={support}>
+          {t("Piši podršci")}
+        </Link>
       </div>
     );
 
   return (
-    <div className={styles.page}>
-      <div className={styles.top}>
-        <Link className={`${styles.back} ${styles.desktopOnly}`} href="/naplata">
-          <Icon name="chevron" aria-hidden="true" />
-          {t("Nazad na pakete")}
-        </Link>
-        <span className={styles.phoneOnly} />
-        {secure}
-      </div>
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <h1 className={styles.title}>{t("Paket {name}", { name })}</h1>
-          <div className={styles.switch} hidden={cardUpdate}>
-            {packageIds.map((id) => {
-              const label = (
-                <span className={id === "business" && id !== pkg ? styles.gold : undefined}>
-                  {packageName(id)}
-                </span>
-              );
-              if (id === pkg)
-                return (
-                  <button key={id} type="button" className={styles.pillCurrent} aria-pressed="true">
-                    {label}
-                  </button>
-                );
-              if (packageRank(id) < packageRank(props.held))
-                return (
-                  <button key={id} type="button" className={styles.pill} disabled>
-                    {label}
-                  </button>
-                );
-              return (
-                <Link
-                  key={id}
-                  className={styles.pill}
-                  href={
-                    id === "basic" && !props.basicOffered
-                      ? "/naplata/basic"
-                      : `/naplata/placanje?paket=${id}`
-                  }
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
-          <div className={`${styles.card} ${styles.account} ${styles.desktopOnly}`}>
-            <span className={styles.avatar} aria-hidden="true">
-              {props.name.trim().slice(0, 1).toUpperCase()}
+    <div className={rowStyles.screen} data-design="payment">
+      {bar}
+      <div className={pay.chips} hidden={cardUpdate}>
+        {packageIds.map((id) => {
+          const label = (
+            <span className={id === "business" && id !== pkg ? pay.gold : undefined}>
+              {packageName(id)}
             </span>
-            <div>
-              <strong>{props.name}</strong>
-              <p className={styles.fine}>
-                {t("{email} · paket ide na ovaj nalog", { email: props.email })}
-              </p>
-            </div>
-          </div>
-          <div className={styles.card}>
-            <div className={`${styles.row} ${styles.phoneOnly}`}>
-              <span>{t("Paket")}</span>
-              <span>{name}</span>
-            </div>
-            <div className={`${styles.row} ${styles.phoneOnly}`}>
-              <span>{t("Djelatnosti")}</span>
-              <span>{t(businessCountTexts[pkg])}</span>
-            </div>
-            <div className={`${styles.row} ${styles.desktopOnly}`}>
-              <span>
-                {name} · {limits}
-              </span>
-              <span>{kmAmount(packageMonthlyPrice(pkg))}&nbsp;KM</span>
-            </div>
-            <div className={styles.row}>
-              <span>{t("Period")}</span>
-              <span>{t("mjesečno")}</span>
-            </div>
-            <hr className={styles.divider} />
-            {/* A new card: what is due is Dodo's to say (its frame reports a total of 0 for this
-                page), so no amount is promised here. */}
-            {!cardUpdate && (
-              <div className={styles.row}>
-                <span>{t("Danas plaćaš")}</span>
-                <strong className={styles.total}>{today}</strong>
-              </div>
-            )}
-            <p className={styles.fine}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
-            <p className={`${styles.fine} ${styles.phoneOnly}`}>
-              {t("Za nalog {email} · sljedeće plaćanje {date}.", {
-                email: props.email,
-                date: props.nextPayment,
-              })}
-            </p>
-            <p className={`${styles.fine} ${styles.desktopOnly}`}>
-              {t("Sljedeće plaćanje {date}. Račun stiže na email.", { date: props.nextPayment })}
-            </p>
-          </div>
-        </div>
-        <div className={styles.column}>
-          <h2 className={`${styles.heading} ${styles.desktopOnly}`}>{t("Plaćanje karticom")}</h2>
-          {frameCard}
-          {dodoLine}
-          <p className={styles.note}>{t("Paket ne daje oznaku provjere ni Halal oznaku.")}</p>
-        </div>
+          );
+          if (id === pkg)
+            return (
+              <button key={id} type="button" className={pay.chip} aria-pressed="true">
+                {label}
+              </button>
+            );
+          if (packageRank(id) < packageRank(props.held))
+            return (
+              <button key={id} type="button" className={pay.chip} disabled>
+                {label}
+              </button>
+            );
+          return (
+            <Link
+              key={id}
+              className={pay.chip}
+              href={
+                id === "basic" && !props.basicOffered
+                  ? "/naplata/basic"
+                  : `/naplata/placanje?paket=${id}`
+              }
+            >
+              {label}
+            </Link>
+          );
+        })}
       </div>
+      <div className={`${rowStyles.card} ${pay.order}`}>
+        <div className={rowStyles.row}>
+          <span className={rowStyles.text}>{t("Članarina")}</span>
+          <span className={rowStyles.value}>{name}</span>
+        </div>
+        <div className={rowStyles.row}>
+          <span className={rowStyles.text}>{t("Djelatnosti")}</span>
+          <span className={rowStyles.value}>{t(businessCountTexts[pkg])}</span>
+        </div>
+        <div className={rowStyles.row}>
+          <span className={rowStyles.text}>{t("Period")}</span>
+          <span className={rowStyles.value}>{t("mjesečno")}</span>
+        </div>
+        {/* A new card: what is due is Dodo's to say (its frame reports a total of 0 for this
+            page), so no amount is promised here. */}
+        {!cardUpdate && (
+          <div className={rowStyles.row}>
+            <span className={`${rowStyles.text} ${pay.strong}`}>{t("Danas plaćaš")}</span>
+            <strong className={`${pay.end} ${pay.endLarge}`}>{today}</strong>
+          </div>
+        )}
+      </div>
+      <p className={rowStyles.footnote}>
+        {t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}
+        <br />
+        {t("Za nalog {email} · sljedeće plaćanje {date}.", {
+          email: props.email,
+          date: props.nextPayment,
+        })}
+      </p>
+      <h2 className={pay.heading}>{t("Plaćanje karticom")}</h2>
+      {frameCard}
+      {dodoLine}
+      <p className={rowStyles.footnote}>
+        {t("Članarina ne daje oznaku provjere ni Halal oznaku.")}
+      </p>
     </div>
   );
 }

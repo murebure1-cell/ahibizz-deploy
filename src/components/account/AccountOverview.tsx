@@ -314,7 +314,7 @@ export function AccountSummary({
         <p className={rowStyles.footnote}>
           {t(membershipLapsedText)}{" "}
           <Link href={membershipPath} prefetch={false} className={styles.inline}>
-            {t("Moj paket")}
+            {t("Moja članarina")}
           </Link>
         </p>
       ) : (

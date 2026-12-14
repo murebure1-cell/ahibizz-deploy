@@ -256,11 +256,11 @@ test("the texts billing would make false each have their replacement, word for w
   assert.equal(chargingOfferedText, "Članarinu plaćaš karticom na webu, mjesečno, u eurima.");
   assert.equal(
     membershipsNoteOfferedText,
-    "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Paket ne daje oznaku provjere ni Halal oznaku.",
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Članarina ne daje oznaku provjere ni Halal oznaku.",
   );
   assert.equal(
     payingAnswerOfferedText,
-    "Na webu, karticom, na stranici Moj paket. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Paket se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
+    "Na webu, karticom, na stranici Moja članarina. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Članarina se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
   );
   assert.equal(chooseText, "Odaberi {name}");
   // The question the new answer belongs to is still asked, and its old answer still stands.
