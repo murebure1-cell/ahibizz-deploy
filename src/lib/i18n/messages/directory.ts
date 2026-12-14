@@ -428,6 +428,12 @@ export const directory: Messages = {
   Automobilom: ["By car", "Mit dem Auto", "بالسيارة", "Arabayla"],
   Pješice: ["On foot", "Zu Fuß", "سيرًا على الأقدام", "Yürüyerek"],
   Telefon: ["Phone", "Telefon", "الهاتف", "Telefon"],
+  "Upiši samo brojeve, npr. 061 123 456.": [
+    "Use digits only, e.g. 061 123 456.",
+    "Nur Ziffern eingeben, z. B. 061 123 456.",
+    "اكتب الأرقام فقط، مثل 061 123 456.",
+    "Yalnızca rakam yazın, ör. 061 123 456.",
+  ],
   "Posjeti stranicu": ["Visit website", "Website besuchen", "زيارة الموقع", "Siteyi ziyaret et"],
   "Pošalji poruku djelatnosti": [
     "Message the business",
