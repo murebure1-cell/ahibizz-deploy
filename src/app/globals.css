@@ -1374,7 +1374,8 @@ body:has([data-design="home-hero"]) .site-header {
 /* A member's phone header as drawn (iPhone look, 2026-12-14): the logo and the bell only. */
 @media (max-width: 760px) {
   .header-actions .header-theme-member,
-  .header-action.menu-toggle[data-member] {
+  .header-action.menu-toggle[data-member],
+  .header-action.menu-toggle[data-pending] {
     display: none;
   }
 }

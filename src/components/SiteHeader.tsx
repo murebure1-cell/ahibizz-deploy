@@ -283,6 +283,8 @@ export function SiteHeader({
             // A member's phone header is the logo and the bell, as drawn (iPhone look,
             // 2026-12-14): the profile in the dock holds the menu, the settings hold the theme.
             data-member={signedIn && !administration ? "" : undefined}
+            // Until the account is read the phone does not draw it, so a member never sees it flash.
+            data-pending={known === null ? "" : undefined}
             type="button"
             // The initials shown on the button lead its name, so saying what one sees works.
             aria-label={`${webAccount ? `${accountInitials(webAccount.name)} ` : ""}${
