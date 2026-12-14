@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { reviewReportsPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
@@ -17,9 +17,23 @@ import {
   type QueueState,
 } from "../../lib/moderation";
 import { reviewReportReasons } from "../../lib/reviews";
-import investor from "../admin/investor-applications.module.css";
+import {
+  AdminScreen,
+  AdminTable,
+  Avatar,
+  Empty,
+  ErrorBox,
+  Facts,
+  kit,
+  Note,
+  Pills,
+  SidePanel,
+  State,
+  useAgo,
+  Who,
+} from "../admin/AdminKit";
+import { ConfirmButton } from "../ConfirmButton";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -90,101 +104,171 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
   }
 
   const date = (value: string) => localDate(value, locale);
+  const ago = useAgo();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
   const items = queue?.items ?? [];
+  const keyOf = (item: QueueItem) => `${item.type}-${item.id}`;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openIndex = openKey ? items.findIndex((item) => keyOf(item) === openKey) : -1;
+  const opened = openIndex >= 0 ? items[openIndex] : undefined;
+  const [shown, setShown] = useState<QueueItem | undefined>(opened);
+  useEffect(() => {
+    if (opened) setShown(opened);
+  }, [opened]);
+  const card = opened ?? shown;
+  const disabled = busy !== null || loading;
+  const handlers = (item: QueueItem) => ({
+    onSend: () => setSending(item as QueueReport),
+    onEvidence: () => setEvidence(item as QueueInspection),
+    onDismiss: () =>
+      void act(item.id, () => api.dismissReport(item.id, operator), msg("Prijava je odbačena.")),
+    onClose: () =>
+      void act(
+        item.id,
+        () => api.closeInspection(item.id, operator),
+        msg("Nalaz je zatvoren bez opomene."),
+      ),
+    onCancel: () =>
+      void act(
+        item.id,
+        () => api.cancelInspection(item.id, operator),
+        msg("Inspektor je opozvan. Prijava je ponovo otvorena."),
+      ),
+  });
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="moderation-queue">
-      <ScreenBar title={t("Nalazi i prijave")} backHref="/administracija" backLabel={t("Nazad")} />
-      <div className={styles.tabs}>
-        <button
-          type="button"
-          aria-pressed={state === "open"}
-          onClick={() => {
-            setState("open");
+    <AdminScreen
+      title={t("Nalazi i prijave")}
+      backHref="/administracija"
+      backLabel={t("Nazad")}
+      design="moderation-queue"
+    >
+      <div className={kit.toolbar}>
+        <Pills
+          label={t("Stanje prijava")}
+          row
+          value={state}
+          onChange={(next) => {
+            setState(next);
             setPage(0);
+            setOpenKey(null);
           }}
-        >
-          {t("Otvoreni · {count}", { count: queue?.openCount ?? initial.openCount })}
-        </button>
-        <button
-          type="button"
-          aria-pressed={state === "resolved"}
-          onClick={() => {
-            setState("resolved");
-            setPage(0);
-          }}
-        >
-          {t("Riješeni")}
-        </button>
+          items={[
+            {
+              id: "open",
+              label: t("Otvoreni"),
+              count: queue?.openCount ?? initial.openCount,
+            },
+            { id: "resolved", label: t("Riješeni") },
+          ]}
+        />
+        <span className={kit.quiet}>{t("Inspektor ne vidi ko je poslao prijavu.")}</span>
       </div>
       {error && (
-        <p className={investor.notice} data-bad="" role="alert">
-          {t(error)}
-        </p>
+        <div style={{ marginBottom: "var(--space-4)" }}>
+          <Note tone="error" icon="warning" role="alert">
+            {t(error)}
+          </Note>
+        </div>
       )}
       {notice && (
-        <p className={investor.notice} role="status">
-          {t(notice)}
-        </p>
+        <div style={{ marginBottom: "var(--space-4)" }}>
+          <Note tone="ok" icon="check" role="status">
+            {t(notice)}
+          </Note>
+        </div>
       )}
-      <div className={styles.list} aria-busy={loading}>
-        {items.map((item) => (
-          <QueueCard
-            key={`${item.type}-${item.id}`}
-            item={item}
-            date={date}
-            busy={busy !== null || loading}
-            onSend={() => setSending(item as QueueReport)}
-            onEvidence={() => setEvidence(item as QueueInspection)}
-            onDismiss={() =>
-              void act(
-                item.id,
-                () => api.dismissReport(item.id, operator),
-                msg("Prijava je odbačena."),
-              )
-            }
-            onClose={() =>
-              void act(
-                item.id,
-                () => api.closeInspection(item.id, operator),
-                msg("Nalaz je zatvoren bez opomene."),
-              )
-            }
-            onCancel={() =>
-              void act(
-                item.id,
-                () => api.cancelInspection(item.id, operator),
-                msg("Inspektor je opozvan. Prijava je ponovo otvorena."),
-              )
-            }
-          />
-        ))}
-      </div>
-      {queue && !items.length && !loading && (
-        <p className={styles.empty}>
-          {state === "open"
-            ? t("Nema otvorenih prijava ni nalaza.")
-            : t("Još ništa nije riješeno.")}
-        </p>
+      {!queue ? (
+        <ErrorBox onRetry={() => void load(state, page)} />
+      ) : !items.length && !loading ? (
+        <Empty
+          icon={state === "open" ? "check" : "clock"}
+          title={
+            state === "open"
+              ? t("Nema otvorenih prijava ni nalaza.")
+              : t("Još ništa nije riješeno.")
+          }
+          text={t(
+            "Prijavu šalje bilo ko, i gost. Na prijavu ide nenajavljena inspekcija; opomenu daje administracija na osnovu nalaza.",
+          )}
+        />
+      ) : (
+        <AdminTable
+          label={t("Nalazi i prijave")}
+          busy={loading}
+          selected={openKey}
+          onOpen={setOpenKey}
+          columns={[
+            { label: t("Djelatnost") },
+            { label: t("Vrsta") },
+            { label: t("Pravilo") },
+            { label: t("Poslano") },
+            { label: t("Radnje"), hidden: true },
+          ]}
+          rows={items.map((item) => ({
+            key: keyOf(item),
+            name: item.businessTitle,
+            first: (
+              <Who
+                name={item.businessTitle}
+                sub={item.city ?? undefined}
+                onOpen={() => setOpenKey(keyOf(item))}
+              />
+            ),
+            cells: [
+              [<KindText key="k" item={item} />, t("Vrsta")],
+              [t(moderationRules[item.rule]), t("Pravilo")],
+              [
+                <span key="p" className={kit.quiet}>
+                  {now ? ago(sentAt(item), now) : date(sentAt(item))}
+                </span>,
+                t("Poslano"),
+              ],
+            ],
+            actions: <ItemActions item={item} busy={disabled} size="small" {...handlers(item)} />,
+          }))}
+        />
       )}
       {(page > 0 || queue?.hasMore) && (
-        <nav className={investor.pages} aria-label={t("Stranice")}>
+        <nav className={kit.pager} aria-label={t("Stranice")}>
           {page > 0 && (
-            <button type="button" className={styles.button} onClick={() => setPage(page - 1)}>
+            <button type="button" className="button button-small" onClick={() => setPage(page - 1)}>
               {t("Prethodna")}
             </button>
           )}
           {queue?.hasMore && (
-            <button type="button" className={styles.button} onClick={() => setPage(page + 1)}>
+            <button type="button" className="button button-small" onClick={() => setPage(page + 1)}>
               {t("Sljedeća")}
             </button>
           )}
         </nav>
       )}
-      <p className={styles.note}>
-        {t(
-          "Prijavu šalje bilo ko, i gost. Na prijavu ide nenajavljena inspekcija; opomenu daje administracija na osnovu nalaza.",
-        )}
-      </p>
+      <SidePanel
+        open={opened !== undefined}
+        label={
+          opened
+            ? t("{label}, {i} od {n}", {
+                label: state === "open" ? t("Otvoreni") : t("Riješeni"),
+                i: openIndex + 1,
+                n: items.length,
+              })
+            : null
+        }
+        onClose={() => setOpenKey(null)}
+        onPrevious={
+          openIndex > 0 ? () => setOpenKey(keyOf(items[openIndex - 1] as QueueItem)) : null
+        }
+        onNext={
+          openIndex >= 0 && openIndex < items.length - 1
+            ? () => setOpenKey(keyOf(items[openIndex + 1] as QueueItem))
+            : null
+        }
+        footer={
+          card ? <ItemActions item={card} busy={disabled} size="large" {...handlers(card)} /> : null
+        }
+      >
+        {card && <ItemDetail key={keyOf(card)} item={card} date={date} />}
+      </SidePanel>
       <SendInspector
         target={
           sending && {
@@ -217,14 +301,51 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
       >
         {evidence && <Evidence inspection={evidence} />}
       </Sheet>
-    </main>
+    </AdminScreen>
   );
 }
 
-function QueueCard({
+const resolvedStatuses = ["warned", "dismissed", "closed", "cancelled"] as const;
+function isResolved(item: QueueItem): item is QueueItem & {
+  status: (typeof resolvedStatuses)[number];
+} {
+  return (resolvedStatuses as readonly string[]).includes(item.status);
+}
+function sentAt(item: QueueItem) {
+  return item.type === "inspection" ? (item.reportedAt ?? item.assignedAt) : item.createdAt;
+}
+
+/** What the row is: whose report, or where the inspector stands; a resolved one says how. */
+function KindText({ item }: { item: QueueItem }) {
+  const { t } = useI18n();
+  const kind =
+    item.type === "review-report"
+      ? t("Prijava vlasnika djelatnosti")
+      : item.type === "report"
+        ? item.fromGuest
+          ? t("Prijava gosta")
+          : t("Prijava člana")
+        : item.finding
+          ? t("Nalaz inspektora")
+          : t("Inspektor poslan, čeka nalaz");
+  if (!isResolved(item)) return <>{kind}</>;
+  return (
+    <span className={kit.whoText}>
+      <b>{kind}</b>
+      <span>
+        <State tone={item.status === "warned" ? "error" : undefined}>
+          {t(resolvedLabels[item.status])}
+        </State>
+      </span>
+    </span>
+  );
+}
+
+/** The decisions a row allows, the same in the row and at the foot of the panel. */
+function ItemActions({
   item,
-  date,
   busy,
+  size,
   onSend,
   onEvidence,
   onDismiss,
@@ -232,8 +353,8 @@ function QueueCard({
   onCancel,
 }: {
   item: QueueItem;
-  date: (value: string) => string;
   busy: boolean;
+  size: "small" | "large";
   onSend: () => void;
   onEvidence: () => void;
   onDismiss: () => void;
@@ -241,152 +362,167 @@ function QueueCard({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
-  const resolved =
-    item.status === "warned" ||
-    item.status === "dismissed" ||
-    item.status === "closed" ||
-    item.status === "cancelled";
-  const head = (
-    <div className={styles.cardTop}>
-      <h3 dir="auto">{item.businessTitle}</h3>
-      {resolved && (
-        <span className={styles.pill} data-kind={item.status === "warned" ? "bad" : "off"}>
-          {t(resolvedLabels[item.status as keyof typeof resolvedLabels])}
-        </span>
-      )}
-    </div>
-  );
-  // An owner's report of a review: read here, decided on the screen of reported reviews.
+  const small = size === "small" ? " button-small" : "";
   if (item.type === "review-report")
     return (
-      <article className={styles.card}>
-        {head}
-        <p>
-          <b>{t(moderationRules[item.rule])}</b> · {t(reviewReportReasons[item.reason])} ·{" "}
-          <bdi>{item.explanation}</bdi>
-        </p>
-        <p className={styles.meta}>
-          {t("Prijava vlasnika djelatnosti · {date}", { date: date(item.createdAt) })}
-          {item.city && (
-            <>
-              {" · "}
-              <bdi>{item.city}</bdi>
-            </>
-          )}
-        </p>
-        <div className={styles.actions}>
-          <Link className={styles.button} href={reviewReportsPath} prefetch={false}>
-            {t("Pogledaj")}
-          </Link>
-        </div>
-      </article>
+      <Link className={`button${small}`} href={reviewReportsPath} prefetch={false}>
+        {t("Pogledaj")}
+      </Link>
     );
   if (item.type === "report")
-    return (
-      <article className={styles.card}>
-        {head}
-        <p>
-          <b>{t(moderationRules[item.rule])}</b> · <bdi>{item.details}</bdi>
-        </p>
-        <p className={styles.meta}>
-          {item.fromGuest
-            ? t("Prijava gosta · {date}", { date: date(item.createdAt) })
-            : t("Prijava člana · {date}", { date: date(item.createdAt) })}
-          {item.reporterName && (
-            <>
-              {" · "}
-              <bdi>{item.reporterName}</bdi>
-            </>
-          )}
-          {item.city && (
-            <>
-              {" · "}
-              <bdi>{item.city}</bdi>
-            </>
-          )}
-        </p>
-        {item.status === "open" && (
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.button}
-              data-kind="main"
-              disabled={busy}
-              onClick={onSend}
-            >
-              {t("Pošalji inspektora")}
-            </button>
-            <button type="button" className={styles.button} disabled={busy} onClick={onDismiss}>
-              {t("Odbaci")}
-            </button>
-          </div>
-        )}
-      </article>
-    );
+    return item.status === "open" ? (
+      <>
+        <button
+          type="button"
+          className={`button button-ink${small}`}
+          disabled={busy}
+          onClick={onSend}
+        >
+          {t("Pošalji inspektora")}
+        </button>
+        <ConfirmButton
+          className={`button${small}`}
+          disabled={busy}
+          title={t("Odbaciti prijavu za {naziv}?", { naziv: item.businessTitle })}
+          description={t("Prijava se zatvara bez provjere i bez opomene.")}
+          confirmLabel={t("Odbaci prijavu")}
+          onConfirm={onDismiss}
+        >
+          {t("Odbaci")}
+        </ConfirmButton>
+      </>
+    ) : null;
   return (
-    <article className={styles.card}>
-      {head}
-      <p>
-        <b>{t(moderationRules[item.rule])}</b> · <bdi>{item.brief}</bdi>
-      </p>
-      {item.finding && item.visitedOn ? (
-        <>
-          <p className={styles.meta}>
-            {t("Nalaz inspektora · nenajavljena posjeta {date}", { date: date(item.visitedOn) })}
-            {" · "}
-            <bdi>{item.inspectorName}</bdi>
-          </p>
-          <span className={styles.pill} data-kind={item.finding === "confirmed" ? "bad" : "ok"}>
-            {t(findingKinds[item.finding])}
-          </span>
-          {item.observed && <p dir="auto">{item.observed}</p>}
-        </>
-      ) : (
-        <p className={styles.meta}>
-          {item.status === "assigned"
-            ? t("Inspektor poslan · čeka nalaz")
-            : t("Inspektor poslan {date}", { date: date(item.assignedAt) })}
-          {" · "}
-          <bdi>{item.inspectorName}</bdi>
-        </p>
+    <>
+      {item.images > 0 && (item.status === "reported" || isResolved(item)) && (
+        <button type="button" className={`button${small}`} onClick={onEvidence}>
+          {t("Dokaz")}
+        </button>
+      )}
+      {item.status === "reported" && item.finding === "confirmed" && (
+        <Link
+          className={`button button-primary${small}`}
+          href={newWarningPath(item.businessId, { inspection: item.id })}
+          prefetch={false}
+        >
+          {t("Opomena")}
+        </Link>
       )}
       {item.status === "reported" && (
-        <div className={styles.actions}>
-          {item.images > 0 && (
-            <button type="button" className={styles.button} onClick={onEvidence}>
-              {t("Dokaz")}
-            </button>
-          )}
-          {item.finding === "confirmed" && (
-            <Link
-              className={styles.button}
-              data-kind="main"
-              href={newWarningPath(item.businessId, { inspection: item.id })}
-              prefetch={false}
-            >
-              {t("Opomena")}
-            </Link>
-          )}
-          <button type="button" className={styles.button} disabled={busy} onClick={onClose}>
-            {t("Odbaci")}
-          </button>
-        </div>
+        <ConfirmButton
+          className={`button${small}`}
+          disabled={busy}
+          title={t("Zatvoriti nalaz bez opomene?")}
+          description={t("Nalaz ostaje sačuvan, a djelatnost ne dobija opomenu.")}
+          confirmLabel={t("Zatvori nalaz")}
+          onConfirm={onClose}
+        >
+          {t("Zatvori bez opomene")}
+        </ConfirmButton>
       )}
       {item.status === "assigned" && (
-        <div className={styles.actions}>
-          <button type="button" className={styles.button} disabled={busy} onClick={onCancel}>
-            {t("Otkaži")}
-          </button>
+        <ConfirmButton
+          className={`button${small} ${kit.dangerOutline}`}
+          disabled={busy}
+          title={t("Otkazati zadatak inspektoru?")}
+          description={t("Inspektor je opozvan i prijava se ponovo otvara.")}
+          confirmLabel={t("Otkaži zadatak")}
+          onConfirm={onCancel}
+        >
+          {t("Otkaži")}
+        </ConfirmButton>
+      )}
+    </>
+  );
+}
+
+/** One report or finding in the side panel: what was reported, by whom and what was found. */
+function ItemDetail({ item, date }: { item: QueueItem; date: (value: string) => string }) {
+  const { t } = useI18n();
+  const text =
+    item.type === "review-report"
+      ? item.explanation
+      : item.type === "report"
+        ? item.details
+        : item.brief;
+  return (
+    <div>
+      <div className={`${kit.who} ${kit.person}`}>
+        <Avatar name={item.businessTitle} size={64} />
+        <div className={kit.whoText}>
+          {isResolved(item) ? (
+            <State tone={item.status === "warned" ? "error" : undefined}>
+              {t(resolvedLabels[item.status])}
+            </State>
+          ) : (
+            <State tone="wait">{t(moderationRules[item.rule])}</State>
+          )}
+          <h2>
+            <bdi>{item.businessTitle}</bdi>
+          </h2>
+          {item.city && (
+            <p className={kit.panelSub}>
+              <bdi>{item.city}</bdi>
+            </p>
+          )}
+        </div>
+      </div>
+      <div className={kit.panelBlock}>
+        <Facts
+          rows={[
+            [t("Vrsta"), <KindText key="k" item={item} />],
+            [t("Pravilo"), t(moderationRules[item.rule])],
+            ...(item.type === "review-report"
+              ? ([[t("Razlog"), t(reviewReportReasons[item.reason])]] as [string, ReactNode][])
+              : []),
+            ...(item.type === "report" && item.reporterName
+              ? ([[t("Prijavio"), <bdi key="r">{item.reporterName}</bdi>]] as [string, ReactNode][])
+              : []),
+            ...(item.type === "inspection"
+              ? ([
+                  [t("Inspektor"), <bdi key="i">{item.inspectorName}</bdi>],
+                  [t("Poslan"), date(item.assignedAt)],
+                  ...(item.visitedOn ? [[t("Posjeta"), date(item.visitedOn)]] : []),
+                  ...(item.finding
+                    ? [
+                        [
+                          t("Nalaz"),
+                          <State key="f" tone={item.finding === "confirmed" ? "error" : "ok"}>
+                            {t(findingKinds[item.finding])}
+                          </State>,
+                        ],
+                      ]
+                    : []),
+                ] as [string, ReactNode][])
+              : [[t("Poslano"), date(item.createdAt)] as [string, ReactNode]]),
+          ]}
+        />
+      </div>
+      {text && (
+        <div className={kit.panelBlock}>
+          <h3>{item.type === "inspection" ? t("Zadatak inspektora") : t("Šta je prijavljeno")}</h3>
+          <p className={kit.quote} dir="auto">
+            {text}
+          </p>
         </div>
       )}
-      {resolved && item.images > 0 && (
-        <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={onEvidence}>
-            {t("Dokaz")}
-          </button>
+      {item.type === "inspection" && item.observed && (
+        <div className={kit.panelBlock}>
+          <h3>{t("Šta je inspektor vidio")}</h3>
+          <p className={kit.quote} dir="auto">
+            {item.observed}
+          </p>
         </div>
       )}
-    </article>
+      {item.type === "report" && (
+        <div className={kit.panelBlock}>
+          <Note>{t("Inspektor ne vidi ko je poslao prijavu.")}</Note>
+        </div>
+      )}
+      <p className={kit.keysHint}>
+        {t("Esc zatvara, a strelice lijevo i desno prelaze na prethodnu i sljedeću.")}
+      </p>
+    </div>
   );
 }
 

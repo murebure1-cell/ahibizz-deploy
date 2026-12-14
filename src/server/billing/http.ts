@@ -250,7 +250,7 @@ export function closedForBilling(): boolean {
 }
 
 /*
- * "Moj paket" (specification 5.2, 5.7, 5.12): the member's state, cancelling, changing the
+ * "Moja članarina" (specification 5.2, 5.7, 5.12): the member's state, cancelling, changing the
  * package, a new card after a failed charge, and the invoices.
  */
 export function createBillingMembers(service: BillingService, now: () => Date = () => new Date()) {
@@ -298,8 +298,8 @@ export type BillingMembers = ReturnType<typeof createBillingMembers>;
 type MembersSource = () => { members: BillingMembers; origin: string } | "off" | null;
 
 /**
- * One interface of "Moj paket". A change needs the app's own origin; one with a body needs JSON
- * (read flat, unknown keys refused by the action), one without a body reads none.
+ * One interface of "Moja članarina". A change needs the app's own origin; one with a body needs
+ * JSON (read flat, unknown keys refused by the action), one without a body reads none.
  */
 function memberRoute<Members = BillingMembers>(
   source: () => { members: Members; origin: string } | "off" | null,

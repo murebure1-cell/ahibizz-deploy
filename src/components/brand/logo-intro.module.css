@@ -19,7 +19,7 @@
   justify-content: center;
   gap: clamp(8px, 2.4vw, 20px);
   padding: 24px;
-  background: var(--ui-page);
+  background: var(--ui-screen);
   color: var(--ui-text);
   animation: intro-out 4500ms linear 1 both;
 }
@@ -47,7 +47,7 @@
   animation: intro-accent 4500ms linear 1 both;
 }
 .hole {
-  fill: var(--ui-page);
+  fill: var(--ui-screen);
   animation: intro-hole 4500ms linear 1 both;
 }
 @keyframes intro-out {

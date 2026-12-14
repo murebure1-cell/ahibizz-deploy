@@ -1,235 +1,380 @@
 /*
- * "AHI Investment" at /investment: only what the page has of its own. The heading, the cards,
- * the bands and the buttons are the landing pages' shared pieces. Colours, radii and curves are
- * the app's tokens; layout uses logical properties, so Arabic mirrors.
+ * "AHI Investment" at /investment in the fifth version (prototype "Web i ulaz", investment): only
+ * what the page has of its own. The top, the steps, the boxes and the note are the shared pieces
+ * of landing.module.css. Colours, radii and curves are tokens; layout uses logical properties, so
+ * Arabic mirrors.
  */
-.heading {
-  max-inline-size: 900px;
-}
-.lead {
-  max-inline-size: 700px;
-}
-/* A jump from the page's own buttons lands a little under the top edge. */
+/* A jump from the page's own buttons lands a little under the header. */
 .target {
-  scroll-margin-block-start: 16px;
+  scroll-margin-block-start: calc(var(--w-vrh) + 16px);
+}
+.titleGap {
+  margin-top: 8px;
 }
 
-/* The three steps and the seven models are lists drawn as the shared cards. */
-.steps,
+/* The live dot in the chip: it pings only where motion is welcome. */
+.ping {
+  position: relative;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.ping::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  opacity: 0;
+  content: "";
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ping::after {
+    animation: investment-ping var(--motion-ping) var(--ease-out) infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ping::after {
+    animation: none;
+  }
+}
+@keyframes investment-ping {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
 .models {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.steps li {
-  gap: 10px;
-}
-.models li {
-  gap: 8px;
-  padding: 22px 24px;
-}
-.number {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 15px;
-  font-weight: 800;
-}
 
-/* The application: what it is on one side, the form on the other. */
+/* The form beside the note and the waiting steps; one under the other on a narrower screen. */
 .apply {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 64px;
   align-items: start;
-  gap: 56px;
 }
+.apply .formTitle {
+  margin-bottom: 24px;
+}
+.side {
+  position: sticky;
+  top: calc(var(--w-vrh) + 24px);
+  padding: 24px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-xl);
+  box-shadow: var(--w-sjena-2);
+}
+.waiting {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-lg);
+  list-style: none;
+}
+.waiting li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  font-weight: var(--fw-semibold);
+}
+.waiting li + li {
+  border-top: 1px solid var(--w-linija);
+}
+.waiting li > span:last-child:not(:first-child) {
+  flex: none;
+}
+@media (max-width: 1127px) {
+  .apply {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .side {
+    position: static;
+    box-shadow: none;
+  }
+}
+
+/* The form */
 .form {
-  --invest-line: color-mix(in srgb, var(--ui-text) 10%, transparent);
-  --invest-line-strong: color-mix(in srgb, var(--ui-text) 18%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 28px;
-  border: 1px solid var(--invest-line);
-  border-radius: calc(var(--ui-radius-xl) + 4px);
-  background: var(--ui-surface);
+  gap: 24px;
+}
+.form[data-form-leaving] {
+  opacity: 0;
+  transition: opacity var(--motion-fast) linear;
 }
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
+@media (max-width: 743px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A field with its name inside it, raised once it is touched or filled (prototype polje). */
 .field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
+  position: relative;
+  display: block;
+  min-height: 56px;
+  border: 1px solid var(--w-rub);
+  border-radius: var(--w-radius-polje);
+  background: var(--ui-field-bg);
+  transition:
+    border-color var(--motion-fast) linear,
+    box-shadow var(--motion-fast) linear;
 }
-.field label,
-.group legend {
-  padding: 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+.field:hover {
+  border-color: var(--w-tinta);
+}
+.field:focus-within {
+  border-color: var(--w-tinta);
+  box-shadow: inset 0 0 0 1px var(--w-tinta);
+}
+.field[data-invalid] {
+  border-color: var(--ui-danger);
+  box-shadow: inset 0 0 0 1px var(--ui-danger);
 }
 .field input {
+  display: block;
   width: 100%;
-  height: 54px;
-  padding-block: 0;
-  padding-inline: 16px;
-  border: 1px solid var(--invest-line-strong);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-input);
-  color: var(--ui-text);
-  font-size: 16px;
-  outline-offset: 2px;
-  transition: border-color var(--motion-fast) var(--ease-out);
+  min-height: 54px;
+  padding: 24px 14px 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--w-tinta);
+  font: inherit;
+  font-size: var(--w-fs-tekst);
+  line-height: 20px;
+  outline: none;
 }
-/* An address or a number is written left to right, and still starts at the reading edge. */
-:global([dir="rtl"]) .field input[dir="ltr"] {
-  text-align: end;
+.field input::placeholder {
+  color: var(--ui-muted);
 }
-.group {
+.field label {
+  position: absolute;
+  top: 17px;
+  inset-inline: 14px;
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: var(--w-fs-tekst);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    font-size var(--motion-base) var(--ease-out);
+}
+:global([dir="rtl"]) .field label {
+  transform-origin: 100% 0;
+}
+.field:focus-within label,
+.field[data-raised] label,
+.field:has(input:not(:placeholder-shown)) label {
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  transform: translateY(-9px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .field,
+  .field label,
+  .form[data-form-leaving] {
+    transition: none;
+  }
+}
+
+.error,
+.failure {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  margin: 8px 0 0;
+  color: var(--ui-danger);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  line-height: var(--w-lh-sitno);
+}
+.error svg {
+  flex: none;
+}
+.failure {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-danger-soft);
+  color: var(--w-tinta);
+}
+.failure svg {
+  flex: none;
+  color: var(--ui-danger);
+}
+
+.group {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.choices {
+.group legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: var(--fw-bold);
+}
+/* The rough amount: one of four tiles (prototype plocice). */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-sm);
+  background: var(--w-povrsina);
+  cursor: pointer;
+  text-align: start;
+}
+.tile:hover {
+  border-color: var(--ui-rub-jak);
+}
+.tile input,
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tile strong {
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-bold);
+}
+.tile:has(input:checked) {
+  border-color: var(--ui-selected-ring);
+  background: var(--ui-hover);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+}
+.tile:has(input:focus-visible),
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.tileCheck {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: none;
+  color: var(--w-tinta);
+}
+.tile:has(input:checked) .tileCheck {
+  display: block;
+}
+.group[data-invalid] .tile,
+.group[data-invalid] .chip {
+  border-color: var(--ui-danger);
+}
+/* The models: any number of chips (prototype modeli-cipovi). */
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-/* A choice is a real radio button or checkbox under a pill: the keyboard works as it always does. */
-.choice {
+.chip {
   position: relative;
   display: inline-flex;
-}
-.choice input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  cursor: pointer;
-  opacity: 0;
-}
-.choice span {
-  display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding-block: 8px;
-  padding-inline: 16px;
-  border: 1px solid var(--invest-line-strong);
-  border-radius: 999px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    border-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
+  padding: 0 16px;
+  border: 1px solid var(--w-okvir);
+  border-radius: var(--ui-radius-pill);
+  background: var(--w-povrsina);
+  font-size: var(--w-fs-sitno);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
 }
-.choice input:checked + span {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
+.chip:hover {
+  border-color: var(--ui-rub-jak);
 }
-.choice input:focus-visible + span {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 2px;
+.chip svg {
+  display: none;
+  stroke-width: 2.6;
 }
+.chip:has(input:checked) {
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
+.chip:has(input:checked) svg {
+  display: block;
+}
+/* The consent (prototype potvrda). */
 .consent {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.consent label {
-  display: flex;
   align-items: flex-start;
-  gap: 10px;
-  color: var(--ui-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 4px;
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
+  cursor: pointer;
 }
 .consent input {
   flex: none;
   width: 22px;
   height: 22px;
   margin: 0;
-  margin-block-start: 1px;
-  border: 1px solid var(--invest-line-strong);
-  border-radius: 7px;
   accent-color: var(--ui-accent);
+  cursor: pointer;
+}
+.consent[data-invalid] input {
+  outline: 2px solid var(--ui-danger);
   outline-offset: 2px;
 }
 .consent a {
-  color: var(--ui-accent-text);
+  color: var(--w-tinta);
+  font-weight: var(--fw-bold);
   text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.error,
-.failure {
-  color: var(--ui-danger);
-  font-size: 13px;
-  line-height: 18px;
-}
-.failure {
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-danger-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-danger-soft);
-  font-size: 14px;
-  line-height: 20px;
+  text-underline-offset: 2px;
 }
 .submit {
   min-height: 56px;
-  border-radius: var(--ui-radius-lg);
-  font-size: 16px;
-  font-weight: 800;
-}
-.submit:disabled {
-  cursor: default;
-  opacity: 0.7;
+  padding: 0 28px;
+  font-size: var(--w-fs-tekst);
 }
 
-/* After sending the form gives way to this. */
-/* "Prijava je poslana." in its card: the success mark and its words (motion in motion.css). */
+/* Once sent (prototype poslano-karta). */
 .sent {
-  padding: 26px 18px 22px;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-accent-soft);
+  align-items: flex-start;
+  padding: 32px;
+  border-radius: var(--ui-radius-xl);
+  background: var(--w-meko);
+  text-align: start;
 }
-
-/* A refused answer is outlined; its message stands under it. */
-.field input[aria-invalid="true"],
-.group[data-invalid] .choice span,
-.consent[data-invalid] input {
-  border-color: var(--ui-danger);
-}
-
-@media (max-width: 960px) {
-  .apply {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-}
-@media (max-width: 640px) {
-  .form {
-    padding: 20px 16px;
-  }
-  .fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.later {
+  color: var(--ui-muted);
+  font-size: var(--w-fs-sitno);
+  line-height: var(--w-lh-sitno);
 }

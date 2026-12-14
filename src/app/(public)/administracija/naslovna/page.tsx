@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminScreen, Note } from "../../../../components/admin/AdminKit";
 import { LandingEditor } from "../../../../components/landing-editor/LandingEditor";
 import { landingEditorPath } from "../../../../lib/landing-editor";
 import { AccountAccessError } from "../../../../server/auth/accounts";
+import { getTranslator } from "../../../../server/i18n";
 import {
   landingEditableImages,
   landingEditableTexts,
@@ -15,9 +17,15 @@ import { getLandingEditorStore } from "../../../../server/landing-editor-store";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Uređivač naslovne", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("Uređivač naslovne"), robots: { index: false, follow: false } };
+}
 
-/** The landing editor (canvas "AhiBizz uređivač naslovne", 2026-12-08), for the owner only. */
+/**
+ * The landing editor (canvas "AhiBizz uređivač naslovne", 2026-12-08; drawn as prototype v5
+ * "naslovna/uredivac" by the owner's answer of 2026-12-11), for the owner only.
+ */
 export default async function LandingEditorPage() {
   await requireOpen();
   const service = getLandingEditorStore({
@@ -42,10 +50,12 @@ export default async function LandingEditorPage() {
       redirect(`/prijava?nastavi=${encodeURIComponent(landingEditorPath)}`);
     if (error instanceof AccountAccessError && error.status === 403) redirect("/nalog");
   }
+  const t = await getTranslator();
   return (
-    <main className="container" id="glavni-sadrzaj">
-      <h1>Uređivač naslovne trenutno nije dostupan.</h1>
-      <Link href="/administracija">Administracija</Link>
-    </main>
+    <AdminScreen title={t("Uređivač naslovne")}>
+      <Note tone="error" icon="warning" role="alert">
+        {t("Uređivač naslovne trenutno nije dostupan.")}
+      </Note>
+    </AdminScreen>
   );
 }

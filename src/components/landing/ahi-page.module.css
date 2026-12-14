@@ -1,51 +1,30 @@
 /*
- * The pages "AHI ekosistem" and "AHI zajednica": only what they have of their own. The heading,
- * the cards and the closing call are the landing pages' shared pieces.
+ * The pages "AHI ekosistem" and "AHI zajednica" in the fifth version (prototype "Web i ulaz"):
+ * only what they have of their own. The top, the boxes, the split and the closing call are the
+ * shared pieces of landing.module.css.
  */
-.heading {
-  max-inline-size: 900px;
-}
-.lead {
-  max-inline-size: 680px;
-}
-
-/* The card of the part that works today, or has a part that is open, is outlined in the accent. */
-.part:is([data-state="live"], [data-state="open"]) {
-  border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
-}
-.state {
-  display: inline-flex;
-  align-self: flex-start;
+/* The name of a part and its state on one line. */
+.stateRow {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border: 1px solid var(--landing-line-strong);
-  border-radius: 999px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 800;
+  justify-content: space-between;
+  gap: 12px;
 }
-.live {
-  border-color: transparent;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+.stateRow > span {
+  flex: none;
 }
-.partLink {
+/* The link at the foot of a box that leads somewhere: the whole box is the link. */
+.bottomLink {
   align-self: flex-start;
-  margin-block-start: auto;
+  min-height: 0;
+  margin-top: auto;
+  padding-top: 6px;
 }
-
-/* The seven models beside their heading; one under the other once the two no longer fit. */
-.models {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: start;
-  gap: 56px;
+.supportTitle {
+  margin-top: 8px;
 }
-@media (max-width: 960px) {
-  .models {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
+.supportText {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--ui-muted);
 }

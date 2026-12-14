@@ -1,101 +1,208 @@
 /*
- * A person's public profile as drawn (canvas ProfilOsnivac): a cover band, the photo centred
- * over its edge, name, marks and a short bio, three counts, the two actions, earned badges and
- * the businesses. The founder alone gets the accent wash with dots and a turning accent ring.
+ * A person's public profile, fifth version (prototype EKRANI.osoba): a top row with the way back,
+ * a simple card (photo, name, place, marks), the actions, "O meni", the person's businesses and
+ * "Prijavi profil". By the owner's decision of 11. 12. 2026 the cover, the counts, the membership
+ * card and the badges are no longer drawn here; the server still sends them (docs/PROIZVOD.md,
+ * "Profil osobe u Ljudima").
  */
-.page {
+.screen {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 var(--space-10);
+}
+.screen > section {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 640px;
   margin-inline: auto;
-  padding-bottom: 8px;
+  padding: 0 var(--space-5);
 }
-.cover {
-  position: relative;
-  height: 196px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 75% 5%, var(--ui-ink-raised) 0, transparent 58%),
-    linear-gradient(120deg, var(--ui-ink), var(--ui-ink-raised));
+@media (min-width: 701px) {
+  .screen {
+    padding-top: var(--space-4);
+  }
+  .screen > section {
+    padding-inline: var(--space-6);
+  }
 }
-.page[data-founder] .cover {
-  background: linear-gradient(160deg, var(--ui-accent-soft) 0%, var(--ui-page) 92%);
+/* On a phone the profile is its own screen under Ljudi: no site header above the top row. */
+@media (max-width: 700px) {
+  :global(body):has(.screen) :global(.site-header) {
+    display: none;
+  }
 }
-.page[data-founder] .cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  background-image: radial-gradient(var(--ui-accent-border) 1.2px, transparent 1.4px);
-  background-size: 18px 18px;
-  pointer-events: none;
+.root {
+  min-width: 0;
+  color: var(--ui-text);
 }
-.coverPhoto {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.root :where(h1, h2, h3, p) {
+  margin: 0;
 }
-.coverBar {
-  position: absolute;
-  inset: 18px 20px auto;
-  z-index: 2;
+.root > [role="alert"],
+.root > [aria-busy] {
+  margin-top: var(--space-4);
+}
+article.page {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
-.circle {
+
+/* The top row stays while the profile scrolls; the name in it shows once the card's is gone. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(var(--tap), auto) minmax(0, 1fr) minmax(var(--tap), auto);
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--space-3));
+  padding: max(var(--space-2), env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
+  border-bottom: 1px solid transparent;
+  background: var(--ui-screen);
+  transition: border-color var(--motion-fast) linear;
+}
+.bar[data-titled] {
+  border-bottom-color: var(--ui-line);
+}
+.barTitle {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity var(--motion-fast) linear,
+    translate var(--motion-base) var(--ease-out);
+}
+.bar[data-titled] .barTitle {
+  opacity: 1;
+  translate: none;
+}
+.barEnd {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+/* A bare round control, filled only under the pointer (prototype .kruzno). */
+.round {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
-  border: 1px solid var(--ui-over-line);
+  border: 0;
   border-radius: 50%;
-  background: var(--ui-over);
+  background: transparent;
   color: var(--ui-text);
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  transition: transform 160ms var(--ease-out);
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
-.circle:active {
-  transform: scale(0.95);
+.round:hover {
+  background: var(--ui-meko);
 }
-.circle svg {
+.round:active {
+  scale: 0.95;
+}
+.round svg {
   width: 20px;
   height: 20px;
 }
-.coverBar > a.circle svg {
-  transform: scaleX(-1);
+.backIcon {
+  rotate: 180deg;
+}
+:global([dir="rtl"]) .backIcon {
+  rotate: none;
 }
 .shareStatus {
   position: absolute;
-  top: 52px;
-  right: 0;
-  font-size: 12px;
+  top: calc(var(--tap) + var(--space-1));
+  inset-inline-end: 0;
+  max-width: 80vw;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  overflow-wrap: anywhere;
   color: var(--ui-text);
 }
-.identity {
-  display: flex;
-  flex-direction: column;
+
+/* The card (prototype .osoba-kartica): photo beside the name, place and marks. */
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  margin-top: -64px;
-  padding: 0 20px;
-  text-align: center;
+  gap: 18px;
+  margin-top: 6px;
+  padding: 22px;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-2);
 }
 .portrait {
   position: relative;
-  z-index: 2;
   display: grid;
   place-items: center;
-  width: 124px;
-  height: 124px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
 }
 .portrait > :last-child {
   position: relative;
-  width: 112px;
-  height: 112px;
-  border: 4px solid var(--ui-surface);
+  width: 96px;
+  height: 96px;
+  border: 0;
   box-shadow: none;
+  font-size: 30px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
 }
+/* A story or the founder's ring: the photo steps in so the ring shows around it. */
+.portrait:is([data-story], :has(.ring)) > :last-child {
+  width: 88px;
+  height: 88px;
+  border: 3px solid var(--ui-surface);
+}
+.portrait [data-tone] {
+  background: var(--avatar-soft);
+  color: var(--avatar-ink);
+}
+.portrait [data-tone="lavanda"] {
+  --avatar-soft: var(--ton-lavanda-soft);
+  --avatar-ink: var(--ton-lavanda);
+}
+.portrait [data-tone="limeta"] {
+  --avatar-soft: var(--ton-limeta-soft);
+  --avatar-ink: var(--ton-limeta);
+}
+.portrait [data-tone="orhideja"] {
+  --avatar-soft: var(--ton-orhideja-soft);
+  --avatar-ink: var(--ton-orhideja);
+}
+.portrait [data-tone="cijan"] {
+  --avatar-soft: var(--ton-cijan-soft);
+  --avatar-ink: var(--ton-cijan);
+}
+.portrait [data-tone="plava"] {
+  --avatar-soft: var(--ton-plava-soft);
+  --avatar-ink: var(--ton-plava);
+}
+.portrait [data-tone="ljubicasta"] {
+  --avatar-soft: var(--ton-ljubicasta-soft);
+  --avatar-ink: var(--ton-ljubicasta);
+}
+/* The founder keeps the accent around the photo (docs/PROIZVOD.md 9a). */
 .ring {
   position: absolute;
   inset: 0;
@@ -112,197 +219,10 @@
 }
 @keyframes ring-turn {
   to {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
 }
-.name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 12px 0 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.bio {
-  max-width: 340px;
-  margin: 10px 0 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-  white-space: pre-line;
-}
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 14px;
-  margin: 8px 0 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.facts span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.facts svg {
-  width: 15px;
-  height: 15px;
-}
-.stats {
-  display: flex;
-  margin: 16px 20px 0;
-  padding: 12px 0;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-glass);
-}
-.stats div {
-  display: flex;
-  flex: 1;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 2px;
-}
-.stats dt {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.stats dd {
-  margin: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 800;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 20px 0;
-}
-.actions > * {
-  flex: 1 1 140px;
-  justify-content: center;
-  min-height: 48px;
-  border-radius: 16px;
-}
-.section {
-  margin: 18px 20px 0;
-}
-.section h2 {
-  margin: 0 0 10px;
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-/* The membership card on the profile stands still, at a phone-friendly size. */
-.memberCard {
-  margin-block: 4px 8px;
-}
-.medals {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.medals li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 72px;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 700;
-  text-align: center;
-}
-.medals li span {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
-  background: var(--ui-accent-soft);
-  box-shadow: inset 0 0 0 2px var(--ui-accent);
-  color: var(--ui-accent-text);
-}
-.medals svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.9;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring {
-    animation: none;
-  }
-  .circle {
-    transition: none;
-  }
-}
-/* Edge to edge, as drawn: no card around the profile and no strip beside it on a phone. */
-article.page {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.screen {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0 0 120px;
-}
-@media (min-width: 700px) {
-  .screen {
-    padding-top: 24px;
-  }
-  .page .cover {
-    border-radius: 24px;
-  }
-}
-
-/*
- * 2026-11-27: the friends and people screens give .workspace an inset; the public profile shares
- * that class and must stay edge to edge, with the cover reaching the top of a phone screen and no
- * site header above it, as drawn.
- */
-.screen > section {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0;
-}
-@media (max-width: 700px) {
-  :global(body):has(.screen) :global(.site-header) {
-    display: none;
-  }
-  .screen .cover {
-    height: calc(196px + env(safe-area-inset-top, 0px));
-    border-radius: 0;
-  }
-  .screen .coverBar {
-    inset: calc(14px + env(safe-area-inset-top, 0px)) 16px auto;
-  }
-}
-.screen .section h2 {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* Live Reels of the person's business, as drawn (2026-11-27): a still accent ring opens the story. */
+/* Live Reels of the person's business: a still accent ring opens the story. */
 .storyRing {
   position: absolute;
   inset: 0;
@@ -315,11 +235,265 @@ article.page {
   );
 }
 a.portrait {
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 a.portrait:active {
   scale: 0.97;
 }
-.medals + ul {
-  margin-top: 14px;
+.portrait:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.name:focus {
+  outline: none;
+}
+.place {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 6px;
+  margin-top: var(--space-1);
+}
+.marks:empty {
+  display: none;
+}
+/* A small mark under the name (prototype .oznaka-mala); the accent one says "open to work". */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.mark[data-accent] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The actions (prototype .osoba-radnje): side by side, as wide as each other. */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: var(--space-4);
+}
+.actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.actions:empty {
+  display: none;
+}
+/* A blocked person: a quiet line instead of the actions (prototype .napomena-v5). */
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.status {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.status > * {
+  margin: 0;
+}
+
+/* "O meni": the person's own words, then what they do best. */
+.about {
+  margin-top: 28px;
+}
+.about h2 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.about p {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.about p + p {
+  margin-top: 22px;
+}
+.about strong {
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+}
+.businesses {
+  margin-top: 28px;
+}
+.businesses:empty {
+  display: none;
+}
+/* The businesses' heading speaks as "O meni" does. */
+.businesses h2 {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+
+/* "Prijavi profil" under a hairline (prototype .zastavica). */
+.foot {
+  margin-top: 26px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--ui-line);
+}
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.flag svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+
+/* The options sheet: rows with an icon, the text and a chevron (prototype .redovi-v4). */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(-1 * var(--space-1));
+}
+.rows > a,
+.rows > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.rows > :is(a, button):last-of-type {
+  border-bottom: 0;
+}
+.rows > button:disabled {
+  color: var(--ui-muted);
+  cursor: not-allowed;
+}
+.rows > [data-tone="danger"] {
+  color: var(--ui-danger);
+}
+.rows > :is(a, button) > span {
+  flex: 1;
+  min-width: 0;
+}
+.rows > :is(a, button) > svg:first-child {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+.rowGo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+}
+:global([dir="rtl"]) .rowGo {
+  rotate: 180deg;
+}
+.sheetText {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+}
+.sheetError {
+  margin: 0;
+  color: var(--ui-danger);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-6));
+  padding: var(--space-3) var(--space-6) 0;
+  border-top: 1px solid var(--ui-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+  .round,
+  a.portrait,
+  .barTitle {
+    transition: none;
+  }
 }

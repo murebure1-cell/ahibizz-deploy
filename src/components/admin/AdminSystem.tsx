@@ -3,18 +3,13 @@
 import {
   adminMailPath,
   businessCategoryPath,
-  businessImportPath,
-  businessLocationBatchPath,
   contentPaths,
   homeBannerPath,
   homeFeaturedPath,
   inspectorsPath,
   investorApplicationsPath,
   mapPointsPath,
-  moderationQueuePath,
   openingMailPath,
-  preregistrationsPath,
-  reviewReportsPath,
   sponsoredBannersPath,
 } from "../../lib/admin-navigation";
 import { landingEditorPath } from "../../lib/landing-editor";
@@ -86,20 +81,15 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
   );
 }
 
-/** Tools that are used now and then: mails, imports, the opening, investors, the separate account. */
+/**
+ * Tools that are used now and then: mails, the opening, inspectors, investors, the catalogue and
+ * the separate account. What has its own place under Djelatnosti or Sadržaj (warnings, imports,
+ * pre-registrations, locations, categories, reported reviews) is not repeated here: one item
+ * stands in one place (docs/DEFINICIJA.md, part 8).
+ */
 export function AdminSystem() {
   return (
     <div className={styles.rowsWide}>
-      <RowGroup title="Pravila i inspekcija">
-        <Row
-          icon="shield"
-          title="Opomene i inspekcija"
-          sub="Prijave, nalazi, opomene"
-          href={moderationQueuePath}
-        />
-        <Row icon="people" title="Inspektori" href={inspectorsPath} />
-        <Row icon="star" title="Prijavljene recenzije" href={reviewReportsPath} />
-      </RowGroup>
       <RowGroup title="Poruke i otvaranje">
         <Row
           icon="mail"
@@ -115,23 +105,22 @@ export function AdminSystem() {
         />
         <Row icon="message" title="Zahtjevi i prijave" href="/administracija/zahtjevi" />
       </RowGroup>
-      <RowGroup title="Uvoz i podaci">
-        <Row icon="people" title="Pretprijave" href={preregistrationsPath} />
-        <Row
-          icon="pin"
-          title="Tačke na mapi"
-          sub="Iz tačne adrese, za djelatnosti bez tačke"
-          href={mapPointsPath}
-        />
+      <RowGroup title="Inspekcija">
+        <Row icon="people" title="Inspektori" href={inspectorsPath} />
+      </RowGroup>
+      <RowGroup title="Katalog">
         <Row
           icon="layers"
           title="Kategorije djelatnosti"
           sub="Promijeni kategoriju ili potkategoriju djelatnosti"
           href={businessCategoryPath}
         />
-        <Row icon="download" title="Uvoz prijava djelatnosti" href={businessImportPath} />
-        <Row icon="pin" title="Lokacije djelatnosti" href={businessLocationBatchPath} />
-        <Row icon="layers" title="Kategorije" href={contentPaths.categories} />
+        <Row
+          icon="pin"
+          title="Tačke na mapi"
+          sub="Iz tačne adrese, za djelatnosti bez tačke"
+          href={mapPointsPath}
+        />
       </RowGroup>
       <RowGroup title="AHI Investment i nalog">
         <Row

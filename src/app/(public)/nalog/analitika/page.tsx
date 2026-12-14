@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AnalyticsScreen } from "../../../../components/account/AnalyticsScreen";
-import { rowStyles } from "../../../../components/ui/Rows";
+import screen from "../../../../components/account/screen.module.css";
 import { type AnalyticsPeriod, analyticsPeriods } from "../../../../lib/account-analytics";
 import { getAuthService } from "../../../../server/auth/service";
 import { titled } from "../../../../server/i18n";
@@ -30,7 +30,7 @@ export default async function AnalyticsPage({
     ? (Number(query.dana) as AnalyticsPeriod)
     : 30;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+    <main id="glavni-sadrzaj" className={screen.screen}>
       <AnalyticsScreen
         key={`${business}:${days}`}
         accountId={session.user.id}

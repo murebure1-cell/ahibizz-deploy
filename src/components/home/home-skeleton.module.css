@@ -1,0 +1,102 @@
+/*
+ * Početna while it loads (the fifth version's skeleton): soft blocks in --ui-kostur where the
+ * search pill, the category pills and the rows of cards will stand, so nothing jumps when they
+ * arrive. The blocks are .ui-skeleton (globals.css) and shimmer only when motion is welcome.
+ */
+.page {
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 96px;
+  background: var(--ui-screen);
+}
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.search {
+  width: calc(100% - 2 * var(--gutter));
+  height: 60px;
+  margin: 0 var(--gutter);
+  border-radius: var(--ui-radius-pill);
+}
+.pills {
+  display: flex;
+  gap: var(--space-2);
+  padding: 14px var(--gutter);
+  overflow: hidden;
+}
+.pill {
+  flex: none;
+  width: 104px;
+  height: var(--tap);
+  border-radius: var(--ui-radius-pill);
+}
+.pill:first-child {
+  width: 72px;
+}
+.pill:nth-child(3) {
+  width: 132px;
+}
+.row {
+  padding: 26px var(--gutter) 0;
+  overflow: hidden;
+}
+.heading {
+  width: min(180px, 52%);
+  height: 24px;
+  margin-block: 10px;
+}
+.cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 14px) / 2.15);
+  gap: 14px;
+  padding-top: 3px;
+}
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.photo {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--ui-radius-card);
+}
+.line {
+  width: 78%;
+  height: 14px;
+  border-radius: var(--ui-radius-pill);
+}
+.line[data-short] {
+  width: 52%;
+}
+/* From 1000 px the home is the wide web page: the same blocks on its width, four cards a row. */
+@media (min-width: 1000px) {
+  .page {
+    width: var(--home-width);
+    margin-inline: auto;
+    padding-top: var(--space-8);
+    background: none;
+  }
+  .search {
+    width: min(560px, 100%);
+    margin-inline: 0;
+  }
+  .pills,
+  .row {
+    padding-inline: 0;
+  }
+  .cards {
+    grid-auto-columns: calc((100% - 3 * 20px) / 4);
+    gap: 20px;
+  }
+  .photo {
+    aspect-ratio: 4 / 3;
+  }
+}

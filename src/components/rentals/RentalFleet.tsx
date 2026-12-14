@@ -435,7 +435,7 @@ function FleetContent({
         <p className={styles.muted}>
           {lapsedUnitAllowance(allowance) ? (
             <>
-              {t(membershipLapsedText)} <a href={membershipPath}>{t("Moj paket")}</a>
+              {t(membershipLapsedText)} <a href={membershipPath}>{t("Moja članarina")}</a>
             </>
           ) : ruled ? (
             t(rentalPackageFullText)

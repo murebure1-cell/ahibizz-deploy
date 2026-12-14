@@ -10,6 +10,12 @@ import {
   BusinessMediaRequestError,
   type businessMediaRequest,
 } from "../../lib/business-media-client";
+import {
+  galleryInOrder,
+  galleryOrderWithNew,
+  namesGallery,
+  readGalleryOrder,
+} from "../../lib/gallery-order";
 
 type Business = { id: string; version: number; status: BusinessMediaStatus };
 type Normalized = { blob: Blob; width: number; height: number };
@@ -97,6 +103,8 @@ export function createBusinessMediaPreviewApi({
 }) {
   const images = new Map<string, { asset: BusinessMediaAsset; url: string }>(),
     receipts = new Map<string, { fingerprint: string; receipt: BusinessMediaReceipt }>(),
+    // The owner's order of each gallery, as the server keeps it (lib/gallery-order).
+    orders = new Map<string, number[]>(),
     listeners = new Set<() => void>();
   let revision = 0,
     lifetime = 0;
@@ -110,22 +118,27 @@ export function createBusinessMediaPreviewApi({
     if (!business) fail(404, "BUSINESS_NOT_FOUND");
     const asset = (kind: BusinessMediaKind, slot: number) =>
       images.get(key(id, kind, slot))?.asset ?? null;
+    const places = Array.from({ length: 8 }, (_, i) => i + 1).filter((slot) =>
+      images.has(key(id, "gallery", slot)),
+    );
     return {
       businessId: id,
       businessVersion: business.version,
       status: business.status,
       logo: asset("logo", 0),
       cover: asset("cover", 0),
-      gallery: Array.from({ length: 8 }, (_, i) => asset("gallery", i + 1)).filter(
-        (a): a is BusinessMediaAsset => a !== null,
-      ),
+      gallery: galleryInOrder(orders.get(id) ?? [], places)
+        .map((slot) => asset("gallery", slot))
+        .filter((a): a is BusinessMediaAsset => a !== null),
     };
   }
   const request: typeof businessMediaRequest = async (path, options = {}) => {
     const currentLifetime = lifetime;
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const match =
-      /^(mine|public)\/([A-Za-z0-9_-]{1,128})(?:\/(logo|cover|gallery)\/([0-8]))?$/.exec(path);
+      /^(mine|public)\/([A-Za-z0-9_-]{1,128})(?:\/(logo|cover|gallery)\/([0-8])|\/(order))?$/.exec(
+        path,
+      );
     if (!match) fail(404, "NOT_FOUND");
     const expected = new Headers(options.headers).get("X-AhiBizz-Account-ID");
     if (match[1] === "mine" && expected !== null) {
@@ -140,7 +153,7 @@ export function createBusinessMediaPreviewApi({
     if (kind && !(kind === "gallery" ? slot >= 1 && slot <= 8 : slot === 0)) fail(400);
     const business = readBusiness(id);
     if (!business) fail(404, "BUSINESS_NOT_FOUND");
-    if (method === "GET" && !kind) {
+    if (method === "GET" && !kind && !match[5]) {
       const current = manifest(id);
       if (area === "public") {
         if (business.status !== "published") fail(404, "BUSINESS_NOT_FOUND");
@@ -148,6 +161,29 @@ export function createBusinessMediaPreviewApi({
         return { manifest: structuredClone(safe) };
       }
       return { manifest: structuredClone(current) };
+    }
+    if (match[5]) {
+      // The owner's order of the gallery, as the server takes it: the list names exactly the
+      // photos shown, the version must be current, and a saved order raises it.
+      if (area !== "mine" || method !== "PUT") fail(404, "NOT_FOUND");
+      const wanted = /^"([1-9]\d{0,9})"$/.exec(new Headers(options.headers).get("if-match") ?? "");
+      let order: number[] | null = null;
+      try {
+        const body: unknown = typeof options.body === "string" ? JSON.parse(options.body) : null;
+        if (body && typeof body === "object" && Object.keys(body).join() === "order")
+          order = readGalleryOrder((body as { order: unknown }).order);
+      } catch {}
+      if (!wanted || !order?.length) fail(400);
+      if (business.status === "archived") fail(409, "BUSINESS_ARCHIVED");
+      if (business.version !== Number(wanted[1])) fail(409, "VERSION_CONFLICT");
+      const shown = manifest(id).gallery.map((photo) => photo.slot);
+      if (!namesGallery(order, shown)) fail(409, "GALLERY_ORDER_MISMATCH");
+      if (shown.join() !== order.join()) {
+        bumpBusiness(id, business.version);
+        orders.set(id, order);
+        changed();
+      }
+      return { manifest: structuredClone(manifest(id)) };
     }
     if (area !== "mine" || !kind || !["PUT", "DELETE"].includes(method)) fail(404, "NOT_FOUND");
     const headers = new Headers(options.headers),
@@ -224,6 +260,17 @@ export function createBusinessMediaPreviewApi({
     }
     const storageKey = key(id, kind, slot),
       old = images.get(storageKey);
+    if (kind === "gallery") {
+      // A photo at a place that held none goes to the end; a removed one leaves the order.
+      const order = orders.get(id) ?? [],
+        shown = manifest(id).gallery.map((photo) => photo.slot);
+      if (!normalized)
+        orders.set(
+          id,
+          order.filter((other) => other !== slot),
+        );
+      else if (!old) orders.set(id, galleryOrderWithNew(order, shown, slot));
+    }
     if (normalized && asset) {
       images.set(storageKey, { asset, url: nextUrl as string });
     } else images.delete(storageKey);
@@ -259,6 +306,7 @@ export function createBusinessMediaPreviewApi({
       for (const image of images.values()) URL.revokeObjectURL(image.url);
       images.clear();
       receipts.clear();
+      orders.clear();
       listeners.clear();
     },
   };

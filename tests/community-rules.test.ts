@@ -12,6 +12,7 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
     ["POST", "/api/directory/mine"],
     ["POST", "/api/directory/mine/eden/publish"],
     ["POST", "/api/stays/owner/eden"],
+    ["POST", "/api/stays/rules/eden"],
     ["POST", "/api/rentals/owner/eden"],
   ] as const)
     assert.equal(isContribution(method, path), true, path);

@@ -35,13 +35,21 @@ test("the distance chip is drawn only around a label and never asks for the loca
 test("cards with a photo show the distance as a chip, and only once", () => {
   for (const [file, place] of [
     ["../src/components/home/HomePhotoCard.tsx", "styles.photoDistance"],
-    ["../src/components/home/HomeCategoryRow.tsx", "styles.photoDistance"],
-    ["../src/components/directory/DirectoryResultCard.tsx", "styles.distance"],
   ] as const) {
     const source = read(file);
     assert.equal(source.match(/<HomeDistance\b/g)?.length, 1, file);
     assert.ok(source.includes(`chip={${place}}`), file);
   }
+  // The listing card of the fifth version (prototype v5) writes the distance once, as text in
+  // its facts line after the open hours; the phone's home rows draw that same card.
+  const card = read("../src/components/directory/DirectoryResultCard.tsx");
+  assert.equal(card.match(/<HomeDistance\b/g)?.length, 1);
+  assert.doesNotMatch(card, /<HomeDistance[^>]*chip=/);
+  assert.match(
+    read("../src/components/home/HomeCategoryRow.tsx"),
+    /<DirectoryResultCard[^>]*compact/,
+  );
+  assert.doesNotMatch(read("../src/components/home/HomeCategoryRow.tsx"), /<HomeDistance\b/);
 });
 
 test("the chips are frosted with tokens, a solid fallback and logical sides", () => {
@@ -62,8 +70,6 @@ test("the chips are frosted with tokens, a solid fallback and logical sides", ()
   }
   for (const [file, name] of [
     ["../src/components/home/home-cards.module.css", "photoDistance"],
-    ["../src/components/home/home-rows.module.css", "photoDistance"],
-    ["../src/components/directory/directory-card.module.css", "distance"],
   ] as const) {
     const css = read(file);
     const block = css.slice(css.indexOf(`.${name} {`), css.indexOf("}", css.indexOf(`.${name} {`)));

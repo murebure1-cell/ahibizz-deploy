@@ -1,5 +1,6 @@
 import { inspectorsPath, moderationQueuePath } from "./admin-navigation";
 import { msg } from "./i18n/translate";
+import { isPackageId, type PackageId } from "./packages";
 import { type ReviewReportReason, reviewReportReason } from "./reviews";
 
 /**
@@ -126,18 +127,27 @@ export type WarningSummary = {
   source: WarningSource;
   issuedAt: string;
 };
+/** One warning on the account's screen, with the slots of its evidence photos (owner, 2026-12-11). */
+export type AccountWarning = WarningSummary & { images: number[] };
 export type AccountBusinessWarnings = {
   id: string;
   title: string;
   city: string | null;
   count: number;
   suspended: boolean;
-  warnings: WarningSummary[];
+  warnings: AccountWarning[];
 };
+/**
+ * Screen 1. The e-mail and the membership (owner, 2026-12-11, "DA") are read for the
+ * administration alone and are shown nowhere else; `membership` is null for an account the
+ * memberships do not limit (the administration, the founder).
+ */
 export type AccountWarnings = {
   id: string;
   name: string;
   initials: string;
+  email: string;
+  membership: PackageId | null;
   approval: "pending" | "approved" | "suspended";
   businesses: AccountBusinessWarnings[];
   operatorId: string;
@@ -154,6 +164,8 @@ export type WarningDraft = {
     title: string;
     city: string | null;
     ownerId: string;
+    /** The owner's name for the administration (owner, 2026-12-11); none once erased. */
+    ownerName: string | null;
     count: number;
     suspended: boolean;
   };
@@ -167,6 +179,26 @@ export type WarningDraft = {
     images: number[];
   } | null;
   report: { id: string; rule: ModerationRule; details: string; status: ReportStatus } | null;
+};
+/**
+ * "Nova opomena" without a business (owner, 2026-12-11, "DA"): a published business the
+ * administration may warn, with its owner and its count to three. Only the administration reads it.
+ */
+export type WarningBusiness = {
+  id: string;
+  title: string;
+  city: string | null;
+  /** The logo, else the cover, as the public profile shows it. */
+  photo: string | null;
+  ownerId: string;
+  ownerName: string | null;
+  count: number;
+};
+export type WarningBusinesses = {
+  page: number;
+  hasMore: boolean;
+  query: string | null;
+  items: WarningBusiness[];
 };
 /** Screen 7 for one account: whether it may carry the mark, the mark and its areas. */
 export type InspectorAccount = {
@@ -186,6 +218,8 @@ export const moderationPaths = {
   inspectors: inspectorsPath,
   inspection: "/inspekcija",
 } as const;
+/** Izdate opomene (owner, 2026-12-11): every warning given, newest first, under Opomene. */
+export const issuedWarningsPath = `${moderationQueuePath}/izdate`;
 export const accountWarningsPath = (userId: string) =>
   `${moderationQueuePath}/nalog/${encodeURIComponent(userId)}`;
 export const warningRedirectPath = (warningId: string) =>
@@ -397,12 +431,21 @@ function readWarningSummary(value: unknown): WarningSummary {
     issuedAt: instant(v.issuedAt),
   };
 }
+function slots(value: unknown): number[] {
+  const found = list(value, moderationLimits.images).map((slot) =>
+    integer(slot, 1, moderationLimits.images),
+  );
+  if (new Set(found).size !== found.length) invalid();
+  return found;
+}
 export function readAccountWarnings(value: unknown): AccountWarnings {
   const v = record(value);
   return {
     id: account(v.id),
     name: text(v.name, 100),
     initials: typeof v.initials === "string" && v.initials.length <= 4 ? v.initials : invalid(),
+    email: text(v.email, 320),
+    membership: v.membership === null ? null : isPackageId(v.membership) ? v.membership : invalid(),
     approval: oneOf(v.approval, ["pending", "approved", "suspended"] as const),
     operatorId: account(v.operatorId),
     businesses: list(v.businesses, 500).map((item) => {
@@ -413,7 +456,33 @@ export function readAccountWarnings(value: unknown): AccountWarnings {
         city: optionalText(b.city, 100),
         count: integer(b.count, 0, warningLimit),
         suspended: bool(b.suspended),
-        warnings: list(b.warnings, warningLimit).map(readWarningSummary),
+        warnings: list(b.warnings, warningLimit).map((warning) => ({
+          ...readWarningSummary(warning),
+          images: slots(record(warning).images),
+        })),
+      };
+    }),
+  };
+}
+const photoPath =
+  /^\/api\/business-media\/public\/[0-9a-f-]{36}\/(?:logo|cover)\/\d{1,2}\?v=\d{1,12}$/i;
+export function readWarningBusinesses(value: unknown): WarningBusinesses {
+  const v = record(value);
+  return {
+    page: integer(v.page, 0, 9999),
+    hasMore: bool(v.hasMore),
+    query: optionalText(v.query, 80),
+    items: list(v.items, moderationPageSize).map((item) => {
+      const b = record(item);
+      if (b.photo !== null && (typeof b.photo !== "string" || !photoPath.test(b.photo))) invalid();
+      return {
+        id: id(b.id),
+        title: text(b.title, 120),
+        city: optionalText(b.city, 100),
+        photo: b.photo as string | null,
+        ownerId: account(b.ownerId),
+        ownerName: optionalText(b.ownerName, 100),
+        count: integer(b.count, 0, warningLimit),
       };
     }),
   };
@@ -587,6 +656,23 @@ export function createModerationAdminApi(fetcher: Fetcher = fetch) {
       call(fetcher, `${base}/inspections/${segment(id)}/close`, "POST", {}, operator),
     account: async (userId: string) =>
       readAccountWarnings(await call(fetcher, `${base}/accounts/${segment(userId)}`, "GET")),
+    /** Published businesses for "Nova opomena", by title, city or owner's name; 0-based pages. */
+    warningBusinesses: async (
+      page: number,
+      query: string,
+      operator: string,
+      signal?: AbortSignal,
+    ) =>
+      readWarningBusinesses(
+        await call(
+          fetcher,
+          `${base}/businesses?${new URLSearchParams({ page: String(page), ...(query ? { q: query } : {}) })}`,
+          "GET",
+          undefined,
+          operator,
+          signal,
+        ),
+      ),
     warn: async (input: WarningInput, operator: string) =>
       readWarningResult(await call(fetcher, `${base}/warnings`, "POST", input, operator)),
     warningImage: (id: string, slot: number, image: Blob, operator: string) =>

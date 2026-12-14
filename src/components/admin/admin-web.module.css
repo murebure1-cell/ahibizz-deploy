@@ -2,7 +2,7 @@
 .page {
   width: min(1680px, 100%);
   margin: 0 auto;
-  background: var(--ui-page);
+  background: var(--ui-screen);
 }
 
 .srOnly {
@@ -204,10 +204,13 @@
 /* Odometer. */
 .roll {
   display: inline-block;
+  unicode-bidi: isolate;
 }
+/* Cifre idu slijeva nadesno i na arapskom; bez ovoga red cifara u RTL-u izlazi obrnut (30 kao 03). */
 .rollDigits {
   display: inline-flex;
   align-items: baseline;
+  direction: ltr;
 }
 .rollWindow {
   display: inline-block;
@@ -752,7 +755,10 @@
 }
 
 /* Tables. */
+/* The wrapper is the containing block of what stands in the table: a visually hidden label in a
+   far column would otherwise escape the scroll and widen the whole page on a phone. */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);

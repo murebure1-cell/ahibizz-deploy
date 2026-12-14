@@ -114,6 +114,30 @@ export function categoryList(data: Record<string, unknown>): DirectoryCategory[]
   return rows;
 }
 
+const categoryUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+/**
+ * The administration's counts per main category (`/api/directory/admin/categories`, owner
+ * 2026-12-11): at most 500 rows, each a category id with a whole count of at least one.
+ */
+export function categoryCounts(data: Record<string, unknown>): ReadonlyMap<string, number> {
+  if (!Array.isArray(data.items) || data.items.length > 500 || typeof data.more !== "boolean")
+    throw new AdminRequestError(502);
+  const counts = new Map<string, number>();
+  for (const item of data.items) {
+    if (
+      !record(item) ||
+      typeof item.categoryId !== "string" ||
+      !categoryUuid.test(item.categoryId) ||
+      !Number.isSafeInteger(item.count) ||
+      (item.count as number) < 1 ||
+      counts.has(item.categoryId)
+    )
+      throw new AdminRequestError(502);
+    counts.set(item.categoryId, item.count as number);
+  }
+  return counts;
+}
+
 /** Deterministic display-name identifier, not a token or security hash. */
 export function categorySlug(name: string, parentSlug?: string): string {
   const normalized = name.trim().normalize("NFKD").toLocaleLowerCase("bs");

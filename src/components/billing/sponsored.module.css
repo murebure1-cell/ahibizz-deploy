@@ -2,79 +2,174 @@
 .balance {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 14px 14px 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
 }
 .balance > span {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: 2px;
-  color: var(--ui-text-secondary);
-  font-size: 13px;
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .balance strong {
   color: var(--ui-text);
-  font-size: 17px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
 }
+/* "Kupi kredite": an underlined word, as drawn ("tekst-dugme"). */
 .buy {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
-  text-decoration: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   white-space: nowrap;
 }
 .picker {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 14px;
-  border: 1px solid var(--ui-border-strong);
+  border: 1px solid var(--ui-rub-jak);
   border-radius: var(--ui-radius-md);
   background: var(--ui-input);
   color: var(--ui-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
-.state {
-  align-self: flex-start;
-  padding: 2px 10px;
-  border: 1px solid var(--ui-border-strong);
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
   border-radius: var(--ui-radius-pill);
+  background: var(--ui-screen);
   color: var(--ui-text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.chip:active {
+  scale: 0.96;
+}
+.chip[aria-current="page"] {
+  border-color: var(--ui-selected);
+  background: var(--ui-selected);
+  color: var(--ui-on-selected);
+}
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.place {
+  padding: 18px;
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-screen);
+}
+.placeTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.placeTop > div {
+  min-width: 0;
+}
+.placeTop strong {
+  display: block;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.placeTop p {
+  margin: var(--space-1) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.placeTop .price {
+  font-variant-numeric: tabular-nums;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-top: 14px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-outline);
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.switch:hover {
+  border-color: var(--ui-text);
+  background: var(--ui-hover);
+}
+.switch:active {
+  scale: 0.97;
+}
+/* The state of a place, a pill with a dot, as drawn ("stanje"). */
+.state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .state[data-state="active"] {
-  border-color: var(--ui-accent-border);
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
 }
 .state[data-state="pending"] {
-  border-color: var(--ui-warning-border);
   background: var(--ui-warning-soft);
-  color: var(--ui-text);
+  color: var(--ui-warning);
 }
 .panel {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 18px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
 }
-.panel h2 {
-  margin: 0;
-  font-size: 20px;
-}
+
 .step {
   display: flex;
   flex-direction: column;
@@ -86,39 +181,60 @@
 .step legend,
 .stepTitle {
   padding: 0;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
 }
+/* The three durations as radio rows, as drawn ("izbor"). */
 .days {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .day {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 44px;
-  padding: 12px;
-  border: 1px solid var(--ui-border-strong);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px var(--space-4);
+  border: 1px solid var(--ui-rub);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
+  background: var(--ui-screen);
   color: var(--ui-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.day span {
-  color: var(--ui-text-secondary);
-  font-size: 13px;
+.day:active {
+  scale: 0.98;
+}
+.day strong {
+  flex: 1;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+}
+.day > span:last-child {
+  flex: none;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--ui-rub-jak);
+  border-radius: 50%;
 }
 .day[aria-checked="true"] {
-  border: 2px solid var(--ui-accent);
-  background: var(--ui-accent-soft);
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+  background: var(--ui-hover);
 }
-.day[aria-checked="true"] span {
-  color: var(--ui-accent-text);
+.day[aria-checked="true"] .dot {
+  border: 7px solid var(--ui-text);
 }
 .file {
   display: flex;
@@ -126,7 +242,7 @@
   gap: 12px;
   min-height: 44px;
   padding: 14px;
-  border: 1.5px dashed var(--ui-border-strong);
+  border: 1.5px dashed var(--ui-rub-jak);
   border-radius: var(--ui-radius-md);
   cursor: pointer;
 }
@@ -145,25 +261,27 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  color: var(--ui-text-secondary);
-  font-size: 13px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
 .file strong {
   color: var(--ui-text);
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .rule {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
 .sums {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
 }
 .short {
   display: flex;
@@ -175,7 +293,7 @@
   background: var(--ui-warning-soft);
 }
 .short strong {
-  font-size: 17px;
+  font-size: var(--fs-card);
 }
 .submit {
   min-height: 52px;

@@ -4,6 +4,7 @@ import {
   type MessageTarget,
   messageIdentifier,
   normalizeMessageBody,
+  normalizeMessageText,
   readChatReceipt,
 } from "./messaging";
 
@@ -55,13 +56,21 @@ function readIntent(value: unknown): MessagingIntent {
   } else {
     if (!messageIdentifier(row.threadId)) throw Error("invalid_journal");
     if (row.action === "send") {
-      const text = normalizeMessageBody(body.body);
+      // A message with a picture names it and may have no text; the picture itself is never
+      // kept on the device, only the name the server gave it.
+      const imageId = body.imageId;
+      if (
+        imageId !== undefined &&
+        (typeof imageId !== "string" || !uuid.test(imageId) || imageId !== imageId.toLowerCase())
+      )
+        throw Error("invalid_journal");
+      const text = normalizeMessageText(body.body, imageId !== undefined);
       if (text !== body.body || row.path !== `threads/${row.threadId}/messages`)
         throw Error("invalid_journal");
       intent = {
         action: "send",
         path: row.path,
-        body: { body: text },
+        body: imageId === undefined ? { body: text } : { body: text, imageId },
         key: row.key,
         threadId: row.threadId,
       };

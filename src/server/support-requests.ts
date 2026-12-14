@@ -43,6 +43,11 @@ export type OpenSupportRequest = {
   warning: { title: string; sequence: number } | null;
   /** For a reported review: its business, stars and text, shown instead of its id. */
   review: { businessId: string; title: string; rating: number; text: string } | null;
+  /**
+   * Marked as handled. Only a report of a conversation stays in the list then, so that the
+   * administration can still open the conversation and delete the report (owner, 2026-12-12).
+   */
+  resolved: boolean;
 };
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -111,6 +116,7 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
         const operator = await access.authority(client, current, true);
         const result = await client.query<OpenSupportRequest>(
           `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email,
+             r.resolved_at IS NOT NULL AS resolved,
              (SELECT json_build_object('title',b.title,'sequence',w.sequence)
               FROM business_warning w JOIN directory_business b ON b.id=w.business_id
               WHERE r.subject='warning' AND w.id::text=r.reference) AS warning,
@@ -119,7 +125,8 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
               FROM business_review rv JOIN directory_business b ON b.id=rv.business_id
               WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
-           WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
+           WHERE r.resolved_at IS NULL OR r.subject='conversation'
+           ORDER BY r.resolved_at IS NOT NULL,r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],
         );
         return {

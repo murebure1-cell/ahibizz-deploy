@@ -15,5 +15,5 @@ export const generateMetadata = indexedPage(
  * stands outside app/(public). Closed in the Play edition (next.config.ts).
  */
 export default function CommunityRoute() {
-  return <AhiPage content={communityPage} />;
+  return <AhiPage content={communityPage} chip="plain" />;
 }

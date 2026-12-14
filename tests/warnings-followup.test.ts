@@ -98,7 +98,7 @@ test("an appeal has its own wording on the warning, in the form and in the admin
   assert.match(form, /warning \? t\("Razlog žalbe"\)/);
   assert.match(form, /t\("Pošalji žalbu"\)/);
   assert.match(form, /warning \? t\(appealSentMessage\)/);
-  const queue = read("src/app/(public)/administracija/zahtjevi/page.tsx");
+  const queue = read("src/components/admin/SupportRequests.tsx");
   assert.match(queue, /supportQueueHeading\(item\.subject\)/);
 });
 

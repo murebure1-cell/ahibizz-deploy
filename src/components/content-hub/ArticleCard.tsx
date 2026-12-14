@@ -1,55 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import {
-  type ArticleCategory,
-  type ArticleSummary,
-  articleCategories,
-} from "../../lib/content-hub";
-import { Icon, type IconName } from "../Icon";
+import { type ArticleSummary, articleCategories } from "../../lib/content-hub";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { topicIcons } from "./article-meta";
 import styles from "./blog.module.css";
 
-/** Each topic's sign; articles carry no pictures. */
-export const topicIcons: Record<ArticleCategory, IconName> = {
-  vodici: "book",
-  poslovanje: "chart",
-  sigurnost: "shield",
-  novosti: "bell",
-};
-
-/** "22. 11. 2026." on Sarajevo's clock, written by hand. */
-export function articleDay(value: Date | string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB-u-nu-latn", {
-      day: "numeric",
-      month: "numeric",
-      year: "numeric",
-      timeZone: "Europe/Sarajevo",
-    })
-      .formatToParts(date)
-      .map((part) => [part.type, part.value]),
-  );
-  return `${Number(parts.day)}. ${Number(parts.month)}. ${parts.year}.`;
-}
-
+/** "Topic · 3 min čitanja", as under each article of the fifth version (prototype v5, Blog). */
 function Meta({ article }: { article: ArticleSummary }) {
   const t = useT();
-  const date = articleDay(article.publishedAt);
   return (
     <>
+      {t(articleCategories[article.category])} ·{" "}
       {t("{count} min čitanja", { count: article.minutes })}
-      {date && ` · ${date}`}
     </>
   );
 }
 
-/** An article as a row: its topic's tile, topic, title and reading time. */
+/** An article as a row: its topic's tile, the title and the topic with the reading time. */
 export function ArticleCard({ article }: { article: ArticleSummary }) {
-  const t = useT();
   return (
     <Link className={styles.row} href={`/blog/${article.slug}`}>
       <span
@@ -60,7 +30,6 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
         <Icon name={topicIcons[article.category]} />
       </span>
       <span className={styles.rowText}>
-        <span className={styles.topic}>{t(articleCategories[article.category])}</span>
         <strong dir="auto">{article.title}</strong>
         <span>
           <Meta article={article} />
@@ -70,18 +39,17 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
   );
 }
 
-/** The featured article as the large card at the top. */
+/**
+ * The featured article at the top (prototype v5): a large picture, the title under it and the
+ * topic with the reading time. Articles carry no pictures, so the topic's tint and sign stand in.
+ */
 export function FeaturedArticle({ article }: { article: ArticleSummary }) {
   const t = useT();
   return (
-    <Link
-      className={`${styles.featured} ${styles.tint}`}
-      data-category={article.category}
-      href={`/blog/${article.slug}`}
-    >
-      <Icon name={topicIcons[article.category]} aria-hidden="true" />
-      <span className={styles.label}>
-        {t("Izdvojeno")} · {t(articleCategories[article.category])}
+    <Link className={styles.featured} href={`/blog/${article.slug}`}>
+      <span className={`${styles.featuredArt} ${styles.tint}`} data-category={article.category}>
+        <Icon name={topicIcons[article.category]} aria-hidden="true" />
+        <span className={styles.label}>{t("Izdvojeno")}</span>
       </span>
       <span className={styles.featuredText}>
         <strong dir="auto">{article.title}</strong>

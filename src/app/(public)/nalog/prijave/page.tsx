@@ -95,7 +95,7 @@ export default async function ActiveSignInsPage({
             {sessions.map((session) => (
               <Row
                 key={session.id}
-                icon={/iPhone|Android|iPad/.test(session.device) ? "phone" : "globe"}
+                icon={/iPhone|Android|iPad/.test(session.device) ? "mobile" : "globe"}
                 title={name(session)}
                 sub={
                   session.current
@@ -108,7 +108,7 @@ export default async function ActiveSignInsPage({
                   ) : (
                     <form action={signOutOne} className={styles.inline}>
                       <input type="hidden" name="id" value={session.id} />
-                      <button type="submit" className={styles.small}>
+                      <button type="submit" className={rowStyles.smallButton}>
                         {t("Odjavi")}
                       </button>
                     </form>
@@ -118,20 +118,19 @@ export default async function ActiveSignInsPage({
             ))}
           </RowGroup>
           {sessions.length > 1 && (
-            <div className={styles.actions}>
-              <form action={signOutOthers}>
-                <button type="submit" className={styles.wide}>
-                  {t("Odjavi sve ostale uređaje")}
-                </button>
-              </form>
-            </div>
+            <form action={signOutOthers} className={rowStyles.actions}>
+              <button type="submit" className="button">
+                {t("Odjavi sve ostale uređaje")}
+              </button>
+            </form>
           )}
-          <p className={styles.note}>
+          {/* Under the group and its action, as drawn ("prijave"). */}
+          <p className={rowStyles.footnote}>
             {t("Ne prepoznaješ neki uređaj? Odjavi ga i promijeni lozinku.")}
           </p>
         </>
       ) : (
-        <p className={styles.note}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
+        <p className={rowStyles.footnote}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
       )}
     </main>
   );

@@ -40,11 +40,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Dark is the default theme whatever the device prefers, so the browser's bar starts dark; the
- * appearance bootstrap and AppAppearance set it to the theme on screen (lib/appearance.ts).
+ * Light is the default theme whatever the device prefers (the fifth version, 2026-12-11), so the
+ * browser's bar starts light; the appearance bootstrap and AppAppearance set it to the theme on
+ * screen (lib/appearance.ts).
  */
 export const viewport: Viewport = {
-  themeColor: themeColors.dark,
+  themeColor: themeColors.light,
   viewportFit: "cover",
 };
 
@@ -56,9 +57,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
-      // Dark is the default; the bootstrap below puts a stored choice in its place before paint.
-      data-theme="dark"
-      data-appearance="dark"
+      // Light is the default; the bootstrap below puts a stored choice in its place before paint.
+      data-theme="light"
+      data-appearance="light"
       suppressHydrationWarning
     >
       <head>

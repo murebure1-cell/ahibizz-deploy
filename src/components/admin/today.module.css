@@ -1,0 +1,322 @@
+/* Danas (prototype v5/administracija.html, "Danas"): greeting, where work waits, the decisions as
+   cards, the day in numbers, good news and what ends in the next 30 days. */
+.hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.hello > div {
+  margin-bottom: var(--space-2);
+}
+.hello h1 {
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.03em;
+}
+.hello h1:focus {
+  outline: none;
+}
+.hello p {
+  margin-top: var(--space-2);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-card);
+  line-height: 24px;
+  font-weight: var(--fw-medium);
+}
+.hello p + p {
+  margin-top: 2px;
+}
+.hello b {
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1);
+  color: var(--ui-text);
+  text-align: start;
+  text-decoration: none;
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+.step:hover {
+  box-shadow: var(--ui-shadow-2);
+}
+.step:active {
+  transform: scale(0.98);
+}
+.step > svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+.step b {
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.step span {
+  margin-top: auto;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.decision {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1);
+  cursor: pointer;
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+.decision:hover {
+  box-shadow: var(--ui-shadow-2);
+}
+.decision[aria-current="true"] {
+  box-shadow:
+    0 0 0 2px var(--ui-selected-ring),
+    var(--ui-shadow-1);
+}
+.decisionTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.decision h3 {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+}
+.decision h3 button {
+  margin-block: -11px;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* The whole card opens the decision; the ring of focus frames the card. */
+.decision h3 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ui-radius-lg);
+}
+.decision h3 button:focus-visible {
+  outline: none;
+}
+.decision h3 button:focus-visible::after {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.decision p {
+  margin-top: 4px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  font-weight: var(--fw-medium);
+}
+.decisionBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.decisionBody > div {
+  flex: 1;
+  min-width: 0;
+}
+.decisionFoot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: 4px;
+}
+.decisionFoot > :where(a, button) {
+  flex: 1 1 auto;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+}
+.number {
+  padding: 20px 24px;
+}
+.number + .number {
+  border-inline-start: 1px solid var(--ui-line);
+}
+.number > span {
+  display: block;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.number strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.number small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+
+.twoColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.timeline {
+  position: relative;
+  height: 44px;
+  margin: 6px 0 12px;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-meko-jace);
+}
+.timeline i {
+  position: absolute;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: -8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 3px var(--ui-screen);
+}
+.timeline i[data-urgent] {
+  background: var(--ui-danger);
+}
+.timeline span {
+  position: absolute;
+  top: 24px;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.timeline span:first-of-type {
+  inset-inline-start: 0;
+}
+.timeline span:last-of-type {
+  inset-inline-end: 0;
+}
+
+@media (max-width: 1240px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .decisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .number:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .number:nth-child(n + 3) {
+    border-top: 1px solid var(--ui-line);
+  }
+}
+@media (max-width: 960px) {
+  .twoColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 743px) {
+  .hello {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hello h1 {
+    font-size: 32px;
+    line-height: 38px;
+  }
+  .steps {
+    display: flex;
+    margin: 0 -16px;
+    padding: 4px 16px 12px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .steps::-webkit-scrollbar {
+    display: none;
+  }
+  .step {
+    flex: 0 0 156px;
+    scroll-snap-align: start;
+  }
+  .decisions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .number {
+    padding: var(--space-4);
+  }
+  .number strong {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}

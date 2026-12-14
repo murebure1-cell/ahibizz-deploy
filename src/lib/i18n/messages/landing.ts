@@ -45,23 +45,10 @@ export const landing: Messages = {
     "Kayıt ol, açıldığımızda sana e-postayla haber verelim.",
   ],
 
-  // The sign-up loop in the heading's phone
-  "Šta tražiš danas?": [
-    "What are you looking for today?",
-    "Was suchst du heute?",
-    "عمَّ تبحث اليوم؟",
-    "Bugün ne arıyorsun?",
-  ],
-  "Restoran, frizer, apartman…": [
-    "Restaurant, hairdresser, apartment…",
-    "Restaurant, Friseur, Apartment…",
-    "مطعم، حلاق، شقة…",
-    "Restoran, kuaför, daire…",
-  ],
+  // Short words: categories and a state
   Hrana: ["Food", "Essen", "طعام", "Yemek"],
   Vozila: ["Vehicles", "Fahrzeuge", "مركبات", "Araçlar"],
   Ljepota: ["Beauty", "Beauty", "تجميل", "Güzellik"],
-  Majstori: ["Tradesmen", "Handwerker", "حِرفيون", "Ustalar"],
   otvoreno: ["open", "geöffnet", "مفتوح", "açık"],
 
   // What AhiBizz is
@@ -544,43 +531,7 @@ export const landing: Messages = {
     "تحقق من بريدك الإلكتروني",
     "E-postanı kontrol et",
   ],
-  "Poslali smo ti link na {email}. Otvori ga da potvrdiš adresu.": [
-    "We sent a link to {email}. Open it to confirm your address.",
-    "Wir haben dir einen Link an {email} geschickt. Öffne ihn, um deine Adresse zu bestätigen.",
-    "أرسلنا رابطًا إلى {email}. افتحه لتأكيد عنوانك.",
-    "{email} adresine bir bağlantı gönderdik. Adresini doğrulamak için aç.",
-  ],
-  "Potvrdi svoj email": [
-    "Confirm your email",
-    "Bestätige deine E-Mail",
-    "أكّد بريدك الإلكتروني",
-    "E-postanı doğrula",
-  ],
-  "Klikni na dugme da potvrdiš adresu.": [
-    "Tap the button to confirm your address.",
-    "Tippe auf die Schaltfläche, um deine Adresse zu bestätigen.",
-    "اضغط الزر لتأكيد عنوانك.",
-    "Adresini doğrulamak için düğmeye dokun.",
-  ],
   sada: ["now", "jetzt", "الآن", "şimdi"],
-  "Nalog je spreman": [
-    "Your account is ready",
-    "Dein Konto ist bereit",
-    "حسابك جاهز",
-    "Hesabın hazır",
-  ],
-  "Sve je spremno. Možeš ući u AhiBizz.": [
-    "Everything is ready. You can enter AhiBizz.",
-    "Alles ist bereit. Du kannst AhiBizz öffnen.",
-    "كل شيء جاهز. يمكنك الدخول إلى AhiBizz.",
-    "Her şey hazır. AhiBizz'e girebilirsin.",
-  ],
-  "Prihvatam {rules} i {privacy}.": [
-    "I accept the {rules} and the {privacy}.",
-    "Ich akzeptiere die {rules} und die {privacy}.",
-    "أوافق على {rules} و{privacy}.",
-    "{rules} ve {privacy} metinlerini kabul ediyorum.",
-  ],
 
   // The landing page approved on 2026-12-02: menu, heading, the Ahi clip, AHI zajednica, the
   // questions and the closing call
@@ -604,14 +555,6 @@ export const landing: Messages = {
       "يروّج AhiBizz حصريًا لأعمال المسلمين والمسلمات الملتزمين. ابحث عن مطعم أو حِرفي أو مكان إقامة أو مركبة، واحجز موعدًا وراسل صاحب العمل. يمكن لأي شخص استخدامه.",
       "AhiBizz yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmelerini tanıtır. Restoran, usta, konaklama ya da araç bul, randevu al ve işletme sahibine yaz. Herkes kullanabilir.",
     ],
-  "otvoreno sada": ["open now", "jetzt geöffnet", "مفتوح الآن", "şimdi açık"],
-  "Termin potvrđen": [
-    "Appointment confirmed",
-    "Termin bestätigt",
-    "تم تأكيد الموعد",
-    "Randevu onaylandı",
-  ],
-  "sutra 10:00": ["tomorrow 10:00", "morgen 10:00", "غدًا 10:00", "yarın 10:00"],
   "Šta je AhiBizz?": ["What is AhiBizz?", "Was ist AhiBizz?", "ما هو AhiBizz؟", "AhiBizz nedir?"],
   "Marketinška platforma isključivo za djelatnosti muslimana i muslimanki – praktičara – od vlasnika do kupca. Koristiti je može svako.":
     [
@@ -620,7 +563,6 @@ export const landing: Messages = {
       "منصة تسويقية حصرية لأعمال المسلمين والمسلمات الملتزمين، من صاحب العمل إلى الزبون. يمكن لأي شخص استخدامها.",
       "Yalnızca dinini yaşayan Müslüman erkek ve kadınların işletmeleri için, işletme sahibinden müşteriye bir pazarlama platformu. Herkes kullanabilir.",
     ],
-  "Ja sam AhiDot.": ["I am AhiDot.", "Ich bin AhiDot.", "أنا AhiDot.", "Ben AhiDot'um."],
   "AhiBizz isključivo promoviše djelatnosti muslimana i muslimanki, praktičara.": [
     "AhiBizz promotes only the businesses of practising Muslim men and women.",
     "AhiBizz bewirbt ausschließlich Betriebe praktizierender Musliminnen und Muslime.",
@@ -706,46 +648,6 @@ export const landing: Messages = {
     "22:00'ye kadar açık",
   ],
   Ponuda: ["Offer", "Angebot", "العروض", "Teklif"],
-  "Domaći doručak": [
-    "Home-style breakfast",
-    "Hausgemachtes Frühstück",
-    "فطور منزلي",
-    "Ev usulü kahvaltı",
-  ],
-  "Svaki dan od 8:00": [
-    "Every day from 8:00",
-    "Täglich ab 8:00",
-    "كل يوم من 8:00",
-    "Her gün 8:00'den itibaren",
-  ],
-  "Ketering za skupove": [
-    "Catering for events",
-    "Catering für Veranstaltungen",
-    "تموين للمناسبات",
-    "Toplantılar için catering",
-  ],
-  "Na upit": ["On request", "Auf Anfrage", "عند الطلب", "Talep üzerine"],
-  Umrežavanje: ["Networking", "Vernetzung", "التواصل", "Ağ kurma"],
-  "Vlasnici s kojima radiš": [
-    "Owners you work with",
-    "Inhaber, mit denen du arbeitest",
-    "أصحاب أعمال تعمل معهم",
-    "Birlikte çalıştığın işletme sahipleri",
-  ],
-  "Majstori · Zenica": [
-    "Craftsmen · Zenica",
-    "Handwerker · Zenica",
-    "حِرفيون · زينيتسا",
-    "Ustalar · Zenica",
-  ],
-  "Partneri ste": ["You are partners", "Ihr seid Partner", "أنتما شريكان", "Ortaksınız"],
-  "Restorani u blizini": [
-    "Restaurants nearby",
-    "Restaurants in der Nähe",
-    "مطاعم قريبة",
-    "Yakındaki restoranlar",
-  ],
-  "Otvoreno · 450 m": ["Open · 450 m", "Geöffnet · 450 m", "مفتوح · 450 م", "Açık · 450 m"],
   "Ime dolazi od ahija – bratstava zanatlija i trgovaca koja su stoljećima čuvala pošten rad.": [
     "The name comes from the ahis – brotherhoods of craftsmen and merchants who kept honest work alive for centuries.",
     "Der Name kommt von den Ahis – Bruderschaften von Handwerkern und Händlern, die über Jahrhunderte ehrliche Arbeit bewahrten.",

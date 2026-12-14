@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { LogoPattern, logoPatternSurface } from "./brand/LogoPattern";
 import { Icon, type IconName } from "./Icon";
 
 /**
- * An empty screen as drawn (page "Pomoć, pravila i stanja", boards Nema poruka, Nema termina…):
- * an icon in the accent, one title, one line that says what to do, and at most one button.
- * The caller passes texts already translated.
+ * An empty screen as in the fifth version (Airbnb): no box, an icon in a soft circle, one title,
+ * one line that says what to do, and at most one button. The caller passes texts already
+ * translated.
  */
 export function EmptyState({
   icon,
@@ -22,9 +21,8 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className={`empty-directory ${logoPatternSurface}`}>
-      <LogoPattern variant="grid" fade="centre" />
-      <span className="empty-icon">
+    <div className="empty-directory">
+      <span className="empty-icon" aria-hidden="true">
         <Icon name={icon} />
       </span>
       <Heading>{title}</Heading>

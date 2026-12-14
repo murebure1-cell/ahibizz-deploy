@@ -115,7 +115,7 @@ test("under reduced motion Dot never hops or sways, and keeps its expression", (
   }
 });
 
-test("the robot is gone: Dot stands in the landing page, the clip and Za sestre", () => {
+test("the robot is gone, and the fifth version's landing page draws no character", () => {
   for (const file of [
     "AhiRobot.tsx",
     "SisterRobot.tsx",
@@ -129,17 +129,14 @@ test("the robot is gone: Dot stands in the landing page, the clip and Za sestre"
       /AhiRobot|SisterRobot|AhiHead|--ahi-|Ahi bot/,
       url.pathname,
     );
-  assert.match(read("components/landing/LandingDot.tsx"), /<DotLoop className=\{styles\.dot\} \/>/);
-  assert.match(
-    read("components/landing/LandingClip.tsx"),
-    /<DotLoop className=\{styles\.dotDraw\} \/>/,
-  );
-  assert.match(
-    read("components/landing/LandingSisters.tsx"),
-    /<DotCharacter variant="sister" className=\{styles\.dot\} still \/>/,
-  );
-  // The sister's scarf takes the scarf tokens; the panel itself still does not move, and Dot in
-  // it stands still: its "still" rule is as specific as the moods' own and comes after them.
+  // The prototype of the fifth version (owner, 2026-12-11: "1:1") shows AhiDot by its sample
+  // conversation and Za sestre by two plain boxes; neither draws Dot. The clip that drew it has
+  // left the code, and the character stays for the app's own screens.
+  assert.doesNotMatch(read("components/landing/LandingDot.tsx"), /DotLoop|DotCharacter/);
+  assert.doesNotMatch(read("components/landing/LandingSisters.tsx"), /DotLoop|DotCharacter/);
+  assert.ok(!existsSync(new URL("../src/components/landing/LandingClip.tsx", import.meta.url)));
+  // The sister's scarf takes the scarf tokens; the panel itself does not move, and Dot stands
+  // still where asked: its "still" rule is as specific as the moods' own and comes after them.
   assert.match(plain, /\.scarf \{\s*fill: var\(--ui-scarf\)/);
   assert.doesNotMatch(read("components/landing/landing-sisters.module.css"), /animation/);
   const still = plain.indexOf(".dot.still[data-mood] *");

@@ -1,77 +1,170 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { groupDigits, share, trailingAverage } from "../../lib/admin-overview";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { groupDigits } from "../../lib/admin-overview";
+import { msg } from "../../lib/i18n/translate";
+import { useT } from "../i18n/LocaleProvider";
 import { order } from "./admin-motion";
-import styles from "./admin-web.module.css";
+import look from "./stats.module.css";
 
 /**
- * The administration's charts, drawn by hand in SVG and HTML: no chart library. Each one gives
- * its numbers in words to a screen reader, and draws in once with motion (none when reduced).
+ * The administration's charts, drawn by hand in HTML: no chart library. One series, one axis,
+ * the number of a bar in a bubble on hover or focus, and "Prikaži kao tabelu" with every value
+ * (prototype v5 "statistika"). Colours are the chart tokens --ui-graf*. Each draws in once with
+ * motion, none when reduced.
  */
 
-function dayLabel(day: string) {
-  const [, month, date] = day.split("-");
-  return `${Number(date)}. ${Number(month)}.`;
+export function dayLabel(day: string) {
+  const [year, month, date] = day.split("-");
+  return `${Number(date)}. ${Number(month)}. ${year}.`;
 }
 
-/** Daily bars with the seven-day average as a line drawn over them. */
-export function DailyChart({ rows }: { rows: { day: string; count: number }[] }) {
-  const values = rows.map((row) => row.count);
-  const average = trailingAverage(values);
-  const top = Math.max(1, ...values, ...average);
-  const width = rows.length;
-  const line = average
-    .map((value, index) => `${index === 0 ? "M" : "L"}${index + 0.5},${100 - (value / top) * 92}`)
-    .join(" ");
-  const ticks = rows.length > 1 ? [0, Math.floor((rows.length - 1) / 2), rows.length - 1] : [0];
-  const total = values.reduce((sum, value) => sum + value, 0);
+export const weekdayShort = [
+  msg("Pon"),
+  msg("Uto"),
+  msg("Sri"),
+  msg("Čet"),
+  msg("Pet"),
+  msg("Sub"),
+  msg("Ned"),
+];
+
+/** Monday is 1, as the statistics count weekdays. */
+function weekdayOf(day: string) {
+  const date = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return date === 0 ? 7 : date;
+}
+
+/** A round top for the axis (2, 5 or 10 times a power of ten), so the middle line reads well. */
+function niceTop(value: number) {
+  const power = 10 ** Math.floor(Math.log10(Math.max(1, value)));
+  const step = value / power;
+  return (step <= 2 ? 2 : step <= 5 ? 5 : 10) * power;
+}
+
+/** Daily bars; arrow keys move between days and the bubble says the number and the date. */
+export function DailyChart({
+  rows,
+  label,
+  unit,
+}: {
+  rows: { day: string; count: number }[];
+  label: string;
+  unit: (count: number) => string;
+}) {
+  const t = useT();
+  const count = rows.length;
+  const top = niceTop(Math.max(0, ...rows.map((row) => row.count)));
+  const [active, setActive] = useState(count - 1);
+  const bars = useRef<(HTMLButtonElement | null)[]>([]);
+  function move(event: KeyboardEvent, index: number) {
+    const rtl = document.documentElement.dir === "rtl";
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? count - 1
+          : step === undefined
+            ? null
+            : Math.max(0, Math.min(count - 1, index + step));
+    if (next === null) return;
+    event.preventDefault();
+    setActive(next);
+    bars.current[next]?.focus();
+  }
+  if (!count) return null;
   return (
-    <figure className={styles.chart}>
-      <svg
-        className={styles.daily}
-        viewBox={`0 0 ${width} 100`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`Registracije po danu: ukupno ${groupDigits(total)}, najviše ${groupDigits(Math.max(0, ...values))} u jednom danu.`}
-      >
+    <div className={look.chart}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a chart's bars, named as one group, as drawn. */}
+      <div className={look.plot} role="group" aria-label={label}>
         {rows.map((row, index) => (
-          <rect
+          <button
             key={row.day}
-            data-admin-anim="bar"
-            style={order(index)}
-            x={index + 0.15}
-            width={0.7}
-            y={100 - (row.count / top) * 92}
-            height={(row.count / top) * 92}
-            className={styles.dailyBar}
-          />
+            ref={(element) => {
+              bars.current[index] = element;
+            }}
+            type="button"
+            className={look.bar}
+            data-edge={index < 3 ? "start" : index > count - 4 ? "end" : undefined}
+            tabIndex={index === active ? 0 : -1}
+            aria-label={`${dayLabel(row.day)}: ${groupDigits(row.count)} ${unit(row.count)}`}
+            onFocus={() => setActive(index)}
+            onKeyDown={(event) => move(event, index)}
+          >
+            <i
+              data-admin-anim="bar"
+              style={{ ...order(index), "--h": `${(row.count / top) * 100}%` } as CSSProperties}
+            />
+            <span className={look.tip} aria-hidden="true">
+              <strong>{groupDigits(row.count)}</strong>
+              <span>
+                {t(weekdayShort[weekdayOf(row.day) - 1] ?? "")}, {dayLabel(row.day)}
+              </span>
+            </span>
+          </button>
         ))}
-        <g data-admin-anim="draw">
-          <path d={line} className={styles.dailyLine} vectorEffect="non-scaling-stroke" />
-        </g>
-      </svg>
-      <div className={styles.axis} aria-hidden="true">
-        {ticks.map((index) => (
-          <span key={index}>{rows[index] ? dayLabel(rows[index].day) : ""}</span>
-        ))}
+        <span className={look.middle} aria-hidden="true">
+          {groupDigits(top / 2)}
+        </span>
       </div>
-      <figcaption className={styles.legend}>
-        <span data-mark="bar">dnevno</span>
-        <span data-mark="line">prosjek 7 dana</span>
-      </figcaption>
-      <table className={styles.srOnly}>
-        <caption>Registracije po danu</caption>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.day}>
-              <th scope="row">{dayLabel(row.day)}</th>
-              <td>{row.count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </figure>
+      <div className={look.axis} aria-hidden="true">
+        <span>{dayLabel(rows[0]?.day ?? "")}</span>
+        <span>{dayLabel(rows[count - 1]?.day ?? "")}</span>
+      </div>
+    </div>
+  );
+}
+
+/** "Prikaži kao tabelu": the numbers of a chart as a real table, closed until asked. */
+export function ChartTable({
+  label,
+  columns,
+  rows,
+}: {
+  label: string;
+  columns: [string, string, ...string[]];
+  rows: { key: string; cells: [ReactNode, ...ReactNode[]] }[];
+}) {
+  const t = useT();
+  return (
+    <details className={look.more}>
+      <summary>{t("Prikaži kao tabelu")}</summary>
+      {rows.length ? (
+        <div className={look.tableWrap}>
+          <table className={look.table} aria-label={label}>
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  {row.cells.map((cell, index) =>
+                    index === 0 ? (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed.
+                      <th key={index} scope="row">
+                        {cell}
+                      </th>
+                    ) : (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed.
+                      <td key={index}>{cell}</td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className={look.none}>{t("Nema podataka.")}</p>
+      )}
+    </details>
   );
 }
 
@@ -86,110 +179,71 @@ export function BarList({
   numbered?: boolean;
 }) {
   const top = Math.max(1, ...rows.map((row) => row.value));
-  if (!rows.length) return <p className={styles.empty}>{empty}</p>;
+  if (!rows.length) return <p className={look.none}>{empty}</p>;
   return (
-    <ol className={styles.bars} data-numbered={numbered || undefined}>
+    <ol className={look.bars} data-numbered={numbered || undefined}>
       {rows.map((row, index) => (
         <li key={row.key}>
-          {numbered && <span className={styles.place}>{index + 1}</span>}
-          <span className={styles.barText}>
-            <span className={styles.barLabel}>{row.label}</span>
+          {numbered && <span className={look.place}>{index + 1}</span>}
+          <span className={look.barText}>
+            <span>{row.label}</span>
             {row.sub && <small>{row.sub}</small>}
           </span>
-          <span className={styles.barTrack} aria-hidden="true">
-            <span
+          <span className={look.track} aria-hidden="true">
+            <i
               data-admin-anim="bar-x"
-              style={{ ...order(index), width: `${Math.max(2, (row.value / top) * 100)}%` }}
+              style={
+                {
+                  ...order(index),
+                  "--w": row.value ? `${Math.max(2, (row.value / top) * 100)}%` : "0%",
+                } as CSSProperties
+              }
             />
           </span>
-          <b className={styles.barValue}>{groupDigits(row.value)}</b>
-          {row.note !== undefined && <span className={styles.barNote}>{row.note}</span>}
+          <b>{groupDigits(row.value)}</b>
+          {row.note !== undefined && <span className={look.note}>{row.note}</span>}
         </li>
       ))}
     </ol>
   );
 }
 
-/** A ring of parts; the legend beside it carries every number. */
-export function Donut({
-  parts,
-  label,
-}: {
-  parts: { key: string; label: ReactNode; value: number }[];
-  label: string;
-}) {
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
-  let offset = 0;
-  return (
-    <div className={styles.donutWrap}>
-      <svg viewBox="0 0 42 42" className={styles.donut} role="img" aria-label={label}>
-        <circle cx="21" cy="21" r="15.915" className={styles.donutTrack} />
-        {total > 0 &&
-          parts.map((part, index) => {
-            const length = (part.value / total) * 100;
-            const segment = (
-              <circle
-                key={part.key}
-                cx="21"
-                cy="21"
-                r="15.915"
-                data-part={index}
-                data-admin-anim="seg"
-                style={order(index)}
-                className={styles.donutPart}
-                strokeDasharray={`${length} ${100 - length}`}
-                strokeDashoffset={25 - offset}
-              />
-            );
-            offset += length;
-            return segment;
-          })}
-        <text x="21" y="23.5" className={styles.donutTotal}>
-          {groupDigits(total)}
-        </text>
-      </svg>
-      <ul className={styles.donutLegend}>
-        {parts.map((part, index) => (
-          <li key={part.key} data-part={index}>
-            <span>{part.label}</span>
-            <b>{groupDigits(part.value)}</b>
-            <small>{share(part.value, total) ?? 0} %</small>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const weekdayNames = ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"];
-const weekdayLong = ["ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota", "nedjelja"];
-
-/** Views by weekday and hour; the strongest cell is named in words. */
+/** Views by weekday and hour: lighter is fewer, darker more; the strongest cell is named. */
 export function HourHeatmap({
   cells,
 }: {
   cells: { weekday: number; hour: number; views: number }[];
 }) {
+  const t = useT();
   const lookup = new Map(cells.map((cell) => [`${cell.weekday}:${cell.hour}`, cell.views]));
   const top = Math.max(0, ...cells.map((cell) => cell.views));
   const peak = cells.reduce<(typeof cells)[number] | null>(
     (best, cell) => (!best || cell.views > best.views ? cell : best),
     null,
   );
-  const summary = peak
-    ? `Najviše pregleda: ${weekdayLong[peak.weekday - 1]} ${peak.hour}–${peak.hour + 1} h, ${groupDigits(peak.views)}.`
-    : "Nema pregleda po satima u ovom periodu.";
+  const summary =
+    peak && peak.views > 0
+      ? t("Najviše pregleda: {dan} {od}–{do} h, {broj}.", {
+          dan: t(weekdayShort[peak.weekday - 1] ?? ""),
+          od: peak.hour,
+          do: peak.hour + 1,
+          broj: groupDigits(peak.views),
+        })
+      : t("Nema pregleda po satima u ovom periodu.");
   return (
-    <figure className={styles.chart}>
-      <figcaption className={styles.peak}>
-        {peak
-          ? `vrh: ${weekdayLong[peak.weekday - 1]} ${peak.hour}–${peak.hour + 1} h`
-          : "bez podataka"}
-      </figcaption>
-      <div className={styles.heat} role="img" aria-label={summary}>
-        {weekdayNames.map((name, row) => (
-          <div key={name} className={styles.heatRow} aria-hidden="true">
-            <span>{name}</span>
+    <figure className={look.heatFigure}>
+      <div className={look.heat} role="img" aria-label={summary}>
+        <div className={look.heatHours} aria-hidden="true">
+          <span />
+          {[0, 6, 12, 18].map((hour) => (
+            <span key={hour} style={{ gridColumn: `${hour + 2} / span 6` }}>
+              {String(hour).padStart(2, "0")}
+            </span>
+          ))}
+        </div>
+        {weekdayShort.map((name, row) => (
+          <div key={name} className={look.heatRow} aria-hidden="true">
+            <span>{t(name)}</span>
             {Array.from({ length: 24 }, (_, hour) => {
               const views = lookup.get(`${row + 1}:${hour}`) ?? 0;
               return (
@@ -197,25 +251,22 @@ export function HourHeatmap({
                   // biome-ignore lint/suspicious/noArrayIndexKey: hours are fixed positions.
                   key={hour}
                   data-admin-anim={views ? "pop" : undefined}
-                  style={{
-                    ...order(hour),
-                    opacity: views && top ? 0.18 + (views / top) * 0.82 : undefined,
-                  }}
                   data-empty={!views || undefined}
+                  style={
+                    {
+                      ...order(hour),
+                      "--heat": views && top ? 0.2 + (views / top) * 0.8 : 0,
+                    } as CSSProperties
+                  }
                 />
               );
             })}
           </div>
         ))}
-        <div className={styles.heatHours} aria-hidden="true">
-          <span />
-          {[0, 6, 12, 18].map((hour) => (
-            <span key={hour} style={{ gridColumn: `${hour + 2} / span 6` }}>
-              {hour}
-            </span>
-          ))}
-        </div>
       </div>
+      <figcaption className={look.heatNote}>
+        {summary} {t("Svjetlije je manje pregleda, tamnije više.")}
+      </figcaption>
     </figure>
   );
 }

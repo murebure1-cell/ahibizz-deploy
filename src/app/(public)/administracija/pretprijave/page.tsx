@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminKit";
 import { PreregistrationImport } from "../../../../components/admin/PreregistrationImport";
-import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { rowStyles } from "../../../../components/ui/Rows";
 import { preregistrationsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -36,12 +37,11 @@ export default async function PreregistrationsPage() {
   if (!profile) {
     const t = await getTranslator();
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")} />
+      <AdminScreen title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")}>
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}
         </p>
-      </main>
+      </AdminScreen>
     );
   }
   let notices: NoticeStatus | null = null;

@@ -4,7 +4,8 @@ import { investmentNoticeOfferedText } from "../../lib/billing-texts";
 import { investmentPage, investmentPaths, investmentScreen } from "../../lib/investment";
 import { billingOffered } from "../../server/billing/config";
 import { getTranslator } from "../../server/i18n";
-import { rowStyles, ScreenBar } from "../ui/Rows";
+import { Icon } from "../Icon";
+import { rowStyles } from "../ui/Rows";
 import styles from "./investment-screen.module.css";
 import { ModelList } from "./ModelList";
 
@@ -18,9 +19,16 @@ export async function InvestmentScreen() {
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investment-screen">
-      <ScreenBar title={t(investmentPage.title)} backHref={menuPath} backLabel={t("Nazad")} />
+      {/* As drawn (prototype v5): the way back alone, the pill above the big title, the lead. */}
       <div className={styles.intro}>
-        <span className={styles.pill}>{t(investmentPage.eyebrow)}</span>
+        <Link className={`ui-round ${styles.back}`} href={menuPath} aria-label={t("Nazad")}>
+          <Icon name="chevron" data-back="" />
+        </Link>
+        <span className={styles.pill}>
+          <Icon name="check" aria-hidden="true" />
+          {t(investmentPage.eyebrow)}
+        </span>
+        <h1>{t(investmentPage.title)}</h1>
         <p>{t(investmentScreen.lead)}</p>
       </div>
       <div className={styles.action}>
@@ -29,7 +37,10 @@ export async function InvestmentScreen() {
         </Link>
         {/* Once a membership is paid through AhiBizz, "no money is paid in through AhiBizz"
             would be false; the sentence then speaks of this application only. */}
-        <p>{t(billingOffered() ? investmentNoticeOfferedText : investmentPage.notice)}</p>
+        <p className={styles.notice}>
+          <Icon name="info" aria-hidden="true" />
+          <span>{t(billingOffered() ? investmentNoticeOfferedText : investmentPage.notice)}</span>
+        </p>
       </div>
       <section className={styles.models} aria-labelledby="investment-modeli">
         <h2 id="investment-modeli">{t(investmentPage.modelsTitle)}</h2>

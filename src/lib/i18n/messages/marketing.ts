@@ -36,13 +36,18 @@ export const marketing: Messages = {
       "تُعِدّ AhiBizz منشورات عن أنشطتك لصفحتيها على Facebook وInstagram، {count} شهريًا. لا يُنشر شيء دون موافقتك.",
       "AhiBizz, işletmelerin hakkında Facebook ve Instagram hesapları için ayda {count} gönderi hazırlar. Onayın olmadan hiçbir şey yayınlanmaz.",
     ],
-  "Objave na AhiBizz Facebooku i Instagramu dolaze uz pakete Startup i Business.": [
-    "Posts on AhiBizz's Facebook and Instagram come with the Startup and Business packages.",
-    "Beiträge auf dem Facebook und Instagram von AhiBizz gibt es mit den Paketen Startup und Business.",
-    "المنشورات على Facebook وInstagram الخاصين بـ AhiBizz متاحة مع باقتي Startup وBusiness.",
-    "AhiBizz Facebook ve Instagram gönderileri Startup ve Business paketleriyle gelir.",
+  "Objave na AhiBizz Facebooku i Instagramu dolaze uz članarine Startup i Business.": [
+    "Posts on AhiBizz's Facebook and Instagram come with the Startup and Business memberships.",
+    "Beiträge auf dem Facebook und Instagram von AhiBizz gibt es mit den Mitgliedschaften Startup und Business.",
+    "المنشورات على Facebook وInstagram الخاصين بـ AhiBizz متاحة مع عضوية Startup وعضوية Business.",
+    "AhiBizz Facebook ve Instagram gönderileri Startup ve Business üyelikleriyle gelir.",
   ],
-  "Pogledaj pakete": ["See the packages", "Pakete ansehen", "اطّلع على الباقات", "Paketleri gör"],
+  "Pogledaj članarine": [
+    "See the memberships",
+    "Mitgliedschaften ansehen",
+    "اطّلع على العضويات",
+    "Üyelikleri gör",
+  ],
   "Prva objava se priprema kad objaviš djelatnost na AhiBizzu.": [
     "The first post is prepared once you publish a business on AhiBizz.",
     "Der erste Beitrag wird vorbereitet, sobald du einen Betrieb auf AhiBizz veröffentlichst.",

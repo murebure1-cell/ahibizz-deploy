@@ -11,11 +11,15 @@ import { BusinessMenuBlock } from "../../../../components/menu-offer/BusinessMen
 import { RentalFleet } from "../../../../components/rentals/RentalFleet";
 import { StayUnits } from "../../../../components/stays/StayUnits";
 import { ViewBeacon } from "../../../../components/ViewBeacon";
+import { bookingMoney } from "../../../../lib/booking";
 import {
   type DirectorySearchParams,
   directorySearchSuffix,
 } from "../../../../lib/directory-navigation";
+import { bosnianForm, msg } from "../../../../lib/i18n/translate";
 import { reportBusinessPath } from "../../../../lib/moderation";
+import type { RentalVehicle } from "../../../../lib/rentals";
+import type { StayUnit } from "../../../../lib/stays";
 import { getBookingService } from "../../../../server/booking";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
 import { readBusinessOwner } from "../../../../server/directory/business-owner";
@@ -84,6 +88,49 @@ type Offer = {
   label: string;
   content: Promise<ReactNode>;
 };
+
+/**
+ * What the profile's bar offers a business that takes requests for a stay or a vehicle: the way
+ * to that section (the request opens from it), and beside the button the price the owner entered
+ * or how many vehicles there are. Nothing here is counted or discounted.
+ */
+function requestOffer(
+  t: Awaited<ReturnType<typeof getTranslator>>,
+  units: readonly StayUnit[],
+  vehicles: readonly RentalVehicle[],
+) {
+  if (units.length) {
+    const lowest = Math.min(...units.map((unit) => unit.priceMinor));
+    const perNight = `${bookingMoney(lowest)} / ${t("noć")}`;
+    return {
+      services: 0,
+      offer: {
+        href: "#business-stays",
+        label: t("Rezerviši"),
+        summary: units.some((unit) => unit.priceMinor !== lowest)
+          ? t("od {iznos}", { iznos: perNight })
+          : perNight,
+        title: t("Rezervacija u aplikaciji"),
+        note: t("Zahtjev odmah zauzima jedinicu. Vlasnik ga potvrđuje ili odbija."),
+      },
+    };
+  }
+  if (vehicles.length)
+    return {
+      services: 0,
+      offer: {
+        href: "#business-rentals",
+        label: t("Rezerviši"),
+        summary: t(
+          bosnianForm(vehicles.length, msg("{n} vozilo"), msg("{n} vozila"), msg("{n} vozila")),
+          { n: vehicles.length },
+        ),
+        title: t("Rezervacija u aplikaciji"),
+        note: t("Zahtjev odmah zauzima vozilo. Vlasnik ga potvrđuje ili odbija."),
+      },
+    };
+  return null;
+}
 
 async function ListingOffer({ offer, link = false }: { offer: Offer; link?: boolean }) {
   const content = await offer.content;
@@ -196,6 +243,17 @@ export default async function PublicBusinessPage({
       ];
       // Live Reels open as a story from the ring on the logo (drawn 2026-11-27).
       const owner = await ownsBusiness(id);
+      // The bar at the bottom books where the business takes appointments in the app; one that
+      // takes requests for a stay or a vehicle instead opens that request.
+      const [configuration, stayCatalog, rentalCatalog] = await Promise.all([
+        booking,
+        stays,
+        rentals,
+      ]);
+      const bookable =
+        configuration?.enabled && configuration.services.length > 0
+          ? { services: configuration.services.length }
+          : requestOffer(t, stayCatalog?.units ?? [], rentalCatalog?.vehicles ?? []);
       const storyHref = (await listPublicReels(id, 1, 0, await currentReelViewer()).catch(() => []))
         .length
         ? `/story/${id}`
@@ -207,6 +265,7 @@ export default async function PublicBusinessPage({
             backHref={`/pretraga${directorySearchSuffix(search)}`}
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
+            booking={bookable}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
             ownerPerson={await readBusinessOwner(business.id)}
             offerLinks={offers.map((offer) => (

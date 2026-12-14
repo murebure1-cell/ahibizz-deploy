@@ -1,17 +1,18 @@
 import type { PoolClient } from "pg";
 import type { AdminDecisions, BusinessFacts, DecisionRow } from "../lib/admin-overview";
+import { msg } from "../lib/i18n/translate";
 import { localToday } from "./admin-overview";
 
 type Query = Pick<PoolClient, "query">;
 const perKind = 100;
 const subjects: Record<string, string> = {
-  deletion: "Brisanje naloga",
-  person: "Prijava osobe",
-  business: "Prijava djelatnosti",
-  review: "Prijava recenzije",
-  conversation: "Prijava razgovora",
-  reel: "Prijava reela",
-  help: "Pitanje za pomoć",
+  deletion: msg("Brisanje naloga"),
+  person: msg("Prijava osobe"),
+  business: msg("Prijava djelatnosti"),
+  review: msg("Prijava recenzije"),
+  conversation: msg("Prijava razgovora"),
+  reel: msg("Prijava reela"),
+  help: msg("Pitanje za pomoć"),
 };
 const iso = (value: Date | string) => new Date(value).toISOString();
 const clip = (value: string, max: number) =>
@@ -118,7 +119,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       kind: "nalog",
       id: row.id,
       title: row.name,
-      detail: "Registracija · email potvrđen",
+      detail: msg("Registracija · email potvrđen"),
       at: row.at,
       column: "novo",
       outcome: null,
@@ -131,7 +132,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       kind: "nalog",
       id: row.id,
       title: row.name,
-      detail: "Čeka potvrdu emaila",
+      detail: msg("Čeka potvrdu emaila"),
       at: row.at,
       column: "dopuna",
       outcome: null,
@@ -194,12 +195,12 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       title: row.title,
       detail:
         row.status === "pending"
-          ? "Nova djelatnost"
+          ? msg("Nova djelatnost")
           : row.revision && row.images
-            ? "Izmjene i nove slike"
+            ? msg("Izmjene i nove slike")
             : row.revision
-              ? "Izmjene objavljene djelatnosti"
-              : "Nove slike",
+              ? msg("Izmjene objavljene djelatnosti")
+              : msg("Nove slike"),
       at: row.at,
       column: "novo",
       outcome: null,
@@ -225,7 +226,7 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       kind: "djelatnost",
       id: row.id,
       title: row.title,
-      detail: "Vraćeno vlasniku",
+      detail: msg("Vraćeno vlasniku"),
       at: row.at,
       column: "dopuna",
       outcome: null,
@@ -368,7 +369,8 @@ export async function readAdminDecisionRows(client: Query): Promise<AdminDecisio
       kind: row.kind,
       id: row.id,
       title: row.title,
-      detail: row.kind === "investitor" ? "Prijava investitora · izmijenjena danas" : row.detail,
+      detail:
+        row.kind === "investitor" ? msg("Prijava investitora · izmijenjena danas") : row.detail,
       at: row.at,
       column: "rijeseno",
       outcome: row.outcome,

@@ -1,56 +1,98 @@
+/*
+ * The fifth version's confirmation dialog (Airbnb): 24 px corners on the raised surface, the
+ * deepest shadow and the modal scrim; a title, one line, then a foot with "Odustani" as underlined
+ * words at the start and the confirming button, in the danger colour, at the end. On a phone it
+ * is a bottom sheet across the width. Its rise lives in motion.css (dialog[open], data-sheet).
+ */
 .dialog {
   width: min(410px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
+  max-height: calc(100% - 48px);
   overflow: auto;
   margin: auto;
-  padding: 24px;
-  border-radius: var(--ui-radius-lg);
-  border: 1px solid var(--ui-border-strong);
+  padding: var(--space-6) var(--space-6) 0;
+  border: 0;
+  border-radius: var(--ui-radius-sheet);
   background: var(--ui-surface-raised);
   color: var(--ui-text);
+  box-shadow: var(--ui-shadow-3);
 }
 .dialog::backdrop {
-  background: rgb(11 13 16 / 68%);
+  background: var(--ui-scrim-modal);
 }
 .dialog h2 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 22px;
-  line-height: 1.2;
+  line-height: 28px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
 }
 .dialog p {
-  margin: 0;
-  line-height: 1.5;
+  margin: 10px 0 0;
   overflow-wrap: anywhere;
   color: var(--ui-text-secondary);
+  font-weight: var(--fw-medium);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 22px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-6) calc(var(--space-6) * -1) 0;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--ui-line);
 }
 .actions button {
-  flex: 1;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-text);
-  background: var(--ui-surface-soft);
+  min-height: var(--tap);
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
+/* Odustani: underlined words in the text colour. */
+.actions button:first-child {
+  min-width: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
 .actions button:last-child {
-  color: var(--ui-danger);
-  border-color: var(--ui-danger-border);
-  background: var(--ui-danger-soft);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--ui-radius-button);
+  background: var(--ui-danger);
+  color: var(--ui-on-danger);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.actions button:last-child:hover {
+  background: color-mix(in srgb, var(--ui-danger) 88%, var(--ui-text));
 }
 .actions button:focus-visible {
-  outline: 2px solid var(--ui-focus);
+  outline: 3px solid var(--ui-focus);
   outline-offset: 3px;
 }
 .actions button:disabled {
   opacity: 0.65;
   cursor: default;
+}
+@media (max-width: 760px) {
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100% - var(--space-6));
+    margin: auto 0 0;
+    border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+    box-shadow: var(--ui-shadow-sheet);
+  }
+  .dialog::backdrop {
+    background: var(--ui-scrim);
+  }
+  .actions {
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
 }

@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminScreen, AdminTable, Empty, Note, State } from "../../../../components/admin/AdminKit";
+import kit from "../../../../components/admin/kit.module.css";
+import styles from "../../../../components/admin/social-posts-admin.module.css";
+import { Icon } from "../../../../components/Icon";
 import { CopyPostText } from "../../../../components/marketing/CopyPostText";
-import { PostHead, PostPicture } from "../../../../components/marketing/SocialPost";
-import styles from "../../../../components/marketing/social-posts.module.css";
-import { RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
 import { socialPostsAdminPath } from "../../../../lib/social-posts";
@@ -48,11 +50,12 @@ async function publish(form: FormData) {
 export default async function SocialPostsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ poruka?: string }>;
+  searchParams: Promise<{ poruka?: string; prikaz?: string }>;
 }) {
   await requireOpen();
   const t = await getTranslator();
-  const { poruka } = await searchParams;
+  const { poruka, prikaz } = await searchParams;
+  const view = prikaz === "objavljeno" ? "published" : "ready";
   const shown = typeof poruka === "string" ? notices[poruka] : undefined;
   let data: Awaited<ReturnType<NonNullable<ReturnType<typeof getSocialPosts>>["queue"]>> | null =
     null;
@@ -64,86 +67,161 @@ export default async function SocialPostsAdminPage({
     if (error instanceof AccountAccessError && error.status === 403) redirect("/nalog");
   }
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Objave za mreže")} backHref="/administracija" backLabel={t("Nazad")} />
+    <AdminScreen title={t("Objave za mreže")} backHref="/administracija" backLabel={t("Nazad")}>
       {!data ? (
-        <p className={styles.notice} data-bad="" role="alert">
+        <Note tone="error" icon="warning" role="alert">
           {t("Administracija trenutno nije dostupna.")}
-        </p>
+        </Note>
       ) : (
         <>
-          <p className={rowStyles.lead}>
+          <div className={kit.toolbar}>
+            <nav className={kit.pills} aria-label={t("Objave za mreže")}>
+              <Link
+                className={kit.pill}
+                href={socialPostsAdminPath}
+                aria-current={view === "ready" ? "page" : undefined}
+                prefetch={false}
+              >
+                {t("Čeka objavu")} <b>{data.ready.length}</b>
+              </Link>
+              <Link
+                className={kit.pill}
+                href={`${socialPostsAdminPath}?prikaz=objavljeno`}
+                aria-current={view === "published" ? "page" : undefined}
+                prefetch={false}
+              >
+                {t("Objavljeno")} <b>{data.published.length}</b>
+              </Link>
+            </nav>
+            <p className={kit.quiet}>
+              {t("Objavu na mreže objavljuješ ti, ručno. Ovdje je tekst i slika.")}
+            </p>
+          </div>
+          <Note>
             {t(
               "Objave koje su vlasnici odobrili. Kopiraj tekst, preuzmi sliku, objavi na AhiBizz Facebooku i Instagramu, pa označi kao objavljeno. Čeka vlasnike: {count}.",
               { count: data.waiting },
             )}
-          </p>
+          </Note>
           {shown && (
-            <p
-              className={styles.notice}
-              data-bad={shown.bad ? "" : undefined}
-              role={shown.bad ? "alert" : "status"}
-            >
-              {t(shown.text)}
-            </p>
+            <div className={styles.gap}>
+              <Note
+                tone={shown.bad ? "error" : "ok"}
+                icon={shown.bad ? "warning" : "check"}
+                role={shown.bad ? "alert" : "status"}
+              >
+                {t(shown.text)}
+              </Note>
+            </div>
           )}
-          {data.ready.length === 0 && (
-            <p className={rowStyles.lead}>{t("Nijedna objava ne čeka objavljivanje.")}</p>
-          )}
-          {data.ready.map((post) => (
-            <article key={post.id} className={styles.post}>
-              <PostHead post={post} state={post.owner} />
-              <PostPicture post={post} empty={t("Djelatnost još nema fotografiju.")} />
-              <form action={publish} className={styles.body}>
-                <input type="hidden" name="operator" value={data.operatorId} />
-                <input type="hidden" name="id" value={post.id} />
-                <p className={styles.text} dir="auto">
-                  {post.body}
-                </p>
-                <div className={styles.actions}>
-                  <CopyPostText text={post.body} className={`button ${styles.secondary}`} />
-                  {post.image && (
-                    <a
-                      className={`button ${styles.secondary}`}
-                      href={`/api/objave/${post.id}/slika`}
-                      download
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      {t("Preuzmi sliku")}
-                    </a>
-                  )}
-                </div>
-                <label className={styles.label}>
-                  {t("Link objave (nije obavezan)")}
-                  <input name="link" type="url" inputMode="url" placeholder="https://" />
-                </label>
-                <button className="button button-primary" type="submit">
-                  {t("Označi kao objavljeno")}
-                </button>
-              </form>
-            </article>
-          ))}
-          {data.published.length > 0 && (
-            <RowGroup title={t("Objavljeno")}>
-              {data.published.map((post) => (
-                <p key={post.id} className={styles.meta} style={{ padding: "12px 16px" }}>
-                  <strong>{post.business}</strong> ·{" "}
-                  {post.publishedAt ? bosnianDateTime(post.publishedAt) : ""}
-                  {post.link && (
-                    <>
-                      {" · "}
-                      <a href={post.link} target="_blank" rel="noopener noreferrer">
-                        {t("Pogledaj objavu")}
-                      </a>
-                    </>
-                  )}
-                </p>
-              ))}
-            </RowGroup>
+          {view === "ready" ? (
+            data.ready.length === 0 ? (
+              <div className={styles.gap}>
+                <Empty icon="share" title={t("Nijedna objava ne čeka objavljivanje.")} />
+              </div>
+            ) : (
+              <div className={styles.list}>
+                {data.ready.map((post) => (
+                  <article key={post.id} className={styles.post} aria-label={post.business}>
+                    {post.image ? (
+                      // biome-ignore lint/performance/noImgElement: the business's own picture, already sized and cached.
+                      <img src={post.image} alt="" className={styles.picture} loading="lazy" />
+                    ) : (
+                      <div className={styles.noPicture}>
+                        {t("Djelatnost još nema fotografiju.")}
+                      </div>
+                    )}
+                    <form action={publish} className={styles.body}>
+                      <input type="hidden" name="operator" value={data.operatorId} />
+                      <input type="hidden" name="id" value={post.id} />
+                      <div className={styles.head}>
+                        <div className={kit.whoText}>
+                          <b dir="auto">{post.business}</b>
+                          <span dir="auto">{post.owner}</span>
+                        </div>
+                        <State tone="wait">{t("Čeka objavu")}</State>
+                      </div>
+                      <p className={styles.text} dir="auto">
+                        {post.body}
+                      </p>
+                      <div className={styles.actions}>
+                        <CopyPostText text={post.body} className="button button-small" />
+                        {post.image && (
+                          <a
+                            className="button button-small"
+                            href={`/api/objave/${post.id}/slika`}
+                            download
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            <Icon name="download" />
+                            {t("Preuzmi sliku")}
+                          </a>
+                        )}
+                      </div>
+                      <div className={styles.publish}>
+                        <label className={kit.field}>
+                          <span className={kit.fieldLabel}>{t("Link objave (nije obavezan)")}</span>
+                          <input
+                            className={kit.input}
+                            name="link"
+                            type="url"
+                            inputMode="url"
+                            placeholder="https://"
+                          />
+                        </label>
+                        <button className="button button-primary" type="submit">
+                          <Icon name="check" />
+                          {t("Označi kao objavljeno")}
+                        </button>
+                      </div>
+                    </form>
+                  </article>
+                ))}
+              </div>
+            )
+          ) : data.published.length === 0 ? (
+            <div className={styles.gap}>
+              <Empty icon="share" title={t("Još ništa nije objavljeno.")} />
+            </div>
+          ) : (
+            <div className={styles.gap}>
+              <AdminTable
+                label={t("Objavljeno")}
+                columns={[
+                  { label: t("Djelatnost") },
+                  { label: t("Objavljeno") },
+                  { label: t("Link") },
+                ]}
+                rows={data.published.map((post) => ({
+                  key: post.id,
+                  name: post.business,
+                  first: <b dir="auto">{post.business}</b>,
+                  cells: [
+                    [post.publishedAt ? bosnianDateTime(post.publishedAt) : "—", t("Objavljeno")],
+                    [
+                      post.link ? (
+                        <a
+                          key="l"
+                          className={kit.textLink}
+                          href={post.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("Pogledaj objavu")}
+                        </a>
+                      ) : (
+                        "—"
+                      ),
+                      t("Link"),
+                    ],
+                  ],
+                }))}
+              />
+            </div>
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

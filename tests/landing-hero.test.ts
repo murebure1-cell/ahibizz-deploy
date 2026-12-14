@@ -1,50 +1,50 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const hero = read("components/landing/LandingHero.tsx");
+const gallery = read("components/landing/HeroGallery.tsx");
 const css = read("components/landing/landing-hero.module.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** The first rule for exactly this selector, as written. */
-const rule = (selector: string) => {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return css.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? "";
-};
-const px = (block: string, property: string) =>
-  Number(block.match(new RegExp(`(?:^|\\s)${property}: (-?[\\d.]+)px`))?.[1]);
+// The fifth version's heading (prototype "Web i ulaz"): text beside a grid of photos, on a phone a
+// row of photos to swipe. The old phone with its sign-up demo and floating labels is gone.
 
-test("the hero's labels stay off the phone's screen and off the text beside it", () => {
-  // They are placed from the phone itself (inside it, after its screen), so they move with it.
-  assert.match(
-    hero,
-    /<div className=\{styles\.device\}>\s*<SignUpDemo \/>\s*<div className=\{`\$\{styles\.label\} \$\{styles\.labelWorker\}`\}>[\s\S]*?<div className=\{`\$\{styles\.label\} \$\{styles\.labelBooking\}`\}>/,
-  );
-  // The appointment rests on the phone's top corner, overlapping only its frame; the craftsman
-  // stands across its foot. Neither reaches out further than the room between the phone and
-  // the text: the picture's own margin on each side and the row's gap.
-  const label = rule(".label");
-  const reach = px(label, "--hero-label-reach");
-  const overlap = px(label, "--hero-label-overlap");
-  const room = (px(rule(".mock"), "width") - px(rule(".device"), "width")) / 2;
-  const gap = px(rule(".heroRow"), "gap");
-  assert.ok(reach > 0 && reach < room + gap, `reach ${reach} within ${room + gap}`);
-  // The screen sits 9 px inside the frame and its content another 18 px in.
-  assert.ok(overlap < 9 + 18, `overlap ${overlap}`);
-  assert.match(
-    rule(".labelBooking"),
-    /inset-block-end: calc\(100% - var\(--hero-label-overlap\)\);\s*inset-inline-end: calc\(-1 \* var\(--hero-label-reach\)\)/,
-  );
-  assert.match(
-    rule(".labelWorker"),
-    /inset-block-end: calc\(-1 \* var\(--hero-label-below\)\);\s*inset-inline-start: calc\(-1 \* var\(--hero-label-reach\)\)/,
-  );
-  // They come out after the phone and then float on their own; under reduced motion they stand.
-  assert.match(css, /\.label \{\s*animation:\s*hero-label-in [^;]*,\s*hero-label-float /);
+test("the hero's photos lie in the app and the owner can put his own in their place", () => {
+  const photos = [...hero.matchAll(/"(\/foto\/[\w-]+\.webp)"/g)].map((match) => match[1]);
+  assert.equal(photos.length, 5);
+  for (const photo of photos)
+    assert.ok(existsSync(new URL(`../public${photo}`, import.meta.url)), photo);
+  // Every photo goes through the landing editor's image swap.
+  assert.match(hero, /heroPhotos\.map\(\(src\) => image\(src\)\)/);
+  assert.match(hero, /getLandingImage\(\)/);
 });
 
-test("the coral glow stays behind the phone and does not reach out over the page", () => {
-  const glow = rule(".mockGlow");
-  assert.match(glow, /inset-inline: -60px;/);
-  assert.doesNotMatch(css, /inset-inline: -2\d\dpx/);
+test("the photos are decoration: hidden from screen readers and without alt text", () => {
+  assert.match(hero, /<div className=\{styles\.gallery\} aria-hidden="true">/);
+  assert.match(gallery, /<div className=\{styles\.phoneGallery\} aria-hidden="true">/);
+  for (const source of [hero, gallery]) assert.doesNotMatch(source, /alt="[^"]/);
+});
+
+test("while the app is closed the hero leads only to registration and sign-in", () => {
+  assert.match(hero, /landingEntry\(closed\)/);
+  assert.match(hero, /closed\s*\?\s*\{ href: landingPaths\.signIn/);
+  assert.doesNotMatch(hero, /homePath|landingPaths\.enter/);
+  // The promise to write by e-mail stands only while it is closed.
+  assert.match(hero, /\{closed && \(\s*<p className=\{styles\.notice\}>/);
+});
+
+test("only the ping moves, it waits off the screen and stands still under reduced motion", () => {
+  assert.match(hero, /<span className=\{styles\.ping\} aria-hidden="true" data-loop="" \/>/);
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: no-preference\) \{\s*\.ping::after \{\s*animation: hero-ping var\(--motion-ping\) var\(--ease-out\) infinite;/,
+  );
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\.ping::after \{\s*animation: none;/,
+  );
+  assert.equal((css.match(/animation:/g) ?? []).length, 2, "nothing else in the hero animates");
+  assert.doesNotMatch(css, /(?<![\w-])\d*\.?\d+m?s\b/, "no literal duration");
+  assert.doesNotMatch(css, /cubic-bezier|#[0-9a-f]{3,8}\b|rgb\(/i, "no literal colour or curve");
 });

@@ -1,0 +1,10 @@
+/*
+ * The phone's header at the root of a tab (docs/DEFINICIJA.md, part 8; prototype v5): the
+ * prototype draws no app header there, each root opens with its own big title and round buttons
+ * (the bell in the header of Poruke and Profil). The computer keeps its header.
+ */
+@media (max-width: 760px) {
+  .phoneRoot:global(.site-header) {
+    display: none;
+  }
+}

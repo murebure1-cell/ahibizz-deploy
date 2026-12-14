@@ -34,6 +34,10 @@ const receipt: StayBooking = {
   customerName: "Gost",
   businessTitle: "Pansion",
   unitName: "Soba",
+  adults: null,
+  children: null,
+  cancelDays: null,
+  cancelNote: null,
 };
 
 test("a lost stay receipt survives remount and can only replay the exact account, unit, dates and request ID", async () => {

@@ -1,15 +1,14 @@
-/* The drawn switch: a 48 by 28 track, a 22 px knob that slides 20 px in --motion-press on --ease-out
- * while the track takes the accent in the same time (AnimDodiri dd-knob, dd-on). */
+/*
+ * The fifth version's switch: a 52 by 32 track and a 26 px knob that slides 20 px on --ease-out,
+ * while the track takes the accent (--ui-switch-on). Off, the track is the field's edge colour
+ * (3.6:1 against the screen). On mint the knob turns dark, like the words on a mint button.
+ */
 .switch {
-  --knob: var(--ui-surface);
   position: relative;
   display: inline-block;
   flex: none;
-  width: 48px;
-  height: 28px;
-}
-:global(:root[data-theme="dark"]) .switch {
-  --knob: var(--ui-text);
+  width: 52px;
+  height: 32px;
 }
 .switch input {
   position: absolute;
@@ -23,37 +22,38 @@
 .switch span {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-text) 18%, transparent);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-switch-off);
   pointer-events: none;
-  transition: background-color var(--motion-press) ease;
+  transition: background-color var(--motion-base) var(--ease-out);
 }
 .switch span::after {
   position: absolute;
   top: 3px;
   inset-inline-start: 3px;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: var(--knob);
+  background: var(--ui-switch-knob);
+  box-shadow: var(--ui-shadow-photo);
   content: "";
   transition:
-    translate var(--motion-press) var(--ease-out),
-    background-color var(--motion-press) ease;
+    translate var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) var(--ease-out);
 }
 .switch input:checked + span {
-  background: var(--ui-accent);
+  background: var(--ui-switch-on);
 }
 .switch input:checked + span::after {
-  background: var(--ui-on-accent);
+  background: var(--ui-switch-knob-on);
   translate: 20px 0;
 }
 :global([dir="rtl"]) .switch input:checked + span::after {
   translate: -20px 0;
 }
 .switch input:focus-visible + span {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
 }
 .switch input:disabled {
   cursor: default;

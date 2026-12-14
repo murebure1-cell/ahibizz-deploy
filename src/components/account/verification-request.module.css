@@ -1,0 +1,112 @@
+/*
+ * "Zatraži verifikaciju" (the fifth version, a flow on its own screen): what is checked and how
+ * the check goes as rows with an icon or a number, then the account's e-mail and an optional
+ * note. The screen around it is ui/flow-screen.module.css.
+ */
+.step {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.item > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.number {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ui-meko);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.text strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+}
+.text span {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-5) 0 0;
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+}
+.summary dt {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.summary dd {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+.field label {
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.field textarea {
+  min-height: 132px;
+  padding: var(--space-3) var(--space-4);
+  resize: vertical;
+  line-height: var(--lh-body);
+}
+.hint {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}

@@ -5,6 +5,7 @@ import { type BusinessMediaKind, businessMediaUrl } from "../lib/business-media"
 import { type SocialPost, socialPostLimit } from "../lib/social-posts";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { galleryRank } from "./business-media/proposals";
 
 /**
  * Posts for AhiBizz's own Facebook and Instagram (migration 0087). A post is prepared lazily,
@@ -120,7 +121,8 @@ const columns = `p.id, p.business_id, b.title AS business, p.body, p.status, p.l
   LEFT JOIN LATERAL (
     SELECT kind, slot, version FROM directory_business_image
      WHERE business_id = p.business_id AND b.status = 'published'
-     ORDER BY CASE kind WHEN 'cover' THEN 0 WHEN 'gallery' THEN 1 ELSE 2 END, slot LIMIT 1
+     ORDER BY CASE kind WHEN 'cover' THEN 0 WHEN 'gallery' THEN 1 ELSE 2 END,
+       ${galleryRank("b.gallery_order", "slot")} LIMIT 1
   ) i ON true`;
 
 function shown(row: Row): SocialPost {
@@ -240,9 +242,11 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
       const bytes = await accountTransaction(pool, async (client) => {
         await access.authority(client, session, true, "read");
         const { rows } = await client.query<{ bytes: Buffer }>(
-          `SELECT i.bytes FROM social_post p JOIN directory_business_image i ON i.business_id = p.business_id
+          `SELECT i.bytes FROM social_post p JOIN directory_business b ON b.id = p.business_id
+             JOIN directory_business_image i ON i.business_id = p.business_id
             WHERE p.id = $1
-            ORDER BY CASE i.kind WHEN 'cover' THEN 0 WHEN 'gallery' THEN 1 ELSE 2 END, i.slot LIMIT 1`,
+            ORDER BY CASE i.kind WHEN 'cover' THEN 0 WHEN 'gallery' THEN 1 ELSE 2 END,
+              ${galleryRank("b.gallery_order", "i.slot")} LIMIT 1`,
           [post],
         );
         return rows[0]?.bytes ?? null;

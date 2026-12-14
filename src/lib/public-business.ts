@@ -150,10 +150,12 @@ export function businessLocationLabel(
   locale: Locale = "bs",
   t: Translate = bosnian,
 ): string {
-  let country = business.countryCode?.trim().toUpperCase() ?? "";
-  // Not Intl for Bosnian: browsers have no Bosnian country names and the server has, so the
-  // page drawn on the server would not match the one in the browser.
-  country = /^[A-Z]{2}$/.test(country) ? countryLabel(country, locale) : "";
+  // The country is named by countryLabel: in Bosnian from the app's own list, never from the
+  // runtime's region names. The cards and the profile are drawn on the server and again in the
+  // browser, and a browser without Bosnian region names (Chromium) wrote "Bosnia & Herzegovina"
+  // where the server wrote "Bosna i Hercegovina", so React redrew the page (2026-12-11).
+  const code = business.countryCode?.trim().toUpperCase() ?? "";
+  const country = /^[A-Z]{2}$/.test(code) ? countryLabel(code, locale) : "";
   const values = [business.addressLine?.trim(), business.city?.trim(), country].filter(
     (item): item is string => Boolean(item),
   );

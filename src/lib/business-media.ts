@@ -78,7 +78,8 @@ export function readBusinessMediaSummary(value: unknown): BusinessMediaSummary {
     new Set(gallery.map((a) => a.slot)).size !== gallery.length
   )
     throw new Error("invalid_business_media");
-  return { logo, cover, gallery: [...gallery].sort((a, b) => a.slot - b.slot) };
+  // The gallery keeps the order it arrives in: the server sorts it by the owner's order.
+  return { logo, cover, gallery };
 }
 export function readPublicBusinessMediaManifest(value: unknown): PublicBusinessMediaManifest {
   const row = record(value);

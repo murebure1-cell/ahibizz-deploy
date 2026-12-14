@@ -14,6 +14,13 @@ export const editableImages = `(
    )
 ) image`;
 
+/**
+ * Sorts gallery rows by the owner's order (directory_business.gallery_order, migration 0093): a
+ * place the order names comes first, in the order's sequence; the rest follow by their number.
+ */
+export const galleryRank = (order: string, slot: string) =>
+  `COALESCE(array_position(${order},${slot}),9),${slot}`;
+
 export async function clearBusinessImageProposals(client: PoolClient, businessId: string) {
   await client.query("DELETE FROM directory_business_image_proposal WHERE business_id=$1", [
     businessId,

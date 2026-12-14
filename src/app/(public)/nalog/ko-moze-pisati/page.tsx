@@ -26,6 +26,9 @@ export default async function Page() {
         backHref="/nalog?odjeljak=postavke"
         backLabel={t("Postavke")}
       />
+      <p className={rowStyles.lead}>
+        {t("Vrijedi za lične poruke. Poruke tvojoj djelatnosti stižu odvojeno.")}
+      </p>
       <MessagePolicyScreen accountId={session.user.id} />
     </main>
   );

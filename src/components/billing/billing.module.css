@@ -57,39 +57,6 @@
   font-size: 18px;
   font-weight: 700;
 }
-.switch {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.pill,
-.pillCurrent {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.pill:active {
-  scale: 0.97;
-}
-.pillCurrent {
-  border-color: var(--ui-inverse);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-.pill:disabled {
-  border-color: var(--ui-border);
-  color: var(--ui-muted);
-  scale: 1;
-}
 .card {
   display: flex;
   flex-direction: column;
@@ -125,6 +92,7 @@
 }
 .row > :last-child {
   color: var(--ui-text);
+  font-weight: var(--fw-bold);
   text-align: end;
 }
 .total {
@@ -368,29 +336,26 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pill {
-    transition: none;
-  }
-}
-
-/* "Moj paket" and "Basic je uključen". */
-.switch[hidden] {
-  display: none;
-}
+/* "Moja članarina" and "Basic je uključen". */
 .membership .top {
   justify-content: flex-start;
 }
+/* The way back or out on a phone: a bare chevron or cross in a round tap area, as drawn. */
 .round {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ui-border);
+  width: var(--tap);
+  height: var(--tap);
+  margin-inline-start: calc(-1 * var(--space-2));
+  border: 0;
   border-radius: 50%;
-  background: var(--ui-surface);
+  background: transparent;
   color: var(--ui-text);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.round:hover {
+  background: var(--ui-hover);
 }
 .round svg {
   width: 18px;
@@ -575,6 +540,10 @@
 .gold {
   color: var(--landing-gold-text, var(--ui-gold));
 }
+/* The word Business in the summary is gold, as drawn (AHI-PORODICA). */
+.row > .gold {
+  color: var(--ui-gold-text);
+}
 .own {
   color: var(--ui-accent-text);
   font-weight: 600;
@@ -742,4 +711,263 @@
 .mark > span {
   display: grid;
   place-items: center;
+}
+
+/* The member's own card at the top of "Moja članarina" (prototype), shimmering by itself. */
+.hero {
+  width: min(100%, 420px);
+  margin-bottom: var(--space-6);
+}
+
+/*
+ * "Moja članarina" in the fifth version (prototype "moja-clanarina"): the large title, the
+ * member's card, the membership as a line with its state, what is used in soft cards, then the
+ * rows on the page without a frame, as Airbnb's account screens.
+ */
+.membership .title {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.025em;
+}
+.membership .current {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.membership .badge {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.membership .badgeDanger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.membership .meters {
+  gap: var(--space-3);
+}
+.membership .meter {
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  font-weight: var(--fw-bold);
+}
+.membership .meterBar {
+  background: color-mix(in srgb, var(--ui-text) 14%, transparent);
+}
+.membership .groupTitle {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+.membership .choices,
+.membership .invoices {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.membership .choice,
+.membership .invoices li {
+  min-height: 72px;
+  padding-inline: 0;
+  border-bottom-color: var(--ui-line);
+}
+.membership .choice svg,
+.membership .invoices svg {
+  color: var(--ui-text);
+}
+@media (max-width: 760px) {
+  /* The sub-screen's foot reaches 24px past its frame, so the page's edge matches it on a phone. */
+  .membership {
+    padding-inline: var(--space-6);
+  }
+  .membership .meters {
+    width: 100%;
+    margin-top: var(--space-3);
+  }
+}
+
+/* "Članarine" (MembershipCarousel) inside the page: the screen's width, the foot's button. */
+.chooser {
+  width: min(640px, 100%);
+  margin-inline: auto;
+}
+.footAction {
+  flex: none;
+  min-width: 140px;
+}
+
+/*
+ * The result of a payment (fifth version, prototype "povratak"): the mark, a large title and
+ * what happened, at the start of the line and in the middle of the screen, and the one way on in
+ * the foot as the ink button.
+ */
+.result {
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-3);
+  width: min(640px, 100%);
+  min-height: calc(100dvh - var(--space-10) - var(--space-10));
+  padding: var(--space-10) var(--space-6) max(var(--space-6), env(safe-area-inset-bottom, 0px));
+  text-align: start;
+}
+.result .mark {
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-3);
+}
+.result .title {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+}
+.result .resultText {
+  font-size: var(--fs-card);
+  line-height: 24px;
+  font-weight: var(--fw-medium);
+}
+.result .actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding-top: var(--space-6);
+  background: var(--ui-screen);
+}
+.result .actions :global(.button-primary) {
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+/* The app stays one quiet underlined word away ("tekst-dugme"). */
+.result .actions .outline {
+  border-color: transparent;
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+  text-underline-offset: 3px;
+}
+.resultFine {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* "Ahi krediti" (prototype "krediti"): the lead under the title, the balance card, the packs. */
+.lead {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+}
+.balance {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+}
+.balance span {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.balance strong {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.packs {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ui-rub);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-screen);
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.pack:active {
+  scale: 0.98;
+}
+.pack input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ui-text);
+}
+.pack strong {
+  flex: 1;
+  font-weight: var(--fw-medium);
+}
+.pack > span:last-child {
+  font-weight: var(--fw-bold);
+}
+.pack:has(input:checked) {
+  border-color: var(--ui-selected-ring);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
+  background: var(--ui-hover);
+}
+/* "Uključi Sponzorisano" stands right under the balance, without the section's own space. */
+.rowGroup {
+  margin: 0;
+}
+.history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.membership .history li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.membership .history li:last-child {
+  border-bottom: 0;
+}
+.membership .history li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.membership .history li > span strong {
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+}
+.delta {
+  flex: none;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
 }

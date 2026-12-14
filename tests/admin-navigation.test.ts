@@ -55,6 +55,11 @@ test("the warnings and inspection screens are return destinations as the screens
     `/administracija/opomene/nova?djelatnost=${business}`,
     `/administracija/opomene/nova?djelatnost=${business}&inspekcija=${other}`,
     `/administracija/opomene/nova?djelatnost=${business}&prijava=${other}`,
+    // The owner's decisions of 2026-12-11: the issued warnings, the new warning's choice of
+    // business, and one account with a warning open beside it.
+    "/administracija/opomene/izdate",
+    "/administracija/opomene/nova",
+    `/administracija/opomene/nalog/user_ABC-123?opomena=${business}`,
   ])
     assert.equal(adminReturnPath(path), path);
   for (const path of [
@@ -64,7 +69,15 @@ test("the warnings and inspection screens are return destinations as the screens
     "/administracija/opomene/nalog/a/b",
     "/administracija/opomene/opomena/not-a-uuid",
     "/administracija/inspektori/a%2Fb",
-    "/administracija/opomene/nova",
+    "/administracija/opomene/izdate/",
+    "/administracija/opomene/izdate?stranica=2",
+    "/administracija/opomene/izdate#x",
+    "/administracija/opomene/nova?",
+    "/administracija/opomene/nova?trazi=x",
+    "/administracija/opomene/nalog/user_ABC-123?opomena=not-a-uuid",
+    `/administracija/opomene/nalog/user_ABC-123?opomena=${business}&x=1`,
+    `/administracija/opomene/nalog/user_ABC-123?djelatnost=${business}`,
+    `/administracija/opomene/opomena/${business}?opomena=${business}`,
     `/administracija/opomene/nova?djelatnost=${business}&inspekcija=${other}&prijava=${other}`,
     `/administracija/opomene/nova?djelatnost=${business}#other`,
     `/administracija/opomene/nova?djelatnost=${business}\n`,

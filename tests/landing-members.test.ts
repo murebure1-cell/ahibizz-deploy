@@ -56,11 +56,15 @@ test("every membership leads to registration while charging is off", () => {
   ]);
 });
 
-test("the cards on the landing page stand still and the sample's QR code has a fixed address", () => {
+test("the cards on the landing page stand still and the QR code is told, not drawn", () => {
   assert.match(members, /motion: false/);
   assert.doesNotMatch(members, /\bmotion\s*(?:=\{?\s*true|\n|\s*\/>)/);
-  assert.match(members, /side="back"/);
-  assert.match(members, /profileUrl=\{landingCardSampleUrl\}/);
+  // The fifth version shows each membership's card from the front only (prototype "Web i ulaz",
+  // clanarine); the note under the columns says what is on the back. No QR code is drawn here,
+  // so no address is built from the request either. Where a sample back is drawn again, its code
+  // leads to this fixed address.
+  assert.doesNotMatch(members, /side="back"|profileUrl=/);
+  assert.match(members, /<strong>\{t\(landingMemberships\.back\.title\)\}\.<\/strong>/);
   assert.equal(landingCardSampleUrl, "https://ahibizz.com/");
   assert.doesNotMatch(members, /headers\(\)|x-forwarded/i);
 });
@@ -109,8 +113,8 @@ test("Dot names no investors, no investment and no way of financing", () => {
     assert.doesNotMatch(text, /ulaganj|investitor|Murabaha|Mudaraba|Mušaraka|finansiranj/i);
   assert.equal("suggestion" in landingBot, false);
   assert.match(bot, /id=\{landingAnchors\.bot\}/);
-  assert.match(bot, /data-loop=""/);
-  assert.doesNotMatch(bot, /data-reveal/);
+  // The sample conversation stands still, as in the fifth version's prototype.
+  assert.doesNotMatch(bot, /data-loop|data-reveal/);
 });
 
 test("these parts move only through tokens, and stand still under reduced motion", () => {
@@ -127,9 +131,9 @@ test("these parts move only through tokens, and stand still under reduced motion
       assert.match(css, /prefers-reduced-motion: reduce/, `${name}: no reduced-motion block`);
   }
   assert.doesNotMatch(read("src/components/landing/landing-sisters.module.css"), /animation/);
-  // Dot's loop waits while LandingLoops has it off the screen, and plays without script.
-  // The shared [data-loop="wait"] rule pauses it; with data-loop="" (no script) it plays.
-  assert.doesNotMatch(read("src/components/landing/landing-dot.module.css"), /data-loop=""/);
+  // Whatever loops on the page waits while LandingLoops has it off the screen, and plays
+  // without script: the shared [data-loop="wait"] rule pauses it.
+  assert.doesNotMatch(read("src/components/landing/landing-dot.module.css"), /animation/);
   assert.match(
     read("src/components/landing/landing.module.css"),
     /\[data-loop="wait"\][\s\S]*animation-play-state: paused/,

@@ -18,6 +18,12 @@ export const membership: Messages = {
   Prednja: ["Front", "Vorderseite", "الوجه الأمامي", "Ön yüz"],
   Zadnja: ["Back", "Rückseite", "الوجه الخلفي", "Arka yüz"],
   "Broj člana": ["Member number", "Mitgliedsnummer", "رقم العضو", "Üye numarası"],
+  "Uredi profil i fotografiju": [
+    "Edit profile and photo",
+    "Profil und Foto bearbeiten",
+    "تعديل الملف الشخصي والصورة",
+    "Profili ve fotoğrafı düzenle",
+  ],
   "Član od": ["Member since", "Mitglied seit", "عضو منذ", "Üyelik başlangıcı"],
   "Prikaži QR": ["Show QR", "QR anzeigen", "اعرض رمز QR", "QR'ı göster"],
   "Podijeli profil": ["Share profile", "Profil teilen", "شارك الملف الشخصي", "Profili paylaş"],

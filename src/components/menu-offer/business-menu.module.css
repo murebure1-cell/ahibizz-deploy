@@ -1,0 +1,94 @@
+/*
+ * The menu and the origin of the meat on a business page of the fifth version: flat rows under
+ * hairlines, the dish and its price, the kind of meat over its supplier with "Navod vlasnika" at
+ * the end. A few rows stand on the page, all of them in a sheet. Tokens only.
+ */
+.items,
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li,
+.sources li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.items li:first-child,
+.sources li:first-child {
+  padding-top: var(--space-1);
+}
+.items li:last-child,
+.sources li:last-child {
+  border-bottom: 0;
+}
+.items span {
+  min-width: 0;
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.items strong {
+  flex: none;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+.sources li {
+  align-items: center;
+}
+.sources li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sources small {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.sources strong {
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+/* The owner's own statement, said quietly: never a badge of a check. */
+.sources em {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-style: normal;
+  font-weight: var(--fw-bold);
+}
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.all {
+  width: 100%;
+  margin-top: var(--space-4);
+  cursor: pointer;
+}
+.all:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+
+@media (min-width: 761px) {
+  .all {
+    width: auto;
+  }
+}

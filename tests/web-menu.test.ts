@@ -1,75 +1,194 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { accountInitials } from "../src/components/WebTopMenu";
+import { accountInitials } from "../src/components/navigation/account-counts";
+import { adminSectionPath } from "../src/lib/admin-navigation";
+import {
+  adminEntries,
+  adminEntryCurrent,
+  adminGroups,
+  adminMenuGroups,
+  adminTabCurrent,
+  adminTabs,
+} from "../src/lib/admin-tabs";
+import { ownerCalendarPath } from "../src/lib/business-today";
 import { headerMenuRequest } from "../src/lib/header-access";
 import {
-  administrationDockDestinations,
-  dockDestinations,
-  dockDestinationsFor,
+  administrationArea,
+  hostTabs,
   navigation,
-  webMenuCurrent,
-  webMenuDestinations,
+  type TabDestination,
+  tabMode,
+  tabRoot,
+  userTabs,
 } from "../src/lib/header-navigation";
 
-test("the web menu shows a guest four destinations and an account six", () => {
-  for (const access of ["guest", "unknown"] as const)
-    assert.deepEqual(
-      webMenuDestinations(access).map((item) => item.href),
-      ["/pocetna", "/pretraga", "/mapa", "/reels"],
-    );
-  for (const access of ["member", "owner"] as const)
-    assert.deepEqual(
-      webMenuDestinations(access).map((item) => item.href),
-      [
-        "/pocetna",
-        "/pretraga",
-        "/mapa",
-        "/reels",
-        "/nalog?odjeljak=poruke",
-        "/nalog?odjeljak=termini",
-      ],
-    );
-  assert.deepEqual(
-    webMenuDestinations("member").map((item) => item.label),
-    ["Početna", "Pretraga", "Mapa", "Reels", "Poruke", "Moji termini"],
-  );
+const tabs = (list: readonly TabDestination[]) =>
+  list.map(({ id, href, label, icon }) => [id, href, label, icon]);
+
+test("the phone's bar is Airbnb's five tabs, and the dock's Objavi is gone", () => {
+  assert.deepEqual(tabs(userTabs), [
+    ["explore", "/pocetna", "Istraži", "search"],
+    ["saved", "/nalog?odjeljak=sacuvani", "Sačuvano", "heart"],
+    ["appointments", "/nalog?odjeljak=termini", "Termini", "calendar"],
+    ["messages", "/nalog?odjeljak=poruke", "Poruke", "message"],
+    ["profile", "/nalog", "Profil", "user"],
+  ]);
+  assert.ok(!("publish" in navigation));
+  for (const list of [userTabs, hostTabs()])
+    assert.ok(!list.some((tab) => tab.href === "/nalog?odjeljak=djelatnosti&novo=1"));
+  // A guest sees the same bar; the server sends the four account tabs to sign-in, not the bar.
+  for (const tab of userTabs.slice(1)) assert.ok(tab.href.startsWith("/nalog"), tab.id);
 });
 
-test("the phone dock keeps its five destinations in the same order", () => {
+test("the business owner's bar maps each tab to the part of the account doing that work", () => {
+  assert.deepEqual(tabs(hostTabs()), [
+    ["today", "/nalog?odjeljak=pregled", "Danas", "clipboard"],
+    // Without a known business Kalendar opens Danas.
+    ["calendar", "/nalog?odjeljak=pregled", "Kalendar", "calendar"],
+    ["businesses", "/nalog?odjeljak=djelatnosti", "Djelatnosti", "shop"],
+    ["messages", "/nalog?odjeljak=poruke", "Poruke", "message"],
+    ["hostMenu", "/meni?nacin=vlasnik", "Meni", "menu"],
+  ]);
+  const id = "11111111-2222-4333-8444-555555555555";
+  assert.equal(
+    hostTabs({ businessId: id, kind: "service" })[1]?.href,
+    ownerCalendarPath({ businessId: id, kind: "service" }),
+  );
+  for (const tab of [...userTabs, ...hostTabs()])
+    assert.equal(
+      tabMode(tab.id),
+      tab.id === "messages" ? null : userTabs.includes(tab) ? "user" : "host",
+    );
+});
+
+test("the bar stands on the root of each tab only", () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  for (const [path, search, root] of [
+    ["/", "", "explore"],
+    ["/pocetna", "", "explore"],
+    ["/pretraga", "q=frizer", "explore"],
+    ["/mapa", "grad=Sarajevo", "explore"],
+    ["/nalog", "odjeljak=sacuvani", "saved"],
+    ["/sacuvane-pretrage", "", "saved"],
+    ["/blog", "sacuvano=1", "saved"],
+    ["/nalog", "odjeljak=termini", "appointments"],
+    ["/nalog", "odjeljak=termini&prikaz=historija", "appointments"],
+    ["/nalog", "odjeljak=poruke", "messages"],
+    ["/nalog", "odjeljak=poruke&osoba=test", "messages"],
+    ["/nalog", "", "profile"],
+    ["/nalog", "odjeljak=pregled", "today"],
+    ["/nalog", `odjeljak=djelatnosti&kalendar=service&djelatnost=${id}`, "calendar"],
+    ["/nalog", "odjeljak=djelatnosti", "businesses"],
+    ["/meni", "nacin=vlasnik", "hostMenu"],
+    // A business, a step-by-step flow and every screen pushed over a root go without it.
+    ["/djelatnosti/x", "", null],
+    ["/nalog", "odjeljak=djelatnosti&novo=1", null],
+    ["/nalog", "odjeljak=postavke", null],
+    ["/nalog", "odjeljak=termini&odjeljak=poruke", null],
+    ["/nalog/reels", "", null],
+    ["/mapa", "", null],
+    ["/meni", "", null],
+    ["/blog", "", null],
+    ["/reels", "", null],
+    ["/ljudi", "", null],
+    ["/privatnost", "", null],
+    ["/administracija", "", null],
+  ] as const)
+    assert.equal(tabRoot(path, new URLSearchParams(search)), root, `${path}?${search}`);
+});
+
+test("the administration and the content have six entries, the phone's four and Meni", () => {
+  // The owner's "6 ulaza" of 2026-12-12 (docs/DEFINICIJA.md, part 8).
   assert.deepEqual(
-    dockDestinations.map(({ href, label, icon }) => [href, label, icon]),
+    adminEntries.map(({ id, href, label }) => [id, href, label]),
     [
-      ["/pocetna", "Početna", "home"],
-      ["/pretraga", "Pretraga", "search"],
-      ["/nalog?odjeljak=djelatnosti&novo=1", "Objavi", "plus"],
-      ["/nalog?odjeljak=poruke", "Poruke", "message"],
-      ["/nalog", "Moj nalog", "user"],
+      ["today", "/administracija?odjeljak=danas", "Danas"],
+      ["members", "/administracija?odjeljak=nalozi", "Članovi"],
+      ["businesses", "/administracija?odjeljak=djelatnosti", "Djelatnosti"],
+      ["content", "/sadrzaj", "Sadržaj"],
+      ["numbers", "/administracija?odjeljak=clanarine", "Članarine i brojke"],
+      ["system", "/administracija?odjeljak=sistem", "Alati"],
     ],
   );
-  assert.equal(navigation.publish, "/nalog?odjeljak=djelatnosti&novo=1");
-});
-
-test("the web menu marks the page's own destination", () => {
-  for (const [path, search, current] of [
-    ["/", "", "/pocetna"],
-    ["/pocetna", "", "/pocetna"],
-    ["/pretraga", "q=frizer", "/pretraga"],
-    ["/djelatnosti/x", "", "/pretraga"],
-    ["/mapa", "", "/mapa"],
-    ["/mapa", "grad=Sarajevo", "/mapa"],
-    ["/reels", "", "/reels"],
-    ["/reels/x", "", "/reels"],
-    ["/nalog", "odjeljak=poruke&osoba=test", "/nalog?odjeljak=poruke"],
-    ["/nalog", "odjeljak=termini", "/nalog?odjeljak=termini"],
-    ["/nalog", "odjeljak=termini&prikaz=historija", "/nalog?odjeljak=termini"],
-    ["/nalog", "", null],
-    ["/nalog", "odjeljak=postavke", null],
-    ["/ljudi", "", null],
-    ["/mapanje", "", null],
-    ["/privatnost", "", null],
+  assert.deepEqual(
+    adminTabs.map((tab) => tab.id),
+    ["today", "members", "businesses", "content"],
+  );
+  const menu = adminMenuGroups.flatMap((group) => group.items.map((item) => item.href));
+  // One place per item: Meni repeats nothing, and nothing of the phone's bar.
+  assert.equal(new Set(menu).size, menu.length);
+  for (const tab of adminTabs) assert.ok(!menu.includes(tab.href), tab.href);
+  // Članarine i brojke and Alati, which the bar has not, stand in Meni whole.
+  for (const id of ["numbers", "system"]) {
+    const entry = adminEntries.find((item) => item.id === id);
+    assert.ok(entry && menu.includes(entry.href), id);
+  }
+  // Every section and page stays reachable: an entry, Meni or a sub-tab of its entry's group.
+  const reachable = new Set([
+    ...adminEntries.map((tab) => tab.href),
+    ...menu,
+    ...adminGroups.flatMap((group) =>
+      group.items.flatMap((item) => [item.href, ...(item.also ?? [])]),
+    ),
+  ]);
+  for (const section of [
+    "today",
+    "decisions",
+    "approvalQueue",
+    "businessQueue",
+    "accounts",
+    "businesses",
+    "content",
+    "reviews",
+    "memberships",
+    "statistics",
+    "alerts",
+    "system",
   ] as const)
-    assert.equal(webMenuCurrent(path, new URLSearchParams(search)), current, `${path}?${search}`);
+    assert.ok(reachable.has(adminSectionPath(section)), section);
+  const pages = readdirSync(new URL("../src/app/(public)/administracija/", import.meta.url), {
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("["))
+    .map((entry) => `/administracija/${entry.name}`);
+  for (const page of pages) assert.ok(reachable.has(page), page);
+  for (const page of ["/sadrzaj/clanci", "/sadrzaj/izgled", "/sadrzaj/kategorije"])
+    assert.ok(reachable.has(page), page);
+  // Every group lights one of the six entries.
+  const entries = new Set(adminEntries.map((tab) => tab.id));
+  for (const group of adminGroups) assert.ok(entries.has(group.entry), group.id);
+  for (const [path, search, entry, tab] of [
+    ["/administracija", "", "today", "today"],
+    ["/administracija", "odjeljak=odluke", "today", "today"],
+    ["/administracija", "odjeljak=upozorenja", "today", "today"],
+    ["/administracija", "odjeljak=nalozi", "members", "members"],
+    ["/administracija", "odjeljak=odobrenja", "members", "members"],
+    ["/administracija", "odjeljak=djelatnosti", "businesses", "businesses"],
+    ["/administracija", "odjeljak=pregled", "businesses", "businesses"],
+    ["/administracija", "odjeljak=sadrzaj", "content", "content"],
+    ["/administracija", "odjeljak=statistika", "numbers", "menu"],
+    ["/administracija", "odjeljak=sistem", "system", "menu"],
+    ["/administracija/opomene", "", "businesses", "businesses"],
+    ["/administracija/opomene/izdate", "", "businesses", "businesses"],
+    ["/administracija/uvoz-prijava", "", "businesses", "businesses"],
+    ["/administracija/naslovna", "", "content", "content"],
+    ["/administracija/sponzorisano", "", "content", "content"],
+    ["/administracija/objave", "", "content", "content"],
+    ["/administracija/inspektori", "", "system", "menu"],
+    ["/administracija/zahtjevi", "", "system", "menu"],
+    ["/administracija/emailovi", "", "system", "menu"],
+    ["/sadrzaj", "", "content", "content"],
+    ["/sadrzaj/clanci", "", "content", "content"],
+    ["/pocetna", "", null, null],
+  ] as const) {
+    const query = new URLSearchParams(search);
+    assert.equal(adminEntryCurrent(path, query), entry, `${path}?${search}`);
+    assert.equal(adminTabCurrent(path, query), tab, `${path}?${search}`);
+  }
+  assert.ok(administrationArea("/administracija/odvojena"));
+  assert.ok(administrationArea("/sadrzaj/izgled"));
+  assert.ok(!administrationArea("/sadrzajni"));
 });
 
 test("the avatar shows up to two initials of the account's name", () => {
@@ -219,8 +338,8 @@ test("a member's menu learns the inspector mark from one account read and never 
 
 test("the web bar keeps the last account when a later read fails", () => {
   const header = readFileSync(new URL("../src/components/SiteHeader.tsx", import.meta.url), "utf8");
-  // A failed refresh (window focus, a server fault) must not take Poruke, Moji termini, the bell
-  // and the avatar away; only an answer that names no usable account clears the last one.
+  // A failed refresh (window focus, a server fault) must not take the bell, the switch between
+  // modes and the initials away; only an answer that names no usable account clears the last one.
   const rule = header.slice(
     header.indexOf("const [known, setKnown]"),
     header.indexOf("const webAccount ="),
@@ -232,40 +351,22 @@ test("the web bar keeps the last account when a later read fails", () => {
   assert.equal(rule.match(/setKnown\(/g)?.length, 3);
 });
 
-test("the administration account sees the administration, not its own messages or publishing", () => {
-  assert.deepEqual(
-    webMenuDestinations("owner", true).map((item) => item.href),
-    ["/pocetna", "/pretraga", "/mapa", "/reels", "/administracija", "/sadrzaj"],
-  );
-  // Only the owner role can be the administration account.
-  assert.deepEqual(
-    webMenuDestinations("member", true).map((item) => item.href),
-    webMenuDestinations("member").map((item) => item.href),
-  );
-  assert.deepEqual(
-    administrationDockDestinations.map(({ href }) => href),
-    ["/pocetna", "/pretraga", "/administracija", "/sadrzaj", "/nalog?odjeljak=postavke"],
-  );
-  assert.equal(dockDestinationsFor(false), dockDestinations);
-  assert.equal(dockDestinationsFor(true), administrationDockDestinations);
-  for (const href of [navigation.publish, navigation.messages, navigation.appointments])
-    assert.ok(!administrationDockDestinations.some((item) => item.href === href), href);
-  assert.equal(webMenuCurrent("/sadrzaj/clanci", new URLSearchParams()), "/sadrzaj");
-  assert.equal(
-    webMenuCurrent("/administracija/odvojena", new URLSearchParams()),
-    "/administracija",
-  );
-});
-
-test("the header passes the administration mark to the menu, the dock and the account menu", () => {
+test("the header passes the administration mark to the menu, the bar and the account menu", () => {
   const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   assert.match(read("app/api/account/menu/route.ts"), /administration: kind === "administration"/);
-  assert.match(read("components/SiteHeader.tsx"), /shareAdministrationAccount\(administration\)/);
-  assert.match(read("components/SiteHeader.tsx"), /signedIn && !administration/);
-  assert.match(read("components/MobileDock.tsx"), /dockDestinationsFor\(administration\)/);
+  const header = read("components/SiteHeader.tsx");
+  assert.match(header, /const personal = signedIn && webAccount !== null && !administration;/);
+  assert.match(header, /shareHeaderAccount\(shared\)/);
+  // Only a personal account gets the bell, the switch between modes and its own places.
   assert.match(
-    read("components/SiteHeader.tsx"),
-    /\(account \|\| webAccount\) && !administration && \(\s*<Link\s+className="header-action header-bell"/,
+    header,
+    /\{personal && \(\s*<Link\s+className=\{styles\.round\}\s+href=\{accountShortcuts\.notifications\}/,
+  );
+  assert.match(header, /!personal \|\| adminArea\s+\? null/);
+  // The administration account's bar is the administration's, wherever a bar shows.
+  assert.match(
+    read("components/navigation/TabBar.tsx"),
+    /const adminBar = adminArea \|\| \(account\?\.administration === true && root !== null\);/,
   );
   const quickMenu = read("components/account/AccountQuickMenu.tsx");
   assert.match(

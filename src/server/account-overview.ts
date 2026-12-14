@@ -17,23 +17,29 @@ export async function readOwnerOverview(
   client: PoolClient,
   accountId: string,
 ): Promise<AccountOverviewFacts> {
-  // With billing off the overview is as it always was: neither the lapse nor the way to "Moj
-  // paket" is read or sent, and a free term is shown only for a pre-registered person (migration
-  // 0078), never for one that billing started.
+  // With billing off the overview is as it always was: neither the lapse nor the way to "Moja
+  // članarina" is read or sent, and a free term is shown only for a pre-registered person
+  // (migration 0078), never for one that billing started.
   const billing = billingConfiguration();
   const result = await client.query<
     Omit<
       AccountOverviewFacts,
-      "package" | "businessLimit" | "businessList" | "nextAppointment" | "freeUntil"
+      | "package"
+      | "businessLimit"
+      | "businessList"
+      | "nextAppointment"
+      | "freeUntil"
+      | "memberNumber"
     > & {
       role: string;
       founder: boolean;
       held: string;
       freeUntil: string | null;
+      memberNumber: number | null;
     }
   >(
     `SELECT u.id AS "accountId", to_char(u."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "joinedAt",
-       u.role, u.founder, COALESCE((SELECT package FROM account_package p WHERE p.user_id=u.id),'basic') AS held,
+       u.member_number AS "memberNumber", u.role, u.founder, COALESCE((SELECT package FROM account_package p WHERE p.user_id=u.id),'basic') AS held,
        (SELECT to_char(f.free_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
           FROM account_free_period f WHERE f.user_id=u.id AND f.free_until>now()
             ${billing ? "" : "AND f.source='preregistration'"}) AS "freeUntil",
@@ -59,7 +65,7 @@ export async function readOwnerOverview(
     [accountId],
   );
   if (!result.rows[0]) throw new Error("Account overview unavailable");
-  const { role, founder, held, freeUntil, ...facts } = result.rows[0];
+  const { role, founder, held, freeUntil, memberNumber, ...facts } = result.rows[0];
   const list = await client.query<
     Pick<OverviewBusiness, "id" | "title" | "status"> &
       Omit<CompletenessFacts, "latitude" | "longitude"> & {
@@ -99,6 +105,7 @@ export async function readOwnerOverview(
     billing !== null && limited === "basic" && (await accountLapsed(client, accountId, billing));
   return {
     ...facts,
+    ...(memberNumber ? { memberNumber } : {}),
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),
     ...(limited && billingOffered() ? { billing: true as const } : {}),

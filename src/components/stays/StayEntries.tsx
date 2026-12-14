@@ -1,9 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { appointmentDate, appointmentTile, outsideThisMonth } from "../../lib/appointment-display";
+import { appointmentDate, appointmentTile } from "../../lib/appointment-display";
 import { bookingDate, bookingMoney } from "../../lib/booking";
 import { dateKey } from "../../lib/booking-time";
+import {
+  appointmentPath,
+  cancelConfirm,
+  cancelKeep,
+  cancelTexts,
+} from "../../lib/customer-appointment";
 import { msg } from "../../lib/i18n/translate";
 import { dayRange } from "../../lib/rental-request";
 import { type StayBooking, stayNights } from "../../lib/stays";
@@ -11,13 +17,16 @@ import {
   AppointmentCard,
   type AppointmentTone,
   appointmentAction,
+  appointmentLongDay,
   BusinessActions,
   CancelAppointment,
+  CancelInSheet,
   OwnerCard,
 } from "../booking/AppointmentCard";
 import { useI18n } from "../i18n/LocaleProvider";
+import { CancelRuleReminder } from "./StayRulesView";
 import { stayError, writeStay } from "./stay-client";
-import { nightsText } from "./stay-labels";
+import { guestsLine, guestsText, nightsText } from "./stay-labels";
 
 const statuses = {
   requested: msg("Čeka potvrdu"),
@@ -79,25 +88,33 @@ export function StayEntry({
     const year = today.slice(0, 4);
     const nights = stayNights(entry.checkIn, entry.checkOut);
     const until = appointmentDate(entry.checkOut, locale, year);
+    const day = appointmentLongDay(new Date(`${entry.checkIn}T12:00:00Z`), locale, "UTC");
     return (
       <AppointmentCard
+        detailHref={appointmentPath("stay", entry.id)}
         tile={appointmentTile(entry.checkIn, locale)}
         spoken={starts}
+        day={day}
+        hours={t("do {when}", { when: until })}
+        icon="bed"
         title={
-          Number.isInteger(nights) && nights > 0
-            ? `${entry.unitName} · ${t(nightsText(nights), { count: nights })}`
-            : entry.unitName
+          <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
+            {entry.businessTitle}
+          </Link>
         }
         detail={
           <>
-            <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
-              {entry.businessTitle}
-            </Link>
-            {` · ${
-              outsideThisMonth(entry.checkIn, today)
-                ? `${appointmentDate(entry.checkIn, locale, year)} – ${until}`
-                : t("do {when}", { when: until })
-            } · ${bookingMoney(entry.totalMinor)}`}
+            <span dir="auto">{entry.unitName}</span>
+            {Number.isInteger(nights) && nights > 0
+              ? ` · ${t(nightsText(nights), { count: nights })}`
+              : ""}
+            {/* A request sent before the count was asked for names no guests. */}
+            {entry.adults !== null &&
+              ` · ${t(guestsText(entry.adults + (entry.children ?? 0)), {
+                count: entry.adults + (entry.children ?? 0),
+              })}`}
+            {" · "}
+            <bdi>{bookingMoney(entry.totalMinor)}</bdi>
           </>
         }
         state={t(statuses[entry.status])}
@@ -110,9 +127,32 @@ export function StayEntry({
           directions={entry.status === "confirmed" && canChangeArrival}
         />
         {canCancel && (
-          <CancelAppointment
+          <CancelInSheet
             label={t("Otkaži")}
             disabled={working}
+            question={t(cancelTexts.stay.question)}
+            about={
+              <>
+                <span dir="auto">{entry.businessTitle}</span>
+                {" · "}
+                <span dir="auto">{entry.unitName}</span>
+                {" · "}
+                {day}, {t("do {when}", { when: until })}
+              </>
+            }
+            note={t(cancelTexts.stay.note)}
+            extra={
+              entry.cancelDays !== null && (
+                <CancelRuleReminder
+                  days={entry.cancelDays}
+                  note={entry.cancelNote}
+                  checkIn={entry.checkIn}
+                  today={today}
+                />
+              )
+            }
+            confirmLabel={t(cancelConfirm)}
+            keepLabel={t(cancelKeep)}
             onConfirm={() => void decide("cancel")}
           />
         )}
@@ -128,6 +168,14 @@ export function StayEntry({
     <OwnerCard
       who={isBlock ? null : entry.customerName || t("Gost")}
       detail={`${entry.unitName} · ${span}`}
+      more={
+        entry.adults === null
+          ? undefined
+          : t(guestsLine(entry.children ?? 0), {
+              adults: entry.adults,
+              children: entry.children ?? 0,
+            })
+      }
       amount={isBlock ? undefined : bookingMoney(entry.totalMinor)}
       state={
         isBlock

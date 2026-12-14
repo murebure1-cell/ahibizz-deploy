@@ -1,0 +1,243 @@
+/*
+ * House rules and the rule of cancelling of a business that hosts guests (fifth version; Airbnb's
+ * "Things to know" in our colours): two rows with a short summary on the business's page, the
+ * whole of each in a sheet, the same read in place inside the request, and the owner's two forms.
+ * Everywhere the rules stand, a quiet line says whose they are.
+ */
+
+/* "Šta treba znati" on the business's page: a heading, the rows, whose the rules are. */
+.know {
+  --hairline: var(--ui-line);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ui-line);
+}
+.know h3,
+.inRequest h3 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.knowRows {
+  display: flex;
+  flex-direction: column;
+}
+.knowRows > * + * {
+  border-top: 1px solid var(--ui-line);
+}
+.knowRows > :focus-visible {
+  border-radius: var(--ui-radius-xs);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.knowWhose,
+.whose {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+
+/* The whole of one kind of rule: lines, the business's own words, whose it is. */
+.rules {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding-block: var(--space-2);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.lines li + li {
+  border-top: 1px solid var(--ui-line);
+}
+.lines svg {
+  flex: none;
+  width: var(--rule-icon, 22px);
+  height: var(--rule-icon, 22px);
+  stroke-width: 1.8;
+  color: var(--ui-text);
+}
+.lines li[data-tone="allowed"] svg {
+  color: var(--ui-accent-text);
+}
+.lines li[data-tone="forbidden"] svg {
+  color: var(--ui-danger);
+}
+.lead {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.deadline {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+/* The day, and under it that the day is behind us. */
+.deadline span {
+  display: block;
+}
+/* What the business wrote itself: its lines are kept and long words break. */
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.own h3 {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.own p {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.own p,
+.reminder p[dir] {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Inside the request, before it is sent: both kinds in a soft card, read in place. */
+.inRequest {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.part {
+  --rule-icon: 20px;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+}
+.part h4 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+}
+.part .lines li {
+  min-height: 40px;
+  padding-block: 6px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.part .lead {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* The rule said again where a stay is given up: a soft note, not a warning. */
+.reminder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  text-align: start;
+}
+.reminder strong {
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-heavy);
+}
+.reminder p {
+  margin: 0;
+}
+
+/* The owner's side: the two rows that open the forms, and the forms' own parts. */
+.editor {
+  --hairline: var(--ui-line);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+/* A part of the owner's panel, under its heading "Sobe i apartmani". */
+section.editor > h3 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.01em;
+}
+/* The panel around sizes every heading in it; a sheet opened from here keeps the sheet's own title. */
+.editor dialog h2 {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  letter-spacing: -0.01em;
+}
+.editorLead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.formError {
+  margin: 0;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--ui-danger-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-danger-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+/* The fields of a form, switched off together while it saves; the browser's own frame is not drawn. */
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.count {
+  margin: 4px 0 0;
+  text-align: end;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-variant-numeric: tabular-nums;
+}

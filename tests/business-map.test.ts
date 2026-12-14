@@ -10,13 +10,16 @@ import {
   type MapPin,
   mapCities,
   mapCountries,
+  mapFilterCount,
   mapMarkers,
   mapPins,
   mapPlaces,
   mapTotals,
   moveIntoRoom,
   nearestCity,
+  noMapFilters,
   pinMatches,
+  pinPasses,
   pointBounds,
   worldPixel,
 } from "../src/lib/business-map";
@@ -313,4 +316,66 @@ test("distances read as metres, then kilometres", () => {
   assert.equal(distanceLabel(1240, "en"), "1.2 km");
   assert.equal(distanceLabel(18_600), "19 km");
   assert.equal(distanceLabel(Number.NaN), "");
+});
+
+test("the map's filters keep a category, what is open now and what is for women", () => {
+  // Open Monday to Friday 08:00 to 16:00 on Sarajevo's clock.
+  const week = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+    weekday,
+    windows: weekday <= 5 ? [{ startMinute: 480, endMinute: 960 }] : [],
+  }));
+  const [salon, garage, plain] = mapPins([
+    {
+      id: "1",
+      title: "Salon",
+      city: "Sarajevo",
+      latitude: 43.85,
+      longitude: 18.4,
+      categoryName: "Ljepota i njega",
+      womenOnly: true,
+      details: { timezone: "Europe/Sarajevo", hours: week, amenities: [] },
+    },
+    {
+      id: "2",
+      title: "Servis",
+      city: "Sarajevo",
+      latitude: 43.86,
+      longitude: 18.41,
+      categoryName: "Servisi",
+      womenOnly: false,
+    },
+    { id: "3", title: "Bez oznake", city: "Sarajevo", latitude: 43.87, longitude: 18.42 },
+  ]);
+  assert.ok(salon && garage && plain);
+  // The mark is carried only when the owner stated it.
+  assert.equal(salon.womenOnly, true);
+  assert.equal("womenOnly" in garage, false);
+  assert.equal("womenOnly" in plain, false);
+
+  const friday = new Date("2026-12-11T09:00:00.000Z");
+  const saturday = new Date("2026-12-12T09:00:00.000Z");
+  for (const item of [salon, garage, plain])
+    assert.equal(pinPasses(item, noMapFilters, friday), true);
+  const women = { ...noMapFilters, womenOnly: true };
+  assert.deepEqual(
+    [salon, garage, plain].map((item) => pinPasses(item, women, friday)),
+    [true, false, false],
+  );
+  const open = { ...noMapFilters, openNow: true };
+  assert.equal(pinPasses(salon, open, friday), true);
+  assert.equal(pinPasses(salon, open, saturday), false);
+  // A business without stored hours is not shown as open.
+  assert.equal(pinPasses(garage, open, friday), false);
+  const beauty = { ...noMapFilters, category: "Ljepota i njega" };
+  assert.deepEqual(
+    [salon, garage, plain].map((item) => pinPasses(item, beauty, friday)),
+    [true, false, false],
+  );
+  assert.equal(
+    pinPasses(salon, { category: "Servisi", openNow: true, womenOnly: true }, friday),
+    false,
+  );
+
+  assert.equal(mapFilterCount(noMapFilters), 0);
+  assert.equal(mapFilterCount({ category: "Servisi", openNow: true, womenOnly: false }), 2);
 });

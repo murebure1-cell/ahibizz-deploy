@@ -42,7 +42,13 @@ import {
   deliverNextSponsoredNotice,
   queueSponsoredNotices,
 } from "../../src/server/promotions/notice-mail.ts";
-import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
+import {
+  countBanners,
+  decideBanner,
+  listDecidedBanners,
+  listPendingBanners,
+  switchOnPlace,
+} from "../../src/server/promotions/sponsored.ts";
 import { prepareDuePosts } from "../../src/server/social-posts.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -3332,6 +3338,48 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (error) => error.code === "PLACE_TAKEN",
           );
           assert.equal(await balance("sp4"), 400);
+        },
+      );
+
+      await t.test(
+        "sponzorisano: the administration lists approved and rejected banners apart",
+        async () => {
+          // Owner, 2026-12-11 ("DA"): read only, from the rows as they stand.
+          const before = await inTransaction((client) => countBanners(client));
+          await member("spl1");
+          const b5 = await spBusiness("spl1", "Travnik");
+          await give("spl1", 400);
+          const waiting = await place("spl1", b5, "banner", { city: "Travnik" });
+          const counted = await inTransaction((client) => countBanners(client));
+          assert.equal(counted.pending, before.pending + 1);
+          const pending = await inTransaction((client) => listPendingBanners(client));
+          assert.ok(pending.some((item) => item.id === waiting.orderId));
+          const approved = await inTransaction((client) =>
+            listDecidedBanners(client, "approved", 0),
+          );
+          const shown = approved.banners.find((item) => item.ownerName === "Osoba sp3");
+          assert.ok(shown);
+          assert.equal(shown.width, 1600);
+          assert.equal(typeof shown.approvedAt, "string");
+          assert.ok(approved.banners.length <= 30);
+          const rejected = await inTransaction((client) =>
+            listDecidedBanners(client, "rejected", 0),
+          );
+          const gone = rejected.banners.find((item) => item.ownerName === "Osoba sp2");
+          assert.ok(gone);
+          assert.equal(gone.width, null);
+          assert.equal(gone.approvedAt, null);
+          assert.equal(gone.showing, false);
+          // The waiting banner is in neither decided list.
+          assert.ok(
+            ![...approved.banners, ...rejected.banners].some((item) => item.id === waiting.orderId),
+          );
+          await inTransaction((client) =>
+            decideBanner(client, "owner", waiting.orderId, false, new Date()),
+          );
+          const after = await inTransaction((client) => countBanners(client));
+          assert.equal(after.pending, before.pending);
+          assert.equal(after.rejected, counted.rejected + 1);
         },
       );
 

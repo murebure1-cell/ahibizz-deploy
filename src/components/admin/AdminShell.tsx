@@ -1,161 +1,27 @@
 "use client";
 
-import { type ReactNode, useRef, useState } from "react";
-import {
-  type AdminMenuItem,
-  type AdminSection,
-  adminSectionPath,
-} from "../../lib/admin-navigation";
-import { AccountSwitch } from "../account/AccountSwitch";
-import { Icon, type IconName } from "../Icon";
-import { Pulse } from "./admin-motion";
-import styles from "./admin-shell.module.css";
-
-type Item = { id: AdminMenuItem; target: AdminSection; label: string; sub: string; icon: IconName };
-const items: Item[] = [
-  { id: "today", target: "today", label: "Danas", sub: "Šta čeka tebe", icon: "home" },
-  { id: "members", target: "accounts", label: "Članovi", sub: "Svi nalozi", icon: "people" },
-  {
-    id: "businesses",
-    target: "businesses",
-    label: "Djelatnosti",
-    sub: "Sve djelatnosti i pregled",
-    icon: "shop",
-  },
-  {
-    id: "content",
-    target: "content",
-    label: "Sadržaj",
-    sub: "Reels, blog, recenzije",
-    icon: "play",
-  },
-  {
-    id: "numbers",
-    target: "memberships",
-    label: "Članarine i brojke",
-    sub: "Članarine i statistika",
-    icon: "chart",
-  },
-  {
-    id: "system",
-    target: "system",
-    label: "Alati",
-    sub: "Mailovi, uvoz, otvaranje, investitori",
-    icon: "sliders",
-  },
-];
+import { type ReactNode, useEffect } from "react";
+import { noAdminCounts, shareAdminCounts } from "../../lib/admin-tabs";
+import { AdminPage } from "./AdminKit";
 
 /**
- * The wide web administration: one sidebar with six items, the open count and the alerts on
- * Danas, and the switch back to the personal profile. On a phone the menu folds
- * under one button.
+ * The wide web administration's working area. Its sidebar gave way to the fifth redesign's tabs
+ * (docs/DEFINICIJA.md, part 8): Danas, Odobrenja, Opomene, Naslovna and Sadržaj along the top on
+ * a computer, Danas, Odobrenja, Opomene and Sadržaj along the bottom on a phone, Meni with the
+ * rest. The open count of Odobrenja and the alerts on Meni come from here while it is open.
  */
 export function AdminShell({
-  accountId,
-  name,
-  current,
   decisions,
   alerts,
-  onNavigate,
   children,
 }: {
-  accountId: string;
-  name: string;
-  current: AdminMenuItem;
   decisions: number | null;
   alerts: number | null;
-  onNavigate: (section: AdminSection) => void;
   children: ReactNode;
 }) {
-  const toggle = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  function go(section: AdminSection) {
-    onNavigate(section);
-    if (open && toggle.current?.getClientRects().length)
-      toggle.current.focus({ preventScroll: true });
-    setOpen(false);
-  }
-  return (
-    <div className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <div className={styles.identity}>
-          <span aria-hidden="true">
-            <Icon name="shield" />
-          </span>
-          <span>
-            <strong>{name}</strong>
-            <small>Nalog za odluke</small>
-          </span>
-        </div>
-        <button
-          ref={toggle}
-          type="button"
-          className={styles.toggle}
-          aria-expanded={open}
-          aria-controls="admin-menu"
-          onClick={() => setOpen(!open)}
-        >
-          <Icon name="menu" /> Meni
-          {alerts ? <span className={styles.toggleCount}>{alerts}</span> : null}
-        </button>
-        <nav id="admin-menu" aria-label="Administracija" data-open={open} className={styles.nav}>
-          {items.map((item) => (
-            <a
-              key={item.id}
-              href={adminSectionPath(item.target)}
-              aria-current={current === item.id ? "page" : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-                event.preventDefault();
-                go(item.target);
-              }}
-            >
-              <Icon name={item.icon} />
-              <span className={styles.itemText}>
-                <span>{item.label}</span>
-                <small>{item.sub}</small>
-              </span>
-              {item.id === "today" && decisions ? (
-                <span className={styles.count}>
-                  {decisions}
-                  <span className={styles.srOnly}> čeka</span>
-                </span>
-              ) : null}
-              {item.id === "today" && alerts ? (
-                <span className={styles.alertCount}>
-                  <Pulse tone="danger" label={`${alerts}`} />
-                </span>
-              ) : null}
-            </a>
-          ))}
-        </nav>
-        <div className={styles.foot}>
-          <AccountSwitch currentId={accountId} buttonClassName={styles.switch} />
-        </div>
-      </aside>
-      <div id="admin-content" className={styles.content}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** The bell over each screen: how many alerts wait, and a way to them. */
-export function AdminBell({ count, onOpen }: { count: number | null; onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      className={styles.bell}
-      onClick={onOpen}
-      aria-label={count ? `Upozorenja: ${count}` : "Upozorenja"}
-    >
-      <Icon name="bell" />
-      {count ? (
-        <span className={styles.bellCount} aria-hidden="true">
-          <span data-admin-anim="ping" className={styles.bellRing} />
-          {count}
-        </span>
-      ) : null}
-    </button>
-  );
+  useEffect(() => {
+    shareAdminCounts({ decisions, alerts });
+  }, [decisions, alerts]);
+  useEffect(() => () => shareAdminCounts(noAdminCounts), []);
+  return <AdminPage>{children}</AdminPage>;
 }

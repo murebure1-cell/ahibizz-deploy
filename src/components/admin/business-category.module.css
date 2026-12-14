@@ -1,72 +1,61 @@
-/* "Kategorije djelatnosti" (administration). Tokens only. */
+/*
+ * Kategorije djelatnosti (prototype v5 "katalog/kategorije"): the line and the tick above the
+ * table, the search, and the two choices in each row. Tokens only.
+ */
+.lead {
+  max-width: 620px;
+}
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+}
 .search {
   display: flex;
-  gap: 8px;
-  margin-block: 12px 8px;
-}
-.search input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-.check {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ui-muted);
-  font-size: 14px;
+  gap: var(--space-2);
+  max-width: 520px;
+  margin-bottom: 20px;
+}
+.search > span {
+  max-width: none;
+}
+.select {
+  min-width: 180px;
+  cursor: pointer;
+}
+.select:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 .error {
+  margin-bottom: var(--space-3);
   color: var(--ui-danger);
+  font-weight: var(--fw-semibold);
 }
-.list {
-  display: grid;
-  gap: 10px;
-  padding: 0;
-  list-style: none;
-}
-.list > li {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  overflow-wrap: anywhere;
-}
-.city,
-.state {
-  color: var(--ui-muted);
-  font-size: 13px;
-}
-.state:empty {
-  display: none;
-}
-.selects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.selects select {
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-/* The screen itself has no side padding; its own parts carry it, like the lead text. */
-.search,
-.check,
-.error,
-.list {
-  margin-inline: 16px;
+
+@media (max-width: 743px) {
+  .select {
+    min-width: 0;
+  }
+  /* On a phone each choice takes the whole row; an empty state takes none. */
+  .table td[data-l] {
+    grid-column: 1 / -1;
+  }
+  .table td[data-l]:has(> [role="status"]:empty) {
+    display: none;
+  }
 }

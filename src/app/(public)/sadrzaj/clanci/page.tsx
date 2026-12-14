@@ -1,12 +1,12 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArticleEditor } from "../../../../components/content-hub/ArticleEditor";
-import styles from "../../../../components/content-hub/content-hub.module.css";
+import { AdminScreen, ErrorBox } from "../../../../components/admin/AdminKit";
+import { ArticleBoard } from "../../../../components/admin/ArticleBoard";
 import { contentPaths } from "../../../../lib/admin-navigation";
-import { articleCategories, articleSlug } from "../../../../lib/content-hub";
+import { articleSlug } from "../../../../lib/content-hub";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getContentHub } from "../../../../server/content-hub";
+import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
@@ -35,61 +35,30 @@ export default async function ContentArticles({
       if (error.status === 403) redirect("/nalog");
     }
   }
+  const t = await getTranslator();
+  const open = query.novi === "1" ? "new" : slug;
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href={contentPaths.home} className={styles.backLink}>
-        Sadržaj
-      </Link>
-      <h1>Uređivanje bloga</h1>
-      {query.sacuvano === "1" && data?.editing && <p role="status">Članak je sačuvan.</p>}
+    <AdminScreen title={t("Članci")}>
       {data ? (
-        <div className={styles.adminGrid}>
-          <div>
-            <Link href={`${route}#uredi`} className={styles.secondary}>
-              Novi članak
-            </Link>
-            {data.articles.map((article) => (
-              <Link
-                key={article.slug}
-                className={styles.editItem}
-                href={`${route}?uredi=${article.slug}&strana=${page}#uredi`}
-                aria-current={slug === article.slug ? "page" : undefined}
-              >
-                <strong>{article.title}</strong>
-                <span className={styles.caption}>
-                  {articleCategories[article.category]} ·{" "}
-                  {article.featured ? "Izdvojeno" : article.publishedAt ? "Objavljeno" : "Nacrt"}
-                </span>
-              </Link>
-            ))}
-            {(page > 1 || data.more) && (
-              <nav className={styles.pageFooter} aria-label="Stranice članaka">
-                {page > 1 && (
-                  <Link href={`${route}?strana=${page - 1}`} className={styles.secondary}>
-                    Prethodna
-                  </Link>
-                )}
-                {data.more && (
-                  <Link href={`${route}?strana=${page + 1}`} className={styles.secondary}>
-                    Sljedeća
-                  </Link>
-                )}
-              </nav>
-            )}
-          </div>
-          {slug && !data.editing ? (
-            <p role="status">Odabrani članak nije pronađen.</p>
-          ) : (
-            <ArticleEditor
-              key={data.editing ? `${data.editing.slug}-${data.editing.revision}` : "new"}
-              actor={data.actor}
-              article={data.editing}
-            />
-          )}
-        </div>
+        <ArticleBoard
+          articles={data.articles.map((article) => ({
+            slug: article.slug,
+            title: article.title,
+            category: article.category,
+            featured: article.featured,
+            publishedAt: article.publishedAt,
+          }))}
+          page={page}
+          more={data.more}
+          actor={data.actor}
+          editing={data.editing ?? undefined}
+          open={open}
+          missing={Boolean(slug && !data.editing)}
+          saved={query.sacuvano === "1"}
+        />
       ) : (
-        <p role="status">Uređivanje bloga trenutno nije dostupno.</p>
+        <ErrorBox text={t("Uređivanje bloga trenutno nije dostupno.")} />
       )}
-    </main>
+    </AdminScreen>
   );
 }

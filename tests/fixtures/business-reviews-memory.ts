@@ -85,6 +85,9 @@ export function createBusinessReviewsMemory() {
         count: visible.length,
         sum: visible.reduce((sum, row) => sum + row.review.rating, 0),
       },
+      stars: [1, 2, 3, 4, 5].map(
+        (rating) => visible.filter((row) => row.review.rating === rating).length,
+      ) as [number, number, number, number, number],
     };
   }
   function command(actor: string, key: string, body: unknown, write: () => ReviewCommand) {

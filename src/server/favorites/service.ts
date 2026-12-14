@@ -113,7 +113,7 @@ async function authority(client: PoolClient, session: Session, others: string[] 
   await fresh(client, session);
   return { actor, users: rows };
 }
-const publicEligibility = `b.status='published' AND u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
+export const publicEligibility = `b.status='published' AND u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
 export function createFavoritesService({
   accounts,
   auth,
@@ -233,6 +233,13 @@ export function createFavoritesService({
           )
         ).rows[0];
         if (!after) fail(409, "VERSION_CONFLICT");
+        // A business is in one of the account's lists only while it is saved (migration 0092):
+        // taking the heart off takes it out of its list too.
+        if (!after.saved)
+          await client.query("DELETE FROM saved_list_item WHERE account_id=$1 AND business_id=$2", [
+            actor.id,
+            id,
+          ]);
         await client.query(
           "INSERT INTO business_favorite_command(user_id,request_id,business_id,fingerprint,result_version,result_saved) VALUES($1,$2,$3,$4,$5,$6)",
           [actor.id, command.idempotencyKey, id, fingerprint, after.version, after.saved],

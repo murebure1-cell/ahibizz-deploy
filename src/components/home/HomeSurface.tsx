@@ -1,5 +1,3 @@
-import Form from "next/form";
-import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { HomeCategory } from "../../lib/home";
@@ -7,8 +5,6 @@ import { bosnian, msg, type Translate } from "../../lib/i18n/translate";
 import {
   defaultVisualDesign,
   type HomeSectionId,
-  homeCoverId,
-  homeCoverPhotos,
   type VisualDesign,
 } from "../../lib/visual-design";
 import { Icon, type IconName } from "../Icon";
@@ -88,9 +84,7 @@ export function HomeListingsSection({
         {href && (
           <>
             <span className={styles.phoneOnly}>
-              <Link href={href} className={styles.subtleLink}>
-                {t("Sve djelatnosti")}
-              </Link>
+              <HomeRowArrow href={href} label={t("Pogledaj sve: {naslov}", { naslov: title })} />
             </span>
             <span className={styles.webOnly}>
               <HomeSeeAll href={href} t={t} />
@@ -125,11 +119,7 @@ export function HomeNearbySection({
     >
       <div className={styles.sectionHeading}>
         <h2 id="nearby-heading">{title}</h2>
-        {mapLabel && (
-          <Link href="/mapa" className={styles.subtleLink}>
-            {mapLabel}
-          </Link>
-        )}
+        {mapLabel && <HomeRowArrow href="/mapa" label={mapLabel} />}
       </div>
       {control}
       {before}
@@ -138,12 +128,37 @@ export function HomeNearbySection({
   );
 }
 
+/** The end of the phone's Istraži (prototype v5, .kraj-v4): a quiet line and the way to the map. */
+function HomeEnd({ t }: { t: Translate }) {
+  return (
+    <div className={styles.end}>
+      <p>{t("To je sve u blizini za sada.")}</p>
+      <Link href="/mapa" className="button button-small" prefetch={false}>
+        <Icon name="pin" />
+        {t("Pogledaj na mapi")}
+      </Link>
+    </div>
+  );
+}
+
+/** The round arrow beside a row's heading on the phone (prototype v5, .strelica-dugme). */
+export function HomeRowArrow({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={styles.rowArrow} aria-label={label} prefetch={false}>
+      <span>
+        <Icon name="arrow" />
+      </span>
+    </Link>
+  );
+}
+
 /** The live directory and the isolated fixture use one visual surface with separate data adapters. */
 export function HomeSurface({
   design = defaultVisualDesign(),
   searchAction,
-  placeField,
-  place = "",
+  // The old field's name and place; the search screen (SearchSheet) carries both now.
+  placeField: _placeField,
+  place: _place = "",
   categories = [],
   discovery,
   featured,
@@ -156,6 +171,7 @@ export function HomeSurface({
   after,
   web,
   phoneTop,
+  search,
   t = bosnian,
 }: {
   t?: Translate;
@@ -184,11 +200,12 @@ export function HomeSurface({
   web?: ReactNode;
   /** On phones only, first under the search: "Pitaj AhiDota" (the web home has its own). */
   phoneTop?: ReactNode;
+  /** The pill that opens the search screen (SearchSheet); without it the pill leads to search. */
+  search?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
   const newestTitle = t(titles.newest || msg("Novi na AhiBizzu"));
-  const heroTitle = t(design.heroTitle);
   const sections: Record<string, ReactNode> = {
     ...slots,
     // A box of its own, as before, so the phone's section spacing stays as it was.
@@ -237,7 +254,7 @@ export function HomeSurface({
 
   // "Istaknute djelatnosti" and "U blizini" kept together in the published order; on a phone
   // the pair is no box at all.
-  const order = design.homeOrder;
+  const order = design.homeOrder.filter((id) => id !== "categories");
   const blocks: ReactNode[] = [];
   for (let index = 0; index < order.length; index++) {
     const id = order[index] ?? "";
@@ -257,52 +274,18 @@ export function HomeSurface({
 
   return (
     <main id="glavni-sadrzaj" className={styles.home} data-opening>
+      {/* The phone's Istraži (prototype v5): no banner, a sticky top with the pill that opens the
+          search screen and the categories as a row of pills under it. */}
       <div className={styles.phoneOnly}>
-        <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
-          <Image
-            className={styles.heroPhoto}
-            data-design="home-photo"
-            src={homeCoverPhotos[homeCoverId(design.heroImage)].src}
-            alt=""
-            fill
-            sizes="(min-width: 1000px) 1px, 100vw"
-            fetchPriority="high"
-            loading="eager"
-          />
-          <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
-            <h1 id="home-title" data-design="home-title">
-              {heroTitle}
-            </h1>
-            {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
-          </div>
-        </section>
-        {/* The field sits on the photo's lower edge: what to find on the left, where on the right. */}
-        <div className={styles.container}>
-          <Form action={searchAction} className={styles.search} data-design="home-search">
-            <button
-              type="submit"
-              className={styles.searchSubmit}
-              aria-label={t("Pretraži djelatnosti")}
-              data-design="home-search-submit"
-            >
+        <div className={styles.top} data-design="home-search">
+          <h1 className={styles.srOnly}>{t("Istraži")}</h1>
+          {search ?? (
+            <Link href={searchAction} className={styles.searchPill} prefetch={false}>
               <Icon name="search" />
-            </button>
-            <label className={styles.searchQuery}>
-              <span className={styles.srOnly}>{t("Naziv ili usluga")}</span>
-              <input type="search" name="q" placeholder={t("Šta tražiš?")} maxLength={120} />
-            </label>
-            <label className={styles.searchPlace}>
-              <Icon name="pin" />
-              <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
-              <input
-                name={placeField}
-                placeholder={t("Grad")}
-                defaultValue={place}
-                maxLength={100}
-                autoComplete="address-level2"
-              />
-            </label>
-          </Form>
+              <span>{t("Šta tražiš?")}</span>
+            </Link>
+          )}
+          {sections.categories}
         </div>
       </div>
       {web ? (
@@ -311,6 +294,7 @@ export function HomeSurface({
             {phoneTop}
             {blocks}
             {after}
+            <HomeEnd t={t} />
           </div>
           <div className={styles.webOnly}>{web}</div>
         </>

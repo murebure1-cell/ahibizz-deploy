@@ -17,7 +17,7 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: var(--ui-page);
+    background: var(--ui-screen);
     color: var(--ui-text);
     animation: cold-out var(--motion-crossfade) ease
       calc(var(--motion-cold-logo) + var(--motion-crossfade)) both;
