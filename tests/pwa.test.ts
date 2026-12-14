@@ -10,7 +10,7 @@ import {
 } from "../src/lib/pwa-install";
 
 const origin = "https://app.example";
-const currentCache = "ahibizz-app-static-v6";
+const currentCache = "ahibizz-app-static-v7";
 const offlinePath = "/app-offline.html";
 const workerSource = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 

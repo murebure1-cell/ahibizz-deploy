@@ -1,8 +1,9 @@
 /*
- * The list screens reached from the profile (the fifth version, Airbnb's settings list): a bar with
- * a round way back, the screen's name large and to the start under it, then groups of rows. A row
- * has no box of its own: an icon in the text colour, a title with an optional second line, and at
- * its end a value, a mark or a chevron, with a hairline under it.
+ * The list screens reached from the profile, in the iPhone look (owner, 2026-12-14; canvas
+ * PostavkeApp): a bar that stays on top with the way back, clear over the large title and frosted
+ * with the small title once that has scrolled under it; then grouped lists, each a rounded card
+ * whose rows carry an icon in a soft accent tile, a title with an optional second line and at the
+ * end a value, a mark or a chevron, with an inset hairline between rows.
  */
 .screen {
   --hairline: var(--ui-line);
@@ -15,25 +16,92 @@
   grid-template-columns: var(--tap) minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-2);
-  row-gap: var(--space-2);
-  padding: var(--space-3) var(--rows-inset, var(--space-6)) 0;
-  padding-inline-start: calc(var(--rows-inset, var(--space-6)) - var(--space-3));
+  min-height: 52px;
+  padding: max(4px, env(safe-area-inset-top, 0px)) var(--space-2) 4px;
 }
-/* What a screen adds to its bar (search, add) stands at the end of the first row. */
-.bar > :not(.back, h1) {
+/* On the phone, where the screen has no site header, the bar stays on top and is frosted. */
+@media (max-width: 760px) {
+  .bar {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    border-bottom: 0.5px solid var(--ui-bar-line);
+    background: var(--ui-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+  }
+}
+/* What a screen adds to its bar (search, add) stands at its end. */
+.bar > :not(.back, .small) {
   grid-column: 3;
   grid-row: 1;
 }
-.bar h1 {
-  grid-column: 1 / -1;
-  grid-row: 2;
+.small {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Where the browser follows the scroll, the bar is clear over the large title and turns
+   frosted, with the small title, as the large one goes under it (0.25 s on the canvas). */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 760px) {
+    .bar {
+      border-bottom-color: transparent;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      animation: bar-solid linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 48px;
+    }
+  }
+  .small {
+    opacity: 0;
+    animation: bar-title linear both;
+    animation-timeline: scroll(root);
+    animation-range: 32px 56px;
+  }
+}
+/* A page too short to scroll has no timeline: the bar then stays clear, as on the iPhone. */
+@keyframes bar-solid {
+  to {
+    border-bottom-color: var(--ui-bar-line);
+    background: var(--ui-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+  }
+}
+@keyframes bar-title {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (min-width: 761px) {
+  .small {
+    visibility: hidden;
+  }
+}
+.large {
   min-width: 0;
   margin: 0;
-  padding-inline-start: var(--space-3);
+  padding: var(--space-1) var(--rows-inset, var(--space-5)) var(--space-2);
   font-size: 32px;
   line-height: 38px;
   font-weight: var(--fw-heavy);
   letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 .back {
   display: grid;
@@ -44,7 +112,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--ui-text);
+  color: var(--ui-accent-text);
   transition:
     scale var(--motion-press) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out);
@@ -76,58 +144,81 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-8) var(--rows-inset, var(--space-6)) 0;
+  padding: 28px var(--rows-inset, var(--space-4)) 0;
 }
+/* The group's name: small and quiet above the card, as on the iPhone. */
 .group h2 {
-  margin: 0;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
 }
 .card {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
-  padding: 14px 0;
+  min-height: 50px;
+  padding: 8px 14px;
   border: 0;
-  background: none;
+  background-color: transparent;
   color: var(--ui-text);
   font: inherit;
   text-align: start;
+  text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 .row[data-two] {
-  min-height: 72px;
-  padding-block: 12px;
+  min-height: 60px;
 }
-.row + .row,
+/* An inset hairline between rows: after the icon tile, or from the edge where there is none.
+   Drawn as a background line, so a row's own ::before and ::after stay free. */
 .card > * + * {
-  border-top: 1px solid var(--hairline);
+  --hairline-start: 16px;
+  background-image: linear-gradient(var(--hairline), var(--hairline));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - var(--hairline-start)) 1px;
+}
+.card > * + *:has(> .icon) {
+  --hairline-start: 56px;
+}
+:global([dir="rtl"]) .card > * + * {
+  background-position: left top;
 }
 :is(a, button).row {
   cursor: pointer;
 }
 :is(a, button).row:active {
-  background: var(--ui-hover);
+  background-color: var(--ui-surface-hover);
 }
 .row:disabled {
   opacity: 0.55;
   cursor: default;
 }
+/* The icon in a soft accent tile (30 px, radius 9, glyph 17 px). */
 .icon {
   flex: none;
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.6;
-  color: var(--ui-text);
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6.5px;
+  border-radius: 9px;
+  background: var(--ui-accent-soft);
+  stroke-width: 2;
+  color: var(--ui-accent-text);
 }
 .text {
   display: flex;
@@ -137,12 +228,15 @@
 }
 .title {
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
   overflow-wrap: anywhere;
 }
 .row[data-tone="danger"] :is(.title, .icon) {
   color: var(--ui-danger);
+}
+.row[data-tone="danger"] .icon {
+  background: transparent;
 }
 .sub {
   margin-top: 2px;
@@ -157,17 +251,20 @@
   max-width: 46%;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .chevron {
   flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--ui-text);
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+  color: var(--ui-muted);
+  opacity: 0.7;
 }
 :global([dir="rtl"]) .chevron {
   transform: scaleX(-1);
@@ -223,9 +320,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(a, button).row:hover .title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  :is(a, button).row:hover {
+    background-color: var(--ui-hover);
   }
 }
 @media (min-width: 761px) {
@@ -264,4 +360,166 @@
   :global(body):has(main .bar) :global(.site-header) {
     display: none;
   }
+}
+
+/*
+ * iPhone form pieces (canvas PostavkeApp and VlasnikDetaljiApp, 2026-12-14). A screen uses them
+ * through rowStyles; they keep the screen's own markup and behaviour and only give the look.
+ */
+/* The quiet line under a group (".gf" on the canvas). */
+.footnote {
+  margin: var(--space-2) var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-semibold);
+}
+/* A card that explains, before a group (".crd"). */
+.infoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.infoCard strong,
+.infoCard h2,
+.infoCard h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+}
+/* A form field inside a grouped card: the label small above, the input plain (".frow"). */
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 16px;
+}
+.field > :is(span, label):first-child {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: 16px;
+  font-weight: var(--fw-bold);
+}
+.field :is(input, textarea, select) {
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+}
+.field textarea {
+  resize: none;
+}
+.field :is(input, textarea)::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.85;
+}
+.field:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+/* The round mark at the end of a choice row (".radio"): a real radio input, drawn. */
+.radio {
+  flex: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--ui-rub-jak);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: border-width var(--motion-fast) var(--ease-out);
+}
+.radio:checked {
+  border: 7px solid var(--ui-accent);
+}
+.radio:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* Buttons under a group (".btn wide"): full width, 50 px, radius 14. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-5) var(--rows-inset, var(--space-4)) 0;
+}
+.actions :global(.button) {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+}
+.actions :global(.button:not(.button-primary, .button-danger, .button-ink)) {
+  border-color: transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+/* A small pill button at the end of a row (".btn sm"). */
+.smallButton {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.smallButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The segmented control (".seg"). */
+.segment {
+  display: flex;
+  gap: 2px;
+  margin: 0 var(--rows-inset, var(--space-4));
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ui-meko);
+}
+.segment > * {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segment > [aria-pressed="true"],
+.segment > [aria-selected="true"],
+.segment > [aria-current="page"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }

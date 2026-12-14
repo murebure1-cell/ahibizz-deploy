@@ -5,8 +5,8 @@
  * like the prototype (lib/appearance.ts); dark stays in the settings.
  *
  * Light is cool, not warm: the screen is white (--ui-screen), the grey page (--ui-page) only lies
- * under grouped cards and soft fills, the ink is #0E1218 and the accent teal #0E7A6D. Dark is
- * graphite #0B0D10 with mint #7BE3B7; depth comes from steps of surface (screen, card, sheet,
+ * under grouped cards and soft fills, the ink is #0E1218 and the accent emerald #0A6E4B (colours B, 2026-12-14). Dark is
+ * graphite #0B0D10 with emerald #3CCB8F; depth comes from steps of surface (screen, card, sheet,
  * toast), thin cool lines and a quiet light on the top edge, never from glow or gradients.
  *
  * Gold is only for the word Business and the Business card's frame. The --ui-ink* values stay
@@ -19,11 +19,12 @@
  */
 :root {
   /* Text */
-  --ui-text: #0e1218;
-  /* Dot's eyes on the logo's full stop: ink on the teal of the light theme. */
+  /* Text with more contrast on light (Dizajn temelj, 2026-12-14). */
+  --ui-text: #0b0f14;
+  /* Dot's eyes on the logo's full stop: ink on the emerald of the light theme. */
   --logo-dot-eye: var(--ui-text);
-  --ui-text-secondary: #2a313b;
-  --ui-muted: #5b6470;
+  --ui-text-secondary: #262d36;
+  --ui-muted: #4d5560;
   --ui-subtle: #646d7a;
 
   /* Surfaces: 0 screen, 1 card, 2 sheet and dialog, 3 toast */
@@ -54,18 +55,20 @@
   --ui-field-bg: transparent;
   --ui-bar: rgb(255 255 255 / 0.86);
   --ui-bar-line: rgb(14 18 24 / 0.1);
+  /* A grouped list's card on light: a hairline ring and a quiet drop (Dizajn temelj). */
+  --ui-list-lift: 0 0 0 1px #d9dee4, 0 1px 3px rgb(14 18 24 / 0.07);
 
   /* Accent: the main action (where Airbnb has red); selection is ink (where Airbnb has black). */
-  --ui-primary: #0e7a6d;
-  --ui-primary-hover: #0b6459;
+  --ui-primary: #0a6e4b;
+  --ui-primary-hover: #075c3e;
   --ui-on-primary: #ffffff;
-  --ui-accent: #0e7a6d;
-  --ui-accent-hover: #0b6459;
-  --ui-accent-text: #0b6459;
-  --ui-accent-soft: #dcf1ec;
-  --ui-accent-border: rgb(14 122 109 / 0.35);
+  --ui-accent: #0a6e4b;
+  --ui-accent-hover: #075c3e;
+  --ui-accent-text: #075c3e;
+  --ui-accent-soft: #dceee5;
+  --ui-accent-border: rgb(10 110 75 / 0.35);
   --ui-on-accent: #ffffff;
-  --ui-focus: #0e7a6d;
+  --ui-focus: #0a6e4b;
   --ui-inverse: #0e1218;
   --ui-on-inverse: #ffffff;
   /* A chosen pill, filter, day or time is ink; a chosen tile has a 2 px ring in the text colour. */
@@ -74,9 +77,9 @@
   --ui-selected-ring: var(--ui-text);
 
   /* States ("Čeka …" alone is warning) */
-  --ui-success: #0b6459;
-  --ui-success-soft: #dcf1ec;
-  --ui-success-border: #a3d0c8;
+  --ui-success: #075c3e;
+  --ui-success-soft: #dceee5;
+  --ui-success-border: #a6d2bd;
   --ui-danger: #a32020;
   --ui-on-danger: #ffffff;
   --ui-danger-soft: #fbe3e3;
@@ -96,7 +99,7 @@
   --ui-ink-raised: #1b2129;
   --ui-on-ink: #f3f5f7;
   --ui-on-ink-muted: #c5cbd6;
-  --ui-ink-accent: #8eebc3;
+  --ui-ink-accent: #5ed9a5;
   --ui-ink-line: rgb(255 255 255 / 0.14);
 
   /* Over a photo or video: the same in both themes, because the photo is the same. */
@@ -147,6 +150,8 @@
   --ui-radius-card: var(--ui-radius-lg);
   --ui-radius-sheet: var(--ui-radius-xl);
   --ui-radius-toast: var(--ui-radius-md);
+  /* The membership card at the top of the profile (Dizajn temelj, 2026-12-14). */
+  --ui-radius-member: 26px;
 
   /* Parts */
   --ui-switch-off: var(--ui-field-border);
@@ -156,7 +161,7 @@
   --ui-toast-bg: var(--ui-surface-overlay);
   --ui-on-toast: #ffffff;
   /* Mint on ink, 12:1, as on the dark membership card. */
-  --ui-toast-ikona: #7be3b7;
+  --ui-toast-ikona: #3ccb8f;
   --ui-segment-thumb: var(--ui-surface);
   --ui-tabbar-bg: var(--ui-screen);
   --ui-tabbar-line: var(--ui-line);
@@ -308,13 +313,64 @@
 }
 
 /*
+ * The materials of the membership card at the top of the profile (Dizajn temelj and object TIER
+ * on the canvas, 2026-12-14). Basic takes the app's own colours in each theme; Startup is silver,
+ * Business gold and Enterprise platinum, the same in both themes because the metal is the same.
+ * b1/b2 the surface, m1-m3 the metal (ring, second pattern symbol), ink and sub the text.
+ */
+:root {
+  --tier-startup-b1: #2b3037;
+  --tier-startup-b2: #16191d;
+  --tier-startup-m1: #8d96a3;
+  --tier-startup-m2: #e6eaf0;
+  --tier-startup-m3: #a9b1bc;
+  --tier-startup-ring: linear-gradient(135deg, #8d96a3, #f1f3f6 50%, #a9b1bc);
+  --tier-startup-av: #1c2025;
+  --tier-startup-ink: #f3f5f8;
+  --tier-startup-sub: #b7bec8;
+  --tier-startup-word: #dde2e8;
+  --tier-startup-line: rgb(230 234 240 / 0.16);
+  --tier-startup-line2: rgb(230 234 240 / 0.35);
+  --tier-startup-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+
+  --tier-business-b1: #2a2318;
+  --tier-business-b2: #110f0b;
+  --tier-business-m1: #a8863f;
+  --tier-business-m2: #f1d894;
+  --tier-business-m3: #c9a55a;
+  --tier-business-ring: linear-gradient(135deg, #a8863f, #f7e3a8 50%, #c9a55a);
+  --tier-business-av: #1a160f;
+  --tier-business-ink: #f7f1e4;
+  --tier-business-sub: #cbbe9f;
+  --tier-business-word: var(--ui-gold);
+  --tier-business-line: rgb(241 216 148 / 0.18);
+  --tier-business-line2: rgb(241 216 148 / 0.45);
+  --tier-business-shadow: 0 12px 32px rgb(40 28 8 / 0.35);
+
+  --tier-enterprise-b1: #353944;
+  --tier-enterprise-b2: #14161b;
+  --tier-enterprise-m1: #aeb8c8;
+  --tier-enterprise-m2: #f7f8fa;
+  --tier-enterprise-m3: #cfc8e6;
+  --tier-enterprise-ring: linear-gradient(135deg, #aeb8c8, #ffffff 45%, #d8d0ee 70%, #b9d3e6);
+  --tier-enterprise-av: #181a1f;
+  --tier-enterprise-ink: #ffffff;
+  --tier-enterprise-sub: #c3c9d4;
+  --tier-enterprise-word: #eef1f6;
+  --tier-enterprise-line: rgb(247 248 250 / 0.18);
+  --tier-enterprise-line2: rgb(247 248 250 / 0.45);
+  --tier-enterprise-shadow: 0 14px 36px rgb(10 14 24 / 0.38);
+  --tier-shine: rgb(255 255 255 / 1);
+}
+
+/*
  * Dark ("malo ljepša", v5.css): graphite and mint stay; every grey is from the graphite's cool
  * family, so nothing pulls towards brown or blue. The values of the light block above that are
  * not repeated here are the same in both themes.
  */
 :root[data-theme="dark"] {
   --ui-text: #f3f5f7;
-  /* Graphite eyes on the mint full stop, as drawn. */
+  /* Graphite eyes on the emerald full stop, as drawn. */
   --logo-dot-eye: var(--ui-page);
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
@@ -344,23 +400,24 @@
   --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
   --ui-bar: rgb(24 28 34 / 0.78);
   --ui-bar-line: rgb(214 224 236 / 0.14);
+  --ui-list-lift: none;
 
-  --ui-primary: #7be3b7;
-  --ui-primary-hover: #8eebc3;
-  --ui-on-primary: #08130e;
-  --ui-accent: #7be3b7;
-  --ui-accent-hover: #8eebc3;
-  --ui-accent-text: #8eebc3;
-  --ui-accent-soft: rgb(123 227 183 / 0.16);
-  --ui-accent-border: rgb(123 227 183 / 0.35);
-  --ui-on-accent: #08130e;
-  --ui-focus: #8eebc3;
+  --ui-primary: #3ccb8f;
+  --ui-primary-hover: #5ed9a5;
+  --ui-on-primary: #03140b;
+  --ui-accent: #3ccb8f;
+  --ui-accent-hover: #5ed9a5;
+  --ui-accent-text: #5ed9a5;
+  --ui-accent-soft: rgb(60 203 143 / 0.16);
+  --ui-accent-border: rgb(60 203 143 / 0.35);
+  --ui-on-accent: #03140b;
+  --ui-focus: #5ed9a5;
   --ui-inverse: #f3f5f7;
   --ui-on-inverse: #0b0d10;
 
-  --ui-success: #8eebc3;
-  --ui-success-soft: rgb(123 227 183 / 0.16);
-  --ui-success-border: rgb(123 227 183 / 0.35);
+  --ui-success: #5ed9a5;
+  --ui-success-soft: rgb(60 203 143 / 0.16);
+  --ui-success-border: rgb(60 203 143 / 0.35);
   --ui-danger: #ff9b9b;
   --ui-on-danger: #1a0707;
   --ui-danger-soft: rgb(255 107 107 / 0.14);
@@ -401,7 +458,7 @@
   --shadow-float: 0 24px 60px rgb(0 0 0 / 0.45);
 
   --ui-switch-knob: #f3f5f7;
-  /* A dark knob on mint, like the text on a mint button. */
+  /* A dark knob on emerald, like the text on an emerald button. */
   --ui-switch-knob-on: var(--ui-on-accent);
   --ui-on-toast: var(--ui-text);
   --ui-toast-ikona: var(--ui-accent-text);
@@ -409,11 +466,11 @@
   --ui-kostur: rgb(214 224 236 / 0.07);
   --ui-kostur-sjaj: rgb(214 224 236 / 0.13);
   --ui-primjer-bg: color-mix(in srgb, var(--ui-surface) 90%, transparent);
-  /* My bubble on dark is deep mint (text 11:1), not white. */
+  /* My bubble on dark is deep emerald, not white. */
   --ui-mjehur-moj: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-page));
   --ui-na-mjehuru-moj: var(--ui-text);
-  /* A mint step for a dark field (7:1 against the card). */
-  --ui-graf: #47b58c;
+  /* An emerald step for a dark field (6.5:1 against the card). */
+  --ui-graf: #34b07c;
 
   --ton-plava: #79b4ff;
   --ton-plava-soft: rgb(121 180 255 / 0.16);
@@ -524,10 +581,10 @@
   --member-startup-b: #0c0f13;
   --member-startup-ink: #f3f5f7;
   --member-startup-muted: #a7afba;
-  --member-mint: #7be3b7;
-  --member-mint-edge: rgb(123 227 183 / 0.62);
-  --member-mint-glow: rgb(123 227 183 / 0.2);
-  --member-mint-faint: rgb(123 227 183 / 0.07);
+  --member-mint: #3ccb8f;
+  --member-mint-edge: rgb(60 203 143 / 0.62);
+  --member-mint-glow: rgb(60 203 143 / 0.2);
+  --member-mint-faint: rgb(60 203 143 / 0.07);
   --member-business-a: #101113;
   --member-business-b: #050506;
   --member-business-c: #1c1d20;
@@ -545,11 +602,11 @@
   --member-enterprise-ink: #f3f5f7;
   --member-enterprise-muted: #b4bcc6;
   --member-carbon: rgb(255 255 255 / 0.025);
-  --member-holo-a: rgb(123 227 183 / 0.16);
+  --member-holo-a: rgb(60 203 143 / 0.16);
   --member-holo-b: rgb(140 210 240 / 0.1);
-  --member-holo-c: rgb(123 227 183 / 0.05);
-  --member-enterprise-edge: rgb(123 227 183 / 0.38);
-  --member-ring-base: rgb(123 227 183 / 0.14);
+  --member-holo-c: rgb(60 203 143 / 0.05);
+  --member-enterprise-edge: rgb(60 203 143 / 0.38);
+  --member-ring-base: rgb(60 203 143 / 0.14);
   --member-emboss-hi: rgb(255 255 255 / 0.1);
   --member-emboss-lo: rgb(0 0 0 / 0.55);
   --member-emboss-base: rgb(255 255 255 / 0.035);
@@ -577,15 +634,15 @@
   --landing-deep-text: #f3f5f7;
   --landing-deep-body: #d5dae0;
   --landing-deep-muted: #a7afba;
-  --landing-deep-accent: #7be3b7;
-  --landing-deep-accent-soft: rgb(123 227 183 / 0.16);
+  --landing-deep-accent: #3ccb8f;
+  --landing-deep-accent-soft: rgb(60 203 143 / 0.16);
   --landing-deep-dot: rgb(255 255 255 / 0.2);
   --landing-calm-bg: #eaf4f1;
 }
 :root[data-theme="dark"] {
   --landing-deep: #08090b;
   --landing-deep-dot: rgb(255 255 255 / 0.18);
-  --landing-calm-bg: rgb(123 227 183 / 0.06);
+  --landing-calm-bg: rgb(60 203 143 / 0.06);
 }
 
 /*
@@ -611,7 +668,7 @@
   --ui-scarf-light: #f5cbbb;
   --ui-scarf-dark: #c2836e;
   /* The hero's glow behind the phone: mint at the top, coral lower and to the text's side. */
-  --landing-glow-cool: rgb(14 122 109 / 0.24);
+  --landing-glow-cool: rgb(10 110 75 / 0.24);
   --landing-glow-warm: rgb(232 108 78 / 0.4);
   /* On a phone a coral wash stands at the right edge, under the heading. */
   --landing-glow-wash: rgb(232 108 78 / 0.36);
@@ -630,7 +687,7 @@
   --ui-scarf: #c6a0a5;
   --ui-scarf-light: #dcc0c3;
   --ui-scarf-dark: #987880;
-  --landing-glow-cool: rgb(123 227 183 / 0.3);
+  --landing-glow-cool: rgb(60 203 143 / 0.3);
   --landing-glow-warm: rgb(255 172 148 / 0.52);
   --landing-glow-wash: rgb(255 172 148 / 0.42);
 }
@@ -679,7 +736,7 @@
   --home-band: #e9f3f0;
   --home-map: #e6ebee;
   --home-map-road: rgb(14 18 24 / 0.1);
-  --home-map-water: rgb(14 122 109 / 0.1);
+  --home-map-water: rgb(10 110 75 / 0.1);
   --home-photo-scrim: rgb(11 13 16 / 0.88);
   --home-photo-chip: rgb(11 13 16 / 0.72);
   --home-photo-button: rgb(11 13 16 / 0.4);
@@ -694,7 +751,7 @@
   --home-band: #11161b;
   --home-map: #12161b;
   --home-map-road: rgb(255 255 255 / 0.09);
-  --home-map-water: rgb(123 227 183 / 0.07);
+  --home-map-water: rgb(60 203 143 / 0.07);
 }
 
 /*

@@ -435,7 +435,11 @@ export function BusinessEditor({
           setCountry(selection.address.countryCode ?? "");
         }}
       />
-      <fieldset disabled={locationPending} className={creating ? publishStyles.fields : undefined}>
+      {/* Editing, the address is a grouped card of field rows (iPhone look, canvas "Lokacija"). */}
+      <fieldset
+        disabled={locationPending}
+        className={creating ? publishStyles.fields : styles.placeCard}
+      >
         <label htmlFor={`${prefix}-address`}>
           {t("Adresa")}
           <input

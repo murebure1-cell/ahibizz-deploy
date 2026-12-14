@@ -62,7 +62,7 @@ export function ListGroup({
   className?: string;
 }) {
   return (
-    <section className={className ?? screen.section} aria-label={title}>
+    <section className={className ?? screen.listSection} aria-label={title}>
       {title && <h2>{title}</h2>}
       <div className={rowStyles.card}>{children}</div>
     </section>

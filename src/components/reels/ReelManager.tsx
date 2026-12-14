@@ -27,6 +27,7 @@ import { ConfirmButton } from "../ConfirmButton";
 import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { rowStyles } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { previewFrame } from "./poster";
 import styles from "./reels.module.css";
@@ -443,40 +444,45 @@ export function ReelManager({
           >
             <fieldset disabled={busy}>
               <legend className={styles.sr}>{t("Novi reel")}</legend>
-              <label className="ui-field">
-                <span>{t("Djelatnost")}</span>
-                <select name="business" defaultValue={selected} required className="ui-input">
-                  {businesses.map((business) => (
-                    <option value={business.id} key={business.id}>
-                      {business.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="ui-field">
-                <span>{t("Naziv snimka")}</span>
-                <input name="title" maxLength={100} required className="ui-input" />
-              </label>
-              <label className="ui-field">
-                <span>
-                  {t("Opis")} <small>{t("(opcionalno)")}</small>
-                </span>
-                <textarea name="caption" maxLength={600} rows={3} className="ui-input" />
-              </label>
-              <label className={styles.picker}>
-                <span>{t("Video")}</span>
-                <input name="video" type="file" accept="video/mp4,.mp4" required />
-                <small>{t("MP4 (H.264), 1–90 sekundi, do 24 MB.")}</small>
-              </label>
-              <label className={styles.picker}>
-                <span>
-                  {t("Naslovnica")} <small>{t("(opcionalno)")}</small>
-                </span>
-                <input name="poster" type="file" accept="image/png,image/jpeg,image/webp" />
-                <small>
-                  {t("JPG, PNG ili WebP do 768 KB. Može se izdvojiti i kadar iz snimka.")}
-                </small>
-              </label>
+              {/* iPhone look (2026-12-14, canvas "Novi reel"): the fields as rows of grouped cards. */}
+              <div className={rowStyles.card}>
+                <label className={rowStyles.field}>
+                  <span>{t("Djelatnost")}</span>
+                  <select name="business" defaultValue={selected} required>
+                    {businesses.map((business) => (
+                      <option value={business.id} key={business.id}>
+                        {business.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={rowStyles.field}>
+                  <span>{t("Naziv snimka")}</span>
+                  <input name="title" maxLength={100} required />
+                </label>
+                <label className={rowStyles.field}>
+                  <span>
+                    {t("Opis")} <small>{t("(opcionalno)")}</small>
+                  </span>
+                  <textarea name="caption" maxLength={600} rows={3} />
+                </label>
+              </div>
+              <div className={rowStyles.card}>
+                <label className={`${rowStyles.field} ${styles.picker}`}>
+                  <span>{t("Video")}</span>
+                  <input name="video" type="file" accept="video/mp4,.mp4" required />
+                  <small>{t("MP4 (H.264), 1–90 sekundi, do 24 MB.")}</small>
+                </label>
+                <label className={`${rowStyles.field} ${styles.picker}`}>
+                  <span>
+                    {t("Naslovnica")} <small>{t("(opcionalno)")}</small>
+                  </span>
+                  <input name="poster" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <small>
+                    {t("JPG, PNG ili WebP do 768 KB. Može se izdvojiti i kadar iz snimka.")}
+                  </small>
+                </label>
+              </div>
               {progress !== null && (
                 <progress value={progress} max={100} aria-label={t("Napredak prijenosa")}>
                   {progress}%
@@ -487,9 +493,11 @@ export function ReelManager({
                   {feedback}
                 </p>
               )}
-              <button type="submit" className="button button-primary button-block">
-                {busy ? t("Obrađuje se…") : t("Pošalji na pregled")}
-              </button>
+              <div className={rowStyles.actions}>
+                <button type="submit" className="button button-primary button-block">
+                  {busy ? t("Obrađuje se…") : t("Pošalji na pregled")}
+                </button>
+              </div>
             </fieldset>
           </form>
         </Sheet>

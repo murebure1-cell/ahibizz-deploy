@@ -11,8 +11,7 @@ import {
 import { getAccountService } from "../../server/auth/accounts";
 import { getTranslator } from "../../server/i18n";
 import { closedToVisitor } from "../../server/opening-gate";
-import styles from "../content-hub/help.module.css";
-import { WebIcon } from "../landing/web-icons";
+import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import { DeletionScreen } from "./DeletionScreen";
 import { RequestForm } from "./RequestForm";
 
@@ -42,72 +41,57 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
     encodeURIComponent(
       `${t(supportSubjects[target.subject])} · ${target.reference}\n${warning ? t("Razlog žalbe:") : t("Razlog prijave:")} `,
     );
+  // The way back, as the crumbs led before, now the bar's back button.
+  const back = reel
+    ? { href: reelPath(target.reference), label: t("Nazad na Reel") }
+    : warning && !closed
+      ? { href: "/nalog?odjeljak=djelatnosti", label: t("Moje djelatnosti") }
+      : { href: "/privatnost", label: t("Privatnost i podrška") };
+  // iPhone look (owner, 2026-12-14; canvas PostavkeApp, "Prijavi sadržaj"): the bar and the large
+  // title, what is reported, the reason in a grouped card, then the support address in its row.
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <article className={styles.reading}>
-        <nav className={styles.crumbs} aria-label={t("Nazad")}>
-          {reel ? (
-            <Link href={reelPath(target.reference)}>
-              <WebIcon name="back" size={14} />
-              {t("Nazad na Reel")}
-            </Link>
-          ) : warning && !closed ? (
-            <Link href="/nalog?odjeljak=djelatnosti">
-              <WebIcon name="back" size={14} />
-              {t("Moje djelatnosti")}
-            </Link>
-          ) : (
-            <Link href="/privatnost">
-              <WebIcon name="back" size={14} />
-              {t("Privatnost i podrška")}
-            </Link>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar
+        title={t(supportScreenTitle(target.subject))}
+        backHref={back.href}
+        backLabel={back.label}
+      />
+      {warning ? (
+        <p className={rowStyles.lead}>
+          {t(
+            "Objasni zašto misliš da opomena nije tačna. Ništa drugo ne treba priložiti. Odgovor stiže na email.",
           )}
-        </nav>
-        <h1 className={styles.title}>{t(supportScreenTitle(target.subject))}</h1>
-        {warning ? (
-          <p className={styles.lead}>
-            {t(
-              "Objasni zašto misliš da opomena nije tačna. Ništa drugo ne treba priložiti. Odgovor stiže na email.",
-            )}
-          </p>
-        ) : !reel ? (
-          <p className={styles.lead}>
-            {t(supportSubjects[target.subject])} · {target.reference}
-          </p>
-        ) : null}
-        {reel && !account && (
-          <p>
-            <Link
-              className="button button-primary"
-              href={`/prijava?nastavi=${encodeURIComponent(reportUrl("reel", target.reference))}`}
-            >
-              {t("Prijavi se za slanje prijave")}
-            </Link>
-          </p>
-        )}
-        {account && (
-          <RequestForm
-            key={account.id + target.subject + target.reference}
-            actor={account.id}
-            target={target}
-          />
-        )}
-        <section>
-          <h2>{account ? t("Kontakt podrške") : t("Pošalji zahtjev emailom")}</h2>
-          <p>
-            {warning
-              ? t("U poruci ostavi oznaku opomene i objasni zašto misliš da nije tačna.")
-              : t("U poruci navedi sadržaj koji prijavljuješ i razlog prijave.")}
-          </p>
-          <a className={styles.email} href={email}>
-            <WebIcon name="mail" />
-            <span>
-              <small>{t("Email podrške")}</small>
-              <strong>{supportEmail}</strong>
-            </span>
-          </a>
-        </section>
-      </article>
+        </p>
+      ) : !reel ? (
+        <p className={rowStyles.lead}>
+          {t(supportSubjects[target.subject])} · {target.reference}
+        </p>
+      ) : null}
+      {reel && !account && (
+        <div className={rowStyles.actions}>
+          <Link
+            className="button button-primary"
+            href={`/prijava?nastavi=${encodeURIComponent(reportUrl("reel", target.reference))}`}
+          >
+            {t("Prijavi se za slanje prijave")}
+          </Link>
+        </div>
+      )}
+      {account && (
+        <RequestForm
+          key={account.id + target.subject + target.reference}
+          actor={account.id}
+          target={target}
+        />
+      )}
+      <RowGroup title={account ? t("Kontakt podrške") : t("Pošalji zahtjev emailom")}>
+        <Row icon="mail" title={supportEmail} sub={t("Email podrške")} href={email} />
+      </RowGroup>
+      <p className={rowStyles.footnote}>
+        {warning
+          ? t("U poruci ostavi oznaku opomene i objasni zašto misliš da nije tačna.")
+          : t("U poruci navedi sadržaj koji prijavljuješ i razlog prijave.")}
+      </p>
     </main>
   );
 }

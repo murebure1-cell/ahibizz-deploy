@@ -4,7 +4,8 @@ import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 import { msg } from "../../lib/i18n/translate";
 import { useT } from "../i18n/LocaleProvider";
-import styles from "./settings.module.css";
+import { rowStyles } from "../ui/Rows";
+import styles from "./logins.module.css";
 
 const errors: Record<string, string> = {
   INVALID_CURRENT_PASSWORD: msg("Trenutna lozinka nije tačna."),
@@ -66,64 +67,71 @@ export function PasswordForm({ accountId, email }: { accountId: string; email: s
     }
   }
   return (
-    <div className={styles.password} data-screen="">
+    <div data-screen="">
+      {/* The fields in one grouped card, the label small above each, as drawn ("lozinka"). */}
       <form method="post" action="/api/account/password" onSubmit={submit} aria-busy={busy}>
         <input type="hidden" name="username" autoComplete="username" value={email} />
-        <label>
-          {t("Trenutna lozinka")}
-          <input
-            type="password"
-            name="currentPassword"
-            autoComplete="current-password"
-            required
-            maxLength={128}
-            disabled={busy}
-          />
-        </label>
-        <label>
-          {t("Nova lozinka")}
-          <input
-            type="password"
-            name="newPassword"
-            autoComplete="new-password"
-            required
-            minLength={12}
-            maxLength={128}
-            aria-describedby="password-length"
-            disabled={busy}
-          />
-        </label>
-        <small id="password-length">{t("Najmanje 12 znakova.")}</small>
-        <label>
-          {t("Potvrdi novu lozinku")}
-          <input
-            type="password"
-            name="confirmPassword"
-            autoComplete="new-password"
-            required
-            minLength={12}
-            maxLength={128}
-            disabled={busy}
-          />
-        </label>
+        <div className={rowStyles.group}>
+          <div className={rowStyles.card}>
+            <label className={rowStyles.field}>
+              <span>{t("Trenutna lozinka")}</span>
+              <input
+                type="password"
+                name="currentPassword"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+                disabled={busy}
+              />
+            </label>
+            <label className={rowStyles.field}>
+              <span>{t("Nova lozinka")}</span>
+              <input
+                type="password"
+                name="newPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+                aria-describedby="password-length"
+                disabled={busy}
+              />
+            </label>
+            <label className={rowStyles.field}>
+              <span>{t("Potvrdi novu lozinku")}</span>
+              <input
+                type="password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+                disabled={busy}
+              />
+            </label>
+          </div>
+        </div>
+        <p id="password-length" className={rowStyles.footnote}>
+          {t("Najmanje 12 znakova.")}
+        </p>
         {error && (
-          <p role="alert" className={styles.error}>
+          <p role="alert" className={styles.feedback} data-kind="error">
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className={styles.notice}>
+          <p role="status" className={styles.feedback}>
             {notice}
           </p>
         )}
-        <div className={styles.actions}>
-          <button type="submit" disabled={busy}>
+        <div className={rowStyles.actions}>
+          <button type="submit" className="button button-primary" disabled={busy}>
             {busy ? t("Spremam…") : t("Sačuvaj novu lozinku")}
           </button>
         </div>
-        <Link href="/zaboravljena-lozinka" className={styles.forgot}>
-          {t("Ne sjećaš se trenutne?")}
-        </Link>
+        <p className={`${rowStyles.footnote} ${styles.forgot}`}>
+          <Link href="/zaboravljena-lozinka">{t("Ne sjećaš se trenutne?")}</Link>
+        </p>
       </form>
     </div>
   );

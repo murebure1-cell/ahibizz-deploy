@@ -29,11 +29,10 @@ import { creditsPath } from "../../lib/sponsored";
 import { creditBalance } from "../billing/credit-count";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { MemberCard } from "../membership/MemberCard";
+import { ProfileTierCard } from "../membership/ProfileTierCard";
 import { HeaderBell } from "../messaging/HeaderBell";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
-import { VerificationBadge } from "../VerificationBadge";
 import { ListGroup, ListRow } from "./AccountRows";
 import styles from "./profile-home.module.css";
 import screen from "./screen.module.css";
@@ -69,9 +68,6 @@ export function ProfileHome({
 }) {
   const { t, locale } = useI18n();
   const installed = useOptionalAppPwa()?.installed ?? false;
-  const numbers = new Intl.NumberFormat(locale === "bs" ? "de-DE" : locale, {
-    numberingSystem: "latn",
-  });
   const displayName = profile?.name ?? name;
   const photo = profile ? personalProfileImage(profileImageUrl(profile, "photo")) : null;
   const pack = facts?.package ?? null;
@@ -90,99 +86,25 @@ export function ProfileHome({
         <HeaderBell className={screen.phoneOnly} />
       </header>
 
-      <button
-        type="button"
-        className={`${screen.card} ${screen.press} ${styles.person}`}
-        onClick={() => onSection("profile")}
-      >
-        <span className={screen.srOnly}>{t("Uredi profil")}: </span>
-        <span className={styles.personStart}>
-          <span
-            className={styles.avatar}
-            data-founder={profile?.platformFounder ? "" : undefined}
-            aria-hidden="true"
-          >
-            {photo ? (
-              <Image src={photo} alt="" width={208} height={208} unoptimized />
-            ) : (
-              profileInitials(displayName)
-            )}
-          </span>
-          <span className={styles.name}>
-            <bdi>{displayName}</bdi>
-            {profile?.verified && <VerificationBadge kind="person" />}
-          </span>
-          {profile?.city && (
-            <span className={styles.city} dir="auto">
-              {profile.city}
-            </span>
-          )}
-        </span>
-        <span className={styles.facts}>
-          {facts ? (
-            <>
-              {pack ? (
-                <span className={styles.fact}>
-                  <strong data-business={pack === "business" ? "" : undefined}>
-                    {packageName(pack)}
-                  </strong>
-                  <span>{t("Članarina")}</span>
-                </span>
-              ) : (
-                administrator && (
-                  <span className={styles.fact}>
-                    <strong>{t("Administrator")}</strong>
-                    <span>{t("Uloga")}</span>
-                  </span>
-                )
-              )}
-              <span className={styles.fact}>
-                <strong>{numbers.format(facts.businesses)}</strong>
-                <span>{t("Djelatnosti")}</span>
-              </span>
-              {joined !== null && (
-                <span className={styles.fact}>
-                  <strong>{joined}</strong>
-                  <span>{t("Član od")}</span>
-                </span>
-              )}
-            </>
-          ) : (
-            [0, 1, 2].map((key) => (
-              <span key={key} className={styles.fact} aria-hidden="true">
-                <span className={`ui-skeleton ${styles.factPending}`} />
-              </span>
-            ))
-          )}
-        </span>
-      </button>
+      <ProfileTierCard
+        tier={pack}
+        name={displayName}
+        photo={photo}
+        initials={profileInitials(displayName)}
+        verified={profile?.verified ?? false}
+        founder={profile?.platformFounder ?? false}
+        sinceYear={joined}
+        memberNumber={facts?.memberNumber}
+        cardHref={memberCardPath}
+        onEdit={() => onSection("profile")}
+      />
 
       <div className={styles.tiles}>
-        {pack && (
-          <Link
-            href={memberCardPath}
-            className={`${screen.card} ${screen.press} ${styles.tile}`}
-            prefetch={false}
-          >
-            <span className={styles.miniCard} aria-hidden="true">
-              <MemberCard
-                tier={pack}
-                name={displayName}
-                sinceYear={joined ?? new Date().getFullYear()}
-                size="fill"
-                decorative
-                shimmer
-                t={t}
-              />
-            </span>
-            {t("Moja članska kartica")}
-          </Link>
-        )}
         <Link
           href="/nalog/bedzevi"
           className={`${screen.card} ${screen.press} ${styles.tile}`}
           prefetch={false}
-          data-alone={pack ? undefined : ""}
+          data-alone=""
         >
           <span className={styles.badges} aria-hidden="true">
             <span>

@@ -98,16 +98,19 @@ export async function DeletionScreen() {
       </section>
       <section className={rowStyles.group} aria-labelledby="brisanje-ostaje">
         <h2 id="brisanje-ostaje">{t("Šta se briše, a šta ostaje")}</h2>
-        <p className={styles.text}>
-          {t(
-            "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji Reels i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.",
-          )}
-        </p>
-        <p className={styles.text}>
-          {t(
-            "Ostaju anonimizirani identifikator naloga, zapisi o prošlim terminima kod djelatnosti bez tvog imena i kontakta, poruke koje su drugi korisnici poslali tebi te evidencija uplata i isticanja koju moramo čuvati zbog zakonskih obaveza.",
-          )}
-        </p>
+        {/* The explaining card, as drawn ("brisanje", "Šta se briše"). */}
+        <div className={styles.explain}>
+          <p className={styles.text}>
+            {t(
+              "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji Reels i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.",
+            )}
+          </p>
+          <p className={styles.text}>
+            {t(
+              "Ostaju anonimizirani identifikator naloga, zapisi o prošlim terminima kod djelatnosti bez tvog imena i kontakta, poruke koje su drugi korisnici poslali tebi te evidencija uplata i isticanja koju moramo čuvati zbog zakonskih obaveza.",
+            )}
+          </p>
+        </div>
       </section>
       <section className={rowStyles.group} aria-labelledby="brisanje-email">
         <h2 id="brisanje-email">{account ? t("Kontakt podrške") : t("Pošalji zahtjev emailom")}</h2>

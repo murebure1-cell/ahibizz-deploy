@@ -1,4 +1,4 @@
-/* Vidljivost profila, Obavijesti and Preuzmi svoje podatke as drawn (2026-11-27). */
+/* Vidljivost profila, Obavijesti, Ko ti može pisati and Preuzmi svoje podatke. */
 .srOnly {
   position: absolute;
   overflow: hidden;
@@ -60,70 +60,13 @@ label:has(> .check:checked)::before {
   color: var(--ui-danger);
   font-size: 14px;
 }
+/* This device's notifications (DevicePush) in a grouped card, as the rows below it. */
 .device {
-  margin: 16px var(--rows-inset, 20px) 0;
-  padding: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.table {
-  margin: 18px var(--rows-inset, 20px) 0;
-}
-.heads {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 14px 6px;
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-.heads span,
-.cell {
-  display: grid;
-  flex: none;
-  width: 58px;
-  place-items: center;
-}
-.kind {
-  gap: 0;
-}
-.kind > :first-child {
-  padding-right: 8px;
-}
-.none {
-  color: var(--ui-muted);
-}
-.actions {
-  margin: 16px var(--rows-inset, 20px) 0;
-}
-/* "Pripremi arhivu" as the ink button, as drawn ("podaci"). */
-.primary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 52px;
+  margin: 28px var(--rows-inset, var(--space-4)) 0;
+  padding: 0 14px;
   border-radius: var(--ui-radius-md);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.primary:active {
-  scale: 0.98;
-}
-.primary[aria-disabled="true"] {
-  opacity: 0.5;
-}
-.primary svg {
-  width: 18px;
-  height: 18px;
-}
-.device {
-  padding: 4px 14px 12px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .device > * {
   border-top: 0;
@@ -186,9 +129,19 @@ label:has(> .check:checked)::before {
   outline: 3px solid var(--ui-focus);
   outline-offset: 2px;
 }
-/* Inside a titled group ("Vidljivost profila" on Privatnost) the group already keeps the inset. */
-.cardsInGroup {
-  margin: var(--space-2) 0 0;
+/* "Vidljivost profila": the fieldset only groups the radios; the card inside gives the look. */
+.plainSet {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.plainSet label {
+  cursor: pointer;
+}
+.plainSet:disabled label {
+  opacity: 0.6;
+  cursor: default;
 }
 /* As drawn here, the mark of the chosen line stands at its end. */
 .radioEnd {

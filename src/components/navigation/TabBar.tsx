@@ -39,9 +39,9 @@ type BarItem = {
 };
 
 /**
- * The phone's bar (docs/DEFINICIJA.md, part 8; Airbnb for iOS): full width on the screen's own
- * surface, a thin line above, five icons with their names, the chosen one in the accent and its
- * icon hopping once when chosen. It stands on the root of each tab only. The administration and
+ * The phone's dock (iPhone look, owner 2026-12-14): a frosted pill floating above the foot, five
+ * icons whose names only a screen reader hears, the chosen one in the accent and its icon
+ * hopping once when chosen. It stands on the root of each tab only. The administration and
  * the content have their own bar, whose Meni opens as a sheet.
  */
 export function TabBar() {

@@ -1,9 +1,10 @@
 "use client";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { appealSentMessage, type SupportTarget } from "../../lib/support-requests";
-import styles from "../content-hub/help.module.css";
 import { useT } from "../i18n/LocaleProvider";
 import { WebIcon } from "../landing/web-icons";
+import { rowStyles } from "../ui/Rows";
+import styles from "./request.module.css";
 import { submitSupportRequest } from "./request-actions";
 
 /**
@@ -35,8 +36,9 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
         </h3>
       </div>
     );
+  // The reason as a field in a grouped card and the button under it, as drawn ("Prijavi sadržaj").
   return (
-    <form action={action} className={`${styles.form} ${styles.formCard}`}>
+    <form action={action} className={styles.form}>
       {result.message && (
         <p className={styles.error} role="alert">
           <WebIcon name="warning" />
@@ -46,9 +48,15 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
       <input type="hidden" name="actor" value={actor} />
       <input type="hidden" name="subject" value={target.subject} />
       <input type="hidden" name="reference" value={target.reference} />
-      <div className={styles.field}>
-        <label htmlFor={`${id}-razlog`}>{warning ? t("Razlog žalbe") : t("Razlog prijave")}</label>
-        <textarea id={`${id}-razlog`} name="details" required rows={4} maxLength={800} />
+      <div className={rowStyles.group}>
+        <div className={rowStyles.card}>
+          <div className={rowStyles.field}>
+            <label htmlFor={`${id}-razlog`}>
+              {warning ? t("Razlog žalbe") : t("Razlog prijave")}
+            </label>
+            <textarea id={`${id}-razlog`} name="details" required rows={4} maxLength={800} />
+          </div>
+        </div>
       </div>
       {target.subject === "conversation" && (
         // Said before the report is sent (the owner's decision of 2026-12-12).
@@ -61,14 +69,16 @@ export function RequestForm({ actor, target }: { actor: string; target: SupportT
           </span>
         </p>
       )}
-      <button
-        disabled={pending}
-        aria-busy={pending || undefined}
-        className="button button-primary"
-        type="submit"
-      >
-        {pending ? t("Šaljem…") : warning ? t("Pošalji žalbu") : t("Pošalji prijavu")}
-      </button>
+      <div className={rowStyles.actions}>
+        <button
+          disabled={pending}
+          aria-busy={pending || undefined}
+          className="button button-primary"
+          type="submit"
+        >
+          {pending ? t("Šaljem…") : warning ? t("Pošalji žalbu") : t("Pošalji prijavu")}
+        </button>
+      </div>
     </form>
   );
 }
