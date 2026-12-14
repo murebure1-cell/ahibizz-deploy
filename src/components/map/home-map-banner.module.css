@@ -25,7 +25,9 @@
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  padding: 18px calc(var(--globe) * 0.7) 18px 20px;
+  position: relative;
+  z-index: 1;
+  padding: 18px calc(var(--globe) * 0.92) 18px 20px;
   color: var(--ui-text);
   text-decoration: none;
 }

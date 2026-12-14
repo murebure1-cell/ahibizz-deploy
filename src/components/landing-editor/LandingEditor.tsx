@@ -815,7 +815,7 @@ function ThemeFields({
           onReset={() => onTheme({ ...theme, [mode]: null })}
         />
       ))}
-      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a fontovi ostaju Manrope.</p>
+      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a font ostaje Figtree.</p>
     </div>
   );
 }

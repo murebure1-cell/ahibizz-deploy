@@ -258,7 +258,7 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
   i ništa se ne učitava. Na Početnoj logo putuje sa fotografijom, na ostalim ekranima zaglavlje
   stoji. Uz smanjeno kretanje nema zlatnika: znak se pojavi i blago pulsira dok traje učitavanje.
   Pravila su u `src/lib/pull-to-refresh.ts`.
-- **Pismo:** Manrope za cijeli interfejs, s vlastitog servera; arapski tekst koristi sistemsko pismo.
+- **Pismo:** Figtree za cijeli interfejs (od 14. 12. 2026., umjesto Manropea), s vlastitog servera; arapski tekst koristi sistemsko pismo.
 - **Oblik:** jedna ljestvica zaobljenja (`--ui-radius-xs` do `--ui-radius-xl`): kontrole 16 px,
   kartice 24 px, oznake potpuno zaobljene.
 - **Donja traka:** lebdi iznad sadržaja, samo ikone, tačka ispod trenutne i krug u boji akcenta za
