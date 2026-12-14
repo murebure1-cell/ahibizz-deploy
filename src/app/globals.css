@@ -406,7 +406,8 @@
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
   --ui-subtle: #98a1ad;
-  --ui-surface: #14181d;
+  /* The card of colours B as he picked them (page "Boje", swatch Kartica #161A20). */
+  --ui-surface: #161a20;
   --ui-surface-raised: #1b2027;
   --ui-surface-soft: #1b2027;
   --ui-surface-hover: #232a33;
@@ -1367,4 +1368,12 @@ body:has([data-design="home-hero"]) .site-header {
 .empty-directory .empty-action {
   min-height: 46px;
   margin-top: 18px;
+}
+
+/* A member's phone header as drawn (iPhone look, 2026-12-14): the logo and the bell only. */
+@media (max-width: 760px) {
+  .header-actions .header-theme-member,
+  .header-action.menu-toggle[data-member] {
+    display: none;
+  }
 }

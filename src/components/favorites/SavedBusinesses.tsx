@@ -168,6 +168,7 @@ export function SavedBusinesses({
   if (rows)
     return (
       <section className={styles.rowsWorkspace} aria-busy={busy} aria-label={t("Djelatnosti")}>
+        <h2 className={styles.rowsHeading}>{t("Djelatnosti")}</h2>
         {error && <p role="alert">{error}</p>}
         <SkeletonSwap
           loading={skeleton}

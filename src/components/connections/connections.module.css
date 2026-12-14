@@ -887,3 +887,104 @@
   font-size: 13px;
   line-height: 18px;
 }
+
+/*
+ * "Prijatelji" in the account as drawn (canvas NalogApp, PRIJATELJI, 2026-12-14): a segmented
+ * control, one grouped card with a row per person and "Poruka" at its end, and "Pronađi ljude"
+ * as a wide button under it.
+ */
+.workspace[data-in-account] {
+  padding: var(--space-2) var(--rows-inset, var(--space-4)) var(--space-6);
+}
+.workspace[data-in-account] .tabs {
+  gap: 2px;
+  margin: 0 0 var(--space-4);
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ui-meko);
+}
+.workspace[data-in-account] .tabs button {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+}
+.workspace[data-in-account] .tabs button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.workspace[data-in-account] .connectionList {
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.workspace[data-in-account] .connectionCard {
+  padding: var(--space-3) var(--space-4) var(--space-3) 14px;
+}
+.workspace[data-in-account] .connectionCard + .connectionCard {
+  border-top: 0;
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 72px) 1px;
+}
+:global([dir="rtl"]) .workspace[data-in-account] .connectionCard + .connectionCard {
+  background-position: left top;
+}
+.workspace[data-in-account] .avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-heavy);
+}
+.workspace[data-in-account] .personInfo h3 {
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.workspace[data-in-account] .location {
+  margin-top: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+}
+.workspace[data-in-account] .messageLink {
+  width: auto;
+  height: 36px;
+  padding: 0 var(--space-2);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 50px;
+  margin-top: var(--space-5);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.find:active {
+  background: var(--ui-surface-hover);
+}
+.workspace[data-in-account] .find svg {
+  width: 18px;
+  height: 18px;
+}

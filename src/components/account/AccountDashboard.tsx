@@ -359,6 +359,7 @@ function AccountWorkspace({
                 onSection={changeSection}
                 onAddBusiness={addBusiness}
                 onProfile={setPersonal}
+                onLogout={() => void logout()}
               />
             </AccountPane>
             <AccountPane selected={section === "profile"}>

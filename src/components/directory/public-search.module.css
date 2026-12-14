@@ -1,8 +1,14 @@
 .page {
-  width: min(1160px, calc(100% - 40px));
+  --search-inset: 20px;
+  width: min(1160px, calc(100% - 2 * var(--search-inset)));
   margin: 0 auto;
   padding: 16px 0 56px;
   color: var(--ui-text);
+}
+@media (max-width: 760px) {
+  .page {
+    --search-inset: var(--space-4);
+  }
 }
 .srOnly {
   position: absolute;
@@ -16,14 +22,23 @@
   border: 0;
 }
 
-/* The bar: what to find, and one button that opens the filters. */
+/* The bar: what to find, and one button that opens the filters (iPhone look, drawing "search"). */
+.title {
+  margin: 0 0 var(--space-4);
+  padding-inline: var(--space-1);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
 .form {
   display: grid;
-  gap: 10px;
+  gap: 0;
 }
 .bar {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-2);
   /* A grid item: without this the field's own width would push the bar past a narrow screen. */
   min-width: 0;
   max-width: 720px;
@@ -32,22 +47,25 @@
   display: flex;
   flex: 1;
   align-items: center;
+  gap: var(--space-1);
   min-width: 0;
-  height: 52px;
-  padding-inline: 4px 16px;
-  border: 1px solid var(--ui-field-border);
-  border-radius: 18px;
-  background: var(--ui-surface);
+  height: var(--tap);
+  padding-inline: 2px var(--space-3);
+  border-radius: 13px;
+  background: var(--ui-input);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-muted);
 }
 .field:focus-within {
-  border-color: var(--ui-accent);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 0;
 }
 .field button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -57,47 +75,49 @@
 .field input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 40px;
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ui-text);
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-semibold);
 }
 .field input::placeholder {
   color: var(--ui-muted);
-  font-weight: 400;
+  font-weight: var(--fw-medium);
   opacity: 1;
 }
 .field input::-webkit-search-cancel-button {
   display: none;
 }
 .form svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .filterToggle {
   position: relative;
   display: grid;
   flex: none;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: 18px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
+  border: 0;
+  border-radius: 13px;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.filterToggle svg {
+  width: 20px;
+  height: 20px;
 }
 .filterToggle:active {
   scale: 0.97;
-}
-.filterToggle[aria-expanded="true"] {
-  border-color: var(--ui-accent);
 }
 /* How many filters are applied, on the button's corner. */
 .filterToggle > span {
@@ -109,44 +129,53 @@
   min-width: 20px;
   height: 20px;
   padding-inline: 5px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-heavy);
   font-variant-numeric: tabular-nums;
 }
 
-/* Quick filters under the bar. */
+/* Categories and quick filters in one row that scrolls sideways, to the screen's edges. */
 .chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--search-inset));
+  padding: 14px var(--search-inset) var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
 }
 .chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
   height: 36px;
-  padding-inline: 13px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: 999px;
+  padding-inline: 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-surface);
-  color: var(--ui-text);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
   white-space: nowrap;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    scale var(--motion-press) var(--ease-out);
 }
 .chip:active {
   scale: 0.97;
 }
 .chip > span {
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -156,67 +185,186 @@
   height: 14px;
 }
 .chip[data-active] {
-  border-color: var(--ui-accent-border);
   color: var(--ui-accent-text);
 }
 .chip[data-on] {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-weight: 800;
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
 }
 
-/* The filter panel opens under the chips. */
-.filters {
-  display: none;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  align-items: end;
-  gap: 12px;
-  max-width: 920px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+/* The filter sheet: the motion and backdrop of the shared sheet (ui/sheet.module.css), the
+   drawn bar "Poništi · Filteri · Gotovo", the place, the categories as a list with a check. */
+.sheet {
+  background: var(--ui-page);
+}
+:global(:root[data-theme="dark"]) .sheet {
+  background: var(--ui-surface-raised);
+}
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 0 max(30px, env(safe-area-inset-bottom, 0px));
+}
+.grab {
+  align-self: center;
+  width: 38px;
+  height: 5px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  background: var(--ui-rub-jak);
+}
+.sheetBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--tap);
+  padding-inline: var(--space-2);
+}
+.sheetBar h2 {
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.sheetBar button {
+  justify-self: start;
+  height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.sheetBar button[data-strong] {
+  justify-self: end;
+  font-weight: var(--fw-bold);
+}
+.groupTitle {
+  display: block;
+  margin: 28px 32px var(--space-2);
+  padding: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.sheetBar + .groupTitle {
+  margin-top: 10px;
+}
+.sheetField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--tap);
+  margin-inline: var(--space-4);
+  padding-inline: var(--space-3);
+  border-radius: 13px;
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-muted);
 }
-.filters[data-open="true"] {
-  display: grid;
+.sheetField:focus-within {
+  outline: 2px solid var(--ui-focus);
 }
-.filters label {
-  display: grid;
-  gap: 8px;
+.sheetField input {
+  flex: 1;
   min-width: 0;
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.filters input,
-.filters select {
-  width: 100%;
-  min-width: 0;
-  height: 52px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-input);
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
   color: var(--ui-text);
   font: inherit;
-  font-size: 16px;
-  font-weight: 400;
+  font-size: var(--fs-card);
 }
+.options {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+legend.groupTitle {
+  margin-top: 0;
+}
+.options > div {
+  display: flex;
+  flex-direction: column;
+  margin-inline: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 46px;
+  padding: 8px 14px 8px 16px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  cursor: pointer;
+}
+.options label + label::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 16px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.options label:active {
+  background: var(--ui-surface-hover);
+}
+.options label > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The radio itself is the row: its circle is not drawn, the check says which one is chosen. */
+.options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.options label:has(input:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.options svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-accent-text);
+  stroke-width: 2.6;
+  visibility: hidden;
+}
+.options input:checked ~ svg {
+  visibility: visible;
+}
+/* The button stays in sight at the foot of a long list. */
 .apply {
+  position: sticky;
+  bottom: var(--space-4);
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 52px;
-  padding: 0 20px;
+  height: 50px;
+  margin: 18px var(--space-4) 0;
+  padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--ui-radius-md);
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  transition: scale 160ms var(--ease-out);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .apply:active {
   scale: 0.97;
@@ -227,14 +375,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin: 14px 0 12px;
+  gap: var(--space-3);
+  margin: 22px 0 var(--space-2);
+  padding-inline: var(--space-4) 0;
 }
 .resultsHeading h2 {
   color: var(--ui-muted);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-meta);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -253,16 +402,15 @@
   display: flex;
   flex: none;
   gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--ui-meko);
 }
 .viewSwitch > * {
   display: grid;
   place-items: center;
-  min-width: 56px;
-  height: 30px;
+  min-width: 52px;
+  height: 28px;
   padding-inline: 12px;
   border-radius: 9px;
   color: var(--ui-text);
@@ -270,9 +418,10 @@
   font-weight: 600;
 }
 .viewSwitch > [aria-current] {
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-weight: 700;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  font-weight: var(--fw-bold);
 }
 .resultsActions {
   display: flex;
@@ -360,6 +509,150 @@
   font-size: 14px;
   color: var(--ui-muted);
 }
+/* The results as one grouped list (drawing "search"): a photo tile, then the words, then the heart. */
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.result {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.result + .result::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 92px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.resultLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 0 10px 14px;
+  color: var(--ui-text);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+:global([dir="rtl"]) .resultLink {
+  padding: 10px 14px 10px 0;
+}
+.resultLink:active {
+  background: var(--ui-surface-hover);
+}
+.resultLink:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.thumb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+.thumb img {
+  object-fit: cover;
+}
+.resultText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.resultTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.resultSub {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resultOpen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.resultOpen:empty {
+  display: none;
+}
+.resultDistance {
+  color: var(--ui-muted);
+}
+.resultMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 6px;
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+.resultMarks > span:not(:first-child)::before {
+  margin-inline-end: 6px;
+  content: "·";
+}
+.resultMarks [data-mark="sponsored"] {
+  color: var(--ui-text);
+  font-weight: var(--fw-bold);
+}
+.resultMarks strong {
+  color: var(--ui-accent-text);
+}
+.resultMarks [data-package="business"] strong {
+  color: var(--ui-gold);
+}
+.resultFavorite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding-inline: 4px 8px;
+}
+
+@media (min-width: 761px) {
+  .title {
+    font-size: var(--fs-display);
+    line-height: var(--lh-display);
+  }
+  .chips {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .list {
+    max-width: 880px;
+  }
+}
+
 @media (min-width: 1101px) {
   .page {
     padding-top: 28px;

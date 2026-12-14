@@ -257,7 +257,10 @@ export function SiteHeader({
               ))}
             </span>
           )}
-          <ThemeSwitch account={account !== null} className="header-theme" />
+          <ThemeSwitch
+            account={account !== null}
+            className={`header-theme${signedIn && !administration ? " header-theme-member" : ""}`}
+          />
           {/* While a read is cleared in the background the bell stays on the web bar only. */}
           {(account || webAccount) && !administration && (
             <Link
@@ -277,6 +280,9 @@ export function SiteHeader({
             className="header-action menu-toggle"
             data-design="app-toggle"
             data-account={webAccount ? "" : undefined}
+            // A member's phone header is the logo and the bell, as drawn (iPhone look,
+            // 2026-12-14): the profile in the dock holds the menu, the settings hold the theme.
+            data-member={signedIn && !administration ? "" : undefined}
             type="button"
             // The initials shown on the button lead its name, so saying what one sees works.
             aria-label={`${webAccount ? `${accountInitials(webAccount.name)} ` : ""}${

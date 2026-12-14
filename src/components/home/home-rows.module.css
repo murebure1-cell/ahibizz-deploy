@@ -1,42 +1,56 @@
-/* Home rows and the category chips (canvas Početna, 2026-12-01). Tokens only. */
+/* Home rows and the category tiles (canvas iPhone izgled, 2026-12-14). Tokens only. */
 
-/* Kategorije: one scrolling strip of chips under its heading. */
-.chips {
+/* Kategorije and Reels: a small quiet name above the group, as on the iPhone. */
+.group {
+  padding-top: 28px;
+}
+.groupTitle {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+/* Kategorije: tiles three to a row; the last opens every category. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.tile {
   display: flex;
-  gap: 8px;
-  margin: -3px;
-  padding: 3px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.chips::-webkit-scrollbar {
-  display: none;
-}
-.chip {
-  display: inline-flex;
-  flex: none;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--ui-border);
+  min-height: 64px;
+  padding: 10px 12px;
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
   text-decoration: none;
   transition:
-    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
     scale var(--motion-fast) var(--ease-out);
 }
-.chip svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
+.tileAll {
+  color: var(--ui-accent-text);
+}
+.tile:active {
+  scale: 0.97;
+  background: var(--ui-surface-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    background: var(--ui-surface-hover);
+  }
+}
+.tile:focus-visible {
+  outline-offset: 2px;
 }
 
 /* A category row: cards of 170 × 192 with the photo on top. */
@@ -59,17 +73,14 @@
     border-color var(--motion-fast) var(--ease-out),
     scale var(--motion-fast) var(--ease-out);
 }
-.chip:active,
 .card:active {
   scale: 0.97;
 }
 @media (hover: hover) and (pointer: fine) {
-  .chip:hover,
   .card:hover {
     border-color: var(--ui-border-strong);
   }
 }
-.chip:focus-visible,
 .card:focus-visible {
   outline-offset: 2px;
 }
@@ -121,7 +132,7 @@
   line-height: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .chip,
+  .tile,
   .card {
     transition: none;
   }
@@ -281,6 +292,82 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .seeAll {
+    transition: none;
+  }
+}
+
+/* The group name with a quiet link at its end ("Sve objave"). */
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.groupLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -13px;
+  padding-inline: var(--space-3);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+
+/* Reels: round logos in an accent ring, one scrolling line from edge to edge. */
+.circles {
+  display: flex;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0 var(--space-5) 4px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.circles::-webkit-scrollbar {
+  display: none;
+}
+.circle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  color: var(--ui-text-secondary);
+  text-decoration: none;
+  transition: scale var(--motion-fast) var(--ease-out);
+}
+.circle:active {
+  scale: 0.96;
+}
+.ring {
+  box-sizing: border-box;
+  width: 68px;
+  height: 68px;
+  padding: 3px;
+  border: 2px solid var(--ui-accent);
+  border-radius: 50%;
+}
+.ring > * {
+  border-radius: 50%;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-heavy);
+}
+.circleName {
+  width: 72px;
+  overflow: hidden;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .circle {
     transition: none;
   }
 }

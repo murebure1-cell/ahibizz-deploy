@@ -2,6 +2,13 @@ import type { Messages } from "./types";
 
 // Account, settings, friends and people, messages, saved items, Reels and the map.
 export const account: Messages = {
+  "Nema još": ["None yet", "Noch keine", "لا شيء بعد", "Henüz yok"],
+  "Nova djelatnost ili novi reel": [
+    "A new business or a new reel",
+    "Neuer Betrieb oder neues Reel",
+    "نشاط تجاري جديد أو Reel جديد",
+    "Yeni işletme veya yeni Reel",
+  ],
   "Podaci naloga": ["Account details", "Kontodaten", "بيانات الحساب", "Hesap bilgileri"],
   Verifikacija: ["Verification", "Verifizierung", "التوثيق", "Doğrulama"],
   Verifikovan: ["Verified", "Verifiziert", "موثَّق", "Doğrulandı"],

@@ -74,25 +74,10 @@
   .link[aria-current="page"] .glyph svg {
     translate: 0 -4px;
   }
-  /* The app icon: graphite square with the symbol, dimmed until its page is open. */
-  .appIcon {
-    display: block;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: url("/app-icons/icon-192.png") center / 100% no-repeat;
-    box-shadow: 0 0 0 0.5px var(--ui-border-strong);
-    opacity: 0.72;
-    filter: saturate(0.6);
-    transition:
-      opacity var(--motion-fast) ease,
-      filter var(--motion-fast) ease,
-      translate var(--motion-dock) var(--ease-in-out);
-  }
-  .link[aria-current="page"] .appIcon {
-    opacity: 1;
-    filter: none;
-    translate: 0 -4px;
+  /* The logo's symbol in the middle, larger than the line icons, in the dock's own colour. */
+  .glyph svg.appIcon {
+    width: 32px;
+    height: 32px;
   }
   .link[data-publish] .glyph {
     background: var(--ui-accent);

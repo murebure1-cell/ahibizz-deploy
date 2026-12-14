@@ -277,7 +277,12 @@ function SettingsWorkspace({
   const manual = t("Ručna provjera. Ne dolazi s članarinom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
-      <ScreenBar title={t("Postavke")} backHref={menuPath} backLabel={t("Nazad")} />
+      {/* As drawn, Postavke lead back to "Moj profil"; the administration account has none. */}
+      <ScreenBar
+        title={t("Postavke")}
+        backHref={administration ? menuPath : "/nalog"}
+        backLabel={administration ? t("Nazad") : t("Moj profil")}
+      />
       {own && (
         <RowGroup title={t("Nalog")}>
           {administration ? (
@@ -314,7 +319,6 @@ function SettingsWorkspace({
             <Row
               icon="shield"
               title={t("Verifikacija profila")}
-              sub={manual}
               value={t("Zatraži verifikaciju")}
               href="/nalog/verifikacija"
             />
@@ -322,13 +326,13 @@ function SettingsWorkspace({
             <Row
               icon="shield"
               title={t("Verifikacija profila")}
-              sub={manual}
               href="/nalog/verifikacija"
               end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
             />
           )}
         </RowGroup>
       )}
+      {personalChoices && <p className={rowStyles.footnote}>{manual}</p>}
       <RowGroup title={t("Jezik i izgled")}>
         <Row
           icon="globe"
@@ -476,7 +480,6 @@ function SettingsWorkspace({
       {onLogout && (
         <div className={styles.logoutWrap}>
           <button type="button" className={styles.logoutButton} onClick={onLogout}>
-            <Icon name="logout" />
             {t("Odjava")}
           </button>
         </div>

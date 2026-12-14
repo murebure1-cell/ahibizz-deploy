@@ -76,109 +76,102 @@
   border-color: var(--badge-purple-edge);
 }
 
-/* The "Bedževi" screen. */
+/* The "Bedževi" screen, as drawn (canvas NalogApp, BEDŽEVI, 2026-12-14). */
 .lead {
-  margin: 4px 20px 0;
+  margin: calc(-1 * var(--space-2)) var(--rows-inset, var(--space-5)) 6px;
   color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
 }
 .heading {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 22px 24px 10px;
-  font-size: 17px;
-  font-weight: 800;
+  margin: 28px var(--rows-inset, var(--space-4)) var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
 }
 .heading span {
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin: 0 20px;
+  margin: 0 var(--rows-inset, var(--space-4));
   padding: 0;
   list-style: none;
+}
+@media (min-width: 761px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  gap: var(--space-2);
+  padding: 14px;
+  border-radius: 18px;
   background: var(--ui-surface);
-  box-shadow: 0 6px 18px var(--ui-shadow);
-  text-align: center;
+  box-shadow: var(--ui-list-lift);
+}
+.tile:not([data-earned]) {
+  opacity: 0.72;
 }
 .tile strong {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+}
+.tile > span:not(.mark, .progress) {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
   line-height: 18px;
 }
-.tile span:not(.medal) {
+.mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--ui-meko);
   color: var(--ui-muted);
-  font-size: 12.5px;
-  line-height: 17px;
 }
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 20px 32px;
-  padding: 0;
-  list-style: none;
+.tile[data-earned] .mark {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
-.row {
+.mark svg {
+  width: 24px;
+  height: 24px;
+}
+.progress {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.row .medal {
-  width: 44px;
-  height: 44px;
-}
-.rowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.rowText strong {
-  font-size: 14px;
-  font-weight: 800;
-}
-.rowText > span {
-  color: var(--ui-muted);
-  font-size: 12.5px;
-  line-height: 17px;
+  gap: var(--space-2);
 }
 .track {
   display: block;
+  flex: 1;
   height: 6px;
-  margin-top: 4px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
 }
 .track span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-accent);
 }
 .count {
   flex: none;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
 }

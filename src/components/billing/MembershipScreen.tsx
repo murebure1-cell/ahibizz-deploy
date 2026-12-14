@@ -16,6 +16,7 @@ import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
@@ -313,16 +314,7 @@ export function MembershipScreen({
 
   return (
     <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
-        <Link
-          className={`${styles.round} ${styles.phoneOnly}`}
-          href="/nalog"
-          aria-label={t("Nazad")}
-        >
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <h1 className={styles.title}>{t("Moj paket")}</h1>
-      </div>
+      <ScreenBar title={t("Moj paket")} backHref="/nalog" backLabel={t("Moj profil")} />
       <div className={styles.withNav}>
         <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moj paket")}>
           <Link href="/naplata" aria-current="page">

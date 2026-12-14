@@ -11,6 +11,7 @@ import {
   headerCurrentDestination,
   navigation,
 } from "../lib/header-navigation";
+import { logoSymbol } from "./brand/logo-paths";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
@@ -84,9 +85,19 @@ export function MobileDock() {
           data-publish={href === navigation.publish || undefined}
         >
           <span className={styles.glyph}>
-            {/* In the middle the app's own icon, the same height as the others (Dizajn temelj). */}
+            {/* In the middle the logo's symbol, as drawn on the dock. */}
             {href === navigation.search && !administration ? (
-              <span className={styles.appIcon} aria-hidden="true" />
+              <svg
+                className={styles.appIcon}
+                viewBox="218 248 132 132"
+                fill="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                {logoSymbol.map((path) => (
+                  <path key={path.transform} transform={path.transform} d={path.d} />
+                ))}
+              </svg>
             ) : (
               <Icon name={icon} />
             )}

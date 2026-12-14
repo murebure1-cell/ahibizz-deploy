@@ -743,3 +743,70 @@
   display: grid;
   place-items: center;
 }
+
+/*
+ * "Moj paket" in the iPhone look (canvas NalogApp, ČLANARINE, 2026-12-14): the large title under
+ * the bar, the membership held as a card ringed in the accent, then grouped lists without
+ * borders and small group names.
+ */
+.membership {
+  --rows-inset: var(--space-1);
+  padding-top: 0;
+}
+/* The bar reaches the screen's edges, past the page's own padding. */
+.membership > header {
+  margin-inline: calc(-1 * var(--space-4));
+}
+.membership .current {
+  gap: 6px;
+  padding: 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 2px var(--ui-accent);
+}
+.membership .currentNeutral {
+  box-shadow: var(--ui-list-lift);
+}
+.membership .badge {
+  min-height: 24px;
+  padding: 0 9px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.membership .badgeDanger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.membership .currentName {
+  font-size: var(--fs-title, 24px);
+  line-height: 30px;
+}
+.membership .group {
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.membership .groupTitle {
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+}
+.membership :is(.choices, .invoices) {
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.membership :is(.choice, .invoices li) {
+  border-bottom: 0;
+}
+.membership :is(.choice, .invoices li) + :is(.choice, li) {
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 16px) 1px;
+}
+.membership .choiceText strong {
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}

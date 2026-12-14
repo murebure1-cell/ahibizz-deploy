@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
-import { DirectoryResultCard } from "../../../components/directory/DirectoryResultCard";
+import { DirectoryResultRow } from "../../../components/directory/DirectoryResultRow";
 import { DirectorySearchForm } from "../../../components/directory/DirectorySearchForm";
 import styles from "../../../components/directory/public-search.module.css";
 import { EmptyDirectory } from "../../../components/EmptyDirectory";
@@ -160,7 +160,7 @@ export default async function SearchPage({
   );
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <h1 className={styles.srOnly}>{t("Pretraga djelatnosti")}</h1>
+      <h1 className={styles.title}>{t("Djelatnosti")}</h1>
       <DirectorySearchForm
         featuredOnly={featuredOnly}
         openNow={openNow}
@@ -272,9 +272,9 @@ export default async function SearchPage({
               <p>{t("Pokušaj ponovo kasnije.")}</p>
             </div>
           ) : items.length ? (
-            <div className={styles.grid}>
+            <div className={styles.list}>
               {items.map((item) => (
-                <DirectoryResultCard
+                <DirectoryResultRow
                   key={item.id}
                   business={publicBusinessView(item, categories)}
                   searchSuffix={sourceQuery}

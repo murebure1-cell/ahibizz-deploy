@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type AccountOverviewFacts, readOverview } from "../../lib/account-overview";
-import type { AccountSection } from "../../lib/account-return";
+import { type AccountSection, accountNotificationsPath } from "../../lib/account-return";
 import { accountShortcuts } from "../../lib/account-shortcuts";
-import { menuPath } from "../../lib/app-menu";
+import { appMenuGroups } from "../../lib/app-menu";
 import { localDate } from "../../lib/display-date";
+import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { msg } from "../../lib/i18n/translate";
 import { memberCardPath } from "../../lib/member-card";
 import { moderationPaths } from "../../lib/moderation";
@@ -21,12 +21,15 @@ import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { marketingPath } from "../../lib/social-posts";
 import { sponsoredPath } from "../../lib/sponsored";
+import { getSupportConfig } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { ProfileTierCard } from "../membership/ProfileTierCard";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
-import { PlatformBadges } from "../people/PlatformBadges";
-import { Row, RowPill, rowStyles } from "../ui/Rows";
-import { VerificationBadge } from "../VerificationBadge";
+import { useOptionalAppPwa } from "../pwa/AppPwa";
+import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { Sheet } from "../ui/Sheet";
+import { AccountSwitch } from "./AccountSwitch";
 import { BusinessToday } from "./BusinessToday";
 import { NextAppointmentCard } from "./NextAppointmentCard";
 import styles from "./overview.module.css";
@@ -102,6 +105,7 @@ export function AccountOverview({
   onSection,
   onAddBusiness,
   onProfile,
+  onLogout,
 }: {
   accountId: string;
   name: string;
@@ -114,6 +118,7 @@ export function AccountOverview({
   onSection: (section: AccountSection) => void;
   onAddBusiness: () => void;
   onProfile?: (profile: PersonalProfile) => void;
+  onLogout?: () => void;
 }) {
   const { result, error, retry } = useAccountRead(
     "/api/account/overview",
@@ -135,6 +140,7 @@ export function AccountOverview({
       profile={profile ?? own.result}
       onSection={onSection}
       onAddBusiness={onAddBusiness}
+      onLogout={onLogout}
       error={error ? <ReadError retry={retry} /> : null}
     >
       {result && result.businesses > 0 && (
@@ -149,10 +155,13 @@ const stateLabel = {
   pending: msg("Na pregledu"),
   published: msg("Objavljeno"),
 } as const;
+const statePill = { draft: "off", pending: "wait", published: "ok" } as const;
 
 /**
- * "Moj profil", the first screen after sign-in: who the person is, the businesses they keep and
- * the places of their account. Everything else is one tap away, in the menu.
+ * "Moj profil", the first screen after sign-in, as drawn (canvas App, MOJ PROFIL, 2026-12-14): the
+ * large title with "Uredi", the membership card, "Moje djelatnosti" with "Objavi" (publishing
+ * moved here from the dock), then the places of the account in grouped lists, and at the end
+ * deleting the account and signing out in red.
  */
 export function AccountSummary({
   facts,
@@ -162,6 +171,7 @@ export function AccountSummary({
   profile,
   onSection,
   onAddBusiness,
+  onLogout,
   error,
   children,
 }: {
@@ -173,242 +183,273 @@ export function AccountSummary({
   profile?: PersonalProfile | null;
   onSection: (section: AccountSection) => void;
   onAddBusiness: () => void;
+  onLogout?: () => void;
   error?: ReactNode;
   children?: ReactNode;
 }) {
   const { t, locale } = useI18n();
+  const installed = useOptionalAppPwa()?.installed ?? true;
+  const [publishing, setPublishing] = useState(false);
   const numbers = new Intl.NumberFormat("de-DE");
-  const businessesHeading = useId();
   const displayName = profile?.name ?? name;
   const photo = profile ? personalProfileImage(profileImageUrl(profile, "photo")) : null;
   const full =
     facts !== null && facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
   const unread = facts?.unreadThreads ?? 0;
   const incomplete = facts?.businessList.filter((business) => business.gaps) ?? [];
+  // The places outside the account, as in the menu (lib/app-menu.ts), drawn on the profile.
+  const places = appMenuGroups(administrator ? "owner" : "member", {
+    installed,
+    playEdition: IS_PLAY_EDITION,
+    supportAvailable: getSupportConfig() !== null,
+    inspector,
+  }).filter((group) => ["ahibizz", "admin", "help"].includes(group.id));
   return (
-    <div className={styles.workspace}>
-      <div className={styles.top}>
-        <span>{t("Moj profil")}</span>
-        <span className={styles.topActions}>
-          <Link href={menuPath} className={styles.menu} aria-label={t("Meni")} prefetch={false}>
-            <Icon name="menu" />
-          </Link>
+    <div className={styles.profile} data-design="account-summary">
+      <header className={rowStyles.bar}>
+        <span className={rowStyles.small} aria-hidden="true">
+          {t("Moj profil")}
         </span>
-      </div>
-      <header className={styles.head} data-design="account-summary">
-        {/* As drawn, the photo itself opens Uredi profil. */}
         <button
           type="button"
-          className={styles.avatar}
-          data-founder={profile?.platformFounder ? "" : undefined}
+          className={styles.barEdit}
           aria-label={t("Uredi profil")}
           onClick={() => onSection("profile")}
         >
-          {photo ? (
-            <Image src={photo} alt="" width={176} height={176} unoptimized />
-          ) : (
-            <span aria-hidden="true">{profileInitials(displayName)}</span>
-          )}
+          {t("Uredi")}
         </button>
-        <h1>
-          <bdi>{displayName}</bdi>
-          {profile?.verified && <VerificationBadge kind="person" />}
-        </h1>
-        {profile && (
-          <PlatformBadges
-            platformFounder={profile.platformFounder}
-            platformAdministrator={profile.platformAdministrator}
-          />
-        )}
-        <div className={styles.tags}>
-          {facts?.package && (
-            <span className={styles.package} data-package={facts.package}>
-              {t("Članarina")} <strong>{packageName(facts.package)}</strong>
-            </span>
-          )}
-          {facts?.freeUntil && (
-            <span className={styles.since}>
-              {t("besplatno do")}{" "}
-              <time dateTime={facts.freeUntil}>{localDate(facts.freeUntil, locale)}</time>
-            </span>
-          )}
-          {!profile && administrator && (
-            <span className={styles.package}>{t("Administrator")}</span>
-          )}
-          {facts && (
-            <span className={styles.since}>
-              {t("od")} <time dateTime={facts.joinedAt}>{localDate(facts.joinedAt, locale)}</time>
-            </span>
-          )}
-        </div>
       </header>
-      {facts && (
-        // As drawn, the numbers open "Analitika".
-        <div className={styles.stats}>
-          <Link href="/nalog/analitika" prefetch={false}>
-            <strong>{numbers.format(facts.profileViews ?? 0)}</strong>
-            <span>{t("Pregledi profila · 30 dana")}</span>
-          </Link>
-          <Link href="/nalog/analitika" prefetch={false}>
-            <strong>{numbers.format(facts.businessViews ?? 0)}</strong>
-            <span>{t("Pregledi djelatnosti · 30 dana")}</span>
-          </Link>
-        </div>
-      )}
-      <div className={styles.pair}>
-        <button type="button" onClick={() => onSection("connections")}>
-          <Icon name="people" />
-          <span>{t("Prijatelji")}</span>
-          {typeof facts?.friends === "number" && <small>{numbers.format(facts.friends)}</small>}
-        </button>
-        <button type="button" onClick={() => onSection("saved")}>
-          <Icon name="heart" />
-          <span>{t("Sačuvano")}</span>
-        </button>
+      <h1 className={rowStyles.large}>{t("Moj profil")}</h1>
+      <div className={styles.card}>
+        <ProfileTierCard
+          tier={facts?.package ?? null}
+          name={displayName}
+          photo={photo}
+          initials={profileInitials(displayName)}
+          verified={profile?.verified ?? false}
+          founder={profile?.platformFounder ?? false}
+          sinceYear={facts ? new Date(facts.joinedAt).getFullYear() : null}
+          memberNumber={facts?.memberNumber}
+          cardHref={memberCardPath}
+          onEdit={() => onSection("profile")}
+        />
       </div>
+      {facts?.freeUntil && (
+        <p className={rowStyles.footnote}>
+          {t("Članarina")} {packageName(facts.package ?? "basic")} {t("besplatno do")}{" "}
+          <time dateTime={facts.freeUntil}>{localDate(facts.freeUntil, locale)}</time>
+        </p>
+      )}
       {error}
       {facts?.nextAppointment && (
-        <NextAppointmentCard row={facts.nextAppointment} open={() => onSection("appointments")} />
+        <div className={styles.card}>
+          <NextAppointmentCard row={facts.nextAppointment} open={() => onSection("appointments")} />
+        </div>
       )}
-      <section className={styles.businesses} aria-labelledby={businessesHeading}>
-        <header className={styles.blockHead}>
-          <h2 id={businessesHeading}>{t("Moje djelatnosti")}</h2>
-          <span className={styles.count}>
-            {facts &&
-              (facts.businessLimit
-                ? t("{count} od {limit}", { count: facts.businesses, limit: facts.businessLimit })
-                : facts.businesses)}
-          </span>
-          {facts && !full && (
-            <button
-              type="button"
-              className={styles.add}
-              aria-label={t("Dodaj djelatnost")}
-              onClick={onAddBusiness}
-            >
-              <Icon name="plus" /> {t("Dodaj")}
-            </button>
-          )}
-        </header>
-        {/* Room for one row while the list loads, so what stands below moves less. */}
-        {!facts && <div className={`${styles.block} ${styles.blockPending}`} aria-hidden="true" />}
-        {facts && (
-          <div className={styles.block}>
-            {facts.businessList.length > 0 && (
-              <ul className={styles.rows}>
-                {facts.businessList.map((business) => (
-                  <li key={business.id}>
-                    <button type="button" onClick={() => onSection("businesses")}>
-                      <span
-                        className={styles.rowMark}
-                        data-live={business.status === "published" || undefined}
-                        aria-hidden="true"
-                      >
-                        {profileInitials(business.title)}
-                      </span>
-                      <span className={styles.rowTitle} dir="auto">
-                        {business.title}
-                      </span>
-                      <span className={styles.state} data-state={business.status}>
-                        {t(stateLabel[business.status])}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {facts.businesses > facts.businessList.length && (
-              <button type="button" className={styles.all} onClick={() => onSection("businesses")}>
-                {t("Sve djelatnosti")} <Icon name="chevron" />
-              </button>
-            )}
-            {facts.businesses === 0 && (
-              <p className={styles.note}>
-                {t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
-              </p>
-            )}
-            {incomplete.length === 1 && (
-              <p className={styles.note}>
-                {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
-                  title: `„${incomplete[0]?.title}“`,
-                })}
-              </p>
-            )}
-            {/* Several at once read as one line, not a wall of notes (screen map, 2026-12-07). */}
-            {incomplete.length > 1 && (
-              <p className={styles.note}>
-                {t("Nepotpune djelatnosti: {count}. Otvori svaku i dopuni što nedostaje.", {
-                  count: incomplete.length,
-                })}{" "}
-                <button
-                  type="button"
-                  className={styles.all}
-                  onClick={() => onSection("businesses")}
-                >
-                  {t("Dopuni")} <Icon name="chevron" />
-                </button>
-              </p>
-            )}
-            {facts?.membershipLapsed ? (
-              <p className={styles.note}>
-                {t(membershipLapsedText)}{" "}
-                <Link href={membershipPath} prefetch={false}>
-                  {t("Moj paket")}
-                </Link>
-              </p>
-            ) : (
-              full && <p className={styles.note}>{t(packageFullText)}</p>
-            )}
-          </div>
-        )}
-      </section>
-      <nav className={`${rowStyles.card} ${styles.links}`} aria-label={t("Moj nalog")}>
+      <RowGroup title={t("Moje djelatnosti")}>
         <Row
-          icon="message"
-          title={t("Poruke")}
-          onClick={() => onSection("messages")}
-          end={
-            unread > 0 ? (
-              <span className={rowStyles.count}>
-                <span className={styles.srOnly}>{t("Nepročitani razgovori")} </span>
-                {unread}
-              </span>
-            ) : undefined
+          icon="shop"
+          title={t("Moje djelatnosti")}
+          value={
+            facts
+              ? facts.businesses === 0
+                ? t("Nema još")
+                : facts.businessLimit
+                  ? t("{count} od {limit}", { count: facts.businesses, limit: facts.businessLimit })
+                  : numbers.format(facts.businesses)
+              : undefined
           }
+          onClick={() => onSection("businesses")}
         />
-        <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
-        <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
-        <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
-        {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
-        {facts?.billing && <Row icon="card" title={t("Moj paket")} href={membershipPath} />}
-        {facts?.package && (
-          <Row icon="card" title={t("Moja članska kartica")} href={memberCardPath} />
-        )}
-        {inspector && (
-          <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
-        )}
-        {facts?.sponsored ? (
+        {facts?.businessList.map((business) => (
           <Row
-            icon="layers"
-            title={t("Sponzorisano")}
-            href={sponsoredPath}
-            value={
-              facts.credits === "unlimited"
-                ? "∞"
-                : facts.credits !== undefined
-                  ? t("{count} kredita", { count: numbers.format(facts.credits) })
-                  : undefined
+            key={business.id}
+            title={<span dir="auto">{business.title}</span>}
+            onClick={() => onSection("businesses")}
+            end={
+              <RowPill kind={statePill[business.status]}>{t(stateLabel[business.status])}</RowPill>
             }
           />
-        ) : (
-          <Row
-            icon="layers"
-            title={t("Sponzorisano")}
-            end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
-          />
+        ))}
+        {facts && facts.businesses > facts.businessList.length && (
+          <Row title={t("Sve djelatnosti")} onClick={() => onSection("businesses")} />
         )}
-      </nav>
+        <button
+          type="button"
+          className={`${rowStyles.row} ${styles.publish}`}
+          data-two=""
+          onClick={() => setPublishing(true)}
+        >
+          <Icon name="plus" className={rowStyles.icon} />
+          <span className={rowStyles.text}>
+            <span className={rowStyles.title}>{t("Objavi")}</span>
+            <span className={rowStyles.sub}>{t("Nova djelatnost ili novi reel")}</span>
+          </span>
+        </button>
+      </RowGroup>
+      {facts && facts.businesses === 0 && (
+        <p className={rowStyles.footnote}>
+          {t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
+        </p>
+      )}
+      {incomplete.length === 1 && (
+        <p className={rowStyles.footnote}>
+          {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
+            title: `„${incomplete[0]?.title}“`,
+          })}
+        </p>
+      )}
+      {/* Several at once read as one line, not a wall of notes (screen map, 2026-12-07). */}
+      {incomplete.length > 1 && (
+        <p className={rowStyles.footnote}>
+          {t("Nepotpune djelatnosti: {count}. Otvori svaku i dopuni što nedostaje.", {
+            count: incomplete.length,
+          })}{" "}
+          <button type="button" className={styles.inline} onClick={() => onSection("businesses")}>
+            {t("Dopuni")}
+          </button>
+        </p>
+      )}
+      {facts?.membershipLapsed ? (
+        <p className={rowStyles.footnote}>
+          {t(membershipLapsedText)}{" "}
+          <Link href={membershipPath} prefetch={false} className={styles.inline}>
+            {t("Moj paket")}
+          </Link>
+        </p>
+      ) : (
+        full && <p className={rowStyles.footnote}>{t(packageFullText)}</p>
+      )}
       {children}
+      <nav aria-label={t("Moj nalog")}>
+        <RowGroup title={t("Nalog")}>
+          <Row icon="globe" title={t("Postavke")} onClick={() => onSection("settings")} />
+          <Row icon="bell" title={t("Obavijesti")} href={accountNotificationsPath} />
+          <Row
+            icon="message"
+            title={t("Poruke")}
+            onClick={() => onSection("messages")}
+            end={
+              unread > 0 ? (
+                <span className={rowStyles.count}>
+                  <span className={styles.srOnly}>{t("Nepročitani razgovori")} </span>
+                  {unread}
+                </span>
+              ) : undefined
+            }
+          />
+          <Row
+            icon="people"
+            title={t("Prijatelji")}
+            value={typeof facts?.friends === "number" ? numbers.format(facts.friends) : undefined}
+            onClick={() => onSection("connections")}
+          />
+          <Row icon="heart" title={t("Sačuvano")} onClick={() => onSection("saved")} />
+          <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
+          <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
+          {facts?.billing && (
+            <Row
+              icon="doc"
+              title={t("Moja članarina")}
+              value={facts.package ? packageName(facts.package) : undefined}
+              href={membershipPath}
+            />
+          )}
+          {facts && <AccountSwitch currentId={facts.accountId} />}
+          {profile?.platformFounder && !administrator && (
+            <Row
+              icon="shield"
+              title={t("Ulaz u administraciju")}
+              href="/prijava?administracija=1"
+            />
+          )}
+        </RowGroup>
+        <RowGroup title={t("Poslovanje")}>
+          <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+          {facts && (
+            // The numbers of the last 30 days open "Analitika".
+            <Row
+              icon="chart"
+              title={t("Analitika")}
+              sub={t("Pregledi profila · 30 dana")}
+              value={numbers.format(facts.profileViews ?? 0)}
+              href="/nalog/analitika"
+            />
+          )}
+          {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
+          {facts?.sponsored ? (
+            <Row
+              icon="layers"
+              title={t("Sponzorisano")}
+              href={sponsoredPath}
+              value={
+                facts.credits === "unlimited"
+                  ? "∞"
+                  : facts.credits !== undefined
+                    ? t("{count} kredita", { count: numbers.format(facts.credits) })
+                    : undefined
+              }
+            />
+          ) : (
+            <Row
+              icon="layers"
+              title={t("Sponzorisano")}
+              end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
+            />
+          )}
+          {inspector && (
+            <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
+          )}
+        </RowGroup>
+        {places.map((group) => (
+          <RowGroup key={group.id} title={t(group.title)}>
+            {group.rows.map((row) =>
+              row.href ? (
+                <Row key={row.label} icon={row.icon} title={t(row.label)} href={row.href} />
+              ) : (
+                <Row
+                  key={row.label}
+                  icon={row.icon}
+                  title={t(row.label)}
+                  end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
+                />
+              ),
+            )}
+          </RowGroup>
+        ))}
+      </nav>
+      <RowGroup>
+        <Row
+          icon="trash"
+          tone="danger"
+          title={t("Brisanje naloga")}
+          href="/brisanje-naloga"
+          end={false}
+        />
+        {onLogout && (
+          <Row icon="logout" tone="danger" title={t("Odjava")} onClick={onLogout} end={false} />
+        )}
+      </RowGroup>
+      <Sheet
+        open={publishing}
+        onClose={() => setPublishing(false)}
+        title={t("Objavi")}
+        closeLabel={t("Zatvori")}
+      >
+        <div className={rowStyles.card}>
+          {!full && (
+            <Row
+              icon="shop"
+              title={t("Dodaj djelatnost")}
+              onClick={() => {
+                setPublishing(false);
+                onAddBusiness();
+              }}
+            />
+          )}
+          <Row icon="play" title={t("Novi reel")} href={accountShortcuts.manageReels} />
+        </div>
+      </Sheet>
     </div>
   );
 }

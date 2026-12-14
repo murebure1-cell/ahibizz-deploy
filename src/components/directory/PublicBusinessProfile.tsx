@@ -23,7 +23,7 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { BusinessReviews } from "../reviews/BusinessReviews";
 import { VerificationBadge } from "../VerificationBadge";
 import { sendTouch } from "../ViewBeacon";
-import { BusinessAmenities, BusinessHoursSheet } from "./BusinessDetails";
+import { BusinessAmenities, BusinessHours, BusinessHoursSheet } from "./BusinessDetails";
 import { BusinessGallery } from "./BusinessGallery";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
@@ -182,45 +182,41 @@ export function PublicBusinessProfile({
                 backHref.startsWith("/pretraga?") ? t("Nazad na rezultate") : t("Sve djelatnosti")
               }
             >
-              <Icon name="arrow" />
+              <Icon name="chevron" />
             </Link>
           )}
           {!preview && (
+            // As drawn: save, report (a shield) and share, each a round frosted button.
             <div className={styles.coverActions}>
+              <FavoriteButton businessId={business.id} title={business.title} compact />
+              {/* One report entry: a visitor reports a rule breach into the inspection queue;
+                  only the owner, who gets no rule report, keeps the support form. */}
+              {ruleReportHref ? (
+                <Link
+                  className={styles.coverControl}
+                  href={ruleReportHref}
+                  prefetch={false}
+                  aria-label={t("Prijavi kršenje pravila")}
+                  title={t("Prijavi kršenje pravila")}
+                >
+                  <Icon name="shield" />
+                </Link>
+              ) : (
+                <Link
+                  className={styles.coverControl}
+                  href={reportUrl("business", business.id)}
+                  aria-label={t("Prijavi djelatnost")}
+                  title={t("Prijavi djelatnost")}
+                >
+                  <Icon name="shield" />
+                </Link>
+              )}
               <ShareButton
                 title={business.title}
                 path={`/djelatnosti/${business.id}`}
                 className={styles.coverControl}
                 statusClassName={styles.shareStatus}
               />
-              <FavoriteButton businessId={business.id} title={business.title} compact />
-              <details
-                className={styles.profileOptions}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.currentTarget.open = false;
-                    e.currentTarget.querySelector("summary")?.focus();
-                  }
-                }}
-              >
-                <summary className={styles.coverControl} aria-label={t("Opcije djelatnosti")}>
-                  <Icon name="more" />
-                </summary>
-                {/* One report entry: a visitor reports a rule breach into the inspection
-                    queue; only the owner, who gets no rule report, keeps the support form. */}
-                {ruleReportHref ? (
-                  <Link className={styles.reportLink} href={ruleReportHref} prefetch={false}>
-                    <Icon name="shield" /> {t("Prijavi kršenje pravila")}
-                  </Link>
-                ) : (
-                  <Link className={styles.reportLink} href={reportUrl("business", business.id)}>
-                    <Icon name="shield" /> {t("Prijavi djelatnost")}
-                  </Link>
-                )}
-              </details>
             </div>
           )}
         </div>
@@ -240,9 +236,12 @@ export function PublicBusinessProfile({
               </span>
             </Link>
           ) : (
-            <div className={styles.logo}>
-              <BusinessLogo src={logo?.src} alt={logo ? t(logo.alt) : ""} sizes="54px" priority />
-            </div>
+            // Drawn without a logo: the placeholder mark is left out, an owner's logo stays.
+            logo && (
+              <div className={styles.logo}>
+                <BusinessLogo src={logo.src} alt={t(logo.alt)} sizes="54px" priority />
+              </div>
+            )
           )}
           <div className={styles.title}>
             <Title>
@@ -373,12 +372,29 @@ export function PublicBusinessProfile({
               <div className={styles.sectionHeading}>
                 <h2 id="business-about-heading">{t("O djelatnosti")}</h2>
               </div>
-              {business.description?.trim() && (
-                <p className={styles.description} dir="auto">
-                  {business.description}
-                </p>
-              )}
-              <BusinessAmenities details={business.details} />
+              <div className={styles.card} data-pad="">
+                {business.description?.trim() && (
+                  <p className={styles.description} dir="auto">
+                    {business.description}
+                  </p>
+                )}
+                <BusinessAmenities details={business.details} />
+              </div>
+            </section>
+          )}
+
+          {business.details?.hours?.length === 7 && business.details.timezone && (
+            <section
+              className={styles.section}
+              id="business-hours"
+              aria-labelledby="business-hours-heading"
+            >
+              <div className={styles.sectionHeading}>
+                <h2 id="business-hours-heading">{t("Radno vrijeme")}</h2>
+              </div>
+              <div className={`${styles.card} ${styles.hoursCard}`}>
+                <BusinessHours details={business.details} />
+              </div>
             </section>
           )}
 
@@ -415,56 +431,58 @@ export function PublicBusinessProfile({
               <div className={styles.sectionHeading}>
                 <h2 id="business-location-heading">{t("Lokacija")}</h2>
               </div>
-              <p className={styles.address} dir="auto">
-                {location}
-              </p>
-              {point && <PublicProfileMap point={point} category={business.categoryName} />}
-              {point && !preview ? (
-                // The way is shown inside the app; nothing here opens Google Maps.
-                <div className={styles.directions}>
-                  <p>{t("Uputstva")}</p>
-                  <div>
-                    <Link
-                      href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
-                      onClick={() => sendTouch(business.id, "map")}
-                    >
-                      <Icon name="car" />
-                      {t("Automobilom")}
-                    </Link>
-                    <Link
-                      href={`/djelatnosti/${business.id}/uputstva`}
-                      onClick={() => sendTouch(business.id, "map")}
-                    >
-                      <Icon name="pin" />
-                      {t("Pješice")}
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                (driving || walking) && (
+              <div className={styles.card}>
+                {point && <PublicProfileMap point={point} category={business.categoryName} />}
+                <p className={styles.address} dir="auto">
+                  {location}
+                </p>
+                {point && !preview ? (
+                  // The way is shown inside the app; nothing here opens Google Maps.
                   <div className={styles.directions}>
-                    <p>
-                      {t("Upute na Google Mapsu")} <Icon name="external" />
-                    </p>
+                    <p>{t("Uputstva")}</p>
                     <div>
-                      {driving && (
-                        <a href={driving} target="_blank" rel="noopener noreferrer">
-                          <Icon name="car" />
-                          {t("Automobilom")}
-                          <Icon name="external" />
-                        </a>
-                      )}
-                      {walking && (
-                        <a href={walking} target="_blank" rel="noopener noreferrer">
-                          <Icon name="pin" />
-                          {t("Pješice")}
-                          <Icon name="external" />
-                        </a>
-                      )}
+                      <Link
+                        href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
+                        onClick={() => sendTouch(business.id, "map")}
+                      >
+                        <Icon name="car" />
+                        {t("Automobilom")}
+                      </Link>
+                      <Link
+                        href={`/djelatnosti/${business.id}/uputstva`}
+                        onClick={() => sendTouch(business.id, "map")}
+                      >
+                        <Icon name="pin" />
+                        {t("Pješice")}
+                      </Link>
                     </div>
                   </div>
-                )
-              )}
+                ) : (
+                  (driving || walking) && (
+                    <div className={styles.directions}>
+                      <p>
+                        {t("Upute na Google Mapsu")} <Icon name="external" />
+                      </p>
+                      <div>
+                        {driving && (
+                          <a href={driving} target="_blank" rel="noopener noreferrer">
+                            <Icon name="car" />
+                            {t("Automobilom")}
+                            <Icon name="external" />
+                          </a>
+                        )}
+                        {walking && (
+                          <a href={walking} target="_blank" rel="noopener noreferrer">
+                            <Icon name="pin" />
+                            {t("Pješice")}
+                            <Icon name="external" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
             </section>
           )}
           {!preview && <BusinessReviews key={business.id} businessId={business.id} />}
@@ -479,48 +497,50 @@ export function PublicBusinessProfile({
             <div className={styles.contactHeading}>
               <h2 id="business-contact-heading">{t("Kontakt")}</h2>
             </div>
-            {links.phone && (
-              <a className={styles.contactRow} href={links.phone}>
-                <Icon name="phone" />
-                <span>
-                  <small>{t("Telefon")}</small>
-                  <strong>{displayPhone(business.contactPhone)}</strong>
-                </span>
-                <Icon name="chevron" />
-              </a>
-            )}
-            {links.email && (
-              <a className={styles.contactRow} href={links.email}>
-                <Icon name="mail" />
-                <span>
-                  <small>{t("Email")}</small>
-                  <strong>{business.contactEmail}</strong>
-                </span>
-                <Icon name="chevron" />
-              </a>
-            )}
-            {links.website && (
-              <a
-                className={styles.contactRow}
-                href={links.website}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Icon name="external" />
-                <span>
-                  <small>{t("Web stranica")}</small>
-                  <strong>{t("Posjeti stranicu")}</strong>
-                </span>
-                <Icon name="external" />
-              </a>
-            )}
-            {!links.phone && !links.email && !links.website && contactMessage && (
-              <Link className={styles.contactRow} href={contactMessage}>
-                <Icon name="message" />
-                <span>{t("Pošalji poruku djelatnosti")}</span>
-                <Icon name="chevron" />
-              </Link>
-            )}
+            <div className={styles.card}>
+              {links.phone && (
+                <a className={styles.contactRow} href={links.phone}>
+                  <Icon name="phone" />
+                  <span>
+                    <small>{t("Telefon")}</small>
+                    <strong>{displayPhone(business.contactPhone)}</strong>
+                  </span>
+                  <Icon name="chevron" />
+                </a>
+              )}
+              {links.email && (
+                <a className={styles.contactRow} href={links.email}>
+                  <Icon name="mail" />
+                  <span>
+                    <small>{t("Email")}</small>
+                    <strong>{business.contactEmail}</strong>
+                  </span>
+                  <Icon name="chevron" />
+                </a>
+              )}
+              {links.website && (
+                <a
+                  className={styles.contactRow}
+                  href={links.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon name="external" />
+                  <span>
+                    <small>{t("Web stranica")}</small>
+                    <strong>{t("Posjeti stranicu")}</strong>
+                  </span>
+                  <Icon name="external" />
+                </a>
+              )}
+              {!links.phone && !links.email && !links.website && contactMessage && (
+                <Link className={styles.contactRow} href={contactMessage}>
+                  <Icon name="message" />
+                  <span>{t("Pošalji poruku djelatnosti")}</span>
+                  <Icon name="chevron" />
+                </Link>
+              )}
+            </div>
           </aside>
         )}
       </div>

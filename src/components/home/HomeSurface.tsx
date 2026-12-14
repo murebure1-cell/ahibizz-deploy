@@ -1,17 +1,16 @@
 import Form from "next/form";
-import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { homePlacePath } from "../../lib/front-page";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, msg, type Translate } from "../../lib/i18n/translate";
 import {
   defaultVisualDesign,
   type HomeSectionId,
-  homeCoverId,
-  homeCoverPhotos,
   type VisualDesign,
 } from "../../lib/visual-design";
 import { Icon, type IconName } from "../Icon";
+import { homeQuickCities } from "./cities";
 import { HomeCategories } from "./HomeCategories";
 import { HomeLogoMarquee } from "./HomeLogoMarquee";
 import { HomeRail } from "./HomeRail";
@@ -138,6 +137,29 @@ export function HomeNearbySection({
   );
 }
 
+/** One tap to a city, as drawn under the search; the chosen one is filled. */
+function HomeCityChips({ place, t }: { place: string; t: Translate }) {
+  const cities =
+    place && !homeQuickCities.includes(place) ? [place, ...homeQuickCities] : homeQuickCities;
+  const chip = (label: string, city: string) => (
+    <Link
+      key={city}
+      href={homePlacePath(city)}
+      scroll={false}
+      className={styles.cityChip}
+      aria-current={city === place ? "page" : undefined}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <nav className={styles.cityChips} aria-label={t("Brzi izbor grada")}>
+      {chip(t("Svi gradovi"), "")}
+      {cities.map((city) => chip(city, city))}
+    </nav>
+  );
+}
+
 /** The live directory and the isolated fixture use one visual surface with separate data adapters. */
 export function HomeSurface({
   design = defaultVisualDesign(),
@@ -218,7 +240,7 @@ export function HomeSurface({
         </HomeListingsSection>
       ) : null),
     reels: discovery && (
-      <div className={`${styles.container} ${styles.reelStrip}`} data-design="home-reels">
+      <div className={styles.container} data-design="home-reels">
         {discovery}
       </div>
     ),
@@ -235,9 +257,20 @@ export function HomeSurface({
     logos: <HomeLogoMarquee title={titles.logos ? t(titles.logos) : undefined} t={t} />,
   };
 
+  // As drawn, the city chips, "Kategorije" and "Reels" lead under the search, wherever the
+  // published order puts the two sections; the rest follows that order.
+  const leading = ["categories", "reels"];
+  const lead = (
+    <>
+      <HomeCityChips place={place} t={t} />
+      {leading.map(
+        (id) => design.homeOrder.includes(id) && <Fragment key={id}>{sections[id]}</Fragment>,
+      )}
+    </>
+  );
   // "Istaknute djelatnosti" and "U blizini" kept together in the published order; on a phone
   // the pair is no box at all.
-  const order = design.homeOrder;
+  const order = design.homeOrder.filter((id) => !leading.includes(id));
   const blocks: ReactNode[] = [];
   for (let index = 0; index < order.length; index++) {
     const id = order[index] ?? "";
@@ -258,17 +291,8 @@ export function HomeSurface({
   return (
     <main id="glavni-sadrzaj" className={styles.home} data-opening>
       <div className={styles.phoneOnly}>
+        {/* As drawn: no photo, the large title on the page, the search under it. */}
         <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
-          <Image
-            className={styles.heroPhoto}
-            data-design="home-photo"
-            src={homeCoverPhotos[homeCoverId(design.heroImage)].src}
-            alt=""
-            fill
-            sizes="(min-width: 1000px) 1px, 100vw"
-            fetchPriority="high"
-            loading="eager"
-          />
           <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
             <h1 id="home-title" data-design="home-title">
               {heroTitle}
@@ -276,7 +300,7 @@ export function HomeSurface({
             {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
           </div>
         </section>
-        {/* The field sits on the photo's lower edge: what to find on the left, where on the right. */}
+        {/* What to find on the left, where in the accent pill on the right. */}
         <div className={styles.container}>
           <Form action={searchAction} className={styles.search} data-design="home-search">
             <button
@@ -296,7 +320,7 @@ export function HomeSurface({
               <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
               <input
                 name={placeField}
-                placeholder={t("Grad")}
+                placeholder={t("Svi gradovi")}
                 defaultValue={place}
                 maxLength={100}
                 autoComplete="address-level2"
@@ -309,6 +333,7 @@ export function HomeSurface({
         <>
           <div className={styles.phoneOnly}>
             {phoneTop}
+            {lead}
             {blocks}
             {after}
           </div>
@@ -316,6 +341,7 @@ export function HomeSurface({
         </>
       ) : (
         <>
+          {lead}
           {blocks}
           {after}
         </>

@@ -132,41 +132,15 @@
   }
 }
 
-/* "Sačuvano" as drawn (2026-11-27). */
+/* "Sačuvano" as drawn (canvas NalogApp, SAČUVANO, 2026-12-14): grouped lists one under another. */
 .overview {
   display: flex;
   flex-direction: column;
-  gap: 18px;
   --rows-inset: 0px;
 }
 /* With nothing saved the empty state stands alone: [hidden] must win over display: flex. */
 .overview[hidden] {
   display: none;
-}
-.overview .chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.overview .chips a {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.overview .chips a[data-first] {
-  border-color: transparent;
-  background: var(--ui-text);
-  color: var(--ui-page);
 }
 .overview > div[id] {
   scroll-margin-top: 80px;
@@ -175,14 +149,23 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-top: var(--space-2);
+}
+.rowsHeading {
+  margin: 0 0 -2px;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
 }
 .rows {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
 }
 .rows li {
@@ -192,7 +175,13 @@
   padding-right: 10px;
 }
 .rows li + li {
-  border-top: 1px solid var(--ui-border);
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 92px) 1px;
+}
+:global([dir="rtl"]) .rows li + li {
+  background-position: left top;
 }
 .rowLink {
   display: flex;
@@ -207,12 +196,12 @@
 .thumb {
   display: grid;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 62px;
+  height: 62px;
   overflow: hidden;
   place-items: center;
-  border-radius: 12px;
-  background: var(--ui-surface-soft);
+  border-radius: 14px;
+  background: var(--ui-meko);
   color: var(--ui-muted);
 }
 .thumb img {
@@ -227,8 +216,9 @@
 }
 .rowText strong {
   overflow: hidden;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -258,9 +248,9 @@
 }
 .rowsEmpty {
   padding: 28px 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   text-align: center;
 }
 .rowsEmpty p {

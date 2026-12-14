@@ -23,7 +23,7 @@ export function HomePhoneDot({ accountId }: { accountId: string | null }) {
           <strong>{t("Pitaj AhiDota")}</strong>
           <span>{t("Napiši AhiDotu…")}</span>
         </span>
-        <Icon name="arrow" aria-hidden="true" />
+        <Icon name="chevron" aria-hidden="true" />
       </button>
       <Sheet
         open={open}
