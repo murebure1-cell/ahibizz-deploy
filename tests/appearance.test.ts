@@ -4,8 +4,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import {
   appearanceBootstrap,
-  defaultAppearance,
   isAppearance,
+  pageTheme,
   resolveAppearance,
   themeColorFor,
   themeColors,
@@ -22,15 +22,15 @@ test("appearance accepts only supported preferences and system follows the OS", 
   assert.equal(resolveAppearance("dark", false), "dark");
 });
 
-test("first-paint bootstrap honors an explicit choice and defaults to light without accepting arbitrary data", () => {
+test("first-paint bootstrap honors an explicit choice and defaults to dark without accepting arbitrary data", () => {
   for (const [cached, systemDark, expected] of [
     ["dark", false, "dark"],
     ["light", true, "light"],
     ["system", true, "dark"],
     ["system", false, "light"],
-    ["invalid", true, "light"],
-    [null, false, "light"],
-    [null, true, "light"],
+    ["invalid", false, "dark"],
+    [null, false, "dark"],
+    [null, true, "dark"],
   ] as const) {
     const dataset: Record<string, string> = {};
     runInNewContext(appearanceBootstrap, {
@@ -39,9 +39,8 @@ test("first-paint bootstrap honors an explicit choice and defaults to light with
       matchMedia: () => ({ matches: systemDark }),
     });
     assert.equal(dataset.theme, expected);
-    assert.equal(dataset.appearance, isAppearance(cached) ? cached : "light");
+    assert.equal(dataset.appearance, isAppearance(cached) ? cached : "dark");
   }
-  assert.equal(defaultAppearance, "light");
 });
 
 test("first-paint bootstrap does not break page startup when storage is blocked", () => {
@@ -57,7 +56,7 @@ test("first-paint bootstrap does not break page startup when storage is blocked"
       },
     });
   });
-  assert.deepEqual(dataset, { appearance: "light", theme: "light" });
+  assert.deepEqual(dataset, { appearance: "dark", theme: "dark" });
 });
 
 test("the header switch flips between explicit themes", () => {
@@ -65,19 +64,16 @@ test("the header switch flips between explicit themes", () => {
   assert.equal(toggledAppearance("light"), "dark");
 });
 
-test("the browser's bar takes each theme's screen colour, and the viewers stay dark", () => {
+test("the browser's bar takes each theme's page colour, and the viewers stay dark", () => {
   const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
-  const screen = [...css.matchAll(/--ui-screen:\s*(#[0-9a-f]{6});/gi)].map((match) => match[1]);
+  const page = [...css.matchAll(/--ui-page:\s*(#[0-9a-f]{6});/gi)].map((match) => match[1]);
   // The light tokens come first in globals.css, the dark ones under [data-theme="dark"].
-  assert.deepEqual(screen.slice(0, 2), [themeColors.light, themeColors.dark]);
-  // The page itself is drawn on that colour.
-  assert.match(css, /\nbody \{[^}]*background: var\(--ui-screen\);/);
-  // The installed app opens on the default theme's screen colour.
+  assert.deepEqual(page.slice(0, 2), [themeColors.light, themeColors.dark]);
   const manifest = JSON.parse(
     readFileSync(new URL("../public/app.webmanifest", import.meta.url), "utf8"),
   );
-  assert.equal(manifest.background_color, themeColors.light);
-  assert.equal(manifest.theme_color, themeColors.light);
+  assert.equal(manifest.background_color, themeColors.dark);
+  assert.equal(manifest.theme_color, themeColors.dark);
   assert.equal(themeColorFor("light", "/pocetna"), themeColors.light);
   assert.equal(themeColorFor("dark", "/"), themeColors.dark);
   assert.equal(themeColorFor("light", "/reels/89228c8a"), themeColors.dark);
@@ -89,7 +85,7 @@ test("first-paint bootstrap puts the theme's colour in every theme-color tag", (
   for (const [cached, pathname, expected] of [
     ["light", "/", themeColors.light],
     ["dark", "/", themeColors.dark],
-    [null, "/pocetna", themeColors.light],
+    [null, "/pocetna", themeColors.dark],
     ["light", "/reels/1", themeColors.dark],
   ] as const) {
     const tags = [{ content: "#000000" }, { content: "#000000" }];
@@ -106,15 +102,18 @@ test("first-paint bootstrap puts the theme's colour in every theme-color tag", (
   }
 });
 
-test("Uskoro otvaramo follows the chosen theme like every page (the owner, 2026-12-11)", () => {
-  assert.equal(themeColorFor("light", "/uskoro"), themeColors.light);
-  assert.equal(themeColorFor("dark", "/uskoro"), themeColors.dark);
-  for (const [cached, systemDark, theme] of [
-    ["light", false, "light"],
-    ["system", false, "light"],
-    ["system", true, "dark"],
-    ["dark", false, "dark"],
-    [null, false, "light"],
+test("Uskoro otvaramo is drawn dark whatever the stored choice, and keeps that choice", () => {
+  assert.equal(pageTheme("light", "/uskoro"), "dark");
+  assert.equal(pageTheme("light", "/uskoro/"), "dark");
+  assert.equal(pageTheme("light", "/uskorox"), "light");
+  assert.equal(pageTheme("light", "/"), "light");
+  assert.equal(pageTheme("dark", "/pocetna"), "dark");
+  assert.equal(themeColorFor("light", "/uskoro"), themeColors.dark);
+  for (const [cached, systemDark] of [
+    ["light", false],
+    ["system", false],
+    ["dark", false],
+    [null, false],
   ] as const) {
     const dataset: Record<string, string> = {};
     const tags = [{ content: "#000000" }];
@@ -124,13 +123,10 @@ test("Uskoro otvaramo follows the chosen theme like every page (the owner, 2026-
       location: { pathname: "/uskoro" },
       matchMedia: () => ({ matches: systemDark }),
     });
-    assert.equal(dataset.theme, theme);
-    assert.equal(dataset.appearance, cached ?? "light");
-    assert.equal(tags[0]?.content, themeColors[theme]);
+    assert.equal(dataset.theme, "dark");
+    assert.equal(dataset.appearance, cached ?? "dark");
+    assert.equal(tags[0]?.content, themeColors.dark);
   }
-  // No page is drawn dark against the choice any more: only the full-screen viewers' bar is.
-  const source = readFileSync(new URL("../src/lib/appearance.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /uskoro/);
 });
 
 test("the theme switch works without the appearance provider (the designer's preview)", () => {

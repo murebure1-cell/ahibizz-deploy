@@ -7,8 +7,8 @@ import { liveSubscriptionStatuses } from "./free-term";
 import { purchasable, purchaseExempt } from "./orders";
 
 /**
- * What "Moja članarina" shows and what a member may do with the membership now (specification
- * 5.6). Read from our own rows only; Dodo is not asked.
+ * What "Moj paket" shows and what a member may do with the membership now (specification 5.6).
+ * Read from our own rows only; Dodo is not asked.
  */
 export type MembershipState = {
   /** Null for accounts that are not charged: the administration and the founder. */

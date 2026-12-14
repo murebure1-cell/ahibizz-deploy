@@ -19,6 +19,17 @@
 .page :is(p, dd) {
   overflow-wrap: anywhere;
 }
+.editor label {
+  font-weight: 650;
+}
+.editor :is(input:not([type="checkbox"]), select, textarea) {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border-strong);
+  color: var(--ui-text);
+  background: var(--ui-input);
+  font: inherit;
+}
 .accent,
 .secondary,
 .bookmark {
@@ -51,6 +62,7 @@
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
 }
+.editor :disabled,
 .bookmark:disabled {
   opacity: 0.65;
 }
@@ -78,6 +90,7 @@
   height: 1em;
 }
 .featured,
+.editor,
 .editItem {
   min-width: 0;
   border: 1px solid var(--ui-border);
@@ -113,6 +126,7 @@
   align-items: center;
   gap: 0.75rem;
 }
+.editor,
 .editItem {
   padding: clamp(1rem, 3vw, 1.45rem);
 }
@@ -139,55 +153,29 @@
 .editItem[aria-current] {
   border-color: var(--ui-accent-border);
 }
-/* The article in the side panel of Članci (v5): fields as the administration draws them. */
 .editor {
   display: grid;
-  gap: var(--space-5);
+  gap: 0.9rem;
 }
-.fields {
-  display: grid;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--ui-line);
+.editor label {
+  min-width: 0;
 }
 .editor textarea {
   resize: vertical;
 }
-.check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--tap);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
+.editor label :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
 }
-.check input {
-  width: 20px;
-  height: 20px;
+.editor input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
   accent-color: var(--ui-accent);
+  margin-inline-end: 0.45rem;
 }
-.check:has(input:disabled) {
-  color: var(--ui-muted);
-  cursor: default;
-}
-.error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: 14px 16px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-danger-soft);
+.editor p[role="alert"] {
   color: var(--ui-danger);
-  font-size: var(--fs-meta);
-  line-height: 20px;
-  font-weight: var(--fw-semibold);
-}
-.error svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-.editor .toolRow > * {
-  flex: 1 1 160px;
 }
 @media (max-width: 720px) {
   .adminGrid {

@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  rentalChooseDay,
-  rentalDay,
-  rentalDayTaken,
   rentalDefaults,
   rentalInstant,
   rentalTimes,
@@ -103,67 +100,4 @@ test("taken days are named in order, joined where they touch, from today on", ()
     periods: [],
     more: false,
   });
-});
-
-test("the first press on the month is the pick-up, the second the return", () => {
-  const today = "2026-12-12";
-  const start = { pickup: "2026-12-13T09:00", dropoff: "2026-12-14T09:00", choosingEnd: false };
-  // The pick-up moves and the return keeps its length after it.
-  const picked = rentalChooseDay(start, "2026-12-20", today);
-  assert.deepEqual(picked, {
-    pickup: "2026-12-20T09:00",
-    dropoff: "2026-12-21T09:00",
-    choosingEnd: true,
-  });
-  // The return takes the pressed day and keeps its hour.
-  assert.deepEqual(rentalChooseDay(picked, "2026-12-23", today), {
-    pickup: "2026-12-20T09:00",
-    dropoff: "2026-12-23T09:00",
-    choosingEnd: false,
-  });
-  // On the pick-up's own day the return comes an hour after it, or the next day near midnight.
-  assert.equal(rentalChooseDay(picked, "2026-12-20", today).dropoff, "2026-12-20T10:00");
-  const late = { ...picked, pickup: "2026-12-20T23:30", dropoff: "2026-12-21T23:30" };
-  assert.equal(rentalChooseDay(late, "2026-12-20", today).dropoff, "2026-12-21T23:30");
-  // A day before the pick-up starts again from there, and the return that still comes after
-  // it keeps its place until the next press; a day behind us changes nothing.
-  assert.deepEqual(rentalChooseDay(picked, "2026-12-15", today), {
-    pickup: "2026-12-15T09:00",
-    dropoff: "2026-12-21T09:00",
-    choosingEnd: true,
-  });
-  assert.equal(rentalChooseDay(picked, "2026-12-11", today), picked);
-});
-
-test("a day of the month is free, taken for a part or taken whole", () => {
-  const entries = [
-    // 2. 12. 09:00 to 4. 12. 09:00 on Sarajevo's clock.
-    { startsAt: "2026-12-02T08:00:00.000Z", endsAt: "2026-12-04T08:00:00.000Z" },
-    // Two bookings that meet at noon and cover the 10th between them.
-    { startsAt: "2026-12-09T23:00:00.000Z", endsAt: "2026-12-10T11:00:00.000Z" },
-    { startsAt: "2026-12-10T11:00:00.000Z", endsAt: "2026-12-10T23:00:00.000Z" },
-  ];
-  assert.equal(rentalDayTaken(entries, "2026-12-01", zone), null);
-  assert.equal(rentalDayTaken(entries, "2026-12-02", zone), "part");
-  assert.equal(rentalDayTaken(entries, "2026-12-03", zone), "all");
-  assert.equal(rentalDayTaken(entries, "2026-12-04", zone), "part");
-  assert.equal(rentalDayTaken(entries, "2026-12-10", zone), "all");
-  assert.equal(rentalDayTaken([{ startsAt: "nije", endsAt: "ni ovo" }], "2026-12-03", zone), null);
-  assert.equal(rentalDayTaken(entries, "nije dan", zone), null);
-
-  const choice = { pickup: "2026-12-05T09:00", dropoff: "2026-12-08T09:00", choosingEnd: false };
-  const day = (value: string) => rentalDay(choice, value, entries, zone, "2026-12-02");
-  assert.deepEqual(day("2026-12-05"), {
-    role: "arrival",
-    taken: false,
-    part: false,
-    disabled: false,
-  });
-  assert.equal(day("2026-12-06").role, "between");
-  assert.equal(day("2026-12-08").role, "departure");
-  assert.equal(day("2026-12-09").role, null);
-  // Taken whole is closed; taken for a part stays open, and the server checks the exact hours.
-  assert.deepEqual(day("2026-12-03"), { role: null, taken: true, part: false, disabled: true });
-  assert.deepEqual(day("2026-12-04"), { role: null, taken: false, part: true, disabled: false });
-  assert.equal(day("2026-12-01").disabled, true);
 });

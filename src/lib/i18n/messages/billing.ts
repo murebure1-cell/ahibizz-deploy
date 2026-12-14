@@ -5,12 +5,8 @@ import type { Messages } from "./types";
 // lib/billing-theme.ts and are not translated.
 export const billing: Messages = {
   "Sigurno plaćanje": ["Secure payment", "Sichere Zahlung", "دفع آمن", "Güvenli ödeme"],
-  "Članarina {name}": [
-    "{name} membership",
-    "Mitgliedschaft {name}",
-    "عضوية {name}",
-    "{name} üyeliği",
-  ],
+  "Paket {name}": ["{name} package", "Paket {name}", "باقة {name}", "{name} paketi"],
+  Paket: ["Package", "Paket", "الباقة", "Paket"],
   "Danas plaćaš": ["You pay today", "Heute zahlst du", "تدفع اليوم", "Bugün ödeyeceğin"],
   "Naplaćuje se u eurima · 1 € = 1,95583 KM": [
     "Charged in euros · 1 € = 1.95583 KM",
@@ -37,23 +33,23 @@ export const billing: Messages = {
     "تعالج Dodo Payments عملية الدفع. لا يرى AhiBizz رقم بطاقتك.",
     "Ödemeyi Dodo Payments işler. AhiBizz kart numaranı görmez.",
   ],
-  "Članarina ne daje oznaku provjere ni Halal oznaku.": [
-    "A membership gives neither a verification badge nor a Halal badge.",
-    "Eine Mitgliedschaft verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
-    "العضوية لا تمنح شارة التحقق ولا شارة الحلال.",
-    "Üyelik ne doğrulama rozeti ne de Helal rozeti verir.",
+  "Paket ne daje oznaku provjere ni Halal oznaku.": [
+    "A package gives neither a verification badge nor a Halal badge.",
+    "Ein Paket verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+    "الباقة لا تمنح شارة التحقق ولا شارة الحلال.",
+    "Paket ne doğrulama rozeti ne de Helal rozeti verir.",
   ],
-  "Nazad na članarine": [
-    "Back to memberships",
-    "Zurück zu den Mitgliedschaften",
-    "العودة إلى العضويات",
-    "Üyeliklere dön",
+  "Nazad na pakete": [
+    "Back to packages",
+    "Zurück zu den Paketen",
+    "العودة إلى الباقات",
+    "Paketlere dön",
   ],
-  "{email} · članarina ide na ovaj nalog": [
-    "{email} · the membership goes to this account",
-    "{email} · die Mitgliedschaft gilt für dieses Konto",
-    "{email} · العضوية تُضاف إلى هذا الحساب",
-    "{email} · üyelik bu hesaba tanımlanır",
+  "{email} · paket ide na ovaj nalog": [
+    "{email} · the package goes to this account",
+    "{email} · das Paket gilt für dieses Konto",
+    "{email} · الباقة تُضاف إلى هذا الحساب",
+    "{email} · paket bu hesaba tanımlanır",
   ],
   "Sljedeće plaćanje {date}. Račun stiže na email.": [
     "Next payment {date}. The invoice arrives by email.",
@@ -99,11 +95,11 @@ export const billing: Messages = {
     "Tekrarlanırsa",
   ],
   "piši podršci": ["write to support", "schreib dem Support", "راسل الدعم", "desteğe yaz"],
-  "Članarina se ne uključuje dok plaćanje ne prođe.": [
-    "The membership is not switched on until the payment goes through.",
-    "Die Mitgliedschaft wird erst aktiviert, wenn die Zahlung durchgegangen ist.",
-    "لا تُفعَّل العضوية حتى تتم عملية الدفع.",
-    "Ödeme gerçekleşene kadar üyelik etkinleşmez.",
+  "Paket se ne uključuje dok plaćanje ne prođe.": [
+    "The package is not switched on until the payment goes through.",
+    "Das Paket wird erst aktiviert, wenn die Zahlung durchgegangen ist.",
+    "لا تُفعَّل الباقة حتى تتم عملية الدفع.",
+    "Ödeme gerçekleşene kadar paket etkinleşmez.",
   ],
   "{name} · mjesečno": [
     "{name} · monthly",
@@ -126,23 +122,23 @@ export const billing: Messages = {
   ],
   "do 3": ["up to 3", "bis zu 3", "حتى 3", "3'e kadar"],
   "do 10": ["up to 10", "bis zu 10", "حتى 10", "10'a kadar"],
-  "Članarina {name} je aktivna": [
-    "The {name} membership is active",
-    "Die Mitgliedschaft {name} ist aktiv",
-    "عضوية {name} مفعّلة",
-    "{name} üyeliği etkin",
+  "Paket {name} je aktivan": [
+    "The {name} package is active",
+    "Das Paket {name} ist aktiv",
+    "باقة {name} مفعّلة",
+    "{name} paketi etkin",
   ],
-  "Plaćeno {price}. Račun je poslan na email. Članarina se već vidi u aplikaciji.": [
-    "Paid {price}. The invoice was sent by email. The membership already shows in the app.",
-    "Bezahlt: {price}. Die Rechnung wurde per E-Mail gesendet. Die Mitgliedschaft ist in der App schon sichtbar.",
-    "تم دفع {price}. أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
-    "{price} ödendi. Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
+  "Plaćeno {price}. Račun je poslan na email. Paket se već vidi u aplikaciji.": [
+    "Paid {price}. The invoice was sent by email. The package already shows in the app.",
+    "Bezahlt: {price}. Die Rechnung wurde per E-Mail gesendet. Das Paket ist in der App schon sichtbar.",
+    "تم دفع {price}. أُرسلت الفاتورة بالبريد الإلكتروني. الباقة ظاهرة الآن في التطبيق.",
+    "{price} ödendi. Fatura e-postayla gönderildi. Paket uygulamada şimdiden görünüyor.",
   ],
-  "Račun je poslan na email. Članarina se već vidi u aplikaciji.": [
-    "The invoice was sent by email. The membership already shows in the app.",
-    "Die Rechnung wurde per E-Mail gesendet. Die Mitgliedschaft ist in der App schon sichtbar.",
-    "أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
-    "Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
+  "Račun je poslan na email. Paket se već vidi u aplikaciji.": [
+    "The invoice was sent by email. The package already shows in the app.",
+    "Die Rechnung wurde per E-Mail gesendet. Das Paket ist in der App schon sichtbar.",
+    "أُرسلت الفاتورة بالبريد الإلكتروني. الباقة ظاهرة الآن في التطبيق.",
+    "Fatura e-postayla gönderildi. Paket uygulamada şimdiden görünüyor.",
   ],
   "Otvori AhiBizz": ["Open AhiBizz", "AhiBizz öffnen", "افتح AhiBizz", "AhiBizz'i aç"],
   "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.":
@@ -178,19 +174,19 @@ export const billing: Messages = {
     "تدفع العضوية بالبطاقة على الويب، شهريًا، باليورو.",
     "Üyeliği webde kartla, aylık ve euro olarak ödersin.",
   ],
-  "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Članarina ne daje oznaku provjere ni Halal oznaku.":
+  "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Paket ne daje oznaku provjere ni Halal oznaku.":
     [
-      "Prices are in convertible marks (KM), monthly. Charged in euros · 1 € = 1.95583 KM. A membership gives neither a verification badge nor a Halal badge.",
-      "Die Preise sind in Konvertibler Mark (KM), monatlich. Abgerechnet wird in Euro · 1 € = 1,95583 KM. Eine Mitgliedschaft verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
-      "الأسعار بالمارك القابل للتحويل (KM)، شهريًا. يُحصَّل المبلغ باليورو · 1 € = 1,95583 KM. العضوية لا تمنح شارة التحقق ولا شارة الحلال.",
-      "Fiyatlar konvertibl mark (KM) cinsindendir, aylıktır. Euro olarak tahsil edilir · 1 € = 1,95583 KM. Üyelik ne doğrulama rozeti ne de Helal rozeti verir.",
+      "Prices are in convertible marks (KM), monthly. Charged in euros · 1 € = 1.95583 KM. A package gives neither a verification badge nor a Halal badge.",
+      "Die Preise sind in Konvertibler Mark (KM), monatlich. Abgerechnet wird in Euro · 1 € = 1,95583 KM. Ein Paket verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+      "الأسعار بالمارك القابل للتحويل (KM)، شهريًا. يُحصَّل المبلغ باليورو · 1 € = 1,95583 KM. الباقة لا تمنح شارة التحقق ولا شارة الحلال.",
+      "Fiyatlar konvertibl mark (KM) cinsindendir, aylıktır. Euro olarak tahsil edilir · 1 € = 1,95583 KM. Paket ne doğrulama rozeti ne de Helal rozeti verir.",
     ],
-  "Na webu, karticom, na stranici Moja članarina. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Članarina se odmah vidi i u aplikaciji na telefonu, na istom nalogu.":
+  "Na webu, karticom, na stranici Moj paket. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Paket se odmah vidi i u aplikaciji na telefonu, na istom nalogu.":
     [
-      "On the web, by card, on the page My membership. The payment is processed by Dodo Payments, in euros, once a month. Basic is free for the first 12 months and asks for no card. The membership shows at once in the app on your phone too, on the same account.",
-      "Im Web, per Karte, auf der Seite Meine Mitgliedschaft. Die Zahlung wird von Dodo Payments abgewickelt, in Euro, einmal im Monat. Basic ist in den ersten 12 Monaten kostenlos und verlangt keine Karte. Die Mitgliedschaft ist sofort auch in der App auf dem Handy sichtbar, im selben Konto.",
-      "على الويب، بالبطاقة، في صفحة عضويتي. تعالج Dodo Payments عملية الدفع، باليورو، مرة كل شهر. Basic مجاني في أول 12 شهرًا ولا يطلب بطاقة. تظهر العضوية فورًا في التطبيق على هاتفك أيضًا، على الحساب نفسه.",
-      "Webde, kartla, Üyeliğim sayfasında. Ödemeyi Dodo Payments işler; euro olarak, ayda bir kez. Basic ilk 12 ay ücretsizdir ve kart istemez. Üyelik, aynı hesapta telefondaki uygulamada da hemen görünür.",
+      "On the web, by card, on the page My package. The payment is processed by Dodo Payments, in euros, once a month. Basic is free for the first 12 months and asks for no card. The package shows at once in the app on your phone too, on the same account.",
+      "Im Web, per Karte, auf der Seite Mein Paket. Die Zahlung wird von Dodo Payments abgewickelt, in Euro, einmal im Monat. Basic ist in den ersten 12 Monaten kostenlos und verlangt keine Karte. Das Paket ist sofort auch in der App auf dem Handy sichtbar, im selben Konto.",
+      "على الويب، بالبطاقة، في صفحة باقتي. تعالج Dodo Payments عملية الدفع، باليورو، مرة كل شهر. Basic مجاني في أول 12 شهرًا ولا يطلب بطاقة. تظهر الباقة فورًا في التطبيق على هاتفك أيضًا، على الحساب نفسه.",
+      "Webde, kartla, Paketim sayfasında. Ödemeyi Dodo Payments işler; euro olarak, ayda bir kez. Basic ilk 12 ay ücretsizdir ve kart istemez. Paket, aynı hesapta telefondaki uygulamada da hemen görünür.",
     ],
   "Odaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
   "Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.": [
@@ -199,20 +195,20 @@ export const billing: Messages = {
     "محاولات كثيرة متتالية. انتظر بضع دقائق ثم حاول مرة أخرى.",
     "Art arda çok fazla deneme yapıldı. Birkaç dakika bekle ve tekrar dene.",
   ],
-  "Plaćanje je primljeno. Potvrda kasni; članarina će se uključiti čim stigne.": [
-    "The payment was received. The confirmation is late; the membership will switch on as soon as it arrives.",
-    "Die Zahlung ist eingegangen. Die Bestätigung verzögert sich; die Mitgliedschaft wird aktiviert, sobald sie da ist.",
-    "تم استلام الدفعة. التأكيد متأخر؛ ستُفعَّل العضوية فور وصوله.",
-    "Ödeme alındı. Onay gecikiyor; onay gelir gelmez üyelik etkinleşecek.",
+  "Plaćanje je primljeno. Potvrda kasni; paket će se uključiti čim stigne.": [
+    "The payment was received. The confirmation is late; the package will switch on as soon as it arrives.",
+    "Die Zahlung ist eingegangen. Die Bestätigung verzögert sich; das Paket wird aktiviert, sobald sie da ist.",
+    "تم استلام الدفعة. التأكيد متأخر؛ ستُفعَّل الباقة فور وصوله.",
+    "Ödeme alındı. Onay gecikiyor; onay gelir gelmez paket etkinleşecek.",
   ],
-  "Članarina se već vidi u aplikaciji.": [
-    "The membership already shows in the app.",
-    "Die Mitgliedschaft ist in der App schon sichtbar.",
-    "العضوية ظاهرة الآن في التطبيق.",
-    "Üyelik uygulamada şimdiden görünüyor.",
+  "Paket se već vidi u aplikaciji.": [
+    "The package already shows in the app.",
+    "Das Paket ist in der App schon sichtbar.",
+    "الباقة ظاهرة الآن في التطبيق.",
+    "Paket uygulamada şimdiden görünüyor.",
   ],
-  // "Moja članarina" (its title is in web-home.ts) and "Basic je uključen" (boards WebMojPaket,
-  // WebBasic and their phone boards).
+  "Moj paket": ["My package", "Mein Paket", "باقتي", "Paketim"],
+  // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],
   "Prvih 12 mjeseci je besplatno.": [
     "The first 12 months are free.",
@@ -323,14 +319,10 @@ export const billing: Messages = {
     "{used} / {limit}",
   ],
   "Reels danas": ["Reels today", "Reels heute", "ريلز اليوم", "Bugünkü Reels"],
-  "Promijeni članarinu": [
-    "Change membership",
-    "Mitgliedschaft wechseln",
-    "غيّر العضوية",
-    "Üyeliği değiştir",
-  ],
-  "tvoja članarina": ["your membership", "deine Mitgliedschaft", "عضويتك", "üyeliğin"],
-  "Promijeni na ovu": ["Change to this one", "Zu dieser wechseln", "غيّر إلى هذه", "Buna geç"],
+  "Promijeni paket": ["Change package", "Paket wechseln", "غيّر الباقة", "Paketi değiştir"],
+  "Tvoj paket": ["Your package", "Dein Paket", "باقتك", "Paketin"],
+  "tvoj paket": ["your package", "dein Paket", "باقتك", "paketin"],
+  "Promijeni na ovaj": ["Change to this one", "Zu diesem wechseln", "غيّر إلى هذه", "Buna geç"],
   "Po dogovoru · piši nam": [
     "By agreement · write to us",
     "Nach Vereinbarung · schreib uns",
@@ -339,11 +331,11 @@ export const billing: Messages = {
   ],
   "Javi nam se.": ["Get in touch.", "Melde dich bei uns.", "تواصل معنا.", "Bize ulaş."],
   "Piši nam": ["Write to us", "Schreib uns", "راسلنا", "Bize yaz"],
-  "Nova članarina važi od sljedećeg plaćanja.": [
-    "The new membership applies from the next payment.",
-    "Die neue Mitgliedschaft gilt ab der nächsten Zahlung.",
-    "تسري العضوية الجديدة من الدفعة التالية.",
-    "Yeni üyelik bir sonraki ödemeden itibaren geçerlidir.",
+  "Novi paket važi od sljedećeg plaćanja.": [
+    "The new package applies from the next payment.",
+    "Das neue Paket gilt ab der nächsten Zahlung.",
+    "تسري الباقة الجديدة من الدفعة التالية.",
+    "Yeni paket bir sonraki ödemeden itibaren geçerlidir.",
   ],
   "{name} važi od sljedećeg plaćanja, {date}.": [
     "{name} applies from the next payment, {date}.",
@@ -355,7 +347,7 @@ export const billing: Messages = {
     "Switch to {name}",
     "Zu {name} wechseln",
     "انتقل إلى {name}",
-    "{name} üyeliğine geç",
+    "{name} paketine geç",
   ],
   Računi: ["Invoices", "Rechnungen", "الفواتير", "Faturalar"],
   "Otkaži članarinu": [
@@ -370,12 +362,12 @@ export const billing: Messages = {
     "سارية حتى نهاية الشهر المدفوع.",
     "Ödenen ayın sonuna kadar geçerlidir.",
   ],
-  "Članarina vrijedi za cijeli nalog, na webu i u aplikaciji. Članarina ne daje oznaku provjere ni Halal oznaku.":
+  "Paket vrijedi za cijeli nalog, na webu i u aplikaciji. Paket ne daje oznaku provjere ni Halal oznaku.":
     [
-      "A membership covers the whole account, on the web and in the app. A membership gives neither a verification badge nor a Halal badge.",
-      "Eine Mitgliedschaft gilt für das ganze Konto, im Web und in der App. Eine Mitgliedschaft verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
-      "العضوية تشمل الحساب كله، على الويب وفي التطبيق. العضوية لا تمنح شارة التحقق ولا شارة الحلال.",
-      "Üyelik, webde ve uygulamada hesabın tamamı için geçerlidir. Üyelik ne doğrulama rozeti ne de Helal rozeti verir.",
+      "A package covers the whole account, on the web and in the app. A package gives neither a verification badge nor a Halal badge.",
+      "Ein Paket gilt für das ganze Konto, im Web und in der App. Ein Paket verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+      "الباقة تشمل الحساب كله، على الويب وفي التطبيق. الباقة لا تمنح شارة التحقق ولا شارة الحلال.",
+      "Paket, webde ve uygulamada hesabın tamamı için geçerlidir. Paket ne doğrulama rozeti ne de Helal rozeti verir.",
     ],
   "Sačekaj…": ["Please wait…", "Bitte warten…", "انتظر…", "Bekle…"],
   // "Ahi krediti" (the owner's decision of 2026-12-07): packs bought by card, spent on
@@ -442,7 +434,7 @@ export const billing: Messages = {
     "يحمل دائمًا وسم «ممول».",
     "Her zaman “Sponsorlu” etiketini taşır.",
   ],
-  "Ne daje oznaku provjere ni Halal oznaku.": [
+  "Ne daje značku verifikacije ni Halal oznaku.": [
     "Gives neither a verification badge nor a Halal badge.",
     "Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
     "لا يمنح شارة التحقق ولا شارة الحلال.",
@@ -620,7 +612,7 @@ export const billing: Messages = {
     "لا توجد مدينة مسجلة للنشاط.",
     "İşletmenin kayıtlı şehri yok.",
   ],
-  "Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.": [
+  "Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.": [
     "Always carries the label “Sponsored”. Gives neither a verification badge nor a Halal badge.",
     "Trägt immer die Kennzeichnung „Gesponsert“. Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
     "يحمل دائمًا وسم «ممول». لا يمنح شارة التحقق ولا شارة الحلال.",

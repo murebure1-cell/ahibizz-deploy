@@ -1,154 +1,68 @@
 /*
- * Istaknute na početnoj (prototype v5 "naslovna/istaknute"): what stands on the home on the
- * left, in the visitor's order, and the search for a published business on the right.
+ * "Istaknute na početnoj" for the administration. The bar, the groups, the rows, the notice and
+ * the form are the banner screen's own (home-banner-admin.module.css, ui/rows.module.css); only
+ * the small controls at the end of a row and the search results are drawn here.
  */
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-.box {
-  margin: 0;
-  padding: var(--space-2) 20px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-lg);
-  list-style: none;
-}
-.box > p {
-  padding-block: var(--space-4);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 76px;
-  padding-block: var(--space-3);
-}
-.row + .row {
-  border-top: 1px solid var(--ui-line);
-}
-.place {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--ui-surface-soft);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
-  font-style: normal;
-}
-.text {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  justify-items: start;
-  min-width: 0;
-}
-.text strong {
-  overflow-wrap: anywhere;
-  font-size: var(--fs-body);
-  line-height: 22px;
-  font-weight: var(--fw-bold);
-}
-.text > span {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
-}
 .actions {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
 }
-.round {
-  display: inline-grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  border: 0;
-  border-radius: 50%;
-  background: var(--ui-surface-soft);
-  color: var(--ui-text);
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out);
+.actions form {
+  display: contents;
 }
-.round:hover:not(:disabled) {
-  background: var(--ui-hover);
+.small {
+  min-height: 36px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  font-size: 13px;
 }
-.round:disabled {
-  opacity: 0.35;
-  cursor: default;
+.small:disabled {
+  opacity: 0.45;
 }
-.round:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.round svg {
-  width: 18px;
-  height: 18px;
-}
-.up svg {
-  rotate: -90deg;
-}
-.down svg {
-  rotate: 90deg;
-}
-.search {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+.danger {
+  color: var(--ui-danger);
 }
 .found {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.soft {
-  border-color: transparent;
-  background: var(--ui-surface-soft);
+.found li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--ui-border);
 }
-.byLink {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--ui-line);
+.found li:first-child {
+  border-top: 0;
 }
-.byLink summary {
-  min-height: var(--tap);
-  font-weight: var(--fw-bold);
-  line-height: var(--tap);
-  cursor: pointer;
+.foundText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
 }
-.linkForm {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  max-width: 480px;
+.foundText strong {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.linkForm label {
-  width: 100%;
+.foundText span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
 }
-
-@media (max-width: 960px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 743px) {
-  .box {
-    padding-inline: 16px;
-  }
-  .row {
-    flex-wrap: wrap;
-  }
-  .actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
+.empty {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
 }

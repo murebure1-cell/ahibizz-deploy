@@ -24,16 +24,15 @@ import { LandingWhy } from "./LandingWhy";
 import shared from "./landing.module.css";
 
 /**
- * The landing page a visitor without a session sees at "/", in the fifth version (prototype "Web
- * i ulaz", v5/web.html, the owner's "1:1" of 2026-12-11): Airbnb's web with our colours. The web
- * header with the large search, the heading with its photos, what AhiBizz is as a row of photo
- * cards, what you can do in tabs, the categories, why AhiBizz, the part for sisters, the five
- * steps for owners, AhiDot and the business plan, the memberships ("članarine") with their cards,
- * the questions, AHI zajednica (web only) and the closing call with the install card. Each part
- * is its own component. Since 2026-12-08 the owner sets their order, hides any of them and gives
- * each a width, background and motion in the landing editor (lib/landing-editor.ts); his own
- * texts and photos replace the built ones (server/landing-content.ts). The only loop, the hero's
- * ping, waits off the screen (LandingLoops).
+ * The landing page a visitor without a session sees at "/", as drawn on "Web početna" and
+ * "Web početna mobilna" and approved by the owner on 2026-12-02: the heading, what AhiBizz is
+ * with the Dot clip, what you can do, the categories, why AhiBizz, the five steps for owners,
+ * the part for sisters, Dot the advisor, the memberships ("članarine") with their cards, AHI zajednica
+ * (web only), the questions and the closing call with the install card. Each part is its own
+ * component. Since 2026-12-08 the owner sets their order, hides any of them and gives each a
+ * width, background and motion in the landing editor (lib/landing-editor.ts); his own
+ * texts replace the built ones (server/landing-content.ts). Motion is decoration only; the loops
+ * run while on the screen (LandingLoops; the globe watches the screen itself, WhyGlobe).
  *
  * While the app is closed (lib/opening.ts) no link here leads into it: the main button is
  * "Registruj se", the second "Prijava", and the page says that we open soon and tell a
@@ -53,12 +52,12 @@ export async function LandingPage() {
     features: <LandingFeatures />,
     categories: <LandingCategories />,
     why: <LandingWhy />,
-    sisters: <LandingSisters closed={closed} />,
     steps: <LandingSteps />,
+    sisters: <LandingSisters />,
     dot: <LandingDot />,
     memberships: <LandingMemberships />,
-    faq: <LandingFaq closed={closed} />,
     community: !IS_PLAY_EDITION && <LandingCommunity />,
+    faq: <LandingFaq closed={closed} />,
     closing: <LandingClosing closed={closed} />,
   };
   // His accent colours, already checked for contrast and shape (parseLandingDoc): hex only.
@@ -69,9 +68,9 @@ export async function LandingPage() {
         // biome-ignore lint/security/noDangerouslySetInnerHtml: Only validated #rrggbb colours reach this rule.
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
       )}
-      <div className={shared.page} data-landing-theme="" data-search="">
+      <div className={shared.page} data-landing-theme="">
         <LandingHeader onLanding closed={closed} arrive={false} />
-        <main id="glavni-sadrzaj" className={shared.content}>
+        <main id="glavni-sadrzaj">
           {doc.sections.map((section) =>
             section.hidden || !parts[section.id] ? null : (
               <div

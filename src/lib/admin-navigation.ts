@@ -125,25 +125,16 @@ export const homeBannerPath = "/administracija/baner";
 export const homeFeaturedPath = "/administracija/istaknute";
 /** Banners bought with Ahi credits that wait for the administration's approval (0085). */
 export const sponsoredBannersPath = "/administracija/sponzorisano";
-/**
- * "Novosti u aplikaciji": short announcements the administration writes and a signed-in person
- * sees once when she opens the app (the owner's "ok radi" of 2026-12-12, migration 0097).
- */
-export const appNewsPath = "/administracija/novosti";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const account = "[A-Za-z0-9_-]{1,128}";
 /**
- * The moderation screens of one account (with the warning open beside it, `?opomena=`), warning,
- * inspector or new warning, the issued warnings and the new warning's choice of business (owner
- * 2026-12-11), exactly as the screens build them (src/lib/moderation.ts); anything else is no
- * destination.
+ * The moderation screens of one account, warning, inspector or new warning, exactly as the
+ * screens build them (src/lib/moderation.ts); anything else is no destination.
  */
 const moderationReturn = new RegExp(
-  `^(?:/administracija/opomene/nalog/${account}(?:\\?opomena=${uuid})?` +
-    `|/administracija/opomene/opomena/${uuid}` +
-    `|/administracija/opomene/izdate` +
+  `^(?:/administracija/opomene/nalog/${account}|/administracija/opomene/opomena/${uuid}` +
     `|/administracija/inspektori/${account}` +
-    `|/administracija/opomene/nova(?:\\?djelatnost=${uuid}(?:&(?:inspekcija|prijava)=${uuid})?)?)$`,
+    `|/administracija/opomene/nova\\?djelatnost=${uuid}(?:&(?:inspekcija|prijava)=${uuid})?)$`,
 );
 export function adminReturnPath(value: unknown): string | null {
   if (
@@ -168,7 +159,6 @@ export function adminReturnPath(value: unknown): string | null {
     value === homeBannerPath ||
     value === homeFeaturedPath ||
     value === sponsoredBannersPath ||
-    value === appNewsPath ||
     // The landing editor, the social posts and the separate administration account.
     value === "/administracija/naslovna" ||
     value === "/administracija/objave" ||

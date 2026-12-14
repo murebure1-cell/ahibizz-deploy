@@ -143,7 +143,7 @@ export function noticeMailContent(message: NoticeEmail) {
           ],
           actionLabel: person ? "Pogledaj profil" : "Moje djelatnosti",
           url: message.url,
-          note: "Značka se ne kupuje i ne zavisi od članarine. Ako se podaci promijene, možemo tražiti novu provjeru.",
+          note: "Značka se ne kupuje i ne zavisi od paketa. Ako se podaci promijene, možemo tražiti novu provjeru.",
         });
       return renderAhiEmail({
         subject: "Oznaka verifikacije je povučena — AhiBizz",

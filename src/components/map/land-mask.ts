@@ -5,7 +5,7 @@ let mask: Promise<LandMask> | null = null;
 
 /**
  * The land of the world as a small flat picture, drawn once from the outlines the app ships and
- * shared by every dotted globe on a page (DotGlobe on the map).
+ * shared by every dotted globe on a page (DotGlobe on the map, WhyGlobe on the landing page).
  * Runs in the browser only; a failed load is forgotten, so a later globe tries again.
  */
 export function loadLandMask(): Promise<LandMask> {

@@ -26,7 +26,6 @@ import {
 } from "../../lib/booking-client";
 import { type BookingQuote, createBookingSubmission } from "../../lib/booking-submission";
 import { addDays, dateKey } from "../../lib/booking-time";
-import { homeDayLine } from "../../lib/display-date";
 import { tokenMs } from "../../lib/motion-tokens";
 import { createPublicBookingOffer } from "../../lib/public-booking-offer";
 import { useOtherClock } from "../../lib/viewer-clock";
@@ -428,66 +427,30 @@ function BookingWorkspace({
           title={preview ? t("Zahtjev je sačuvan u pregledu.") : t("Zahtjev je poslan.")}
           summary={
             <>
-              {/* As drawn on the sent screen (prototype v5): the request waits for the business,
-                  never "Potvrđeno" before it says so; a later status is shown as it is. */}
-              <p className={styles.doneName} dir="auto">
-                {done.businessTitle}
+              <p className={styles.doneWhat} dir="auto">
+                {done.serviceName}
               </p>
               <p>
-                <span className={styles.waiting} data-status={done.status}>
-                  <Icon name="clock" />
-                  {done.status === "requested"
-                    ? t("Čeka potvrdu djelatnosti")
-                    : t(bookingStatusLabels[done.status])}
-                </span>
+                {bookingShortDate(dateKey(new Date(done.startsAt), done.timezone), locale)} ·{" "}
+                {clock(done.startsAt, done.timezone)}–{clock(done.endsAt, done.timezone)}
               </p>
-              <div className={styles.when}>
-                <p className={styles.whenDay}>
-                  {homeDayLine(new Date(done.startsAt), locale, done.timezone)}
-                </p>
-                <p className={styles.whenTime} dir="ltr">
-                  {clock(done.startsAt, done.timezone)}
-                </p>
-                <p className={styles.whenWhat}>
-                  <span dir="auto">{done.serviceName}</span> · {done.durationMinutes} min ·{" "}
-                  {bookingMoney(done.priceMinor)}
-                </p>
-                {done.staffName && (
-                  <p className={styles.whenWhat} dir="auto">
-                    {t("Radi: {name}", { name: done.staffName })}
-                    {done.womenOnly && ` · ${t("Samo žensko osoblje")}`}
-                  </p>
-                )}
-              </div>
-              {done.status === "requested" && (
-                <p className={styles.whenNote}>
-                  {t("Termin je zauzet za tebe dok ga {ime} ne potvrdi ili odbije.", {
-                    ime: done.businessTitle,
-                  })}
+              <p>
+                {done.durationMinutes} min · {bookingMoney(done.priceMinor)} ·{" "}
+                {t(bookingStatusLabels[done.status])}
+              </p>
+              {done.staffName && (
+                <p dir="auto">
+                  {t("Radi: {name}", { name: done.staffName })}
+                  {done.womenOnly && ` · ${t("Samo žensko osoblje")}`}
                 </p>
               )}
             </>
           }
           actions={
             <>
-              <div className={styles.doneLinks}>
-                <Link href={mine}>
-                  <span className={styles.doneIcon} aria-hidden="true">
-                    <Icon name="calendar" />
-                  </span>
-                  <span>{t("Moji termini")}</span>
-                  <Icon name="chevron" />
-                </Link>
-                {!preview && (
-                  <Link href={`/djelatnosti/${businessId}/uputstva`}>
-                    <span className={styles.doneIcon} aria-hidden="true">
-                      <Icon name="route" />
-                    </span>
-                    <span>{t("Kako doći")}</span>
-                    <Icon name="chevron" />
-                  </Link>
-                )}
-              </div>
+              <Link className={styles.send} href={mine}>
+                {t("Moji termini")}
+              </Link>
               <button
                 type="button"
                 className={styles.minor}

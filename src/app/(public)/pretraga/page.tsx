@@ -1,13 +1,10 @@
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Suspense } from "react";
 import { DirectoryResultCard } from "../../../components/directory/DirectoryResultCard";
 import { DirectorySearchForm } from "../../../components/directory/DirectorySearchForm";
 import styles from "../../../components/directory/public-search.module.css";
 import { EmptyDirectory } from "../../../components/EmptyDirectory";
 import { SaveSearchButton } from "../../../components/favorites/SavedSearches";
-import { DirectorySearchSheet } from "../../../components/home/DirectorySearchSheet";
-import { Icon } from "../../../components/Icon";
 import {
   type DirectorySearchParams,
   directorySearchSuffix,
@@ -161,90 +158,10 @@ export default async function SearchPage({
       womenOnly ||
       row,
   );
-  // The title pill (prototype v5, .pretraga-mala): what is searched, and under it the place,
-  // "Otvoreno sada" and how many businesses were found.
-  const title = query
-    ? t("Rezultati za {q}", { q: `„${query}”` })
-    : categoryName(subcategoryId) ||
-      categoryName(categoryId) ||
-      (row === "autoservisi"
-        ? t("Autoservisi")
-        : featuredOnly
-          ? t("Istaknute djelatnosti")
-          : openNow
-            ? t("Otvoreno sada")
-            : t("Sve djelatnosti"));
-  // Without a total from the directory, a first page that holds everything is the count.
-  const found = total ?? (available && page === 1 && !hasMore ? items.length : undefined);
-  const countText =
-    found === undefined
-      ? ""
-      : t(
-          sisterLed
-            ? bosnianForm(
-                found,
-                msg("{count} djelatnost koju vodi sestra"),
-                msg("{count} djelatnosti koje vode sestre"),
-                msg("{count} djelatnosti koje vode sestre"),
-              )
-            : bosnianForm(
-                found,
-                msg("{count} djelatnost"),
-                msg("{count} djelatnosti"),
-                msg("{count} djelatnosti"),
-              ),
-          { count: found },
-        );
-  const summary = [
-    city,
-    openNow && (query || categoryId || subcategoryId || row || featuredOnly)
-      ? t("Otvoreno sada")
-      : "",
-    countText,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const pill = (
-    <>
-      <span className={styles.pillTitle} dir="auto">
-        {title}
-      </span>
-      {summary && (
-        <span className={styles.pillSub} dir="auto">
-          {summary}
-        </span>
-      )}
-    </>
-  );
-  const featuredValue =
-    featuredOnly === "all" ? "sve" : featuredOnly === "category" ? "kategorija" : "1";
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <h1 className={styles.srOnly}>{title}</h1>
+      <h1 className={styles.srOnly}>{t("Pretraga djelatnosti")}</h1>
       <DirectorySearchForm
-        search={
-          <Suspense fallback={<span className={styles.titlePill}>{pill}</span>}>
-            <DirectorySearchSheet
-              categories={categories}
-              triggerClassName={styles.titlePill}
-              triggerLabel={t("Promijeni pretragu: {naslov}", { naslov: title })}
-              initial={{
-                q: query,
-                categoryId: subcategoryId ? "" : categoryId,
-                place: city,
-                openNow,
-              }}
-              keep={{
-                ...(sisterLed ? { sestre: "1" } : {}),
-                ...(womenOnly ? { zene: "1" } : {}),
-                ...(row ? { red: row } : {}),
-                ...(featuredOnly ? { istaknute: featuredValue } : {}),
-              }}
-            >
-              {pill}
-            </DirectorySearchSheet>
-          </Suspense>
-        }
         featuredOnly={featuredOnly}
         openNow={openNow}
         sisterLed={sisterLed}
@@ -270,9 +187,40 @@ export default async function SearchPage({
       />
       <div>
         <section aria-label={t("Rezultati pretrage")}>
-          <h2 className={styles.srOnly} aria-live="polite">
-            {countText || (filtered ? t("Rezultati pretrage") : t("Sve djelatnosti"))}
-          </h2>
+          <div className={styles.resultsHeading}>
+            <h2 aria-live="polite">
+              {total === undefined
+                ? filtered
+                  ? t("Rezultati pretrage")
+                  : t("Sve djelatnosti")
+                : t(
+                    sisterLed
+                      ? bosnianForm(
+                          total,
+                          msg("{count} djelatnost koju vodi sestra"),
+                          msg("{count} djelatnosti koje vode sestre"),
+                          msg("{count} djelatnosti koje vode sestre"),
+                        )
+                      : bosnianForm(
+                          total,
+                          msg("{count} djelatnost"),
+                          msg("{count} djelatnosti"),
+                          msg("{count} djelatnosti"),
+                        ),
+                    { count: total },
+                  )}
+            </h2>
+            <nav className={styles.viewSwitch} aria-label={t("Prikaz rezultata")}>
+              <span aria-current="page">{t("Lista")}</span>
+              {/* The map opens on the streets of the searched place when that place is on it. */}
+              <Link
+                href={city ? `/mapa?${new URLSearchParams({ grad: city })}` : "/mapa"}
+                prefetch={false}
+              >
+                {t("Mapa")}
+              </Link>
+            </nav>
+          </div>
           {filtered && (!invalidFilters || (available && savedQuery)) && (
             <div className={styles.resultsActions}>
               {!invalidFilters && <Link href="/pretraga">{t("Očisti pretragu")}</Link>}
@@ -368,17 +316,6 @@ export default async function SearchPage({
           )}
         </section>
       </div>
-      {/* The map opens on the streets of the searched place when that place is on it. */}
-      {available && !invalidFilters && items.length > 0 && (
-        <Link
-          className={styles.mapButton}
-          href={city ? `/mapa?${new URLSearchParams({ grad: city })}` : "/mapa"}
-          prefetch={false}
-        >
-          {t("Mapa")}
-          <Icon name="pin" />
-        </Link>
-      )}
     </main>
   );
 }

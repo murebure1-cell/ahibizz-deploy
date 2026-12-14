@@ -11,10 +11,8 @@ import {
   type MapPointWrite,
 } from "../../lib/map-points";
 import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search";
-import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { AdminScreen, Chip, Empty, Note, SkeletonRows, State } from "./AdminKit";
-import kit from "./kit.module.css";
+import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./map-points.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
@@ -96,9 +94,8 @@ function stated(business: MapPointBusiness): string {
  * businesses that state an address and have no point on the map are looked up one after another
  * in the app's own address search. Those whose address is exact (lib/map-points.ts) are offered
  * with a tick each; one press, confirmed on the page, sets their points. The rest is listed
- * with the reason and gets nothing. Drawn as prototype v5 "katalog/tacke": the exact ones on the
- * start side, the rest beside them. The prototype's small map is left out: its pins stand on
- * made-up places.
+ * with the reason and gets nothing. The screen is not drawn on the canvas yet; it is built from
+ * the list screens' own rows.
  *
  * `fixture` is for the local preview only: it shows a result without a server or a lookup.
  */
@@ -216,195 +213,165 @@ export function MapPoints({
     }
   }
 
-  const title = (business: MapPointBusiness) => <b dir="auto">{business.title}</b>;
-  const loading = looking && businesses === null;
+  const title = (business: MapPointBusiness) => <span dir="auto">{business.title}</span>;
   return (
-    <AdminScreen title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")}>
-      <p className={`${kit.quiet} ${styles.lead}`}>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")} />
+      <p className={rowStyles.lead}>
         {t(
           "Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa tačna: ulica i kućni broj u navedenom gradu.",
         )}
       </p>
-      <div className={styles.notes}>
-        {looking && businesses !== null && (
-          <Note icon="search" role="status">
-            {t("Tražimo adrese: {done} od {total}…", { done: checked, total: list.length })}
-          </Note>
-        )}
-        {error && (
-          <Note tone="error" icon="warning" role="alert">
-            {t(error)}
-          </Note>
-        )}
-        {more && (
-          <Note role="status">
-            {t("Prikazano je prvih 200. Ostale se vide nakon nove provjere.")}
-          </Note>
-        )}
-      </div>
 
-      {loading ? (
-        <>
-          <span className={kit.sr} role="status">
-            {t("Učitavamo djelatnosti…")}
-          </span>
-          <SkeletonRows count={4} />
-        </>
-      ) : !looking && businesses !== null && list.length === 0 ? (
-        <Empty
-          icon="pin"
-          title={t("Nema objavljenih djelatnosti s adresom, a bez tačke na mapi.")}
-        />
+      {looking && (
+        <p className={styles.notice} role="status">
+          {businesses === null
+            ? t("Učitavamo djelatnosti…")
+            : t("Tražimo adrese: {done} od {total}…", { done: checked, total: list.length })}
+        </p>
+      )}
+      {error && (
+        <p className={styles.notice} data-bad="" role="alert">
+          {t(error)}
+        </p>
+      )}
+      {more && (
+        <p className={styles.notice} data-warn="" role="status">
+          {t("Prikazano je prvih 200. Ostale se vide nakon nove provjere.")}
+        </p>
+      )}
+      {!looking && businesses !== null && list.length === 0 && (
+        <p className={styles.notice} role="status">
+          {t("Nema objavljenih djelatnosti s adresom, a bez tačke na mapi.")}
+        </p>
+      )}
+
+      {writes ? (
+        <RowGroup title={t("Rezultat")}>
+          {writes.map((line) => {
+            const business = list.find((item) => item.id === line.businessId);
+            return (
+              <Row
+                key={line.businessId}
+                icon="pin"
+                title={business ? title(business) : line.businessId}
+                sub={
+                  line.result === "set"
+                    ? business && <span dir="auto">{stated(business)}</span>
+                    : t(skipText[line.reason] ?? msg("Nije upisano"))
+                }
+                end={
+                  <RowPill kind={line.result === "set" ? "ok" : "wait"}>
+                    {line.result === "set" ? t("Postavljeno") : t("Preskočeno")}
+                  </RowPill>
+                }
+              />
+            );
+          })}
+        </RowGroup>
       ) : (
-        <div className={styles.columns}>
-          {writes ? (
-            <section className={styles.panel} aria-labelledby="tacke-rezultat">
-              <h2 id="tacke-rezultat">{t("Rezultat")}</h2>
-              <ul className={styles.rows}>
-                {writes.map((line) => {
-                  const business = list.find((item) => item.id === line.businessId);
-                  return (
-                    <li key={line.businessId}>
-                      <span className={styles.mark} aria-hidden="true">
-                        <Icon name="pin" />
-                      </span>
-                      <span className={kit.whoText}>
-                        {business ? title(business) : <b>{line.businessId}</b>}
-                        <span dir="auto">
-                          {line.result === "set"
-                            ? business && stated(business)
-                            : t(skipText[line.reason] ?? msg("Nije upisano"))}
-                        </span>
-                      </span>
-                      <State tone={line.result === "set" ? "ok" : "wait"}>
-                        {line.result === "set" ? t("Postavljeno") : t("Preskočeno")}
-                      </State>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : (
-            <section className={styles.panel} aria-labelledby="tacke-tacne">
-              <h2 id="tacke-tacne">
-                {t("Tačna adresa — bit će postavljeno ({count})", { count: chosen.length })}
-              </h2>
-              {exact.length === 0 ? (
-                <p className={kit.quiet}>
-                  {looking ? t("Učitavamo djelatnosti…") : t("Nijedna adresa nije tačna.")}
-                </p>
-              ) : (
-                <ul className={styles.rows}>
-                  {exact.map(({ business, verdict }) => (
-                    <li key={business.id}>
-                      <label className={styles.pick}>
-                        <input
-                          type="checkbox"
-                          aria-label={t("Postavi tačku: {title}", { title: business.title })}
-                          checked={!left.includes(business.id)}
-                          disabled={busy || looking || Boolean(fixture)}
-                          onChange={(event) =>
-                            setLeft((current) =>
-                              event.target.checked
-                                ? current.filter((id) => id !== business.id)
-                                : [...current, business.id],
-                            )
-                          }
-                        />
-                      </label>
-                      <span className={kit.whoText}>
-                        {title(business)}
-                        <span dir="auto">{stated(business)}</span>
-                        <span>
-                          {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
-                          {" · "}
-                          <a
-                            className={styles.link}
-                            href={`https://www.google.com/maps?q=${verdict.point.latitude},${verdict.point.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {t("Pogledaj na mapi")}
-                          </a>
-                        </span>
-                      </span>
-                      <Chip>
-                        {verdict.precision === "rooftop"
-                          ? t("do kuće")
-                          : t("procijenjeno duž ulice")}
-                      </Chip>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {!looking && exact.length > 0 && (
-                <div className={styles.confirm}>
-                  <label className={styles.tick}>
-                    <input
-                      type="checkbox"
-                      checked={agreed}
-                      disabled={busy || chosen.length === 0 || Boolean(fixture)}
-                      onChange={(event) => setAgreed(event.target.checked)}
-                    />
-                    <span>
-                      {t(
-                        "Potvrđujem: označenim djelatnostima postavlja se tačka na mapi s pronađene adrese. Vlasnik je kasnije može pomjeriti.",
-                      )}
-                    </span>
-                  </label>
-                  <div>
-                    <button
-                      className="button button-primary"
-                      type="button"
-                      disabled={busy || !agreed || chosen.length === 0}
-                      aria-busy={busy}
-                      onClick={() => void write()}
+        exact.length > 0 && (
+          <RowGroup
+            title={t("Tačna adresa — bit će postavljeno ({count})", { count: chosen.length })}
+          >
+            {exact.map(({ business, verdict }) => (
+              <Row
+                key={business.id}
+                title={title(business)}
+                sub={
+                  <>
+                    <span dir="auto">{stated(business)}</span>
+                    <br />
+                    {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
+                    {" · "}
+                    {verdict.precision === "rooftop" ? t("do kuće") : t("procijenjeno duž ulice")}
+                    {" · "}
+                    <a
+                      className={styles.link}
+                      href={`https://www.google.com/maps?q=${verdict.point.latitude},${verdict.point.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
-                      {busy
-                        ? t("Postavljamo tačke…")
-                        : t("Postavi tačke ({count})", { count: chosen.length })}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
+                      {t("Pogledaj na mapi")}
+                    </a>
+                  </>
+                }
+                end={
+                  <input
+                    className={styles.check}
+                    type="checkbox"
+                    aria-label={t("Postavi tačku: {title}", { title: business.title })}
+                    checked={!left.includes(business.id)}
+                    disabled={busy || looking || Boolean(fixture)}
+                    onChange={(event) =>
+                      setLeft((current) =>
+                        event.target.checked
+                          ? current.filter((id) => id !== business.id)
+                          : [...current, business.id],
+                      )
+                    }
+                  />
+                }
+              />
+            ))}
+          </RowGroup>
+        )
+      )}
 
-          {!writes && (
-            <section className={styles.panel} aria-labelledby="tacke-netacne">
-              <h2 id="tacke-netacne">
-                {t("Nije tačno — ne postavlja se ({count})", { count: inexact.length })}
-              </h2>
-              {inexact.length > 0 && (
-                <ul className={styles.rows}>
-                  {inexact.map(({ business, verdict }) => (
-                    <li key={business.id}>
-                      <span className={styles.mark} aria-hidden="true">
-                        <Icon name="warning" />
-                      </span>
-                      <span className={kit.whoText}>
-                        {title(business)}
-                        <span dir="auto">{stated(business)}</span>
-                        <span className={styles.reason}>
-                          {t(reasonText[verdict.reason])}
-                          {verdict.found && (
-                            <>
-                              {" · "}
-                              {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
-                            </>
-                          )}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+      {!writes && inexact.length > 0 && (
+        <RowGroup title={t("Nije tačno — ne postavlja se ({count})", { count: inexact.length })}>
+          {inexact.map(({ business, verdict }) => (
+            <Row
+              key={business.id}
+              title={title(business)}
+              sub={
+                <>
+                  <span dir="auto">{stated(business)}</span>
+                  <br />
+                  <span className={styles.reason}>{t(reasonText[verdict.reason])}</span>
+                  {verdict.found && (
+                    <>
+                      {" · "}
+                      {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
+                    </>
+                  )}
+                </>
+              }
+            />
+          ))}
+        </RowGroup>
+      )}
+
+      {!writes && !looking && exact.length > 0 && (
+        <section className={styles.panel} aria-label={t("Postavljanje tačaka")}>
+          <label className={styles.tick}>
+            <input
+              type="checkbox"
+              checked={agreed}
+              disabled={busy || chosen.length === 0 || Boolean(fixture)}
+              onChange={(event) => setAgreed(event.target.checked)}
+            />
+            <span>
+              {t(
+                "Potvrđujem: označenim djelatnostima postavlja se tačka na mapi s pronađene adrese. Vlasnik je kasnije može pomjeriti.",
               )}
-              <p className={kit.quiet}>
-                {t("Ne šalje se nijedan email i ne dodjeljuje nijedna oznaka.")}
-              </p>
-            </section>
-          )}
-        </div>
+            </span>
+          </label>
+          <div className={styles.actions}>
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={busy || !agreed || chosen.length === 0}
+              aria-busy={busy}
+              onClick={() => void write()}
+            >
+              {busy
+                ? t("Postavljamo tačke…")
+                : t("Postavi tačke ({count})", { count: chosen.length })}
+            </button>
+          </div>
+          <p>{t("Ne šalje se nijedan email i ne dodjeljuje nijedna oznaka.")}</p>
+        </section>
       )}
 
       {!looking && !fixture && (writes || error || inexact.length > 0) && (
@@ -419,6 +386,6 @@ export function MapPoints({
           </button>
         </div>
       )}
-    </AdminScreen>
+    </main>
   );
 }

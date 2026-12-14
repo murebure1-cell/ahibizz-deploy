@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AdminScreen, Note } from "../../../../components/admin/AdminKit";
 import { BusinessLocationBatch } from "../../../../components/admin/BusinessLocationBatch";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -8,12 +8,9 @@ import {
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
-import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
-
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Lokacije djelatnosti");
-
+export const metadata = { title: "Lokacije djelatnosti" };
 export default async function BusinessLocationBatchPage() {
   await requireOpen();
   const login = "/prijava?nastavi=%2Fadministracija%2Flokacije";
@@ -25,15 +22,12 @@ export default async function BusinessLocationBatchPage() {
     if (error instanceof AccountAccessError && [401, 403].includes(error.status)) redirect(login);
   }
   if (profile && readEligibleNavigationRole(profile) !== "owner") redirect("/nalog");
-  if (!profile) {
-    const t = await getTranslator();
+  if (!profile)
     return (
-      <AdminScreen title={t("Lokacije")} backHref="/administracija" backLabel={t("Nazad")}>
-        <Note tone="error" icon="warning" role="alert">
-          {t("Administracija trenutno nije dostupna.")}
-        </Note>
-      </AdminScreen>
+      <main id="glavni-sadrzaj" className="container" style={{ paddingBlock: 70 }}>
+        <h1>Administracija trenutno nije dostupna.</h1>
+        <Link href={login}>Na prijavu</Link>
+      </main>
     );
-  }
   return <BusinessLocationBatch key={profile.id} expectedAccountId={profile.id} />;
 }

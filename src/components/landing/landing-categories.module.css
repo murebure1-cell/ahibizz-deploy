@@ -1,47 +1,138 @@
 /*
- * "Od mesnice do hadža." in the fifth version (prototype "Web i ulaz", kategorije): a grid of
- * words, six across, three on a tablet, two on a phone; a phone shows the first eight until the
- * list is opened ("Prikaži više"). Nothing here moves.
+ * "Od mesnice do hadža." (WebPocetna kategorije, WebPocetnaMobilna; approved 2026-12-02): a type
+ * index. 32 px words at 1280, 22 px on a phone, each after a small accent dot. The list is shifted
+ * back by one dot and gap (25 px, 26 px on a phone) and clipped, so a line never starts or ends
+ * with a dot. Colours and curves are tokens.
  */
+.section {
+  padding-block: 120px 128px;
+  border-block-start: 1px solid var(--landing-line);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.intro {
+  display: flex;
+  max-width: 720px;
+  flex-direction: column;
+  gap: 14px;
+}
+.lead {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.clip {
+  overflow-x: clip;
+  padding-block-end: 8px;
+}
 .list {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 18px;
+  margin-inline-start: -25px;
+  color: var(--ui-text-secondary);
+  font-size: 32px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .list li {
-  padding: 12px 0;
-  font-weight: var(--fw-semibold);
-  line-height: 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
 }
-.list small {
-  display: block;
-  margin-top: 2px;
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-block-start: 18px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.withDetail {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.detail {
   color: var(--ui-muted);
-  font-size: var(--w-fs-sitno);
-  font-weight: var(--fw-medium);
-  line-height: var(--w-lh-sitno);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
-.more {
-  display: none;
-  margin-top: 16px;
+.word {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+:global([lang="ar"]) .list {
+  letter-spacing: 0;
 }
 
-@media (max-width: 1127px) {
-  .list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (hover: hover) and (pointer: fine) {
+  .word {
+    transition:
+      color var(--motion-crossfade) var(--ease-out),
+      text-decoration-color var(--motion-crossfade) var(--ease-out);
+  }
+  .word:hover {
+    color: var(--ui-text);
+    text-decoration-color: var(--ui-accent);
   }
 }
-@media (max-width: 743px) {
+
+@media (max-width: 960px) {
+  .section {
+    padding-block: 64px;
+  }
+  .stack {
+    gap: 22px;
+  }
+  .clip {
+    overflow: hidden;
+  }
   .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-inline-start: -26px;
+    font-size: 22px;
+    line-height: 36px;
   }
-  .list:not([data-all]) li:nth-child(n + 9) {
-    display: none;
+  .list li {
+    gap: 0;
+    padding-inline: 26px 0;
+    position: relative;
+    white-space: nowrap;
   }
-  .more {
-    display: inline-flex;
+  .dot {
+    position: absolute;
+    inset-inline-start: 10px;
+    inset-block-start: 15px;
+    width: 6px;
+    height: 6px;
+    margin: 0;
+  }
+  .withDetail {
+    gap: 0;
+    padding-block-end: 6px;
+  }
+  .detail {
+    line-height: 17px;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    transition: none;
   }
 }

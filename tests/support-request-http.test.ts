@@ -53,12 +53,9 @@ test("a question from the app reaches support as a help request under its topic"
   assert.deepEqual(await response.json(), { sent: true });
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   await call(http, "POST", { body: { topic: "ostalo", details: "Pitanje.", key } });
-  // A request for profile verification is a ticket of its own kind (lib/profile-verification.ts).
-  await call(http, "POST", { body: { topic: "verifikacija", details: "Zahtjev.", key } });
   assert.deepEqual(sent, [
     ["help", `nalog--${key}`, "Ne stiže mi email."],
     ["help", `ostalo--${key}`, "Pitanje."],
-    ["help", `verifikacija--${key}`, "Zahtjev."],
   ]);
 });
 

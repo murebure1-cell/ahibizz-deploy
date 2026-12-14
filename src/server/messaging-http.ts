@@ -1,10 +1,7 @@
 import {
-  messageImageMaxBytes,
-  messageImageTypes,
+  normalizeMessageBody,
   normalizeMessageSearch,
-  normalizeMessageText,
   readChatConversation,
-  readChatImage,
   readChatReceipt,
   readChatThreadPage,
   readMessageRequestStatus,
@@ -23,25 +20,7 @@ const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
     `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block|typing))?)?)$`,
     "i",
-  ),
-  // A picture of a message: POST .../images takes one, GET .../images/{id}[/thumb] answers it.
-  pictureRoute = new RegExp(
-    `^/api/messaging/threads/(${uuidPattern})/images(?:/(${uuidPattern})(/thumb)?)?$`,
-    "i",
   );
-/**
- * A picture is answered to its two people only, so nothing between the server and the screen may
- * keep it, guess its type, run it, show it inside another site or list it in a search engine.
- */
-export const pictureHeaders = {
-  "Cache-Control": "private, no-store",
-  Pragma: "no-cache",
-  "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; sandbox",
-  "X-Robots-Tag": "noindex, noimageindex, noarchive",
-  "Cross-Origin-Resource-Policy": "same-origin",
-  "Content-Disposition": "inline",
-};
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: noCache });
 }
@@ -104,41 +83,6 @@ async function body(request: Request): Promise<unknown> {
     reader.releaseLock();
   }
 }
-/** The bytes of an upload, read no further than the limit whatever the declared length says. */
-async function picture(request: Request): Promise<Uint8Array> {
-  const type = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (!(messageImageTypes as readonly string[]).includes(type))
-    throw new MessagingAccessError(415, "INVALID_CONTENT_TYPE");
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > messageImageMaxBytes)
-    throw new MessagingAccessError(413, "MEDIA_TOO_LARGE");
-  const reader = request.body?.getReader();
-  if (!reader) throw new MessagingAccessError(400, "MEDIA_INVALID");
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > messageImageMaxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new MessagingAccessError(413, "MEDIA_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  if (length === 0) throw new MessagingAccessError(400, "MEDIA_INVALID");
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const part of chunks) {
-    bytes.set(part, offset);
-    offset += part.byteLength;
-  }
-  return bytes;
-}
 export function createMessagingHttpHandler({
   service,
   baseURL,
@@ -151,32 +95,7 @@ export function createMessagingHttpHandler({
     try {
       if (request.url.length > 8192) invalid();
       const url = new URL(request.url),
-        match = route.exec(url.pathname),
-        ofPicture = match ? null : pictureRoute.exec(url.pathname);
-      if (ofPicture) {
-        if (url.hash || url.searchParams.size) invalid();
-        const thread = (ofPicture[1] as string).toLowerCase(),
-          imageId = ofPicture[2]?.toLowerCase();
-        if (request.method === "GET" && imageId) {
-          const stored = await service.image(
-            request.headers,
-            thread,
-            imageId,
-            ofPicture[3] ? "thumb" : "full",
-          );
-          return new Response(new Uint8Array(stored.bytes), {
-            status: 200,
-            headers: { ...pictureHeaders, "Content-Type": stored.mime },
-          });
-        }
-        if (request.method !== "POST" || imageId) return reply({ code: "NOT_FOUND" }, 404);
-        if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);
-        return reply({
-          image: readChatImage(
-            await service.attachImage(request.headers, thread, await picture(request)),
-          ),
-        });
-      }
+        match = route.exec(url.pathname);
       if (!match) return reply({ code: "NOT_FOUND" }, 404);
       if (url.hash) invalid();
       const id = match[1]?.toLowerCase(),
@@ -263,15 +182,9 @@ export function createMessagingHttpHandler({
         });
       }
       if (action === "messages") {
-        const input = object(value, ["body", "imageId"]);
-        if (
-          input.imageId !== undefined &&
-          (typeof input.imageId !== "string" || !uuid.test(input.imageId))
-        )
-          invalid();
+        const input = object(value, ["body"]);
         try {
-          // A message with a picture may have no text; any other needs some.
-          normalizeMessageText(input.body, input.imageId !== undefined);
+          normalizeMessageBody(input.body);
         } catch {
           invalid();
         }

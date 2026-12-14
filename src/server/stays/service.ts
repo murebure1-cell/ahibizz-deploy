@@ -2,7 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { dateKey } from "../../lib/booking-time";
 import { lapsedUnitAllowance, unitCeiling, unitLimitReached } from "../../lib/packages";
-import type { StayRules } from "../../lib/stay-rules";
 import {
   type StayBooking,
   type StayCatalog,
@@ -30,7 +29,6 @@ import {
   fail,
   interval,
   requestInput,
-  rulesInput,
   unitInput,
   uuid,
   versionInput,
@@ -51,16 +49,12 @@ type BookingRow = Omit<StayBooking, "totalMinor"> & {
   customerId: string | null;
   fingerprint: string;
 };
-const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.max_guests AS "maxGuests",u.description,
+const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.description,
   ARRAY(SELECT p.slot FROM stay_unit_photo p WHERE p.unit_id=u.id ORDER BY p.position) AS "photoSlots",
   u.price_minor AS "priceMinor",u.enabled,u.version,u.unit_key AS key,(u.archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",unit_id AS "unitId",
   unit_name AS "unitName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
-  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint,
-  adults,children,cancel_days AS "cancelDays",cancel_note AS "cancelNote"`;
-const rulesColumns = `version,cancel_days AS "cancelDays",cancel_note AS "cancelNote",check_in_from AS "checkInFrom",
-  check_out_until AS "checkOutUntil",smoking,pets,gatherings,quiet_from AS "quietFrom",quiet_until AS "quietUntil",
-  extra_rules AS "extraRules"`;
+  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint`;
 function unitDto({ key: _key, archived: _archived, ...unit }: UnitRow): StayUnit {
   return unit;
 }
@@ -108,28 +102,15 @@ async function unitById(client: PoolClient, businessId: string, id: string) {
   if (!result.rows[0]) fail(404, "STAY_NOT_AVAILABLE");
   return result.rows[0];
 }
-/** The business's rules for its guests: one row for all its units, or none yet. */
-async function readRules(client: PoolClient, businessId: string): Promise<StayRules | null> {
-  const result = await client.query<StayRules>(
-    `SELECT ${rulesColumns} FROM stay_rules WHERE business_id=$1`,
-    [businessId],
-  );
-  return result.rows[0] ?? null;
-}
 async function catalog(client: PoolClient, b: Business, publicOnly: boolean): Promise<StayCatalog> {
   const eligible = b.eligible && b.status !== "archived";
-  if (publicOnly && !eligible) return { eligible, timezone: b.timezone, units: [], rules: null };
+  if (publicOnly && !eligible) return { eligible, timezone: b.timezone, units: [] };
   const rows = await client.query<UnitRow>(
     `SELECT ${unitColumns} FROM stay_unit u
     WHERE business_id=$1 AND archived_at IS NULL ${publicOnly ? "AND enabled" : ""} ORDER BY free_slot,id`,
     [b.id],
   );
-  return {
-    eligible,
-    timezone: b.timezone,
-    units: rows.rows.map(unitDto),
-    rules: await readRules(client, b.id),
-  };
+  return { eligible, timezone: b.timezone, units: rows.rows.map(unitDto) };
 }
 /** Active rows; archived ones gave their slot back. */
 async function listed(client: PoolClient, businessId: string) {
@@ -175,11 +156,6 @@ export function createStayService({
     kind: "customer" | "block",
   ) {
     const data = requestInput(input);
-    // A period the owner closes by hand names no guests and reads no rules.
-    if (kind === "block" && (data.adults !== undefined || data.expectedRulesVersion !== undefined))
-      fail(400, "INVALID_STAY_INPUT");
-    // The count of guests and the rules' version join the print only where they were sent, so a
-    // request kept from before they existed is still recognised as the same request.
     const fingerprint = createHash("sha256")
       .update(
         JSON.stringify([
@@ -189,8 +165,6 @@ export function createStayService({
           data.checkIn,
           data.checkOut,
           data.expectedUnitVersion,
-          ...(data.adults === undefined ? [] : [data.adults, data.children]),
-          ...(data.expectedRulesVersion === undefined ? [] : ["rules", data.expectedRulesVersion]),
         ]),
       )
       .digest("hex");
@@ -229,32 +203,14 @@ export function createStayService({
       if (unit.archived || (kind === "customer" && !unit.enabled)) fail(409, "STAY_NOT_AVAILABLE");
       if (unit.version !== data.expectedUnitVersion) fail(409, "VERSION_CONFLICT");
       if (data.checkIn < dateKey(now(), b.timezone)) fail(400, "INVALID_STAY_INTERVAL");
-      // A guest says who comes, and the unit's own limit holds whatever the page allowed.
-      let rule: StayRules | null = null;
-      if (kind === "customer") {
-        if (data.adults === undefined || data.children === undefined)
-          fail(400, "INVALID_STAY_INPUT");
-        if (unit.maxGuests !== null && data.adults + data.children > unit.maxGuests)
-          fail(400, "STAY_GUEST_LIMIT");
-        // The rule of cancelling the guest was shown goes with the request; one that changed
-        // since the page was read is read again first.
-        rule = await readRules(client, b.id);
-        if (
-          data.expectedRulesVersion !== undefined &&
-          data.expectedRulesVersion !== (rule?.version ?? 0)
-        )
-          fail(409, "STAY_RULES_VERSION_CONFLICT");
-      }
       const total = kind === "block" ? 0 : stayQuote(unit.priceMinor, data.checkIn, data.checkOut);
       const id = randomUUID();
       const result = await client
         .query<BookingRow>(
           `INSERT INTO stay_booking
         (id,business_id,unit_id,unit_key,actor_user_id,request_id,fingerprint,unit_version,unit_name,
-        business_title,timezone,customer_id,customer_name,kind,status,check_in,check_out,price_minor,total_minor,
-        adults,children,cancel_days,cancel_note)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
-        RETURNING ${bookingColumns}`,
+        business_title,timezone,customer_id,customer_name,kind,status,check_in,check_out,price_minor,total_minor)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING ${bookingColumns}`,
           [
             id,
             b.id,
@@ -275,11 +231,6 @@ export function createStayService({
             data.checkOut,
             unit.priceMinor,
             total,
-            kind === "customer" ? data.adults : null,
-            kind === "customer" ? data.children : null,
-            rule?.cancelDays ?? null,
-            // The note explains the rule; without a rule there is nothing to keep.
-            rule?.cancelDays === null || rule?.cancelDays === undefined ? null : rule.cancelNote,
           ],
         )
         .catch(knownSqlError);
@@ -332,7 +283,6 @@ export function createStayService({
           )
         ).rows[0];
         const photoSlots = data.photoSlots ?? old?.photoSlots ?? [];
-        const maxGuests = data.maxGuests === undefined ? (old?.maxGuests ?? null) : data.maxGuests;
         const samePhotos =
           old?.photoSlots.length === photoSlots.length &&
           photoSlots.every((slot, i) => slot === old?.photoSlots[i]);
@@ -345,7 +295,6 @@ export function createStayService({
           old.name === data.name &&
           old.type === data.type &&
           old.beds === data.beds &&
-          old.maxGuests === maxGuests &&
           old.description === data.description &&
           old.priceMinor === data.priceMinor &&
           old.enabled === data.enabled
@@ -362,12 +311,10 @@ export function createStayService({
           data.description,
           data.priceMinor,
           data.enabled,
-          maxGuests,
         ];
         if (old) {
           await client.query(
-            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,max_guests=$9,
-              version=version+1 WHERE id=$1 AND business_id=$2`,
+            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,version=version+1 WHERE id=$1 AND business_id=$2`,
             values,
           );
         } else {
@@ -386,8 +333,8 @@ export function createStayService({
           if (!free) fail(409, "STAY_LIMIT");
           await client
             .query(
-              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,max_guests,free_slot)
-             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,free_slot)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
               [...values, free.slot],
             )
             .catch((error: unknown) => {
@@ -409,53 +356,6 @@ export function createStayService({
           }
         }
         return unitDto(await unitById(client, b.id, id));
-      });
-    },
-    /**
-     * The owner's rules for guests, saved one form at a time: the rule of cancelling, or the
-     * house rules. The other form's fields stay as they are. They are the business's statements;
-     * nothing here changes what the app itself lets a guest do.
-     */
-    saveRules(headers: Headers, businessId: string, input: unknown): Promise<StayRules> {
-      const data = rulesInput(input);
-      return signed(headers, async (client, user) => {
-        const b = await business(client, businessId, "update");
-        requireOwner(user, b);
-        if (!b.eligible || b.status === "archived") fail(409, "STAY_NOT_AVAILABLE");
-        const old = await readRules(client, b.id);
-        const fields =
-          data.part === "cancellation"
-            ? { cancel_days: data.cancelDays, cancel_note: data.cancelNote }
-            : {
-                check_in_from: data.checkInFrom,
-                check_out_until: data.checkOutUntil,
-                smoking: data.smoking,
-                pets: data.pets,
-                gatherings: data.gatherings,
-                quiet_from: data.quietFrom,
-                quiet_until: data.quietUntil,
-                extra_rules: data.extraRules,
-              };
-        if ((old?.version ?? 0) !== data.expectedVersion) {
-          // The same form sent twice (a retry after a lost answer) is answered with what stands.
-          const { part: _part, expectedVersion: _version, ...sent } = data;
-          const same =
-            old?.version === data.expectedVersion + 1 &&
-            Object.entries(sent).every(([key, value]) => old[key as keyof StayRules] === value);
-          if (old && same) return old;
-          fail(409, "VERSION_CONFLICT");
-        }
-        const names = Object.keys(fields);
-        const values = Object.values(fields);
-        await client.query(
-          `INSERT INTO stay_rules(business_id,${names.join(",")})
-           VALUES($1,${names.map((_, index) => `$${index + 2}`).join(",")})
-           ON CONFLICT (business_id) DO UPDATE SET ${names
-             .map((name) => `${name}=EXCLUDED.${name}`)
-             .join(",")},version=stay_rules.version+1,updated_at=now()`,
-          [b.id, ...values],
-        );
-        return (await readRules(client, b.id)) ?? fail(503, "STAY_UNAVAILABLE");
       });
     },
     archiveUnit(headers: Headers, businessId: string, unitId: string, input: unknown) {

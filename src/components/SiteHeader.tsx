@@ -1,16 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { menuPath } from "../lib/app-menu";
 import { IS_PLAY_EDITION } from "../lib/distribution";
@@ -20,39 +12,33 @@ import {
   type HeaderAccessRequest,
   type HeaderMenuAccount,
   headerMenuRequest,
-  shareHeaderAccount,
+  shareAdministrationAccount,
 } from "../lib/header-access";
 import {
-  administrationArea,
+  administrationPlaces,
   headerCurrentDestination,
-  headerMenuGroups,
-  hostTabs,
+  headerDestinations,
+  type NavigationDestination,
   navigation,
-  tabRoot,
+  webMenuDestinations,
 } from "../lib/header-navigation";
-import { moderationPaths } from "../lib/moderation";
+import { msg } from "../lib/i18n/translate";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
 import { UnreadDot } from "./account/UnreadDot";
+import { ThemeSwitch } from "./appearance/ThemeSwitch";
 import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import { useNavigationPending } from "./NavigationProgress";
-import { AdminHeaderEnd, AdminHeaderTabs } from "./navigation/AdminHeaderTabs";
-import { accountInitials, useAccountCounts, useOwnerCalendar } from "./navigation/account-counts";
-import styles from "./navigation/navigation.module.css";
-import { useNavigationMode } from "./navigation/navigation-mode";
 import { useOptionalAppPwa } from "./pwa/AppPwa";
-import phone from "./site-header-phone.module.css";
+import { accountInitials, useUnreadThreads, WebPlaceChip, WebTopMenu } from "./WebTopMenu";
 
-/**
- * The app's header in the fifth redesign (docs/DEFINICIJA.md, part 8; Airbnb's web). On a
- * computer: the logo, the search pill in the middle (the business owner's tabs in that mode, the
- * administration's tabs in the administration and the content) and the profile button, three
- * lines and the round initials, with the menu of everything else. On a phone the bar below
- * carries the places, so the header keeps the logo, the bell and, where no bar leads there, the
- * way to the menu.
- */
+const accessLinks = [
+  { href: "/prijava", label: msg("Prijava") },
+  { href: "/registracija", label: msg("Napravi nalog") },
+];
+
 export function SiteHeader({
   supportAvailable = false,
   request,
@@ -65,9 +51,6 @@ export function SiteHeader({
   const installed = useOptionalAppPwa()?.installed ?? true;
   const [open, setOpen] = useState(false);
   const [currentHref, setCurrentHref] = useState<string | null>(null);
-  // The address's query, reported from below a Suspense boundary (useSearchParams).
-  const [query, setQuery] = useState("");
-  const params = useMemo(() => new URLSearchParams(query), [query]);
   // "failed": the account could not be read (no answer, a timeout or a server fault) and may be read again.
   const [summary, setSummary] = useState<
     HeaderMenuAccount | "guest" | "unknown" | "failed" | "loading"
@@ -75,8 +58,8 @@ export function SiteHeader({
   const account = typeof summary === "object" ? summary : null;
   const loading = summary === "loading";
   const access: HeaderAccess = account?.role ?? (summary === "guest" ? "guest" : "unknown");
-  // The header keeps the last account it read: a read cleared while the window is in the
-  // background must not take the bell, the switch and the initials away. A new answer replaces it.
+  // The web bar keeps the last account it read: a read cleared while the window is in the
+  // background must not take the menu's items away. A new answer replaces it.
   const [known, setKnown] = useState<HeaderMenuAccount | "guest" | null>(null);
   if (account && known !== account) setKnown(account);
   else if (summary === "guest" && known !== "guest") setKnown("guest");
@@ -85,47 +68,21 @@ export function SiteHeader({
   const webAccess: HeaderAccess = webAccount?.role ?? (known === "guest" ? "guest" : "unknown");
   const signedIn = webAccess === "member" || webAccess === "owner";
   // The separate administration account sees only the administration (owner, 2026-12-03): no
-  // messages, appointments, businesses or switch of its own. Presentation only.
+  // publishing, messages or appointments of its own. Presentation only.
   const administration = webAccount?.administration === true;
-  const personal = signedIn && webAccount !== null && !administration;
-  // The designer's preview draws a header of its own with a made-up guest; it shares nothing.
-  const preview = request !== undefined;
-  const root = tabRoot(pathname, params);
-  const mode = useNavigationMode(root);
-  const host = personal && mode === "host";
-  // The design simulator's frame lives under /sadrzaj but draws the app a visitor sees, so its
-  // preview header is never the administration's (prototype v5, sadrzaj/izgled).
-  const adminArea = administrationArea(pathname) && !preview;
-  // An inspector's tasks (prototype v5 "Pogled inspektora"): on a computer the header names the
-  // place and leaves the search out. Only the computer's part; the phone stays as is.
-  const inspectionArea =
-    !adminArea &&
-    (pathname === moderationPaths.inspection ||
-      pathname.startsWith(`${moderationPaths.inspection}/`));
-  const counts = useAccountCounts(personal ? webAccount.id : null);
-  const calendar = useOwnerCalendar(host ? webAccount.id : null);
+  const unreadThreads = useUnreadThreads(
+    signedIn && webAccount && !administration ? webAccount.id : null,
+  );
+  const webHrefs = new Set(webMenuDestinations(webAccess, administration).map(({ href }) => href));
   // A signed-in phone reaches the footer's links through the menu (globals.css hides it there).
   useEffect(() => {
     if (signedIn) document.documentElement.dataset.signedIn = "";
     else delete document.documentElement.dataset.signedIn;
   }, [signedIn]);
-  // The phone's bar stands apart from the header and follows the account read here.
-  const shared = webAccount
-    ? {
-        id: webAccount.id,
-        name: webAccount.name,
-        owner: webAccount.role === "owner",
-        administration,
-        unread: personal ? counts.unread : 0,
-        businesses: personal ? counts.businesses : null,
-      }
-    : null;
+  // The phone dock stands apart from the header and follows the account read here.
   useEffect(() => {
-    if (!preview) shareHeaderAccount(shared);
-  });
-  useEffect(() => {
-    if (!preview) return () => shareHeaderAccount(null);
-  }, [preview]);
+    shareAdministrationAccount(administration);
+  }, [administration]);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -137,6 +94,7 @@ export function SiteHeader({
     controller.current = null;
   }, []);
   const closeMenu = useCallback(() => setOpen(false), []);
+
   useLayoutEffect(() => {
     if (open && menu.current) menu.current.scrollTop = 0;
   }, [open]);
@@ -227,110 +185,87 @@ export function SiteHeader({
       document.removeEventListener("focusin", onOutside);
     };
   }, [open, closeMenu]);
-  const groups = headerMenuGroups(access, {
+  const { primary, business, more } = headerDestinations(access, {
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
     administration: account?.administration === true,
-    mode: host ? "host" : "user",
   });
-  // Airbnb's "Switch to hosting": for a person who keeps a business, and back again.
-  const switchTo =
-    !personal || adminArea
-      ? null
-      : host
-        ? { href: navigation.account, label: t("Pređi na korisnika") }
-        : (counts.businesses ?? 0) > 0
-          ? { href: navigation.today, label: t("Pređi na vlasnika djelatnosti") }
-          : null;
-  // On a phone the menu is a screen of its own; where the bar shows Profil or the owner's Meni,
-  // the way to it is there, so the header leaves it out.
-  const phoneMenu = !personal || root === null;
-  const ownerTabs = hostTabs(calendar).filter((tab) => tab.id !== "hostMenu");
-  const ownerCurrent = !calendar && root === "calendar" ? "today" : root;
+  function destination(link: NavigationDestination) {
+    return (
+      <Link
+        key={link.href}
+        href={link.href}
+        prefetch={false}
+        aria-current={currentHref === link.href ? "page" : undefined}
+        data-design="app-menu-item"
+        data-web-menu={webHrefs.has(link.href) || undefined}
+        onClick={closeMenu}
+      >
+        <Icon name={link.icon} />
+        {t(link.label)}
+      </Link>
+    );
+  }
 
   return (
-    <header
-      ref={header}
-      // At a tab's root the phone shows the screen's own title instead (site-header-phone).
-      className={`site-header ${styles.header}${root !== null && !adminArea ? ` ${phone.phoneRoot}` : ""}`}
-      data-design="app-header"
-    >
-      <Suspense>
-        <QueryReporter onQuery={setQuery} />
-      </Suspense>
-      <div className={`container ${styles.inner}${adminArea ? ` ${styles.innerAdmin}` : ""}`}>
-        <div className={styles.start}>
-          <Link
-            className="brand"
-            href={homePath}
-            aria-label={t("AhiBizz — početna")}
-            onClick={closeMenu}
-          >
-            {/* The link carries the name; the drawing itself stays silent. While a page loads,
-                the light runs along the symbol (LogoAnimStanja) and the full stop wakes as AhiDot. */}
-            <AhiLogo decorative loading={navigating} live />
-          </Link>
-          {adminArea && (
-            <span className={styles.areaFit}>
-              <span className={`${styles.area} ${styles.areaBesideTabs}`}>
-                {t("Administracija")}
-              </span>
-            </span>
-          )}
-          {inspectionArea && (
-            <span className={`${styles.area} ${styles.desktopOnly}`}>{t("Inspekcija")}</span>
-          )}
-        </div>
-        <div className={styles.center}>
-          {adminArea ? (
-            <AdminHeaderTabs
-              pathname={pathname}
-              query={params}
-              accountId={webAccount?.id ?? null}
+    <header ref={header} className="site-header" data-design="app-header">
+      <div className="container header-inner">
+        <Link
+          className="brand"
+          href={homePath}
+          aria-label={t("AhiBizz — početna")}
+          onClick={closeMenu}
+        >
+          {/* The link carries the name; the drawing itself stays silent. While a page loads,
+              the light runs along the symbol (LogoAnimStanja) and the full stop wakes as AhiDot. */}
+          <AhiLogo decorative loading={navigating} live />
+        </Link>
+        <Suspense
+          fallback={
+            <WebTopMenu
+              access={webAccess}
+              administration={administration}
+              unread={unreadThreads}
+              static
             />
-          ) : host ? (
-            <nav className={styles.tabs} aria-label={t("Navigacija vlasnika djelatnosti")}>
-              {ownerTabs.map((tab) => (
-                <Link
-                  key={tab.id}
-                  href={tab.href}
-                  prefetch={false}
-                  className={styles.tab}
-                  aria-current={ownerCurrent === tab.id ? "page" : undefined}
-                >
-                  {t(tab.label)}
-                  {tab.id === "messages" && counts.unread > 0 ? (
-                    <span className={styles.dot}>
-                      <span className={styles.srOnly}>
-                        {t("Nepročitanih razgovora: {count}", { count: counts.unread })}
-                      </span>
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
-            </nav>
-          ) : inspectionArea ? null : (
-            <SearchPill place={params.get("mjesto")} />
-          )}
-        </div>
-        <div className={styles.end}>
-          {/* Administration on a computer (prototype v5): the theme and the bell, then the
-              profile button below drawn as the avatar. Only this block; the phone stays as is. */}
-          {adminArea && !preview && <AdminHeaderEnd />}
-          {switchTo && (
-            <Link className={styles.switch} href={switchTo.href} prefetch={false} data-mode-switch>
-              {switchTo.label}
+          }
+        >
+          <WebTopMenu access={webAccess} administration={administration} unread={unreadThreads} />
+        </Suspense>
+        <div className="header-actions">
+          <Suspense fallback={<WebPlaceChip static />}>
+            <WebPlaceChip />
+          </Suspense>
+          {signedIn && !administration && (
+            <Link
+              className="header-publish"
+              href={navigation.publish}
+              prefetch={false}
+              onClick={closeMenu}
+            >
+              <Icon name="plus" aria-hidden="true" />
+              <span className="header-publish-label">{t("Objavi djelatnost")}</span>
             </Link>
           )}
-          {/* While a read is cleared in the background the bell stays, from the last account. */}
-          {personal && (
+          {known === "guest" && (
+            <span className="header-web-access">
+              {accessLinks.map((link) => (
+                <Link key={link.href} href={link.href} prefetch={false} onClick={closeMenu}>
+                  {t(link.label)}
+                </Link>
+              ))}
+            </span>
+          )}
+          <ThemeSwitch account={account !== null} className="header-theme" />
+          {/* While a read is cleared in the background the bell stays on the web bar only. */}
+          {(account || webAccount) && !administration && (
             <Link
-              className={styles.round}
+              className="header-action header-bell"
+              data-kept={account ? undefined : ""}
               href={accountShortcuts.notifications}
               prefetch={false}
               aria-label={t("Obavijesti")}
-              data-header-bell
               onClick={closeMenu}
             >
               <Icon name="bell" />
@@ -339,11 +274,12 @@ export function SiteHeader({
           )}
           <button
             ref={toggle}
-            className={styles.profile}
+            className="header-action menu-toggle"
             data-design="app-toggle"
+            data-account={webAccount ? "" : undefined}
             type="button"
             // The initials shown on the button lead its name, so saying what one sees works.
-            aria-label={`${webAccount && !administration ? `${accountInitials(webAccount.name)} ` : ""}${
+            aria-label={`${webAccount ? `${accountInitials(webAccount.name)} ` : ""}${
               open ? t("Zatvori meni") : t("Otvori meni")
             }`}
             aria-expanded={open}
@@ -353,52 +289,47 @@ export function SiteHeader({
                 closeMenu();
                 return;
               }
-              setCurrentHref(headerCurrentDestination(pathname, params));
+              setCurrentHref(
+                headerCurrentDestination(pathname, new URLSearchParams(window.location.search)),
+              );
               setOpen(true);
               readAccess();
             }}
           >
-            <Icon name="menu" />
-            <span
-              className={styles.avatar}
-              data-guest={webAccount ? undefined : ""}
-              aria-hidden="true"
-            >
-              {!webAccount ? (
-                <Icon name="user" />
-              ) : administration ? (
-                <Icon name="shield" />
-              ) : (
-                <span dir="auto">{accountInitials(webAccount.name) || "A"}</span>
-              )}
-            </span>
+            <Icon name={open ? "close" : "menu"} className="menu-toggle-icon" />
+            {webAccount && (
+              <span className="menu-avatar" aria-hidden="true">
+                <span className="menu-avatar-initials" dir="auto">
+                  {accountInitials(webAccount.name)}
+                </span>
+                <Icon name="chevron" className="menu-avatar-chevron" />
+              </span>
+            )}
           </button>
-          {phoneMenu && (
-            <Link
-              className={`${styles.round} ${styles.phoneOnly}`}
-              href={menuPath}
-              prefetch={false}
-              aria-label={t("Meni")}
-            >
-              <Icon name="menu" />
-            </Link>
-          )}
+          <Link
+            className="header-action menu-link"
+            href={menuPath}
+            prefetch={false}
+            aria-label={t("Meni")}
+          >
+            <Icon name="menu" />
+          </Link>
         </div>
         <nav
           ref={menu}
           id="site-navigation"
           data-design="app-menu"
-          className={styles.dropdown}
-          aria-label={t("Meni")}
+          className="header-menu"
+          aria-label={t("Glavna navigacija")}
           hidden={!open}
         >
-          {loading && open && (
-            <p className={styles.status} role="status">
+          {loading && (
+            <p className="header-menu-status" role="status">
               {t("Učitavamo nalog…")}
             </p>
           )}
           {summary === "failed" && (
-            <p className={styles.status} role="alert">
+            <p className="header-menu-status" role="alert">
               {t("Nalog trenutno nije dostupan.")}{" "}
               <button type="button" onClick={readAccess}>
                 {t("Pokušaj ponovo")}
@@ -411,72 +342,71 @@ export function SiteHeader({
               account={account}
               close={closeMenu}
               currentHref={currentHref}
-              mode={host ? "host" : "user"}
             />
           )}
-          {groups.map((group) => (
-            <div key={group.id} className={styles.group}>
-              {group.title && <h3>{t(group.title)}</h3>}
-              {group.items.map((link, index) => (
+          {account ? (
+            <details className="header-more" key={`explore-${open}`}>
+              <summary>
+                {t("Istraži AhiBizz")} <Icon name="chevron" />
+              </summary>
+              {primary.filter((link) => !link.href.startsWith("/nalog")).map(destination)}
+            </details>
+          ) : (
+            primary.map(destination)
+          )}
+          {access === "owner" &&
+            (account?.administration
+              ? administrationPlaces.map(destination)
+              : destination({
+                  href: "/administracija",
+                  label: msg("Administracija"),
+                  icon: "shield",
+                }))}
+          {business.length > 0 && (
+            <details
+              key={`business-${open}`}
+              className="header-more"
+              open={business.some((link) => link.href === currentHref)}
+            >
+              <summary>
+                {t("Za djelatnosti")}
+                <Icon name="chevron" />
+              </summary>
+              {business.map(destination)}
+            </details>
+          )}
+          <details
+            className="header-more"
+            key={`info-${open}`}
+            open={more.some((link) => link.href === currentHref)}
+          >
+            <summary>
+              {t("O aplikaciji")}
+              <Icon name="chevron" />
+            </summary>
+            {more.map(destination)}
+          </details>
+          {account && (
+            <AccountMenuFooter key={`footer-${account.id}`} account={account} close={closeMenu} />
+          )}
+          {access === "guest" && (
+            <div className="header-access">
+              {accessLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   prefetch={false}
-                  className={styles.menuRow}
                   aria-current={currentHref === link.href ? "page" : undefined}
                   data-design="app-menu-item"
                   onClick={closeMenu}
                 >
-                  <Icon name={link.icon} />
-                  <span>
-                    {group.id === "access" && index === 0 ? (
-                      <strong>{t(link.label)}</strong>
-                    ) : (
-                      t(link.label)
-                    )}
-                  </span>
+                  {t(link.label)}
                 </Link>
               ))}
             </div>
-          ))}
-          <AccountMenuFooter
-            key={`footer-${account?.id ?? "guest"}`}
-            account={account}
-            close={closeMenu}
-          />
+          )}
         </nav>
       </div>
     </header>
-  );
-}
-
-/** Tells the header the address's query; useSearchParams waits below a Suspense boundary. */
-function QueryReporter({ onQuery }: { onQuery: (query: string) => void }) {
-  const query = useSearchParams()?.toString() ?? "";
-  useEffect(() => onQuery(query), [query, onQuery]);
-  return null;
-}
-
-/** Airbnb's small search pill: "Šta tražiš?" and the place, leading to search. */
-function SearchPill({ place }: { place: string | null }) {
-  const t = useT();
-  const where = place?.trim().slice(0, 60) || null;
-  return (
-    <Link
-      className={styles.search}
-      href={
-        where ? `${navigation.search}?${new URLSearchParams({ mjesto: where })}` : navigation.search
-      }
-      prefetch={false}
-      data-search-pill
-    >
-      <span>{t("Šta tražiš?")}</span>
-      <span className={styles.searchWhere} data-place={where ? "" : undefined} dir="auto">
-        {where ?? t("Gdje")}
-      </span>
-      <span className={styles.searchButton} aria-hidden="true">
-        <Icon name="search" />
-      </span>
-    </Link>
   );
 }

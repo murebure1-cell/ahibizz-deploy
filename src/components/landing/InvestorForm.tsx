@@ -17,7 +17,6 @@ import {
   investmentModels,
   investmentPage,
   investmentPaths,
-  investmentScreen,
   investorFieldErrors,
   investorFields,
   investorLimits,
@@ -29,14 +28,12 @@ import { useLeaving } from "../ui/presence";
 import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
 import styles from "./investment.module.css";
-import { WebIcon } from "./web-icons";
 
 type Problems = Partial<Record<InvestorField, true>>;
 type State = "idle" | "sending" | "sent";
 
 /**
- * The investor's application, as the fifth version draws it (prototype "Web i ulaz", investment):
- * four answers, the rough amount (one), the models (any,
+ * The investor's application, as drawn: four answers, the rough amount (one), the models (any,
  * at least one) and the consent to be contacted. It is checked here before it is sent and again
  * on the server. A refused answer is said under its field and read out, and the first one takes
  * the focus. Once it is sent the form gives way to "Prijava je poslana.", which takes the focus
@@ -121,31 +118,21 @@ export function InvestorForm() {
 
   if (state === "sent" && !leaving)
     return (
-      <SuccessMark
-        status
-        focusTitle
-        as="h3"
-        className={styles.sent}
-        title={t(investmentPage.sent)}
-        summary={<span className={styles.later}>{t(investmentScreen.later)}</span>}
-      >
+      <SuccessMark status focusTitle as="h3" className={styles.sent} title={t(investmentPage.sent)}>
         {t(investmentPage.sentText)}
       </SuccessMark>
     );
 
   const error = (field: InvestorField) =>
     problems[field] ? (
-      <p className={styles.error} id={`${id}-${field}-greska`} role="alert">
-        <WebIcon name="warning" size={18} />
-        <span>{t(investorFieldErrors[field])}</span>
-      </p>
+      <span className={styles.error} id={`${id}-${field}-greska`} role="alert">
+        {t(investorFieldErrors[field])}
+      </span>
     ) : null;
   const described = (field: InvestorField) =>
     problems[field] ? `${id}-${field}-greska` : undefined;
   const sending = state === "sending";
-  // The label floats inside the field (prototype polje); the message stands under the field, not
-  // inside its label, so it is not read as part of the name. A field with an example written in
-  // it keeps its label raised.
+  // The message stands beside the label, not inside it, so it is not read as part of the name.
   const text = (
     field: "name" | "email" | "phone" | "town",
     label: string,
@@ -153,29 +140,22 @@ export function InvestorForm() {
     set: (value: string) => void,
     props: InputHTMLAttributes<HTMLInputElement>,
   ) => (
-    <div>
-      <div
-        className={styles.field}
-        data-raised={props.placeholder ? "" : undefined}
-        data-invalid={problems[field] ? "" : undefined}
-      >
-        <input
-          placeholder=" "
-          {...props}
-          id={`${id}-${field}`}
-          name={field}
-          required
-          maxLength={investorLimits[field]}
-          value={value}
-          aria-invalid={problems[field] ? true : undefined}
-          aria-describedby={described(field)}
-          onChange={(event) => {
-            set(event.target.value);
-            clear(field);
-          }}
-        />
-        <label htmlFor={`${id}-${field}`}>{label}</label>
-      </div>
+    <div className={styles.field}>
+      <label htmlFor={`${id}-${field}`}>{label}</label>
+      <input
+        {...props}
+        id={`${id}-${field}`}
+        name={field}
+        required
+        maxLength={investorLimits[field]}
+        value={value}
+        aria-invalid={problems[field] ? true : undefined}
+        aria-describedby={described(field)}
+        onChange={(event) => {
+          set(event.target.value);
+          clear(field);
+        }}
+      />
       {error(field)}
     </div>
   );
@@ -190,12 +170,6 @@ export function InvestorForm() {
       data-form-leaving={leaving || undefined}
       inert={leaving || undefined}
     >
-      {failure && (
-        <p className={styles.failure} role="alert">
-          <WebIcon name="warning" />
-          <span>{failure}</span>
-        </p>
-      )}
       <div className={styles.fields}>
         {text("name", t("Ime i prezime"), name, setName, { type: "text", autoComplete: "name" })}
         {text("email", t("Email"), email, setEmail, {
@@ -225,23 +199,21 @@ export function InvestorForm() {
         aria-describedby={described("amount")}
       >
         <legend>{t("Okvirni iznos")}</legend>
-        <div className={styles.tiles}>
+        <div className={styles.choices}>
           {investmentAmounts.map((item) => (
-            <label className={styles.tile} key={item.id}>
+            <label className={styles.choice} key={item.id}>
               <input
                 type="radio"
                 name="amount"
                 value={item.id}
                 required
                 checked={amount === item.id}
-                aria-invalid={problems.amount ? true : undefined}
                 onChange={() => {
                   setAmount(item.id);
                   clear("amount");
                 }}
               />
-              <strong>{t(item.label)}</strong>
-              <WebIcon name="check" className={styles.tileCheck} />
+              <span>{t(item.label)}</span>
             </label>
           ))}
         </div>
@@ -254,15 +226,14 @@ export function InvestorForm() {
         aria-describedby={described("models")}
       >
         <legend>{t("Modeli koji te zanimaju")}</legend>
-        <div className={styles.chips}>
+        <div className={styles.choices}>
           {investmentModels.map((model) => (
-            <label className={styles.chip} key={model.id}>
+            <label className={styles.choice} key={model.id}>
               <input
                 type="checkbox"
                 name="models"
                 value={model.id}
                 checked={models.includes(model.id)}
-                aria-invalid={problems.models ? true : undefined}
                 onChange={(event) => {
                   setModels((current) =>
                     event.target.checked
@@ -272,16 +243,15 @@ export function InvestorForm() {
                   clear("models");
                 }}
               />
-              <WebIcon name="check" size={16} />
-              {t(model.name)}
+              <span>{t(model.name)}</span>
             </label>
           ))}
         </div>
         {error("models")}
       </fieldset>
 
-      <div>
-        <label className={styles.consent} data-invalid={problems.consent ? "" : undefined}>
+      <div className={styles.consent} data-invalid={problems.consent ? "" : undefined}>
+        <label>
           <input
             type="checkbox"
             name="consent"
@@ -312,6 +282,11 @@ export function InvestorForm() {
         {error("consent")}
       </div>
 
+      {failure && (
+        <p className={styles.failure} role="alert">
+          {failure}
+        </p>
+      )}
       <button
         className={`button button-primary ${styles.submit}`}
         type="submit"

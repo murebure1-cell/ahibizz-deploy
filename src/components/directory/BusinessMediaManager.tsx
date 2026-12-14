@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type BusinessMediaAsset,
   type BusinessMediaKind,
@@ -19,13 +19,9 @@ import {
   businessMediaNeedsRecovery,
   businessMediaRequest,
 } from "../../lib/business-media-client";
-import { type GalleryMove, galleryMoveTarget, moveInGallery } from "../../lib/gallery-order";
 import { msg } from "../../lib/i18n/translate";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { Row, rowStyles } from "../ui/Rows";
-import { Sheet } from "../ui/Sheet";
-import { useToast } from "../ui/Toast";
 import { BusinessLogo } from "./BusinessLogo";
 import styles from "./business-media.module.css";
 
@@ -104,42 +100,6 @@ function UploadButton({
   );
 }
 
-/**
- * One way to move the chosen photo, with the place it would take. The arrow that points to the
- * start of the line is the ordinary arrow turned round, so it follows the reading direction.
- */
-function MoveRow({
-  icon,
-  toStart = false,
-  title,
-  sub,
-  disabled,
-  onClick,
-}: {
-  icon: IconName;
-  toStart?: boolean;
-  title: string;
-  sub: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={rowStyles.row}
-      data-two=""
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon name={icon} className={`${rowStyles.icon}${toStart ? ` ${styles.toStart}` : ""}`} />
-      <span className={rowStyles.text}>
-        <span className={rowStyles.title}>{title}</span>
-        <span className={rowStyles.sub}>{sub}</span>
-      </span>
-    </button>
-  );
-}
-
 export function BusinessMediaManager({
   businessId,
   businessTitle,
@@ -151,7 +111,6 @@ export function BusinessMediaManager({
   onBack,
   expectedAccountId,
   onAccessDenied,
-  bare = false,
 }: {
   businessId: string;
   businessTitle: string;
@@ -163,34 +122,15 @@ export function BusinessMediaManager({
   onBack?: () => void;
   expectedAccountId?: string;
   onAccessDenied?: (failure: unknown) => void;
-  /** Inside a sub-screen (account/SubScreen) that carries the title and the way back. */
-  bare?: boolean;
 }) {
   const t = useT();
-  const toast = useToast();
   const [manifest, setManifest] = useState<BusinessMediaManifest | null>(null),
     [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [pending, setPending] = useState<PendingMedia | null>(null),
-    [loginRequired, setLoginRequired] = useState(false),
-    // The gallery photo whose sheet of actions is open, and its step that asks before deleting.
-    [chosen, setChosen] = useState<number | null>(null),
-    [confirming, setConfirming] = useState(false),
-    [copying, setCopying] = useState(false),
-    // The gallery's new order is shown at once and is on its way to the server.
-    [ordering, setOrdering] = useState(false),
-    [orderError, setOrderError] = useState("");
-  const replacement = useRef<HTMLInputElement>(null),
-    // An action taken in the sheet is confirmed where the person is looking, not only up the page.
-    sayDone = useRef(false);
-  // The gallery's photos by their place: where each stood before a move, so it can glide to its
-  // new spot, and which one takes the focus once it has moved.
-  const figures = useRef(new Map<number, HTMLElement>()),
-    photoButtons = useRef(new Map<number, HTMLButtonElement>()),
-    stoodAt = useRef<Map<number, { left: number; top: number }> | null>(null),
-    focusAfter = useRef<number | null>(null);
+    [loginRequired, setLoginRequired] = useState(false);
   const scopedRequest = useMemo(
     () => businessMediaActorRequest(expectedAccountId, request),
     [expectedAccountId, request],
@@ -317,8 +257,6 @@ export function BusinessMediaManager({
     setNotice("");
     setError("");
     setBusy(false);
-    setOrdering(false);
-    setOrderError("");
     setLoginRequired(false);
     accessEpoch.current++;
     writeToken.current++;
@@ -350,7 +288,6 @@ export function BusinessMediaManager({
     setBusy(true);
     setError("");
     setNotice("");
-    setOrderError("");
     setPending(intent);
     pendingRef.current = intent;
     let refreshConflict = false;
@@ -413,12 +350,11 @@ export function BusinessMediaManager({
         setPending(null);
         pendingRef.current = null;
         setLoginRequired(false);
-        const done =
+        setNotice(
           fresh.status === "pending" || fresh.pendingMedia
             ? t("Izmjene su poslane na pregled.")
-            : t("Fotografije su ažurirane.");
-        setNotice(done);
-        if (sayDone.current) toast(done);
+            : t("Fotografije su ažurirane."),
+        );
       }
     } catch (failure) {
       if (
@@ -448,7 +384,6 @@ export function BusinessMediaManager({
         }
       }
     } finally {
-      sayDone.current = false;
       if (
         api.current === transport &&
         actor.current === expectedActor &&
@@ -487,213 +422,10 @@ export function BusinessMediaManager({
       file,
     });
   }
-  /**
-   * The owner's new order of the gallery. The photos take their new places at once; the server
-   * then confirms, or the gallery goes back to the order it last confirmed and says why.
-   */
-  async function arrange(slot: number, order: number[]) {
-    if (
-      !manifest ||
-      writing.current ||
-      pending ||
-      !active ||
-      manifest.status === "archived" ||
-      (preview && request === businessMediaRequest)
-    )
-      return;
-    const before = manifest,
-      bySlot = new Map(before.gallery.map((asset) => [asset.slot, asset])),
-      gallery = order.flatMap((place) => bySlot.get(place) ?? []);
-    if (gallery.length !== before.gallery.length) return;
-    writing.current = true;
-    const token = ++writeToken.current,
-      access = accessEpoch.current,
-      expectedActor = expectedAccountId,
-      transport = api.current;
-    const current = () =>
-      live.current &&
-      api.current === transport &&
-      actor.current === expectedActor &&
-      access === accessEpoch.current &&
-      token === writeToken.current &&
-      currentId.current === before.businessId;
-    read.current?.abort();
-    revision.current++;
-    stoodAt.current = new Map(
-      [...figures.current].map(([place, figure]) => [
-        place,
-        { left: figure.offsetLeft, top: figure.offsetTop },
-      ]),
-    );
-    focusAfter.current = slot;
-    setOrdering(true);
-    setError("");
-    setNotice("");
-    setOrderError("");
-    setManifest({ ...before, gallery });
-    let conflict = false;
-    try {
-      const fresh = readBusinessMediaManifest(
-        (
-          await transport(`mine/${encodeURIComponent(before.businessId)}/order`, {
-            method: "PUT",
-            headers: {
-              "If-Match": `"${before.businessVersion}"`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ order }),
-          })
-        ).manifest,
-      );
-      if (
-        fresh.businessId !== before.businessId ||
-        fresh.gallery.map((asset) => asset.slot).join() !== order.join()
-      )
-        throw new Error("unconfirmed_gallery_order");
-      if (!current()) return;
-      setManifest(fresh);
-      changed.current?.(fresh);
-      toast(
-        t("Fotografija je na mjestu {number} od {total}.", {
-          number: order.indexOf(slot) + 1,
-          total: order.length,
-        }),
-      );
-    } catch (failure) {
-      if (!current()) return;
-      setOrdering(false);
-      if (clearDeniedAccess(failure)) return;
-      // The photos go back to where the server last confirmed them.
-      stoodAt.current = null;
-      setManifest(before);
-      conflict = failure instanceof BusinessMediaRequestError && failure.status === 409;
-      setOrderError(
-        failure instanceof BusinessMediaRequestError && failure.code === "BUSINESS_ARCHIVED"
-          ? t("Prvo vrati djelatnost iz arhive.")
-          : conflict
-            ? t("Galerija je izmijenjena na drugom mjestu, pa redoslijed nije sačuvan.")
-            : t("Redoslijed nije sačuvan. Pokušaj ponovo."),
-      );
-    } finally {
-      if (
-        api.current === transport &&
-        actor.current === expectedActor &&
-        access === accessEpoch.current &&
-        token === writeToken.current
-      ) {
-        writing.current = false;
-        if (live.current && currentId.current === before.businessId) {
-          setOrdering(false);
-          // What the gallery holds now, when another window changed it meanwhile.
-          if (conflict) void load();
-        }
-      }
-    }
-  }
-  // Everything that stops a new change, except an order on its way: the photos stay pressable
-  // then, so the one that moved keeps the focus.
-  const blocked =
-    !active ||
-    busy ||
-    loading ||
-    copying ||
-    pending !== null ||
-    !manifest ||
-    manifest.status === "archived";
-  const disabled = blocked || ordering;
-  const order = manifest?.gallery.map((asset) => asset.slot) ?? [];
-  const orderKey = order.join();
-  // A photo that changed its place glides there from where it stood (the curve and the length
-  // are the gallery's own, in its stylesheet; with less motion it is there at once).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order changes.
-  useLayoutEffect(() => {
-    const stood = stoodAt.current;
-    stoodAt.current = null;
-    if (!stood) return;
-    for (const [place, figure] of figures.current) {
-      const was = stood.get(place);
-      if (!was) continue;
-      const x = was.left - figure.offsetLeft,
-        y = was.top - figure.offsetTop;
-      if (!x && !y) continue;
-      figure.style.transition = "none";
-      figure.style.translate = `${x}px ${y}px`;
-      figure.getBoundingClientRect();
-      figure.style.transition = "";
-      figure.style.translate = "";
-    }
-  }, [orderKey]);
-  // The photo that moved takes the focus in its new place, once its sheet has closed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order or the sheet changes.
-  useEffect(() => {
-    if (chosen !== null || focusAfter.current === null) return;
-    const place = focusAfter.current;
-    focusAfter.current = null;
-    photoButtons.current.get(place)?.focus();
-  }, [orderKey, chosen]);
+  const disabled =
+    !active || busy || loading || pending !== null || !manifest || manifest.status === "archived";
   const source = (asset: BusinessMediaAsset | null) =>
     asset ? safeImage(imageUrl(businessId, asset, "mine")) : null;
-  const chosenAsset = manifest?.gallery.find((asset) => asset.slot === chosen) ?? null;
-  const chosenIndex = chosenAsset ? order.indexOf(chosenAsset.slot) : -1;
-  // The sheet keeps naming the photo it was opened for while it closes.
-  const sheetPlace = useRef({ number: 1, total: 1 });
-  if (chosenAsset) sheetPlace.current = { number: chosenIndex + 1, total: order.length };
-  /** One move of the chosen photo: the sheet closes and the gallery shows the new order. */
-  function moveChosen(move: GalleryMove) {
-    const next = chosenAsset && moveInGallery(order, chosenAsset.slot, move);
-    const slot = chosenAsset?.slot;
-    closeSheet();
-    if (next && slot !== undefined) void arrange(slot, next);
-  }
-  const moveRow = (move: GalleryMove, icon: IconName, title: string, toStart = false) => {
-    const target = galleryMoveTarget(chosenIndex, order.length, move);
-    return (
-      target !== null && (
-        <MoveRow
-          icon={icon}
-          toStart={toStart}
-          title={title}
-          sub={t("Na mjesto {number} od {total}", { number: target + 1, total: order.length })}
-          disabled={disabled}
-          onClick={() => moveChosen(move)}
-        />
-      )
-    );
-  };
-  function closeSheet() {
-    setChosen(null);
-    setConfirming(false);
-  }
-  /** What the sheet does goes through the same write as the buttons, then says it is done. */
-  function fromSheet(kind: BusinessMediaKind, slot: number, file: File | null) {
-    closeSheet();
-    sayDone.current = true;
-    act(kind, slot, file);
-    if (!writing.current) sayDone.current = false;
-  }
-  /**
-   * The chosen gallery photo becomes the cover: the stored picture is read and sent to the cover's
-   * own place, where the server cuts it to the cover's shape, as it does with any picked file.
-   */
-  async function makeCover(asset: BusinessMediaAsset) {
-    const url = source(asset);
-    if (!url || disabled) return;
-    setCopying(true);
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
-      const blob = response.ok ? await response.blob() : null;
-      if (!blob || !["image/jpeg", "image/png", "image/webp"].includes(blob.type))
-        throw new Error("photo_unavailable");
-      fromSheet("cover", 0, new File([blob], "naslovna", { type: blob.type }));
-    } catch {
-      closeSheet();
-      setError(t("Fotografija nije postavljena kao naslovna. Pokušaj ponovo."));
-    } finally {
-      setCopying(false);
-    }
-  }
   const nextSlot = Array.from({ length: 8 }, (_, index) => index + 1).find(
     (slot) => !manifest?.gallery.some((asset) => asset.slot === slot),
   );
@@ -705,328 +437,198 @@ export function BusinessMediaManager({
     .join("")
     .toLocaleUpperCase("bs");
   return (
-    <>
-      <section
-        className={styles.workspace}
-        aria-label={loginRequired ? t("Fotografije") : `Fotografije: ${businessTitle}`}
-      >
-        {!bare && (
-          <header className={styles.header}>
-            <div>
-              <p className={styles.eyebrow}>{t("FOTOGRAFIJE")}</p>
-              <h2>{loginRequired ? t("Fotografije") : businessTitle}</h2>
-            </div>
-            {onBack && (
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={busy || pending !== null}
-                onClick={onBack}
-              >
-                <Icon name="arrow" />
-                {t("Nazad")}
-              </button>
-            )}
-          </header>
+    <section
+      className={styles.workspace}
+      aria-label={loginRequired ? t("Fotografije") : `Fotografije: ${businessTitle}`}
+    >
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>{t("FOTOGRAFIJE")}</p>
+          <h2>{loginRequired ? t("Fotografije") : businessTitle}</h2>
+        </div>
+        {onBack && (
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={busy || pending !== null}
+            onClick={onBack}
+          >
+            <Icon name="arrow" />
+            {t("Nazad")}
+          </button>
         )}
-        {manifest && (
-          <p className={styles.status}>
-            {t("Status profila:")} <strong>{t(statuses[manifest.status])}</strong>
-            {manifest.pendingMedia && " · Fotografije na pregledu"}
-          </p>
-        )}
-        {manifest?.status === "archived" && (
-          <p className={styles.notice}>{t("Prvo vrati djelatnost iz arhive.")}</p>
-        )}
-        {error && (
-          <div role="alert" className={styles.error}>
-            <p>{error}</p>
-            {!pending && (
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={busy || loading || !active}
-                onClick={() => void load()}
-              >
-                {t("Učitaj trenutno stanje")}
-              </button>
-            )}
-          </div>
-        )}
-        {pending && !busy && (
-          <div role="status" className={styles.notice}>
-            <p>{t("Prethodna izmjena još nije potvrđena.")}</p>
+      </header>
+      {manifest && (
+        <p className={styles.status}>
+          {t("Status profila:")} <strong>{t(statuses[manifest.status])}</strong>
+          {manifest.pendingMedia && " · Fotografije na pregledu"}
+        </p>
+      )}
+      {manifest?.status === "archived" && (
+        <p className={styles.notice}>{t("Prvo vrati djelatnost iz arhive.")}</p>
+      )}
+      {error && (
+        <div role="alert" className={styles.error}>
+          <p>{error}</p>
+          {!pending && (
             <button
               type="button"
               className={styles.secondary}
-              disabled={!active}
-              onClick={() => void send(pending)}
+              disabled={busy || loading || !active}
+              onClick={() => void load()}
             >
-              {t("Ponovi isti zahtjev")}
+              {t("Učitaj trenutno stanje")}
             </button>
-          </div>
-        )}
-        {notice && (
-          <p className={styles.notice} role="status">
-            {notice}
-          </p>
-        )}
-        {!manifest && loading && (
-          <p role="status" className={styles.empty}>
-            {t("Otvaram fotografije…")}
-          </p>
-        )}
-        {manifest && (
-          <>
-            <div className={styles.brandGrid}>
-              <section className={styles.card} aria-label={t("Logotip djelatnosti")}>
-                <h3>{t("Logotip")}</h3>
-                <div className={styles.logo}>
-                  {source(manifest.logo) ? (
-                    <BusinessLogo
-                      src={source(manifest.logo) as string}
-                      alt={`Logotip: ${businessTitle}`}
-                      monogram={initials}
-                      sizes="132px"
-                    />
-                  ) : (
-                    <span aria-hidden="true">{initials}</span>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <UploadButton
-                    label={manifest.logo ? t("Promijeni logotip") : t("Odaberi logotip")}
-                    disabled={disabled}
-                    onFile={(file) => act("logo", 0, file)}
+          )}
+        </div>
+      )}
+      {pending && !busy && (
+        <div role="status" className={styles.notice}>
+          <p>{t("Prethodna izmjena još nije potvrđena.")}</p>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={!active}
+            onClick={() => void send(pending)}
+          >
+            {t("Ponovi isti zahtjev")}
+          </button>
+        </div>
+      )}
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
+      {!manifest && loading && (
+        <p role="status" className={styles.empty}>
+          {t("Otvaram fotografije…")}
+        </p>
+      )}
+      {manifest && (
+        <>
+          <div className={styles.brandGrid}>
+            <section className={styles.card} aria-label={t("Logotip djelatnosti")}>
+              <h3>{t("Logotip")}</h3>
+              <div className={styles.logo}>
+                {source(manifest.logo) ? (
+                  <BusinessLogo
+                    src={source(manifest.logo) as string}
+                    alt={`Logotip: ${businessTitle}`}
+                    monogram={initials}
+                    sizes="132px"
                   />
-                  {manifest.logo && (
-                    <button
-                      type="button"
-                      className={styles.remove}
-                      disabled={disabled}
-                      onClick={() => act("logo", 0, null)}
-                    >
-                      {t("Ukloni logotip")}
-                    </button>
-                  )}
-                </div>
-              </section>
-              <section className={styles.card} aria-label={t("Naslovna fotografija")}>
-                <h3>{t("Naslovna fotografija")}</h3>
-                <div className={styles.cover}>
-                  {source(manifest.cover) ? (
-                    <Image
-                      src={source(manifest.cover) as string}
-                      alt={`Naslovna fotografija: ${businessTitle}`}
-                      width={1600}
-                      height={600}
-                      unoptimized
-                    />
-                  ) : (
-                    <Image
-                      src="/brand/ahi-logo-white.svg"
-                      alt="AhiBizz"
-                      width={150}
-                      height={40}
-                      unoptimized
-                    />
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <UploadButton
-                    label={manifest.cover ? t("Promijeni naslovnu") : t("Odaberi naslovnu")}
-                    disabled={disabled}
-                    onFile={(file) => act("cover", 0, file)}
-                  />
-                  {manifest.cover && (
-                    <button
-                      type="button"
-                      className={styles.remove}
-                      disabled={disabled}
-                      onClick={() => act("cover", 0, null)}
-                    >
-                      {t("Ukloni naslovnu")}
-                    </button>
-                  )}
-                </div>
-              </section>
-            </div>
-            <section className={styles.card} aria-label={t("Galerija djelatnosti")}>
-              <div className={styles.galleryHeading}>
-                <h3>{t("Galerija")}</h3>
-                <p>{t("Do 8 fotografija · JPG, PNG ili WebP · do 4 MB")}</p>
+                ) : (
+                  <span aria-hidden="true">{initials}</span>
+                )}
               </div>
-              {manifest.gallery.length > 1 && (
-                <p className={styles.galleryHint}>
-                  {t(
-                    "Ovim redom se fotografije vide na profilu djelatnosti. Dodirni fotografiju da je pomjeriš.",
-                  )}
-                </p>
-              )}
-              {orderError && (
-                <p role="alert" className={styles.error}>
-                  {orderError}
-                </p>
-              )}
-              <div className={styles.gallery}>
-                {manifest.gallery.map((asset, index) => {
-                  const place = t("Fotografija {number} od {total}", {
-                    number: index + 1,
-                    total: manifest.gallery.length,
-                  });
-                  return (
-                    <figure
-                      key={asset.slot}
-                      className={styles.galleryItem}
-                      ref={(figure) => {
-                        if (figure) figures.current.set(asset.slot, figure);
-                        else figures.current.delete(asset.slot);
-                      }}
-                    >
-                      <button
-                        type="button"
-                        className={styles.photo}
-                        aria-haspopup="dialog"
-                        aria-label={t("Radnje za fotografiju {n}", { n: index + 1 })}
-                        disabled={blocked}
-                        ref={(button) => {
-                          if (button) photoButtons.current.set(asset.slot, button);
-                          else photoButtons.current.delete(asset.slot);
-                        }}
-                        onClick={() => {
-                          setConfirming(false);
-                          setChosen(asset.slot);
-                        }}
-                      >
-                        {source(asset) && (
-                          <Image
-                            src={source(asset) as string}
-                            alt={`${place}: ${businessTitle}`}
-                            width={asset.width}
-                            height={asset.height}
-                            unoptimized
-                          />
-                        )}
-                        <span className={styles.more} aria-hidden="true">
-                          <Icon name="more" />
-                        </span>
-                      </button>
-                      <figcaption>{place}</figcaption>
-                    </figure>
-                  );
-                })}
-                {nextSlot && (
-                  <div className={styles.addPhoto}>
-                    <Icon name="shop" />
-                    <UploadButton
-                      label={t("Dodaj fotografiju")}
-                      disabled={disabled}
-                      onFile={(file) => act("gallery", nextSlot, file)}
-                    />
-                  </div>
+              <div className={styles.actions}>
+                <UploadButton
+                  label={manifest.logo ? t("Promijeni logotip") : t("Odaberi logotip")}
+                  disabled={disabled}
+                  onFile={(file) => act("logo", 0, file)}
+                />
+                {manifest.logo && (
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    disabled={disabled}
+                    onClick={() => act("logo", 0, null)}
+                  >
+                    {t("Ukloni logotip")}
+                  </button>
                 )}
               </div>
             </section>
-          </>
-        )}
-      </section>
-      {/*
-        The chosen photo's actions (fifth version; Airbnb's photo sheet as the model). It stands
-        beside the workspace, whose own rules size every icon and button inside it.
-      */}
-      <Sheet
-        open={chosenAsset !== null}
-        onClose={closeSheet}
-        title={
-          confirming
-            ? t("Obrisati fotografiju?")
-            : t("Fotografija {number} od {total}", sheetPlace.current)
-        }
-        closeLabel={t("Zatvori")}
-        onBack={confirming ? () => setConfirming(false) : undefined}
-        backLabel={t("Nazad")}
-      >
-        {chosenAsset && !confirming && (
-          <>
-            {source(chosenAsset) && (
-              <Image
-                className={styles.sheetPhoto}
-                src={source(chosenAsset) as string}
-                alt=""
-                width={chosenAsset.width}
-                height={chosenAsset.height}
-                unoptimized
-              />
-            )}
-            <div className={styles.sheetRows}>
-              {moveRow("forward", "arrow", t("Pomjeri naprijed"), true)}
-              {moveRow("back", "arrow", t("Pomjeri nazad"))}
-              {chosenIndex > 1 && moveRow("first", "straight", t("Postavi na početak"))}
-              <Row
-                icon="star"
-                title={t("Postavi kao naslovnu")}
-                sub={
-                  manifest?.cover
-                    ? t("Zamjenjuje sadašnju naslovnu fotografiju.")
-                    : t("Naslovna se vidi na vrhu profila djelatnosti.")
-                }
-                end={copying ? <span className={styles.wait}>{t("Slanje…")}</span> : <span />}
-                disabled={disabled}
-                onClick={() => void makeCover(chosenAsset)}
-              />
-              <Row
-                icon="swap"
-                title={t("Zamijeni fotografiju")}
-                end={<span />}
-                disabled={disabled}
-                onClick={() => replacement.current?.click()}
-              />
-              <Row
-                icon="trash"
-                tone="danger"
-                title={t("Obriši fotografiju")}
-                end={<span />}
-                disabled={disabled}
-                onClick={() => setConfirming(true)}
-              />
+            <section className={styles.card} aria-label={t("Naslovna fotografija")}>
+              <h3>{t("Naslovna fotografija")}</h3>
+              <div className={styles.cover}>
+                {source(manifest.cover) ? (
+                  <Image
+                    src={source(manifest.cover) as string}
+                    alt={`Naslovna fotografija: ${businessTitle}`}
+                    width={1600}
+                    height={600}
+                    unoptimized
+                  />
+                ) : (
+                  <Image
+                    src="/brand/ahi-logo-white.svg"
+                    alt="AhiBizz"
+                    width={150}
+                    height={40}
+                    unoptimized
+                  />
+                )}
+              </div>
+              <div className={styles.actions}>
+                <UploadButton
+                  label={manifest.cover ? t("Promijeni naslovnu") : t("Odaberi naslovnu")}
+                  disabled={disabled}
+                  onFile={(file) => act("cover", 0, file)}
+                />
+                {manifest.cover && (
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    disabled={disabled}
+                    onClick={() => act("cover", 0, null)}
+                  >
+                    {t("Ukloni naslovnu")}
+                  </button>
+                )}
+              </div>
+            </section>
+          </div>
+          <section className={styles.card} aria-label={t("Galerija djelatnosti")}>
+            <div className={styles.galleryHeading}>
+              <h3>{t("Galerija")}</h3>
+              <p>{t("Do 8 fotografija · JPG, PNG ili WebP · do 4 MB")}</p>
             </div>
-            <input
-              ref={replacement}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              aria-label={t("Zamijeni fotografiju")}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) fromSheet("gallery", chosenAsset.slot, file);
-              }}
-            />
-          </>
-        )}
-        {chosenAsset && confirming && (
-          <>
-            <p className={styles.sheetText}>
-              {t("Fotografija se uklanja iz galerije i sa svega što je pokazuje.")}
-            </p>
-            <button
-              type="button"
-              className="button button-danger button-block"
-              disabled={disabled}
-              onClick={() => fromSheet("gallery", chosenAsset.slot, null)}
-            >
-              {t("Obriši")}
-            </button>
-            <button
-              type="button"
-              className="button button-soft button-block"
-              onClick={() => setConfirming(false)}
-            >
-              {t("Odustani")}
-            </button>
-          </>
-        )}
-      </Sheet>
-    </>
+            <div className={styles.gallery}>
+              {manifest.gallery.map((asset) => (
+                <figure key={asset.slot} className={styles.galleryItem}>
+                  {source(asset) && (
+                    <Image
+                      src={source(asset) as string}
+                      alt={`Fotografija ${asset.slot}: ${businessTitle}`}
+                      width={asset.width}
+                      height={asset.height}
+                      unoptimized
+                    />
+                  )}
+                  <figcaption>Fotografija {asset.slot}</figcaption>
+                  <div className={styles.actions}>
+                    <UploadButton
+                      label={`Zamijeni fotografiju ${asset.slot}`}
+                      disabled={disabled}
+                      onFile={(file) => act("gallery", asset.slot, file)}
+                    />
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      disabled={disabled}
+                      onClick={() => act("gallery", asset.slot, null)}
+                    >
+                      Ukloni fotografiju {asset.slot}
+                    </button>
+                  </div>
+                </figure>
+              ))}
+              {nextSlot && (
+                <div className={styles.addPhoto}>
+                  <Icon name="shop" />
+                  <UploadButton
+                    label={t("Dodaj fotografiju")}
+                    disabled={disabled}
+                    onFile={(file) => act("gallery", nextSlot, file)}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+    </section>
   );
 }

@@ -39,7 +39,7 @@ const settleEnded: Step = async ({ pool, config }, now) => {
   for (const { id } of rows.rows)
     await billingTransaction(pool, (client) => settleSubscription(client, config, id, now));
   // Under a live configuration what is left of test mode is over: its rows are marked ended, so
-  // they never count as a running subscription again (an order, an erasure, "Moja članarina").
+  // they never count as a running subscription again (an order, an erasure, "Moj paket").
   if (config.mode === "live")
     await pool.query(
       `UPDATE billing_subscription SET status='expired', granted=false, updated_at=now()

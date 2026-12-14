@@ -33,7 +33,7 @@ function editPin() {
   const style = getComputedStyle(document.documentElement);
   const colour = (name: string, fallback: string) =>
     style.getPropertyValue(name).trim() || fallback;
-  const accent = colour("--ui-accent", "#0a6e4b");
+  const accent = colour("--ui-accent", "#0e7a6d");
   const dot = colour("--ui-on-accent", "#ffffff");
   const ring =
     document.documentElement.dataset.theme === "dark" ? colour("--ui-page", "#0b0d10") : "#ffffff";

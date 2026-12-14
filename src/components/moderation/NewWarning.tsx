@@ -18,21 +18,18 @@ import {
   warningLimit,
   warningSources,
 } from "../../lib/moderation";
-import { AdminScreen, Avatar, Note } from "../admin/AdminKit";
-import kit from "../admin/kit.module.css";
+import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
-import { WarningDots } from "./AccountWarnings";
 import { idempotencyKey, moderationErrorText } from "./errors";
-import look from "./inspection.module.css";
 import styles from "./moderation.module.css";
 import { PhotoPicker, type PickedPhoto } from "./PhotoPicker";
-import warn from "./warnings.module.css";
 
 const api = createModerationAdminApi();
 
 /**
- * Screens 2 and 3 (prototype v5 "opomene/nova"): the business with its count, the rule, what
+ * Screens 2 and 3 ("Nova opomena", "Treća opomena"): the business with its count, the rule, what
  * was found (from the inspector's finding when the warning follows one), evidence photos and who
  * found it. The third warning is confirmed in a sheet first, because it suspends the business.
  * Photos are sent after the warning exists, since a warning is never changed afterwards.
@@ -107,124 +104,109 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
     }
   }
 
-  const screen = {
-    title: business.title,
-    // The owner's name is read for the administration alone (owner, 2026-12-11).
-    description:
-      business.ownerName || business.city ? (
-        <>
-          {business.ownerName && t("Vlasnik: {ime}", { ime: business.ownerName })}
-          {business.ownerName && business.city && ", "}
-          {business.city && <bdi>{business.city}</bdi>}
-        </>
-      ) : undefined,
-    backHref: back,
-    backLabel: t("Nazad"),
-  };
+  const bar = <ScreenBar title={t("Nova opomena")} backHref={back} backLabel={t("Nazad")} />;
   if (result)
     return (
-      <AdminScreen {...screen} design="new-warning" detail>
-        <div className={warn.form}>
-          <Note tone="ok" icon="check" role="status">
-            {result.suspended
-              ? t("Treća opomena je data i djelatnost je suspendovana. Vlasnik dobija email.")
-              : t("Opomena {count} od 3 je data. Vlasnik dobija email.", {
-                  count: result.sequence,
-                })}
-          </Note>
-          {photosFailed > 0 && (
-            <Note tone="error" icon="warning" role="alert">
-              {t("Neke fotografije nisu dodane. Dokaz se dodaje najkasnije 24 sata nakon opomene.")}
-            </Note>
-          )}
-          <div className={warn.actions}>
-            <Link className="button button-ink" href={back}>
-              {t("Opomene po djelatnostima")}
-            </Link>
-            <Link className="button" href={moderationPaths.queue}>
-              {t("Nalazi i prijave")}
-            </Link>
-          </div>
+      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
+        {bar}
+        <p className={investor.notice} role="status">
+          {result.suspended
+            ? t("Treća opomena je data i djelatnost je suspendovana. Vlasnik dobija email.")
+            : t("Opomena {count} od 3 je data. Vlasnik dobija email.", {
+                count: result.sequence,
+              })}
+        </p>
+        {photosFailed > 0 && (
+          <p className={investor.notice} data-bad="" role="alert">
+            {t("Neke fotografije nisu dodane. Dokaz se dodaje najkasnije 24 sata nakon opomene.")}
+          </p>
+        )}
+        <div className={styles.form}>
+          <Link className={`${styles.button} ${styles.wide}`} data-kind="main" href={back}>
+            {t("Opomene po djelatnostima")}
+          </Link>
+          <Link className={`${styles.button} ${styles.wide}`} href={moderationPaths.queue}>
+            {t("Nalazi i prijave")}
+          </Link>
         </div>
-      </AdminScreen>
+      </main>
     );
   if (business.suspended || (inspection && !fromInspection))
     return (
-      <AdminScreen {...screen} design="new-warning" detail>
-        <Note tone="error" icon="warning" role="alert">
+      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
+        {bar}
+        <p className={investor.notice} data-bad="" role="alert">
           {business.suspended
             ? t("Djelatnost je suspendovana. Nova opomena nije moguća.")
             : t("Ovaj nalaz više ne čeka opomenu.")}
-        </Note>
-      </AdminScreen>
+        </p>
+      </main>
     );
   return (
-    <AdminScreen {...screen} design="new-warning" detail>
+    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
+      {bar}
       <form
-        className={`${warn.form} ${warn.sheetCard}`}
+        className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
           if (third) setConfirming(true);
           else void give(false);
         }}
       >
-        <div className={warn.businessHead}>
-          <span className={warn.who}>
-            <Avatar name={business.title} />
-            <span className={kit.whoText}>
-              <b>{t("Opomene ove djelatnosti")}</b>
-              <span>{t("{count} od 3", { count: business.count })}</span>
+        <div className={styles.field}>
+          <span className={styles.label}>{t("Djelatnost")}</span>
+          <div className={styles.value}>
+            <span dir="auto">
+              {business.title}
+              {business.city && (
+                <>
+                  {" · "}
+                  <bdi>{business.city}</bdi>
+                </>
+              )}
             </span>
-          </span>
-          <WarningDots count={business.count} suspended={false} />
+            <span className={styles.pill} data-kind={business.count ? "bad" : "off"}>
+              {t("{count} od 3", { count: business.count })}
+            </span>
+          </div>
         </div>
-        {third && (
-          <Note tone="error" icon="warning">
-            <b>{t("Treća opomena za {title}", { title: business.title })}</b>
-            <br />
-            {t("{title} se suspenduje: ne vidi se u pretrazi, na mapi ni na profilu.", {
-              title: business.title,
-            })}{" "}
-            {t("Nalog i ostale djelatnosti ostaju. Vlasnik odmah dobija email s razlogom.")}
-          </Note>
-        )}
         {report && (
-          <div className={kit.field}>
-            <span className={kit.fieldLabel}>{t("Prijava")}</span>
-            <p className={kit.quote} dir="auto">
+          <div className={styles.field}>
+            <span className={styles.label}>{t("Prijava")}</span>
+            <p className={styles.sheetText} dir="auto">
               {report.details}
             </p>
           </div>
         )}
-        <fieldset className={look.choice}>
+        <fieldset className={styles.field}>
           <legend>{t("Koje pravilo")}</legend>
-          {moderationRuleIds.map((id) => (
-            <button key={id} type="button" aria-pressed={rule === id} onClick={() => setRule(id)}>
-              {t(moderationRules[id])}
-            </button>
-          ))}
+          <div className={styles.chips}>
+            {moderationRuleIds.map((id) => (
+              <button key={id} type="button" aria-pressed={rule === id} onClick={() => setRule(id)}>
+                {t(moderationRules[id])}
+              </button>
+            ))}
+          </div>
         </fieldset>
-        <label className={kit.field} htmlFor="warning-finding">
-          <span className={kit.fieldLabel}>{t("Šta je utvrđeno")}</span>
+        <div className={styles.field}>
+          <label htmlFor="warning-finding">{t("Šta je utvrđeno")}</label>
           <textarea
             id="warning-finding"
-            className={`${kit.input} ${look.textarea}`}
-            rows={5}
+            rows={4}
             maxLength={moderationLimits.finding[1]}
             value={finding}
             onChange={(event) => setFinding(event.target.value)}
-            aria-describedby="warning-finding-hint"
           />
-          <small id="warning-finding-hint" className={look.hint}>
+          <small>
             {fromInspection?.visitedOn
               ? t("Nalaz inspektora, nenajavljena posjeta {date}", {
                   date: localDate(fromInspection.visitedOn, locale),
                 })
-              : t("Najmanje 10 znakova. Upisano: {n}", { n: length })}
+              : t("Najmanje 10 znakova.")}
           </small>
-        </label>
-        <div className={kit.field}>
-          <span className={kit.fieldLabel}>{t("Dokaz")}</span>
+        </div>
+        <div className={styles.field}>
+          <span className={styles.label}>{t("Dokaz")}</span>
           {fromInspection && fromInspection.images.length > 0 && (
             <PhotoPicker
               stored={fromInspection.images}
@@ -241,34 +223,34 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
             }
             onRefused={() => setError(msg("Fotografija mora biti JPEG, PNG ili WebP do 4 MB."))}
           />
-          <small className={look.hint}>
-            {t("Fotografija, račun ili zapis posjete. Vidi ga samo administracija.")}
-          </small>
+          <small>{t("Fotografija, račun ili zapis posjete. Vidi ga samo administracija.")}</small>
         </div>
-        <fieldset className={look.choice}>
+        <fieldset className={styles.field}>
           <legend>{t("Ko je utvrdio")}</legend>
-          <button type="button" aria-pressed={Boolean(fromInspection)} disabled={!fromInspection}>
-            {t(warningSources.inspector)}
-          </button>
-          <button type="button" aria-pressed={!fromInspection} disabled={Boolean(fromInspection)}>
-            {t(warningSources.administration)}
-          </button>
+          <div className={styles.chips}>
+            <button type="button" aria-pressed={Boolean(fromInspection)} disabled={!fromInspection}>
+              {t(warningSources.inspector)}
+            </button>
+            <button type="button" aria-pressed={!fromInspection} disabled={Boolean(fromInspection)}>
+              {t(warningSources.administration)}
+            </button>
+          </div>
         </fieldset>
         {error && (
-          <Note tone="error" icon="warning" role="alert">
+          <p className={styles.alert} role="alert">
             {t(error)}
-          </Note>
+          </p>
         )}
-        <div className={warn.actions}>
-          <Link className={kit.textLink} href={back}>
-            {t("Odustani")}
-          </Link>
-          <button type="submit" className="button button-ink" disabled={!ready}>
-            {busy ? t("Spremanje…") : t("Daj opomenu")}
-          </button>
-        </div>
+        <button
+          type="submit"
+          className={`${styles.button} ${styles.wide}`}
+          data-kind="main"
+          disabled={!ready}
+        >
+          {busy ? t("Spremanje…") : t("Daj opomenu")}
+        </button>
       </form>
-      <p className={`${kit.quiet} ${warn.rule}`}>
+      <p className={styles.note}>
         {t(
           "Opomenu daje administracija kad inspektor potvrdi nalaz. Vlasnik dobija email s pravilom i opisom.",
         )}
@@ -288,24 +270,29 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
           {t("Nalog i ostale djelatnosti ostaju. Vlasnik odmah dobija email s razlogom.")}
         </p>
         {error && (
-          <Note tone="error" icon="warning" role="alert">
+          <p className={styles.alert} role="alert">
             {t(error)}
-          </Note>
+          </p>
         )}
         <div className={styles.sheetActions}>
           <button
             type="button"
-            className="button button-danger"
+            className={`${styles.button} ${styles.wide}`}
+            data-kind="strong-danger"
             disabled={!ready}
             onClick={() => void give(true)}
           >
             {busy ? t("Spremanje…") : t("Daj opomenu i suspenduj djelatnost")}
           </button>
-          <button type="button" className="button" onClick={() => setConfirming(false)}>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.wide}`}
+            onClick={() => setConfirming(false)}
+          >
             {t("Odustani")}
           </button>
         </div>
       </Sheet>
-    </AdminScreen>
+    </main>
   );
 }

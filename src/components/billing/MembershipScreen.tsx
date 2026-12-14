@@ -14,19 +14,15 @@ import {
 import { sponsoredPath } from "../../lib/sponsored";
 import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
-import { ListGroup, ListRow } from "../account/AccountRows";
-import { SubFoot, SubScreen } from "../account/SubScreen";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { MemberCard } from "../membership/MemberCard";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
-import { type CarouselPlan, MembershipCarousel } from "./MembershipCarousel";
 import { packageLimitTexts } from "./PaymentScreen";
 
 /**
- * "Moja članarina" (boards WebMojPaket / MWebMojPaket): the package the account holds and how it
+ * "Moj paket" (boards WebMojPaket / MWebMojPaket): the package the account holds and how it
  * stands, a change of package from the next payment, the invoices, and cancelling. Everything
  * it changes goes through the server, which asks Dodo; the screen redraws from the answer.
  */
@@ -71,29 +67,19 @@ export function MembershipScreen({
   invoices,
   credits,
   api,
-  memberName,
-  memberSince,
-  choosing: startChoosing = false,
 }: {
   accountId: string;
   initial: MembershipState;
   invoices: Invoice[];
-  /** The member's card at the top (prototype "moja-clanarina"): her name and year of joining. */
-  memberName?: string;
-  memberSince?: number;
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
   api?: MembershipApi;
-  /** Opens on "Članarine", the row of cards: the way back from paying for one. */
-  choosing?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
   const [state, setState] = useState(initial);
   const [sheet, setSheet] = useState<"change" | "cancel" | null>(null);
   const [chosen, setChosen] = useState<PackageId | null>(null);
-  // "Članarine", the row of cards (prototype "clanarine"), opened from "Promijeni članarinu".
-  const [choosing, setChoosing] = useState(startChoosing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"sheet" | "page" | null>(null);
   const held = state.package ?? "basic";
@@ -220,7 +206,7 @@ export function MembershipScreen({
           <p className={styles.currentLine}>{third}</p>
         </div>
         {paid && (
-          <div className={styles.meters}>
+          <div className={`${styles.meters} ${styles.desktopOnly}`}>
             {meter(t("Djelatnosti"), businesses.used, businesses.limit)}
             {meter(
               reels.per === "day" ? t("Reels danas") : t("Reels ove sedmice"),
@@ -238,221 +224,96 @@ export function MembershipScreen({
   const offered = packageIds.filter((id) =>
     paid ? true : freeYear || lapsed ? id !== "basic" : packageRank(id) > packageRank(held),
   );
-  const pending =
-    paid &&
-    (state.nextPackage && state.nextPackageAt ? (
-      <p className={styles.note}>
-        {t("{name} važi od sljedećeg plaćanja, {date}.", {
-          name: packageName(state.nextPackage),
-          date: accountDateInSentence(state.nextPackageAt),
-        })}{" "}
-        <button
-          type="button"
-          className={styles.inlineButton}
-          disabled={busy}
-          onClick={() => void act("page", (calls) => calls.cancelChange())}
-        >
-          {busy ? t("Sačekaj…") : t("Odustani")}
-        </button>
-      </p>
-    ) : (
-      <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
-    ));
-  const plans: CarouselPlan[] = [
-    ...packageIds
-      .filter((id) => id === held || offered.includes(id))
-      .map((id): CarouselPlan => {
-        const own = id === held;
-        // The account's own card leads back to "Moja članarina"; the others are a way to them.
-        const action = own ? (
-          <button
-            key={id}
-            type="button"
-            className={`button ${styles.footAction}`}
-            onClick={() => setChoosing(false)}
-          >
-            {t("Moja članarina")}
-          </button>
-        ) : !paid ? (
-          <Link
-            key={id}
-            className={`button button-primary ${styles.footAction}`}
-            href={`/naplata/placanje?paket=${id}`}
-          >
-            {t("Pređi na {name}", { name: packageName(id) })}
-          </Link>
-        ) : (
-          <button
-            key={id}
-            type="button"
-            className={`button button-primary ${styles.footAction}`}
-            disabled={!changing || !state.canChange}
-            onClick={() => open(id)}
-          >
-            {t("Pređi na {name}", { name: packageName(id) })}
-          </button>
-        );
-        return { tier: id, own, action };
-      }),
-    {
-      tier: "enterprise",
-      own: false,
-      action: (
-        <Link
-          className={`button button-ink ${styles.footAction}`}
-          href={enterpriseOffer.contactHref}
-        >
-          {t("Piši nam")}
-        </Link>
-      ),
-    },
-  ];
-  const sheets = (
-    <>
-      <Sheet
-        open={sheet === "change"}
-        onClose={() => setSheet(null)}
-        title={t("Promijeni članarinu")}
-        closeLabel={t("Zatvori")}
-      >
-        <div className={styles.sheetBody}>
-          {packageIds.map((id) => (
-            <label
-              key={id}
-              className={`${styles.option} ${chosen === id ? styles.optionChosen : ""}`}
-            >
-              <input
-                type="radio"
-                name="paket"
-                value={id}
-                checked={chosen === id}
-                disabled={id === held}
-                onChange={() => setChosen(id)}
-              />
+  const choices = (
+    <section className={styles.group}>
+      <h2 className={styles.groupTitle}>{t("Promijeni paket")}</h2>
+      <div className={styles.choices}>
+        {offered.map((id) => {
+          const own = id === held;
+          const body = (
+            <>
+              <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
               <span className={styles.choiceText}>
-                <strong>
-                  <span className={id === "business" ? styles.gold : undefined}>
-                    {packageName(id)}
-                  </span>
-                  {id === held && <span className={styles.own}> · {t("tvoja članarina")}</span>}
+                <strong className={id === "business" ? styles.gold : undefined}>
+                  {packageName(id)}
                 </strong>
                 <span>
-                  {t("{price} · {limits}", {
+                  {t("{price} mjesečno · {limits}", {
                     price: packagePrice(id),
                     limits: t(packageLimitTexts[id]),
                   })}
                 </span>
+                <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>
+                  {own ? t("Tvoj paket") : t("Promijeni na ovaj")}
+                </span>
               </span>
-            </label>
-          ))}
-          <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
-          {error === "sheet" && (
-            <p role="alert" className={styles.problem}>
-              {generic}
-            </p>
-          )}
-          <button
-            type="button"
-            className={`button button-primary ${styles.pay}`}
-            disabled={busy || !chosen || chosen === held}
-            onClick={() => {
-              if (!chosen) return;
-              void act("sheet", (calls) => calls.change(chosen)).then((done) => {
-                if (done) toast(t("Nova članarina važi od sljedećeg plaćanja."));
-              });
-            }}
-          >
-            {busy
-              ? t("Sačekaj…")
-              : t("Pređi na {name}", {
-                  name: packageName(chosen && chosen !== held ? chosen : held),
-                })}
-          </button>
-          <button type="button" className={styles.textAction} onClick={() => setSheet(null)}>
-            {t("Odustani")}
-          </button>
-        </div>
-      </Sheet>
-      <Sheet
-        open={sheet === "cancel"}
-        onClose={() => setSheet(null)}
-        title={t("Otkaži članarinu")}
-        closeLabel={t("Zatvori")}
-      >
-        <div className={styles.sheetBody}>
-          <p className={styles.resultText}>{t("Važi do kraja plaćenog mjeseca.")}</p>
-          {error === "sheet" && (
-            <p role="alert" className={styles.problem}>
-              {generic}
-            </p>
-          )}
-          <button
-            type="button"
-            className={`button button-primary ${styles.pay}`}
-            disabled={busy}
-            onClick={() => void act("sheet", (calls) => calls.cancel())}
-          >
-            {busy ? t("Sačekaj…") : t("Otkaži članarinu")}
-          </button>
-          <button type="button" className={styles.textAction} onClick={() => setSheet(null)}>
-            {t("Odustani")}
-          </button>
-        </div>
-      </Sheet>
-    </>
-  );
-  if (choosing)
-    return (
-      <div className={`${styles.page} ${styles.membership}`}>
-        <div className={styles.chooser}>
-          <SubScreen
-            title={t("Članarine")}
-            intro={t("Izaberi koliko djelatnosti i reelsa ti treba. Prevuci kartice.")}
-            onBack={() => setChoosing(false)}
-            hidesTabBar={false}
-          >
-            <MembershipCarousel
-              plans={plans}
-              memberName={memberName ?? ""}
-              memberSince={memberSince ?? new Date().getFullYear()}
-              basicFree={held === "basic" && freeYear}
-              foot={(plan, planName) => (
-                <SubFoot
-                  info={
-                    plan.own ? (
-                      <>
-                        <strong className={plan.tier === "business" ? styles.gold : undefined}>
-                          {planName}
-                        </strong>
-                        {t("Tvoja članarina")}
-                      </>
-                    ) : plan.tier === "enterprise" ? (
-                      <>
-                        <strong>{t("Po dogovoru")}</strong>
-                        {t("Javi nam se.")}
-                      </>
-                    ) : (
-                      <>
-                        <strong>{packagePrice(plan.tier)}</strong>
-                        {t("mjesečno")}
-                      </>
-                    )
-                  }
-                >
-                  {plan.action}
-                </SubFoot>
-              )}
-            />
-            {pending}
-          </SubScreen>
-        </div>
-        {sheets}
+              {!own && <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />}
+            </>
+          );
+          if (own)
+            return (
+              <div
+                key={id}
+                className={`${styles.choice} ${styles.choiceOwn} ${styles.desktopOnly}`}
+              >
+                {body}
+              </div>
+            );
+          if (!paid)
+            return (
+              <Link key={id} className={styles.choice} href={`/naplata/placanje?paket=${id}`}>
+                {body}
+              </Link>
+            );
+          return (
+            <button
+              key={id}
+              type="button"
+              className={styles.choice}
+              disabled={!changing || !state.canChange}
+              onClick={() => open(id)}
+            >
+              {body}
+            </button>
+          );
+        })}
+        <Link className={styles.choice} href={enterpriseOffer.contactHref}>
+          <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
+          <span className={styles.choiceText}>
+            <strong>{enterpriseOffer.name}</strong>
+            <span className={styles.phoneOnly}>{t("Po dogovoru · piši nam")}</span>
+            <span className={styles.desktopOnly}>{t("Po dogovoru")}</span>
+            <span className={styles.desktopOnly}>{t("Javi nam se.")}</span>
+            <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>{t("Piši nam")}</span>
+          </span>
+          <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />
+        </Link>
       </div>
-    );
+      {paid &&
+        (state.nextPackage && state.nextPackageAt ? (
+          <p className={styles.note}>
+            {t("{name} važi od sljedećeg plaćanja, {date}.", {
+              name: packageName(state.nextPackage),
+              date: accountDateInSentence(state.nextPackageAt),
+            })}{" "}
+            <button
+              type="button"
+              className={styles.inlineButton}
+              disabled={busy}
+              onClick={() => void act("page", (calls) => calls.cancelChange())}
+            >
+              {busy ? t("Sačekaj…") : t("Odustani")}
+            </button>
+          </p>
+        ) : (
+          <p className={styles.note}>{t("Novi paket važi od sljedećeg plaćanja.")}</p>
+        ))}
+    </section>
+  );
 
   return (
     <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top} data-screen-bar="">
+      <div className={styles.top}>
         <Link
           className={`${styles.round} ${styles.phoneOnly}`}
           href="/nalog"
@@ -460,62 +321,42 @@ export function MembershipScreen({
         >
           <Icon name="chevron" aria-hidden="true" />
         </Link>
-        <h1 className={styles.title}>{t("Moja članarina")}</h1>
+        <h1 className={styles.title}>{t("Moj paket")}</h1>
       </div>
       <div className={styles.withNav}>
-        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moja članarina")}>
+        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moj paket")}>
           <Link href="/naplata" aria-current="page">
-            {t("Članarina")}
+            {t("Paket")}
           </Link>
           <Link href="/naplata#racuni">{t("Računi")}</Link>
           <Link href="/nalog">{t("Nalog")}</Link>
         </nav>
         <div className={styles.column}>
-          {memberName && memberSince && (
-            <div className={styles.hero} data-card-host>
-              <MemberCard
-                tier={held}
-                name={memberName}
-                sinceYear={memberSince}
-                size="fill"
-                showcase
-                shimmer
-                decorative
-                t={t}
-              />
-            </div>
-          )}
           {card}
           {error === "page" && (
             <p role="alert" className={styles.problem}>
               {generic}
             </p>
           )}
-          <ListGroup>
-            <ListRow
-              icon="star"
-              title={t("Promijeni članarinu")}
-              onClick={() => {
-                setChoosing(true);
-                window.scrollTo({ top: 0 });
-              }}
-            />
-            {invoices.length > 0 && (
-              <ListRow icon="doc" title={t("Računi")} href="/naplata#racuni" />
-            )}
-            {credits !== undefined && (
-              <>
-                <ListRow
-                  icon="coin"
-                  title={t("Ahi krediti")}
-                  value={credits}
-                  href="/naplata/krediti"
-                />
-                <ListRow icon="megaphone" title={t("Sponzorisano")} href={sponsoredPath} />
-              </>
-            )}
-          </ListGroup>
-          {paid && state.nextPackage && pending}
+          {choices}
+          {credits !== undefined && (
+            <div className={styles.choices}>
+              <Link className={styles.choice} href="/naplata/krediti">
+                <span className={styles.choiceText}>
+                  <strong>
+                    {t("Ahi krediti")} · {credits}
+                  </strong>
+                </span>
+                <Icon name="chevron" aria-hidden="true" />
+              </Link>
+              <Link className={styles.choice} href={sponsoredPath}>
+                <span className={styles.choiceText}>
+                  <strong>{t("Sponzorisano")}</strong>
+                </span>
+                <Icon name="chevron" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
           {invoices.length > 0 && (
             <section className={styles.group} id="racuni">
               <h2 className={styles.groupTitle}>{t("Računi")}</h2>
@@ -561,14 +402,103 @@ export function MembershipScreen({
           )}
           <p className={styles.fine}>
             {t(
-              "Članarina vrijedi za cijeli nalog, na webu i u aplikaciji. Članarina ne daje oznaku provjere ni Halal oznaku.",
+              "Paket vrijedi za cijeli nalog, na webu i u aplikaciji. Paket ne daje oznaku provjere ni Halal oznaku.",
             )}{" "}
             <span className={styles.footRate}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</span>
           </p>
         </div>
       </div>
 
-      {sheets}
+      <Sheet
+        open={sheet === "change"}
+        onClose={() => setSheet(null)}
+        title={t("Promijeni paket")}
+        closeLabel={t("Zatvori")}
+      >
+        <div className={styles.sheetBody}>
+          {packageIds.map((id) => (
+            <label
+              key={id}
+              className={`${styles.option} ${chosen === id ? styles.optionChosen : ""}`}
+            >
+              <input
+                type="radio"
+                name="paket"
+                value={id}
+                checked={chosen === id}
+                disabled={id === held}
+                onChange={() => setChosen(id)}
+              />
+              <span className={styles.choiceText}>
+                <strong>
+                  <span className={id === "business" ? styles.gold : undefined}>
+                    {packageName(id)}
+                  </span>
+                  {id === held && <span className={styles.own}> · {t("tvoj paket")}</span>}
+                </strong>
+                <span>
+                  {t("{price} · {limits}", {
+                    price: packagePrice(id),
+                    limits: t(packageLimitTexts[id]),
+                  })}
+                </span>
+              </span>
+            </label>
+          ))}
+          <p className={styles.note}>{t("Novi paket važi od sljedećeg plaćanja.")}</p>
+          {error === "sheet" && (
+            <p role="alert" className={styles.problem}>
+              {generic}
+            </p>
+          )}
+          <button
+            type="button"
+            className={`button button-primary ${styles.pay}`}
+            disabled={busy || !chosen || chosen === held}
+            onClick={() => {
+              if (!chosen) return;
+              void act("sheet", (calls) => calls.change(chosen)).then((done) => {
+                if (done) toast(t("Novi paket važi od sljedećeg plaćanja."));
+              });
+            }}
+          >
+            {busy
+              ? t("Sačekaj…")
+              : t("Pređi na {name}", {
+                  name: packageName(chosen && chosen !== held ? chosen : held),
+                })}
+          </button>
+          <button type="button" className={styles.textAction} onClick={() => setSheet(null)}>
+            {t("Odustani")}
+          </button>
+        </div>
+      </Sheet>
+      <Sheet
+        open={sheet === "cancel"}
+        onClose={() => setSheet(null)}
+        title={t("Otkaži članarinu")}
+        closeLabel={t("Zatvori")}
+      >
+        <div className={styles.sheetBody}>
+          <p className={styles.resultText}>{t("Važi do kraja plaćenog mjeseca.")}</p>
+          {error === "sheet" && (
+            <p role="alert" className={styles.problem}>
+              {generic}
+            </p>
+          )}
+          <button
+            type="button"
+            className={`button button-primary ${styles.pay}`}
+            disabled={busy}
+            onClick={() => void act("sheet", (calls) => calls.cancel())}
+          >
+            {busy ? t("Sačekaj…") : t("Otkaži članarinu")}
+          </button>
+          <button type="button" className={styles.textAction} onClick={() => setSheet(null)}>
+            {t("Odustani")}
+          </button>
+        </div>
+      </Sheet>
     </div>
   );
 }

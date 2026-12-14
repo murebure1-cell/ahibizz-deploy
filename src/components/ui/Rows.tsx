@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "../Icon";
 import styles from "./rows.module.css";
 
-/** The bar that opens a list screen: a way back, then the screen's name large under it. */
+/** The bar that opens a list screen: a way back and the screen's name. */
 export function ScreenBar({
   title,
   backHref,
@@ -16,21 +16,14 @@ export function ScreenBar({
   /** A control at the end of the bar. */
   children?: ReactNode;
 }) {
-  // iPhone look (2026-12-14): the bar stays on top, clear over the large title and frosted with
-  // the small title once the large one has scrolled under it.
   return (
-    <>
-      <header className={styles.bar} data-screen-bar="">
-        <Link href={backHref} className={styles.back} aria-label={backLabel} prefetch={false}>
-          <Icon name="chevron" />
-        </Link>
-        <span className={styles.small} aria-hidden="true">
-          {title}
-        </span>
-        {children}
-      </header>
-      <h1 className={styles.large}>{title}</h1>
-    </>
+    <header className={styles.bar} data-screen-bar="">
+      <Link href={backHref} className={styles.back} aria-label={backLabel} prefetch={false}>
+        <Icon name="chevron" />
+      </Link>
+      <h1>{title}</h1>
+      {children}
+    </header>
   );
 }
 

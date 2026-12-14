@@ -23,7 +23,7 @@
   inset: 0;
   z-index: 2000;
   overflow: hidden;
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-text);
   font-family: var(--font-sans);
 }
@@ -297,9 +297,6 @@
    bottom edge stay in view; on the streets it fills the screen and the bars float over it. */
 .places {
   --sheet-height: max(320px, 47dvh);
-  /* The streets' list: its head alone, and how far down it starts when pulled up. */
-  --nearby-peek: calc(var(--tap) + var(--space-5));
-  --nearby-top: calc(env(safe-area-inset-top, 0px) + 140px);
   position: absolute;
   inset: 0;
   background: var(--map-sea);
@@ -562,6 +559,7 @@
 .glassRound,
 .glassPill,
 .field,
+.filters button,
 .card {
   border: 1px solid var(--hairline);
   background: var(--ui-glass);
@@ -626,43 +624,10 @@
   align-items: center;
   gap: 8px;
 }
-/* The head of the streets as drawn (prototype v5, Mapa): a white round back and a white pill,
-   both lifted off the map by a shadow. */
-.searchRow .glassRound,
-.searchRow .field {
-  border-color: transparent;
-  background: var(--ui-surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: var(--ui-shadow-2);
-}
 .searchRow .glassRound {
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-}
-/* "Filteri" at the end of the row, with the number of filters that are on at its corner. */
-.filterButton {
-  position: relative;
-}
-.filterButton[aria-expanded="true"] {
-  border-color: var(--ui-text);
-}
-.filterButton > span {
-  position: absolute;
-  top: -4px;
-  inset-inline-end: -4px;
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding-inline: 5px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-selected);
-  color: var(--ui-on-selected);
-  font-size: 11px;
-  font-weight: var(--fw-heavy);
-  font-variant-numeric: tabular-nums;
+  border-radius: 18px;
 }
 .field {
   display: flex;
@@ -670,9 +635,9 @@
   min-width: 0;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 18px;
-  border-radius: var(--ui-radius-pill);
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 18px;
 }
 .field:focus-within {
   outline: 2px solid var(--ui-focus);
@@ -712,12 +677,7 @@
   margin-inline: -16px;
   padding-inline: 16px;
 }
-/* The categories are ui-pill (globals.css), lifted off the map. */
-.filters button {
-  min-height: 40px;
-  font-size: var(--fs-meta);
-  box-shadow: var(--ui-shadow-1);
-}
+.filters button,
 .cityChips button {
   flex: none;
   height: 36px;
@@ -731,6 +691,12 @@
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+.filters button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 800;
 }
 
 /* What floats at the foot of the streets: the way to the person's own place and the chosen
@@ -755,14 +721,8 @@
   flex-direction: column;
   align-self: stretch;
   gap: 12px;
-  overflow: hidden;
-  padding: 0 0 14px;
-  border-color: transparent;
+  padding: 12px;
   border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: var(--ui-shadow-2);
   animation: map-card-in var(--motion-card-in) var(--ease-drawer) backwards;
 }
 /* As drawn: the card comes up whole from below the foot of the map, without a fade. */
@@ -785,7 +745,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
 }
 .cardPhoto,
 .listPhoto {
@@ -796,38 +755,16 @@
   background: var(--ui-surface-soft);
 }
 .cardPhoto {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 8.5;
-  max-height: 200px;
-  color: var(--ui-muted);
-}
-.cardHeart {
-  position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
-}
-.cardRating {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  margin-inline-start: auto;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-}
-.cardRating svg {
-  width: 12px;
-  height: 12px;
-  fill: currentColor;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--ui-radius-md);
 }
 .listPhoto {
   width: 44px;
   height: 44px;
   border-radius: 14px;
 }
-:is(.cardPhoto, .listPhoto) img[src^="/api/"],
-.cardPhoto > img {
+:is(.cardPhoto, .listPhoto) img[src^="/api/"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -879,7 +816,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding: 0 14px;
 }
 .cardActions :is(a, button) {
   display: flex;
@@ -1026,163 +962,14 @@
   height: 16px;
 }
 
-/* The streets' head as drawn (prototype v5, pretraga-mala): the place over its number, in a
-   white pill between the way back and the edge; a tap turns it into the search field. */
-.titlePill {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  height: 56px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
-  color: var(--ui-text);
-  font: inherit;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.titlePill:active {
-  scale: 0.98;
-}
-.titlePill:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.pillTitle,
-.pillSub {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pillTitle {
-  font-size: var(--fs-body);
-  line-height: 20px;
-  font-weight: var(--fw-heavy);
-}
-.pillSub {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
-}
-
-/* The list at the foot of the streets (prototype v5, mapa-list): the head with the number stands
-   on the app's bar; pulled up, it covers the map under the head of the streets. */
-.nearby {
-  position: absolute;
-  right: 0;
-  bottom: var(--dock-room, 0px);
-  left: 0;
-  z-index: 4;
-  display: flex;
-  height: var(--nearby-peek);
-  flex-direction: column;
-  border-radius: var(--ui-radius-xl) var(--ui-radius-xl) 0 0;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
-  transition: height var(--motion-slow) var(--ease-drawer);
-}
-.nearby[data-up] {
-  height: calc(100% - var(--nearby-top) - var(--dock-room, 0px));
-}
-.nearbyHead {
-  display: flex;
-  flex: none;
-  min-height: var(--nearby-peek);
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2) var(--space-5) var(--space-3);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--ui-text);
-  font: inherit;
-  cursor: pointer;
-}
-.nearbyHead .handle {
-  margin-bottom: var(--space-3);
-}
-.nearbyHead strong {
-  font-size: var(--fs-body);
-  line-height: 20px;
-  font-weight: var(--fw-heavy);
-}
-.nearbyHead:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -4px;
-}
-.nearbyScroll {
-  flex: 1;
-  min-height: 0;
-  padding: 0 var(--space-5) calc(var(--space-10) * 2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.nearby:not([data-up]) .nearbyScroll {
-  visibility: hidden;
-}
-/* "Mapa" floats over the pulled-up list and lets it down (prototype .plutajuca). */
-.mapButton {
-  position: absolute;
-  bottom: var(--space-4);
-  left: 50%;
-  display: inline-flex;
-  min-height: var(--button-h);
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-inverse);
-  box-shadow: var(--ui-shadow-2);
-  color: var(--ui-on-inverse);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  translate: -50% 0;
-  cursor: pointer;
-  animation: map-button-in var(--motion-base) var(--ease-out) backwards;
-}
-.mapIcon {
-  width: 18px;
-  height: 18px;
-}
-.mapButton:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 3px;
-}
-@keyframes map-button-in {
-  from {
-    opacity: 0;
-    translate: -50% var(--space-3);
-  }
-}
-/* While the list's head stands at the foot, the way to the person's place stands over it. */
-.foot[data-list] {
-  bottom: calc(var(--dock-room, 0px) + var(--nearby-peek) + var(--space-3));
-}
-@media (prefers-reduced-motion: reduce) {
-  .nearby,
-  .mapButton {
-    transition: none;
-    animation: none;
-  }
-}
-
 @media (max-width: 760px) {
-  /* On the streets the app's bar comes back over the map, along the bottom edge as everywhere;
-     the foot and the list both stand on it. */
-  .places {
-    --dock-room: 62px;
+  /* On the streets the app's dock comes back over the map, as drawn, a little above the edge. */
+  .foot {
+    --dock-room: 76px;
   }
   :global(html):has(.screen[data-stage="city"]) :global([data-mobile-dock]) {
     z-index: 2001;
+    inset-block-end: max(30px, env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1232,22 +1019,5 @@
     left: 24px;
     width: 380px;
     align-items: flex-start;
-  }
-  /* The list is a panel on the left too, standing on the foot of the screen. */
-  .places {
-    --nearby-top: 150px;
-  }
-  .nearby {
-    right: auto;
-    bottom: 36px;
-    left: 24px;
-    width: 380px;
-    border-radius: 28px;
-  }
-  .nearby[data-up] {
-    height: calc(100% - var(--nearby-top) - 36px);
-  }
-  .foot[data-list] {
-    bottom: calc(36px + var(--nearby-peek) + var(--space-3));
   }
 }

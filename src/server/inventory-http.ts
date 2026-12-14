@@ -24,8 +24,6 @@ export function createInventoryHttpHandler(
     unavailableCode: string;
     save: (h: Headers, id: string, input: unknown) => Promise<unknown>;
     archive: (h: Headers, id: string, resource: string, input: unknown) => Promise<unknown>;
-    /** The owner's rules for guests (stays only): POST rules/{business}. */
-    rules?: (h: Headers, id: string, input: unknown) => Promise<unknown>;
   },
 ) {
   function invalid(): never {
@@ -85,7 +83,6 @@ export function createInventoryHttpHandler(
         !businessId ||
         !(
           (area === "owner" && parts.length === 2) ||
-          (area === "rules" && parts.length === 2 && options.rules) ||
           (["block", "request", "decide", "archive"].includes(area ?? "") && parts.length === 3)
         )
       )
@@ -97,8 +94,6 @@ export function createInventoryHttpHandler(
         throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
       });
       if (area === "owner") return reply(await options.save(headers, businessId, input));
-      if (area === "rules" && options.rules)
-        return reply(await options.rules(headers, businessId, input));
       if (!resourceId) invalid();
       if (area === "archive")
         return reply(await options.archive(headers, businessId, resourceId, input));

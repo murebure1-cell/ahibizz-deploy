@@ -23,11 +23,11 @@ export const purchasesOfferedText = msg(
 /** The landing page's "Članarine" and its question about paying, while billing is offered. */
 export const chargingOfferedText = msg("Članarinu plaćaš karticom na webu, mjesečno, u eurima.");
 export const membershipsNoteOfferedText = msg(
-  "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Članarina ne daje oznaku provjere ni Halal oznaku.",
+  "Cijene su u konvertibilnim markama (KM), mjesečno. Naplaćuje se u eurima · 1 € = 1,95583 KM. Paket ne daje oznaku provjere ni Halal oznaku.",
 );
 export const payingQuestion = "Gdje plaćam članarinu?";
 export const payingAnswerOfferedText = msg(
-  "Na webu, karticom, na stranici Moja članarina. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Članarina se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
+  "Na webu, karticom, na stranici Moj paket. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Paket se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
 );
 export const chooseText = msg("Odaberi {name}");
 /** Where choosing a membership leads: Basic to its free year, the others to the payment page. */

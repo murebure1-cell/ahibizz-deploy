@@ -17,8 +17,6 @@ export const overviewBusinessLimit = 5;
 export type AccountOverviewFacts = {
   accountId: string;
   joinedAt: string;
-  /** The number on the membership card (migration 0073); older responses may lack it. */
-  memberNumber?: number;
   businesses: number;
   businessList: OverviewBusiness[];
   /** Null for the administrator account, which holds no package and has no business limit. */
@@ -37,7 +35,7 @@ export type AccountOverviewFacts = {
    * 0078: a pre-registered person's Basic, from her first access). A term, not a payment.
    */
   freeUntil?: string | null;
-  /** Web billing is offered: the overview shows the way to "Moja članarina". */
+  /** Web billing is offered: the overview shows the way to "Moj paket". */
   billing?: true;
   /** Ahi credits are offered: "Sponzorisano" leads to its screen instead of "Uskoro". */
   sponsored?: true;
@@ -93,7 +91,7 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
         (overview.businessLimit === null
           ? overview.package !== "business"
           : overview.businessLimit !== packageBusinessLimit(overview.package))) ||
-    [overview.memberNumber, overview.friends, overview.profileViews, overview.businessViews].some(
+    [overview.friends, overview.profileViews, overview.businessViews].some(
       (value) => value !== undefined && (!Number.isSafeInteger(value) || (value as number) < 0),
     ) ||
     [overview.businesses, overview.unreadThreads, overview.promotedBusinesses].some(

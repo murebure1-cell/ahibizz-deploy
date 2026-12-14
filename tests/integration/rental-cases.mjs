@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readCustomerAppointment } from "../../src/server/customer-appointment.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createRentalService } from "../../src/server/rentals/service.ts";
 import { createRentalHttpHandler } from "../../src/server/rentals-http.ts";
@@ -310,27 +309,6 @@ export async function testVehicleRentals(
       assert.equal(nextPickup.id, approved.id);
       assert.equal(nextPickup.kind, "rental");
       assert.equal(nextPickup.status, "confirmed");
-      // The rental's own screen: read for the person who asked, and for nobody else.
-      const detail = await readCustomerAppointment(
-        pool,
-        winnerActor.user.id,
-        "rental",
-        approved.id,
-      );
-      assert.equal(detail.id, approved.id);
-      assert.equal(detail.kind, "rental");
-      assert.equal(detail.status, "confirmed");
-      assert.equal(detail.version, approved.version);
-      assert.equal(detail.name, approved.vehicleName);
-      assert.equal(detail.startsAt, approved.startsAt);
-      assert.equal(detail.endsAt, approved.endsAt);
-      assert.equal(detail.amountMinor, approved.totalMinor);
-      for (const stranger of [loserActor.user.id, owner.user.id])
-        assert.equal(await readCustomerAppointment(pool, stranger, "rental", approved.id), null);
-      assert.equal(
-        await readCustomerAppointment(pool, winnerActor.user.id, "service", approved.id),
-        null,
-      );
       assert.equal((await decide(winner, owner, "approve")).data.entry.version, approved.version);
       assert.equal((await request(first, loserActor, ask(first))).data.code, "RENTAL_OVERLAP");
       assert.equal(

@@ -167,8 +167,7 @@ export type ForYouInput = {
   /** Opens of the person's businesses this week (Monday to Sunday in Sarajevo). */
   weekViews: number;
   /** The newest unread conversation: who, and the last words; null when there is none. */
-  /** `photo` marks a message that is a photo without text; its `body` is then empty. */
-  latestUnread: { title: string; body: string; photo?: true } | null;
+  latestUnread: { title: string; body: string } | null;
   /** Where the account stands with reels this period; null when it could not be read. */
   reels: ReelAllowance | null;
   playEdition: boolean;
@@ -254,16 +253,14 @@ function messagesCard({ overview, latestUnread }: ForYouInput): ForYouCard {
         vars: { count: unread },
       },
     ],
-    line: latestUnread?.body
+    line: latestUnread
       ? [
           {
             text: msg("{name}: „{text}“"),
             vars: { name: latestUnread.title, text: latestUnread.body },
           },
         ]
-      : latestUnread?.photo
-        ? [{ text: msg("{name}: fotografija"), vars: { name: latestUnread.title } }]
-        : [],
+      : [],
     link,
     accent: true,
     badge: unread,

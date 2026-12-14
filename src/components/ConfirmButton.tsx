@@ -7,8 +7,7 @@ import { useT } from "./i18n/LocaleProvider";
 /**
  * A button that asks for confirmation in the app's own dialog instead of `window.confirm`,
  * which some embedded browsers (Play/TWA shells, in-app browsers) suppress or style poorly.
- * The caller keeps its own busy and error handling inside `onConfirm`. On a phone the dialog is a
- * bottom sheet (data-sheet: it rises from the foot of the screen, motion.css).
+ * The caller keeps its own busy and error handling inside `onConfirm`.
  */
 export function ConfirmButton({
   children,
@@ -48,7 +47,6 @@ export function ConfirmButton({
       <dialog
         ref={dialog}
         className={styles.dialog}
-        data-sheet=""
         aria-labelledby={label}
         aria-describedby={description ? details : undefined}
       >

@@ -78,18 +78,23 @@
 
 /* The "Bedževi" screen. */
 .lead {
-  margin: 0;
-  padding: var(--space-2) var(--rows-inset, var(--space-6)) 0;
+  margin: 4px 20px 0;
   color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-medium);
+  font-size: 14px;
+  line-height: 20px;
 }
 .heading {
-  margin: var(--space-8) var(--rows-inset, var(--space-6)) var(--space-2);
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-bold);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 22px 24px 10px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.heading span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 .grid {
   display: grid;
@@ -124,7 +129,8 @@
 .list {
   display: flex;
   flex-direction: column;
-  margin: 0 var(--rows-inset, var(--space-6));
+  gap: 10px;
+  margin: 0 20px 32px;
   padding: 0;
   list-style: none;
 }
@@ -132,53 +138,47 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 76px;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--ui-line);
-}
-.row:last-child {
-  border-bottom: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
 }
 .row .medal {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
 }
 .rowText {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 .rowText strong {
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-medium);
+  font-size: 14px;
+  font-weight: 800;
 }
 .rowText > span {
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
+  font-size: 12.5px;
+  line-height: 17px;
 }
 .track {
   display: block;
   height: 6px;
-  margin-top: var(--space-1);
+  margin-top: 4px;
   overflow: hidden;
-  border-radius: var(--ui-radius-pill);
-  background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  border-radius: 999px;
+  background: var(--ui-border-strong);
 }
 .track span {
   display: block;
   height: 100%;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-graf);
+  border-radius: 999px;
+  background: var(--ui-accent);
 }
 .count {
   flex: none;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }

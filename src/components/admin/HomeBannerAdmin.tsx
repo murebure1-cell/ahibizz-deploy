@@ -14,11 +14,8 @@ import {
   sarajevoField,
 } from "../../lib/home-banner";
 import { getTranslator } from "../../server/i18n";
-import { Icon } from "../Icon";
-import { AdminScreen, AdminTable, ErrorBox, Note, State, Who } from "./AdminKit";
-import { HomePreviewLink } from "./HomeFeaturedAdmin";
+import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./home-banner-admin.module.css";
-import kit from "./kit.module.css";
 
 type Action = (form: FormData) => Promise<void>;
 
@@ -33,17 +30,10 @@ async function Notice({
   const t = await getTranslator();
   const { text, bad } = homeBannerNotices[notice];
   return (
-    <div className={styles.gap}>
-      <Note
-        tone={bad ? "error" : "ok"}
-        icon={bad ? "warning" : "check"}
-        role={bad ? "alert" : "status"}
-      >
-        {t(text)}
-        {fields.length > 0 &&
-          ` ${fields.map((name) => t(homeBannerFieldLabels[name])).join(", ")}.`}
-      </Note>
-    </div>
+    <p className={styles.notice} data-bad={bad ? "" : undefined} role={bad ? "alert" : "status"}>
+      {t(text)}
+      {fields.length > 0 && ` ${fields.map((name) => t(homeBannerFieldLabels[name])).join(", ")}.`}
+    </p>
   );
 }
 
@@ -75,81 +65,47 @@ export async function HomeBannerAdminScreen({
   const t = await getTranslator();
   const now = Date.now();
   return (
-    <AdminScreen
-      title={t("Reklamni baner")}
-      backHref={editing ? homeBannerPath : "/administracija"}
-      backLabel={t("Nazad")}
-      design="home-banner-admin"
-      actions={editing ? undefined : <HomePreviewLink />}
-    >
+    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-banner-admin">
+      <ScreenBar
+        title={t("Reklamni baner")}
+        backHref={editing ? homeBannerPath : "/administracija"}
+        backLabel={t("Nazad")}
+      />
       {!data ? (
-        <ErrorBox text={t("Administracija trenutno nije dostupna.")} />
+        <p className={styles.notice} data-bad="" role="alert">
+          {t("Administracija trenutno nije dostupna.")}
+        </p>
       ) : (
         <>
-          <div className={kit.toolbar}>
-            <p className={kit.quiet}>
-              {t(
-                "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.",
-              )}
-            </p>
-            {!editing && (
-              <div className={kit.toolbarEnd}>
-                <a className="button button-ink" href="#novi-baner">
-                  <Icon name="plus" />
-                  {t("Dodaj baner")}
-                </a>
-              </div>
+          <p className={rowStyles.lead}>
+            {t(
+              "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s paketom.",
             )}
-          </div>
+          </p>
           <Notice notice={notice} fields={fields} />
           {!editing && data.banners.length > 0 && (
-            <AdminTable
-              label={t("Baneri")}
-              columns={[
-                { label: t("Baner") },
-                { label: t("Vodi na") },
-                { label: t("Prikaz") },
-                { label: t("Stanje") },
-              ]}
-              rows={data.banners.map((banner) => {
+            <RowGroup title={t("Baneri")}>
+              {data.banners.map((banner) => {
                 const state = homeBannerStates[homeBannerState(banner, now)];
-                return {
-                  key: banner.id,
-                  name: banner.title,
-                  href: editPath(banner.id),
-                  first: (
-                    <Who
-                      name={banner.title}
-                      sub={banner.subtitle || undefined}
-                      href={editPath(banner.id)}
-                    />
-                  ),
-                  cells: [
-                    [<bdi key="v">{banner.businessTitle ?? banner.url}</bdi>, t("Vodi na")],
-                    [
-                      <span key="p" className={kit.quiet}>
+                return (
+                  <Row
+                    key={banner.id}
+                    icon="layers"
+                    title={<span dir="auto">{banner.title}</span>}
+                    sub={
+                      <>
+                        <span dir="auto">{banner.businessTitle ?? banner.url}</span>
+                        {" · "}
                         {bosnianDateTime(banner.startsAt)}
-                        {banner.endsAt
-                          ? ` – ${bosnianDateTime(banner.endsAt)}`
-                          : ` – ${t("bez kraja")}`}
-                      </span>,
-                      t("Prikaz"),
-                    ],
-                    [
-                      <State
-                        key="s"
-                        tone={
-                          state.pill === "ok" ? "ok" : state.pill === "wait" ? "wait" : undefined
-                        }
-                      >
-                        {t(state.label)}
-                      </State>,
-                      t("Stanje"),
-                    ],
-                  ],
-                };
+                        {banner.endsAt && ` – ${bosnianDateTime(banner.endsAt)}`}
+                      </>
+                    }
+                    end={<RowPill kind={state.pill}>{t(state.label)}</RowPill>}
+                    href={editPath(banner.id)}
+                  />
+                );
               })}
-            />
+            </RowGroup>
           )}
           <BannerForm banner={editing} operatorId={data.operatorId} save={save} invalid={fields} />
           {editing && (
@@ -187,7 +143,7 @@ export async function HomeBannerAdminScreen({
           )}
         </>
       )}
-    </AdminScreen>
+    </main>
   );
 }
 
@@ -205,12 +161,7 @@ async function BannerForm({
   const t = await getTranslator();
   const bad = (name: HomeBannerField) => (invalid.includes(name) ? true : undefined);
   return (
-    <form
-      action={save}
-      className={styles.form}
-      encType="multipart/form-data"
-      id={banner ? undefined : "novi-baner"}
-    >
+    <form action={save} className={styles.form} encType="multipart/form-data">
       <h2>{banner ? t("Izmjena banera") : t("Novi baner")}</h2>
       <input type="hidden" name="operator" value={operatorId} />
       {banner && <input type="hidden" name="id" value={banner.id} />}

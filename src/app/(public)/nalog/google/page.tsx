@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import styles from "../../../../components/account/logins.module.css";
-import { Icon } from "../../../../components/Icon";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import {
   type MyLogins,
@@ -58,13 +57,6 @@ export default async function GoogleSignInPage({
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Google nalog")} backHref={back} backLabel={t("Postavke")} />
-      {logins && (
-        <p className={rowStyles.lead}>
-          {logins.google
-            ? t("Prijavljuješ se jednim dodirom preko Googlea.")
-            : t("Poveže se sam kad se prijaviš Googleom s istom potvrđenom adresom.")}
-        </p>
-      )}
       {outcome === "odvojeno" && (
         <p role="status" className={styles.feedback}>
           {t("Google prijava je odvojena. Prijavljuješ se emailom i lozinkom.")}
@@ -88,54 +80,40 @@ export default async function GoogleSignInPage({
       {logins ? (
         <>
           <RowGroup>
-            {/* Two plain rows with their state at the end, as drawn ("google"). */}
             <Row
-              title={t("Google nalog")}
-              end={
-                logins.google ? (
-                  <RowPill kind="ok">{t("Povezan")}</RowPill>
-                ) : (
-                  <RowPill kind="off">{t("Nije povezan")}</RowPill>
-                )
+              icon="globe"
+              title={logins.google ? t("Povezan") : t("Nije povezan")}
+              sub={
+                logins.google
+                  ? t("Prijavljuješ se jednim dodirom preko Googlea.")
+                  : t("Poveže se sam kad se prijaviš Googleom s istom potvrđenom adresom.")
               }
+              end={logins.google ? <RowPill kind="ok">{t("Aktivan")}</RowPill> : undefined}
             />
             <Row
+              icon="key"
               title={t("Lozinka")}
+              sub={logins.password ? t("Postavljena") : t("Nije postavljena")}
               href={logins.password ? "/nalog/lozinka" : "/zaboravljena-lozinka"}
-              end={
-                logins.password ? (
-                  <RowPill kind="ok">{t("Postavljena")}</RowPill>
-                ) : (
-                  <RowPill kind="off">{t("Nije postavljena")}</RowPill>
-                )
-              }
             />
           </RowGroup>
-          <p className={rowStyles.footnote}>{t("AhiBizz ne vidi tvoju Google lozinku.")}</p>
+          <p className={styles.note}>{t("AhiBizz ne vidi tvoju Google lozinku.")}</p>
           {logins.google &&
             (logins.password ? (
-              // Detaching is a red row in its own group, as drawn ("google").
-              <section className={rowStyles.group}>
-                <form action={unlink} className={rowStyles.card}>
-                  <button type="submit" className={rowStyles.row} data-tone="danger">
-                    <Icon name="close" className={rowStyles.icon} />
-                    <span className={rowStyles.text}>
-                      <span className={rowStyles.title}>{t("Odvoji Google nalog")}</span>
-                    </span>
+              <div className={styles.actions}>
+                <form action={unlink}>
+                  <button type="submit" className={styles.wide}>
+                    {t("Odvoji Google nalog")}
                   </button>
                 </form>
-              </section>
+              </div>
             ) : (
               <>
-                <p className={rowStyles.footnote}>
+                <p className={styles.note}>
                   {t("Prije odvajanja postavi lozinku, da se možeš prijaviti emailom.")}
                 </p>
-                <div className={rowStyles.actions}>
-                  <Link
-                    href="/zaboravljena-lozinka"
-                    className="button button-primary"
-                    prefetch={false}
-                  >
+                <div className={styles.actions}>
+                  <Link href="/zaboravljena-lozinka" className={styles.primary} prefetch={false}>
                     {t("Postavi lozinku")}
                   </Link>
                 </div>
@@ -143,7 +121,7 @@ export default async function GoogleSignInPage({
             ))}
         </>
       ) : (
-        <p className={rowStyles.footnote}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
+        <p className={styles.note}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
       )}
     </main>
   );

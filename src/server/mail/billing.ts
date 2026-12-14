@@ -15,7 +15,7 @@ export type BillingEmail = Readonly<{
   kind: (typeof billingEmailKinds)[number];
   to: string;
   mailId: string;
-  /** "Moja članarina", where Basic is paid. */
+  /** "Moj paket", where Basic is paid. */
   url: string;
   /** The last free day, already written for the reader. */
   until: string;
@@ -28,14 +28,14 @@ const kept =
 
 /** The sentences of each reminder, in order. */
 export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
-  const note = "Članarina ne daje oznaku provjere ni Halal oznaku.";
+  const note = "Paket ne daje oznaku provjere ni Halal oznaku.";
   // The date is written with its own full stop; a sentence that ends with it adds none.
   const ends = until.endsWith(".") ? until : `${until}.`;
   if (kind === "membership-free-30")
     return {
       subject: "Besplatna godina ističe za 30 dana — AhiBizz",
       title: `Basic je besplatan do ${until}`,
-      intro: `Tvoja besplatna godina Basic članarine ističe ${ends}`,
+      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };
@@ -43,7 +43,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     return {
       subject: "Besplatna godina ističe za 7 dana — AhiBizz",
       title: "Još 7 dana besplatno",
-      intro: `Tvoja besplatna godina Basic članarine ističe ${ends}`,
+      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };

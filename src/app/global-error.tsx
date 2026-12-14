@@ -39,11 +39,11 @@ function chosenTheme(): ResolvedAppearance {
 /**
  * Board Greska when the root layout itself failed: this page replaces the whole document, so it
  * brings its own <html>, styles, language (manual choice, then device languages) and theme (the stored
- * choice), read once in the browser; the server draws the light default in Bosnian.
+ * choice), read once in the browser; the server draws the dark default in Bosnian.
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   const [locale, setLocale] = useState<Locale>("bs");
-  const [theme, setTheme] = useState<ResolvedAppearance>("light");
+  const [theme, setTheme] = useState<ResolvedAppearance>("dark");
   useEffect(() => {
     setLocale(chosenLocale());
     setTheme(chosenTheme());

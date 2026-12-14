@@ -44,7 +44,7 @@
   border: 1px solid var(--line);
   border-radius: var(--ui-radius-xl);
   overflow: hidden;
-  background: var(--ui-screen);
+  background: var(--ui-page);
 }
 .sidebar,
 .conversation {
@@ -63,7 +63,7 @@
 }
 .inboxTitle {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
@@ -72,7 +72,7 @@
   min-width: 0;
   font-size: 26px;
   line-height: 32px;
-  font-weight: var(--fw-heavy);
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 .inboxTitle > div {
@@ -115,21 +115,6 @@
 }
 .conversationMenu summary {
   list-style: none;
-}
-/* The round search button and the bell belong to the phone, where the site header is hidden; a
-   wide screen shows the field itself and keeps the bell in its header. */
-.searchToggle.searchToggle,
-.inboxBell.inboxBell {
-  display: none;
-}
-@media (max-width: 760px) {
-  :global(main[data-account-pane="messages"]) :is(.searchToggle, .inboxBell) {
-    display: grid;
-  }
-  :global(main[data-account-pane="messages"]) .inboxTitle h1 {
-    font-size: 30px;
-    line-height: 36px;
-  }
 }
 .searchField {
   position: relative;
@@ -194,7 +179,7 @@
    in a narrow sidebar so the last one is never cut off. */
 .pills {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
   min-inline-size: 0;
   margin: 0;
@@ -205,15 +190,28 @@
 }
 .pills button {
   flex: none;
-  min-height: 40px;
-  font-size: var(--fs-meta);
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
   transition:
-    background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out),
-    scale var(--motion-press) var(--ease-out);
+    background-color 150ms ease,
+    color 150ms ease;
 }
-.pills button:active:not(:disabled) {
-  scale: 0.96;
+.pills button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-weight: 800;
+}
+.pills button[data-toggle][aria-pressed="true"] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
 /* Unread customer messages wait under "Moje djelatnosti". */
 .waitingDot {
@@ -234,35 +232,39 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-/* The list as drawn (prototype v5, Poruke): rows straight on the page, a round picture, the
-   name and the time on one line, the last message and what the conversation is about under it. */
 .threads {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--ui-surface);
 }
 .thread {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
+  align-items: start;
+  gap: 12px;
   width: 100%;
-  min-height: 80px;
-  padding: 10px 0;
+  padding: 12px 14px;
   border: 0;
-  border-radius: var(--ui-radius-md);
+  border-bottom: 1px solid var(--line);
   background: transparent;
   color: var(--ink);
   text-align: start;
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    scale var(--motion-press) var(--ease-out);
+  transition: background-color 150ms ease;
 }
-.thread:active:not(:disabled) {
-  scale: 0.99;
+.thread:first-child {
+  border-radius: 21px 21px 0 0;
+}
+.thread:last-child {
+  border-bottom: 0;
+  border-radius: 0 0 21px 21px;
+}
+.thread:only-child {
+  border-radius: 21px;
 }
 .thread.selected {
-  background: var(--ui-meko);
+  background: var(--ui-accent-soft);
 }
 .thread:focus-visible {
   outline-offset: -2px;
@@ -271,21 +273,21 @@
 .avatar {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  /* A person's initials on the soft blue, as drawn; a picture covers it when there is one. */
-  background: var(--ton-plava-soft);
-  color: var(--ton-plava);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-heavy);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: 15px;
+  font-weight: 800;
 }
 .avatar[data-kind="business"] {
   box-sizing: border-box;
-  border: 1px solid var(--ui-line);
-  background: var(--ui-meko);
+  border: 1px solid var(--hairline);
+  border-radius: var(--ui-radius-md);
+  background: none;
   color: var(--ink);
 }
 .avatar img {
@@ -307,33 +309,30 @@
   white-space: nowrap;
 }
 .threadBody strong {
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-bold);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
 }
 .threadPreview {
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-body);
-  line-height: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 18px;
 }
 .unreadThread .threadPreview {
   color: var(--ink);
-  font-weight: var(--fw-bold);
+  font-weight: 600;
 }
 .threadBody .threadContext {
   order: 3;
   color: var(--muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
+  font-size: 12px;
+  line-height: 16px;
 }
 .threadMeta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  align-self: start;
   gap: 4px;
-  padding-top: 2px;
 }
 .threadMeta time {
   color: var(--muted);
@@ -343,8 +342,8 @@
   white-space: nowrap;
 }
 .unreadThread .threadMeta time {
-  color: var(--ink);
-  font-weight: var(--fw-bold);
+  color: var(--ui-accent-text);
+  font-weight: 700;
 }
 .unread {
   display: grid;
@@ -455,7 +454,7 @@
   font-size: 14px;
 }
 .conversationHeader .avatar[data-kind="business"] {
-  border-radius: 50%;
+  border-radius: 14px;
 }
 .conversationTitle {
   flex: 1;
@@ -536,11 +535,15 @@
 }
 .day {
   width: fit-content;
-  margin: 14px auto 8px;
-  color: var(--ink);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
+  margin: 10px auto;
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
 }
 .bubbleStack {
   min-width: 0;
@@ -593,29 +596,35 @@
     scale: 0.95;
   }
 }
-/* Bubbles of the fifth version: theirs on the soft ground, mine in --ui-mjehur-moj. */
 .bubble p {
   max-width: 100%;
-  padding: 12px 16px;
+  padding: 10px 14px;
   box-sizing: border-box;
-  border-radius: 22px;
-  background: var(--ui-mjehur-njihov);
-  color: var(--ui-text);
-  font-size: var(--fs-body);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--ui-surface);
+  font-size: 15px;
   line-height: 21px;
-  font-weight: var(--fw-medium);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.groupEnd .bubble p {
+  border-end-start-radius: 6px;
+}
 .fromMe .bubble p {
-  background: var(--ui-mjehur-moj);
-  color: var(--ui-na-mjehuru-moj);
+  border-color: transparent;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 500;
+}
+.fromMe.groupEnd .bubble p {
+  border-end-start-radius: 20px;
+  border-end-end-radius: 6px;
 }
 .bubble time {
   display: none;
   color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-semibold);
+  font-size: 12px;
   line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -653,23 +662,19 @@
 .composer textarea {
   flex: 1;
   min-width: 0;
-  min-height: 52px;
+  min-height: 48px;
   max-height: 125px;
   /* The field grows with what is written, up to its limit. */
   field-sizing: content;
   resize: none;
-  padding: 14px 18px;
+  padding: 12px 18px;
   box-sizing: border-box;
-  border: 1.5px solid var(--ui-field-border);
-  border-radius: 26px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   color: var(--ink);
   font-size: 16px;
   line-height: 22px;
-}
-.composer textarea:focus-visible {
-  border-color: var(--ui-text);
-  outline: none;
 }
 .composer textarea::placeholder {
   color: var(--muted);
@@ -679,13 +684,13 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ui-selected);
-  color: var(--ui-on-selected);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
   transition: scale 160ms var(--ease-out);
 }
 .send:active:not(:disabled) {
@@ -901,8 +906,10 @@
   align-items: center;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 22px;
-  background: var(--ui-mjehur-njihov);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  border-end-start-radius: 6px;
+  background: var(--ui-surface);
 }
 .typing > span[aria-hidden] {
   width: 7px;
@@ -1004,30 +1011,6 @@
   :global(main[data-account-pane="messages"]) .refresh {
     display: none;
   }
-  /* The search waits behind its round button, the unread count in the rows themselves. */
-  :global(main[data-account-pane="messages"]) .searchField:not([data-open]),
-  :global(main[data-account-pane="messages"]) .unreadTotal {
-    display: none;
-  }
-  :global(main[data-account-pane="messages"]) .pills {
-    margin-inline: calc(-1 * max(20px, env(safe-area-inset-left)));
-    padding-inline: max(20px, env(safe-area-inset-left));
-    padding-block: 2px;
-  }
-  /* The conversation's head, as drawn: back, the picture over the name in the middle, more. */
-  :global(main[data-account-pane="messages"]) .conversationIdentity {
-    flex-direction: column;
-    gap: 4px;
-    text-align: center;
-  }
-  :global(main[data-account-pane="messages"]) .conversationTitle {
-    flex: none;
-    max-width: 100%;
-  }
-  :global(main[data-account-pane="messages"]) .conversationTitle h2 {
-    font-size: var(--fs-card);
-    font-weight: var(--fw-heavy);
-  }
   :global(main[data-account-pane="messages"]) .threadList {
     padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
   }
@@ -1118,226 +1101,4 @@
 .quick button:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
-}
-
-/*
- * A photo in a message and the marks under my own messages (the owner's decision of
- * 2026-12-12). The photo's small copy stands in the conversation as a bubble of its own; a
- * press opens it whole on the dark stage.
- */
-.photo {
-  position: relative;
-  display: block;
-  flex: none;
-  /* As wide as 15rem; an upright photo is narrower, so that it stays whole within 20rem. */
-  width: clamp(7.5rem, calc(20rem * var(--photo-ratio, 1)), 15rem);
-  max-width: 100%;
-  min-height: 4rem;
-  max-height: 20rem;
-  aspect-ratio: var(--photo-ratio, 1);
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--ui-foto-rub);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-mjehur-njihov);
-  cursor: zoom-in;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.photo:active {
-  scale: 0.98;
-}
-.photo:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Under a bubble: its time at the end of a group, and "Pročitano" or "Poslano" where it applies. */
-.bubbleMeta {
-  display: none;
-  align-items: baseline;
-  gap: var(--space-1);
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-semibold);
-  line-height: 14px;
-}
-.groupEnd .bubbleMeta,
-.bubbleMeta[data-mark] {
-  display: flex;
-}
-.groupEnd .receipt::before {
-  content: "·";
-  margin-inline-end: var(--space-1);
-}
-
-/* The photo chosen for the next message: over the field, with the way to take it off again. */
-.composer {
-  flex-wrap: wrap;
-}
-.attachment {
-  display: flex;
-  flex: 0 0 100%;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.attachmentThumb {
-  position: relative;
-  flex: none;
-  width: 72px;
-  height: 72px;
-}
-.attachmentThumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 1px solid var(--ui-foto-rub);
-  border-radius: var(--ui-radius-md);
-  box-sizing: border-box;
-  object-fit: cover;
-  transition: opacity var(--motion-fast) var(--ease-out);
-}
-.attachment[data-state="sending"] .attachmentThumb img {
-  opacity: 0.55;
-}
-.attachment[data-state="failed"] .attachmentThumb img {
-  border-color: var(--ui-danger-border);
-}
-/* A round button on the photo's corner; its press area reaches past what is drawn. */
-.attachmentRemove {
-  position: absolute;
-  inset-block-start: -8px;
-  inset-inline-end: -8px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 2px solid var(--ui-surface);
-  border-radius: 50%;
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  cursor: pointer;
-}
-.attachmentRemove::after {
-  content: "";
-  position: absolute;
-  inset: -10px;
-}
-.attachmentRemove svg {
-  width: 14px;
-  height: 14px;
-}
-.attachmentRemove:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.attachmentRemove:focus-visible,
-.attachmentRetry:focus-visible,
-.attach:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.attachmentState {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-  line-height: var(--lh-meta);
-  overflow-wrap: anywhere;
-}
-.attachment[data-state="failed"] .attachmentState {
-  color: var(--ui-danger);
-}
-.attachmentRetry {
-  flex: none;
-  min-height: 36px;
-  padding: 3px var(--space-3);
-  border: 1px solid var(--ui-danger-border);
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  color: var(--ui-danger);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
-}
-/* The picture button stands before the field, as large as the send button after it. */
-.attach {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 1.5px solid var(--ui-field-border);
-  border-radius: 50%;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.attach:active:not(:disabled) {
-  scale: 0.94;
-}
-.attach:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* The photo whole, on the dark stage of ui/ScreenLayer (look "viewer"). */
-.photoBar {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  display: flex;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--space-3) 8px;
-}
-.photoClose {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: 1px solid var(--ui-ink-line);
-  border-radius: 50%;
-  background: var(--ui-ink-raised);
-  color: var(--ui-on-ink);
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.photoClose:active {
-  scale: 0.9;
-}
-.photoClose:focus-visible {
-  outline: 2px solid var(--ui-on-ink);
-  outline-offset: 2px;
-}
-.photoClose svg {
-  width: 20px;
-  height: 20px;
-}
-.photoFull {
-  display: block;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top, 0px) + 68px) 0
-    calc(env(safe-area-inset-bottom, 0px) + 24px);
-  object-fit: contain;
-}
-@media (min-width: 761px) {
-  .photoFull {
-    padding: 76px 96px 40px;
-  }
 }
