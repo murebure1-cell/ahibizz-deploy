@@ -68,15 +68,15 @@ test("the session theme: radius, size, weight and the button text, and no font",
 });
 
 test("the pay button: the amount, the retry, and Basic with free days left", () => {
-  assert.equal(payButtonText("basic", false, 0), "Plati 15,29 €");
-  assert.equal(payButtonText("startup", false, 0), "Plati 25,51 €");
-  assert.equal(payButtonText("business", false, 0), "Plati 51,08 €");
-  assert.equal(payButtonText("startup", true, 0), "Pokušaj ponovo · 25,51 €");
+  assert.equal(payButtonText("basic", false, 0), "Plati 25,56 €");
+  assert.equal(payButtonText("startup", false, 0), "Plati 40,90 €");
+  assert.equal(payButtonText("business", false, 0), "Plati 61,36 €");
+  assert.equal(payButtonText("startup", true, 0), "Pokušaj ponovo · 40,90 €");
   // The frame is forced into the reader's language, so its button follows.
-  assert.equal(payButtonText("startup", false, 0, translator("en")), "Pay 25,51 €");
-  assert.equal(payButtonText("startup", true, 0, translator("de")), "Erneut versuchen · 25,51 €");
+  assert.equal(payButtonText("startup", false, 0, translator("en")), "Pay 40,90 €");
+  assert.equal(payButtonText("startup", true, 0, translator("de")), "Erneut versuchen · 40,90 €");
   assert.equal(payButtonText("basic", false, 12, translator("en")), "Pay for Basic");
-  assert.equal(payButtonText("basic", true, 0), "Pokušaj ponovo · 15,29 €");
+  assert.equal(payButtonText("basic", true, 0), "Pokušaj ponovo · 25,56 €");
   assert.equal(payButtonText("basic", false, 12), "Plati Basic");
   assert.equal(payButtonText("basic", true, 12), "Plati Basic");
   for (const id of ["basic", "startup", "business"] as const)
@@ -100,6 +100,6 @@ test("a price is written in marks with the euros actually charged", () => {
   assert.equal(eurAmount(2551), "25,51");
   assert.equal(eurAmount(0), "0,00");
   assert.equal(billingPrice(49.9, 2551), "49,90 KM (25,51 €)");
-  assert.equal(packagePrice("basic"), "29,90 KM (15,29 €)");
-  assert.equal(packagePrice("business"), "99,90 KM (51,08 €)");
+  assert.equal(packagePrice("basic"), "50,00 KM (25,56 €)");
+  assert.equal(packagePrice("business"), "120,00 KM (61,36 €)");
 });

@@ -39,13 +39,14 @@ Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora 
 |---|---|---|---|
 | Djelatnosti | 1 | do 3 | do 10 |
 | Sobe i apartmani, odnosno automobili, po djelatnosti | 1 | do 3 | koliko želi |
-| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 29,90 KM | 49,90 KM | 99,90 KM (od 9. 12. 2026; do tada 89,90 KM) |
+| Cijena mjesečno | besplatno prvih 12 mjeseci, zatim 50 KM | 80 KM | 120 KM |
 | Analitika | osnovna | proširena | puna |
 | Reels | 1 sedmično | 3 sedmično | 1 svaki dan |
 | Oznaka na profilu | „Basic”, neutralna | „Startup” | „Business”, zlatna slova |
 
-Cijene je vlasnik postavio 30. 11. 2026. **[odlučeno]** i one zamjenjuju 19,90 / 39,90 / 79,90 KM
-od 25. 11.; godišnja cijena i obavezni period nisu ponovo određeni.
+Cijene je vlasnik postavio 14. 12. 2026. **[odlučeno]** i one zamjenjuju 29,90 / 49,90 / 99,90 KM
+(30. 11. i 9. 12.); godišnja cijena i obavezni period nisu ponovo određeni. Raspodjela članarine
+na fond i rad je u `docs/FINANSIJE.md` i ne prikazuje se korisnicima.
 
 **Enterprise [odlučeno 30. 11. 2026.]** je ponuda „po dogovoru”, ne četvrti paket: sve iz
 Businessa, djelatnosti bez ograničenja, napredna analitika (konkurencija u gradu, mjesečni

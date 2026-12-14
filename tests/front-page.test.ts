@@ -243,9 +243,9 @@ test("the package facts are the owner's terms, priced anew on 2026-11-30", () =>
       packageReels(id),
     ]),
     [
-      ["Basic", 29.9, 12, 1, { count: 1, per: "week" }],
-      ["Startup", 49.9, 0, 3, { count: 3, per: "week" }],
-      ["Business", 99.9, 0, 10, { count: 1, per: "day" }],
+      ["Basic", 50, 12, 1, { count: 1, per: "week" }],
+      ["Startup", 80, 0, 3, { count: 3, per: "week" }],
+      ["Business", 120, 0, 10, { count: 1, per: "day" }],
     ],
   );
 });
@@ -269,11 +269,11 @@ test("a price is a number formatted for the reader, never part of a sentence", (
         maximumFractionDigits: 2,
       }),
     });
-  assert.equal(price("bs"), "29,90 KM");
-  assert.equal(price("en"), "29.90 KM");
-  assert.equal(price("de"), "29,90 KM");
-  assert.equal(price("tr"), "29,90 KM");
-  assert.match(price("ar"), /^29[.,٫]90 KM$/);
+  assert.equal(price("bs"), "50,00 KM");
+  assert.equal(price("en"), "50.00 KM");
+  assert.equal(price("de"), "50,00 KM");
+  assert.equal(price("tr"), "50,00 KM");
+  assert.match(price("ar"), /^50[.,٫]00 KM$/);
 });
 
 test("limits and Reels read as drawn, with the number filled in", () => {

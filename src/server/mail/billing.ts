@@ -1,3 +1,4 @@
+import { packagePrice } from "../../lib/billing-theme";
 import { renderAhiEmail } from "./layout";
 
 /**
@@ -21,8 +22,7 @@ export type BillingEmail = Readonly<{
   until: string;
 }>;
 
-const price =
-  "Nakon toga Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.";
+const price = `Nakon toga Basic košta ${packagePrice("basic")} mjesečno. Naplaćuje se u eurima, karticom, na webu.`;
 const kept =
   "Ako tada ne platiš, ništa se ne briše; samo ne možeš dodati novu djelatnost, sobu ni vozilo dok ne platiš.";
 
@@ -52,7 +52,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     title: "Besplatna godina je istekla",
     intro: "Basic više nije besplatan.",
     paragraphs: [
-      "Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.",
+      `Basic košta ${packagePrice("basic")} mjesečno. Naplaćuje se u eurima, karticom, na webu.`,
       "Ništa nije obrisano. Dok ne platiš, ne možeš dodati novu djelatnost, sobu ni vozilo.",
     ],
     note,
