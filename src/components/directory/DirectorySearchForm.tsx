@@ -9,6 +9,7 @@ import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import sheetStyles from "../ui/sheet.module.css";
 import type { CategoryOption } from "./BusinessEditor";
+import { CategoryMark } from "./CategoryMark";
 import styles from "./public-search.module.css";
 
 export function DirectorySearchForm({
@@ -192,6 +193,7 @@ export function DirectorySearchForm({
             aria-current={categoryId === item.id ? "true" : undefined}
             data-on={categoryId === item.id || undefined}
           >
+            <CategoryMark name={item.name} size="sm" />
             {t(item.name)}
           </Link>
         ))}

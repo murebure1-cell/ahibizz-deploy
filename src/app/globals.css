@@ -1378,3 +1378,52 @@ body:has([data-design="home-hero"]) .site-header {
     display: none;
   }
 }
+
+/*
+ * Category colours (owner 2026-12-14, "kategorije u boji", variant B): one hue per main category,
+ * a light-theme ink (>= 4.5:1 on white) and a dark-theme ink (on graphite). Gold is never used.
+ */
+:root {
+  --kat-stay-light: #3448b8;
+  --kat-stay-dark: #8fa2ff;
+  --kat-auto-light: #1e5fae;
+  --kat-auto-dark: #7fb7ff;
+  --kat-butcher-light: #a3243b;
+  --kat-butcher-dark: #f2788c;
+  --kat-grocery-light: #b34d0b;
+  --kat-grocery-dark: #ff9f5a;
+  --kat-health-light: #b02a2a;
+  --kat-health-dark: #ff8a8a;
+  --kat-pets-light: #8a5a00;
+  --kat-pets-dark: #f5c26b;
+  --kat-repair-light: #7a4e2a;
+  --kat-repair-dark: #c9a27e;
+  --kat-build-light: #475366;
+  --kat-build-dark: #a8b4c4;
+  --kat-school-light: #8a6100;
+  --kat-school-dark: #ffd166;
+  --kat-business-light: #2c6683;
+  --kat-business-dark: #9cc3d9;
+  --kat-it-light: #5b36c2;
+  --kat-it-dark: #b79cff;
+  --kat-events-light: #9c2f59;
+  --kat-events-dark: #f7a6c4;
+  --kat-transport-light: #0f6a8a;
+  --kat-transport-dark: #6fc7e8;
+  --kat-cleaning-light: #0d7368;
+  --kat-cleaning-dark: #6fe0d2;
+  --kat-farming-light: #4b7a14;
+  --kat-farming-dark: #a6d96a;
+  --kat-travel-light: #0b6f8c;
+  --kat-travel-dark: #5ecff0;
+  --kat-sport-light: #5e7a06;
+  --kat-sport-dark: #c2e05e;
+  --kat-islamic-light: #075c3e;
+  --kat-islamic-dark: #5ed9a5;
+  --kat-food-light: #b34d0b;
+  --kat-food-dark: #ff9f5a;
+  --kat-beauty-light: #a8235e;
+  --kat-beauty-dark: #f28ab8;
+  --kat-other-light: #4d5560;
+  --kat-other-dark: #a7afba;
+}

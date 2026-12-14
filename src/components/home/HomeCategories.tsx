@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
+import { CategoryMark } from "../directory/CategoryMark";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
@@ -38,7 +39,8 @@ export function HomeCategories({
             className={styles.tile}
             data-design="home-category"
           >
-            {t(category.label)}
+            <CategoryMark name={category.label} />
+            <span>{t(category.label)}</span>
           </Link>
         ))}
         <Link href={allHref} className={`${styles.tile} ${styles.tileAll}`}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CategoryMark } from "../../../components/directory/CategoryMark";
 import { Icon } from "../../../components/Icon";
 import { categoryIcon, homePlace } from "../../../lib/home";
 import { getPublicDirectoryService } from "../../../server/directory";
@@ -37,7 +38,7 @@ export default async function CategoriesPage({
           .map((category) => (
             <li key={category.id}>
               <Link className={styles.main} href={search({ categoryId: category.id })}>
-                <Icon name={category.accommodation ? "bed" : categoryIcon(category.name)} />
+                <CategoryMark name={category.accommodation ? "Smještaj" : category.name} />
                 <span>{t(category.name)}</span>
               </Link>
               <div className={styles.subs}>

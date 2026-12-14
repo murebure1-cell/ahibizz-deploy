@@ -19,11 +19,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
+/* Variant B (owner, 2026-12-14): a neutral tile, the category's mark on top, its name below. */
 .tile {
   display: flex;
-  align-items: center;
-  min-height: 64px;
-  padding: 10px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 96px;
+  padding: 12px;
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
@@ -38,6 +42,9 @@
     scale var(--motion-fast) var(--ease-out);
 }
 .tileAll {
+  justify-content: flex-end;
+  background: var(--ui-accent-soft);
+  box-shadow: none;
   color: var(--ui-accent-text);
 }
 .tile:active {

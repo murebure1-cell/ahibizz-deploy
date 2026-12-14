@@ -15,6 +15,7 @@ import { BusinessOpenStatus } from "./BusinessDetails";
 import { BusinessLink } from "./BusinessLink";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
+import { CategoryMark } from "./CategoryMark";
 import styles from "./public-search.module.css";
 import { SisterLedPill } from "./SisterLedPill";
 
@@ -59,7 +60,12 @@ export function DirectoryResultRow({
             {business.title}
             {business.verified && <VerificationBadge kind="business" />}
           </span>
-          {where && <span className={styles.resultSub}>{where}</span>}
+          {where && (
+            <span className={styles.resultSub}>
+              <CategoryMark name={business.categoryName} size="sm" />
+              {where}
+            </span>
+          )}
           <span className={styles.resultOpen}>
             <BusinessOpenStatus details={business.details} checkedAt={checkedAt} inline />
             {Boolean(business.reviews?.count) && (
