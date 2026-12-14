@@ -3,7 +3,10 @@ import test from "node:test";
 import type { BusinessMediaManifest, BusinessMediaReceipt } from "../src/lib/business-media";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import { BusinessMediaAccessError, type BusinessMediaService } from "../src/server/business-media";
-import { createBusinessMediaHttpHandler } from "../src/server/business-media-http";
+import {
+  createBusinessMediaHttpHandler,
+  resizedPublicImage,
+} from "../src/server/business-media-http";
 
 const baseURL = "https://business-media-http-fixture.invalid";
 const id = "11111111-1111-4111-8111-111111111111";
@@ -121,7 +124,7 @@ function fixture(
       /^\/api\/business-media\/public\/[^/]+\/(logo|cover|gallery)\//.test(path);
     assert.equal(
       response.headers.get("cache-control"),
-      keptImage ? "private, max-age=2592000, immutable" : "no-store",
+      keptImage ? "public, max-age=86400" : "no-store",
     );
     assert.equal(response.headers.get("pragma"), keptImage ? null : "no-cache");
     return response;
@@ -330,7 +333,7 @@ test("images require the exact requested version; own images stay no-store and p
     assert.equal(response.headers.get("content-type"), "image/webp");
     assert.equal(
       response.headers.get("cache-control"),
-      area === "mine" ? "no-store" : "private, max-age=2592000, immutable",
+      area === "mine" ? "no-store" : "public, max-age=86400",
     );
     assert.equal(response.headers.get("pragma"), area === "mine" ? "no-cache" : null);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
@@ -524,4 +527,23 @@ test("a refused gallery order keeps the service's reason and hides anything else
     assert.equal(response.status, status);
     assert.deepEqual(await response.json(), { code });
   }
+});
+
+test("a smaller public copy is made once per address and dropped when the memory limit is passed", async () => {
+  let made = 0;
+  const make = async () => {
+    made += 1;
+    return Buffer.alloc(20 * 1024 * 1024);
+  };
+  await resizedPublicImage("cache-a", make);
+  await resizedPublicImage("cache-a", make);
+  assert.equal(made, 1);
+  await resizedPublicImage("cache-b", make);
+  await resizedPublicImage("cache-c", make);
+  assert.equal(made, 3);
+  // Three copies of 20 MB pass the 48 MB limit, so the oldest one is made again.
+  await resizedPublicImage("cache-a", make);
+  assert.equal(made, 4);
+  await resizedPublicImage("cache-c", make);
+  assert.equal(made, 4);
 });

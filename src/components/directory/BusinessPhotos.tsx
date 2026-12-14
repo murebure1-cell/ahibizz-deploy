@@ -124,7 +124,7 @@ export function BusinessPhotos({ businessId, photos }: { businessId: string; pho
             onClick={openFirst}
           >
             <Image
-              src={image.src}
+              src={sizedBusinessImage(image.src, 960)}
               data-design={position === 0 ? "business-photo" : undefined}
               alt={t(image.alt)}
               fill

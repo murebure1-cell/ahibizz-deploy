@@ -32,7 +32,7 @@ import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { prefersReducedMotion, sheetOutMs } from "../../lib/motion";
 import { localNumber } from "../../lib/number-format";
 import { countryLabel } from "../../lib/people";
-import { safeBusinessImage } from "../../lib/public-business";
+import { safeBusinessImage, sizedBusinessImage } from "../../lib/public-business";
 import { isPlainClick } from "../../lib/view-transition";
 import { AhiMark } from "../AhiMark";
 import { BusinessHours, BusinessOpenStatus } from "../directory/BusinessDetails";
@@ -368,7 +368,13 @@ export function MapPlaces({
         <Link href={`/djelatnosti/${pin.id}`}>
           <span className={styles.listPhoto}>
             {image ? (
-              <Image src={image.src} alt="" width={44} height={44} unoptimized />
+              <Image
+                src={sizedBusinessImage(image.src, 160)}
+                alt=""
+                width={44}
+                height={44}
+                unoptimized
+              />
             ) : (
               <AhiMark size={22} />
             )}
@@ -703,7 +709,13 @@ export function MapPlaces({
                   on it, the name and the rating under it, then what it is and how far. */}
               <span className={styles.cardPhoto}>
                 {cardPhoto ? (
-                  <Image src={cardPhoto.src} alt="" width={640} height={340} unoptimized />
+                  <Image
+                    src={sizedBusinessImage(cardPhoto.src, 960)}
+                    alt=""
+                    width={640}
+                    height={340}
+                    unoptimized
+                  />
                 ) : (
                   <AhiMark size={28} />
                 )}

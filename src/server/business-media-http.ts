@@ -15,9 +15,35 @@ import {
 
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 // A public image address carries its version, so the bytes behind one address never change.
-// "private" keeps the copy in the visitor's own browser and out of shared caches, which limits a
-// removed image to the people who had already seen it.
-const publicImageCache = { "Cache-Control": "private, max-age=2592000, immutable" };
+// Only a published business's pictures reach this (readPublicImage); a draft's stay no-store.
+// A day, so a photo the owner removes or unpublishes leaves shared caches soon.
+const publicImageCache = { "Cache-Control": "public, max-age=86400" };
+/** Smaller copies already made, newest last, at most this many bytes in all. */
+const resizedLimit = 48 * 1024 * 1024;
+const resized = new Map<string, Buffer>();
+let resizedBytes = 0;
+/**
+ * A smaller copy of a public picture, made once per address. The visibility check above it runs
+ * on every request, so a picture taken down is not served from here either.
+ */
+export async function resizedPublicImage(key: string, make: () => Promise<Buffer>) {
+  const kept = resized.get(key);
+  if (kept) {
+    resized.delete(key);
+    resized.set(key, kept);
+    return kept;
+  }
+  const bytes = await make();
+  if (bytes.byteLength > resizedLimit) return bytes;
+  resized.set(key, bytes);
+  resizedBytes += bytes.byteLength;
+  for (const [oldest, value] of resized) {
+    if (resizedBytes <= resizedLimit) break;
+    resized.delete(oldest);
+    resizedBytes -= value.byteLength;
+  }
+  return bytes;
+}
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const resource = new RegExp(
   `^/api/business-media/(mine|public)/(${uuidPattern})(?:/(logo|cover|gallery)/([0-8])|/(order))?$`,
@@ -164,12 +190,16 @@ export function createBusinessMediaHttpHandler({
           return reply({ code: "MEDIA_NOT_FOUND" }, 404);
         // A smaller copy when asked: the stored picture is up to 1600 px, a card shows 350.
         const width = Number(url.searchParams.get("w")) || null;
-        const bytes = width
-          ? await sharp(image.bytes)
-              .resize({ width, withoutEnlargement: true })
-              .webp({ quality: 78 })
-              .toBuffer()
-          : image.bytes;
+        const resize = () =>
+          sharp(image.bytes)
+            .resize({ width: width as number, withoutEnlargement: true })
+            .webp({ quality: 78 })
+            .toBuffer();
+        const bytes = !width
+          ? image.bytes
+          : area === "public"
+            ? await resizedPublicImage(`${id}/${kind}/${slot}/${image.version}/${width}`, resize)
+            : await resize();
         return new Response(new Uint8Array(bytes), {
           headers: {
             ...(area === "public" ? publicImageCache : noCache),

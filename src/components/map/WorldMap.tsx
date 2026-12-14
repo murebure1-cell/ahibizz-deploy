@@ -19,7 +19,7 @@ import { AhiLogo } from "../brand/AhiLogo";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
-import { DotGlobe } from "./DotGlobe";
+import { LazyDotGlobe } from "./LazyDotGlobe";
 import { MapPlaces } from "./MapPlaces";
 import styles from "./world-map.module.css";
 
@@ -191,7 +191,7 @@ export function WorldMap({
           </p>
         )}
         <div className={styles.stage}>
-          <DotGlobe
+          <LazyDotGlobe
             className={styles.globe}
             lights={places}
             label={t("Globus s mjestima u kojima ima AhiBizz djelatnosti")}
