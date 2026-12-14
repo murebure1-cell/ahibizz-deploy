@@ -367,6 +367,9 @@ export function BusinessEditor({
           autoComplete="tel"
           defaultValue={initial?.contactPhone ?? ""}
           maxLength={40}
+          // The server's rule: digits, spaces and ( ) / . - after an optional +, as in 061/123-456.
+          pattern="[+0-9][0-9 \(\)\/.\-]{3,39}"
+          title={t("Upiši samo brojeve, npr. 061 123 456.")}
           placeholder="+387…"
         />
       </label>

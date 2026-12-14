@@ -203,3 +203,15 @@ test("in-flight and malformed acknowledgements cannot replace the pending busine
   assert.equal(rows.size, 1);
   assert.equal(creation.intent, null);
 });
+
+test("a business phone may be written with a slash; letters are still refused", () => {
+  const base = { title: "Fixture", categoryId: randomUUID() };
+  assert.equal(
+    businessInput({ ...base, contactPhone: "061/123-456" }, true).contactPhone,
+    "061/123-456",
+  );
+  assert.throws(
+    () => businessInput({ ...base, contactPhone: "zovi me" }, true),
+    (error: unknown) => error instanceof DirectoryAccessError && error.status === 400,
+  );
+});

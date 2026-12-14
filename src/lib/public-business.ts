@@ -113,9 +113,9 @@ export function safeBusinessImage(
 
 export function businessContactLinks(business: PublicBusinessView) {
   const rawPhone = business.contactPhone?.trim() ?? "";
-  const normalizedPhone = rawPhone.replace(/[ ().-]/g, "");
+  const normalizedPhone = rawPhone.replace(/[ ()/.-]/g, "");
   const phone =
-    /^[+0-9][0-9 ().-]{3,39}$/.test(rawPhone) && /^\+?\d{4,15}$/.test(normalizedPhone)
+    /^[+0-9][0-9 ()/.-]{3,39}$/.test(rawPhone) && /^\+?\d{4,15}$/.test(normalizedPhone)
       ? `tel:${normalizedPhone}`
       : null;
   const rawEmail = business.contactEmail?.trim() ?? "";

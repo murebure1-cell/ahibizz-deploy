@@ -315,3 +315,10 @@ test("directory projection exposes only public fields and resolves the supplied 
     }),
   );
 });
+
+test("a phone written with a slash, as is usual in Bosnia, is accepted and dialled", () => {
+  assert.equal(
+    businessContactLinks(business({ contactPhone: "061/123-456" })).phone,
+    "tel:061123456",
+  );
+});
