@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
-import { safeBusinessImage } from "../../lib/public-business";
+import { safeBusinessImage, sizedBusinessImage } from "../../lib/public-business";
 import {
   createSavedListsApi,
   quotedListName,
@@ -38,7 +38,14 @@ export function ListCollage({ images }: { images: string[] }) {
     <span className={styles.collage} data-count={images.length} aria-hidden="true">
       {images.length ? (
         images.map((src) => (
-          <Image key={src} src={src} alt="" width={240} height={240} unoptimized />
+          <Image
+            key={src}
+            src={sizedBusinessImage(src, 480)}
+            alt=""
+            width={240}
+            height={240}
+            unoptimized
+          />
         ))
       ) : (
         <Icon name="heart" />

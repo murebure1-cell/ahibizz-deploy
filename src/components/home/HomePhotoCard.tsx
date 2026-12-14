@@ -1,7 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
-import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
+import {
+  type PublicBusinessView,
+  safeBusinessImage,
+  sizedBusinessImage,
+} from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
 import { FavoriteButton } from "../favorites/FavoriteButton";
@@ -40,7 +44,13 @@ export function HomePhotoCard({
     <article className={styles.photoCard} data-design="home-photo-card">
       <span className={styles.photoMedia}>
         {image ? (
-          <Image src={image.src} alt="" fill sizes="(min-width: 1000px) 25vw, 1px" unoptimized />
+          <Image
+            src={sizedBusinessImage(image.src, 480)}
+            alt=""
+            fill
+            sizes="(min-width: 1000px) 25vw, 1px"
+            unoptimized
+          />
         ) : (
           <AhiMark size={52} />
         )}

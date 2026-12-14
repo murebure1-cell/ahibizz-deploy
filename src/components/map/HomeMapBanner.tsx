@@ -3,8 +3,8 @@ import { mapPins, mapPlaces } from "../../lib/business-map";
 import { getPublicDirectoryService } from "../../server/directory/read-service";
 import { getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
-import { DotGlobe } from "./DotGlobe";
 import styles from "./home-map-banner.module.css";
+import { LazyDotGlobe } from "./LazyDotGlobe";
 
 /** The places with a business, each about ten kilometres wide, with the number of businesses there. */
 async function bannerLights() {
@@ -32,7 +32,7 @@ export async function HomeMapBanner() {
         </span>
       </Link>
       <div className={styles.stage} aria-hidden="true">
-        <DotGlobe lights={lights} step={6} />
+        <LazyDotGlobe lights={lights} step={6} />
       </div>
     </section>
   );

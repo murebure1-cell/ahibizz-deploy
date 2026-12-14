@@ -29,6 +29,18 @@ const restMs = 2200;
 const turnMs = 700;
 /** Many more lights than this stop being places and become a smear. */
 const mostLights = 400;
+/** The slow turn by itself needs no more frames than this; a drag still gets every frame. */
+const idleFrameMs = 1000 / 30;
+
+/** A round mark drawn once, so a frame copies it instead of filling a circle for every dot. */
+function sprite(radius: number, paint: (context: CanvasRenderingContext2D, r: number) => void) {
+  const r = Math.max(1, Math.ceil(radius));
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = r * 2;
+  const context = surface.getContext("2d");
+  if (context) paint(context, r);
+  return surface;
+}
 
 function easeInOut(k: number) {
   return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
@@ -94,7 +106,13 @@ export function DotGlobe({
     let colours = { dot: "", light: "", glow: "", clear: "" };
     let frame = 0;
     let last = 0;
-    let visible = true;
+    let inView = true;
+    let tabShown = document.visibilityState === "visible";
+    let sprites: {
+      key: string;
+      dot: HTMLCanvasElement;
+      lights: HTMLCanvasElement[];
+    } | null = null;
     let cancelled = false;
     let velocity = 0;
     let touched = -restMs;
@@ -125,11 +143,43 @@ export function DotGlobe({
       };
     }
 
+    /** The dot and the three lights, drawn at their largest for this size and these colours. */
+    function readySprites(ratio: number, dotSize: number, unit: number) {
+      const key = `${ratio}|${dotSize}|${unit}|${colours.dot}|${colours.light}|${colours.glow}|${colours.clear}`;
+      if (sprites?.key === key) return sprites;
+      // Drawn at twice the size it is shown, so the copy shrinks into a smooth round mark.
+      const dot = sprite(dotSize * ratio * 2, (c, r) => {
+        c.fillStyle = colours.dot;
+        c.beginPath();
+        c.arc(r, r, r, 0, fullTurn);
+        c.fill();
+      });
+      const lights = [1, 3, 10].map((count) => {
+        const { core, glow } = lightSize(count);
+        const reach = Math.max(4, glow * unit);
+        const centre = Math.max(1.2, core * unit);
+        return sprite(reach * ratio, (c, r) => {
+          const halo = c.createRadialGradient(r, r, 0, r, r, r);
+          halo.addColorStop(0, colours.light);
+          halo.addColorStop(Math.min(0.9, centre / reach), colours.light);
+          halo.addColorStop(Math.min(0.95, (centre + unit) / reach), colours.glow);
+          halo.addColorStop(1, colours.clear);
+          c.fillStyle = halo;
+          c.beginPath();
+          c.arc(r, r, r, 0, fullTurn);
+          c.fill();
+        });
+      });
+      sprites = { key, dot, lights };
+      return sprites;
+    }
+
     function draw() {
       if (!surface || !context) return;
       const size = surface.clientWidth;
       if (!size) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, 3);
+      // Above 2 a phone draws more than twice the pixels for no difference anyone can see.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const pixels = Math.round(size * ratio);
       if (surface.width !== pixels) {
         surface.width = pixels;
@@ -145,8 +195,7 @@ export function DotGlobe({
       // A dot is about a sixth of the way to its neighbour, whatever the size of the globe. Dots
       // get smaller towards the rim, as round marks on a ball do when seen from the side.
       const dotSize = Math.max(0.9, 0.18 * step * (Math.PI / 180) * radius);
-      context.fillStyle = colours.dot;
-      context.beginPath();
+      const { dot, lights } = readySprites(ratio, dotSize, unit);
       for (let i = 0; i < dots.length; i += 3) {
         const x = dots[i] ?? 0;
         const y = dots[i + 1] ?? 0;
@@ -156,10 +205,8 @@ export function DotGlobe({
         const px = radius + (xx * x + xy * y + xz * z) * radius;
         const py = radius - (yx * x + yy * y + yz * z) * radius;
         const r = dotSize * (0.4 + 0.6 * depth);
-        context.moveTo(px + r, py);
-        context.arc(px, py, r, 0, fullTurn);
+        context.drawImage(dot, px - r, py - r, r * 2, r * 2);
       }
-      context.fill();
 
       for (const place of places.current) {
         const [x, y, z] = place.vector;
@@ -167,25 +214,23 @@ export function DotGlobe({
         if (depth <= 0.05) continue;
         const px = radius + (xx * x + xy * y + xz * z) * radius;
         const py = radius - (yx * x + yy * y + yz * z) * radius;
-        const { core, glow } = lightSize(place.count);
-        const reach = Math.max(4, glow * unit);
-        const centre = Math.max(1.2, core * unit);
-        const halo = context.createRadialGradient(px, py, 0, px, py, reach);
-        halo.addColorStop(0, colours.light);
-        halo.addColorStop(Math.min(0.9, centre / reach), colours.light);
-        halo.addColorStop(Math.min(0.95, (centre + unit) / reach), colours.glow);
-        halo.addColorStop(1, colours.clear);
+        const light = lights[place.count >= 10 ? 2 : place.count >= 3 ? 1 : 0];
+        if (!light) continue;
+        const reach = light.width / ratio / 2;
         context.globalAlpha = Math.min(1, (depth - 0.05) / 0.25);
-        context.fillStyle = halo;
-        context.beginPath();
-        context.arc(px, py, reach, 0, fullTurn);
-        context.fill();
+        context.drawImage(light, px - reach, py - reach, reach * 2, reach * 2);
       }
       context.globalAlpha = 1;
     }
 
     function tick(now: number) {
       frame = 0;
+      const live = inView && tabShown && !cancelled && !resting.current;
+      const idle = !turn && !drag && Math.abs(velocity) <= 0.00002;
+      if (idle && last && now - last < idleFrameMs - 2) {
+        if (live) frame = requestAnimationFrame(tick);
+        return;
+      }
       const elapsed = Math.min(64, now - (last || now));
       last = now;
       let moving = false;
@@ -214,7 +259,7 @@ export function DotGlobe({
         moving = true;
       }
       draw();
-      if (moving && visible && !cancelled && !resting.current) frame = requestAnimationFrame(tick);
+      if (moving && live) frame = requestAnimationFrame(tick);
     }
     function run() {
       if (!frame && !cancelled) {
@@ -251,14 +296,15 @@ export function DotGlobe({
     theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     const resized = new ResizeObserver(run);
     resized.observe(surface);
+    // Off screen or in a hidden tab the globe stops; it picks up where it was when seen again.
     const seen = new IntersectionObserver(([entry]) => {
-      visible = Boolean(entry?.isIntersecting) && document.visibilityState === "visible";
-      if (visible) run();
+      inView = Boolean(entry?.isIntersecting);
+      if (inView && tabShown) run();
     });
     seen.observe(surface);
     const shown = () => {
-      visible = document.visibilityState === "visible";
-      if (visible) run();
+      tabShown = document.visibilityState === "visible";
+      if (inView && tabShown) run();
     };
     document.addEventListener("visibilitychange", shown);
 

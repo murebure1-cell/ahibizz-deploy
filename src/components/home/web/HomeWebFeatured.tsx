@@ -4,7 +4,11 @@ import { businessAmenities } from "../../../lib/business-details";
 import { type FeaturedTile, type featuredBlock, homeLine, hoursLine } from "../../../lib/home-web";
 import type { Translate } from "../../../lib/i18n/translate";
 import { messageLink } from "../../../lib/messaging";
-import { type PublicBusinessView, safeBusinessImage } from "../../../lib/public-business";
+import {
+  type PublicBusinessView,
+  safeBusinessImage,
+  sizedBusinessImage,
+} from "../../../lib/public-business";
 import { AhiMark } from "../../AhiMark";
 import { BusinessRating } from "../../directory/BusinessRating";
 import { Icon } from "../../Icon";
@@ -57,7 +61,7 @@ export function HomeWebFeatured({ block, t }: { block: Block; t: Translate }) {
 function Photo({ business, sizes }: { business: PublicBusinessView; sizes: string }) {
   const image = safeBusinessImage(business.image) ?? safeBusinessImage(business.logo);
   return image ? (
-    <Image src={image.src} alt="" fill sizes={sizes} unoptimized />
+    <Image src={sizedBusinessImage(image.src, 960)} alt="" fill sizes={sizes} unoptimized />
   ) : (
     <span className={styles.blank} aria-hidden="true">
       <AhiMark size={64} />

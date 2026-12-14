@@ -76,6 +76,14 @@ export function createNextConfig(distribution: string): NextConfig {
           headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
         },
         {
+          // Pictures the app ships: a day fresh, a week served while it checks. Not immutable,
+          // because a new picture may take an old name.
+          source: "/:dir(preview|images)/:file*",
+          headers: [
+            { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+          ],
+        },
+        {
           source: "/app.webmanifest",
           headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
         },
