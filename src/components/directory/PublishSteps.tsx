@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./publish.module.css";
 
@@ -9,25 +8,27 @@ import styles from "./publish.module.css";
  */
 export const publishSteps = 5;
 
-/** The top of every step: a way out, the name of the flow and how far along it is. */
+/** The top of every step, as drawn: a way out, the name of the flow, then how far along it is. */
 export function PublishHead({ step, onClose }: { step: number; onClose: () => void }) {
   const t = useT();
   const position = t("Korak {step} od {total}", { step, total: publishSteps });
   return (
     <>
       <header className={styles.head}>
-        <button type="button" className={styles.close} aria-label={t("Zatvori")} onClick={onClose}>
-          <Icon name="close" />
+        <button type="button" className={styles.close} onClick={onClose}>
+          {t("Odustani")}
         </button>
         <strong>{t("Objavi djelatnost")}</strong>
-        <span>{position}</span>
       </header>
       <div className={styles.dots} role="img" aria-label={position}>
         {Array.from({ length: publishSteps }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: The dots are a fixed row that never reorders.
-          <span key={index} data-current={index + 1 === step || undefined} />
+          // biome-ignore lint/suspicious/noArrayIndexKey: The marks are a fixed row that never reorders.
+          <span key={index} data-done={index + 1 <= step || undefined} />
         ))}
       </div>
+      <p className={styles.position} aria-hidden="true">
+        {position}
+      </p>
     </>
   );
 }

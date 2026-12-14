@@ -197,3 +197,39 @@
 .story:focus {
   outline: none;
 }
+
+/* As drawn (canvas OtkrivanjeApp "story", 2026-12-14): the business's picture on the accent, its
+   name in the card size, and the words at the foot in the reading size. */
+.logo {
+  width: 36px;
+  height: 36px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.who strong {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+}
+.who small {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  opacity: 0.75;
+}
+.text {
+  left: 18px;
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+}
+.text strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.text span {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.like {
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: rgb(255 255 255 / 18%);
+}

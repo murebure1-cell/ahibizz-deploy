@@ -9,6 +9,7 @@ import { directory } from "./messages/directory";
 import { homeBanner } from "./messages/home-banner";
 import { homeCards } from "./messages/home-cards";
 import { homeFeatured } from "./messages/home-featured";
+import { intro } from "./messages/intro";
 import { investment } from "./messages/investment";
 import { landing } from "./messages/landing";
 import { landingMembers } from "./messages/landing-members";
@@ -536,6 +537,7 @@ const shell: Record<string, CatalogEntry> = {
   "Trenutak…": e("One moment…", "Einen Moment…", "لحظة…", "Bir saniye…"),
   "Nemaš nalog?": e("No account yet?", "Noch kein Konto?", "ليس لديك حساب؟", "Hesabın yok mu?"),
   ili: e("or", "oder", "أو", "veya"),
+  "ili emailom": e("or with email", "oder per E-Mail", "أو بالبريد الإلكتروني", "veya e-postayla"),
   "Nastavi s Googleom": e(
     "Continue with Google",
     "Weiter mit Google",
@@ -1018,6 +1020,7 @@ export const catalogAreas: Record<string, Messages> = {
   landing,
   landingTour,
   landingMembers,
+  intro,
   investment,
   marketing,
   preregistration,

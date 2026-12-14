@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon } from "../components/Icon";
 import { StatusScreen, statusActionClass, WarningIcon } from "../components/StatusScreen";
 import {
   appearanceStorageKey,
@@ -60,10 +59,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           title={t("Nešto nije u redu")}
           text={t("Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.")}
           home="/"
-          homeLabel={t("AhiBizz — početna")}
+          homeLabel={t("Početna")}
         >
           <button type="button" className={statusActionClass.primary} onClick={() => retry()}>
-            <Icon name="refresh" aria-hidden="true" />
             {t("Pokušaj ponovo")}
           </button>
           <Link className={statusActionClass.secondary} href="/pomoc#kontakt">

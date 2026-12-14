@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { LogoPattern, logoPatternSurface } from "./brand/LogoPattern";
+import styles from "./empty-state.module.css";
 import { Icon, type IconName } from "./Icon";
 
 /**
- * An empty screen as drawn (page "Pomoć, pravila i stanja", boards Nema poruka, Nema termina…):
- * an icon in the accent, one title, one line that says what to do, and at most one button.
+ * An empty screen as drawn (canvas OstaloApp, e_poruke, e_sacuvano, e_termini): an icon in a soft
+ * tile, one title, one line that says what to do, and at most one button.
  * The caller passes texts already translated.
  */
 export function EmptyState({
@@ -22,18 +22,19 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className={`empty-directory ${logoPatternSurface}`}>
-      <LogoPattern variant="grid" fade="centre" />
-      <span className="empty-icon">
+    <div className={styles.empty}>
+      <span className={styles.icon}>
         <Icon name={icon} />
       </span>
       <Heading>{title}</Heading>
       {text && <p>{text}</p>}
       {action && (
-        <Link className="button button-primary empty-action" href={action.href} prefetch={false}>
+        <Link className={styles.action} href={action.href} prefetch={false}>
           {action.label}
         </Link>
       )}
     </div>
   );
 }
+
+export const emptyStateStyles = styles;

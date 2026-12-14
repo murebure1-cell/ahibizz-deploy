@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogoPattern, logoPatternSurface } from "./brand/LogoPattern";
-import { EmptyState } from "./EmptyState";
+import { EmptyState, emptyStateStyles as styles } from "./EmptyState";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 
@@ -29,10 +28,8 @@ export function EmptyDirectory({
       />
     );
   return (
-    <div className={`empty-directory ${logoPatternSurface}`}>
-      {/* The quiet grid of the logo (LogoPattern "Mreža"), clear behind the words. */}
-      <LogoPattern variant="grid" fade="centre" />
-      <span className="empty-icon">
+    <div className={styles.empty}>
+      <span className={styles.icon}>
         <Icon name="shop" />
       </span>
       <h2>
@@ -41,7 +38,7 @@ export function EmptyDirectory({
           : t("Pripremamo prostor za prve djelatnosti.")}
       </h2>
       {!withoutOpenFilter && <p>{t("Ovdje ćeš pronaći prve objavljene profile.")}</p>}
-      <Link className="text-link" href={withoutOpenFilter ?? "/o-nama"}>
+      <Link className={styles.link} href={withoutOpenFilter ?? "/o-nama"}>
         {withoutOpenFilter ? t("Prikaži i ostale djelatnosti") : t("Upoznaj AhiBizz")}
         <Icon name="arrow" />
       </Link>

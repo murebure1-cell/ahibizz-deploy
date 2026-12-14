@@ -166,3 +166,77 @@
 .empty {
   text-align: center;
 }
+
+/* iPhone look (canvas PostavkeApp "Blokirani korisnici", 2026-12-14): grouped cards without a
+   border, the initials in a soft accent circle, "Odblokiraj" as accent text, the option as a row. */
+.workspace {
+  gap: var(--space-5);
+  padding: var(--space-2) var(--rows-inset, var(--space-4)) 0;
+}
+.filterPanel,
+.listPanel {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.initials {
+  width: 36px;
+  height: 36px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+}
+.list li {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  min-height: 60px;
+  padding: 8px 14px;
+}
+.list li + li {
+  border-top: 0;
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 62px) 1px;
+}
+.list li strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
+}
+.who small {
+  font-weight: var(--fw-semibold);
+}
+.workspace .list button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: none;
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+}
+.workspace .list button.quiet {
+  color: var(--ui-muted);
+}
+.empty {
+  padding: 18px var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+}
+.option {
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: 8px 14px;
+}
+.option strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
+}
+.option span span {
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}

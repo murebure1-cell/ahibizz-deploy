@@ -1,0 +1,198 @@
+/*
+ * "Pitaj AhiDota" in the phone's sheet, as drawn (KomunikacijaApp "ahidot", 2026-12-14): Dot's
+ * face, name and role centred at the top, a conversation of round bubbles (his on the left, the
+ * question on the right in the accent), small pill links under his answer, and the field with a
+ * round send button at the foot.
+ */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-5) 14px;
+  text-align: center;
+}
+.figure {
+  width: 64px;
+  height: 64px;
+}
+.head strong {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+}
+.head span {
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 78%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-lg);
+  border-end-start-radius: 6px;
+  background: var(--ui-surface-raised);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+.bubble[data-me] {
+  align-self: flex-end;
+  border-end-start-radius: var(--ui-radius-lg);
+  border-end-end-radius: 6px;
+  background: var(--ui-accent);
+  box-shadow: none;
+  color: var(--ui-on-accent);
+}
+.bubble[data-waiting] {
+  color: var(--ui-muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 6px;
+}
+.chips button {
+  height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  /* The sheet is the card here, so the chips sit on the soft fill. */
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.chips button:active:not(:disabled) {
+  scale: 0.97;
+}
+.chips button[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+}
+.chips button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.links svg {
+  width: 15px;
+  height: 15px;
+}
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+/* The field at the foot of the sheet, as in a conversation. */
+.compose {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: 10px 0 var(--space-1);
+  background: var(--ui-surface);
+}
+.compose input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 21px;
+  background: var(--ui-input);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.compose input::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.compose input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.send:active:not(:disabled) {
+  scale: 0.94;
+}
+.send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.send svg {
+  width: 19px;
+  height: 19px;
+}
+:global([dir="rtl"]) .send svg {
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chips button,
+  .send {
+    transition: none;
+  }
+}

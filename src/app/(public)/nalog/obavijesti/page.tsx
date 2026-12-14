@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "../../../../components/EmptyState";
 import { Icon } from "../../../../components/Icon";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import {
   activityInboxPath,
   activityLabel,
@@ -11,6 +12,8 @@ import {
 } from "../../../../lib/activity";
 import { businessUuid } from "../../../../lib/business-today";
 import { bosnianDateTime } from "../../../../lib/display-date";
+import { homePath } from "../../../../lib/front-page";
+import { msg } from "../../../../lib/i18n/translate";
 import { markActivityRead, readActivity } from "../../../../server/account-activity";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../../server/i18n";
@@ -54,78 +57,104 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       redirect(login(selected ? `${activityInboxPath}?stavka=${selected}` : activityInboxPath));
     return null;
   });
+  const icon = (kind: string) =>
+    kind === "message"
+      ? "message"
+      : kind === "reel"
+        ? "play"
+        : kind === "connection"
+          ? "people"
+          : kind === "social_post"
+            ? "share"
+            : "calendar";
+  // As drawn (KomunikacijaApp, 2026-12-14): the unread ones under "Novo", the rest under "Ranije".
+  const groups = result
+    ? [
+        { title: msg("Novo"), items: result.items.filter((item) => item.unread) },
+        { title: msg("Ranije"), items: result.items.filter((item) => !item.unread) },
+      ].filter((group) => group.items.length)
+    : [];
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <Link href="/nalog" className="text-link">
-            {t("Moj nalog")}
-          </Link>
-          <h1>{t("Obavijesti")}</h1>
+    <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
+      <ScreenBar title={t("Obavijesti")} backHref={homePath} backLabel={t("Početna")}>
+        <span className={styles.barEnd}>
           {result && result.unread > 0 && (
-            <p>{result.unread === 100 ? "99+" : result.unread} nepročitanih</p>
+            <form action={acknowledge.bind(null, result.accountId, undefined, undefined)}>
+              <button
+                type="submit"
+                className={styles.barText}
+                aria-label={t("Označi sve pročitano")}
+              >
+                {t("Pročitano")}
+              </button>
+            </form>
           )}
-        </div>
-        <Link href={deviceNotificationSettingsPath} className={styles.secondary}>
-          <Icon name="sliders" /> Postavke
-        </Link>
-      </header>
+          <Link
+            href={deviceNotificationSettingsPath}
+            className={styles.barIcon}
+            aria-label={t("Postavke")}
+            title={t("Postavke")}
+            prefetch={false}
+          >
+            <Icon name="sliders" />
+          </Link>
+        </span>
+      </ScreenBar>
+      {result && result.unread > 0 && (
+        <p className={styles.count}>
+          {t("{count} nepročitanih", { count: result.unread === 100 ? "99+" : result.unread })}
+        </p>
+      )}
       {params.pokusaj === "1" && (
-        <p role="alert">{t("Obavijest nije ažurirana. Pokušaj ponovo.")}</p>
+        <p role="alert" className={styles.notice}>
+          {t("Obavijest nije ažurirana. Pokušaj ponovo.")}
+        </p>
       )}
       {!result ? (
-        <p role="status" className={styles.empty}>
+        <p role="status" className={styles.notice}>
           {t("Obavijesti trenutno nisu dostupne.")}
         </p>
       ) : (
         <>
-          {result.unread > 0 && (
-            <form action={acknowledge.bind(null, result.accountId, undefined, undefined)}>
-              <button type="submit" className={styles.secondary}>
-                {t("Označi sve pročitano")}
-              </button>
-            </form>
-          )}
-          {result.items.length ? (
-            <ul className={styles.list} data-stagger="">
-              {result.items.map((item) => (
-                <li key={item.id} data-selected={item.id === selected || undefined}>
-                  <form action={acknowledge.bind(null, result.accountId, item.id, item.version)}>
-                    <button type="submit" className={styles.event}>
-                      <span className={styles.icon}>
-                        <Icon
-                          name={
-                            item.kind === "message"
-                              ? "message"
-                              : item.kind === "reel"
-                                ? "play"
-                                : item.kind === "connection"
-                                  ? "people"
-                                  : item.kind === "social_post"
-                                    ? "share"
-                                    : "calendar"
-                          }
-                        />
-                      </span>
-                      <span className={styles.content}>
-                        <strong>{t(activityLabel(item))}</strong>
-                        {item.unread && <span className={styles.unread}>{t("Novo")}</span>}
-                        {(item.businessTitle || item.subjectName) && (
-                          <span className={styles.context}>
-                            {[item.businessTitle, item.subjectName].filter(Boolean).join(" · ")}
+          {groups.map((group) => (
+            <section key={group.title} className={styles.group} aria-label={t(group.title)}>
+              <h2>{t(group.title)}</h2>
+              <ul className={styles.list} data-stagger="">
+                {group.items.map((item) => (
+                  <li key={item.id} data-selected={item.id === selected || undefined}>
+                    <form action={acknowledge.bind(null, result.accountId, item.id, item.version)}>
+                      <button
+                        type="submit"
+                        className={styles.event}
+                        data-unread={item.unread || undefined}
+                      >
+                        <span className={styles.icon}>
+                          <Icon name={icon(item.kind)} />
+                        </span>
+                        <span className={styles.content}>
+                          <strong>{t(activityLabel(item))}</strong>
+                          {(item.businessTitle || item.subjectName) && (
+                            <span className={styles.context}>
+                              {[item.businessTitle, item.subjectName].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
+                          <time dateTime={new Date(item.happenedAt).toISOString()}>
+                            {bosnianDateTime(item.happenedAt)}
+                          </time>
+                        </span>
+                        {item.unread && (
+                          <span className={styles.unread}>
+                            <span className={styles.srOnly}>{t("Novo")}</span>
                           </span>
                         )}
-                        <time dateTime={new Date(item.happenedAt).toISOString()}>
-                          {bosnianDateTime(item.happenedAt)}
-                        </time>
-                      </span>
-                      <Icon name="chevron" className={styles.arrow} />
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          ) : (
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {!result.items.length && (
             <EmptyState
               icon="bell"
               title={t("Sve je pročitano")}

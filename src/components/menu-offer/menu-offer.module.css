@@ -1,7 +1,6 @@
 /* Jelovnik and Porijeklo mesa, as drawn on the Djelatnost board. */
 .menu h2,
-.meat h2,
-.block h2 {
+.meat h2 {
   margin: 0 0 6px;
   font-size: 20px;
   line-height: 26px;
@@ -95,43 +94,93 @@
   font-size: 13px;
   line-height: 18px;
 }
-/* The owner's editor. */
+/* The owner's editor, as drawn ("Jelovnik"): each part a grouped card of rows under a quiet name,
+   the inputs plain inside the rows, "+ Dodaj jelo" as a card of its own, the wide button to save. */
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 8px 20px 32px;
+  padding: 0 var(--rows-inset, var(--space-4)) var(--space-8);
 }
 .block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  padding-top: 28px;
 }
-.hint {
-  margin: 0 0 4px;
+.block h2 {
+  order: -2;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4);
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+/* The line about the part goes under its card (".gf"). */
+.hint {
+  order: 2;
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .itemRow {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 4px 4px 4px var(--space-4);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.block h2 + .hint + .itemRow,
+.block h2 + .itemRow {
+  border-start-start-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-md);
+}
+.itemRow + .itemRow {
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 16px) 1px;
+}
+:global([dir="rtl"]) .itemRow + .itemRow {
+  background-position: left top;
+}
+.itemRow:has(+ :not(.itemRow)),
+.itemRow:last-child {
+  border-end-start-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
 }
 .itemRow input {
   flex: 1;
   min-width: 0;
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 14px;
-  background: var(--ui-glass);
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
   color: var(--ui-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-medium);
 }
+.itemRow input::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.85;
+}
+.itemRow:focus-within {
+  box-shadow:
+    inset 3px 0 0 var(--ui-accent),
+    var(--ui-list-lift);
+}
+/* The price at the end, bold as drawn. */
 .itemRow input.price {
   flex: none;
-  width: 86px;
+  width: 80px;
+  font-weight: var(--fw-bold);
+  text-align: end;
 }
 .itemRow input.kind {
   flex: 0 0 40%;
@@ -140,9 +189,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 44px;
-  height: 48px;
+  width: var(--tap);
+  height: var(--tap);
   border: 0;
+  border-radius: 50%;
   background: transparent;
   color: var(--ui-muted);
   cursor: pointer;
@@ -153,41 +203,55 @@
   height: 18px;
 }
 .add {
-  display: inline-flex;
-  align-self: flex-start;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 50px;
+  margin-top: var(--space-3);
   padding: 0;
   border: 0;
-  background: transparent;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-accent-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.add:active {
+  scale: 0.98;
 }
 .save {
-  min-height: 52px;
+  min-height: 50px;
+  margin-top: 22px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.save:active:not(:disabled) {
+  scale: 0.98;
 }
 .save:disabled {
   opacity: 0.6;
 }
 .ok,
 .error {
-  margin: 0;
-  font-size: 14px;
+  margin: var(--space-4) var(--space-4) 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
 }
 .ok {
-  color: var(--ui-success);
+  color: var(--ui-accent-text);
 }
 .error {
   color: var(--ui-danger);

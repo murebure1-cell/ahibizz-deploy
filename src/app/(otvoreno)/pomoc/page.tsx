@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { HelpDesk } from "../../../components/content-hub/HelpDesk";
-import styles from "../../../components/content-hub/help.module.css";
-import { Icon } from "../../../components/Icon";
+import styles from "../../../components/content-hub/help-desk.module.css";
+import { Row, rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { helpTopic, reportHelpPath } from "../../../lib/help-center";
 import { msg } from "../../../lib/i18n/translate";
 import { getAccountService } from "../../../server/auth/accounts";
@@ -17,7 +16,7 @@ export const generateMetadata = indexedPage(
   msg("Pronađi odgovor ili pošalji zahtjev AhiBizz podršci."),
 );
 
-/** The help centre as drawn: pills to its parts, the desk, and the texts around it. */
+/** The help centre as drawn (canvas OstaloApp, pomoc): the bar, the desk and the texts around it. */
 export default async function HelpPage({
   searchParams,
 }: {
@@ -32,14 +31,12 @@ export default async function HelpPage({
   // While the app is closed for the visitor nothing here leads into it.
   const closed = await closedToVisitor();
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <nav className={styles.tabs} aria-label={t("Dijelovi pomoći")}>
-        <Link href="/pomoc" aria-current="page">
-          {t("Pomoć")}
-        </Link>
-        <Link href="#pitanja">{t("Česta pitanja")}</Link>
-        <Link href="#kontakt">{t("Kontakt")}</Link>
-      </nav>
+    <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
+      <ScreenBar
+        title={t("Pomoć")}
+        backHref={closed ? "/" : "/meni"}
+        backLabel={closed ? t("Početna") : t("Meni")}
+      />
       <HelpDesk
         key={`${account?.id ?? "gost"}:${topic ?? ""}`}
         actor={account?.id}
@@ -47,29 +44,13 @@ export default async function HelpPage({
         initialTopic={topic}
         closed={closed}
       />
-      <nav className={styles.rows} aria-label={t("Dodatni izvori pomoći")}>
-        {!closed && (
-          <Link href="/blog">
-            <Icon name="book" aria-hidden="true" />
-            <span>{t("Vodiči na blogu")}</span>
-            <Icon name="chevron" aria-hidden="true" />
-          </Link>
-        )}
-        <Link href="/pravila-zajednice">
-          <Icon name="doc" aria-hidden="true" />
-          <span>{t("Pravila zajednice")}</span>
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <Link href="/privatnost">
-          <Icon name="lock" aria-hidden="true" />
-          <span>{t("Privatnost")}</span>
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <Link href={reportHelpPath}>
-          <Icon name="shield" aria-hidden="true" />
-          <span>{t("Kako prijaviti sadržaj")}</span>
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
+      <nav className={rowStyles.group} aria-label={t("Dodatni izvori pomoći")}>
+        <div className={rowStyles.card}>
+          {!closed && <Row href="/blog" icon="book" title={t("Vodiči na blogu")} />}
+          <Row href="/pravila-zajednice" icon="doc" title={t("Pravila zajednice")} />
+          <Row href="/privatnost" icon="lock" title={t("Privatnost")} />
+          <Row href={reportHelpPath} icon="shield" title={t("Kako prijaviti sadržaj")} />
+        </div>
       </nav>
     </main>
   );

@@ -1,117 +1,199 @@
+/*
+ * Notifications, as drawn (KomunikacijaApp, 2026-12-14): the bar with the way home and "Pročitano",
+ * then the unread ones under "Novo" and the rest under "Ranije", each group one rounded card whose
+ * rows carry a round icon (filled in the accent while unread), the event, what it is about and
+ * when, and a dot while unread.
+ */
 .page {
-  width: min(calc(100% - 2rem), 49rem);
-  margin-inline: auto;
-  padding-block: clamp(1.25rem, 5vw, 3rem);
-  display: grid;
-  gap: 1rem;
+  padding-bottom: calc(var(--space-8) + var(--mobile-dock-space, 0px));
 }
-
-.header,
-.pages {
+.barEnd {
   display: flex;
-  gap: 0.8rem;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  gap: var(--space-1);
 }
-
-.header h1 {
-  margin-block: 0.45rem 0.2rem;
-  font-size: clamp(1.8rem, 6vw, 2.8rem);
-  line-height: 1.1;
+.barEnd form {
+  display: contents;
 }
-
-.header p,
-.empty {
-  color: var(--ui-text-secondary);
-}
-
-.secondary {
+.barText,
+.barIcon {
   display: inline-flex;
-  gap: 0.45rem;
   align-items: center;
-  min-height: 44px;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-text);
-  background: var(--ui-surface);
-  font-weight: 650;
+  justify-content: center;
+  height: var(--tap);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-
-.secondary svg {
-  width: 1.1rem;
-  height: 1.1rem;
+.barText {
+  padding: 0 var(--space-3);
 }
-
+.barIcon {
+  width: var(--tap);
+}
+.barIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.barText:active,
+.barIcon:active {
+  scale: 0.94;
+}
+.count,
+.notice {
+  margin: 0;
+  padding: 0 var(--space-5);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.group {
+  padding: 28px var(--space-4) 0;
+}
+.group h2 {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
 .list {
-  display: grid;
-  gap: 0.6rem;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
 }
-
-.event,
-.empty {
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  padding: 0.9rem;
+.list li {
+  position: relative;
 }
-
+/* The inset hairline between rows starts after the icon. */
+.list li + li::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 62px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
 .event {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.7rem;
-  align-items: center;
-  min-height: 70px;
+  min-height: 72px;
+  padding: var(--space-3) 14px;
+  border: 0;
+  background: transparent;
   color: var(--ui-text);
+  font: inherit;
   text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-
-.list li[data-selected] .event,
+.event:active {
+  background: var(--ui-surface-hover);
+}
 .event:focus-visible {
-  border-color: var(--ui-accent-border);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
 }
-
-.icon {
-  width: 2.35rem;
-  height: 2.35rem;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-accent-text);
+.list li[data-selected] .event {
   background: var(--ui-accent-soft);
 }
-
-.icon svg,
-.arrow {
-  width: 1.15rem;
-  height: 1.15rem;
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
 }
-
+.event[data-unread] .icon {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
 .content {
   display: flex;
-  align-items: baseline;
-  gap: 0.2rem 0.45rem;
-  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
   overflow-wrap: anywhere;
 }
-
-.context,
+.content strong {
+  font-size: var(--fs-card);
+  line-height: 1.35;
+  font-weight: var(--fw-semibold);
+}
+.event[data-unread] .content strong {
+  font-weight: var(--fw-heavy);
+}
+.context {
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
 .content time {
-  flex-basis: 100%;
-  color: var(--ui-text-secondary);
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
 }
-
-.content time,
 .unread {
-  font-size: 0.8125rem;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
 }
-
-.unread {
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) 0;
+}
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-accent-text);
-  font-weight: 680;
+  font-weight: var(--fw-bold);
 }

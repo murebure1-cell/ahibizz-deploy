@@ -57,25 +57,53 @@
 .top {
   display: flex;
   flex: none;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 0;
+  align-items: center;
+  min-height: 52px;
+  padding: calc(env(safe-area-inset-top, 0px) + 4px) var(--space-2) 4px;
 }
-.top > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.top span {
+/* The way back as on every pushed screen: a chevron and the word, in the accent. */
+.worldBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--tap);
+  padding: 0 10px 0 2px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-accent-text);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.logo {
-  display: block;
-  width: 104px;
-  height: 28px;
+.worldBack:active {
+  scale: 0.9;
+}
+.worldBack svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) .worldBack svg {
+  transform: none;
+}
+.title {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-5) 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.hint {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-5) 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .round {
   display: grid;
@@ -96,27 +124,9 @@
   width: 20px;
   height: 20px;
 }
-.totals {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 20px 0;
-}
-.totals strong {
-  font-size: 44px;
-  line-height: 48px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.totals span {
-  color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
 /* The globe takes what the bars above and the sheet below leave, never more than it was drawn. */
 .stage {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -126,6 +136,15 @@
   gap: 10px;
   padding: 8px 20px 12px;
   container-type: size;
+}
+/* A soft light of the accent behind the globe, as drawn. */
+.stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 50%, var(--ui-accent-soft), transparent 62%);
+  content: "";
+  pointer-events: none;
 }
 .globe {
   flex: none;
@@ -139,12 +158,14 @@
   height: 32px;
   margin: 0;
   padding: 0 14px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: var(--ui-surface);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-bar);
+  box-shadow: var(--ui-list-lift);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .here span {
   width: 8px;
@@ -153,15 +174,15 @@
   background: var(--ui-accent);
 }
 
-/* The sheet at the bottom edge: countries under the globe, businesses under a country. */
+/* The sheet at the bottom edge, as in Maps: the numbers, then the countries as one grouped card. */
 .sheet {
   display: flex;
   flex: none;
   flex-direction: column;
-  padding: 10px 20px calc(14px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-border);
-  border-radius: 28px 28px 0 0;
-  background: var(--ui-surface);
+  padding: 8px var(--space-4) calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: var(--ui-page);
+  box-shadow: 0 -8px 30px var(--ui-shadow);
 }
 .world .sheet {
   max-height: 62dvh;
@@ -171,25 +192,59 @@
 .handle {
   align-self: center;
   flex: none;
-  width: 40px;
-  height: 4px;
+  width: 38px;
+  height: 5px;
   margin-bottom: 12px;
-  border-radius: 999px;
-  background: var(--hairline);
+  border-radius: 3px;
+  background: var(--ui-rub-jak);
+}
+.stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}
+.stats p {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.stats strong {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sheetHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 4px;
+  margin: var(--space-4) var(--space-4) var(--space-2);
 }
 .sheetHead h2 {
   margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
 }
 .sheetHead button {
   margin-block: -12px;
@@ -198,64 +253,79 @@
   background: none;
   color: var(--ui-accent-text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .countries {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
+}
+.countries li {
+  position: relative;
+}
+.countries li + li::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 62px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
 }
 .countries button {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 46px;
-  padding: 0;
+  min-height: 56px;
+  padding: var(--space-2) 14px;
   border: 0;
-  border-bottom: 1px solid var(--ui-border);
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-.countries li:last-child button {
-  border-bottom: 0;
-}
-.code svg {
-  width: 16px;
-  height: 16px;
+.countries button:active {
+  background: var(--ui-surface-hover);
 }
 .code {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 30px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.countries .code svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ui-accent-text);
 }
 .countryName {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .countries strong {
   flex: none;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 800;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
 }
 .countries svg {
   flex: none;
@@ -270,27 +340,27 @@
 }
 .empty h2 {
   margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
 }
 .empty p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .empty a {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 48px;
+  height: 50px;
   margin-top: 6px;
-  border-radius: var(--ui-radius-md);
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
 }
 
 /* The Google map. Under a country it ends where the sheet begins, so Google's own marks at its
@@ -1020,4 +1090,144 @@
     width: 380px;
     align-items: flex-start;
   }
+}
+
+/*
+ * The map of a country and of a city as drawn (OtkrivanjeApp "mapa", 2026-12-14): a round way back
+ * and the search field frosted over the map, the sheet and the chosen business in the iPhone
+ * pieces: a card with the photo, the name and its state, and two wide buttons under it.
+ */
+.glassRound,
+.glassPill,
+.field,
+.filters button {
+  border: 0;
+  background: var(--ui-bar);
+  box-shadow: var(--ui-list-lift);
+}
+.searchRow .glassRound {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+}
+.field {
+  gap: var(--space-2);
+  height: var(--tap);
+  padding: 0 6px 0 var(--space-3);
+  border-radius: 13px;
+}
+.field svg {
+  width: 18px;
+  height: 18px;
+}
+.field input {
+  font-weight: var(--fw-medium);
+}
+.filters button,
+.cityChips button {
+  height: 36px;
+  padding: 0 15px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.filters button[aria-pressed="true"],
+.cityChips button[aria-pressed="true"] {
+  background: var(--ui-text);
+  color: var(--ui-page);
+  box-shadow: none;
+}
+.cityChips {
+  margin: 12px calc(-1 * var(--space-4)) 0;
+  padding: 0 var(--space-4);
+}
+.cityChips button {
+  border: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+}
+.card {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-page);
+  box-shadow: 0 -8px 30px var(--ui-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.cardTop {
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.card h2 {
+  font-weight: var(--fw-bold);
+}
+.cardTop > div {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.cardActions :is(a, button) {
+  height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.cardActions a[data-kind="main"] {
+  box-shadow: none;
+  font-weight: var(--fw-bold);
+}
+.country {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+}
+.countryFacts {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.list {
+  margin-top: var(--space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.list a {
+  position: relative;
+  min-height: 64px;
+  padding: var(--space-2) 14px;
+  border-bottom: 0;
+}
+.list li + li a::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 72px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.listText strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.listText > span {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.openCity {
+  height: 50px;
+  margin-top: var(--space-3);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
 }

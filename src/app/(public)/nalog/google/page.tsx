@@ -102,7 +102,7 @@ export default async function GoogleSignInPage({
             (logins.password ? (
               <div className={styles.actions}>
                 <form action={unlink}>
-                  <button type="submit" className={styles.wide}>
+                  <button type="submit" className={styles.wide} data-tone="danger">
                     {t("Odvoji Google nalog")}
                   </button>
                 </form>

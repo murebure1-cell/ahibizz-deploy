@@ -586,3 +586,120 @@
     transition: none;
   }
 }
+
+/*
+ * As drawn (canvas OtkrivanjeApp "reels", 2026-12-14): a thin progress line along the top, the
+ * way back, "Reels" and the sound over it, plain dark circles down the right, the business with
+ * its picture, the words and a frosted "Otvori djelatnost" at the foot over a darker fade.
+ */
+.progress {
+  inset: calc(var(--reel-top) + 8px) 0 auto;
+  block-size: 12px;
+}
+.progress::-webkit-slider-runnable-track {
+  block-size: 3px;
+  background: linear-gradient(
+    90deg,
+    #ffffff var(--reel-progress),
+    rgb(255 255 255 / 28%) var(--reel-progress)
+  );
+}
+.progress::-moz-range-track {
+  block-size: 3px;
+  background: rgb(255 255 255 / 28%);
+}
+.progress::-moz-range-progress {
+  block-size: 3px;
+  background: #ffffff;
+}
+.progress::-webkit-slider-thumb {
+  inline-size: 3px;
+  block-size: 3px;
+  margin-block-start: 0;
+  background: #ffffff;
+}
+.progress::-moz-range-thumb {
+  inline-size: 3px;
+  block-size: 3px;
+  background: #ffffff;
+}
+.top {
+  inset-block-start: calc(var(--reel-top) + 18px);
+  padding-inline: 8px;
+}
+.circleButton,
+.railCircle {
+  border: 0;
+  background: rgb(0 0 0 / 35%);
+}
+.circleButton {
+  inline-size: 40px;
+  block-size: 40px;
+}
+.backIcon {
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) .backIcon {
+  transform: none;
+}
+.topTitle {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.rail {
+  inset-inline-end: max(10px, calc((100% - var(--reel-stage)) / 2));
+  inset-block-end: calc(var(--reel-bottom) + 150px);
+}
+.reel::after {
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 35%) 0%,
+    transparent 18%,
+    transparent 62%,
+    rgb(0 0 0 / 70%) 100%
+  );
+}
+.info {
+  inset-inline-start: max(18px, calc((100% - var(--reel-stage)) / 2));
+  inset-inline-end: max(80px, calc((100% - var(--reel-stage)) / 2 + 80px));
+  inset-block-end: calc(var(--reel-bottom) + 44px);
+  gap: var(--space-2);
+}
+.whoAvatar {
+  inline-size: 38px;
+  block-size: 38px;
+  border: 0;
+  background: var(--reel-accent);
+}
+.whoName {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.infoTitle,
+.infoCaption {
+  color: rgb(255 255 255 / 88%);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+}
+.infoTitle {
+  color: #ffffff;
+  font-weight: var(--fw-bold);
+}
+.open {
+  block-size: 34px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-pill);
+  background: rgb(255 255 255 / 18%);
+  color: #ffffff;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-bold);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.open svg {
+  display: none;
+}

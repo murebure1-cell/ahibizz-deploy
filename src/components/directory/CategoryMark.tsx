@@ -25,7 +25,7 @@ export function CategoryMark({
       data-size={size}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 256 256" focusable="false">
+      <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">
         <path d={icon.soft} opacity="0.2" />
         <path d={icon.line} />
       </svg>

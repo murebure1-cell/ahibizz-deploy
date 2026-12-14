@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PublicFrame } from "../../components/design/PublicFrame";
 import { DirectoryHome } from "../../components/home/DirectoryHome";
+import { IntroOnce } from "../../components/intro/IntroOnce";
 import { LandingPage } from "../../components/landing/LandingPage";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { type FrontPage, fromInstalledApp, frontPage } from "../../lib/front-page";
@@ -80,6 +81,8 @@ export default async function FrontPageRoute({ searchParams }: { searchParams: S
   }
   return (
     <PublicFrame>
+      {/* A guest opening the installed app for the first time sees the intro (/uvod) first. */}
+      {fromInstalledApp(source) && !(await visitorSignedIn()) && <IntroOnce />}
       <DirectoryHome mjesto={mjesto} />
     </PublicFrame>
   );
