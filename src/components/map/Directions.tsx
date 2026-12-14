@@ -70,7 +70,7 @@ function lineColours() {
   const style = getComputedStyle(document.documentElement);
   const dark = document.documentElement.dataset.theme === "dark";
   return {
-    line: style.getPropertyValue("--ui-accent").trim() || "#0e7a6d",
+    line: style.getPropertyValue("--ui-accent").trim() || "#0a6e4b",
     // The line lies on a rim in the colour of the page, so it reads on roads of any colour.
     rim: dark ? style.getPropertyValue("--ui-page").trim() || "#0b0d10" : "#ffffff",
   };

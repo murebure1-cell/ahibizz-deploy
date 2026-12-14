@@ -1,8 +1,7 @@
 /*
- * The phone's bar (fifth redesign, Airbnb for iOS): full width on the screen's own surface, a
- * thin line above, icons with their names; the chosen one is in the accent and hops once. The
- * --ui-tabbar-* and --ui-shadow-2 tokens arrive with the fifth version's tokens; until then the
- * bar falls back on today's surface and line.
+ * The phone's dock (iPhone look, owner 2026-12-14; canvas App, "DOCK"): a frosted pill floating
+ * above the screen's foot, five icons without visible names (the names stay for screen readers),
+ * the chosen one in the accent and hopping once.
  */
 .bar,
 .switch {
@@ -13,28 +12,33 @@
   .bar {
     position: fixed;
     z-index: 28;
-    inset-inline: 0;
-    inset-block-end: 0;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px));
+    inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: start;
+    align-items: center;
     box-sizing: border-box;
-    min-height: calc(62px + env(safe-area-inset-bottom, 0px));
-    padding-block: 5px env(safe-area-inset-bottom, 0px);
-    padding-inline: max(4px, env(safe-area-inset-left, 0px))
-      max(4px, env(safe-area-inset-right, 0px));
-    border-top: 1px solid var(--ui-tabbar-line, var(--ui-border));
-    background: var(--ui-tabbar-bg, var(--ui-surface));
+    height: 60px;
+    max-width: 520px;
+    margin-inline: auto;
+    padding-inline: 8px;
+    border: 0.5px solid var(--ui-bar-line);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-bar);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    box-shadow: 0 10px 30px var(--ui-shadow);
     color: var(--ui-muted);
   }
   /* The page keeps room for the bar, and for the switch above it, instead of the old dock's:
      the page ends above them and a field scrolled into view stops above them too. */
   :global(html:root):has(.bar) {
-    --mobile-dock-space: calc(62px + env(safe-area-inset-bottom, 0px));
+    --mobile-dock-space: calc(84px + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: var(--mobile-dock-space);
   }
   :global(html:root):has(.switch) {
-    --mobile-dock-space: calc(62px + env(safe-area-inset-bottom, 0px) + 86px);
+    --mobile-dock-space: calc(84px + env(safe-area-inset-bottom, 0px) + 70px);
   }
   :global(html:root):has(.bar) :global(body) {
     padding-bottom: var(--mobile-dock-space);
@@ -58,10 +62,10 @@
     justify-content: center;
     gap: 3px;
     min-width: 44px;
-    min-height: 52px;
+    height: 52px;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--ui-radius-pill);
     background: none;
     color: inherit;
     font: inherit;
@@ -88,9 +92,9 @@
     scale: 0.92;
   }
   .icon svg {
-    width: 26px;
-    height: 26px;
-    stroke-width: 1.6;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.9;
   }
   .tab[aria-current="page"] .icon svg {
     stroke-width: 2.1;
@@ -98,13 +102,14 @@
   .tab[aria-current="page"] :is([data-icon="heart"], [data-icon="user"], [data-icon="search"]) {
     fill: color-mix(in srgb, currentColor 14%, transparent);
   }
+  /* No visible names on the dock: the name stays as the link's text for a screen reader. */
   .label {
-    max-width: 100%;
-    padding-inline: 2px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip-path: inset(50%);
     white-space: nowrap;
-    letter-spacing: -0.01em;
   }
   /* Unread: a small dot in the accent; the number is in the name for a screen reader. */
   .dot {
@@ -115,7 +120,7 @@
     height: 10px;
     border-radius: 50%;
     background: var(--ui-accent);
-    box-shadow: 0 0 0 2px var(--ui-tabbar-bg, var(--ui-surface));
+    box-shadow: 0 0 0 2px var(--ui-surface);
   }
   .count {
     position: absolute;
@@ -130,7 +135,7 @@
     border-radius: var(--ui-radius-pill);
     background: var(--ui-accent);
     color: var(--ui-on-accent);
-    box-shadow: 0 0 0 2px var(--ui-tabbar-bg, var(--ui-surface));
+    box-shadow: 0 0 0 2px var(--ui-surface);
     font-size: 10px;
     line-height: 1;
     font-weight: 800;
@@ -149,7 +154,7 @@
     position: fixed;
     z-index: 29;
     inset-inline-start: 50%;
-    inset-block-end: calc(62px + env(safe-area-inset-bottom, 0px) + 18px);
+    inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px) + 10px);
     display: inline-flex;
     align-items: center;
     gap: 10px;

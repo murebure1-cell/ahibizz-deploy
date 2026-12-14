@@ -16,8 +16,7 @@
 }
 /* "Postavke naloga" (prototype v5 "postavke"): one list without group titles. */
 .list {
-  margin-top: var(--space-5);
-  padding: 0 var(--rows-inset, var(--space-6));
+  margin: var(--space-5) var(--rows-inset, var(--space-4)) 0;
 }
 /* "Jezik i izgled": each choice a bordered card with a round mark; the chosen one in ink. */
 .choiceGroup {

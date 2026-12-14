@@ -36,8 +36,8 @@ test("the landing page's motion keeps to the tokens", () => {
     shell,
     /@media \(prefers-reduced-motion: reduce\) \{\s*\.header,\s*\.header \*,\s*\.bar,\s*\.press \{\s*transition: none !important;/,
   );
-  // The logo pattern is no longer drawn anywhere; it and its drift token have gone.
-  assert.ok(!existsSync(new URL("../src/components/brand/LogoPattern.tsx", import.meta.url)));
+  // The logo pattern came back for the membership cards (2026-12-14) and stands still there.
+  assert.doesNotMatch(read("components/brand/logo-pattern.module.css"), /animation/);
   assert.doesNotMatch(read("app/motion.css"), /--pattern-drift-time/);
 });
 

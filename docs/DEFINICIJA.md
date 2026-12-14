@@ -357,8 +357,10 @@ redizajna, 1:1 kao prototip (`redizajn/ekrani/v5/` u `ahi-media`; uzor je Airbnb
 naše), a šta se mijenja po njegovim željama kaže naknadno. Raniji model s plutajućim dokom i
 dugmetom „Objavi” time je zamijenjen.
 
-- **Donja traka na telefonu (korisnik):** Istraži · Sačuvano · Termini · Poruke · Profil. Puna
-  širina, podloga ekrana, ikone s natpisima ispod; izabrana stavka je u akcentu. Traka se vidi na
+- **Donja traka na telefonu (korisnik):** Istraži · Sačuvano · Termini · Poruke · Profil. Od
+  14. 12. 2026. (iPhone izgled, platno „AhiBizz aplikacija — iPhone izgled”) to je plutajući dok:
+  mutna pilula iznad dna ekrana, pet ikona bez vidljivih natpisa (natpis čuje čitač ekrana);
+  izabrana stavka je u akcentu. Isto važi za traku vlasnika i administracije. Traka se vidi na
   korijenu svake stavke, a sakriva se na ekranu djelatnosti, u toku korak po korak i u prozorima.
   Plutajući dok i dugme „Objavi” su uklonjeni; Reel se objavljuje iz načina vlasnika djelatnosti.
 - **Gost:** ista traka (prototip ne crta posebnu); Sačuvano, Termini, Poruke i Profil vode na
