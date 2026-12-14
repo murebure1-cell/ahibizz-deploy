@@ -1228,7 +1228,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const url = `${baseURL}/api/business-media/public/${business.id}/logo/0?v=${response.receipt.mediaVersion}`;
           const visible = await http(new Request(url));
           assert.equal(visible.status, 200);
-          assert.equal(visible.headers.get("cache-control"), "private, max-age=2592000, immutable");
+          assert.equal(visible.headers.get("cache-control"), "public, max-age=86400");
           assert.equal(visible.headers.get("x-content-type-options"), "nosniff");
           assert.equal(
             (await sharp(Buffer.from(await visible.arrayBuffer())).metadata()).width,

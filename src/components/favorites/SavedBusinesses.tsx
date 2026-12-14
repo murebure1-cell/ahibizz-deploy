@@ -9,7 +9,7 @@ import {
   type FavoritesApi,
   FavoritesClientError,
 } from "../../lib/favorites";
-import { safeBusinessImage } from "../../lib/public-business";
+import { safeBusinessImage, sizedBusinessImage } from "../../lib/public-business";
 import { publicBusinessView } from "../../server/directory/public-view";
 import type { DirectoryCategory } from "../../server/directory/types";
 import { AhiMark } from "../AhiMark";
@@ -195,7 +195,13 @@ export function SavedBusinesses({
                       <Link href={`/djelatnosti/${business.id}`} className={styles.rowLink}>
                         <span className={styles.thumb} aria-hidden="true">
                           {image ? (
-                            <Image src={image.src} alt="" width={88} height={88} unoptimized />
+                            <Image
+                              src={sizedBusinessImage(image.src, 160)}
+                              alt=""
+                              width={88}
+                              height={88}
+                              unoptimized
+                            />
                           ) : (
                             <AhiMark size={22} />
                           )}
