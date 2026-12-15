@@ -1106,7 +1106,8 @@ body:has([data-design="home-hero"]) .site-header {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
+  /* One main button height across the app (as drawn, ".btn pri wide"). */
+  min-height: 50px;
   padding: 12px 21px;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-md);

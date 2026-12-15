@@ -527,6 +527,7 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
                   <Switch
                     checked
                     disabled
+                    locked
                     label={`${row.title} · ${t("Email")}`}
                     onChange={() => {}}
                   />

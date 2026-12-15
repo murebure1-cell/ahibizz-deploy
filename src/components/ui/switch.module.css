@@ -61,3 +61,12 @@
 .switch input:disabled + span {
   opacity: 0.55;
 }
+/* Locked on (a choice that cannot be turned off): full colour on a neutral track, so it reads as
+   fixed and not as a paler accent. */
+.switch[data-locked] input:checked + span {
+  opacity: 1;
+  background: var(--ui-rub-jak);
+}
+.switch[data-locked] input:checked + span::after {
+  background: var(--knob);
+}

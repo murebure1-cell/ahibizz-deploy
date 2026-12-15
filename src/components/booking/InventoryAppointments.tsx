@@ -1,10 +1,9 @@
 "use client";
-import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { BookingListView } from "../../lib/booking";
 import type { RentalBooking } from "../../lib/rentals";
 import type { StayBooking } from "../../lib/stays";
-import { Icon } from "../Icon";
+import { EmptyState } from "../EmptyState";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { RentalEntry } from "../rentals/RentalEntries";
@@ -21,18 +20,15 @@ type Read<T> = { data?: Page<T>; error?: string } | null;
 function AppointmentsEmpty({ view }: { view: BookingListView }) {
   const t = useT();
   return (
-    <div className={styles.empty}>
-      <Icon name="calendar" aria-hidden="true" />
-      <h3>{view === "history" ? t("Još nema ranijih termina.") : t("Nemaš zakazanih termina")}</h3>
-      {view === "upcoming" && (
-        <>
-          <p>{t("Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine.")}</p>
-          <Link className={appointmentAction} data-main href="/pretraga">
-            {t("Pronađi uslugu")}
-          </Link>
-        </>
-      )}
-    </div>
+    <EmptyState
+      heading="h3"
+      icon="calendar"
+      title={view === "history" ? t("Još nema ranijih termina.") : t("Nemaš zakazanih termina")}
+      {...(view === "upcoming" && {
+        text: t("Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine."),
+        action: { href: "/pretraga", label: t("Pronađi uslugu") },
+      })}
+    />
   );
 }
 

@@ -14,8 +14,8 @@ export function EmptyState({
   action,
   heading: Heading = "h2",
 }: {
-  /** h1 when the empty state is the whole page (a business that is gone). */
-  heading?: "h1" | "h2";
+  /** h1 when the empty state is the whole page (a business that is gone); h3 inside a section. */
+  heading?: "h1" | "h2" | "h3";
   icon: IconName;
   title: string;
   text?: string;
