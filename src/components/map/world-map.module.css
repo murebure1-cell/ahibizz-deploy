@@ -41,8 +41,8 @@
   display: flex;
   flex-direction: column;
   transition:
-    opacity 260ms var(--ease-out),
-    scale 420ms var(--ease-in-out),
+    opacity var(--motion-base) var(--ease-out),
+    scale var(--motion-card-flip) var(--ease-in-out),
     visibility 0s;
 }
 .screen:not([data-stage="globe"]) .world {
@@ -50,9 +50,9 @@
   scale: 1.25;
   visibility: hidden;
   transition:
-    opacity 260ms var(--ease-out),
-    scale 420ms var(--ease-in-out),
-    visibility 0s 420ms;
+    opacity var(--motion-base) var(--ease-out),
+    scale var(--motion-card-flip) var(--ease-in-out),
+    visibility 0s var(--motion-card-flip);
 }
 .top {
   display: flex;
@@ -115,7 +115,7 @@
   border-radius: 50%;
   background: var(--ui-surface);
   color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .round:active {
   scale: 0.94;
@@ -373,14 +373,14 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 300ms var(--ease-out),
-    visibility 0s 300ms;
+    opacity var(--motion-rise) var(--ease-out),
+    visibility 0s var(--motion-rise);
 }
 .screen:not([data-stage="globe"]) .places {
   opacity: 1;
   visibility: visible;
   transition:
-    opacity 300ms var(--ease-out) 140ms,
+    opacity var(--motion-rise) var(--ease-out) var(--motion-fast),
     visibility 0s;
 }
 .places[data-stage="city"] {
@@ -431,7 +431,7 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  animation: map-mark-in 260ms var(--ease-out) backwards;
+  animation: map-mark-in var(--motion-base) var(--ease-out) backwards;
 }
 .bubbleName {
   position: absolute;
@@ -458,7 +458,7 @@
   color: var(--ui-text);
   cursor: pointer;
   isolation: isolate;
-  animation: map-pin-in 300ms var(--ease-out) backwards;
+  animation: map-pin-in var(--motion-rise) var(--ease-out) backwards;
 }
 /* Head and tip grow together from the point the pin stands on (AnimMapaOznaka, AnimSheet). */
 .pinMark {
@@ -482,9 +482,9 @@
   border-radius: 50%;
   background: var(--pin);
   transition:
-    background-color var(--motion-pin-fill) ease,
-    border-color var(--motion-pin-fill) ease,
-    color var(--motion-pin-fill) ease;
+    background-color var(--motion-pin-fill) var(--ease-out),
+    border-color var(--motion-pin-fill) var(--ease-out),
+    color var(--motion-pin-fill) var(--ease-out);
 }
 .pinHead svg {
   width: 18px;
@@ -499,7 +499,7 @@
   border-radius: 2px;
   background: var(--pin);
   rotate: 45deg;
-  transition: background-color var(--motion-pin-fill) ease;
+  transition: background-color var(--motion-pin-fill) var(--ease-out);
 }
 /* Chosen: the accent fades in while the whole pin grows to --pin-scale; letting go reverses both. */
 .pin[data-selected] .pinHead {
@@ -577,7 +577,7 @@
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  animation: map-mark-in 260ms var(--ease-out) backwards;
+  animation: map-mark-in var(--motion-base) var(--ease-out) backwards;
 }
 /* The person's own place: a dot in a still ring, without a glow. */
 .me {
@@ -646,7 +646,7 @@
   padding: 0;
   border-radius: 50%;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .glassRound:active,
 .glassPill:active {
@@ -678,7 +678,7 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .glassPill svg {
   width: 16px;
@@ -759,8 +759,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .filters button[aria-pressed="true"] {
   border-color: transparent;
@@ -922,7 +922,7 @@
   z-index: 3;
   height: var(--sheet-height);
   padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  animation: map-sheet-in 500ms var(--ease-drawer) backwards;
+  animation: map-sheet-in var(--motion-sheet) var(--ease-drawer) backwards;
 }
 @keyframes map-sheet-in {
   from {
@@ -1022,7 +1022,7 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .openCity:active {
   scale: 0.98;

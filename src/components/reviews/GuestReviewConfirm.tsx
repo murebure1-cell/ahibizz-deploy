@@ -6,6 +6,7 @@ import { homePath } from "../../lib/front-page";
 import { createReviewsApi, type ReviewsApi, ReviewsClientError } from "../../lib/reviews";
 import { useT } from "../i18n/LocaleProvider";
 import { rowStyles, ScreenBar } from "../ui/Rows";
+import { SuccessMark } from "../ui/SuccessMark";
 import styles from "./business-reviews.module.css";
 
 type State =
@@ -55,9 +56,12 @@ export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
       <ScreenBar title={t("Potvrdi recenziju")} backHref={homePath} backLabel={t("Početna")} />
       {state.step === "published" ? (
         <>
-          <p className={rowStyles.infoCard} role="status">
-            {t("Recenzija je objavljena.")}
-          </p>
+          <SuccessMark
+            compact
+            status
+            className={rowStyles.infoCard}
+            title={t("Recenzija je objavljena.")}
+          />
           <div className={rowStyles.actions}>
             <Link
               href={`/djelatnosti/${state.businessId}#recenzije`}

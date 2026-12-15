@@ -35,7 +35,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     return {
       subject: "Besplatna godina ističe za 30 dana — AhiBizz",
       title: `Basic je besplatan do ${until}`,
-      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
+      intro: `Tvoja besplatna godina članarine Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };
@@ -43,7 +43,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     return {
       subject: "Besplatna godina ističe za 7 dana — AhiBizz",
       title: "Još 7 dana besplatno",
-      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
+      intro: `Tvoja besplatna godina članarine Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };

@@ -31,7 +31,7 @@ export function readNearbyBusinesses(
     .items;
 }
 
-export function readHomeCardPage(
+function readHomeCardPage(
   input: unknown,
   categories: readonly { id: string; name: string; parentId: string | null }[],
   {

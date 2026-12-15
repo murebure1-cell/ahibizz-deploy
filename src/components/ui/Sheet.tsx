@@ -44,7 +44,13 @@ export function Sheet({
     return () => element.removeEventListener("click", pressed);
   }, []);
   return (
-    <dialog ref={dialog} className={styles.sheet} aria-labelledby={heading} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={styles.sheet}
+      data-sheet
+      aria-labelledby={heading}
+      onClose={onClose}
+    >
       <div className={styles.body}>
         <span className={styles.handle} aria-hidden="true" />
         <div className={styles.head}>

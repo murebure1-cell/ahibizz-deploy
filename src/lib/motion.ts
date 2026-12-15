@@ -110,9 +110,6 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
-/** A new message bubble grows in from its corner (AnimLista l-in / l-out). */
-export const bubbleMs = 200;
-
 /** Hold to delete: the fill runs 2 s; letting go early rewinds it in 200 ms (AnimDodiri). */
 export const holdMs = 2000;
 export const holdReleaseMs = 200;

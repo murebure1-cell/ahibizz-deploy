@@ -22,22 +22,4 @@ export const homeCards: Messages = {
     "خدمات للنساء فقط، بطاقم نسائي. يضع صاحب النشاط هذه العلامة.",
     "Yalnızca kadınlara, kadın personelle sunulan hizmetler. Bu işareti işletme sahibi koyar.",
   ],
-  "Imaš djelatnost? Neka te nađu.": [
-    "Have a business? Let people find you.",
-    "Du hast einen Betrieb? Lass dich finden.",
-    "لديك نشاط تجاري؟ دع الناس يجدونك.",
-    "İşletmen mi var? Seni bulsunlar.",
-  ],
-  "Objavi profil, primaj poruke i termine.": [
-    "Publish a profile, receive messages and appointments.",
-    "Veröffentliche ein Profil, erhalte Nachrichten und Termine.",
-    "انشر ملفًا، واستقبل الرسائل والمواعيد.",
-    "Profilini yayınla, mesaj ve randevu al.",
-  ],
-  "Prva godina Basic članarine je besplatna.": [
-    "The first year of the Basic membership is free.",
-    "Das erste Jahr der Basic-Mitgliedschaft ist kostenlos.",
-    "السنة الأولى من عضوية Basic مجانية.",
-    "Basic üyeliğin ilk yılı ücretsizdir.",
-  ],
 };

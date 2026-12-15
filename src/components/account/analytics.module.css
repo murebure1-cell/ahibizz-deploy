@@ -76,7 +76,7 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.totals span {
+.totals > div > span {
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
@@ -165,7 +165,7 @@
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
 }
-.touches span {
+.touches > div > span {
   flex: 1;
   color: var(--ui-text);
   font-size: var(--fs-card);

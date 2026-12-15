@@ -37,11 +37,13 @@ export default async function BusinessCategoryPage() {
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
         <ScreenBar
           title={t("Kategorije djelatnosti")}
-          backHref={adminSectionPath("system")}
-          backLabel={t("Alati")}
+          backHref={adminSectionPath("businesses")}
+          backLabel={t("Djelatnosti")}
         />
         <p className={rowStyles.lead} role="alert">
-          {t("Administracija trenutno nije dostupna.")}
+          {t(
+            "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          )}
         </p>
       </main>
     );

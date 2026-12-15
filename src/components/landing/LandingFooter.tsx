@@ -29,7 +29,7 @@ export async function LandingFooter({ closed = false }: { closed?: boolean }) {
         <span>© {new Date().getFullYear()} AhiBizz</span>
         <nav className={styles.footerNav} aria-label={t("Navigacija podnožja")}>
           <Link href="/o-nama">{t("O nama")}</Link>
-          <Link href="/pravila-zajednice">{t("Pravilnik")}</Link>
+          <Link href="/pravila-zajednice">{t("Pravila zajednice")}</Link>
           <Link href="/privatnost">{t("Privatnost")}</Link>
           <Link href="/pomoc#kontakt">{t("Kontakt")}</Link>
           {!closed && getSupportConfig() && <Link href="/podrzi">{t("Podrži AhiBizz")}</Link>}

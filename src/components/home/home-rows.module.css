@@ -41,11 +41,21 @@
     background-color var(--motion-fast) var(--ease-out),
     scale var(--motion-fast) var(--ease-out);
 }
+/* "Sve kategorije": the same card as its neighbours, its mark and words in the accent. */
 .tileAll {
-  justify-content: flex-end;
-  background: var(--ui-accent-soft);
-  box-shadow: none;
   color: var(--ui-accent-text);
+}
+.allMark {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+}
+.allMark svg {
+  width: 20px;
+  height: 20px;
 }
 .tile:active {
   scale: 0.97;

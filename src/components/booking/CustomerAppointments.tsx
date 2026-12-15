@@ -286,7 +286,7 @@ function AppointmentsWorkspace({
           </button>,
           barSlot,
         )}
-      <fieldset className={styles.views} aria-label={t("Prikaz termina")}>
+      <fieldset className={`${rowStyles.segment} ${styles.views}`} aria-label={t("Prikaz termina")}>
         {(
           [
             ["upcoming", t("Aktuelni")],

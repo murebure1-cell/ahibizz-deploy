@@ -40,7 +40,11 @@ export default async function CategoriesPage({
         backHref={homePlacePath(place)}
         backLabel={t("Početna")}
       />
-      {!categories.length && <p className={styles.empty}>{t("Imenik trenutno nije dostupan.")}</p>}
+      {!categories.length && (
+        <p className={styles.empty}>
+          {t("Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </p>
+      )}
       <ul className={styles.list}>
         {categories
           .filter((category) => category.parentId === null)

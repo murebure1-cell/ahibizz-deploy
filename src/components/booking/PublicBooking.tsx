@@ -614,7 +614,7 @@ function BookingWorkspace({
                   </button>
                 ))}
               </div>
-              {needsPerson && <p className={styles.note}>{t("Odaberi ko radi uslugu.")}</p>}
+              {needsPerson && <p className={styles.note}>{t("Izaberi ko radi uslugu.")}</p>}
             </div>
           )}
           <DayStrip
@@ -660,7 +660,7 @@ function BookingWorkspace({
               <fieldset
                 key={date}
                 className={styles.times}
-                aria-label={t("Odaberi slobodan termin")}
+                aria-label={t("Izaberi slobodan termin")}
                 data-stagger=""
               >
                 {slots.map((slot) => (

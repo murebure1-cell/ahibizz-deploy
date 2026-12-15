@@ -1,11 +1,11 @@
 "use client";
-import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { BookingListView } from "../../lib/booking";
 import type { RentalBooking } from "../../lib/rentals";
 import type { StayBooking } from "../../lib/stays";
-import { Icon } from "../Icon";
+import { EmptyState } from "../EmptyState";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { RentalEntry } from "../rentals/RentalEntries";
 import { RentalRecovery } from "../rentals/RentalRecovery";
 import { useRentalRead } from "../rentals/rental-client";
@@ -20,18 +20,15 @@ type Read<T> = { data?: Page<T>; error?: string } | null;
 function AppointmentsEmpty({ view }: { view: BookingListView }) {
   const t = useT();
   return (
-    <div className={styles.empty}>
-      <Icon name="calendar" aria-hidden="true" />
-      <h3>{view === "history" ? t("Još nema ranijih termina.") : t("Nemaš zakazanih termina")}</h3>
-      {view === "upcoming" && (
-        <>
-          <p>{t("Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine.")}</p>
-          <Link className={appointmentAction} data-main href="/pretraga">
-            {t("Pronađi uslugu")}
-          </Link>
-        </>
-      )}
-    </div>
+    <EmptyState
+      heading="h3"
+      icon="calendar"
+      title={view === "history" ? t("Još nema ranijih termina.") : t("Nemaš zakazanih termina")}
+      {...(view === "upcoming" && {
+        text: t("Zakaži uslugu, noćenje ili vozilo kod djelatnosti koja nudi termine."),
+        action: { href: "/pretraga", label: t("Pronađi uslugu") },
+      })}
+    />
   );
 }
 
@@ -125,9 +122,7 @@ export function InventoryAppointments({
         rentals?.data?.entries.length === 0 &&
         stays?.data?.entries.length === 0 && <AppointmentsEmpty view={view} />}
       {servicesEmpty && (!rentals || !stays) && (
-        <p role="status" className={styles.note}>
-          {t("Provjeravam najam i smještaj…")}
-        </p>
+        <LoadingSkeleton label={t("Provjeravam najam i smještaj…")} rows={2} />
       )}
       <InventoryGroup
         title={t("Najam automobila")}

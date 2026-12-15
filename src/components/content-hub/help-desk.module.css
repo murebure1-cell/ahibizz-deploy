@@ -227,7 +227,7 @@
   stroke-width: 2.4;
   color: var(--ui-muted);
   opacity: 0.7;
-  transition: rotate 250ms var(--ease-out);
+  transition: rotate var(--motion-sheet-out) var(--ease-out);
 }
 :global([dir="rtl"]) .faq summary svg {
   transform: scaleX(-1);

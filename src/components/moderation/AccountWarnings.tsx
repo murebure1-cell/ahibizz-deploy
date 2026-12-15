@@ -87,7 +87,7 @@ export function AccountWarnings({ account }: { account: Account }) {
           {t("Nalog je suspendovan. Vlasnik dobija email s razlogom.")}
         </p>
       )}
-      <RowGroup title={t("Opomene po djelatnostima")}>
+      <RowGroup title={t("Opomene po djelatnostima")} stagger>
         {account.businesses.length ? (
           account.businesses.map((business) => (
             <Row
@@ -135,7 +135,7 @@ export function AccountWarnings({ account }: { account: Account }) {
         )}
       </p>
       {warnings.length > 0 && (
-        <RowGroup title={t("Opomene")}>
+        <RowGroup title={t("Opomene")} stagger>
           {warnings.map((warning) => (
             <Row
               key={warning.id}
@@ -224,7 +224,7 @@ export function AccountWarnings({ account }: { account: Account }) {
               data-kind="strong-danger"
               disabled={!ready}
             >
-              {busy ? t("Spremanje…") : t("Suspenduj nalog")}
+              {busy ? t("Čuvam…") : t("Suspenduj nalog")}
             </button>
             <button
               type="button"

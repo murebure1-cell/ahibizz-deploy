@@ -17,7 +17,7 @@ export const investmentNoticeOfferedText = msg(
 
 export const noPurchasesText = msg("Aplikacija nema kupovina ni plaćanja.");
 export const purchasesOfferedText = msg(
-  "Članarinu na webu naplaćuje Dodo Payments, koji je prodavač u toj kupovini i obrađuje podatke o kartici u svom okviru unutar naše stranice. AhiBizz ne vidi i ne čuva broj kartice; čuvamo iznos, datum i stanje uplate, vrstu kartice i njene zadnje četiri cifre. U Android aplikaciji nema kupovina ni plaćanja.",
+  "Članarine i Ahi kredite na webu naplaćuje Dodo Payments, koji je prodavač u toj kupovini i obrađuje podatke o kartici u svom okviru unutar naše stranice. AhiBizz ne vidi i ne čuva broj kartice; čuvamo iznos, datum i stanje uplate, vrstu kartice i njene zadnje četiri cifre. U Android aplikaciji nema kupovina ni plaćanja.",
 );
 
 /** The landing page's "Članarine" and its question about paying, while billing is offered. */
@@ -29,7 +29,7 @@ export const payingQuestion = "Gdje plaćam članarinu?";
 export const payingAnswerOfferedText = msg(
   "Na webu, karticom, na stranici Moja članarina. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Članarina se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
 );
-export const chooseText = msg("Odaberi {name}");
+export const chooseText = msg("Izaberi {name}");
 /** Where choosing a membership leads: Basic to its free year, the others to the payment page. */
 export function membershipChoicePath(id: PackageId): string {
   return id === "basic" ? `${membershipPath}/basic` : `${membershipPath}/placanje?paket=${id}`;

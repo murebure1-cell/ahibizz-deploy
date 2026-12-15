@@ -95,8 +95,8 @@ export default async function SupportQueue({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title="Zahtjevi i prijave"
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("rules")}
+        backLabel={t("Prijave i pravila")}
       />
       {params.status === "provjeri" && (
         <p className={admin.notice} role="alert">

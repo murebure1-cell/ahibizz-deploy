@@ -36,7 +36,7 @@ export default async function BlockedPeoplePage() {
         />
         <p className={rowStyles.lead}>
           {t(
-            "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ne dobija obavijest da je blokiran.",
+            "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ta osoba ne dobija obavijest o blokadi.",
           )}
         </p>
         <BlockedPeople key={account.id} accountId={account.id} initial={blocks} />

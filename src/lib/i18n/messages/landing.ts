@@ -146,7 +146,7 @@ export const landing: Messages = {
     "إطار خاص لصورة الملف الشخصي",
     "Profil fotoğrafı için özel çerçeve",
   ],
-  "Profesionalno snimanje fotografija i videa za reels, npr. jednom mjesečno": [
+  "Profesionalno snimanje fotografija i videa za reelove, npr. jednom mjesečno": [
     "Professional photo and video shoots for reels, e.g. once a month",
     "Professionelle Foto- und Videoaufnahmen für Reels, z. B. einmal im Monat",
     "تصوير احترافي للصور والفيديو للريلز، مثلًا مرة في الشهر",
@@ -177,7 +177,7 @@ export const landing: Messages = {
     "{count} ريلز أسبوعيًا",
     "Haftada {count} reel",
   ],
-  "{count} reelsa sedmično": [
+  "{count} reela sedmično": [
     "{count} {count|reel|reels} a week",
     "{count} {count|Reel|Reels} pro Woche",
     "{count} ريلز أسبوعيًا",
@@ -195,7 +195,7 @@ export const landing: Messages = {
     "{count} ريلز يوميًا",
     "Günde {count} reel",
   ],
-  "{count} reelsa dnevno": [
+  "{count} reela dnevno": [
     "{count} {count|reel|reels} a day",
     "{count} {count|Reel|Reels} pro Tag",
     "{count} ريلز يوميًا",
@@ -216,7 +216,7 @@ export const landing: Messages = {
 
   // Questions
   "Često pitate": ["Frequently asked", "Häufige Fragen", "أسئلة متكررة", "Sık sorulanlar"],
-  "Nisi našao odgovor? Piši nam preko kontakt forme.": [
+  "Nema odgovora na tvoje pitanje? Piši nam preko kontakt forme.": [
     "Didn't find an answer? Write to us through the contact form.",
     "Keine Antwort gefunden? Schreib uns über das Kontaktformular.",
     "لم تجد الجواب؟ راسلنا عبر نموذج التواصل.",
@@ -269,12 +269,7 @@ export const landing: Messages = {
     ],
 
   // Closing call
-  "Spreman? Uđi u AhiBizz.": [
-    "Ready? Enter AhiBizz.",
-    "Bereit? Öffne AhiBizz.",
-    "جاهز؟ ادخل إلى AhiBizz.",
-    "Hazır mısın? AhiBizz'e gir.",
-  ],
+  "Uđi u AhiBizz.": ["Enter AhiBizz.", "Öffne AhiBizz.", "ادخل إلى AhiBizz.", "AhiBizz'e gir."],
   "Pretraga je otvorena svima. Za objavu djelatnosti treba nalog.": [
     "Search is open to everyone. To list a business you need an account.",
     "Die Suche steht allen offen. Um einen Betrieb zu veröffentlichen, brauchst du ein Konto.",
@@ -303,12 +298,12 @@ export const landing: Messages = {
     "Her parça tek bir işi çözer. Hepsi aynı hesapla açılır.",
   ],
   Radi: ["Live", "Läuft", "يعمل", "Çalışıyor"],
-  "Imenik provjerenih djelatnosti, s porukama, terminima, rezervacijama i reelsima. Ovdje nastaje nalog.":
+  "Imenik djelatnosti koje administracija pregleda prije objave, s porukama, terminima, rezervacijama i reelovima. Ovdje nastaje nalog.":
     [
-      "A directory of checked businesses, with messages, appointments, bookings and reels. This is where your account is made.",
-      "Ein Verzeichnis geprüfter Betriebe, mit Nachrichten, Terminen, Buchungen und Reels. Hier entsteht dein Konto.",
-      "دليل لأنشطة تمت مراجعتها، مع الرسائل والمواعيد والحجوزات والريلز. هنا يُنشأ الحساب.",
-      "Kontrol edilmiş işletmelerin rehberi; mesajlar, randevular, rezervasyonlar ve reels ile. Hesap burada oluşur.",
+      "A directory of businesses the administration reviews before publishing, with messages, appointments, bookings and reels. This is where your account is made.",
+      "Ein Verzeichnis von Betrieben, die die Administration vor der Veröffentlichung prüft, mit Nachrichten, Terminen, Buchungen und Reels. Hier entsteht dein Konto.",
+      "دليل لأنشطة تراجعها الإدارة قبل نشرها، مع الرسائل والمواعيد والحجوزات والريلز. هنا يُنشأ الحساب.",
+      "Yönetimin yayından önce incelediği işletmelerin rehberi; mesajlar, randevular, rezervasyonlar ve reels ile. Hesap burada oluşur.",
     ],
   "Pogledaj AhiBizz": ["See AhiBizz", "AhiBizz ansehen", "شاهد AhiBizz", "AhiBizz'e bak"],
   "Prostor za članove AhiBizza. Tu ćemo pokretati zajedničke projekte.": [
@@ -317,13 +312,12 @@ export const landing: Messages = {
     "مساحة لأعضاء AhiBizz. هنا سنطلق مشاريع مشتركة.",
     "AhiBizz üyeleri için bir alan. Ortak projeleri burada başlatacağız.",
   ],
-  "Ahi Credits": ["Ahi Credits", "Ahi Credits", "Ahi Credits", "Ahi Credits"],
-  "Bodovi za održan termin zakazan u aplikaciji. Nisu novac: ne mogu se kupiti, isplatiti ni prenijeti.":
+  "Krediti za Sponzorisano. Kupuju se karticom na webu, 1 KM = 10 kredita. Ne ističu, ne mogu se isplatiti ni prenijeti i ne daju oznaku provjere ni Halal oznaku.":
     [
-      "Points for a kept appointment that was booked in the app. They are not money: they cannot be bought, paid out or transferred.",
-      "Punkte für einen wahrgenommenen Termin, der in der App gebucht wurde. Sie sind kein Geld: Man kann sie weder kaufen noch auszahlen noch übertragen.",
-      "نقاط عن موعد تم فعلًا وكان محجوزًا في التطبيق. ليست مالًا: لا تُشترى ولا تُصرف ولا تُحوَّل.",
-      "Uygulamadan alınıp gerçekleşen randevu için puanlar. Para değildir: satın alınamaz, nakde çevrilemez, devredilemez.",
+      "Credits for Sponsored placement. They are bought by card on the web, 1 KM = 10 credits. They do not expire, cannot be paid out or transferred, and grant neither a verification mark nor a Halal mark.",
+      "Credits für Gesponsert. Sie werden im Web mit Karte gekauft, 1 KM = 10 Credits. Sie verfallen nicht, können weder ausgezahlt noch übertragen werden und geben weder ein Prüfzeichen noch ein Halal-Zeichen.",
+      "أرصدة لخدمة «مموَّل». تُشترى بالبطاقة على الويب، 1 مارك = 10 أرصدة. لا تنتهي صلاحيتها، ولا تُصرف ولا تُحوَّل، ولا تمنح علامة تحقق ولا علامة حلال.",
+      "Sponsorlu için krediler. Webde kartla satın alınır, 1 KM = 10 kredi. Süresi dolmaz, nakde çevrilemez, devredilemez; doğrulama işareti ya da Helal işareti vermez.",
     ],
   AhiDot: ["AhiDot", "AhiDot", "AhiDot", "AhiDot"],
   "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.": [
@@ -406,18 +400,18 @@ export const landing: Messages = {
   "Imam nalog": ["I have an account", "Ich habe ein Konto", "لديّ حساب", "Hesabım var"],
 
   // Dot (Uskoro), between "Za sestre" and the packages
-  "Ne znaš napisati biznis plan? AhiDot ti pomaže.": [
-    "Don't know how to write a business plan? AhiDot helps you.",
-    "Du weißt nicht, wie man einen Businessplan schreibt? AhiDot hilft dir.",
-    "لا تعرف كيف تكتب خطة عمل؟ AhiDot يساعدك.",
-    "İş planı yazmayı bilmiyor musun? AhiDot sana yardım eder.",
+  "Ne znaš napisati biznis plan? AhiDot će ti pomoći.": [
+    "Don't know how to write a business plan? AhiDot will help you.",
+    "Du weißt nicht, wie man einen Businessplan schreibt? AhiDot wird dir helfen.",
+    "لا تعرف كيف تكتب خطة عمل؟ سيساعدك AhiDot.",
+    "İş planı yazmayı bilmiyor musun? AhiDot sana yardım edecek.",
   ],
-  "Imaš ideju, a ne znaš odakle početi. AhiDot postavlja pitanja i pravi okvirne proračune umjesto tebe.":
+  "Imaš ideju, a ne znaš odakle početi. AhiDot će postavljati pitanja i praviti okvirne proračune s tobom.":
     [
-      "You have an idea but don't know where to start. AhiDot asks the questions and makes rough calculations for you.",
-      "Du hast eine Idee, weißt aber nicht, wo du anfangen sollst. AhiDot stellt die Fragen und macht für dich grobe Berechnungen.",
-      "لديك فكرة ولا تعرف من أين تبدأ. يطرح AhiDot الأسئلة ويُعدّ لك حسابات تقريبية.",
-      "Bir fikrin var ama nereden başlayacağını bilmiyorsun. AhiDot soruları sorar ve senin yerine yaklaşık hesaplar yapar.",
+      "You have an idea but don't know where to start. AhiDot will ask questions and work out rough budgets with you.",
+      "Du hast eine Idee, weißt aber nicht, wo du anfangen sollst. AhiDot wird Fragen stellen und mit dir grobe Kalkulationen erstellen.",
+      "لديك فكرة ولا تعرف من أين تبدأ. سيطرح AhiDot الأسئلة ويعدّ معك ميزانيات تقريبية.",
+      "Bir fikrin var ama nereden başlayacağını bilmiyorsun. AhiDot sorular soracak ve seninle yaklaşık bütçeler hazırlayacak.",
     ],
   "Opišeš ideju svojim riječima": [
     "You describe the idea in your own words",
@@ -431,17 +425,17 @@ export const landing: Messages = {
     "ماذا تريد أن تعمل، وأين، وبماذا تبدأ. لا تحتاج إلى لغة متخصصة.",
     "Ne yapmak istediğin, nerede ve neyle başladığın. Uzman diline gerek yok.",
   ],
-  "AhiDot pita šta fali i analizira lokaciju": [
-    "AhiDot asks what is missing and analyses the location",
-    "AhiDot fragt, was fehlt, und analysiert den Standort",
-    "يسأل AhiDot عمّا ينقص ويحلّل الموقع",
-    "AhiDot eksik olanı sorar ve konumu analiz eder",
+  "AhiDot pita šta fali": [
+    "AhiDot asks what is missing",
+    "AhiDot fragt, was fehlt",
+    "يسأل AhiDot عمّا ينقص",
+    "AhiDot eksik olanı sorar",
   ],
-  "Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš.": [
-    "Nearby competition from AhiBizz, foot traffic, rent and the permits you need.",
-    "Konkurrenz in der Nähe aus AhiBizz, Laufkundschaft, Miete und die Genehmigungen, die du brauchst.",
-    "المنافسة القريبة من AhiBizz، وحركة المارّة، والإيجار، والتصاريح التي تحتاجها.",
-    "AhiBizz'den yakındaki rakipler, yaya trafiği, kira ve gereken izinler.",
+  "Ko već radi isto u blizini na AhiBizzu i s čim počinješ.": [
+    "Who already does the same nearby on AhiBizz, and what you are starting with.",
+    "Wer in der Nähe auf AhiBizz schon dasselbe macht und womit du anfängst.",
+    "من يعمل الشيء نفسه بالقرب منك على AhiBizz، وبماذا تبدأ.",
+    "Yakında AhiBizz'de aynı işi kimin yaptığı ve neyle başladığın.",
   ],
   "Biznis plan · mala pekara": [
     "Business plan · small bakery",
@@ -645,17 +639,17 @@ export const landing: Messages = {
     "العروض والصور وساعات العمل والـ Reels في ملف واحد.",
     "Teklif, fotoğraflar, çalışma saatleri ve Reels tek bir profilde.",
   ],
-  "Umreži se · Partnerstva": [
-    "Network · Partnerships",
-    "Vernetzen · Partnerschaften",
-    "تواصل · شراكات",
-    "Ağ kur · Ortaklıklar",
+  "Umreži se · Prijatelji": [
+    "Connect · Friends",
+    "Vernetze dich · Freunde",
+    "تواصل · أصدقاء",
+    "Bağlan · Arkadaşlar",
   ],
-  "Umreži se i nađi partnere.": [
-    "Network and find partners.",
-    "Vernetze dich und finde Partner.",
-    "تواصل وابحث عن شركاء.",
-    "Ağ kur ve ortak bul.",
+  "Umreži se s drugim vlasnicima.": [
+    "Connect with other owners.",
+    "Vernetze dich mit anderen Inhabern.",
+    "تواصل مع أصحاب أعمال آخرين.",
+    "Diğer işletme sahipleriyle bağlantı kur.",
   ],
   "Upoznaj druge vlasnike, dobavljače i saradnike.": [
     "Meet other owners, suppliers and collaborators.",
@@ -738,7 +732,7 @@ export const landing: Messages = {
     "حِرفيون · زينيتسا",
     "Ustalar · Zenica",
   ],
-  "Partneri ste": ["You are partners", "Ihr seid Partner", "أنتما شريكان", "Ortaksınız"],
+  "Prijatelji ste": ["You are friends", "Ihr seid befreundet", "أنتم أصدقاء", "Arkadaşsınız"],
   "Restorani u blizini": [
     "Restaurants nearby",
     "Restaurants in der Nähe",
@@ -784,7 +778,7 @@ export const landing: Messages = {
     "نعم. البحث والخريطة والرسائل والمواعيد والحجوزات متاحة للجميع.",
     "Evet. Arama, harita, mesajlar, randevular ve rezervasyonlar herkes içindir.",
   ],
-  "Ne. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku.": [
+  "Ne. Članarina ne daje oznaku provjere ni Halal oznaku.": [
     "No. A membership gives no verification mark and no Halal mark.",
     "Nein. Eine Mitgliedschaft gibt weder ein Prüfzeichen noch ein Halal-Zeichen.",
     "لا. العضوية لا تمنح أي شارة تحقق ولا شارة حلال.",

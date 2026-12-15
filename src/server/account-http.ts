@@ -9,6 +9,7 @@ import {
   parseAccountListInput,
 } from "./auth/accounts";
 import { checkContribution } from "./community-rules";
+import { logUnavailable } from "./unavailable-log";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -159,6 +160,7 @@ export function createAccountHttpHandler({
       });
     } catch (error) {
       if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
+      logUnavailable("Account request", error);
       return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
     }
   };
@@ -170,7 +172,8 @@ export async function handleAccountRequest(request: Request) {
       service = getAccountService();
     if (!configuration || !service) return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
     return createAccountHttpHandler({ service, baseURL: configuration.baseURL })(request);
-  } catch {
+  } catch (error) {
+    logUnavailable("Account request", error);
     return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
   }
 }

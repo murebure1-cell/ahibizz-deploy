@@ -101,7 +101,12 @@ export function SavedOverview({
         <div id="sacuvane-pretrage">
           <RowGroup title={t("Sačuvane pretrage")} stagger>
             {searches === "error" ? (
-              <Row icon="search" title={t("Pretrage trenutno nisu dostupne.")} />
+              <Row
+                icon="search"
+                title={t(
+                  "Pretrage trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                )}
+              />
             ) : searches && searches.items.length === 0 ? (
               <Row
                 icon="search"
@@ -126,7 +131,12 @@ export function SavedOverview({
         <div id="sacuvani-clanci">
           <RowGroup title={t("Članci")} stagger>
             {articles === "error" ? (
-              <Row icon="doc" title={t("Članci trenutno nisu dostupni.")} />
+              <Row
+                icon="doc"
+                title={t(
+                  "Članci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                )}
+              />
             ) : articles && articles.items.length === 0 ? (
               <Row icon="doc" title={t("Još nema sačuvanih članaka.")} href="/blog" />
             ) : (

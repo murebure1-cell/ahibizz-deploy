@@ -421,12 +421,12 @@
     position: sticky;
     z-index: 5;
     top: 0;
-    margin: -8px -16px 0;
+    margin: 0 -16px;
     padding: max(4px, env(safe-area-inset-top, 0px)) var(--space-2) 4px;
     border-bottom: 0.5px solid var(--ui-bar-line);
     background: var(--ui-bar);
-    -webkit-backdrop-filter: saturate(180%) blur(22px);
-    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: var(--blur-bar);
+    backdrop-filter: var(--blur-bar);
   }
   /* The flow has its own way out, so the site header and the account tabs step aside. */
   :global(body):has(.flow[data-publish-flow])

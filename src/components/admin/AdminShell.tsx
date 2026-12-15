@@ -16,11 +16,25 @@ const items: Item[] = [
   { id: "today", target: "today", label: "Danas", sub: "Šta čeka tebe", icon: "home" },
   { id: "members", target: "accounts", label: "Članovi", sub: "Svi nalozi", icon: "people" },
   {
+    id: "numbers",
+    target: "memberships",
+    label: "Članarine i brojke",
+    sub: "Članarine i statistika",
+    icon: "chart",
+  },
+  {
     id: "businesses",
     target: "businesses",
     label: "Djelatnosti",
-    sub: "Sve djelatnosti i pregled",
+    sub: "Pregled, kategorije, mapa, uvoz",
     icon: "shop",
+  },
+  {
+    id: "rules",
+    target: "rules",
+    label: "Prijave i pravila",
+    sub: "Nalazi, recenzije, inspektori",
+    icon: "shield",
   },
   {
     id: "content",
@@ -30,23 +44,16 @@ const items: Item[] = [
     icon: "play",
   },
   {
-    id: "numbers",
-    target: "memberships",
-    label: "Članarine i brojke",
-    sub: "Članarine i statistika",
-    icon: "chart",
-  },
-  {
     id: "system",
     target: "system",
     label: "Alati",
-    sub: "Mailovi, uvoz, otvaranje, investitori",
+    sub: "Mailovi, otvaranje, investitori",
     icon: "sliders",
   },
 ];
 
 /**
- * The wide web administration: one sidebar with six items, the open count and the alerts on
+ * The wide web administration: one sidebar with seven items in the drawn order, the open count and the alerts on
  * Danas, and the switch back to the personal profile. On a phone the menu folds
  * under one button.
  */
@@ -76,7 +83,7 @@ export function AdminShell({
     setOpen(false);
   }
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-admin-shell="">
       <aside className={styles.sidebar}>
         <div className={styles.identity}>
           <span aria-hidden="true">

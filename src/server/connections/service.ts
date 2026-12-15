@@ -170,7 +170,7 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
   const counts = await readBadgeCounts(query, id);
-  // The membership card on the profile: the package by the rule of "Moj nalog", never the
+  // The membership card on the profile: the package by the rule of "Moj profil", never the
   // member number (owner's decision of 2026-12-01).
   return {
     businesses: row.businesses,

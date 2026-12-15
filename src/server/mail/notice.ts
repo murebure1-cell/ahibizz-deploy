@@ -135,22 +135,22 @@ export function noticeMailContent(message: NoticeEmail) {
           subject: `${person ? "Profil je verifikovan" : `${message.label} je verifikovana`} — AhiBizz`,
           title: person ? "Profil je verifikovan" : "Djelatnost je verifikovana",
           intro: person
-            ? "Provjerili smo ko vodi profil. Značka je sada vidljiva uz tvoje ime."
-            : `Provjerili smo djelatnost „${message.label}“. Značka je sada vidljiva na njenom profilu.`,
+            ? "Provjerili smo ko vodi profil. Oznaka provjere je sada vidljiva uz tvoje ime."
+            : `Provjerili smo djelatnost „${message.label}“. Oznaka provjere je sada vidljiva na njenom profilu.`,
           details: [
             { label: person ? "Profil" : "Djelatnost", value: message.label },
             { label: "Verifikovano", value: accountDate(message.at) },
           ],
           actionLabel: person ? "Pogledaj profil" : "Moje djelatnosti",
           url: message.url,
-          note: "Značka se ne kupuje i ne zavisi od paketa. Ako se podaci promijene, možemo tražiti novu provjeru.",
+          note: "Oznaka provjere se ne kupuje i ne zavisi od članarine. Ako se podaci promijene, možemo tražiti novu provjeru.",
         });
       return renderAhiEmail({
-        subject: "Oznaka verifikacije je povučena — AhiBizz",
-        title: "Oznaka verifikacije je povučena",
+        subject: "Oznaka provjere je povučena — AhiBizz",
+        title: "Oznaka provjere je povučena",
         intro: person
-          ? "Administracija je povukla oznaku verifikacije s tvog profila."
-          : `Administracija je povukla oznaku verifikacije s djelatnosti „${message.label}“.`,
+          ? "Administracija je povukla oznaku provjere s tvog profila."
+          : `Administracija je povukla oznaku provjere s djelatnosti „${message.label}“.`,
         details: message.reason ? [{ label: "Razlog", value: message.reason }] : [],
         actionLabel: "Zatraži ponovo",
         url: message.url,
@@ -181,8 +181,8 @@ export function noticeMailContent(message: NoticeEmail) {
     case "profile-deleted":
       // No button into the app: the account is gone. The site's address stays in the footer.
       return renderAhiEmail({
-        subject: "Profil je obrisan — AhiBizz",
-        title: "Profil je obrisan",
+        subject: "Nalog je obrisan — AhiBizz",
+        title: "Nalog je obrisan",
         intro:
           "Tvoj AhiBizz nalog i njegov sadržaj su obrisani na tvoj zahtjev. Hvala na povjerenju.",
         details: [{ label: "Obrisano", value: accountDate(message.at) }],

@@ -278,7 +278,7 @@ function PackageDialog({
               className={shared.primary}
               disabled={saving || !choice || choice === snapshot.package || !reason.trim()}
             >
-              {saving ? "Spremanje…" : "Promijeni članarinu"}
+              {saving ? "Čuvam…" : "Promijeni članarinu"}
             </button>
           </form>
         </>

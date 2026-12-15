@@ -8,7 +8,7 @@
  */
 :root {
   --ui-text: #0b0f14;
-  /* Dot's eyes on the logo's full stop: graphite on the teal of the light theme. */
+  /* Dot's eyes on the logo's full stop: graphite on the emerald of the light theme. */
   --logo-dot-eye: var(--ui-text);
   --ui-text-secondary: #262d36;
   --ui-muted: #4d5560;
@@ -74,7 +74,6 @@
   --ink: var(--ui-text);
   --muted: var(--ui-muted);
   --line: var(--ui-border);
-  --radius: var(--ui-radius-xl);
   /* Badge medals (board "Bedževi", 2026-12-07): the same metals in both themes. */
   --badge-gold: linear-gradient(145deg, #fdf0c2 0%, #e9c26a 38%, #b8892e 70%, #7d5a17 100%);
   --badge-gold-ink: #3d2b05;
@@ -92,7 +91,6 @@
   --ui-bar: rgb(244 246 248 / 0.8);
   --ui-bar-line: #d9dee4;
   /* Type, space and soft fills of Dizajn temelj (2026-12-14). */
-  --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
@@ -124,69 +122,21 @@
   --ui-meko-jace: #e4e8ed;
   --ui-hover: rgb(14 18 24 / 0.045);
   --ui-line: #d9dee4;
-  --ui-rub: rgb(14 18 24 / 0.14);
   --ui-rub-jak: #9aa3ae;
 }
 
 /*
- * Membership card materials (board "Članske kartice", 2026-12-01). A card is a dark object in
- * both themes, so these stay the same; only its shadow follows the page. Gold is on the word
- * Business alone.
+ * What is left of the first membership card materials (board "Članske kartice", 2026-12-01):
+ * the gold of the word Business, the Enterprise edge on the landing page and the QR paper. The
+ * cards themselves use the --tier-* tokens below.
  */
 :root {
-  --member-basic-a: #3a414b;
-  --member-basic-b: #262b32;
-  --member-basic-c: #323840;
-  --member-basic-ink: #e4e8ed;
-  --member-basic-muted: #9aa3ae;
-  --member-basic-hi: rgb(255 255 255 / 0.09);
-  --member-basic-lo: rgb(0 0 0 / 0.38);
-  --member-basic-edge: rgb(255 255 255 / 0.1);
-  --member-startup-a: #181c22;
-  --member-startup-b: #0c0f13;
-  --member-startup-ink: #f3f5f7;
-  --member-startup-muted: #a7afba;
-  --member-mint: #3ccb8f;
-  --member-mint-edge: rgb(60 203 143 / 0.62);
-  --member-mint-glow: rgb(60 203 143 / 0.2);
-  --member-mint-faint: rgb(60 203 143 / 0.07);
-  --member-business-a: #101113;
-  --member-business-b: #050506;
-  --member-business-c: #1c1d20;
-  --member-business-ink: #e6e9ed;
-  --member-business-muted: #959ca6;
-  --member-brush: rgb(255 255 255 / 0.022);
-  --member-brush-2: rgb(255 255 255 / 0.035);
-  --member-metal-hi: rgb(255 255 255 / 0.06);
-  --member-business-edge: rgb(255 255 255 / 0.16);
   --member-gold-light: #f6de9c;
   --member-gold: var(--ui-gold);
   --member-gold-deep: #b8872b;
-  --member-enterprise-a: #0b0e11;
-  --member-enterprise-b: #030405;
-  --member-enterprise-ink: #f3f5f7;
-  --member-enterprise-muted: #b4bcc6;
-  --member-carbon: rgb(255 255 255 / 0.025);
-  --member-holo-a: rgb(60 203 143 / 0.16);
-  --member-holo-b: rgb(140 210 240 / 0.1);
-  --member-holo-c: rgb(60 203 143 / 0.05);
   --member-enterprise-edge: rgb(60 203 143 / 0.38);
-  --member-ring-base: rgb(60 203 143 / 0.14);
-  --member-emboss-hi: rgb(255 255 255 / 0.1);
-  --member-emboss-lo: rgb(0 0 0 / 0.55);
-  --member-emboss-base: rgb(255 255 255 / 0.035);
   --member-qr-paper: #f3f5f7;
   --member-qr-ink: #0b0d10;
-  --member-signature-a: rgb(255 255 255 / 0.1);
-  --member-signature-b: rgb(255 255 255 / 0.04);
-  --member-back-line: rgb(255 255 255 / 0.1);
-  --member-sheen: rgb(255 255 255 / 0.16);
-  --member-shadow: 0 22px 40px -24px rgb(14 18 24 / 0.6);
-  --member-floor: rgb(14 18 24 / 0.35);
-}
-:root[data-theme="dark"] {
-  --member-shadow: 0 22px 44px -22px rgb(0 0 0 / 0.85);
-  --member-floor: rgb(0 0 0 / 0.75);
 }
 
 /*
@@ -228,7 +178,6 @@
   /* The soft coral light beside Dot in its scarf; on the light page the field is enough. */
   --ui-warm-glow: rgb(255 176 160 / 0);
   --ui-warm-line: rgb(194 74 47 / 0.24);
-  --ui-warm-line-strong: rgb(194 74 47 / 0.42);
   --ui-scarf: #e8a893;
   --ui-scarf-light: #f5cbbb;
   --ui-scarf-dark: #c2836e;
@@ -248,7 +197,6 @@
   --ui-warm-bg: rgb(255 255 255 / 0.025);
   --ui-warm-glow: rgb(255 176 160 / 0.13);
   --ui-warm-line: rgb(255 158 128 / 0.28);
-  --ui-warm-line-strong: rgb(255 158 128 / 0.42);
   --ui-scarf: #c6a0a5;
   --ui-scarf-light: #dcc0c3;
   --ui-scarf-dark: #987880;
@@ -326,33 +274,28 @@
  */
 :root {
   --home-hero-a: #d8efe9;
-  --home-hero-b: #ffffff;
   --home-band: #e9f3f0;
   --home-map: #e6ebee;
   --home-map-road: rgb(14 18 24 / 0.1);
-  --home-map-water: rgb(10 110 75 / 0.1);
   --home-photo-scrim: rgb(11 13 16 / 0.88);
   --home-photo-chip: rgb(11 13 16 / 0.72);
   --home-photo-button: rgb(11 13 16 / 0.4);
   --home-grid-gap: 20px;
-  --home-tile-gap: 12px;
   /* The hero and the full-width bands. */
   --ui-radius-2xl: 30px;
 }
 :root[data-theme="dark"] {
   --home-hero-a: #16302a;
-  --home-hero-b: #101318;
   --home-band: #11161b;
   --home-map: #12161b;
   --home-map-road: rgb(255 255 255 / 0.09);
-  --home-map-water: rgb(60 203 143 / 0.07);
 }
 
 /*
  * The materials of the membership card at the top of the profile (Dizajn temelj and object TIER
  * on the canvas, 2026-12-14). Basic takes the app's own colours in each theme; Startup is silver,
  * Business gold and Enterprise platinum, the same in both themes because the metal is the same.
- * b1/b2 the surface, m1-m3 the metal (ring, second pattern symbol), ink and sub the text.
+ * b1/b2 the surface, m2 the metal (ring, second pattern symbol), ink and sub the text.
  */
 :root {
   /* Basic as a card object (Dizajn temelj): the app's graphite with the emerald, the same in both themes. */
@@ -367,9 +310,7 @@
   --tier-basic-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
   --tier-startup-b1: #2b3037;
   --tier-startup-b2: #16191d;
-  --tier-startup-m1: #8d96a3;
   --tier-startup-m2: #e6eaf0;
-  --tier-startup-m3: #a9b1bc;
   --tier-startup-ring: linear-gradient(135deg, #8d96a3, #f1f3f6 50%, #a9b1bc);
   --tier-startup-av: #1c2025;
   --tier-startup-ink: #f3f5f8;
@@ -381,9 +322,7 @@
 
   --tier-business-b1: #2a2318;
   --tier-business-b2: #110f0b;
-  --tier-business-m1: #a8863f;
   --tier-business-m2: #f1d894;
-  --tier-business-m3: #c9a55a;
   --tier-business-ring: linear-gradient(135deg, #a8863f, #f7e3a8 50%, #c9a55a);
   --tier-business-av: #1a160f;
   --tier-business-ink: #f7f1e4;
@@ -395,9 +334,7 @@
 
   --tier-enterprise-b1: #353944;
   --tier-enterprise-b2: #14161b;
-  --tier-enterprise-m1: #aeb8c8;
   --tier-enterprise-m2: #f7f8fa;
-  --tier-enterprise-m3: #cfc8e6;
   --tier-enterprise-ring: linear-gradient(135deg, #aeb8c8, #ffffff 45%, #d8d0ee 70%, #b9d3e6);
   --tier-enterprise-av: #181a1f;
   --tier-enterprise-ink: #ffffff;
@@ -467,7 +404,6 @@
   --ui-meko-jace: rgb(255 255 255 / 0.13);
   --ui-hover: rgb(255 255 255 / 0.06);
   --ui-line: rgb(255 255 255 / 0.1);
-  --ui-rub: rgb(255 255 255 / 0.15);
   --ui-rub-jak: rgb(255 255 255 / 0.18);
 }
 
@@ -515,6 +451,16 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+/* The app's frame (PublicShell) is at least a screen high: on a short page the footer stands at
+   the bottom instead of in the middle. The page itself stays in normal block flow. */
+.app-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.app-frame-main {
+  flex: 1 0 auto;
 }
 button,
 input {
@@ -640,7 +586,7 @@ a {
   color: var(--ui-text);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .header-action:active {
   scale: 0.94;
@@ -1106,7 +1052,8 @@ body:has([data-design="home-hero"]) .site-header {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
+  /* One main button height across the app (as drawn, ".btn pri wide"). */
+  min-height: 50px;
   padding: 12px 21px;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-md);
@@ -1114,8 +1061,8 @@ body:has([data-design="home-hero"]) .site-header {
   font-weight: 700;
   line-height: 1.5;
   transition:
-    background-color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-swap) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 .button:active {
   scale: 0.97;
@@ -1145,50 +1092,13 @@ body:has([data-design="home-hero"]) .site-header {
 .text-link svg {
   width: 17px;
   height: 17px;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-swap) var(--ease-out);
 }
 .text-link:hover {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-.empty-directory {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 42px 24px 35px;
-  text-align: center;
-  background: var(--ui-glass-soft);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--radius);
-}
-.empty-icon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 18px;
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-accent-text);
-  background: var(--ui-accent-soft);
-}
-.empty-icon svg {
-  width: 25px;
-  height: 25px;
-}
-.empty-directory :is(h1, h2) {
-  max-width: 440px;
-  font-size: 21px;
-  letter-spacing: -0.025em;
-}
-.empty-directory p {
-  max-width: 370px;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.empty-directory .text-link {
-  margin-top: 12px;
-}
+
 .site-footer {
   padding-top: 40px;
   border-top: 1px solid var(--line);
@@ -1316,17 +1226,7 @@ body:has([data-design="home-hero"]) .site-header {
   .brand svg {
     width: 144px;
   }
-  .empty-directory {
-    padding: 32px 21px 27px;
-    border-radius: var(--ui-radius-xl);
-  }
-  .empty-directory :is(h1, h2) {
-    font-size: 21px;
-    max-width: 310px;
-  }
-  .empty-directory p {
-    font-size: 14px;
-  }
+
   .site-footer {
     padding-top: 31px;
   }
@@ -1376,16 +1276,18 @@ body:has([data-design="home-hero"]) .site-header {
     display: none;
   }
 }
-.empty-directory .empty-action {
-  min-height: 46px;
-  margin-top: 18px;
-}
 
 /* A member's phone header as drawn (iPhone look, 2026-12-14): the logo and the bell only. */
 @media (max-width: 760px) {
   .header-actions .header-theme-member,
   .header-action.menu-toggle[data-member],
-  .header-action.menu-toggle[data-pending] {
+  .header-action.menu-toggle[data-pending],
+  .header-action.menu-link[data-member],
+  .header-action.menu-link[data-pending] {
+    display: none;
+  }
+  /* The administration has its own "Meni" and its own bell; the header does not repeat them. */
+  body:has([data-admin-shell]) .site-header :is(.menu-link, .header-bell) {
     display: none;
   }
 }

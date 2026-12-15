@@ -87,7 +87,7 @@ export const landingFeatureGroups = {
         { icon: "message", title: msg("Poruke"), text: msg("Između kupaca i djelatnosti.") },
         {
           icon: "users",
-          title: msg("Partneri"),
+          title: msg("Prijatelji"),
           text: msg("Vlasnici se povezuju i rade zajedno."),
         },
         {
@@ -152,8 +152,6 @@ export const featuresPhone = {
   city: "Sarajevo",
   distanceKm: 0.8,
   open: msg("Otvoreno sada"),
-  rating: 4.9,
-  reviews: 88,
   message: msg("Poruka"),
   book: msg("Zakaži"),
   offerTitle: msg("Ponuda i cijene"),
@@ -224,7 +222,7 @@ export const landingSteps = {
       text: msg("Nakon pregleda administracije kupci je nađu u pretrazi i na mapi."),
     },
     {
-      title: msg("Razgovaraj sa strankama i partnerima"),
+      title: msg("Razgovaraj sa strankama i prijateljima"),
       text: msg("Poruke, upiti i termini, unutar AhiBizza."),
     },
   ],
@@ -274,9 +272,9 @@ export const landingSteps = {
   },
   messages: {
     title: msg("Poruke"),
-    tabs: [msg("Stranke"), msg("Partneri")],
+    tabs: [msg("Stranke"), msg("Prijatelji")],
     customer: msg("Stranka"),
-    partner: msg("Partner"),
+    partner: msg("Prijatelj"),
     threads: [
       {
         name: "Emina K.",

@@ -258,11 +258,7 @@
   gap: 12px;
   text-align: start;
 }
-.introCentre {
-  align-self: center;
-  align-items: center;
-  text-align: center;
-}
+
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -314,6 +310,23 @@
   font-weight: 700;
 }
 
+/* "Primjer" on the frame of a picture of the app: its people and businesses are made up. The
+   frame it sits on is positioned. */
+.example {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -11px;
+  inset-inline-start: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
 /* The small live dot: the ring around it widens and fades. At rest the ring is not there. */
 .ping {
   position: relative;
@@ -349,10 +362,6 @@
     translate var(--motion-lift) var(--ease-out),
     box-shadow var(--motion-lift) var(--ease-out);
 }
-/* A card that stands on a panel takes the page colour, so it reads against the panel. */
-.cardPlain {
-  background: var(--ui-page);
-}
 .card h3 {
   font-size: 19px;
   line-height: 26px;
@@ -363,26 +372,6 @@
   color: var(--ui-text-secondary);
   font-size: 15px;
   line-height: 1.6;
-}
-.cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.cardIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.cardIcon svg {
-  width: 22px;
-  height: 22px;
 }
 
 /* The large buttons */
@@ -402,20 +391,6 @@
   font-weight: 800;
 }
 
-/* Holds a soft pattern behind the top of a band; the band's own content stays above it. */
-.bandPattern {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: -1;
-  overflow: hidden;
-  height: 460px;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
-}
-.bandPatterned {
-  isolation: isolate;
-}
 /* Footer */
 .footer {
   border-block-start: 1px solid var(--landing-line);

@@ -159,6 +159,13 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+/* The row fades out at its end, so a chip cut by the edge reads as "more this way". */
+.cityChips {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+:global([dir="rtl"]) .cityChips {
+  mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+}
 .cityChips::-webkit-scrollbar {
   display: none;
 }
@@ -178,6 +185,13 @@
   white-space: nowrap;
   text-decoration: none;
   transition: scale var(--motion-fast) var(--ease-out);
+  position: relative;
+}
+/* The drawn chip is 36 px; its target reaches 44 px into the strip's padding. */
+.cityChip::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .cityChip[aria-current="page"] {
   background: var(--ui-text);

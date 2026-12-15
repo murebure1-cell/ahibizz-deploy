@@ -134,3 +134,11 @@ Varijabla okruženja `DIRECTORY_MEMBER_BUSINESS_LIMIT` je uklonjena. Do tada je 
 za sve članove (podrazumijevano 1); sada granicu određuje paket naloga (`docs/PROIZVOD.md`,
 `docs/handover/OPERACIJE.md` → Paketi naloga). Ako je varijabla ostala upisana na serveru, više
 se ne čita i može se obrisati.
+
+## Zastarjeli zapisi predaje (15. 12. 2026.)
+
+`docs/handover/INVENTURA.md`, `PROVJERA.md` i `PREDAJA.md` su uklonjeni. Opisivali su predaju
+`codex/promotions-v2` i `codex/handover-cleanup` od 22. 11. 2026. („obnavlja se”, „provjera je u
+toku”, preuzimanje bundlea), koja je odavno završena. Pomeni `PROVJERA.md` iznad su historijski;
+šta je provjereno za pojedinu promjenu sada piše u njenom PR-u. Stari sadržaj je u historiji
+repozitorija.

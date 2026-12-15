@@ -90,7 +90,7 @@ export function DayStrip({
       <fieldset
         ref={strip}
         className={styles.days}
-        aria-label={t("Odaberi dan termina")}
+        aria-label={t("Izaberi dan termina")}
         data-slide={mark ? "" : undefined}
       >
         {mark && (

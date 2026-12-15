@@ -114,7 +114,7 @@ export function BusinessToday({ accountId, active }: { accountId: string; active
       <section className={styles.panel}>
         <h2>{t("Danas u mojoj djelatnosti")}</h2>
         <p role="status">
-          {t("Pregled trenutno nije dostupan.")}{" "}
+          {t("Pregled trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}{" "}
           <button onClick={() => setRetry(retry + 1)} type="button">
             {t("Pokušaj ponovo")}
           </button>
@@ -134,7 +134,7 @@ export function BusinessToday({ accountId, active }: { accountId: string; active
         <h2>{t("Danas u mojoj djelatnosti")}</h2>
         {data.businesses.length > 1 ? (
           <select
-            aria-label={t("Odaberi djelatnost")}
+            aria-label={t("Izaberi djelatnost")}
             value={choice ?? businessId}
             onChange={(event) => {
               const id = event.target.value;

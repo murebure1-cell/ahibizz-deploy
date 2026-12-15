@@ -22,6 +22,8 @@ export async function GET(request: Request) {
       },
     });
   } catch (e) {
+    // A guest is an ordinary answer for the header, not an error in every guest's console.
+    if (e instanceof AccountAccessError && e.status === 401) return reply({ account: null });
     return e instanceof AccountAccessError
       ? reply({ code: e.code }, e.status)
       : reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);

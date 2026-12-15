@@ -113,7 +113,7 @@ export function HomeAskDot({
             : ""
         : reply
           ? reply.kind === "limit"
-            ? t("Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.")
+            ? t("Danas je bilo dosta pitanja. Javi se sutra; dotad su tu pretraga i pomoć.")
             : t("To još ne znam. Mogu te poslati na pretragu ili u pomoć.")
           : t(
               "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",

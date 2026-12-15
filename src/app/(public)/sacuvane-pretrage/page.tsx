@@ -51,7 +51,7 @@ export default async function SavedSearchPage() {
         />
       ) : (
         <p className={rowStyles.footnote} role="status">
-          {t("Pretrage trenutno nisu dostupne.")}
+          {t("Pretrage trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       )}
     </main>

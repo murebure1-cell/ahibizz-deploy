@@ -20,13 +20,13 @@
   color: var(--ui-text);
   translate: 0 100%;
   transition:
-    translate 250ms var(--ease-drawer),
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
+    translate var(--motion-sheet-out) var(--ease-drawer),
+    overlay var(--motion-sheet-out) allow-discrete,
+    display var(--motion-sheet-out) allow-discrete;
 }
 .sheet[open] {
   translate: 0 0;
-  transition-duration: 500ms;
+  transition-duration: var(--motion-sheet);
 }
 @starting-style {
   .sheet[open] {
@@ -36,9 +36,9 @@
 .sheet::backdrop {
   background: transparent;
   transition:
-    background-color 250ms ease,
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
+    background-color var(--motion-sheet-out) var(--ease-out),
+    overlay var(--motion-sheet-out) allow-discrete,
+    display var(--motion-sheet-out) allow-discrete;
 }
 .sheet[open]::backdrop {
   background: color-mix(in srgb, var(--ui-ink) 60%, transparent);
@@ -87,7 +87,7 @@
   background: color-mix(in srgb, var(--ui-text) 5%, transparent);
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .close:active {
   scale: 0.94;
@@ -107,15 +107,15 @@
     opacity: 0;
     translate: 0 16px;
     transition:
-      translate 250ms var(--ease-out),
-      opacity 250ms var(--ease-out),
-      overlay 250ms allow-discrete,
-      display 250ms allow-discrete;
+      translate var(--motion-sheet-out) var(--ease-out),
+      opacity var(--motion-sheet-out) var(--ease-out),
+      overlay var(--motion-sheet-out) allow-discrete,
+      display var(--motion-sheet-out) allow-discrete;
   }
   .sheet[open] {
     opacity: 1;
     translate: 0 0;
-    transition-duration: 250ms;
+    transition-duration: var(--motion-sheet-out);
   }
   @starting-style {
     .sheet[open] {

@@ -165,7 +165,7 @@ export function createAccountErasure(auth: AuthService, pool: Pool) {
       if (pending?.listing) throw new AccountAccessError(409, "ERASURE_BUSINESS_PENDING");
 
       await eraseAccountRows(client, target, requestId, operator.id);
-      // "Profil je obrisan" to the address the person had, the one notice without an account
+      // "Nalog je obrisan" to the address the person had, the one notice without an account
       // behind it (migration 0077); the address is forgotten once the mail is closed.
       if (target.verified)
         await queueNotice(

@@ -64,7 +64,7 @@ export function BlockedPeople({ accountId, initial }: { accountId: string; initi
     <div className={styles.workspace} aria-busy={busy}>
       <section className={styles.listPanel} aria-label={t("Blokirani korisnici")}>
         {data.items.length > 0 ? (
-          <ul className={styles.list}>
+          <ul className={styles.list} data-stagger="">
             {data.items.map((item) => (
               <li key={item.id}>
                 <span className={styles.initials} aria-hidden="true">

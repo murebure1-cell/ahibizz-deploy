@@ -129,7 +129,7 @@ export function FavoritesProvider({
           try {
             intent = readFavoriteIntent(localStorage, accountId, id) ?? intent;
           } catch {
-            nextErrors.set(id, t("Spremanje trenutno nije dostupno. Pokušaj ponovo."));
+            nextErrors.set(id, t("Čuvanje trenutno nije dostupno. Pokušaj ponovo."));
             continue;
           }
           if (intent) {
@@ -242,7 +242,7 @@ export function FavoritesProvider({
         pending.current.set(name, written);
       } catch {
         setErrors((previous) =>
-          new Map(previous).set(id, t("Spremanje trenutno nije dostupno. Pokušaj ponovo.")),
+          new Map(previous).set(id, t("Čuvanje trenutno nije dostupno. Pokušaj ponovo.")),
         );
         return;
       }
@@ -307,7 +307,7 @@ export function FavoritesProvider({
         stored = readFavoriteIntent(localStorage, accountId, id);
       } catch {
         setErrors((previous) =>
-          new Map(previous).set(id, t("Spremanje trenutno nije dostupno. Pokušaj ponovo.")),
+          new Map(previous).set(id, t("Čuvanje trenutno nije dostupno. Pokušaj ponovo.")),
         );
         return;
       }

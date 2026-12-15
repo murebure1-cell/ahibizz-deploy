@@ -1,4 +1,5 @@
 import { type BusinessGap, businessGapLabel } from "../../lib/business-completeness";
+import { openingState } from "../../lib/opening";
 import { type PackageId, packageFreeMonths, packageName } from "../../lib/packages";
 import { supportEmail } from "../../lib/support-requests";
 import { renderAhiEmail } from "./layout";
@@ -32,10 +33,14 @@ function listed(parts: readonly string[]): string {
 const gapList = (gaps: readonly BusinessGap[]) =>
   gaps.map((gap) => businessGapLabel[gap]).join(", ");
 
-/** The sentences of the message, in order; the page that previews it shows exactly these. */
+/**
+ * The sentences of the message, in order; the page that previews it shows exactly these. While
+ * the app is closed access waits for the opening; once it is open the person enters at once.
+ */
 export function preregistrationMailCopy(
   businesses: readonly PreregistrationMailBusiness[],
   accountPackage: PackageId = "basic",
+  closed: boolean = openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
 ) {
   const several = businesses.length > 1;
   const intro =
@@ -45,11 +50,13 @@ export function preregistrationMailCopy(
         ? `Tvoje djelatnosti ${listed(businesses.map(named))} su dodane na AhiBizz.`
         : `Tvoja djelatnost ${named(businesses[0] as PreregistrationMailBusiness)} je dodana na AhiBizz.`;
   const paragraphs = [
-    "Pristup dobijaš kada otvorimo aplikaciju. Tada ćemo ti pisati kako da uđeš.",
+    closed
+      ? "Pristup dobijaš kada otvorimo aplikaciju. Tada ćemo ti pisati kako da uđeš."
+      : "Aplikacija je otvorena. Uđi preko „Zaboravljena lozinka” na stranici za prijavu i postavi svoju lozinku.",
   ];
   if (accountPackage === "basic")
     paragraphs.push(
-      `Tada dobijaš i ${packageName("basic")} članarinu, besplatnu prvih ${packageFreeMonths("basic")} mjeseci.`,
+      `${closed ? "Tada dobijaš" : "Uz nalog dobijaš"} i ${packageName("basic")} članarinu, besplatnu prvih ${packageFreeMonths("basic")} mjeseci.`,
     );
   const incomplete = businesses.filter((business) => business.gaps.length > 0);
   for (const business of incomplete)
@@ -58,11 +65,13 @@ export function preregistrationMailCopy(
         ? `Šta još treba dopuniti za „${business.title}“: ${gapList(business.gaps)}.`
         : `Šta još treba dopuniti: ${gapList(business.gaps)}.`,
     );
-  paragraphs.push(
-    incomplete.length > 0
-      ? "To ćeš unijeti kada dobiješ pristup. Do tada ne trebaš ništa raditi."
-      : "Do tada ne trebaš ništa raditi.",
-  );
+  if (closed)
+    paragraphs.push(
+      incomplete.length > 0
+        ? "To ćeš unijeti kada dobiješ pristup. Do tada ne trebaš ništa raditi."
+        : "Do tada ne trebaš ništa raditi.",
+    );
+  else if (incomplete.length > 0) paragraphs.push("To uneseš kad uđeš.");
   return {
     subject: several
       ? "Tvoje djelatnosti su dodane na AhiBizz"

@@ -210,7 +210,7 @@ export function MembershipScreen({
           <div className={`${styles.meters} ${styles.desktopOnly}`}>
             {meter(t("Djelatnosti"), businesses.used, businesses.limit)}
             {meter(
-              reels.per === "day" ? t("Reels danas") : t("Reels ove sedmice"),
+              reels.per === "day" ? t("Reelovi danas") : t("Reelovi ove sedmice"),
               reels.used,
               reels.limit,
             )}
@@ -233,7 +233,11 @@ export function MembershipScreen({
           const own = id === held;
           const body = (
             <>
-              <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
+              <Icon
+                name="layers"
+                aria-hidden="true"
+                className={`${styles.tile} ${styles.phoneOnly}`}
+              />
               <span className={styles.choiceText}>
                 <strong className={id === "business" ? styles.gold : undefined}>
                   {packageName(id)}
@@ -279,7 +283,7 @@ export function MembershipScreen({
           );
         })}
         <Link className={styles.choice} href={enterpriseOffer.contactHref}>
-          <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
+          <Icon name="layers" aria-hidden="true" className={`${styles.tile} ${styles.phoneOnly}`} />
           <span className={styles.choiceText}>
             <strong>{enterpriseOffer.name}</strong>
             <span className={styles.phoneOnly}>{t("Po dogovoru · piši nam")}</span>
@@ -334,16 +338,18 @@ export function MembershipScreen({
           {credits !== undefined && (
             <div className={styles.choices}>
               <Link className={styles.choice} href="/naplata/krediti">
+                <Icon name="card" aria-hidden="true" className={styles.tile} />
                 <span className={styles.choiceText}>
-                  <strong>
+                  <strong className={styles.plain}>
                     {t("Ahi krediti")} · {credits}
                   </strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>
               <Link className={styles.choice} href={sponsoredPath}>
+                <Icon name="layers" aria-hidden="true" className={styles.tile} />
                 <span className={styles.choiceText}>
-                  <strong>{t("Sponzorisano")}</strong>
+                  <strong className={styles.plain}>{t("Sponzorisano")}</strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>
@@ -352,7 +358,7 @@ export function MembershipScreen({
           {invoices.length > 0 && (
             <section className={styles.group} id="racuni">
               <h2 className={styles.groupTitle}>{t("Računi")}</h2>
-              <ul className={styles.invoices}>
+              <ul className={styles.invoices} data-stagger="">
                 {invoices.map((invoice) => (
                   <li key={invoice.id}>
                     <Icon name="doc" aria-hidden="true" className={styles.phoneOnly} />

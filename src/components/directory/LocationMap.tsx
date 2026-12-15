@@ -163,10 +163,10 @@ export function LocationMap({
 
   return (
     <div className={styles.mapWrap} data-state={state}>
-      <section ref={target} className={styles.map} aria-label={t("Karta lokacije djelatnosti")} />
+      <section ref={target} className={styles.map} aria-label={t("Mapa lokacije djelatnosti")} />
       {state === "unavailable" && (
         <p className={styles.mapError} role="status">
-          {t("Mapa trenutno nije dostupna.")}
+          {t("Mapa trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       )}
       {map && maps && readOnly && point && (

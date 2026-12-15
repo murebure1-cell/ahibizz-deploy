@@ -286,8 +286,7 @@
 .popularLabel {
   margin-inline-end: 4px;
 }
-.popular a,
-.chip {
+.popular a {
   display: inline-flex;
   align-items: center;
   height: 34px;
@@ -1080,20 +1079,13 @@
   font-size: 12px;
   font-weight: 600;
 }
-.nearFacts svg,
-.rating svg {
+.nearFacts svg {
   width: 12px;
   height: 12px;
   color: var(--ui-warm);
   fill: currentColor;
 }
-.rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ui-text);
-  font-weight: 700;
-}
+
 .nearFoot {
   display: flex;
   flex-wrap: wrap;
@@ -1674,10 +1666,4 @@
   .phoneDot {
     transition: none;
   }
-}
-.dotPlain {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
 }

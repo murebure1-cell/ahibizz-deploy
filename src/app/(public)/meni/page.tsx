@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { AppMenu, type MenuAccount } from "../../../components/menu/AppMenu";
-import type { PackageId } from "../../../lib/packages";
 import { getSupportConfig } from "../../../lib/support";
 import { getAccountService } from "../../../server/auth/accounts";
 import { titled } from "../../../server/i18n";
@@ -9,38 +9,25 @@ import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Meni");
 
+/**
+ * The menu is a guest's and the administration account's (docs/DEFINICIJA.md §8). A signed-in
+ * member has everything on "Moj profil" and is sent there.
+ */
 export default async function MenuPage() {
   await requireOpen();
   let account: MenuAccount | null = null;
-  let packageId: PackageId | null = null;
+  let member = false;
   try {
     const service = getAccountService();
     if (service) {
-      const request = await headers();
-      const { profile, kind, founder, inspector } = await service.readNavigation(request);
-      account = {
-        id: profile.id,
-        name: profile.name,
-        owner: profile.role === "owner",
-        founder,
-        inspector,
-        administration: kind === "administration",
-      };
-      // The package is a detail of the card; the menu still opens when it cannot be read.
-      if (kind === "personal")
-        packageId = await service.overview(request).then(
-          (overview) => overview.package,
-          () => null,
-        );
+      const { profile, kind } = await service.readNavigation(await headers());
+      if (kind === "administration") account = { id: profile.id, name: profile.name };
+      else member = true;
     }
   } catch {
-    // A guest, or a session that cannot be read now, gets the menu without the account rows.
+    // A guest, or a session that cannot be read now, gets the guest's menu.
   }
-  return (
-    <AppMenu
-      account={account}
-      packageId={packageId}
-      supportAvailable={getSupportConfig() !== null}
-    />
-  );
+  // Outside the try: redirect() throws to do its work.
+  if (member) redirect("/nalog");
+  return <AppMenu account={account} supportAvailable={getSupportConfig() !== null} />;
 }

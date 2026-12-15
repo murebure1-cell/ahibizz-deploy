@@ -6,15 +6,18 @@ export function Switch({
   onChange,
   label,
   disabled,
+  locked,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   /** What the switch turns on, for a reader that does not see the row it stands in. */
   label: string;
   disabled?: boolean;
+  /** Always on and not to be changed (an e-mail that is always sent): drawn as fixed. */
+  locked?: boolean;
 }) {
   return (
-    <span className={styles.switch}>
+    <span className={styles.switch} data-locked={locked || undefined}>
       <input
         type="checkbox"
         role="switch"

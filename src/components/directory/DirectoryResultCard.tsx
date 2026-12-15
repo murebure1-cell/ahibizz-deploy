@@ -43,6 +43,8 @@ export function DirectoryResultCard({
 }) {
   const { t, locale } = useI18n();
   const logo = safeBusinessImage(business.logo, preview);
+  // The designer's preview has no network (its page policy): its sample cards never prefetch.
+  const prefetch = preview ? false : undefined;
   const top = topRated(business.reviews);
   const cover = safeBusinessImage(business.image, preview);
   const image = cover && cover.src !== logo?.src ? cover : undefined;
@@ -66,6 +68,7 @@ export function DirectoryResultCard({
         <BusinessLink
           businessId={business.id}
           href={profile}
+          prefetch={prefetch}
           className={styles.cover}
           data-photo={Boolean(image)}
           data-vt-source={business.id}
@@ -123,7 +126,13 @@ export function DirectoryResultCard({
       <div className={styles.body}>
         <header className={styles.identity}>
           <h2 data-design="directory-title">
-            <BusinessLink businessId={business.id} href={profile} title={business.title} dir="auto">
+            <BusinessLink
+              businessId={business.id}
+              href={profile}
+              prefetch={prefetch}
+              title={business.title}
+              dir="auto"
+            >
               {business.title}
             </BusinessLink>
             {business.verified && <VerificationBadge kind="business" />}
@@ -187,6 +196,7 @@ export function DirectoryResultCard({
         <div className={styles.actions} data-design="directory-actions">
           <Link
             href={messageLink({ kind: "business", targetId: business.id })}
+            prefetch={prefetch}
             aria-label={`${t("Pošalji poruku")} — ${business.title}`}
             title={t("Pošalji poruku")}
           >
@@ -195,6 +205,7 @@ export function DirectoryResultCard({
           {hasMap && (
             <Link
               href={`${profile}#business-location`}
+              prefetch={prefetch}
               aria-label={`${t("Prikaži lokaciju")} — ${business.title}`}
               title={t("Prikaži lokaciju")}
             >
@@ -204,6 +215,7 @@ export function DirectoryResultCard({
           <BusinessLink
             businessId={business.id}
             href={profile}
+            prefetch={prefetch}
             aria-label={`${t("Pogledaj profil")} — ${business.title}`}
             title={t("Pogledaj profil")}
           >

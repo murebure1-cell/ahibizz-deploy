@@ -262,9 +262,16 @@
     display: flex;
     flex-direction: column;
   }
+  /* No box of its own, so the bar stays on top for the whole list (as in account.module.css). */
   .phoneBar {
-    display: block;
-    margin: -8px -16px 4px;
+    display: contents;
+  }
+  .phoneBar > header,
+  .phoneBar > h1 {
+    margin-inline: -16px;
+  }
+  .phoneBar > h1 {
+    margin-bottom: 4px;
   }
   .phoneBar + *,
   .screen > :first-child:not(.phoneBar) {

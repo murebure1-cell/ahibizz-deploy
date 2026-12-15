@@ -15,7 +15,7 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: scale 140ms var(--ease-out);
+  transition: scale var(--motion-fast) var(--ease-out);
 }
 .small:active,
 .wide:active,
@@ -44,7 +44,7 @@
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
-  transition: scale 140ms var(--ease-out);
+  transition: scale var(--motion-fast) var(--ease-out);
 }
 .wide {
   border: 1px solid var(--ui-border);

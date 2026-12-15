@@ -163,11 +163,7 @@ test("the way into the app from the landing page, and the app's own Početna, is
   assert.equal(homePath, "/pocetna");
   assert.equal(landingPaths.enter, homePath);
   for (const access of ["guest", "unknown", "member", "owner"] as const)
-    assert.equal(
-      headerDestinations(access, { installed: false, playEdition: false, supportAvailable: true })
-        .primary[0]?.href,
-      homePath,
-    );
+    assert.equal(headerDestinations(access, {}).primary[0]?.href, homePath);
 });
 
 test("the landing menu jumps within the landing page and leads back to it from the other pages", () => {
@@ -285,7 +281,7 @@ test("limits and Reels read as drawn, with the number filled in", () => {
     ]),
     [
       ["1 djelatnost", "1 reel sedmično"],
-      ["Do 3 djelatnosti", "3 reelsa sedmično"],
+      ["Do 3 djelatnosti", "3 reela sedmično"],
       ["Do 10 djelatnosti", "1 reel dnevno"],
     ],
   );
@@ -312,10 +308,7 @@ test("the landing page says charging is not switched on and promises no payment"
   }
   const badge = landingQuestions.find((item) => /oznaku/.test(item.question));
   assert.equal(badge?.question, "Da li članarina daje oznaku provjere ili Halal oznaku?");
-  assert.match(
-    badge?.answer ?? "",
-    /^Ne\. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku\.$/,
-  );
+  assert.match(badge?.answer ?? "", /^Ne\. Članarina ne daje oznaku provjere ni Halal oznaku\.$/);
   assert.equal(landingQuestions.length, 6);
   assert.equal(landingQuestions.at(-1)?.question, "Kad stiže aplikacija za telefon?");
 });
@@ -328,7 +321,7 @@ test("the landing menu and the page call the paid membership članarina, in the 
   assert.equal(landingMemberships.title, "Jedna članarina za sve tvoje djelatnosti.");
   assert.equal(
     landingMemberships.note,
-    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne daje oznaku provjere ni Halal oznaku.",
   );
   const dir = new URL("../src/components/landing/", import.meta.url);
   for (const file of readdirSync(dir).filter((name) => /\.tsx?$/.test(name)))
@@ -398,15 +391,15 @@ test("the landing page says what AhiBizz promotes, that anyone can use it, and n
 });
 
 test("the two pages beside the landing page promise nothing that does not exist", () => {
-  // Only AhiBizz works today. AHI Investment takes investors' applications (first phase, the
+  // AhiBizz, Ahi krediti (since 2026-12-07) and AhiDot work today. AHI Investment takes investors' applications (first phase, the
   // owner's decision of 2026-11-29) and says exactly that; the rest says "Uskoro".
   assert.deepEqual(
     ecosystemPage.parts.map((part) => [part.title, part.state]),
     [
       ["AhiBizz", "live"],
-      ["Ahi zajednica", "soon"],
-      ["Ahi Credits", "soon"],
-      ["AhiDot", "soon"],
+      ["AHI zajednica", "soon"],
+      ["Ahi krediti", "live"],
+      ["AhiDot", "live"],
       ["AHI Investment", "open"],
     ],
   );

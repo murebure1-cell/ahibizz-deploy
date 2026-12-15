@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { notePage } from "../lib/back-navigation";
 import {
   navigationPending,
   setNavigationPending,
@@ -21,8 +22,10 @@ export function NavigationProgress() {
   const [pending, setPending] = useState(false);
 
   // The new route rendered: the navigation is done.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname and search mark arrival.
-  useEffect(() => setPending(false), [pathname, search]);
+  useEffect(() => {
+    setPending(false);
+    notePage(search ? `${pathname}?${search}` : pathname);
+  }, [pathname, search]);
 
   // Shared with the header logo; a page without this bar never leaves the logo loading.
   useEffect(() => setNavigationPending(pending), [pending]);

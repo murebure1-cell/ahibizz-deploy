@@ -73,7 +73,7 @@ export const homeWebTileCount = 9;
 
 export type HomeWebTile = HomeCategory & {
   count: number;
-  /** No published business yet: the tile says "Budi prvi" instead of a count. */
+  /** No published business yet: the tile says "Još nema djelatnosti" instead of a count. */
   first: boolean;
 };
 
@@ -89,7 +89,7 @@ export const mainCategoryOrder: readonly string[] = landingCategories.names.map(
 /**
  * The home's category grid: the main categories with the most published businesses first, then
  * the main categories in their approved order, nine in all. A tile without a business says
- * "Budi prvi". Without counts (the database is away) there are no tiles: a count is never
+ * "Još nema djelatnosti". Without counts (the database is away) there are no tiles: a count is never
  * guessed. `total` is the number of main categories, for "Sve kategorije".
  */
 export function homeWebCategoryTiles(
@@ -135,9 +135,9 @@ export function categoryTotalText(total: number): HomePart {
   };
 }
 
-/** A tile's quiet line: its real number of businesses, or "Budi prvi". */
+/** A tile's quiet line: its real number of businesses, or "Još nema djelatnosti". */
 export function tileCountText(tile: Pick<HomeWebTile, "count">): HomePart {
-  if (tile.count < 1) return { text: msg("Budi prvi") };
+  if (tile.count < 1) return { text: msg("Još nema djelatnosti") };
   return { text: msg("{count} {count|djelatnost|djelatnosti}"), vars: { count: tile.count } };
 }
 
@@ -355,10 +355,21 @@ function membershipCard({ overview, reels, playEdition }: ForYouInput): ForYouCa
     line.push({ text: msg("prvih 12 mjeseci bez plaćanja") });
   if (overview.businesses > 0 && reels && reels.limit !== null && reels.package === held)
     line.push({
+      // "od 1 reela", "od 3 reela", "od 7 reelova": the word follows the limit.
       text:
         reels.period === "day"
-          ? msg("{count} od {limit} reelsa danas")
-          : msg("{count} od {limit} reelsa ove sedmice"),
+          ? bosnianForm(
+              reels.limit,
+              msg("{count} od {limit} reela danas"),
+              msg("{count} od {limit} reela danas"),
+              msg("{count} od {limit} reelova danas"),
+            )
+          : bosnianForm(
+              reels.limit,
+              msg("{count} od {limit} reela ove sedmice"),
+              msg("{count} od {limit} reela ove sedmice"),
+              msg("{count} od {limit} reelova ove sedmice"),
+            ),
       vars: { count: Math.min(reels.used, reels.limit), limit: reels.limit },
     });
   return {

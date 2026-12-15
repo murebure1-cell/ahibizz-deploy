@@ -8,12 +8,6 @@ export const content: Messages = {
     "أدلة ونصائح للأعمال وأخبار لمجتمع AhiBizz.",
     "AhiBizz topluluğu için rehberler, iş ipuçları ve haberler.",
   ],
-  "Vodiči za lakše korištenje, savjeti za tvoj posao i novosti iz zajednice.": [
-    "Guides for easier use, tips for your business and community news.",
-    "Ratgeber für die einfache Nutzung, Tipps für dein Geschäft und Neuigkeiten aus der Community.",
-    "أدلة لاستخدام أسهل، ونصائح لعملك، وأخبار المجتمع.",
-    "Daha kolay kullanım için rehberler, işin için ipuçları ve topluluk haberleri.",
-  ],
   "Pretraži članke": [
     "Search articles",
     "Artikel durchsuchen",
@@ -60,26 +54,12 @@ export const content: Messages = {
     "Bu seçim için makale yok.",
   ],
   "Stranice članaka": ["Article pages", "Artikelseiten", "صفحات المقالات", "Makale sayfaları"],
-  "Nazad na blog": ["Back to the blog", "Zurück zum Blog", "العودة إلى المدونة", "Bloga dön"],
   "Prijavi se za čuvanje članka": [
     "Sign in to save the article",
     "Melde dich an, um den Artikel zu speichern",
     "سجّل الدخول لحفظ المقالة",
     "Makaleyi kaydetmek için giriş yap",
   ],
-  "Pogledaj ostale članke": [
-    "See other articles",
-    "Weitere Artikel ansehen",
-    "شاهد مقالات أخرى",
-    "Diğer makalelere bak",
-  ],
-  "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Razgovori koje već imaš ostaju u porukama.":
-    [
-      "Blocking stops new messages and friend requests between you. Conversations you already have stay in your messages.",
-      "Eine Blockierung stoppt neue Nachrichten und Freundschaftsanfragen zwischen euch. Bestehende Unterhaltungen bleiben in den Nachrichten.",
-      "يوقف الحظر الرسائل وطلبات الصداقة الجديدة بينكما. تبقى المحادثات الحالية في الرسائل.",
-      "Engelleme aranızdaki yeni mesajları ve arkadaşlık isteklerini durdurur. Mevcut sohbetlerin mesajlarda kalır.",
-    ],
   "Lista trenutno nije dostupna. Pokušaj ponovo kasnije.": [
     "The list is not available right now. Try again later.",
     "Die Liste ist gerade nicht verfügbar. Versuche es später erneut.",
@@ -100,11 +80,11 @@ export const content: Messages = {
     "لم يتم تحديث الإشعار. حاول مرة أخرى.",
     "Bildirim güncellenmedi. Tekrar dene.",
   ],
-  "Obavijesti trenutno nisu dostupne.": [
-    "Notifications are not available right now.",
-    "Mitteilungen sind gerade nicht verfügbar.",
-    "الإشعارات غير متاحة حاليًا.",
-    "Bildirimler şu anda kullanılamıyor.",
+  "Obavijesti trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Notifications are not available right now. Refresh the page or try again in a few minutes.",
+    "Mitteilungen sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الإشعارات غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Bildirimler şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Označi sve pročitano": [
     "Mark all as read",
@@ -113,30 +93,24 @@ export const content: Messages = {
     "Tümünü okundu işaretle",
   ],
   Novo: ["New", "Neu", "جديد", "Yeni"],
-  "Još nema obavijesti.": [
-    "No notifications yet.",
-    "Noch keine Mitteilungen.",
-    "لا توجد إشعارات بعد.",
-    "Henüz bildirim yok.",
-  ],
   "Stranice obavijesti": [
     "Notification pages",
     "Mitteilungsseiten",
     "صفحات الإشعارات",
     "Bildirim sayfaları",
   ],
-  "Nalog trenutno nije dostupan.": [
-    "The account is not available right now.",
-    "Das Konto ist gerade nicht verfügbar.",
-    "الحساب غير متاح حاليًا.",
-    "Hesap şu anda kullanılamıyor.",
+  "Nalog trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The account is not available right now. Refresh the page or try again in a few minutes.",
+    "Das Konto ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الحساب غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Hesap şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
-  "Moji reels": ["My Reels", "Meine Reels", "مقاطع Reels الخاصة بي", "Reels'lerim"],
-  "Moji reels trenutno nisu dostupni.": [
-    "My Reels are not available right now.",
-    "Meine Reels sind gerade nicht verfügbar.",
-    "مقاطع Reels الخاصة بي غير متاحة حاليًا.",
-    "Reels'lerim şu anda kullanılamıyor.",
+  "Moji reelovi": ["My Reels", "Meine Reels", "مقاطع Reels الخاصة بي", "Reels'lerim"],
+  "Moji reelovi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "My Reels are not available right now. Refresh the page or try again in a few minutes.",
+    "Meine Reels sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "مقاطع Reels الخاصة بي غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Reels'lerim şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Stranice mojih reelova": [
     "My Reels pages",
@@ -364,7 +338,7 @@ export const content: Messages = {
     "تُحفظ المفضلة وعمليات البحث المحفوظة والصداقات والحظر والإعجابات على Reels مع الحساب.",
     "favoriler, kaydedilen aramalar, bağlantılar, engellemeler ve Reels beğenileri hesapla birlikte saklanır.",
   ],
-  "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne sprema uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.":
+  "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne čuva uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.":
     [
       "Location is used only if you allow it. For nearby businesses the app sends the server coordinates rounded to about 100 m. AhiBizz does not store them with your account. The device remembers only an approximate area (about 1 km) for at most 24 hours so results show right away. It is deleted when you turn off location or sign out.",
       "Der Standort wird nur genutzt, wenn du es erlaubst. Für Betriebe in der Nähe sendet die App auf etwa 100 m gerundete Koordinaten an den Server. AhiBizz speichert sie nicht mit deinem Konto. Auf dem Gerät wird höchstens 24 Stunden nur ein ungefähres Gebiet (etwa 1 km) gespeichert, damit Ergebnisse sofort erscheinen. Es wird gelöscht, wenn du den Standort ausschaltest oder dich abmeldest.",
@@ -475,7 +449,7 @@ export const content: Messages = {
     "ما يُحذف وما يبقى وكيفية إرسال الطلب، حتى بدون التطبيق.",
     "neyin silindiği, neyin kaldığı ve uygulama olmadan da nasıl istek gönderileceği.",
   ],
-  "Samo djelatnost ili Reel brišeš u nalogu, pod Mojim djelatnostima i Mojim reelsima.": [
+  "Samo djelatnost ili Reel brišeš u nalogu, pod Mojim djelatnostima i Mojim reelovima.": [
     "You delete just a business or a Reel in your account, under My businesses and My Reels.",
     "Nur einen Betrieb oder ein Reel löschst du im Konto unter Meine Betriebe und Meine Reels.",
     "لحذف نشاط تجاري أو Reel فقط، استخدم حسابك ضمن أنشطتي ومقاطع Reels الخاصة بي.",
@@ -520,11 +494,11 @@ export const content: Messages = {
     "الأنشطة التجارية المحفوظة",
     "Kaydedilen işletmeler",
   ],
-  "Pretrage trenutno nisu dostupne.": [
-    "Searches are not available right now.",
-    "Suchen sind gerade nicht verfügbar.",
-    "عمليات البحث غير متاحة حاليًا.",
-    "Aramalar şu anda kullanılamıyor.",
+  "Pretrage trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Searches are not available right now. Refresh the page or try again in a few minutes.",
+    "Suchen sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "عمليات البحث غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Aramalar şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Reel djelatnosti": [
     "Business Reel",
@@ -538,12 +512,6 @@ export const content: Messages = {
     "قراءة {count} دقيقة",
     "{count} dk okuma",
   ],
-  "Izdvojeno na blogu": [
-    "Featured on the blog",
-    "Im Blog hervorgehoben",
-    "مميز في المدونة",
-    "Blogda öne çıkan",
-  ],
   Izdvojeno: ["Featured", "Hervorgehoben", "مميز", "Öne çıkan"],
   Traži: ["Search", "Suchen", "ابحث", "Ara"],
   "Kako da vratim pristup nalogu?": [
@@ -552,12 +520,12 @@ export const content: Messages = {
     "كيف أستعيد الوصول إلى حسابي؟",
     "Hesabıma nasıl yeniden erişirim?",
   ],
-  "Ako si zaboravio lozinku, zatraži novu na prijavi. Ako poruka za potvrdu ne stiže, provjeri neželjenu poštu i da li je adresa tačno unesena. Ako se prijavljuješ, a nalog čeka odobrenje, javi nam se i navedi adresu naloga.":
+  "Zaboravljena lozinka? Zatraži novu na prijavi. Ako poruka za potvrdu ne stiže, provjeri neželjenu poštu i da li je adresa tačno unesena. Ako se i dalje ne možeš prijaviti, javi nam se i navedi adresu naloga.":
     [
-      "If you forgot your password, request a new one on the sign-in page. If the confirmation message does not arrive, check your spam folder and that the address is correct. If you sign in and the account is awaiting approval, contact us and give the account's address.",
-      "Wenn du dein Passwort vergessen hast, fordere bei der Anmeldung ein neues an. Kommt die Bestätigung nicht an, prüfe den Spam-Ordner und ob die Adresse richtig ist. Wenn du dich anmeldest und das Konto auf Freigabe wartet, melde dich bei uns und nenne die Kontoadresse.",
-      "إذا نسيت كلمة المرور، اطلب كلمة جديدة من صفحة تسجيل الدخول. إذا لم تصل رسالة التأكيد، تحقق من البريد المزعج ومن صحة العنوان. إذا كنت تسجل الدخول والحساب بانتظار الموافقة، تواصل معنا واذكر عنوان الحساب.",
-      "Şifreni unuttuysan giriş sayfasından yenisini iste. Onay mesajı gelmiyorsa istenmeyen klasörünü ve adresin doğru girildiğini kontrol et. Giriş yapıyorsan ve hesap onay bekliyorsa bize yaz ve hesap adresini belirt.",
+      "Forgot your password? Ask for a new one on the sign-in page. If the confirmation message does not arrive, check your spam folder and whether the address was typed correctly. If you still cannot sign in, contact us and give the account's address.",
+      "Passwort vergessen? Fordere auf der Anmeldeseite ein neues an. Wenn die Bestätigungsnachricht nicht ankommt, prüfe den Spam-Ordner und ob die Adresse richtig eingegeben ist. Wenn du dich trotzdem nicht anmelden kannst, melde dich bei uns und nenne die Adresse des Kontos.",
+      "نسيت كلمة المرور؟ اطلب كلمة جديدة في صفحة تسجيل الدخول. إذا لم تصل رسالة التأكيد، فتحقق من البريد غير المرغوب فيه ومن كتابة العنوان بشكل صحيح. إذا بقيت غير قادر على الدخول، فتواصل معنا واذكر عنوان الحساب.",
+      "Şifreni mi unuttun? Giriş sayfasında yenisini iste. Onay mesajı gelmezse istenmeyen e-postaları ve adresin doğru yazılıp yazılmadığını kontrol et. Yine de giriş yapamıyorsan bize yaz ve hesabın adresini belirt.",
     ],
   "Idi na prijavu": ["Go to sign-in", "Zur Anmeldung", "انتقل إلى تسجيل الدخول", "Girişe git"],
   "Moja djelatnost": ["My business", "Mein Betrieb", "نشاطي التجاري", "İşletmem"],
@@ -567,19 +535,13 @@ export const content: Messages = {
     "كيف أنشر نشاطًا تجاريًا؟",
     "İşletmemi nasıl yayımlarım?",
   ],
-  "U nalogu otvori Djelatnosti i odaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.":
+  "U nalogu otvori Djelatnosti i izaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.":
     [
       "In your account open Businesses and choose to add one. Enter the city, description, contact and photos. Publishing a business is free.",
       "Öffne im Konto Betriebe und wähle Hinzufügen. Gib Stadt, Beschreibung, Kontakt und Fotos ein. Die Veröffentlichung ist kostenlos.",
       "افتح الأنشطة التجارية في حسابك واختر الإضافة. أدخل المدينة والوصف وبيانات التواصل والصور. نشر النشاط التجاري مجاني.",
       "Hesabında İşletmeler'i aç ve eklemeyi seç. Şehir, açıklama, iletişim ve fotoğrafları gir. İşletme yayımlamak ücretsizdir.",
     ],
-  "Booking i termini": [
-    "Booking and appointments",
-    "Buchung und Termine",
-    "الحجز والمواعيد",
-    "Rezervasyon ve randevular",
-  ],
   "Gdje mogu provjeriti ili promijeniti termin?": [
     "Where can I check or change an appointment?",
     "Wo kann ich einen Termin prüfen oder ändern?",
@@ -625,7 +587,7 @@ export const content: Messages = {
     "كيف أنشر فيديو قصيرًا لنشاطي التجاري؟",
     "İşletmem için kısa video nasıl paylaşırım?",
   ],
-  "Otvori Moji reels, odaberi djelatnost i dodaj snimak s naslovom koji objašnjava šta je na videu. Prikaži vlastiti rad ili uslugu koja je dostupna na profilu. Reel se prikazuje nakon odobrenja, najviše 24 sata; nakon toga se snimak i naslovnica brišu. Možeš ga povući i ranije.":
+  "Otvori Moji reelovi, izaberi djelatnost i dodaj snimak s naslovom koji objašnjava šta je na videu. Prikaži vlastiti rad ili uslugu koja je dostupna na profilu. Reel se prikazuje nakon odobrenja, najviše 24 sata; nakon toga se snimak i naslovnica brišu. Možeš ga povući i ranije.":
     [
       "Open My Reels, choose a business and add a video with a title that explains what it shows. Show your own work or a service available on the profile. A Reel appears after approval for at most 24 hours; then the video and cover are deleted. You can also withdraw it earlier.",
       "Öffne Meine Reels, wähle einen Betrieb und füge ein Video mit einem Titel hinzu, der den Inhalt erklärt. Zeige eigene Arbeit oder eine Leistung aus dem Profil. Ein Reel erscheint nach der Freigabe höchstens 24 Stunden; danach werden Video und Titelbild gelöscht. Du kannst es auch früher zurückziehen.",
@@ -639,26 +601,13 @@ export const content: Messages = {
     "كيف أضيف نشاطًا تجاريًا أو أعدّله؟",
     "İşletme nasıl eklerim ya da düzenlerim?",
   ],
-  "Pitaj AhiBizz vodič": [
-    "Ask the AhiBizz guide",
-    "Frag den AhiBizz-Ratgeber",
-    "اسأل دليل AhiBizz",
-    "AhiBizz rehberine sor",
-  ],
   "Šta želiš saznati?": [
     "What would you like to know?",
     "Was möchtest du wissen?",
     "ماذا تريد أن تعرف؟",
     "Ne öğrenmek istiyorsun?",
   ],
-  "Npr. Kako da promijenim termin?": [
-    "E.g. How do I change an appointment?",
-    "Z. B. Wie ändere ich einen Termin?",
-    "مثلًا: كيف أغيّر موعدًا؟",
-    "Örn. Randevumu nasıl değiştiririm?",
-  ],
-  "Brza pitanja": ["Quick questions", "Schnelle Fragen", "أسئلة سريعة", "Hızlı sorular"],
-  "Probaj kraće pitanje, odaberi temu iznad ili piši podršci.": [
+  "Probaj kraće pitanje, izaberi temu iznad ili piši podršci.": [
     "Try a shorter question, choose a topic above or write to support.",
     "Versuche eine kürzere Frage, wähle oben ein Thema oder schreibe dem Support.",
     "جرّب سؤالًا أقصر، أو اختر موضوعًا أعلاه، أو راسل الدعم.",
@@ -670,26 +619,8 @@ export const content: Messages = {
     "انقل السؤال إلى طلب",
     "Soruyu isteğe aktar",
   ],
-  "Kontaktiraj podršku": [
-    "Contact support",
-    "Support kontaktieren",
-    "تواصل مع الدعم",
-    "Destekle iletişime geç",
-  ],
-  "Opiši problem. Odgovor dobivaš emailom.": [
-    "Describe the problem. You get the answer by email.",
-    "Beschreibe das Problem. Die Antwort erhältst du per E-Mail.",
-    "صف المشكلة. ستصلك الإجابة بالبريد الإلكتروني.",
-    "Sorunu anlat. Yanıtı e-postayla alırsın.",
-  ],
   Tema: ["Topic", "Thema", "الموضوع", "Konu"],
   Ostalo: ["Other", "Sonstiges", "أخرى", "Diğer"],
-  "Opis problema": [
-    "Problem description",
-    "Problembeschreibung",
-    "وصف المشكلة",
-    "Sorun açıklaması",
-  ],
   "Kada se desilo i na kojoj stranici?": [
     "When did it happen and on which page?",
     "Wann ist es passiert und auf welcher Seite?",
@@ -715,11 +646,11 @@ export const content: Messages = {
     "تم تحديث القواعد.",
     "Kurallar güncellendi.",
   ],
-  "Provjera pravila trenutno nije dostupna.": [
-    "Checking the rules is not available right now.",
-    "Die Prüfung der Regeln ist gerade nicht verfügbar.",
-    "التحقق من القواعد غير متاح حاليًا.",
-    "Kural kontrolü şu anda kullanılamıyor.",
+  "Provjera pravila trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Checking the rules is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Prüfung der Regeln ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "التحقق من القواعد غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Kural kontrolü şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Učitaj nova pravila": [
     "Load the new rules",
@@ -881,7 +812,7 @@ export const content: Messages = {
     "لا تحتاج إلى حذف الحساب لهذا:",
     "Bunun için hesabı silmen gerekmez:",
   ],
-  "izbriši pojedinu djelatnost s njenim fotografijama, opisom, kontaktom, lokacijom i Reelsima.": [
+  "izbriši pojedinu djelatnost s njenim fotografijama, opisom, kontaktom, lokacijom i reelovima.": [
     "delete a single business with its photos, description, contact, location and Reels.",
     "lösche einen einzelnen Betrieb mit Fotos, Beschreibung, Kontakt, Standort und Reels.",
     "احذف نشاطًا تجاريًا واحدًا مع صوره ووصفه وبيانات تواصله وموقعه ومقاطع Reels.",
@@ -893,7 +824,7 @@ export const content: Messages = {
     "احذف Reel قبل انتهائه. يُحذف كل Reel تلقائيًا بعد 24 ساعة من النشر على أي حال.",
     "Reel'i süresi dolmadan sil. Her Reel zaten yayından 24 saat sonra kendiliğinden silinir.",
   ],
-  "Recenziju koju si napisao možeš povući na profilu djelatnosti.": [
+  "Svoju recenziju možeš povući na profilu djelatnosti.": [
     "You can withdraw a review you wrote on the business profile.",
     "Eine von dir geschriebene Bewertung kannst du im Betriebsprofil zurückziehen.",
     "يمكنك سحب التقييم الذي كتبته من ملف النشاط التجاري.",
@@ -932,7 +863,7 @@ export const content: Messages = {
     "ما يُحذف وما يبقى",
     "Ne silinir, ne kalır",
   ],
-  "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji Reels i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.":
+  "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji reelovi i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.":
     [
       "Deleted: sign-in and sessions, the profile and its photos, notification devices, saved searches and favorites, connections and blocks, your reviews, your Reels and your reports to support. The text of your messages is replaced with “[Message deleted]”, and your name and contact are removed from bookings.",
       "Gelöscht werden Anmeldung und Sitzungen, das Profil mit Fotos, Geräte für Mitteilungen, gespeicherte Suchen und Favoriten, Kontakte und Blockierungen, deine Bewertungen, deine Reels und deine Meldungen an den Support. Der Text deiner Nachrichten wird durch „[Nachricht gelöscht]“ ersetzt, und dein Name und Kontakt werden aus Buchungen entfernt.",
@@ -1099,7 +1030,7 @@ export const content: Messages = {
     "فشل إرسال الإشعار التجريبي.",
     "Deneme bildirimi gönderilemedi.",
   ],
-  "Ponovo odaberi uključenje da povežeš ovaj nalog.": [
+  "Ponovo izaberi uključenje da povežeš ovaj nalog.": [
     "Choose turn on again to link this account.",
     "Wähle erneut Einschalten, um dieses Konto zu verbinden.",
     "اختر التفعيل مرة أخرى لربط هذا الحساب.",
@@ -1376,12 +1307,6 @@ export const content: Messages = {
     "{count} yeni mesaj",
   ],
   "Pročitaj još": ["Read more", "Weiterlesen", "اقرأ المزيد", "Daha fazla oku"],
-  "Kratki odgovori na najčešća pitanja, na jednom mjestu.": [
-    "Short answers to the most common questions, in one place.",
-    "Kurze Antworten auf die häufigsten Fragen an einem Ort.",
-    "إجابات قصيرة على الأسئلة الأكثر شيوعًا في مكان واحد.",
-    "En sık sorulan sorulara kısa yanıtlar, tek bir yerde.",
-  ],
   "Npr. lozinka, termin, članarina": [
     "E.g. password, appointment, membership",
     "Z. B. Passwort, Termin, Mitgliedschaft",
@@ -1397,7 +1322,6 @@ export const content: Messages = {
     "Bize yaz. Yanıt hesabının e-postasına gelir.",
   ],
   "Email podrške": ["Support email", "Support-E-Mail", "بريد الدعم", "Destek e-postası"],
-  "Dijelovi pomoći": ["Parts of help", "Bereiche der Hilfe", "أقسام المساعدة", "Yardım bölümleri"],
   "Nazad na pomoć": ["Back to help", "Zurück zur Hilfe", "العودة إلى المساعدة", "Yardıma dön"],
   "Pitanja o ovom tekstu": [
     "Questions about this text",
@@ -1413,7 +1337,7 @@ export const content: Messages = {
       "منظومة AHI منصة تروّج حصريًا للأنشطة التجارية للمسلمين والمسلمات الملتزمين. نساعدهم على تقوية أنشطتهم القائمة وتوسيعها وافتتاح أنشطة جديدة. حين نقوّي الفرد، نقوّي المجتمع كله.",
       "AHI ekosistemi, yalnızca dindar Müslüman erkek ve kadınların işletmelerini tanıtan bir platformdur. Güçlenmelerine, mevcut işlerini büyütmelerine ve yeni işletmeler açmalarına yardım ediyoruz. Bireyi güçlendirdiğimizde bütün topluluğu güçlendiririz.",
     ],
-  "AhiBizz je aplikacija AHI ekosistema: mjesto na kojem te djelatnosti možete pronaći, upoznati i s njima poslovati.":
+  "AhiBizz je aplikacija AHI ekosistema: mjesto na kojem te djelatnosti možeš pronaći, upoznati i s njima poslovati.":
     [
       "AhiBizz is the app of the AHI ecosystem: the place where you can find these businesses, get to know them and do business with them.",
       "AhiBizz ist die App des AHI-Ökosystems: der Ort, an dem Sie diese Betriebe finden, kennenlernen und mit ihnen Geschäfte machen können.",
@@ -1427,7 +1351,7 @@ export const content: Messages = {
       "يجري كل تعامل على المنصة، في أي اتجاه، وفق المبادئ الإسلامية حصريًا: دون ربا ودون أي أمور أخرى محرّمة علينا.",
       "Platformdaki her türlü ticaret, hangi yönde olursa olsun, yalnızca İslami ilkelere göre yürür: faiz olmadan ve bize haram olan başka şeyler olmadan.",
     ],
-  "Provjeru vrše korisnici AHI platforme: od posjetilaca i kupaca vaših djelatnosti do internih inspekcija AhiBizza. Interne inspekcije čine volonteri projekta AHI ekosistem.":
+  "Provjeru vrše korisnici AHI platforme: od posjetilaca i kupaca djelatnosti do internih inspekcija AhiBizza. Interne inspekcije čine volonteri projekta AHI ekosistem.":
     [
       "The checks are done by the users of the AHI platform: from the visitors and customers of your businesses to AhiBizz's internal inspections. The internal inspections are made up of volunteers of the AHI ecosystem project.",
       "Die Prüfung übernehmen die Nutzer der AHI-Plattform: von den Besuchern und Kunden Ihrer Betriebe bis zu den internen Inspektionen von AhiBizz. Die internen Inspektionen bestehen aus Freiwilligen des Projekts AHI-Ökosystem.",
@@ -1527,7 +1451,7 @@ export const content: Messages = {
     "عند مخالفة القواعد تُوجَّه ثلاثة إنذارات أولًا، ثم الإيقاف عن الموقع.",
     "Kural ihlalinde önce üç uyarı, ardından siteden uzaklaştırma gelir.",
   ],
-  "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove mailove ne možeš isključiti.":
+  "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove emailove ne možeš isključiti.":
     [
       "When you request or confirm an appointment, a booking or a rental, we send the other party an e-mail with the details. You cannot switch these e-mails off.",
       "Wenn du einen Termin, eine Reservierung oder eine Miete anfragst oder bestätigst, senden wir der anderen Seite eine E-Mail mit den Details. Diese E-Mails kannst du nicht abschalten.",

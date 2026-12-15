@@ -305,7 +305,7 @@ a.coverControl > svg[data-icon="chevron"] {
   font-weight: var(--fw-bold);
   white-space: nowrap;
   transition:
-    background-color var(--motion-fast) ease,
+    background-color var(--motion-fast) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 
@@ -792,7 +792,7 @@ a.coverControl > svg[data-icon="chevron"] {
     var(--ui-accent-border),
     var(--ui-accent)
   );
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .storyRing:active {
   scale: 0.96;

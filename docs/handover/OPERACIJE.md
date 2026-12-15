@@ -97,7 +97,7 @@ izmjenama. Paket ne daje značku identiteta ni Halal oznaku i ne uključuje nika
 3. `pnpm check`, odgovarajući izolirani PostgreSQL scenariji i CI. Posebno potvrdi oba web/Play builda ako se izdaju oba.
 4. Napravi i provjeri svjež backup aplikacije/baze prije objave. Sačuvaj identifikator i datum izvan Git-a.
 5. Prenesi pregledanu reviziju kroz `ahibizz-deploy` na OctaDeploy app 213; zapiši hash i image identitet.
-6. Potvrdi stvarno objavljenu reviziju, live i ready; zatim browser matricu iz `PROVJERA.md` kao gost, korisnik, vlasnik djelatnosti i administrator.
+6. Potvrdi stvarno objavljenu reviziju, live i ready; zatim ključne stranice u browseru kao gost, korisnik, vlasnik djelatnosti i administrator.
 7. Posebno zabilježi testove stvarnih poslovnih transakcija ako su odobreni. Ne poistovjećuj lokalni test, klik i potvrdu bankovne uplate.
 8. Ako provjere ne prođu, vrati prethodnu pregledanu verziju prema operatorskom planu. Ne vraćaj bazu napamet niti prepisuj historiju uplata.
 

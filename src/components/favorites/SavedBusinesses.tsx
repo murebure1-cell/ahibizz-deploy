@@ -97,7 +97,9 @@ export function SavedBusinesses({
           setError(
             failure instanceof FavoritesClientError && [401, 403].includes(failure.status)
               ? t("Prijavi se ponovo za prikaz sačuvanih profila.")
-              : t("Sačuvani profili trenutno nisu dostupni."),
+              : t(
+                  "Sačuvani profili trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                ),
           );
         })
         .finally(() => {

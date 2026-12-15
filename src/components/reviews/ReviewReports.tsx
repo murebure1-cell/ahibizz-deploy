@@ -97,8 +97,8 @@ export function ReviewReports({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="review-reports">
       <ScreenBar
         title={t("Prijavljene recenzije")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("rules")}
+        backLabel={t("Prijave i pravila")}
       />
       <div className={styles.tabs}>
         <button

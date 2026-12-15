@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PreregistrationImport } from "../../../../components/admin/PreregistrationImport";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath, preregistrationsPath } from "../../../../lib/admin-navigation";
+import { businessesBack, preregistrationsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -23,6 +23,7 @@ export const generateMetadata = titled("Pretprijave");
  */
 export default async function PreregistrationsPage() {
   await requireOpen();
+  const back = businessesBack;
   const login = `/prijava?nastavi=${encodeURIComponent(preregistrationsPath)}`;
   const requestHeaders = await headers();
   let profile: SafeAccountProfile | undefined;
@@ -37,13 +38,11 @@ export default async function PreregistrationsPage() {
     const t = await getTranslator();
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title={t("Pretprijave")}
-          backHref={adminSectionPath("businesses")}
-          backLabel={t("Djelatnosti")}
-        />
+        <ScreenBar title={t("Pretprijave")} backHref={back.href} backLabel={t(back.label)} />
         <p className={rowStyles.lead} role="alert">
-          {t("Administracija trenutno nije dostupna.")}
+          {t(
+            "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          )}
         </p>
       </main>
     );
@@ -57,5 +56,7 @@ export default async function PreregistrationsPage() {
   } catch {
     // The screen still opens; it says the numbers are not available.
   }
-  return <PreregistrationImport key={profile.id} operatorId={profile.id} notices={notices} />;
+  return (
+    <PreregistrationImport key={profile.id} operatorId={profile.id} notices={notices} back={back} />
+  );
 }

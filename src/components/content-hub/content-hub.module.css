@@ -112,14 +112,7 @@
   text-decoration: underline;
   text-underline-offset: 0.23em;
 }
-.backLink {
-  display: inline-block;
-  margin-bottom: 1.1rem;
-}
-.backLink {
-  color: var(--ui-accent-text);
-  font-weight: 650;
-}
+
 .toolRow {
   display: flex;
   flex-wrap: wrap;

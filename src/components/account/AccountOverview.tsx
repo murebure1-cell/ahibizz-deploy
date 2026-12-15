@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type AccountOverviewFacts, readOverview } from "../../lib/account-overview";
 import { type AccountSection, accountNotificationsPath } from "../../lib/account-return";
 import { accountShortcuts } from "../../lib/account-shortcuts";
-import { appMenuGroups } from "../../lib/app-menu";
+import { placeGroups } from "../../lib/app-menu";
 import { localDate } from "../../lib/display-date";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { msg } from "../../lib/i18n/translate";
@@ -20,19 +20,21 @@ import {
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { marketingPath } from "../../lib/social-posts";
-import { sponsoredPath } from "../../lib/sponsored";
+import { creditsPath, sponsoredPath } from "../../lib/sponsored";
 import { getSupportConfig } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { ProfileTierCard } from "../membership/ProfileTierCard";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
+import { CountUp } from "../ui/CountUp";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { AccountSwitch } from "./AccountSwitch";
 import { BusinessToday } from "./BusinessToday";
 import { NextAppointmentCard } from "./NextAppointmentCard";
 import styles from "./overview.module.css";
+import { UnreadDot } from "./UnreadDot";
 
 function useAccountRead<T>(
   path: string,
@@ -87,7 +89,7 @@ function ReadError({ retry }: { retry: () => void }) {
   const { t } = useI18n();
   return (
     <p role="status" className={styles.failure}>
-      {t("Podaci trenutno nisu dostupni.")}{" "}
+      {t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}{" "}
       <button type="button" onClick={retry}>
         {t("Pokušaj ponovo")}
       </button>
@@ -158,10 +160,11 @@ const stateLabel = {
 const statePill = { draft: "off", pending: "wait", published: "ok" } as const;
 
 /**
- * "Moj profil", the first screen after sign-in, as drawn (canvas App, MOJ PROFIL, 2026-12-14): the
- * large title with "Uredi", the membership card, "Moje djelatnosti" with "Objavi" (publishing
- * moved here from the dock), then the places of the account in grouped lists, and at the end
- * deleting the account and signing out in red.
+ * "Moj profil", the member's one hub (drawing "Meni prijedlog", 2026-12-15; docs/DEFINICIJA.md
+ * §8): the card, the next appointment, "Moje djelatnosti", then Moj AhiBizz, Poslovanje (only
+ * with a business), Članarina, Uloge (only when the account has one), the places outside the
+ * account, Nalog, and signing out in red at the end. Poruke are in the dock; deleting the
+ * account is in Postavke.
  */
 export function AccountSummary({
   facts,
@@ -195,15 +198,18 @@ export function AccountSummary({
   const photo = profile ? personalProfileImage(profileImageUrl(profile, "photo")) : null;
   const full =
     facts !== null && facts.businessLimit !== null && facts.businesses >= facts.businessLimit;
-  const unread = facts?.unreadThreads ?? 0;
   const incomplete = facts?.businessList.filter((business) => business.gaps) ?? [];
-  // The places outside the account, as in the menu (lib/app-menu.ts), drawn on the profile.
-  const places = appMenuGroups(administrator ? "owner" : "member", {
+  // The places outside the account (lib/app-menu.ts): a member has no menu of her own.
+  const places = placeGroups({
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable: getSupportConfig() !== null,
-    inspector,
-  }).filter((group) => ["ahibizz", "admin", "help"].includes(group.id));
+  });
+  const hasBusiness = (facts?.businesses ?? 0) > 0;
+  const founder = profile?.platformFounder === true;
+  // Basic's free months, said only while this account has them (lib/packages.ts, PROIZVOD).
+  const freeBasic = facts?.package === "basic" && Boolean(facts.freeUntil);
+  const roles = inspector || administrator || founder;
   return (
     <div className={styles.profile} data-design="account-summary">
       <header className={rowStyles.bar}>
@@ -247,51 +253,58 @@ export function AccountSummary({
         </div>
       )}
       <RowGroup title={t("Moje djelatnosti")}>
-        <Row
-          icon="shop"
-          title={t("Moje djelatnosti")}
-          value={
-            facts
-              ? facts.businesses === 0
-                ? t("Nema još")
-                : facts.businessLimit
-                  ? t("{count} od {limit}", { count: facts.businesses, limit: facts.businessLimit })
-                  : numbers.format(facts.businesses)
-              : undefined
-          }
-          onClick={() => onSection("businesses")}
-        />
-        {facts?.businessList.map((business) => (
+        {hasBusiness ? (
+          <>
+            <Row
+              icon="shop"
+              title={t("Moje djelatnosti")}
+              value={
+                facts?.businessLimit
+                  ? t("{count} od {limit}", {
+                      count: facts.businesses,
+                      limit: facts.businessLimit,
+                    })
+                  : numbers.format(facts?.businesses ?? 0)
+              }
+              onClick={() => onSection("businesses")}
+            />
+            {facts?.businessList.map((business) => (
+              <Row
+                key={business.id}
+                title={<span dir="auto">{business.title}</span>}
+                onClick={() => onSection("businesses")}
+                end={
+                  <RowPill kind={statePill[business.status]}>
+                    {t(stateLabel[business.status])}
+                  </RowPill>
+                }
+              />
+            ))}
+            {facts && facts.businesses > facts.businessList.length && (
+              <Row title={t("Sve djelatnosti")} onClick={() => onSection("businesses")} />
+            )}
+            <button
+              type="button"
+              className={`${rowStyles.row} ${styles.publish}`}
+              data-two=""
+              onClick={() => setPublishing(true)}
+            >
+              <Icon name="plus" className={rowStyles.icon} />
+              <span className={rowStyles.text}>
+                <span className={rowStyles.title}>{t("Objavi")}</span>
+                <span className={rowStyles.sub}>{t("Nova djelatnost ili novi reel")}</span>
+              </span>
+            </button>
+          </>
+        ) : (
           <Row
-            key={business.id}
-            title={<span dir="auto">{business.title}</span>}
-            onClick={() => onSection("businesses")}
-            end={
-              <RowPill kind={statePill[business.status]}>{t(stateLabel[business.status])}</RowPill>
-            }
+            icon="plus"
+            title={t("Objavi djelatnost")}
+            sub={freeBasic ? t("Besplatno 12 mjeseci uz Basic") : undefined}
+            onClick={onAddBusiness}
           />
-        ))}
-        {facts && facts.businesses > facts.businessList.length && (
-          <Row title={t("Sve djelatnosti")} onClick={() => onSection("businesses")} />
         )}
-        <button
-          type="button"
-          className={`${rowStyles.row} ${styles.publish}`}
-          data-two=""
-          onClick={() => setPublishing(true)}
-        >
-          <Icon name="plus" className={rowStyles.icon} />
-          <span className={rowStyles.text}>
-            <span className={rowStyles.title}>{t("Objavi")}</span>
-            <span className={rowStyles.sub}>{t("Nova djelatnost ili novi reel")}</span>
-          </span>
-        </button>
       </RowGroup>
-      {facts && facts.businesses === 0 && (
-        <p className={rowStyles.footnote}>
-          {t("Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.")}
-        </p>
-      )}
       {incomplete.length === 1 && (
         <p className={rowStyles.footnote}>
           {t("Djelatnost {title} još nije potpuna. Otvori je i dopuni što nedostaje.", {
@@ -321,86 +334,106 @@ export function AccountSummary({
         full && <p className={rowStyles.footnote}>{t(packageFullText)}</p>
       )}
       {children}
-      <nav aria-label={t("Moj nalog")}>
-        <RowGroup title={t("Nalog")}>
-          <Row icon="globe" title={t("Postavke")} onClick={() => onSection("settings")} />
-          <Row icon="bell" title={t("Obavijesti")} href={accountNotificationsPath} />
-          <Row
-            icon="message"
-            title={t("Poruke")}
-            onClick={() => onSection("messages")}
-            end={
-              unread > 0 ? (
-                <span className={rowStyles.count}>
-                  <span className={styles.srOnly}>{t("Nepročitani razgovori")} </span>
-                  {unread}
-                </span>
-              ) : undefined
-            }
-          />
+      <nav aria-label={t("Moj profil")}>
+        <RowGroup title={t("Moj AhiBizz")}>
+          <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
+          <Row icon="heart" title={t("Sačuvano")} onClick={() => onSection("saved")} />
           <Row
             icon="people"
             title={t("Prijatelji")}
-            value={typeof facts?.friends === "number" ? numbers.format(facts.friends) : undefined}
+            value={
+              typeof facts?.friends === "number" ? (
+                <CountUp value={facts.friends} format={(n) => numbers.format(n)} />
+              ) : undefined
+            }
             onClick={() => onSection("connections")}
           />
-          <Row icon="heart" title={t("Sačuvano")} onClick={() => onSection("saved")} />
-          <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
+          <Row
+            icon="bell"
+            title={t("Obavijesti")}
+            href={accountNotificationsPath}
+            value={<UnreadDot />}
+          />
           <Row icon="star" title={t("Bedževi")} href="/nalog/bedzevi" />
-          {facts?.billing && (
-            <Row
-              icon="doc"
-              title={t("Moja članarina")}
-              value={facts.package ? packageName(facts.package) : undefined}
-              href={membershipPath}
-            />
-          )}
-          {facts && <AccountSwitch currentId={facts.accountId} />}
-          {profile?.platformFounder && !administrator && (
-            <Row
-              icon="shield"
-              title={t("Ulaz u administraciju")}
-              href="/prijava?administracija=1"
-            />
-          )}
         </RowGroup>
-        <RowGroup title={t("Poslovanje")}>
-          <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
-          {facts && (
-            // The numbers of the last 30 days open "Analitika".
-            <Row
-              icon="chart"
-              title={t("Analitika")}
-              sub={t("Pregledi profila · 30 dana")}
-              value={numbers.format(facts.profileViews ?? 0)}
-              href="/nalog/analitika"
-            />
-          )}
-          {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
-          {facts?.sponsored ? (
-            <Row
-              icon="layers"
-              title={t("Sponzorisano")}
-              href={sponsoredPath}
-              value={
-                facts.credits === "unlimited"
-                  ? "∞"
-                  : facts.credits !== undefined
-                    ? t("{count} kredita", { count: numbers.format(facts.credits) })
-                    : undefined
-              }
-            />
-          ) : (
-            <Row
-              icon="layers"
-              title={t("Sponzorisano")}
-              end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
-            />
-          )}
-          {inspector && (
-            <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
-          )}
-        </RowGroup>
+        {hasBusiness && (
+          <RowGroup title={t("Poslovanje")}>
+            <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+            {facts && (
+              // The numbers of the last 30 days open "Analitika".
+              <Row
+                icon="chart"
+                title={t("Analitika")}
+                sub={t("Pregledi profila · 30 dana")}
+                value={
+                  <CountUp value={facts.profileViews ?? 0} format={(n) => numbers.format(n)} />
+                }
+                href="/nalog/analitika"
+              />
+            )}
+            {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
+            {facts?.sponsored ? (
+              <Row icon="layers" title={t("Sponzorisano")} href={sponsoredPath} />
+            ) : (
+              <Row
+                icon="layers"
+                title={t("Sponzorisano")}
+                end={<RowPill kind="off">{t("Uskoro")}</RowPill>}
+              />
+            )}
+          </RowGroup>
+        )}
+        {(facts?.billing || facts?.sponsored) && (
+          <RowGroup title={t("Članarina")}>
+            {facts.billing && (
+              <Row
+                icon="card"
+                title={t("Moja članarina")}
+                value={facts.package ? packageName(facts.package) : undefined}
+                href={membershipPath}
+              />
+            )}
+            {facts.sponsored && (
+              <Row
+                icon="doc"
+                title={t("Ahi krediti")}
+                value={
+                  facts.credits === "unlimited"
+                    ? "∞"
+                    : facts.credits !== undefined
+                      ? numbers.format(facts.credits)
+                      : undefined
+                }
+                href={creditsPath}
+              />
+            )}
+          </RowGroup>
+        )}
+        {roles && (
+          <RowGroup title={t("Uloge")}>
+            {inspector && (
+              <Row icon="shield" title={t("Inspekcija")} href={moderationPaths.inspection} />
+            )}
+            {administrator ? (
+              <>
+                <Row icon="shield" title={t("Administracija")} href="/administracija" />
+                <Row
+                  icon="swap"
+                  title={t("Odvojena administracija")}
+                  href="/administracija/odvojena"
+                />
+              </>
+            ) : (
+              founder && (
+                <Row
+                  icon="shield"
+                  title={t("Ulaz u administraciju")}
+                  href="/prijava?administracija=1"
+                />
+              )
+            )}
+          </RowGroup>
+        )}
         {places.map((group) => (
           <RowGroup key={group.id} title={t(group.title)}>
             {group.rows.map((row) =>
@@ -417,19 +450,16 @@ export function AccountSummary({
             )}
           </RowGroup>
         ))}
+        <RowGroup title={t("Nalog")}>
+          <Row icon="sliders" title={t("Postavke")} onClick={() => onSection("settings")} />
+          {facts && <AccountSwitch currentId={facts.accountId} />}
+        </RowGroup>
       </nav>
-      <RowGroup>
-        <Row
-          icon="trash"
-          tone="danger"
-          title={t("Brisanje naloga")}
-          href="/brisanje-naloga"
-          end={false}
-        />
-        {onLogout && (
+      {onLogout && (
+        <RowGroup>
           <Row icon="logout" tone="danger" title={t("Odjava")} onClick={onLogout} end={false} />
-        )}
-      </RowGroup>
+        </RowGroup>
+      )}
       <Sheet
         open={publishing}
         onClose={() => setPublishing(false)}

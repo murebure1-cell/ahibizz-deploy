@@ -13,7 +13,7 @@ import { requireOpen } from "../../../../server/opening-gate";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Bedževi", { robots: { index: false, follow: false } });
 
-/** "Bedževi", opened from "Moj nalog": earned ones as medals, the rest with how far along. */
+/** "Bedževi", opened from "Moj profil": earned ones as medals, the rest with how far along. */
 export default async function BadgesPage() {
   await requireOpen();
   const auth = getAuthService();
@@ -34,7 +34,9 @@ export default async function BadgesPage() {
         )}
       </p>
       {!counts ? (
-        <p className={styles.lead}>{t("Podaci trenutno nisu dostupni.")}</p>
+        <p className={styles.lead}>
+          {t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </p>
       ) : (
         <>
           {/* As drawn (canvas NalogApp, BEDŽEVI): two columns of cards, the badge's mark in a

@@ -220,7 +220,7 @@ export const investmentPage = {
   eyebrow: msg("Prijave investitora su otvorene"),
   title: msg("AHI Investment"),
   lead: msg(
-    "Investitori razmatraju biznis planove članova AhiBizza i biraju jedan od sedam modela finansiranja. Prvi korak je prijava investitora.",
+    "Investitori se prijavljuju i biraju koji ih od sedam modela finansiranja zanimaju. Slanje biznis planova otvaramo kasnije.",
   ),
   applyLabel: msg("Prijavi se kao investitor"),
   modelsLabel: msg("Pogledaj modele"),
@@ -236,9 +236,9 @@ export const investmentPage = {
       text: msg("Svaku prijavu pregleda administracija, ručno. Javljamo ti se emailom."),
     },
     {
-      title: msg("Dobijaš biznis planove"),
+      title: msg("Kasnije: biznis planovi"),
       text: msg(
-        "Članovi AhiBizza šalju planove, a ti biraš šta ćeš razmotriti. Ovaj korak otvaramo naknadno.",
+        "Članovi AhiBizza će slati planove, a ti ćeš birati šta razmotriti. Ovaj korak otvaramo naknadno.",
       ),
     },
   ],
@@ -257,8 +257,6 @@ export const investmentPage = {
 
 /** The app's own screen, as drawn on the phone board. */
 export const investmentScreen = {
-  lead: msg(
-    "Investitori razmatraju biznis planove članova AhiBizza i biraju jedan od sedam modela finansiranja.",
-  ),
+  lead: msg("Investitori se prijavljuju i biraju koji ih od sedam modela finansiranja zanimaju."),
   later: msg("Slanje biznis planova otvaramo naknadno. Svaku prijavu pregleda administracija."),
 } as const;

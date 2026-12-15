@@ -273,10 +273,6 @@ export function attentionCount(items: readonly AlertItem[]): number {
   return items.filter((item) => item.group !== "pozitivno").length;
 }
 
-export function templateTitle(id: MessageTemplateId): string {
-  return messageTemplates[id].title;
-}
-
 function bad(): never {
   throw new Error("invalid_admin_alerts");
 }

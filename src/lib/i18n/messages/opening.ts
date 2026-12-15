@@ -73,11 +73,11 @@ export const opening: Messages = {
     "تأكيد البريد الإلكتروني",
     "E-postayı doğrula",
   ],
-  "Administracija ručno odobrava nove naloge. Kad tvoj bude odobren, dobit ćeš email.": [
-    "The administration approves new accounts by hand. You will get an email when yours is approved.",
-    "Die Verwaltung gibt neue Konten von Hand frei. Du bekommst eine E-Mail, sobald deines freigegeben ist.",
-    "توافق الإدارة على الحسابات الجديدة يدويًا. ستصلك رسالة عندما تتم الموافقة على حسابك.",
-    "Yönetim yeni hesapları elle onaylar. Hesabın onaylandığında e-posta alacaksın.",
+  "Tvoj nalog još čeka odobrenje. Kad bude odobren, dobit ćeš email.": [
+    "Your account is still waiting for approval. When it is approved, you will get an email.",
+    "Dein Konto wartet noch auf die Freigabe. Sobald es freigegeben ist, bekommst du eine E-Mail.",
+    "ما زال حسابك بانتظار الموافقة. عند الموافقة عليه ستصلك رسالة بالبريد الإلكتروني.",
+    "Hesabın hâlâ onay bekliyor. Onaylandığında bir e-posta alacaksın.",
   ],
   "Link vrijedi {count} sat.": [
     "The link is valid for {count} {count|hour|hours}.",
@@ -103,7 +103,7 @@ export const opening: Messages = {
     "إذا انتهت صلاحيته، استخدم «نسيت كلمة المرور» في صفحة تسجيل الدخول.",
     "Süresi dolarsa giriş sayfasında Şifremi unuttum seçeneğini kullan.",
   ],
-  "Ako istekne, na stranici za prijavu odaberi Pošalji novu potvrdu emaila.": [
+  "Ako istekne, na stranici za prijavu izaberi Pošalji novu potvrdu emaila.": [
     "If it expires, choose Send a new email confirmation on the sign-in page.",
     "Wenn er abläuft, wähle auf der Anmeldeseite „Neue E-Mail-Bestätigung senden“.",
     "إذا انتهت صلاحيته، اختر «إرسال تأكيد جديد للبريد» في صفحة تسجيل الدخول.",

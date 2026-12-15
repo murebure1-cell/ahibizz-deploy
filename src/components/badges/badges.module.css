@@ -120,7 +120,8 @@
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
 }
-.tile:not([data-earned]) {
+/* Not earned yet: only the medal is dimmed, so the text keeps its contrast (4.5:1). */
+.tile:not([data-earned]) .mark {
   opacity: 0.72;
 }
 .tile strong {

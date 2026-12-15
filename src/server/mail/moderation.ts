@@ -83,7 +83,7 @@ export function moderationMailContent(message: ModerationEmail) {
         intro: `Tvoja recenzija za ${message.business} se objavljuje kad je potvrdiš.`,
         actionLabel: "Objavi recenziju",
         url: message.url,
-        note: "Link vrijedi 72 sata. Ako recenziju nisi pisao ti, zanemari ovu poruku.",
+        note: "Link vrijedi 72 sata. Ako recenzija nije tvoja, zanemari ovu poruku.",
       });
     case "review-removed":
       return renderAhiEmail({
