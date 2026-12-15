@@ -34,8 +34,9 @@
   font: inherit;
 }
 
-.workspace svg,
-.profile svg:not(.profileSafety svg) {
+/* Icons only: the membership card ([data-tier]) and the rows draw their own sizes. */
+.workspace svg:not(:is(.profileSafety, [data-tier]) svg),
+.profile svg:not(:is(.profileSafety, [data-tier]) svg) {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
