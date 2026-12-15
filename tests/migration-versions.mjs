@@ -101,5 +101,4 @@ export const migrationVersions = [
   "0098_reported_conversation_views.sql",
   "0099_reported_conversation_until_deleted.sql",
   "0100_membership_prices_50_80_120.sql",
-  "0101_drop_v5_tables.sql",
 ];
