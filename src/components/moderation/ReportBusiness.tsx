@@ -10,7 +10,7 @@ import {
   moderationRules,
 } from "../../lib/moderation";
 import { useT } from "../i18n/LocaleProvider";
-import support from "../support/resources.module.css";
+import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
 
@@ -45,63 +45,73 @@ export function ReportBusiness({ businessId, title }: { businessId: string; titl
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={support.page} data-design="report-business">
-      <Link href={`/djelatnosti/${businessId}`}>{t("Nazad na profil")}</Link>
-      <h1>{t("Prijavi kršenje pravila")}</h1>
-      <p dir="auto">
-        <b>{title}</b>
-      </p>
+    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="report-business">
+      <ScreenBar
+        title={t("Prijavi kršenje pravila")}
+        backHref={`/djelatnosti/${businessId}`}
+        backLabel={title}
+      />
+      <RowGroup>
+        <Row icon="shop" title={<span dir="auto">{title}</span>} sub={t("Djelatnost")} />
+      </RowGroup>
       {sent ? (
-        <p className={support.confirmed} role="status">
+        <p className={rowStyles.infoCard} role="status">
           {t("Prijava je poslana. Administracija šalje nenajavljenu provjeru.")}
         </p>
       ) : (
         <form
-          className={styles.report}
           onSubmit={(event) => {
             event.preventDefault();
             void send();
           }}
         >
-          <fieldset className={styles.field}>
-            <legend>{t("Koje pravilo")}</legend>
-            <div className={styles.chips}>
+          <RowGroup title={t("Koje pravilo")}>
+            <fieldset className={styles.ruleChoice}>
+              <legend className={styles.srOnly}>{t("Koje pravilo")}</legend>
               {moderationRuleIds.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={rule === id}
-                  onClick={() => setRule(id)}
-                >
-                  {t(moderationRules[id])}
-                </button>
+                <label key={id} className={rowStyles.row}>
+                  <span className={rowStyles.text}>
+                    <span className={rowStyles.title}>{t(moderationRules[id])}</span>
+                  </span>
+                  <input
+                    type="radio"
+                    name="pravilo"
+                    className={rowStyles.radio}
+                    checked={rule === id}
+                    onChange={() => setRule(id)}
+                  />
+                </label>
               ))}
+            </fieldset>
+          </RowGroup>
+          <RowGroup>
+            <div className={rowStyles.field}>
+              <label htmlFor="report-details">{t("Šta si vidio")}</label>
+              <textarea
+                id="report-details"
+                rows={4}
+                maxLength={max}
+                value={details}
+                onChange={(event) => setDetails(event.target.value)}
+              />
             </div>
-          </fieldset>
-          <div className={styles.field}>
-            <label htmlFor="report-details">{t("Šta si vidio")}</label>
-            <textarea
-              id="report-details"
-              rows={5}
-              maxLength={max}
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-            />
-            <small>
-              {t("Napiši konkretno: šta, kada i gdje. Najmanje 20 znakova.")} ({length}/{max})
-            </small>
-          </div>
+          </RowGroup>
+          <p className={rowStyles.footnote}>
+            {t("Napiši konkretno: šta, kada i gdje. Najmanje 20 znakova.")} ({length}/{max})
+          </p>
           {error && (
-            <p className={styles.alert} role="alert">
+            <p className={`${rowStyles.footnote} ${styles.alert}`} role="alert">
               {t(error)}
             </p>
           )}
-          <button type="submit" className={styles.button} data-kind="main" disabled={!ready}>
-            {busy ? t("Šaljem…") : t("Pošalji prijavu")}
-          </button>
+          <div className={rowStyles.actions}>
+            <button type="submit" className="button button-primary" disabled={!ready}>
+              {busy ? t("Šaljem…") : t("Pošalji prijavu")}
+            </button>
+          </div>
         </form>
       )}
-      <p>
+      <p className={rowStyles.footnote}>
         {t(
           "Prijava ide administraciji, koja šalje nenajavljenog inspektora. Inspektor ne vidi ko je prijavio.",
         )}{" "}

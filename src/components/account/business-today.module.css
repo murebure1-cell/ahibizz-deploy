@@ -1,11 +1,12 @@
 .panel {
   min-width: 0;
-  padding: clamp(16px, 3vw, 26px);
-  margin-bottom: 18px;
+  /* A grouped card like the profile's other groups (iPhone look, 2026-12-15). */
+  margin: 28px var(--rows-inset, var(--space-4)) 0;
+  padding: 12px 16px;
   background: var(--ui-surface);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
 }
 .panel header,
 .title,
@@ -24,10 +25,16 @@
   margin: 0;
 }
 .panel h2 {
-  font-size: 1.16rem;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
 }
 .panel h3 {
-  font-size: 1rem;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+.panel header > span {
+  font-size: var(--fs-meta);
 }
 .panel header > span,
 .panel small,
@@ -45,9 +52,9 @@
   padding: 4px 10px;
 }
 .group {
-  border-top: 1px solid var(--ui-border);
-  margin-top: 15px;
-  padding-top: 12px;
+  border-top: 0.5px solid var(--ui-line);
+  margin-top: 10px;
+  padding-top: 8px;
 }
 .panel ul {
   list-style: none;
@@ -62,8 +69,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 650;
-  font-size: 0.9375rem;
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-body);
   min-height: 38px;
   color: var(--ui-accent-text);
   text-decoration: none;
@@ -87,7 +94,7 @@
   margin-inline-start: auto;
 }
 .empty {
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
   margin-bottom: 3px;
 }
 @media (max-width: 540px) {

@@ -542,15 +542,35 @@
   color: var(--ui-muted);
 }
 
-/* The public report: a page of its own like the support pages, the chips as above. */
-.report {
+/* The public report in the iPhone look (PostavkeApp "prijavi"): the rules as choice rows. */
+.ruleChoice {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-block-start: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.report .button {
-  align-self: flex-start;
+.ruleChoice label {
+  cursor: pointer;
+}
+/* The inset hairline between rows, as in a RowGroup card. */
+.ruleChoice label + label {
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 16px) 1px;
+}
+:global([dir="rtl"]) .ruleChoice label + label {
+  background-position: left top;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Evidence of a finding in a sheet. */

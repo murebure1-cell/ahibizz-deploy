@@ -12,7 +12,7 @@ import {
   appearanceUpdate,
   readAccountSettings,
 } from "../../lib/account-settings";
-import { languagePath, menuPath } from "../../lib/app-menu";
+import { languageFromSettings, languagePath, menuPath } from "../../lib/app-menu";
 import type { Appearance } from "../../lib/appearance";
 import { localeNames } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -281,7 +281,7 @@ function SettingsWorkspace({
       <ScreenBar
         title={t("Postavke")}
         backHref={administration ? menuPath : "/nalog"}
-        backLabel={administration ? t("Nazad") : t("Moj profil")}
+        backLabel={administration ? t("Meni") : t("Moj profil")}
       />
       {own && (
         <RowGroup title={t("Nalog")}>
@@ -338,7 +338,7 @@ function SettingsWorkspace({
           icon="globe"
           title={t("Jezik")}
           value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
-          href={languagePath}
+          href={`${languagePath}?od=${languageFromSettings}`}
         />
         <div className={styles.theme}>
           <span className={styles.themeName} aria-hidden="true">

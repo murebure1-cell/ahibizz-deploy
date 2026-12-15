@@ -579,4 +579,12 @@ export const preregistration: Messages = {
   ],
   Dopuni: ["Complete", "Ergänzen", "أكمل", "Tamamla"],
   "besplatno do": ["free until", "kostenlos bis", "مجانًا حتى", "şu tarihe kadar ücretsiz:"],
+  // The file picker of the administration's imports.
+  "Odaberi datoteku": ["Choose file", "Datei wählen", "اختر ملفًا", "Dosya seç"],
+  "Nije odabrana datoteka": [
+    "No file chosen",
+    "Keine Datei gewählt",
+    "لم يتم اختيار ملف",
+    "Dosya seçilmedi",
+  ],
 };

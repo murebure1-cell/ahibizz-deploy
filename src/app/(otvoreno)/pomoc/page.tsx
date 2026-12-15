@@ -8,6 +8,7 @@ import { msg } from "../../../lib/i18n/translate";
 import { getAccountService } from "../../../server/auth/accounts";
 import { getTranslator, indexedPage } from "../../../server/i18n";
 import { closedToVisitor } from "../../../server/opening-gate";
+import { placeBack } from "../../../server/screen-back";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = indexedPage(
@@ -30,12 +31,13 @@ export default async function HelpPage({
   const topic = helpTopic(query.tema);
   // While the app is closed for the visitor nothing here leads into it.
   const closed = await closedToVisitor();
+  const back = await placeBack();
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
       <ScreenBar
         title={t("Pomoć")}
-        backHref={closed ? "/" : "/meni"}
-        backLabel={closed ? t("Početna") : t("Meni")}
+        backHref={closed ? "/" : back.href}
+        backLabel={closed ? t("Početna") : t(back.label)}
       />
       <HelpDesk
         key={`${account?.id ?? "gost"}:${topic ?? ""}`}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { type ImportStorage, importActor } from "../../lib/business-import";
 import {
   browserLocationBatchLock,
@@ -17,7 +18,11 @@ import {
   runLocationBatch,
 } from "../../lib/business-location-batch";
 import { accountDate } from "../../lib/display-date";
+import { useT } from "../i18n/LocaleProvider";
+import { ScreenBar } from "../ui/Rows";
+import admin from "./admin-screens.module.css";
 import styles from "./business-import.module.css";
+import { FilePicker } from "./FilePicker";
 import { AdminRequestError } from "./responses";
 
 function errorText(error: unknown): string {
@@ -51,7 +56,9 @@ export function BusinessLocationBatch({
   const [journal, setJournal] = useState<LocationBatchJournal | null>(null);
   const [busy, setBusy] = useState(false),
     [denied, setDenied] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [fileName, setFileName] = useState("");
+  const t = useT();
   const controller = useRef<AbortController | null>(null),
     generation = useRef(0),
     running = useRef(false),
@@ -74,6 +81,7 @@ export function BusinessLocationBatch({
     setBusy(false);
     setDenied(true);
     setError("Prijava ili administratorski pristup više nisu dostupni.");
+    setFileName("");
     if (input.current) input.current.value = "";
   }, []);
   function report(error: unknown) {
@@ -124,6 +132,7 @@ export function BusinessLocationBatch({
     setJournal(null);
     setError("");
     setDenied(false);
+    setFileName(file?.name ?? "");
     if (!file) return;
     setBusy(true);
     try {
@@ -200,6 +209,7 @@ export function BusinessLocationBatch({
         setBatch(null);
         setJournal(null);
         setPreview(null);
+        setFileName("");
         if (input.current) input.current.value = "";
       });
     } catch (error) {
@@ -210,107 +220,112 @@ export function BusinessLocationBatch({
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={styles.layout}>
-      <header className={styles.heading}>
-        <Link href="/administracija?odjeljak=djelatnosti">Djelatnosti</Link>
-        <h1>Lokacije djelatnosti</h1>
-      </header>
-      <section className={styles.panel}>
-        <label className={styles.label} htmlFor="location-batch-file">
-          Pregledane lokacije
-        </label>
-        <input
-          ref={input}
-          id="location-batch-file"
-          type="file"
-          accept="application/json,.json"
-          disabled={busy || denied}
-          onChange={(event) => void select(event.target.files?.[0])}
-        />
-        <p className={styles.hint}>
-          Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju.
-        </p>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-        {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Flokacije">Na prijavu</Link>}
-        {busy && <p role="status">Provjera lokacija…</p>}
-      </section>
-      {batch && preview && (
+    <main id="glavni-sadrzaj" className={admin.wide}>
+      <ScreenBar
+        title="Lokacije djelatnosti"
+        backHref={adminSectionPath("businesses")}
+        backLabel={t("Djelatnosti")}
+      />
+      <div className={`${styles.layout} ${admin.flush}`}>
         <section className={styles.panel}>
-          <div className={styles.summary}>
-            <div>
-              <strong>{batch.records.length}</strong>
-              <span>Pregledane adrese</span>
-            </div>
-            <div>
-              <strong>{completed}</strong>
-              <span>Postavljene lokacije</span>
-            </div>
-          </div>
-          <div className={styles.tableWrap}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Djelatnost</th>
-                  <th scope="col">Adresa</th>
-                  <th scope="col">Tačka i izvor</th>
-                  <th scope="col">Stanje</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batch.records.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{row.title}</th>
-                    <td>
-                      {row.addressLine}
-                      <br />
-                      {row.city}, {row.countryCode}
-                    </td>
-                    <td>
-                      {row.proposed.latitude}, {row.proposed.longitude}
-                      <br />
-                      OSM {row.provenance.osmType}:{row.provenance.osmId}
-                      <br />
-                      <span className={styles.hint}>{accountDate(row.provenance.checkedUtc)}</span>
-                    </td>
-                    <td>
-                      {journal?.done.some((r) => r.id === row.id)
-                        ? "Postavljeno"
-                        : journal?.pending?.id === row.id
-                          ? "Odgovor čeka provjeru"
-                          : "Spremno"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              onClick={() => void apply()}
-              disabled={busy || denied || finished}
-            >
-              {finished
-                ? "Lokacije su postavljene"
-                : journal?.pending
-                  ? "Provjeri napredak i nastavi"
-                  : `Postavi ${batch.records.length} lokacija`}
-            </button>
-            {finished && (
-              <button type="button" disabled={busy || denied} onClick={() => void newBatch()}>
-                Nova provjera
-              </button>
-            )}
-          </div>
+          <label className={styles.label} htmlFor="location-batch-file">
+            Pregledane lokacije
+          </label>
+          <FilePicker
+            inputRef={input}
+            id="location-batch-file"
+            accept="application/json,.json"
+            disabled={busy || denied}
+            fileName={fileName}
+            onChange={(event) => void select(event.target.files?.[0])}
+          />
           <p className={styles.hint}>
-            Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.
+            Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju.
           </p>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+          {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Flokacije">Na prijavu</Link>}
+          {busy && <p role="status">Provjera lokacija…</p>}
         </section>
-      )}
+        {batch && preview && (
+          <section className={styles.panel}>
+            <div className={styles.summary}>
+              <div>
+                <strong>{batch.records.length}</strong>
+                <span>Pregledane adrese</span>
+              </div>
+              <div>
+                <strong>{completed}</strong>
+                <span>Postavljene lokacije</span>
+              </div>
+            </div>
+            <div className={styles.tableWrap}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Djelatnost</th>
+                    <th scope="col">Adresa</th>
+                    <th scope="col">Tačka i izvor</th>
+                    <th scope="col">Stanje</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {batch.records.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">{row.title}</th>
+                      <td>
+                        {row.addressLine}
+                        <br />
+                        {row.city}, {row.countryCode}
+                      </td>
+                      <td>
+                        {row.proposed.latitude}, {row.proposed.longitude}
+                        <br />
+                        OSM {row.provenance.osmType}:{row.provenance.osmId}
+                        <br />
+                        <span className={styles.hint}>
+                          {accountDate(row.provenance.checkedUtc)}
+                        </span>
+                      </td>
+                      <td>
+                        {journal?.done.some((r) => r.id === row.id)
+                          ? "Postavljeno"
+                          : journal?.pending?.id === row.id
+                            ? "Odgovor čeka provjeru"
+                            : "Spremno"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                onClick={() => void apply()}
+                disabled={busy || denied || finished}
+              >
+                {finished
+                  ? "Lokacije su postavljene"
+                  : journal?.pending
+                    ? "Provjeri napredak i nastavi"
+                    : `Postavi ${batch.records.length} lokacija`}
+              </button>
+              {finished && (
+                <button type="button" disabled={busy || denied} onClick={() => void newBatch()}>
+                  Nova provjera
+                </button>
+              )}
+            </div>
+            <p className={styles.hint}>
+              Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.
+            </p>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

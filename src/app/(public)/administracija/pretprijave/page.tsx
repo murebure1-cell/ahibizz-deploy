@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PreregistrationImport } from "../../../../components/admin/PreregistrationImport";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { preregistrationsPath } from "../../../../lib/admin-navigation";
+import { adminSectionPath, preregistrationsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -37,7 +37,11 @@ export default async function PreregistrationsPage() {
     const t = await getTranslator();
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")} />
+        <ScreenBar
+          title={t("Pretprijave")}
+          backHref={adminSectionPath("businesses")}
+          backLabel={t("Djelatnosti")}
+        />
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}
         </p>

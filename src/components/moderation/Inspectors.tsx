@@ -8,6 +8,7 @@ import {
   adminAccountQuery,
   readAdminAccountPage,
 } from "../../lib/admin-accounts";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { msg } from "../../lib/i18n/translate";
 import {
   createModerationAdminApi,
@@ -74,7 +75,11 @@ export function InspectorList({
   const marked = new Set(inspectors.map((inspector) => inspector.id));
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspectors">
-      <ScreenBar title={t("Inspektori")} backHref="/administracija" backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Inspektori")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
+      />
       <RowGroup title={t("Inspektori")}>
         {inspectors.length ? (
           inspectors.map((inspector) => (
@@ -228,7 +233,11 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
   const canMark = account.eligible || account.marked;
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspector">
-      <ScreenBar title={t("Nalog")} backHref={moderationPaths.inspectors} backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Nalog")}
+        backHref={moderationPaths.inspectors}
+        backLabel={t("Inspektori")}
+      />
       <div className={styles.who}>
         <span className={styles.avatar} aria-hidden="true">
           {account.initials}

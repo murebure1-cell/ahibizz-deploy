@@ -30,6 +30,7 @@ export default async function InspectionTaskPage({ params }: { params: Promise<{
       <ModerationUnavailable
         title={msg("Nenajavljena provjera")}
         backHref={moderationPaths.inspection}
+        backLabel={msg("Inspekcija")}
         missing={
           read.status === 403
             ? msg("Ova stranica je samo za inspektore. Oznaku dodjeljuje administracija.")

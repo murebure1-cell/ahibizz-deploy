@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { appointmentDay, appointmentHours, appointmentTile } from "../../lib/appointment-display";
 import {
   type BookingEntry,
@@ -27,6 +28,7 @@ import {
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
+import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import {
   AppointmentCard,
@@ -77,7 +79,11 @@ function AppointmentsWorkspace({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [refresh, setRefresh] = useState(0);
+    [refresh, setRefresh] = useState(0),
+    [barSlot, setBarSlot] = useState<Element | null>(null);
+  useEffect(() => {
+    setBarSlot(active ? document.querySelector("[data-bar-slot='appointments']") : null);
+  }, [active]);
   useEffect(() => {
     setView(initialView);
     setPage(1);
@@ -252,7 +258,7 @@ function AppointmentsWorkspace({
   }
   return (
     <section className={styles.list} aria-label={t("Moji termini")} data-design="appointments">
-      <div className={styles.head}>
+      <div className={styles.head} data-in-bar={barSlot ? "" : undefined}>
         {heading && <h2>{t("Moji termini")}</h2>}
         <button
           type="button"
@@ -265,6 +271,21 @@ function AppointmentsWorkspace({
           <Icon name="refresh" aria-hidden="true" />
         </button>
       </div>
+      {/* On a phone the refresh stands at the end of the screen bar, like other screens' actions. */}
+      {barSlot &&
+        createPortal(
+          <button
+            type="button"
+            className={rowStyles.barAction}
+            aria-label={t("Osvježi")}
+            title={t("Osvježi")}
+            disabled={busy || loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <Icon name="refresh" aria-hidden="true" />
+          </button>,
+          barSlot,
+        )}
       <fieldset className={styles.views} aria-label={t("Prikaz termina")}>
         {(
           [

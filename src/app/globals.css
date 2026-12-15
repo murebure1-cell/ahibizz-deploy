@@ -355,6 +355,16 @@
  * b1/b2 the surface, m1-m3 the metal (ring, second pattern symbol), ink and sub the text.
  */
 :root {
+  /* Basic as a card object (Dizajn temelj): the app's graphite with the emerald, the same in both themes. */
+  --tier-basic-b1: #14181d;
+  --tier-basic-b2: #1b2027;
+  --tier-basic-m2: #3ccb8f;
+  --tier-basic-ink: #f3f5f7;
+  --tier-basic-sub: #a7afba;
+  --tier-basic-word: #5ed9a5;
+  --tier-basic-line: rgb(255 255 255 / 0.1);
+  --tier-basic-line2: rgb(60 203 143 / 0.4);
+  --tier-basic-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
   --tier-startup-b1: #2b3037;
   --tier-startup-b2: #16191d;
   --tier-startup-m1: #8d96a3;

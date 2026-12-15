@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { MapPoints } from "../../../../components/admin/MapPoints";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { mapPointsPath } from "../../../../lib/admin-navigation";
+import { adminSectionPath, mapPointsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -35,7 +35,11 @@ export default async function MapPointsPage() {
     const t = await getTranslator();
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")} />
+        <ScreenBar
+          title={t("Tačke na mapi")}
+          backHref={adminSectionPath("system")}
+          backLabel={t("Alati")}
+        />
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}
         </p>

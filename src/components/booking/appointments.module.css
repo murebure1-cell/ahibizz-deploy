@@ -53,6 +53,12 @@
   cursor: default;
   opacity: 0.55;
 }
+/* The screen bar carries the refresh on a phone (CustomerAppointments). */
+@media (max-width: 700px) {
+  .head[data-in-bar] {
+    display: none;
+  }
+}
 
 .views {
   display: flex;

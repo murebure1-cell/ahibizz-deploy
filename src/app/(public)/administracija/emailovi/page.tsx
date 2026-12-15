@@ -2,7 +2,9 @@ import Form from "next/form";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { adminMailPath } from "../../../../lib/admin-navigation";
+import admin from "../../../../components/admin/admin-screens.module.css";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { adminMailPath, adminSectionPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -10,6 +12,7 @@ import {
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
 import { authOrigin } from "../../../../server/auth/config";
+import { getTranslator } from "../../../../server/i18n";
 import { mailExamples } from "../../../../server/mail/examples";
 import { emailPreviewDocument } from "../../../../server/mail/preview";
 import { requireOpen } from "../../../../server/opening-gate";
@@ -33,11 +36,18 @@ export default async function AdminMailPage({
     if (error instanceof AccountAccessError && [401, 403].includes(error.status)) redirect(login);
   }
   if (profile && readEligibleNavigationRole(profile) !== "owner") redirect("/nalog");
+  const t = await getTranslator();
   if (!profile) {
     return (
-      <main id="glavni-sadrzaj" className={styles.page}>
-        <h1>Administracija trenutno nije dostupna.</h1>
-        <Link href={login}>Na prijavu</Link>
+      <main id="glavni-sadrzaj" className={rowStyles.screen}>
+        <ScreenBar
+          title="Email poruke"
+          backHref={adminSectionPath("system")}
+          backLabel={t("Alati")}
+        />
+        <p className={rowStyles.lead} role="alert">
+          Administracija trenutno nije dostupna. <Link href={login}>Na prijavu</Link>
+        </p>
       </main>
     );
   }
@@ -53,66 +63,69 @@ export default async function AdminMailPage({
   const groups = [...new Set(mailExamples.map((example) => example.group))];
 
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href="/administracija" className={styles.back}>
-        Administracija
-      </Link>
-      <h1>Email poruke</h1>
-      <Form action={adminMailPath} scroll={false} className={styles.picker}>
-        <label htmlFor="mail-example">Vrsta poruke</label>
-        <div className={styles.controls}>
-          <select id="mail-example" name="primjer" key={selected.id} defaultValue={selected.id}>
-            {groups.map((group) => (
-              <optgroup key={group} label={group}>
-                {mailExamples
-                  .filter((item) => item.group === group)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-          <button type="submit">Prikaži</button>
-        </div>
-      </Form>
-
-      <section className={styles.preview} aria-labelledby="email-subject">
-        <header className={styles.subject}>
-          <div>
-            <span className={styles.label}>Predmet</span>
-            <h2 id="email-subject">{email.subject}</h2>
+    <main id="glavni-sadrzaj" className={admin.wide}>
+      <ScreenBar
+        title="Email poruke"
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
+      />
+      <div className={`${styles.page} ${admin.flush}`}>
+        <Form action={adminMailPath} scroll={false} className={styles.picker}>
+          <label htmlFor="mail-example">Vrsta poruke</label>
+          <div className={styles.controls}>
+            <select id="mail-example" name="primjer" key={selected.id} defaultValue={selected.id}>
+              {groups.map((group) => (
+                <optgroup key={group} label={group}>
+                  {mailExamples
+                    .filter((item) => item.group === group)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            <button type="submit">Prikaži</button>
           </div>
-          <span className={selected.active ? styles.active : styles.draft}>
-            {selected.active ? "Aktivno slanje" : "Predložak"}
-          </span>
-        </header>
-        <fieldset className={styles.devices}>
-          <legend className={styles.hidden}>Širina pregleda</legend>
-          <label>
-            <input type="radio" name="device" value="desktop" defaultChecked />
-            <span>Računar</span>
-          </label>
-          <label>
-            <input type="radio" name="device" value="phone" />
-            <span>Telefon</span>
-          </label>
-        </fieldset>
-        <div className={styles.canvas}>
-          <iframe
-            key={selected.id}
-            title={`Pregled emaila · ${email.subject}`}
-            sandbox=""
-            referrerPolicy="no-referrer"
-            srcDoc={emailPreviewDocument(email.html, origin)}
-          />
-        </div>
-        <details className={styles.plain}>
-          <summary>Tekstualna verzija</summary>
-          <pre>{email.text}</pre>
-        </details>
-      </section>
+        </Form>
+
+        <section className={styles.preview} aria-labelledby="email-subject">
+          <header className={styles.subject}>
+            <div>
+              <span className={styles.label}>Predmet</span>
+              <h2 id="email-subject">{email.subject}</h2>
+            </div>
+            <span className={selected.active ? styles.active : styles.draft}>
+              {selected.active ? "Aktivno slanje" : "Predložak"}
+            </span>
+          </header>
+          <fieldset className={styles.devices}>
+            <legend className={styles.hidden}>Širina pregleda</legend>
+            <label>
+              <input type="radio" name="device" value="desktop" defaultChecked />
+              <span>Računar</span>
+            </label>
+            <label>
+              <input type="radio" name="device" value="phone" />
+              <span>Telefon</span>
+            </label>
+          </fieldset>
+          <div className={styles.canvas}>
+            <iframe
+              key={selected.id}
+              title={`Pregled emaila · ${email.subject}`}
+              sandbox=""
+              referrerPolicy="no-referrer"
+              srcDoc={emailPreviewDocument(email.html, origin)}
+            />
+          </div>
+          <details className={styles.plain}>
+            <summary>Tekstualna verzija</summary>
+            <pre>{email.text}</pre>
+          </details>
+        </section>
+      </div>
     </main>
   );
 }

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { BusinessCategory } from "../../../../components/admin/BusinessCategory";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { businessCategoryPath } from "../../../../lib/admin-navigation";
+import { adminSectionPath, businessCategoryPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -37,8 +37,8 @@ export default async function BusinessCategoryPage() {
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
         <ScreenBar
           title={t("Kategorije djelatnosti")}
-          backHref="/administracija"
-          backLabel={t("Nazad")}
+          backHref={adminSectionPath("system")}
+          backLabel={t("Alati")}
         />
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}

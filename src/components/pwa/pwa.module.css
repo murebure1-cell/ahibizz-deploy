@@ -1,25 +1,10 @@
-.page {
-  width: min(620px, calc(100% - 40px));
-  margin: 52px auto 72px;
-}
+/* /instaliraj in the iPhone look: the icon and the two lines in one card under the bar. */
 .card {
-  padding: 40px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  background: var(--ui-surface-raised);
-  box-shadow: 0 18px 65px #0e12180a;
+  align-items: flex-start;
 }
 .icon {
-  border-radius: var(--ui-radius-xl);
-  margin-bottom: 28px;
-}
-.card h1 {
-  font-size: clamp(30px, 5vw, 42px);
-  line-height: 1.12;
-}
-.intro {
-  color: var(--muted);
-  margin-top: 16px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-md);
 }
 .install {
   display: flex;
@@ -46,49 +31,12 @@
   height: 22px;
   flex-shrink: 0;
 }
-.status {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.status:empty {
-  display: none;
-}
-.copy {
-  min-height: 44px;
-  padding: 10px 0;
-  margin-top: 14px;
-  border: 0;
-  color: var(--ui-text);
-  background: transparent;
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.link {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-sm);
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--ui-surface);
-}
 .installed {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 28px;
+  margin: var(--space-2) 0 0;
   color: var(--ui-success);
-}
-@media (max-width: 600px) {
-  .page {
-    margin-block: 28px 44px;
-  }
-  .card {
-    padding: 28px 23px;
-    border-radius: var(--ui-radius-xl);
-  }
 }
 
 /* "Instaliraj AhiBizz" that comes up on entering (AppPwa): one line and the button. */

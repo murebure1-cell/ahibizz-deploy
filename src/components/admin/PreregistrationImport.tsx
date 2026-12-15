@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminMailPath } from "../../lib/admin-navigation";
+import { adminMailPath, adminSectionPath } from "../../lib/admin-navigation";
 import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
@@ -20,6 +20,7 @@ import type {
 } from "../../server/preregistration/service";
 import { useI18n } from "../i18n/LocaleProvider";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { FilePicker } from "./FilePicker";
 import styles from "./preregistration-import.module.css";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
@@ -297,7 +298,11 @@ export function PreregistrationImport({
   };
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="preregistrations">
-      <ScreenBar title={t("Pretprijave")} backHref="/administracija" backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Pretprijave")}
+        backHref={adminSectionPath("businesses")}
+        backLabel={t("Djelatnosti")}
+      />
       <p className={rowStyles.lead}>
         {t(
           "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
@@ -307,14 +312,13 @@ export function PreregistrationImport({
       <section className={styles.panel} aria-labelledby="pretprijave-datoteka">
         <h2 id="pretprijave-datoteka">{t("1. Uvoz")}</h2>
         <label htmlFor="pretprijave-file">{t("Pripremljena JSON datoteka")}</label>
-        <input
+        <FilePicker
           id="pretprijave-file"
-          type="file"
           accept="application/json,.json"
           disabled={busy !== "" || Boolean(fixture)}
+          fileName={fileName}
           onChange={(event) => void choose(event.target.files?.[0])}
         />
-        {fileName && <p dir="auto">{fileName}</p>}
         {busy === "check" && <p role="status">{t("Provjeravamo datoteku…")}</p>}
       </section>
       {error && (

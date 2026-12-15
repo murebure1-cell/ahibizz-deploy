@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { findingKinds } from "../../lib/moderation";
@@ -96,8 +97,8 @@ export function ReviewReports({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="review-reports">
       <ScreenBar
         title={t("Prijavljene recenzije")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
       />
       <div className={styles.tabs}>
         <button

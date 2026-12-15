@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./business-category.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
@@ -125,7 +126,11 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
   );
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title="Kategorije djelatnosti" backHref="/administracija" backLabel="Nazad" />
+      <ScreenBar
+        title="Kategorije djelatnosti"
+        backHref={adminSectionPath("system")}
+        backLabel="Alati"
+      />
       <p className={rowStyles.lead}>
         Promijeni kategoriju ili potkategoriju objavljene djelatnosti. Vlasnik ne dobija poruku.
       </p>
