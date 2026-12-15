@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PreregistrationImport } from "../../../../components/admin/PreregistrationImport";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { preregistrationsPath } from "../../../../lib/admin-navigation";
+import { businessesBack, preregistrationsPath } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -12,7 +12,6 @@ import {
 import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getPreregistrations, type NoticeStatus } from "../../../../server/preregistration/service";
-import { adminToolBack } from "../../../../server/screen-back";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Pretprijave");
@@ -24,7 +23,7 @@ export const generateMetadata = titled("Pretprijave");
  */
 export default async function PreregistrationsPage() {
   await requireOpen();
-  const back = await adminToolBack();
+  const back = businessesBack;
   const login = `/prijava?nastavi=${encodeURIComponent(preregistrationsPath)}`;
   const requestHeaders = await headers();
   let profile: SafeAccountProfile | undefined;

@@ -58,10 +58,10 @@ const ConnectionsPanel = dynamic(
   { loading: () => paneHeading(msg("Prijatelji")) },
 );
 const accountMenu = [
-  { id: "overview", label: msg("Pregled"), icon: "home", primary: true },
-  { id: "businesses", label: msg("Djelatnosti"), icon: "shop", primary: true },
+  { id: "overview", label: msg("Moj profil"), icon: "home", primary: true },
+  { id: "businesses", label: msg("Moje djelatnosti"), icon: "shop", primary: true },
   { id: "messages", label: msg("Poruke"), icon: "message", primary: true },
-  { id: "profile", label: msg("Moj profil"), icon: "user", group: msg("Lični nalog") },
+  { id: "profile", label: msg("Uredi profil"), icon: "user", group: msg("Lični nalog") },
   { id: "appointments", label: msg("Moji termini"), icon: "calendar", group: msg("Lični nalog") },
   { id: "connections", label: msg("Prijatelji"), icon: "people", group: msg("Lični nalog") },
   { id: "saved", label: msg("Sačuvano"), icon: "heart", group: msg("Lični nalog") },
@@ -441,7 +441,6 @@ function AccountWorkspace({
                 initial={initial}
                 active={hasAccess && section === "settings"}
                 focusNotifications={focusNotifications}
-                onLogout={() => void logout()}
                 administration={administration}
                 verified={personal ? personal.verified : null}
                 onConfirmed={(next) =>

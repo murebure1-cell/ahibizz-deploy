@@ -2,43 +2,34 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { type AppMenuAccess, appMenuGroups } from "../../lib/app-menu";
+import { appMenuGroups } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { homePath } from "../../lib/front-page";
 import { localeNames } from "../../lib/i18n/locales";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
-import { type PackageId, packageName } from "../../lib/packages";
 import { AccountSwitch } from "../account/AccountSwitch";
 import { useAppAppearance } from "../appearance/AppAppearance";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./app-menu.module.css";
 
-export type MenuAccount = {
-  id: string;
-  name: string;
-  owner: boolean;
-  founder?: boolean;
-  inspector: boolean;
-  /** The separate administration account: it sees only the administration (lib/app-menu.ts). */
-  administration?: boolean;
-};
+/** The separate administration account; a member has "Moj profil" instead (meni/page.tsx). */
+export type MenuAccount = { id: string; name: string };
 
 /**
- * The menu screen: who is signed in, then every place that is not in the dock, in groups. A
- * function that is announced but not built shows "Uskoro" and leads nowhere.
+ * The menu screen of a guest and of the administration account (drawing "Meni prijedlog",
+ * 2026-12-15): the way in or the account, then the places outside the account. A function that
+ * is announced but not built shows "Uskoro" and leads nowhere.
  */
 export function AppMenu({
   account,
-  packageId,
   supportAvailable,
 }: {
   account: MenuAccount | null;
-  packageId: PackageId | null;
   supportAvailable: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -46,16 +37,10 @@ export function AppMenu({
   const installed = useOptionalAppPwa()?.installed ?? true;
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
-  const access: AppMenuAccess = account ? (account.owner ? "owner" : "member") : "guest";
-  const administration = account?.administration === true;
-  // The administration account has no personal profile: its own start is the administration.
-  const accountHome = administration ? "/administracija" : "/nalog";
-  const groups = appMenuGroups(access, {
+  const groups = appMenuGroups(account ? "administration" : "guest", {
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
-    administration,
-    inspector: account?.inspector,
   });
   async function signOut() {
     if (leaving || !account) return;
@@ -81,59 +66,29 @@ export function AppMenu({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
         title={t("Meni")}
-        backHref={administration ? accountHome : homePath}
-        backLabel={administration ? t("Administracija") : t("Početna")}
+        backHref={account ? "/administracija" : homePath}
+        backLabel={account ? t("Administracija") : t("Početna")}
       />
       {account ? (
-        <Link href={accountHome} className={styles.who} prefetch={false}>
-          <span
-            className={styles.avatar}
-            data-founder={account.founder ? "" : undefined}
-            aria-hidden="true"
-          >
-            {profileInitials(account.name)}
-          </span>
-          <span className={styles.whoText}>
-            <strong dir="auto">{account.name}</strong>
-            {account.founder ? (
-              <span className={styles.founder}>
-                <Icon name="crown" />
-                {t("Osnivač AhiBizza")}
-              </span>
-            ) : packageId ? (
-              <span className={styles.package} data-package={packageId}>
-                {t("Članarina")} <b>{packageName(packageId)}</b>
-              </span>
-            ) : (
-              account.owner && <span className={styles.role}>{t("Administrator")}</span>
-            )}
-          </span>
-          <Icon name="chevron" className={rowStyles.chevron} />
-        </Link>
-      ) : (
-        <div className={styles.guest}>
-          <p>{t("Prijavi se da pratiš poruke, termine i svoje djelatnosti.")}</p>
-          <div>
-            <Link href="/prijava" className={styles.primary} prefetch={false}>
-              {t("Prijava")}
-            </Link>
-            <Link href="/registracija" className={styles.secondary} prefetch={false}>
-              {t("Registruj se")}
-            </Link>
+        <>
+          <Link href="/administracija" className={styles.who} prefetch={false}>
+            <span className={styles.avatar} aria-hidden="true">
+              <Icon name="shield" />
+            </span>
+            <span className={styles.whoText}>
+              <strong dir="auto">{account.name}</strong>
+              <span className={styles.role}>{t("Administracija")}</span>
+            </span>
+            <Icon name="chevron" className={rowStyles.chevron} />
+          </Link>
+          <div className={styles.switch}>
+            <AccountSwitch currentId={account.id} />
           </div>
-        </div>
-      )}
-      {account && (
-        <div className={styles.switch}>
-          <AccountSwitch currentId={account.id} />
-          {account.founder && !account.owner && (
-            <Row
-              icon="shield"
-              title={t("Ulaz u administraciju")}
-              href="/prijava?administracija=1"
-            />
-          )}
-        </div>
+        </>
+      ) : (
+        <RowGroup>
+          <Row icon="user" title={t("Prijavi se")} sub={t("ili napravi nalog")} href="/prijava" />
+        </RowGroup>
       )}
       {groups.map((group) => (
         <RowGroup key={group.id} title={t(group.title)}>
@@ -155,6 +110,7 @@ export function AppMenu({
               />
             ),
           )}
+          {group.id === "appearance" && <Row icon="moon" title={t("Tema")} end={<ThemeSwitch />} />}
         </RowGroup>
       ))}
       {account && (

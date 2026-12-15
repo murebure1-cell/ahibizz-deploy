@@ -90,7 +90,7 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   }
   return (
     <div className={styles.menu}>
-      <Link href={path.profile} className={styles.profile} prefetch={false} onClick={close}>
+      <Link href="/nalog" className={styles.profile} prefetch={false} onClick={close}>
         <span className={styles.avatar} aria-hidden="true">
           {initials || "A"}
         </span>
@@ -148,7 +148,7 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
         {link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "shop" })}
         {link({
           href: path.manageReels,
-          label: msg("Objavi Reel"),
+          label: msg("Novi reel"),
           icon: "play",
         })}
       </div>

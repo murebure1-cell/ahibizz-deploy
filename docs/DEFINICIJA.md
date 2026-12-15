@@ -66,13 +66,13 @@ na `ahibizz.com`.
   zajednica `/zajednica` i AHI Investment `/investment`. U Play izdanju nisu dostupne.
 - **AHI Investment, prva faza (odluka vlasnika od 29. 11. 2026.):** javna stranica
   `/investment` s tri koraka, sedam modela i prijavom investitora (obrazac šalje na
-  `/api/investment/applications`); ekran u aplikaciji `/ahi-investment`, do kojeg vodi Meni, s
+  `/api/investment/applications`); ekran u aplikaciji `/ahi-investment`, do kojeg vode Meni i Moj profil, s
   dugmetom na `/investment#prijava`; lista prijava za administraciju na
   `/administracija/investitori` i jedna prijava na `/administracija/investitori/[id]`. Prijavu
   može poslati svako, s nalogom ili bez. Prijava nije ugovor ni obaveza; kroz AhiBizz se ne
   uplaćuje novac, ne šalju se biznis planovi ni dokumenti, i ova funkcija ne šalje nijedan email.
   Paket ili članstvo ne daju pravo na ulaganje, dobit ni finansiranje. U Play izdanju nema ni
-  stranice, ni adrese obrasca, ni ekrana; red u Meniju tamo piše „Uskoro” i ne vodi nikuda.
+  stranice, ni adrese obrasca, ni ekrana; red u Meniju i na profilu tamo piše „Uskoro” i ne vodi nikuda.
 - Prijava `/prijava`, registracija `/registracija`, lozinka `/zaboravljena-lozinka`, `/nova-lozinka`.
 - Nalog `/nalog` s odjeljcima: profil, djelatnosti, poruke, termini, sačuvano, postavke;
   `/nalog/obavijesti`, `/nalog/reels`.
@@ -275,31 +275,54 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   podršci”).
 - Backup prije svakog izdanja; čuva se 30 dana.
 
-## 8. Navigacija — jedan model [cilj, čeka potvrdu vlasnika]
+## 8. Navigacija — jedan model [važi od 15. 12. 2026.]
 
-Današnji meni se uklanja i postavlja iznova po ovome:
+Vlasnik je 15. 12. 2026. odobrio crtež „Meni prijedlog” (svijetla i tamna tema). Svaka stavka
+postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mijenjaju.
 
 - **Donja traka na telefonu:** Početna · Ljudi · ikona aplikacije u sredini za Djelatnosti ·
   Poruke · Moj profil (iPhone izgled, vlasnik 14. 12. 2026.; `src/lib/header-navigation.ts`).
-  „Objavi” je na profilu. Traka se prikazuje i gostu. Nalog administracije ima svoju traku:
-  Početna · Pretraga · Administracija · Sadržaj · Postavke.
-- **Zvono u zaglavlju:** obavijesti, s brojem nepročitanih. Zvono je urađeno 25. 11. 2026. za
-  prijavljene; broj nepročitanih još nije.
+  Traka se prikazuje i gostu; Poruke i Moj profil ga vode na prijavu. Nalog administracije ima
+  svoju traku: Početna · Djelatnosti · Administracija · Sadržaj · Postavke. Pretraga djelatnosti
+  se svuda zove „Djelatnosti” (traka, zaglavlje, ekrani).
+- **Zaglavlje na telefonu:** član vidi logo i zvono (obavijesti), bez ☰. Gost i nalog
+  administracije imaju ☰ koji otvara `/meni`. Na ekranima administracije zaglavlje ne ponavlja
+  ni ☰ ni zvono: administracija ima svoj „Meni” i svoje zvono upozorenja.
+- **Moj profil (`/nalog`) je jedino središte člana**, redom: kartica članarine (uredi profil,
+  kartica) → sljedeći termin (ako ga ima) → Moje djelatnosti (djelatnosti, „Objavi”, kartica
+  „Danas u mojoj djelatnosti”; bez djelatnosti samo „Objavi djelatnost”, uz „Besplatno 12 mjeseci
+  uz Basic” samo kad nalog ima taj besplatni rok) → Moj AhiBizz (Termini, Sačuvano, Prijatelji,
+  Obavijesti, Bedževi) → Poslovanje, samo s djelatnošću (Moji reels, Analitika, Marketing,
+  Sponzorisano) → Članarina (Moja članarina, Ahi krediti) → Uloge, samo ako ih nalog ima
+  (Inspekcija, Administracija ili Ulaz u administraciju, Odvojena administracija) → AhiBizz
+  (Mapa svijeta, Reels, Blog, AHI zajednica, AHI Investment) → Pomoć i pravila (Pomoć i kontakt,
+  O AhiBizzu, Pravila zajednice, Privatnost, Instaliraj aplikaciju, Doniraj) → Nalog (Postavke,
+  Prebaci nalog) → Odjava. Poruke su u traci; brisanje naloga je u Postavkama. Brojevi na
+  profilu su stvarni, nikad izmišljeni.
+- **Postavke** drže samo postavke naloga, nikad mjesta: Nalog (Podaci naloga, Lozinka, Google
+  nalog, Aktivne prijave) → Verifikacija → Jezik i izgled → Obavijesti → Privatnost (Vidljivost,
+  Pogodnosti za sestre, Ko ti može pisati, Blokirani korisnici, Preuzmi svoje podatke) → Brisanje
+  naloga, samo i crveno na dnu. Odjava je na dnu Mog profila, ne u Postavkama.
+- **`/meni` je samo za gosta i nalog administracije.** Gost: „Prijavi se” na vrhu → AhiBizz →
+  Pomoć i pravila → Jezik i izgled. Nalog administracije: nalog, Prebaci nalog, AhiBizz, Pomoć i
+  pravila, Jezik, Odjava (Administracija, Sadržaj i Postavke su u njegovoj traci). Prijavljenog
+  člana server s `/meni` šalje na `/nalog` (vrata otvaranja ostaju prvi korak).
+- **Računar:** u zaglavlju Početna · Djelatnosti · Mapa · Reels, a član još Poruke i Moji termini.
+  Padajući meni naloga počinje s „Moj profil” (pregled `/nalog`, ne uređivanje), zatim iste
+  stavke i isti nazivi kao na telefonu, pa AhiBizz i Pomoć i pravila. Bez donje trake.
 - **Stranica djelatnosti na telefonu:** bez zaglavlja; preko fotografije su nazad, podijeli,
   sačuvaj i opcije. Na računaru zaglavlje ostaje.
-- **Nalog (jedan ekran umjesto menija):** profil, moje djelatnosti, termini, sačuvano, postavke,
-  pomoć, odjava. Jezik i tema su u postavkama.
-- **Gost:** Početna · Pretraga · Ljudi · Prijava.
 - **Web početna (`/`, `/ekosistem`, `/zajednica`, `/investment`) ima svoj meni**, urađeno
   29. 11. 2026. po crtežu: Šta je AhiBizz · Za vlasnike · Paketi · Pitanja (dijelovi same web
   početne) · AHI ekosistem · AHI zajednica · AHI Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
   Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
   Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
-- **Računar:** iste stavke u zaglavlju, bez donje trake.
-- **Administracija i CMS:** svaka adresa ima svoj bočni meni sa svojim stavkama iz dijela 2 i
-  linkom nazad na javnu stranicu.
-
-Pravilo: jedna stavka postoji na jednom mjestu. Ako je u donjoj traci, nije i u meniju.
+- **Administracija** (`src/lib/admin-navigation.ts`), redom: Danas → Članovi (Članovi, Članarine
+  i brojke) → Djelatnosti (Djelatnosti, Kategorije djelatnosti, Tačke na mapi, Lokacije, Uvoz
+  djelatnosti, Pretprijave) → Prijave i pravila (Nalazi i prijave, Prijavljene recenzije,
+  Inspektori, Zahtjevi i prijave) → Sadržaj (svaka stavka jednom) → Alati (Email poruke, Email o
+  otvaranju, Prijave investitora, Odvojena administracija). Svaki ekran vodi nazad u skupinu iz
+  koje se otvara. CMS (`/sadrzaj`) ima svoj bočni meni i link nazad na javnu stranicu.
 
 ## 9. Izdanje [važi]
 

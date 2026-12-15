@@ -40,31 +40,6 @@
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-.package {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.package b {
-  color: var(--ui-text);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-/* Gold is kept for the word Business alone, on a dark pill in both themes. */
-.package[data-package="business"] {
-  border-color: color-mix(in srgb, var(--ui-gold) 45%, transparent);
-  background: var(--ui-ink);
-  color: var(--ui-on-ink-muted);
-}
-.package[data-package="business"] b {
-  color: var(--ui-gold);
-}
 /* "Prebaci nalog" stands alone under the account card, as one row. */
 .switch {
   margin: 10px 20px 0;
@@ -73,74 +48,10 @@
   background: var(--ui-surface);
   overflow: hidden;
 }
-/* The founder alone: the accent with a crown, and an accent ring around his initials. */
-.avatar[data-founder] {
-  box-shadow:
-    0 0 0 3px var(--ui-surface),
-    0 0 0 5px var(--ui-accent);
-}
-.founder {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 10px;
-  border-radius: 999px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 800;
-}
-.founder svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.2;
-}
 .role {
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 18px;
-}
-
-.guest {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 14px 20px 0;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 22px;
-  background: var(--ui-surface);
-}
-.guest p {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.guest > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.primary,
-.secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 48px;
-  border-radius: var(--ui-radius-md);
-  font-size: 14px;
-  font-weight: 800;
-}
-.primary {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-}
-.secondary {
-  border: 1px solid color-mix(in srgb, var(--ui-text) 16%, transparent);
-  color: var(--ui-text);
-  font-weight: 700;
 }
 
 .leave {
@@ -184,4 +95,8 @@
   .who:hover {
     background: var(--ui-surface-hover);
   }
+}
+.avatar svg {
+  width: 22px;
+  height: 22px;
 }

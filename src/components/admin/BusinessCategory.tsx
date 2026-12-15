@@ -128,8 +128,8 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title="Kategorije djelatnosti"
-        backHref={adminSectionPath("system")}
-        backLabel="Alati"
+        backHref={adminSectionPath("businesses")}
+        backLabel="Djelatnosti"
       />
       <p className={rowStyles.lead}>
         Promijeni kategoriju ili potkategoriju objavljene djelatnosti. Vlasnik ne dobija poruku.

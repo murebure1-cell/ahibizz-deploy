@@ -32,7 +32,7 @@ test("the web menu shows a guest four destinations and an account six", () => {
     );
   assert.deepEqual(
     webMenuDestinations("member").map((item) => item.label),
-    ["Početna", "Pretraga", "Mapa", "Reels", "Poruke", "Moji termini"],
+    ["Početna", "Djelatnosti", "Mapa", "Reels", "Poruke", "Moji termini"],
   );
 });
 
@@ -282,11 +282,39 @@ test("the header passes the administration mark to the menu, the dock and the ac
   );
   const menu = read("app/(public)/meni/page.tsx");
   assert.match(menu, /let account: MenuAccount \| null = null/);
-  assert.match(menu, /await service\.readNavigation\(request\)/);
-  assert.match(menu, /if \(kind === "personal"\)\s+packageId = await service\.overview/);
+  assert.match(menu, /await service\.readNavigation\(await headers\(\)\)/);
+  assert.match(menu, /if \(kind === "administration"\) account = /);
   const page = read("app/(public)/nalog/page.tsx");
   assert.match(
     page,
     /administration && initialSection !== "settings"\) redirect\("\/administracija"\)/,
   );
+});
+
+test("a member's phone header has no menu, and the web account menu opens Moj profil", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  const header = read("components/SiteHeader.tsx");
+  assert.match(
+    header,
+    /className="header-action menu-link"\s+data-member=\{signedIn && !administration \? "" : undefined\}/,
+  );
+  const css = read("app/globals.css");
+  assert.match(css, /\.header-action\.menu-link\[data-member\]/);
+  // The administration screens keep their own "Meni" and bell; the header does not repeat them.
+  assert.match(read("components/admin/AdminShell.tsx"), /data-admin-shell=""/);
+  assert.match(
+    css,
+    /body:has\(\[data-admin-shell\]\) \.site-header :is\(\.menu-link, \.header-bell\)/,
+  );
+  assert.match(
+    read("components/account/AccountQuickMenu.tsx"),
+    /<Link href="\/nalog" className=\{styles\.profile\}/,
+  );
+  // One name for the directory search: the dock, the web bar and the administration's dock.
+  for (const list of [
+    dockDestinations,
+    webMenuDestinations("member"),
+    administrationDockDestinations,
+  ])
+    assert.equal(list.find((item) => item.href === navigation.search)?.label, "Djelatnosti");
 });

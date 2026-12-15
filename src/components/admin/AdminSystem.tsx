@@ -2,18 +2,13 @@
 
 import {
   adminMailPath,
-  businessCategoryPath,
-  businessImportPath,
-  businessLocationBatchPath,
   contentPaths,
   homeBannerPath,
   homeFeaturedPath,
   inspectorsPath,
   investorApplicationsPath,
-  mapPointsPath,
   moderationQueuePath,
   openingMailPath,
-  preregistrationsPath,
   reviewReportsPath,
   sponsoredBannersPath,
 } from "../../lib/admin-navigation";
@@ -36,12 +31,6 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             href="/administracija/reels"
           />
           <Row icon="doc" title="Blog članci" href={contentPaths.articles} />
-          <Row
-            icon="book"
-            title="Sav sadržaj"
-            sub="Članci, izgled, kategorije"
-            href={contentPaths.home}
-          />
           <Row
             icon="layers"
             title="Uređivač naslovne"
@@ -86,21 +75,30 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
   );
 }
 
-/** Tools that are used now and then: mails, imports, the opening, investors, the separate account. */
+/** Reports, findings and the inspectors: the daily work of keeping the rules. */
+export function AdminRules() {
+  return (
+    <div className={styles.rowsWide}>
+      <RowGroup>
+        <Row
+          icon="shield"
+          title="Nalazi i prijave"
+          sub="Prijave, nalazi inspekcije, opomene"
+          href={moderationQueuePath}
+        />
+        <Row icon="star" title="Prijavljene recenzije" href={reviewReportsPath} />
+        <Row icon="people" title="Inspektori" href={inspectorsPath} />
+        <Row icon="message" title="Zahtjevi i prijave" href="/administracija/zahtjevi" />
+      </RowGroup>
+    </div>
+  );
+}
+
+/** Tools that are used now and then: mails, the opening, investors, the separate account. */
 export function AdminSystem() {
   return (
     <div className={styles.rowsWide}>
-      <RowGroup title="Pravila i inspekcija">
-        <Row
-          icon="shield"
-          title="Opomene i inspekcija"
-          sub="Prijave, nalazi, opomene"
-          href={moderationQueuePath}
-        />
-        <Row icon="people" title="Inspektori" href={inspectorsPath} />
-        <Row icon="star" title="Prijavljene recenzije" href={reviewReportsPath} />
-      </RowGroup>
-      <RowGroup title="Poruke i otvaranje">
+      <RowGroup>
         <Row
           icon="mail"
           title="Email poruke"
@@ -113,27 +111,6 @@ export function AdminSystem() {
           sub="Šalje se ručno, nakon otvaranja"
           href={openingMailPath}
         />
-        <Row icon="message" title="Zahtjevi i prijave" href="/administracija/zahtjevi" />
-      </RowGroup>
-      <RowGroup title="Uvoz i podaci">
-        <Row icon="people" title="Pretprijave" href={preregistrationsPath} />
-        <Row
-          icon="pin"
-          title="Tačke na mapi"
-          sub="Iz tačne adrese, za djelatnosti bez tačke"
-          href={mapPointsPath}
-        />
-        <Row
-          icon="layers"
-          title="Kategorije djelatnosti"
-          sub="Promijeni kategoriju ili potkategoriju djelatnosti"
-          href={businessCategoryPath}
-        />
-        <Row icon="download" title="Uvoz prijava djelatnosti" href={businessImportPath} />
-        <Row icon="pin" title="Lokacije djelatnosti" href={businessLocationBatchPath} />
-        <Row icon="layers" title="Kategorije" href={contentPaths.categories} />
-      </RowGroup>
-      <RowGroup title="AHI Investment i nalog">
         <Row
           icon="chart"
           title="Prijave investitora"

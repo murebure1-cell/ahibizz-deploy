@@ -19,7 +19,8 @@ export default async function ReviewReportsPage() {
     return (
       <ModerationUnavailable
         title={msg("Prijavljene recenzije")}
-        backHref={adminSectionPath("system")}
+        backHref={adminSectionPath("rules")}
+        backLabel="Prijave i pravila"
         missing={msg(
           "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
         )}

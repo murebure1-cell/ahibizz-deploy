@@ -8,8 +8,10 @@ import {
   type AdminSection,
   adminMenuItem,
   adminSectionPath,
+  businessCategoryPath,
   businessImportPath,
   businessLocationBatchPath,
+  mapPointsPath,
   preregistrationsPath,
   readAdminBusiness,
   readAdminNavigation,
@@ -22,7 +24,7 @@ import { AdminBusinesses } from "./AdminBusinesses";
 import { AdminOverview } from "./AdminOverview";
 import { AdminBell, AdminShell } from "./AdminShell";
 import { AdminStatistics } from "./AdminStatistics";
-import { AdminContent, AdminSystem } from "./AdminSystem";
+import { AdminContent, AdminRules, AdminSystem } from "./AdminSystem";
 import { useAdminResource } from "./admin-data";
 import styles from "./admin-web.module.css";
 import { DecisionBoard } from "./DecisionBoard";
@@ -41,6 +43,7 @@ const titles: Record<AdminSection, string> = {
   memberships: "Članarine i brojke",
   statistics: "Članarine i brojke",
   system: "Alati",
+  rules: "Prijave i pravila",
 };
 const todayTabs = [
   ["today", "Pregled"],
@@ -215,9 +218,11 @@ export function AdminDashboard({
           <div hidden={!businessesActive}>
             <nav className={styles.tabs} aria-label="Alati za djelatnosti">
               <span className={styles.tabLinks}>
-                <Link href={businessImportPath}>Uvezi prijave</Link>
-                <Link href={preregistrationsPath}>Pretprijave</Link>
+                <Link href={businessCategoryPath}>Kategorije djelatnosti</Link>
+                <Link href={mapPointsPath}>Tačke na mapi</Link>
                 <Link href={businessLocationBatchPath}>Lokacije</Link>
+                <Link href={businessImportPath}>Uvoz djelatnosti</Link>
+                <Link href={preregistrationsPath}>Pretprijave</Link>
               </span>
             </nav>
             <AdminBusinesses
@@ -248,6 +253,7 @@ export function AdminDashboard({
         {section === "alerts" && (
           <AdminAlerts accountId={initial.id} alerts={alerts} onNavigate={navigate} />
         )}
+        {section === "rules" && <AdminRules />}
         {section === "system" && <AdminSystem />}
       </AdminShell>
     </main>

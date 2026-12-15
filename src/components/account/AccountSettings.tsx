@@ -48,8 +48,6 @@ type Props = {
   initial: SafeAccountProfile;
   active?: boolean;
   focusNotifications?: boolean;
-  /** As drawn, Postavke end with Odjava. */
-  onLogout?: () => void;
   /**
    * The separate administration account (owner, 2026-12-03): no personal profile, verification,
    * notification kinds, privacy choices, sisters' benefits or deleting; the password, Google,
@@ -70,7 +68,6 @@ function SettingsWorkspace({
   initial,
   active = true,
   focusNotifications = false,
-  onLogout,
   administration = false,
   verified = null,
   request = accountSettingsRequest,
@@ -307,11 +304,8 @@ function SettingsWorkspace({
             value={t("Promijeni lozinku")}
             href="/nalog/lozinka"
           />
-          {administration ? (
-            <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
-          ) : (
-            <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />
-          )}
+          {!administration && <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />}
+          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
         </RowGroup>
       )}
       {personalChoices && (
@@ -469,9 +463,7 @@ function SettingsWorkspace({
             />
           )}
           <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
-          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
           <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
-          <Row icon="trash" title={t("Brisanje naloga")} href="/brisanje-naloga" />
         </RowGroup>
       )}
       {own && benefitsError && (
@@ -481,12 +473,17 @@ function SettingsWorkspace({
           </p>
         </div>
       )}
-      {onLogout && (
-        <div className={styles.logoutWrap}>
-          <button type="button" className={styles.logoutButton} onClick={onLogout}>
-            {t("Odjava")}
-          </button>
-        </div>
+      {/* Alone and red at the end, as drawn; signing out is at the end of "Moj profil". */}
+      {personalChoices && (
+        <RowGroup>
+          <Row
+            icon="trash"
+            tone="danger"
+            title={t("Brisanje naloga")}
+            href="/brisanje-naloga"
+            end={false}
+          />
+        </RowGroup>
       )}
     </div>
   );

@@ -60,7 +60,7 @@ export function BusinessImport({
   lock = browserImportLock,
 }: {
   expectedAccountId: string;
-  /** Alati or Djelatnosti, whichever opened the tool. */
+  /** Djelatnosti, under which the tool stands. */
   back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => ImportApi;
   storage?: ImportStorage;

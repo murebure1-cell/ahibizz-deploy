@@ -77,8 +77,8 @@ export function InspectorList({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspectors">
       <ScreenBar
         title={t("Inspektori")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("rules")}
+        backLabel={t("Prijave i pravila")}
       />
       <RowGroup title={t("Inspektori")}>
         {inspectors.length ? (
