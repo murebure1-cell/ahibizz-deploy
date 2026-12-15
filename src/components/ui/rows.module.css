@@ -489,25 +489,7 @@
   box-shadow: var(--ui-list-lift);
   color: var(--ui-accent-text);
 }
-/* A small pill button at the end of a row (".btn sm"). */
-.smallButton {
-  flex: none;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-meko);
-  color: var(--ui-accent-text);
-  font: inherit;
-  font-size: var(--fs-meta);
-  line-height: 18px;
-  font-weight: var(--fw-bold);
-  cursor: pointer;
-}
-.smallButton:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
+
 /* The segmented control (".seg"). */
 .segment {
   display: flex;

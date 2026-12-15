@@ -15,8 +15,6 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --motion-ease: var(--ease-out);
-  /* Overshoot for small marks that pop (dots, hearts). */
-  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Press feedback; sheets in and out; toasts; list rise; success mark; count-up (src/lib/motion.ts). */
   --motion-press: 160ms;
   --motion-sheet: 500ms;
@@ -93,17 +91,11 @@
   --motion-pulse: 1600ms;
   --motion-float: 2400ms;
   /*
-   * Membership cards (board "Članske kartice"): a card on the landing page floats a few pixels
-   * and back in 7 s, the Enterprise card's ring keeps turning, one turn every 6 s, and on hover
-   * with a fine pointer the card tilts a little while a sheen passes over it. All of it is still
-   * under reduced motion.
+   * Membership cards (board "Članske kartice"): on hover with a fine pointer a card tilts a
+   * little, and it turns over to its back. All of it is still under reduced motion.
    */
-  --motion-card-float: 7s;
-  --motion-card-ring: 6s;
   --motion-card-tilt: 600ms;
-  --motion-card-sheen: 900ms;
   --motion-card-flip: 420ms;
-  --card-float: 6px;
   --ease-card: cubic-bezier(0.45, 0, 0.55, 1);
   /*
    * The membership card at the top of the profile (Dizajn temelj, 2026-12-14): a diagonal light
@@ -138,22 +130,15 @@
   --motion-dot-pop: 380ms;
   /*
    * Package prices (AnimWebPaketi): each digit column rolls 40 px a step in --motion-roll,
-   * 40 ms apart; "Po dogovoru" is wiped in; the Enterprise ring turns once in 3 s and stops.
+   * 40 ms apart; "Po dogovoru" is wiped in.
    */
   --roll-step: 40ms;
   --roll-digit: 40px;
-  /* A card's feature lines rise 6 px in 500 ms, 40 ms apart, from 420 ms after the card. */
-  --package-item-rise: 6px;
-  --motion-package-item: 500ms;
-  --package-items-delay: 420ms;
-  --package-item-step: 40ms;
   --motion-wipe: 800ms;
-  --motion-ring-once: 3s;
   --ease-in-out-sine: cubic-bezier(0.65, 0, 0.35, 1);
   /* easeInQuad and easeOutQuad (easings.net): the logo hops fall faster and rise slower. */
   --ease-in-quad: cubic-bezier(0.11, 0, 0.5, 0);
   --ease-out-quad: cubic-bezier(0.5, 1, 0.89, 1);
-  --motion-frame-spin: 12s;
   /*
    * The landing page approved on 2026-12-02 moves in five places only: the heading (its phone
    * floats every --motion-phone-float), the Dot clip (one loop in --motion-clip), the five steps

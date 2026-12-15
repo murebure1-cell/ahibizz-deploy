@@ -146,21 +146,6 @@
   fill: currentcolor;
 }
 
-.header {
-  position: absolute;
-  z-index: 3;
-  inset: var(--reel-top) 0 auto;
-  display: flex;
-  inline-size: min(100%, var(--reel-stage));
-  min-inline-size: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.25rem var(--reel-right) 0.25rem var(--reel-left);
-  margin-inline: auto;
-  pointer-events: none;
-}
-
 :where(.reel) > .caption {
   position: absolute;
   z-index: 3;
@@ -350,12 +335,6 @@
 @media (hover: hover) {
   .profileButton:hover {
     background: #b1efd5;
-  }
-}
-
-@media (min-width: 64rem) {
-  .header {
-    padding-block-start: 0.65rem;
   }
 }
 

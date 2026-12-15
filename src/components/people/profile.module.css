@@ -162,7 +162,6 @@
 }
 .primary,
 .secondary,
-.upload,
 .remove {
   display: inline-flex;
   justify-content: center;
@@ -201,8 +200,7 @@
     transform: translateY(-1px);
   }
 }
-.secondary:hover:not(:disabled),
-.upload:hover {
+.secondary:hover:not(:disabled) {
   background: var(--ui-surface-hover);
 }
 .primary:disabled,
@@ -347,23 +345,7 @@
   margin: 0;
   min-width: 0;
 }
-.upload {
-  position: relative;
-  background: var(--ui-surface);
-  color: var(--ui-text-secondary);
-  border: 1px solid var(--ui-border);
-  padding-inline: 11px;
-  font-size: 0.8125rem;
-  overflow: hidden;
-}
-.upload:focus-within {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 3px;
-}
-.upload[data-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
+
 .fileInput {
   position: absolute;
   inset: 0;
@@ -579,7 +561,6 @@ textarea.input {
   }
   .primary,
   .secondary,
-  .upload,
   .remove {
     transition: none;
   }

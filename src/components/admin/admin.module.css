@@ -59,23 +59,8 @@
   display: grid;
   gap: 5px;
 }
-.navigationToggle {
-  display: none;
-}
-.toolsGroup {
-  display: grid;
-  gap: 5px;
-}
-.toolsLabel {
-  margin: 10px 12px 3px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
 
-.sidebar :where(nav) button,
-.toolsGroup a,
-.accountLink {
+.sidebar :where(nav) button {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -90,9 +75,7 @@
   font-size: 14px;
 }
 
-.sidebar :where(nav) button:hover,
-.toolsGroup a:hover,
-.accountLink:hover {
+.sidebar :where(nav) button:hover {
   background: var(--ui-surface-hover);
   color: var(--ui-text);
 }
@@ -103,35 +86,10 @@
   font-weight: 600;
 }
 
-.sidebar :where(button) > svg,
-.toolsGroup :where(a) > svg,
-.accountLink > svg {
+.sidebar :where(button) > svg {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-}
-
-.sidebar :where(button) > .chevron {
-  width: 13px;
-  height: 13px;
-  margin-left: auto;
-  opacity: 0;
-}
-
-.sidebar button[aria-current="page"] > .chevron {
-  opacity: 1;
-}
-
-.accountLink {
-  margin-top: 20px;
-  border-top: 1px solid var(--ui-border);
-  border-radius: 0;
-}
-
-.accountLink > svg:last-child {
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
 }
 
 .content {
@@ -146,28 +104,6 @@
   margin: 0;
   color: var(--ui-text);
   font-size: clamp(27px, 3vw, 34px);
-}
-.headingActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 12px;
-}
-.headingActions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-.headingActions a:focus-visible {
-  outline: 2px solid var(--ui-accent-border);
-  outline-offset: 3px;
 }
 
 .card {
@@ -292,23 +228,6 @@
   font-size: 13px;
 }
 
-.queue article {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding-block: 22px;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.queue article:first-child {
-  padding-top: 0;
-}
-
-.queue article:last-child {
-  border-bottom: 0;
-}
-
 .person {
   min-width: 0;
 }
@@ -419,11 +338,6 @@
 .accountSearch svg {
   width: 16px;
   height: 16px;
-}
-
-.accountReadOnly {
-  color: var(--ui-text-secondary);
-  font-size: 13px;
 }
 
 .accountPagination {
@@ -550,18 +464,6 @@
     padding: 0 5px;
   }
 
-  .navigationToggle {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 9px 12px;
-    min-height: 44px;
-    border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface-soft);
-    color: var(--ui-text);
-    font-weight: 600;
-  }
   .sidebar nav[data-expanded="false"] {
     display: none;
   }
@@ -571,30 +473,11 @@
     border-top: 1px solid var(--ui-border);
     padding-top: 8px;
   }
-  .toolsGroup {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .toolsLabel {
-    grid-column: 1 / -1;
-  }
 
-  .sidebar :where(nav) button,
-  .toolsGroup a {
+  .sidebar :where(nav) button {
     gap: 8px;
     padding-inline: 8px;
     overflow-wrap: anywhere;
-  }
-
-  .sidebar :where(button) > .chevron {
-    display: none;
-  }
-
-  .accountLink {
-    grid-column: 1 / -1;
-    margin: 0;
-    padding-block: 8px;
-    font-size: 13px;
   }
 
   .pageHeading {
@@ -613,12 +496,6 @@
 
   .cardHeading {
     flex-wrap: wrap;
-  }
-
-  .queue article {
-    align-items: start;
-    flex-direction: column;
-    gap: 15px;
   }
 
   .categoryForm fieldset {

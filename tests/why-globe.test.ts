@@ -292,7 +292,7 @@ test("a light runs from home along each arc in turn, and each city answers", () 
 });
 
 /**
- * The names as the globe asks for them, about as wide as Manrope draws them: `asks` those placed
+ * The names as the globe asks for them, about as wide as Figtree draws them: `asks` those placed
  * in this view (home and the cities on the near half), `everyone` all of them, home first, each
  * with how far it faces the viewer (z).
  */

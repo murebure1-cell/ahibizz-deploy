@@ -3,7 +3,6 @@
 .range,
 .calendar,
 .dayAgenda,
-.entry,
 .card {
   display: grid;
   align-content: start;
@@ -20,8 +19,7 @@
 .panel h2,
 .panel h3,
 .panel h4,
-.panel p,
-.entry p {
+.panel p {
   margin: 0;
 }
 .panel h2 {
@@ -51,7 +49,6 @@
 }
 .muted,
 .card p,
-.entry p,
 .range p,
 .form p,
 .dates small,
@@ -130,7 +127,6 @@
 }
 .carTitle p,
 .specs,
-.entry p,
 .range p,
 .fields small,
 .muted {
@@ -316,13 +312,7 @@
 .dayAgenda p {
   font-size: 0.875rem;
 }
-.entry {
-  background: var(--ui-surface-soft);
-  border-radius: var(--ui-radius-sm);
-  padding: 12px;
-  gap: 7px;
-}
-.entry a,
+
 .range a {
   color: var(--ui-text);
   text-underline-offset: 3px;

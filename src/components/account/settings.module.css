@@ -12,9 +12,6 @@
   .settings {
     --rows-inset: 0px;
   }
-  .back {
-    display: none;
-  }
 }
 
 /* The password row opens its form in place. */

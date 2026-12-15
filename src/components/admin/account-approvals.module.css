@@ -227,20 +227,3 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 16px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.note svg {
-  flex: none;
-  width: 17px;
-  height: 17px;
-}

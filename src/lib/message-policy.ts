@@ -175,7 +175,6 @@ export async function messagePolicyRequest(
   }
   return readMessagePolicy(data);
 }
-export type MessagePolicyRequest = typeof messagePolicyRequest;
 
 export function messagePolicyError(error: unknown): string {
   if (error instanceof MessagePolicyRequestError) {

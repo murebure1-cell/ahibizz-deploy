@@ -1,6 +1,6 @@
 /*
  * Dot, the advisor (DotCharacter.tsx; approved sheet of 2026-12-03). The body is the logo's
- * full stop in the accent (mint on dark, teal on light) with the logo Dot's graphite eyes
+ * full stop in the accent (#3CCB8F on dark, emerald #0A6E4B on light) with the logo Dot's graphite eyes
  * (--logo-dot-eye), so the character and the logo are the same Dot. Shapes, eye sizes and the
  * keyframes follow the sheet: squash before a hop, stretch in the air, round at the top, squash
  * on landing. Every length of time and every curve is a token in motion.css (--motion-dot-*,
