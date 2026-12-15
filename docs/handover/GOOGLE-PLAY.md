@@ -8,7 +8,7 @@ Stanje pregleda: 22. 11. 2026. Put je **Trusted Web Activity (TWA) kroz Bubblewr
 | --- | --- |
 | Android identitet | `src/lib/android-association.ts`: `com.ahibizz.app`; `.qa` se prepoznaje samo kao probno pokretanje, a nije objavljeni paket u assetlinks odgovoru. |
 | Play build | `next.config.ts` čita `AHIBIZZ_DISTRIBUTION=google-play` i ugrađuje `NEXT_PUBLIC_AHIBIZZ_DISTRIBUTION`; `src/lib/distribution.ts` izvozi `IS_PLAY_EDITION`. Vrijednost je zamrznuta tokom builda. |
-| Manifest | `public/app.webmanifest`: AhiBizz, `id=/`, `start_url=/?source=pwa`, `scope=/`, `standalone`, bosanski jezik, tema `#0b0d10`, pozadina `#f2f4f6`, PNG 192/512 i maskable 512 u `public/app-icons/`. Ikone crta `scripts/render-brand-images.mjs`: mint simbol na grafitnoj podlozi. |
+| Manifest | `public/app.webmanifest`: AhiBizz, `id=/`, `start_url=/?source=pwa`, `scope=/`, `standalone`, bosanski jezik, tema `#0b0d10`, pozadina `#0b0d10`, PNG 192/512 i maskable 512 u `public/app-icons/`. Ikone crta `scripts/render-brand-images.mjs`: mint simbol na grafitnoj podlozi. |
 | PWA | `src/components/pwa/AppPwa.tsx` registruje `/sw.js` na `/`; prepoznaje instalirani prikaz i Android referrer. Referrer je samo pomoć za izgled, nije ovlaštenje. |
 | Offline | `public/sw.js` i `public/app-offline.html`: mreža za navigaciju; pri prekidu veze neutralna poruka, bez podataka prethodnog naloga. API, RSC i korisnički mediji se ne pohranjuju u offline cache. Novi naziv cachea zamjenjuje stare app/preview cacheove. |
 | Veza domene i aplikacije | `src/app/.well-known/assetlinks.json/route.ts`: u Play buildu objavljuje samo valjani `AHIBIZZ_PLAY_SIGNING_SHA256`. Bez potpisa vraća 404; placeholder se ne predstavlja kao valjano povezivanje. |
@@ -128,4 +128,4 @@ TLS u produkciji, zadržavanje backupova/logova, stvarni SMTP/hosting obrađiva�
 
 Lokalno su pokrenuti `tsc --noEmit`, PWA testovi (14/14) direktno Nodeom i testovi pomoći, Android povezivanja i Play ponašanja (11/11) pomoću privremenog Node loadera koji transformiše TypeScript bez subprocessa. To nisu standardni `pnpm test` ni Android/browser testovi. PWA test provjerava dimenzije PNG ikona i izolaciju cachea; maskable slika je dodatno vizuelno pregledana.
 
-Stvarni Android uređaj, Bubblewrap build, potpis, Play instalacija, browser klikovi i poslovne transakcije nisu provjereni u ovom lokalnom radu. Konačni status lokalnih testova vodi se u `PROVJERA.md`; bez ovih završnih dokaza ne označavati izdanje spremnim za objavu.
+Stvarni Android uređaj, Bubblewrap build, potpis, Play instalacija, browser klikovi i poslovne transakcije nisu provjereni u ovom lokalnom radu. Status testova za izdanje bilježi se u PR-u izdanja; bez ovih završnih dokaza ne označavati izdanje spremnim za objavu.

@@ -10,7 +10,7 @@ Oznake: **[važi]** je već tako u kodu, **[cilj]** je dogovoreno ali još nije 
 
 Imenik djelatnosti s ljudima iza njih: posjetilac traži uslugu, vidi djelatnost, piše joj ili
 zakazuje termin. Vlasnik djelatnosti uređuje svoj profil, odgovara na poruke i vodi termine.
-Vlasnik platforme odobrava naloge i sadržaj.
+Vlasnik platforme pregleda nove naloge i odobrava sadržaj.
 
 Četiri lica iste aplikacije:
 
@@ -144,12 +144,15 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 | Uloga | Kako nastaje | Šta smije |
 |---|---|---|
 | Gost | bez prijave | gleda javno; dok je aplikacija zatvorena do otvaranja, samo predstavljanje, prijavu i registraciju |
-| Član na čekanju | registracija i potvrđen email | ništa dok ga vlasnik ne odobri |
-| Član | vlasnik platforme ga odobri | profil, djelatnosti, poruke, termini, recenzije; dok je aplikacija zatvorena do otvaranja, vidi samo „Uskoro otvaramo” |
+| Član na čekanju | nalog napravljen prije 6. 12. 2026. koji još čeka odobrenje | ništa dok ga vlasnik ne odobri |
+| Član | registracija i potvrđen email (preko Googlea email potvrđuje Google) | profil, djelatnosti, poruke, termini, recenzije; dok je aplikacija zatvorena do otvaranja, vidi samo „Uskoro otvaramo” |
 | Inspektor | administracija označi odobren lični nalog s potvrđenim emailom i dodijeli mu gradove ili područja (1 do 10) | prima zadatke nenajavljene provjere i šalje nalaz (potvrđen prekršaj ili sve u redu, šta je vidio, datum posjete, do 4 slike); ne vidi ko je prijavio ni samu prijavu, ne vidi opomene i ne daje ih **[važi od 30. 11. 2026., server; ekrani u sljedećem koraku]** |
 | Vlasnik platforme | postavlja se pri pokretanju | sve iz administracije i CMS-a |
 
-- Svaki nalog, i onaj preko Googlea, čeka ručno odobrenje.
+- Od 6. 12. 2026. (odluka vlasnika) nalog je aktivan čim je email potvrđen, i onaj preko Googlea;
+  ručnog odobrenja više nema. Administracija nove naloge pregleda poslije i suspenduje onaj koji
+  nije stvaran (`src/server/auth/service.ts`). Stanje „na čekanju” ostaje samo za naloge koji su
+  čekali prije tog dana.
 - Djelatnost ide: nacrt → na pregledu → objavljena. Izmjena objavljene djelatnosti opet ide na
   pregled; dok čeka, vidi se stara verzija.
 - Paket ili plaćanje nikad ne daje značku provjerenog identiteta ni Halal značku.
@@ -245,7 +248,8 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   adresu samo nalogu koji je napravio uvoz; odobrenje ostaje ručno. Ako se takva osoba umjesto
   toga ponovo registruje svojom adresom, dobija isti email za postavljanje lozinke. Nalog koji je
   s tom adresom već postojao dobija nacrt samo ako mu je adresa potvrđena; nepotvrđen nalog može
-  biti tuđi, pa takav zapis zaustavlja datoteku.
+  biti tuđi, pa takav zapis zaustavlja datoteku. Od uvoza 0076 (5. 12. 2026.) uvoz pravi nalog
+  koji je odobren i s potvrđenim emailom, a postojeći nalog koji je čekao odobrava.
 - Migracija 0069 (dva emaila od 30. 11. 2026.): `opening_mail` (jedan red po nalogu koji je
   akcija „AhiBizz je otvoren” uzela: identitet poruke, kad je prvi put uzet, zadnji pokušaj,
   neuspjesi, kad je poslano), `approval_review_mail` (po nalogu administracije: kad je zadnji
@@ -275,8 +279,10 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 
 Današnji meni se uklanja i postavlja iznova po ovome:
 
-- **Donja traka na telefonu:** Početna · Pretraga · Objavi · Poruke · Nalog. Urađeno
-  25. 11. 2026., po crtežu koji je vlasnik odobrio; traka se prikazuje i gostu.
+- **Donja traka na telefonu:** Početna · Ljudi · ikona aplikacije u sredini za Djelatnosti ·
+  Poruke · Moj profil (iPhone izgled, vlasnik 14. 12. 2026.; `src/lib/header-navigation.ts`).
+  „Objavi” je na profilu. Traka se prikazuje i gostu. Nalog administracije ima svoju traku:
+  Početna · Pretraga · Administracija · Sadržaj · Postavke.
 - **Zvono u zaglavlju:** obavijesti, s brojem nepročitanih. Zvono je urađeno 25. 11. 2026. za
   prijavljene; broj nepročitanih još nije.
 - **Stranica djelatnosti na telefonu:** bez zaglavlja; preko fotografije su nazad, podijeli,

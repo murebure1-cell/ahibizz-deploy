@@ -1,6 +1,6 @@
 # Arhitektura AhiBizza
 
-Stanje je opisano iz koda grane `codex/handover-cleanup`. Ovo je mapa za održavanje; stvarni rad na produkciji i stvarne poslovne transakcije nisu potvrđeni ovim dokumentom. Rute i pojedinačne kontrole su u [INVENTURA.md](INVENTURA.md), dok [PROVJERA.md](PROVJERA.md) razlikuje pregled koda, izvršene testove i preostale browser provjere.
+Ovo je mapa za održavanje, nastala iz koda grane `codex/handover-cleanup` i dopunjavana uz kasnije promjene; stvarni rad na produkciji i stvarne poslovne transakcije nisu potvrđeni ovim dokumentom. Šta je provjereno za pojedinu promjenu piše u njenom PR-u.
 
 ## Slojevi i tok zahtjeva
 

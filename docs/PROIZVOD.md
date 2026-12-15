@@ -233,9 +233,10 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
 ## 9. Izgled
 
 - **Minimalizam:** jedna mirna površina, tanke linije, mnogo prostora, malo boja.
-- **Paleta [odlučeno 25. 11. 2026.]:** isti logo, nove boje. Grafitna osnova u dvije teme (tamna i
-  svijetla) i jedan akcenat za glavnu radnju: mint na tamnoj, tirkizna na svijetloj. Vrijednosti su
-  u `src/app/globals.css` (`--ui-*`); boja se u stilove ne upisuje direktno.
+- **Paleta [odlučeno 14. 12. 2026., boje B; zamjenjuje paletu od 25. 11.]:** isti logo. Grafitna
+  osnova u dvije teme (tamna i svijetla) i jedan smaragdni akcenat za glavnu radnju: `#3CCB8F` na
+  tamnoj, `#0A6E4B` na svijetloj. Vrijednosti su u `src/app/globals.css` (`--ui-*`); boja se u
+  stilove ne upisuje direktno.
 - **Tamna tema je zadana [odlučeno 30. 11. 2026.]:** ko nije izabrao temu vidi tamnu, ne temu
   uređaja. Izbor „Uređaj” u postavkama ostaje. Okrugli prekidač mjesec/sunce („Promijeni temu”) u
   zaglavlju web početne i aplikacije bira drugu temu, pamti je na uređaju kao postavka i, za
