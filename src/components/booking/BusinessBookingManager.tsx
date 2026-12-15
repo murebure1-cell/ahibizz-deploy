@@ -928,7 +928,7 @@ function BookingWorkspace({
               disabled={busy !== null || uncertain}
               onClick={onBack}
             >
-              <Icon name="arrow" />
+              <Icon name="chevron" />
               {t("Djelatnosti")}
             </button>
           )}

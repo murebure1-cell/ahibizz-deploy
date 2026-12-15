@@ -9,75 +9,6 @@
   gap: 18px;
   min-width: 0;
 }
-/* "Moj profil" and the way into the menu. On a wide screen the sidebar and the header do this. */
-.top {
-  display: none;
-}
-.menu {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ui-border);
-  border-radius: 50%;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
-}
-.menu:active {
-  scale: 0.94;
-}
-.menu svg {
-  width: 20px;
-  height: 20px;
-}
-.head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  width: 88px;
-  height: 88px;
-  border: 2px solid var(--ui-accent);
-  border-radius: 50%;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.head h1 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.tags:empty {
-  display: none;
-}
 /* The package an account holds. Gold is kept for the Business name alone. */
 .package {
   display: inline-flex;
@@ -103,166 +34,6 @@
 .package[data-package="business"] strong {
   color: var(--ui-gold);
 }
-.since {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.edit,
-.add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  color: var(--ui-accent-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.edit svg,
-.add svg {
-  width: 16px;
-  height: 16px;
-}
-.businesses {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.blockHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.blockHead h2 {
-  margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.count {
-  flex: 1;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-}
-.block {
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.blockPending {
-  min-height: 58px;
-}
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rows li + li {
-  border-top: 1px solid var(--ui-border);
-}
-.rows button,
-.all {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 58px;
-  padding: 0 14px;
-  border: 0;
-  background: none;
-  color: var(--ui-text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.rows button:active,
-.all:active {
-  background: var(--ui-surface-hover);
-}
-/* A business is known by its initials: filled once it is published, outlined before that. */
-.rowMark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  color: var(--ui-text);
-  font-size: 12px;
-  font-weight: 800;
-}
-.rowMark[data-live] {
-  border-color: var(--ui-inverse);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-.rowTitle {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.state {
-  flex: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.state[data-state="published"] {
-  background: var(--ui-accent-soft);
-  box-shadow: none;
-  color: var(--ui-accent-text);
-}
-.state[data-state="pending"] {
-  background: var(--ui-warning-soft);
-  box-shadow: none;
-  color: var(--ui-warning);
-}
-.all {
-  min-height: 48px;
-  border-top: 1px solid var(--ui-border);
-  color: var(--ui-muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.all svg {
-  width: 14px;
-  height: 14px;
-}
-.note {
-  margin: 0;
-  padding: 14px;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.rows + .note,
-.all + .note {
-  border-top: 1px solid var(--ui-border);
-}
-.links {
-  min-width: 0;
-}
 .srOnly {
   position: absolute;
   overflow: hidden;
@@ -273,24 +44,6 @@
   padding: 0;
   border: 0;
   white-space: nowrap;
-}
-@media (hover: hover) and (pointer: fine) {
-  .rows button:hover,
-  .all:hover {
-    background: var(--ui-surface-hover);
-  }
-}
-@media (max-width: 700px) {
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: -8px;
-    color: var(--ui-muted);
-    font-size: 15px;
-    line-height: 20px;
-    font-weight: 700;
-  }
 }
 .contracts :where(header) button,
 .manage {
@@ -418,107 +171,65 @@
   background: var(--ui-surface-soft);
 }
 
-/* The top bar's two round buttons: edit the profile, open the menu. */
-.topActions {
-  display: flex;
-  gap: 8px;
+/*
+ * "Moj profil" as drawn (canvas App, MOJ PROFIL, 2026-12-14): the bar with "Uredi", the large
+ * title, the membership card, then grouped lists (ui/Rows) and the red group at the end.
+ */
+.profile {
+  min-width: 0;
+  padding-bottom: var(--space-6);
 }
-/* The founder's photo carries the accent ring of the founder mark. */
-.avatar[data-founder] {
-  border-width: 3px;
-  box-shadow: 0 0 0 4px var(--ui-accent-soft);
+/* On a wide screen the sidebar stands beside it and the column has its own margins. */
+@media (min-width: 701px) {
+  .profile {
+    --rows-inset: 0px;
+  }
 }
-.head :global(ul) {
-  margin-top: 0;
-}
-/* Two counts as drawn on the Profil board. */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.stats div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-surface);
-}
-.stats strong {
-  font-size: 24px;
-  line-height: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.stats span {
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-/* As drawn (2026-11-27): the photo opens Uredi profil; Prijatelji and Sačuvano side by side. */
-button.avatar {
-  padding: 0;
-  font-family: inherit;
-  cursor: pointer;
-  transition: scale 160ms var(--ease-out);
-}
-button.avatar:active {
-  scale: 0.97;
-}
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-}
-.pair button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  color: var(--ui-text);
+.barEdit {
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: none;
+  color: var(--ui-accent-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.pair button:active {
-  scale: 0.98;
+.barEdit:active {
+  scale: 0.94;
 }
-.pair svg {
-  width: 18px;
-  height: 18px;
+.card {
+  margin-top: var(--space-2);
+  padding-inline: var(--rows-inset, var(--space-4));
+}
+.card + .card {
+  margin-top: var(--space-4);
+}
+/* "Objavi" in the accent, as drawn: a way to publish a business or a reel. */
+.publish {
+  color: var(--ui-accent-text);
+}
+.publish :global(*) {
+  color: inherit;
+}
+.publish > span > span:first-child {
+  font-weight: var(--fw-bold);
+}
+.publish > span > span + span {
   color: var(--ui-muted);
 }
-.pair span {
-  flex: 1;
-  text-align: start;
-}
-.pair small {
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-/* The two numbers are links to "Analitika". */
-.stats > a {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
+.inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-weight: var(--fw-bold);
   text-decoration: none;
-  transition: scale 160ms var(--ease-out);
-}
-.stats > a:active {
-  scale: 0.98;
+  cursor: pointer;
 }

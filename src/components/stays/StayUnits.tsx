@@ -462,7 +462,7 @@ export function StayUnits({
             <p className={owner.limit}>
               {lapsedUnitAllowance(allowance) ? (
                 <>
-                  {t(membershipLapsedText)} <a href={membershipPath}>{t("Moj paket")}</a>
+                  {t(membershipLapsedText)} <a href={membershipPath}>{t("Moja članarina")}</a>
                 </>
               ) : ruled ? (
                 t(stayPackageFullText)

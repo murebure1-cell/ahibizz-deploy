@@ -105,3 +105,28 @@
   width: 34px;
   height: 34px;
 }
+
+/* As drawn (canvas PostavkeApp "Aktivne prijave", 2026-12-14): "Odjavi" as accent text at the end
+   of a row; the wide action a card without a border, 50 px, radius 14. */
+.small {
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+}
+.wide,
+.primary {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.wide {
+  border: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+.wide[data-tone="danger"] {
+  color: var(--ui-danger);
+}

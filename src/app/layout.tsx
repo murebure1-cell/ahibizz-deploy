@@ -71,14 +71,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* The whole interface uses this face; without the preload the text would swap in late. */}
         <link
           rel="preload"
-          href="/fonts/manrope-latin.woff2"
+          href="/fonts/figtree-latin.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/manrope-latin-ext.woff2"
+          href="/fonts/figtree-latin-ext.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

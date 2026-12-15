@@ -89,11 +89,13 @@ export default async function MarketingPage({
                   "AhiBizz priprema objave tvojih djelatnosti za svoj Facebook i Instagram, {count} mjesečno. Ništa ne ide bez tvog odobrenja.",
                   { count: data.perMonth },
                 )
-              : t("Objave na AhiBizz Facebooku i Instagramu dolaze uz pakete Startup i Business.")}
+              : t(
+                  "Objave na AhiBizz Facebooku i Instagramu dolaze uz članarine Startup i Business.",
+                )}
           </p>
           {data.perMonth === 0 && (
             <RowGroup>
-              <Row icon="star" title={t("Pogledaj pakete")} href={membershipPath} />
+              <Row icon="star" title={t("Pogledaj članarine")} href={membershipPath} />
             </RowGroup>
           )}
           {shown && (

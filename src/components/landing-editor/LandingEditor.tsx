@@ -780,7 +780,7 @@ function PictureField({
   );
 }
 
-const builtAccent = { light: "#0e6b60", dark: "#7be3b7" } as const;
+const builtAccent = { light: "#0a6e4b", dark: "#3ccb8f" } as const;
 
 function ThemeFields({
   theme,
@@ -799,8 +799,8 @@ function ThemeFields({
       </p>
       {(
         [
-          ["light", "Svijetla tema", "#f6f5f2"],
-          ["dark", "Tamna tema", "#090b0e"],
+          ["light", "Svijetla tema", "#e8ebef"],
+          ["dark", "Tamna tema", "#0b0d10"],
         ] as const
       ).map(([mode, label, page]) => (
         <AccentField
@@ -815,7 +815,7 @@ function ThemeFields({
           onReset={() => onTheme({ ...theme, [mode]: null })}
         />
       ))}
-      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a fontovi ostaju Manrope.</p>
+      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a font ostaje Figtree.</p>
     </div>
   );
 }

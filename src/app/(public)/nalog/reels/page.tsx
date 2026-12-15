@@ -37,7 +37,7 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
     `/nalog/reels?stranica=${n}${selected ? `&djelatnost=${selected}` : ""}`;
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <ScreenBar title={t("Moji reels")} backHref="/nalog" backLabel={t("Moj nalog")}>
+      <ScreenBar title={t("Moji reels")} backHref="/nalog" backLabel={t("Moj profil")}>
         {list?.allowance && (
           <span className={styles.packagePill} data-package={list.allowance.package}>
             {t("Članarina")} <strong>{packageName(list.allowance.package)}</strong>

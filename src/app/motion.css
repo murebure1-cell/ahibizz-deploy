@@ -105,6 +105,15 @@
   --motion-card-flip: 420ms;
   --card-float: 6px;
   --ease-card: cubic-bezier(0.45, 0, 0.55, 1);
+  /*
+   * The membership card at the top of the profile (Dizajn temelj, 2026-12-14): a diagonal light
+   * crosses it in the first 22 % of each period, more often the higher the membership; Basic has
+   * none. Still under reduced motion.
+   */
+  --motion-tier-shine-startup: 8s;
+  --motion-tier-shine-business: 6s;
+  --motion-tier-shine-enterprise: 4.5s;
+  --motion-tier-shine-delay: 1.2s;
 
   /*
    * Animations drawn on the boards and built on 2026-12-01 (owner: "implement all animations

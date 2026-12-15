@@ -14,28 +14,22 @@
   scroll-margin-top: 96px;
 }
 
-/* Cover: the photo runs edge to edge and fades out toward the card that overlaps it. */
+/* Cover (iPhone look, drawing "biz"): the photo runs edge to edge, 300 px high on a phone, and
+   the card overlaps its lower edge. */
 .cover {
   position: relative;
   display: grid;
   place-items: center;
-  height: 200px;
-  background: var(--ui-ink);
+  height: 300px;
+  background: var(--ui-surface-soft);
 }
 
 .cover[data-photo="true"] {
-  height: clamp(268px, 32vw, 400px);
+  height: clamp(300px, 32vw, 400px);
   background: transparent;
 }
-/* Without a photo the light theme keeps the page light: a soft accent band, as on the card. */
-:root:not([data-theme="dark"]) .cover:not([data-photo="true"]) {
-  background: var(--ui-accent-soft);
-}
-
 .cover > img {
   object-fit: cover;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 100%);
 }
 
 /* A light veil at the top keeps the round controls readable on any photo. */
@@ -60,7 +54,7 @@
 
 .coverBar {
   position: absolute;
-  inset: 16px 16px auto;
+  inset: max(16px, env(safe-area-inset-top, 0px)) 16px auto;
   z-index: 2;
   display: flex;
   align-items: flex-start;
@@ -71,7 +65,7 @@
 .coverActions {
   position: relative;
   display: flex;
-  gap: 8px;
+  gap: 10px;
   margin-inline-start: auto;
 }
 
@@ -82,14 +76,14 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--ui-over-line);
+  border: 0;
   border-radius: 50%;
   background: var(--ui-over);
   color: var(--ui-text);
   cursor: pointer;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  transition: scale 160ms var(--ease-out);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 
 .coverControl:active {
@@ -97,13 +91,17 @@
 }
 
 .coverControl svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.2;
 }
 
-/* The back control points against the reading direction. */
-a.coverControl > svg[data-icon="arrow"] {
+/* The back chevron points against the reading direction. */
+a.coverControl > svg[data-icon="chevron"] {
   rotate: 180deg;
+}
+:global([dir="rtl"]) a.coverControl > svg[data-icon="chevron"] {
+  rotate: none;
 }
 
 .shareStatus {
@@ -114,7 +112,7 @@ a.coverControl > svg[data-icon="arrow"] {
   padding: 8px 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface-raised);
+  background: var(--ui-surface-soft);
   color: var(--ui-text);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -124,22 +122,20 @@ a.coverControl > svg[data-icon="arrow"] {
   display: none;
 }
 
-/* Identity: one glass card over the lower edge of the cover. */
+/* Identity: one card over the lower edge of the cover: name, kind · place, open, three actions. */
 .identity {
   position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-1);
   min-width: 0;
   max-width: 720px;
-  margin: -56px 16px 0;
+  margin: -36px 16px 0;
   padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
   border-radius: var(--ui-radius-xl);
-  background: var(--ui-glass);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 
 .identityTop {
@@ -179,17 +175,17 @@ a.coverControl > svg[data-icon="arrow"] {
 
 .title :is(h1, h2) {
   color: var(--ui-text);
-  font-size: clamp(21px, 2.4vw, 28px);
-  font-weight: 800;
-  line-height: 1.24;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-title);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
 .summary {
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   overflow-wrap: anywhere;
 }
 /* The business's subcategories (0089): the main one outlined in the accent. */
@@ -220,8 +216,8 @@ a.coverControl > svg[data-icon="arrow"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 /* "Vlasnik: Ime" opens the owner's personal profile. */
@@ -276,7 +272,8 @@ a.coverControl > svg[data-icon="arrow"] {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
+  margin-top: 14px;
 }
 
 .quickActions:empty,
@@ -298,17 +295,18 @@ a.coverControl > svg[data-icon="arrow"] {
   justify-content: center;
   gap: 7px;
   min-width: 0;
-  height: 48px;
-  padding-inline: 10px;
-  border: 1px solid var(--ui-accent);
-  border-radius: var(--ui-radius-md);
+  height: 50px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
   transition:
-    background-color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-fast) ease,
+    scale var(--motion-press) var(--ease-out);
 }
 
 .primary:active,
@@ -317,10 +315,9 @@ a.coverControl > svg[data-icon="arrow"] {
 }
 
 .secondary {
-  border-color: color-mix(in srgb, var(--ui-text) 18%, transparent);
-  background: transparent;
-  color: var(--ui-text);
-  font-weight: 700;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -396,9 +393,10 @@ a.coverControl > svg[data-icon="arrow"] {
 }
 
 .address {
-  color: var(--ui-text-secondary);
-  font-size: 14px;
-  line-height: 1.8;
+  padding: 12px 16px;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
   overflow-wrap: anywhere;
 }
 
@@ -492,8 +490,7 @@ a.coverControl > svg[data-icon="arrow"] {
   background: #2a313b;
 }
 .viewer button:focus-visible,
-.thumbnail:focus-visible,
-.reportLink:focus-visible {
+.thumbnail:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -524,68 +521,61 @@ a.coverControl > svg[data-icon="arrow"] {
 .map {
   position: relative;
   isolation: isolate;
-  margin-top: 21px;
-  min-height: 287px;
+  min-height: 200px;
   overflow: hidden;
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface-soft);
 }
 
-.directions {
-  margin-top: 23px;
-  padding-top: 20px;
-  border-top: 1px solid var(--ui-border);
-}
-
+/* The ways there, as rows of the location card. */
 .directions p {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 13px;
-  color: var(--ui-text-secondary);
-  font-size: 13px;
+  padding: 8px 16px 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
 }
-
 .directions :where(p) svg {
   width: 13px;
   height: 13px;
 }
-
 .directions > div {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
 }
-
 .directions a {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 45px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-surface-soft);
-  color: var(--ui-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--space-3);
+  min-height: 50px;
+  padding: 8px 16px;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-
-.directions a:hover {
-  border-color: var(--ui-border-strong);
+.directions a + a::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 46px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.directions a:active {
   background: var(--ui-surface-hover);
 }
-
 .directions :where(a) svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-accent-text);
 }
-
-.directions :where(a) svg:last-child {
+.directions :where(a) svg:last-child:not(:first-child) {
   width: 12px;
   height: 12px;
-  opacity: 0.7;
+  margin-inline-start: auto;
+  color: var(--ui-muted);
 }
 
 .contact {
@@ -594,12 +584,24 @@ a.coverControl > svg[data-icon="arrow"] {
 }
 
 .contactRow {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
-  padding-block: 17px;
-  border-bottom: 1px solid var(--ui-border);
+  min-height: 60px;
+  padding: 8px 14px 8px 16px;
+}
+.contactRow + .contactRow::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 46px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.contactRow:active {
+  background: var(--ui-surface-hover);
 }
 
 .contactRow > span {
@@ -609,17 +611,18 @@ a.coverControl > svg[data-icon="arrow"] {
 
 .contactRow small {
   display: block;
-  margin-bottom: 4px;
-  color: var(--ui-text-secondary);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 
 .contactRow strong {
   display: block;
   color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.6;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-card);
   overflow-wrap: anywhere;
 }
 
@@ -638,44 +641,6 @@ a.coverControl > svg[data-icon="arrow"] {
   width: 13px;
   height: 13px;
   color: var(--ui-muted);
-}
-
-.profileOptions {
-  position: relative;
-}
-.profileOptions summary {
-  list-style: none;
-}
-.profileOptions summary::-webkit-details-marker {
-  display: none;
-}
-.profileOptions summary:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.reportLink {
-  position: absolute;
-  top: 52px;
-  inset-inline-end: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: 80vw;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: var(--ui-radius-md);
-  border: 1px solid var(--ui-border);
-  background: var(--ui-surface-raised);
-  box-shadow: 0 14px 36px var(--ui-shadow);
-  color: var(--ui-text);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.reportLink :where(svg) {
-  width: 16px;
-  height: 16px;
 }
 
 @media (max-width: 980px) {
@@ -721,30 +686,89 @@ a.coverControl > svg[data-icon="arrow"] {
   position: static;
 }
 
-/* As drawn (Djelatnost): the sections sit straight on the page under their headings, without
-   boxes; only the contact keeps its card. */
-.section {
-  padding: 0 4px;
+/* As drawn ("biz"): each section is a small quiet heading over one grouped card. */
+.section,
+.contact {
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-.sectionHeading h2 {
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.sectionHeading,
+.contactHeading {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+}
+.sectionHeading h2,
+.contactHeading h2 {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.card {
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.card[data-pad] {
+  padding: 14px 16px;
+}
+.description {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .layout {
-  margin-top: 22px;
+  margin-top: 28px;
 }
 .details {
-  gap: 30px;
+  gap: 28px;
+}
+/* The week as a grouped list: the day, then its hours; today in bold. The line "open now" is
+   already in the card at the top, so it is not repeated here. */
+.hoursCard > div {
+  gap: 0;
+}
+.hoursCard > div > p:first-child {
+  display: none;
+}
+.hoursCard li {
+  position: relative;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 0;
+  font-size: var(--fs-body);
+}
+.hoursCard li + li::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 16px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.hoursCard li > span {
+  color: var(--ui-text);
+  font-weight: var(--fw-medium);
+}
+.hoursCard li[data-today] > span {
+  font-weight: var(--fw-bold);
+}
+.hoursCard li[data-today] {
+  background: transparent;
+  color: var(--ui-text);
+}
+.hoursCard > div > p:last-child:not(:first-child) {
+  padding: 8px 16px 12px;
 }
 
 /* The map card is exactly the map: no grey strip under Google's footer. */
 .map {
   min-height: 0;
+  border-radius: 0;
   background: transparent;
 }
 /* On a phone the last card ends above the floating dock. */

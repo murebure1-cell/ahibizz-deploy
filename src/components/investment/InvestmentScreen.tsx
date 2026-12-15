@@ -9,10 +9,10 @@ import styles from "./investment-screen.module.css";
 import { ModelList } from "./ModelList";
 
 /**
- * The app's own "AHI Investment" screen, reached from the menu, as drawn on the phone board:
- * what it is, the button to the application on the web page, the sentence that an application
- * is no contract and no money goes through AhiBizz, the seven models, and that business plans
- * open later. The application itself is filled in on /investment, not here.
+ * The app's own "AHI Investment" screen, reached from the menu, as drawn (OstaloNovoApp,
+ * 2026-12-14): what it is, the button to the application on the web page, the sentence that an
+ * application is no contract and no money goes through AhiBizz, the seven models, and that
+ * business plans open later. The application itself is filled in on /investment, not here.
  */
 export async function InvestmentScreen() {
   const t = await getTranslator();
@@ -23,19 +23,21 @@ export async function InvestmentScreen() {
         <span className={styles.pill}>{t(investmentPage.eyebrow)}</span>
         <p>{t(investmentScreen.lead)}</p>
       </div>
-      <div className={styles.action}>
+      <div className={rowStyles.actions}>
         <Link className="button button-primary" href={investmentPaths.apply} prefetch={false}>
           {t(investmentPage.applyLabel)}
         </Link>
-        {/* Once a membership is paid through AhiBizz, "no money is paid in through AhiBizz"
-            would be false; the sentence then speaks of this application only. */}
-        <p>{t(billingOffered() ? investmentNoticeOfferedText : investmentPage.notice)}</p>
       </div>
-      <section className={styles.models} aria-labelledby="investment-modeli">
+      {/* Once a membership is paid through AhiBizz, "no money is paid in through AhiBizz"
+          would be false; the sentence then speaks of this application only. */}
+      <p className={rowStyles.footnote}>
+        {t(billingOffered() ? investmentNoticeOfferedText : investmentPage.notice)}
+      </p>
+      <section className={rowStyles.group} aria-labelledby="investment-modeli">
         <h2 id="investment-modeli">{t(investmentPage.modelsTitle)}</h2>
         <ModelList t={t} />
       </section>
-      <p className={styles.later}>{t(investmentScreen.later)}</p>
+      <p className={rowStyles.footnote}>{t(investmentScreen.later)}</p>
     </main>
   );
 }

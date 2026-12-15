@@ -17,7 +17,7 @@ import { supportEmail } from "../../lib/support-requests";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { submitSupportRequest } from "../support/request-actions";
-import styles from "./help.module.css";
+import styles from "./help-desk.module.css";
 
 /**
  * The help centre as drawn ("Centar za pomoć", "Česta pitanja", "Kontakt"): a question with its
@@ -61,11 +61,10 @@ export function HelpDesk({
 
   return (
     <>
-      <section className={styles.hero} aria-labelledby="help-title">
-        <h1 id="help-title">{t("Kako ti možemo pomoći?")}</h1>
-        <p>{t("Kratki odgovori na najčešća pitanja, na jednom mjestu.")}</p>
+      <section className={styles.ask} aria-label={t("Kako ti možemo pomoći?")}>
         <search>
           <form className={styles.search} onSubmit={ask}>
+            <Icon name="search" aria-hidden="true" />
             <input
               type="search"
               aria-label={t("Šta želiš saznati?")}
@@ -78,6 +77,25 @@ export function HelpDesk({
             <button type="submit">{t("Traži")}</button>
           </form>
         </search>
+        <fieldset className={styles.topics} aria-label={t("Teme")}>
+          {helpTopicIds.map((id) => {
+            const content = helpTopicContent(id, IS_PLAY_EDITION);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={matched === id}
+                onClick={() => {
+                  setPrevious(t(content.question));
+                  setMatched(id);
+                }}
+              >
+                <Icon name={content.icon} aria-hidden="true" />
+                {t(content.label)}
+              </button>
+            );
+          })}
+        </fieldset>
       </section>
 
       {previous && (
@@ -114,29 +132,6 @@ export function HelpDesk({
         </div>
       )}
 
-      <section className={styles.group} aria-labelledby="help-topics">
-        <h2 id="help-topics">{t("Teme")}</h2>
-        <fieldset className={styles.topics} aria-labelledby="help-topics">
-          {helpTopicIds.map((id) => {
-            const content = helpTopicContent(id, IS_PLAY_EDITION);
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={matched === id}
-                onClick={() => {
-                  setPrevious(t(content.question));
-                  setMatched(id);
-                }}
-              >
-                <Icon name={content.icon} aria-hidden="true" />
-                {t(content.label)}
-              </button>
-            );
-          })}
-        </fieldset>
-      </section>
-
       <section className={styles.group} id="pitanja" aria-labelledby="help-faq">
         <h2 id="help-faq">{t("Česta pitanja")}</h2>
         <div className={styles.faq}>
@@ -164,63 +159,79 @@ export function HelpDesk({
         </div>
       </section>
 
-      <section className={styles.card} id="kontakt" aria-labelledby="help-contact">
+      <section className={styles.group} id="kontakt" aria-labelledby="help-contact">
         <h2 id="help-contact">{t("Kontakt")}</h2>
-        <p>{t("Piši nam. Odgovor stiže na email naloga.")}</p>
         {actor && requestId ? (
           result.sent ? (
-            <p role="status">{t(result.message)}</p>
+            <p className={styles.sent} role="status">
+              {t(result.message)}
+            </p>
           ) : (
             <form action={action} className={styles.form}>
               <input type="hidden" name="actor" value={actor} />
               <input type="hidden" name="subject" value="help" />
               <input type="hidden" name="reference" value={`${topic}--${requestId}`} />
-              <label>
-                {t("Tema")}
-                <select
-                  value={topic}
-                  onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
-                >
-                  <option value="ostalo">{t("Ostalo")}</option>
-                  {helpTopicIds.map((id) => (
-                    <option key={id} value={id}>
-                      {t(helpTopicContent(id, IS_PLAY_EDITION).label)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label htmlFor="support-details">
-                {t("Poruka")}
-                <textarea
-                  ref={detailsField}
-                  id="support-details"
-                  name="details"
-                  required
-                  rows={5}
-                  maxLength={800}
-                  value={detail}
-                  onChange={(event) => setDetail(event.target.value)}
-                  placeholder={t("Kada se desilo i na kojoj stranici?")}
-                />
-              </label>
-              <p>{t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}</p>
-              {result.message && <p role="alert">{t(result.message)}</p>}
+              <div className={styles.fields}>
+                <label>
+                  <span>{t("Tema")}</span>
+                  <select
+                    value={topic}
+                    onChange={(event) => setTopic(helpTopic(event.target.value) ?? "ostalo")}
+                  >
+                    <option value="ostalo">{t("Ostalo")}</option>
+                    {helpTopicIds.map((id) => (
+                      <option key={id} value={id}>
+                        {t(helpTopicContent(id, IS_PLAY_EDITION).label)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label htmlFor="support-details">
+                  <span>{t("Poruka")}</span>
+                  <textarea
+                    ref={detailsField}
+                    id="support-details"
+                    name="details"
+                    required
+                    rows={5}
+                    maxLength={800}
+                    value={detail}
+                    onChange={(event) => setDetail(event.target.value)}
+                    placeholder={t("Kada se desilo i na kojoj stranici?")}
+                  />
+                </label>
+              </div>
+              <p className={styles.footnote}>{t("Piši nam. Odgovor stiže na email naloga.")}</p>
+              <p className={styles.footnote}>
+                {t("Izostavi lozinke, kodove za prijavu i podatke kartice.")}
+              </p>
+              {result.message && (
+                <p className={styles.error} role="alert">
+                  {t(result.message)}
+                </p>
+              )}
               <button className={styles.main} type="submit" disabled={pending}>
                 {pending ? t("Šaljem…") : t("Pošalji")}
               </button>
             </form>
           )
         ) : (
-          <Link href="/prijava?nastavi=%2Fpomoc" className={styles.main}>
-            {t("Prijavi se za slanje zahtjeva")}
-          </Link>
+          <>
+            <p className={styles.lead}>{t("Piši nam. Odgovor stiže na email naloga.")}</p>
+            <Link href="/prijava?nastavi=%2Fpomoc" className={styles.main}>
+              {t("Prijavi se za slanje zahtjeva")}
+            </Link>
+          </>
         )}
         <a className={styles.email} href={`mailto:${supportEmail}?subject=AhiBizz%20podr%C5%A1ka`}>
-          <Icon name="mail" aria-hidden="true" />
+          <span className={styles.tile}>
+            <Icon name="mail" aria-hidden="true" />
+          </span>
           <span>
             {supportEmail}
             <small>{t("Email podrške")}</small>
           </span>
+          <Icon name="chevron" aria-hidden="true" />
         </a>
       </section>
     </>

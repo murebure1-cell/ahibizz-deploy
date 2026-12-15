@@ -21,10 +21,10 @@ import { LogoColdOpen } from "../brand/LogoColdOpen";
 import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { HomeMapBanner } from "../map/HomeMapBanner";
-import { RecentReels } from "../reels/ReelShelf";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
+import { HomeReelCircles } from "./HomeReelCircles";
 import { HomeSponsoredSlot } from "./HomeSponsoredSlot";
 import {
   HomeBusinessRail,
@@ -340,7 +340,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         }
         discovery={
           <Suspense fallback={null}>
-            <RecentReels />
+            <HomeReelCircles />
           </Suspense>
         }
         slots={{

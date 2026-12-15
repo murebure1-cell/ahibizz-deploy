@@ -36,15 +36,15 @@ test("the web menu shows a guest four destinations and an account six", () => {
   );
 });
 
-test("the phone dock keeps its five destinations in the same order", () => {
+test("the phone dock has the five destinations of the iPhone drawing", () => {
   assert.deepEqual(
     dockDestinations.map(({ href, label, icon }) => [href, label, icon]),
     [
       ["/pocetna", "Početna", "home"],
-      ["/pretraga", "Pretraga", "search"],
-      ["/nalog?odjeljak=djelatnosti&novo=1", "Objavi", "plus"],
+      ["/ljudi", "Ljudi", "people"],
+      ["/pretraga", "Djelatnosti", "search"],
       ["/nalog?odjeljak=poruke", "Poruke", "message"],
-      ["/nalog", "Moj nalog", "user"],
+      ["/nalog", "Moj profil", "user"],
     ],
   );
   assert.equal(navigation.publish, "/nalog?odjeljak=djelatnosti&novo=1");

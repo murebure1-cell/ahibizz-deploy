@@ -238,10 +238,9 @@ export function PeopleSearch({
         <Link
           className={styles.messageLink}
           href={messageLink({ kind: "person", targetId: person.id })}
-          aria-label={t("Poruka")}
           prefetch={false}
         >
-          <Icon name="message" />
+          {t("Poruka")}
         </Link>
       );
     if (relation.status === "pending" && relation.direction === "outgoing")
@@ -290,7 +289,7 @@ export function PeopleSearch({
   ];
 
   return (
-    <section className={styles.workspace} aria-label={t("Ljudi na AhiBizzu")}>
+    <section className={styles.workspace} aria-label={t("Ljudi na AhiBizzu")} data-people="">
       {heading && (
         <div className={styles.heading}>
           <h1>{t("Ljudi")}</h1>
@@ -322,6 +321,7 @@ export function PeopleSearch({
             disabled={loading && !ready}
             onClick={() => choose(chip.next)}
           >
+            {chip.key === "open" && <Icon name="people" />}
             {chip.label}
           </button>
         ))}
@@ -370,6 +370,7 @@ export function PeopleSearch({
             {search && <p>{t("Pokušaj s drugim imenom ili gradom.")}</p>}
           </div>
         )}
+        {ready && items.length > 0 && <h2 className={styles.peopleTitle}>{t("Javni profili")}</h2>}
         {ready && items.length > 0 && (
           <ul className={styles.grid} aria-busy={loading} data-stagger="">
             {items.map((person) => {
@@ -377,7 +378,7 @@ export function PeopleSearch({
                 person.city,
                 person.skills.length > 0
                   ? person.skills.slice(0, 2).join(", ")
-                  : person.workStatus !== "not_specified"
+                  : !["not_specified", "open_to_collaboration"].includes(person.workStatus)
                     ? t(workStatusLabels[person.workStatus])
                     : countryLabel(person.countryCode, locale),
               ]
@@ -394,6 +395,11 @@ export function PeopleSearch({
                           {person.verified && <VerificationBadge kind="person" />}
                         </h3>
                         {line && <p className={styles.location}>{line}</p>}
+                        {person.workStatus === "open_to_collaboration" && (
+                          <span className={styles.openBadge}>
+                            {t(workStatusLabels.open_to_collaboration)}
+                          </span>
+                        )}
                       </div>
                     </Link>
                     {rowAction(person)}

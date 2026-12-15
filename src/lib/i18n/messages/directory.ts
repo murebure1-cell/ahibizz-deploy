@@ -116,6 +116,13 @@ export const directory: Messages = {
   ],
   "Sljedeća fotografija": ["Next photo", "Nächstes Foto", "الصورة التالية", "Sonraki fotoğraf"],
   Filteri: ["Filters", "Filter", "عوامل التصفية", "Filtreler"],
+  Poništi: ["Reset", "Zurücksetzen", "إعادة تعيين", "Sıfırla"],
+  "Prikaži djelatnosti": [
+    "Show businesses",
+    "Betriebe anzeigen",
+    "عرض الأنشطة التجارية",
+    "İşletmeleri göster",
+  ],
   Karta: ["Map", "Karte", "الخريطة", "Harita"],
   Mapa: ["Map", "Karte", "الخريطة", "Harita"],
   "Prikaz rezultata": ["Results view", "Ergebnisansicht", "عرض النتائج", "Sonuç görünümü"],

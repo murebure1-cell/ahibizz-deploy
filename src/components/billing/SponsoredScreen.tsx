@@ -17,9 +17,12 @@ import {
 import type { SponsoredState } from "../../server/promotions/sponsored";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import styles from "./billing.module.css";
+import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import { creditCount } from "./CreditsScreen";
-import own from "./sponsored.module.css";
+import { Glyph, StepBar } from "./PayParts";
+import pay from "./pay.module.css";
+
+const placeGlyphs = { banner: "image", nearby: "pin", category: "grid", home: "search" } as const;
 
 /**
  * "Sponzorisano" (board Sponzorisano, 2026-12-07): the balance, the four places of one business
@@ -127,120 +130,36 @@ export function SponsoredScreen({
   }
 
   const buy = (
-    <Link className={own.buy} href="/naplata/krediti">
+    <Link className={pay.small} href="/naplata/krediti">
       {t("Kupi kredite")}
     </Link>
   );
   const rule = (
-    <p className={own.rule}>
+    <p className={rowStyles.footnote}>
       {t("Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.")}
     </p>
   );
   const short = answer?.kind === "short" ? answer.missing : missing;
 
-  return (
-    <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
-        <Link className={styles.back} href="/naplata/krediti">
-          <Icon name="chevron" aria-hidden="true" />
-          {t("Ahi krediti")}
-        </Link>
-      </div>
-      <div className={styles.column}>
-        <h1 className={styles.title}>{t("Sponzorisano")}</h1>
-        {initial.businesses.length > 1 && business && (
-          <select
-            className={own.picker}
-            aria-label={t("Djelatnost")}
-            value={business.id}
-            onChange={(event) =>
-              router.push(`${sponsoredPath}?djelatnost=${encodeURIComponent(event.target.value)}`)
-            }
-          >
-            {initial.businesses.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.title}
-              </option>
-            ))}
-          </select>
-        )}
-        <div className={own.balance}>
-          <span>
-            {t("Ahi krediti")}
-            <strong>{t("Stanje: {credits}", { credits: stock })}</strong>
-          </span>
-          {buy}
-        </div>
-        {answer?.kind === "done" && (
-          <p role="status" className={styles.note}>
-            {answer.banner && !unlimited
-              ? t("Slika je poslana administraciji. Baner se prikazuje kad je odobri.")
-              : t("Mjesto je uključeno.")}
-          </p>
-        )}
-        {!business ? (
-          <p className={styles.note}>{t("Za Sponzorisano ti treba objavljena djelatnost.")}</p>
-        ) : (
-          <section className={styles.group}>
-            <h2 className={styles.groupTitle}>{t("Mjesta prikaza")}</h2>
-            <div className={styles.choices}>
-              {initial.places.map((place) => {
-                const content = (
-                  <span key="text" className={styles.choiceText}>
-                    <strong>{t(sponsoredNames[place.kind])}</strong>
-                    <span className={own.state} data-state={place.state}>
-                      {place.state === "active" && place.endsAt
-                        ? t("Aktivno do {date}", { date: accountDateInSentence(place.endsAt) })
-                        : place.state === "pending"
-                          ? t("Čeka odobrenje")
-                          : t("Nije uključeno")}
-                    </span>
-                    <span>
-                      {place.state === "off"
-                        ? t("od {credits}", { credits: credits(prices[place.kind][7]) })
-                        : place.state === "pending"
-                          ? t("{city} · slika je poslana administraciji", {
-                              city: place.scope ?? "",
-                            })
-                          : (place.scope ?? t(sponsoredLines[place.kind]))}
-                    </span>
-                  </span>
-                );
-                return place.state === "off" ? (
-                  <button
-                    key={place.kind}
-                    type="button"
-                    className={styles.choice}
-                    aria-expanded={chosen === place.kind}
-                    onClick={() => open(place.kind)}
-                  >
-                    {content}
-                    <Icon name="chevron" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <div key={place.kind} className={styles.choice}>
-                    {content}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-        {chosen && business && (
-          <section className={own.panel} aria-label={t("Uključi mjesto")}>
-            <h2>{t("Uključi: {place}", { place: t(sponsoredNames[chosen]) })}</h2>
-            <div className={own.step}>
-              <span className={own.stepTitle}>{t("Mjesto")}</span>
-              <span className={own.rule}>{t(sponsoredLines[chosen])}</span>
+  // Switching a place on is a step of its own, as drawn ("Uključi mjesto").
+  if (chosen && business)
+    return (
+      <div className={rowStyles.screen} data-design="sponsored-place">
+        <StepBar
+          title={t("Uključi: {place}", { place: t(sponsoredNames[chosen]) })}
+          backLabel={t("Sponzorisano")}
+          onBack={() => setChosen(null)}
+        />
+        <section aria-label={t("Uključi mjesto")}>
+          <div className={`${rowStyles.card} ${pay.inset}`}>
+            <div className={rowStyles.field}>
+              <span>{t("Mjesto")}</span>
+              <span>{t(sponsoredLines[chosen])}</span>
             </div>
             {chosen === "banner" && (
-              <label className={own.step}>
-                <span className={own.stepTitle}>{t("Grad")}</span>
-                <select
-                  className={own.picker}
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
-                >
+              <label className={rowStyles.field}>
+                <span>{t("Grad")}</span>
+                <select value={city} onChange={(event) => setCity(event.target.value)}>
                   <option value="">{t("Izaberi grad")}</option>
                   {initial.cities.map((name) => (
                     <option key={name} value={name}>
@@ -251,45 +170,48 @@ export function SponsoredScreen({
               </label>
             )}
             {chosen === "nearby" && (
-              <div className={own.step}>
-                <span className={own.stepTitle}>{t("Grad")}</span>
+              <div className={rowStyles.field}>
+                <span>{t("Grad")}</span>
                 <span>{business.city ?? t("Djelatnost nema upisan grad.")}</span>
               </div>
             )}
             {chosen === "category" && (
-              <div className={own.step}>
-                <span className={own.stepTitle}>{t("Kategorija")}</span>
+              <div className={rowStyles.field}>
+                <span>{t("Kategorija")}</span>
                 <span>{business.category ?? "—"}</span>
               </div>
             )}
-            <fieldset className={own.step}>
-              <legend>{t("Trajanje")}</legend>
-              <div className={own.days} role="radiogroup" aria-label={t("Trajanje")}>
-                {sponsoredDays.map((count) => (
-                  // biome-ignore lint/a11y/useSemanticElements: drawn as cards, one of three.
-                  <button
-                    key={count}
-                    type="button"
-                    role="radio"
-                    aria-checked={days === count}
-                    className={own.day}
-                    onClick={() => {
-                      setDays(count);
-                      if (answer?.kind === "short") setAnswer(null);
-                    }}
-                  >
-                    <strong>{t("{count} dana", { count })}</strong>
-                    <span>{credits(prices[chosen][count])}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            {chosen === "banner" && (
-              <label className={own.file}>
-                <Icon name="camera" aria-hidden="true" />
-                <span>
-                  <strong>{image ? image.name : t("Dodaj sliku")}</strong>
-                  {t("1600 × 1200, do 1 MB. Prikazuje se kad je administracija odobri.")}
+          </div>
+          <h2 className={pay.heading}>{t("Trajanje")}</h2>
+          <div className={pay.days} role="radiogroup" aria-label={t("Trajanje")}>
+            {sponsoredDays.map((count) => (
+              // biome-ignore lint/a11y/useSemanticElements: drawn as cards, one of three.
+              <button
+                key={count}
+                type="button"
+                role="radio"
+                aria-checked={days === count}
+                className={pay.day}
+                onClick={() => {
+                  setDays(count);
+                  if (answer?.kind === "short") setAnswer(null);
+                }}
+              >
+                <strong>{t("{count} dana", { count })}</strong>
+                <span>{credits(prices[chosen][count])}</span>
+              </button>
+            ))}
+          </div>
+          {rule}
+          {chosen === "banner" && (
+            <div className={`${rowStyles.card} ${pay.inset} ${pay.spaced}`}>
+              <label className={`${rowStyles.row} ${pay.file}`} data-two="">
+                <Glyph name="image" className={rowStyles.icon} />
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{image ? image.name : t("Dodaj sliku")}</span>
+                  <span className={rowStyles.sub}>
+                    {t("1600 × 1200, do 1 MB. Prikazuje se kad je administracija odobri.")}
+                  </span>
                 </span>
                 <input
                   type="file"
@@ -306,56 +228,174 @@ export function SponsoredScreen({
                   }}
                 />
               </label>
-            )}
-            {rule}
-            {short > 0 ? (
-              <div role="status" className={own.short}>
-                <strong>{t("Nedostaje {credits}", { credits: credits(short) })}</strong>
-                <span>
-                  {t("Za {days} dana treba {price}. Imaš {balance}.", {
-                    days,
-                    price: credits(price),
-                    balance: credits(balance),
-                  })}
-                </span>
-                {buy}
+            </div>
+          )}
+          {short > 0 ? (
+            <div role="status" className={`${pay.card} ${pay.short}`}>
+              <strong>{t("Nedostaje {credits}", { credits: credits(short) })}</strong>
+              <span>
+                {t("Za {days} dana treba {price}. Imaš {balance}.", {
+                  days,
+                  price: credits(price),
+                  balance: credits(balance),
+                })}
+              </span>
+              {buy}
+            </div>
+          ) : (
+            <div className={`${rowStyles.card} ${pay.inset} ${pay.spaced}`}>
+              <div className={rowStyles.row}>
+                <span className={rowStyles.text}>{t("Ahi krediti")}</span>
+                <span className={rowStyles.value}>{stock}</span>
               </div>
-            ) : (
-              <div className={own.sums}>
-                <span>{t("Stanje: {credits}", { credits: stock })}</span>
-                {!unlimited && (
-                  <span>{t("Poslije: {credits}", { credits: credits(balance - price) })}</span>
-                )}
-              </div>
-            )}
-            {answer?.kind === "taken" && (
-              <p role="alert" className={styles.problem}>
-                {answer.until
-                  ? t("Ovo mjesto je trenutno zauzeto do {date}.", {
-                      date: accountDateInSentence(answer.until),
-                    })
-                  : t("Ovo mjesto je trenutno zauzeto.")}
-              </p>
-            )}
-            {answer?.kind === "problem" && (
-              <p role="alert" className={styles.problem}>
-                {t(answer.text)}
-              </p>
-            )}
+              {!unlimited && (
+                <div className={rowStyles.row}>
+                  <span className={rowStyles.text}>{t("Poslije")}</span>
+                  <strong className={pay.end}>{credits(balance - price)}</strong>
+                </div>
+              )}
+            </div>
+          )}
+          {answer?.kind === "taken" && (
+            <p role="alert" className={pay.problem}>
+              {answer.until
+                ? t("Ovo mjesto je trenutno zauzeto do {date}.", {
+                    date: accountDateInSentence(answer.until),
+                  })
+                : t("Ovo mjesto je trenutno zauzeto.")}
+            </p>
+          )}
+          {answer?.kind === "problem" && (
+            <p role="alert" className={pay.problem}>
+              {t(answer.text)}
+            </p>
+          )}
+          <div className={pay.wide}>
             <button
               type="button"
-              className={`button button-primary ${own.submit}`}
+              className="button button-primary"
               disabled={!ready || busy || short > 0}
               onClick={switchOn}
             >
               {t("Uključi · {credits}", { credits: credits(price) })}
             </button>
-            <button type="button" className={styles.textAction} onClick={() => setChosen(null)}>
-              {t("Odustani")}
-            </button>
-          </section>
-        )}
+          </div>
+          <button type="button" className={pay.textButton} onClick={() => setChosen(null)}>
+            {t("Odustani")}
+          </button>
+        </section>
       </div>
+    );
+
+  return (
+    <div className={rowStyles.screen} data-design="sponsored">
+      <ScreenBar
+        title={t("Sponzorisano")}
+        backHref="/naplata/krediti"
+        backLabel={t("Ahi krediti")}
+      />
+      {business && (
+        <div className={`${rowStyles.card} ${pay.business}`}>
+          <div className={rowStyles.row}>
+            <Glyph name="store" className={rowStyles.icon} />
+            <span className={rowStyles.text}>
+              <span className={rowStyles.title}>{t("Djelatnost")}</span>
+            </span>
+            <span className={rowStyles.value}>{business.title}</span>
+            {initial.businesses.length > 1 && (
+              <>
+                <Icon name="chevron" className={rowStyles.chevron} />
+                <select
+                  className={pay.picker}
+                  aria-label={t("Djelatnost")}
+                  value={business.id}
+                  onChange={(event) =>
+                    router.push(
+                      `${sponsoredPath}?djelatnost=${encodeURIComponent(event.target.value)}`,
+                    )
+                  }
+                >
+                  {initial.businesses.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.title}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      <div className={`${pay.card} ${pay.balanceRow}`}>
+        <span>
+          <span className={pay.label}>{t("Ahi krediti")}</span>
+          <strong>{t("Stanje: {credits}", { credits: stock })}</strong>
+        </span>
+        {buy}
+      </div>
+      {answer?.kind === "done" && (
+        <p role="status" className={pay.status}>
+          {answer.banner && !unlimited
+            ? t("Slika je poslana administraciji. Baner se prikazuje kad je odobri.")
+            : t("Mjesto je uključeno.")}
+        </p>
+      )}
+      {!business ? (
+        <p className={rowStyles.footnote}>{t("Za Sponzorisano ti treba objavljena djelatnost.")}</p>
+      ) : (
+        <>
+          <RowGroup title={t("Mjesta prikaza")}>
+            {initial.places.map((place) => {
+              const content = (
+                <>
+                  <Glyph name={placeGlyphs[place.kind]} className={rowStyles.icon} />
+                  <span className={rowStyles.text}>
+                    <span className={`${rowStyles.title} ${pay.strong}`}>
+                      {t(sponsoredNames[place.kind])}
+                    </span>
+                    <span className={pay.state} data-state={place.state}>
+                      {place.state === "active" && place.endsAt
+                        ? t("Aktivno do {date}", { date: accountDateInSentence(place.endsAt) })
+                        : place.state === "pending"
+                          ? t("Čeka odobrenje")
+                          : t("Nije uključeno")}
+                    </span>
+                    <span className={rowStyles.sub}>
+                      {place.state === "off"
+                        ? t("od {credits}", { credits: credits(prices[place.kind][7]) })
+                        : place.state === "pending"
+                          ? t("{city} · slika je poslana administraciji", {
+                              city: place.scope ?? "",
+                            })
+                          : (place.scope ?? t(sponsoredLines[place.kind]))}
+                    </span>
+                  </span>
+                </>
+              );
+              return place.state === "off" ? (
+                <button
+                  key={place.kind}
+                  type="button"
+                  className={`${rowStyles.row} ${pay.place}`}
+                  onClick={() => open(place.kind)}
+                >
+                  {content}
+                  <Icon name="chevron" className={rowStyles.chevron} />
+                </button>
+              ) : (
+                <div key={place.kind} className={`${rowStyles.row} ${pay.place}`}>
+                  {content}
+                </div>
+              );
+            })}
+          </RowGroup>
+          <p className={rowStyles.footnote}>
+            {t(
+              "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.",
+            )}
+          </p>
+        </>
+      )}
     </div>
   );
 }

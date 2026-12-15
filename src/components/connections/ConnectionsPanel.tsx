@@ -402,10 +402,9 @@ export function ConnectionsPanel({
               <Link
                 className={styles.messageLink}
                 href={messageLink({ kind: "person", targetId: item.person.id })}
-                aria-label={t("Poruka")}
                 prefetch={false}
               >
-                <Icon name="message" />
+                {t("Poruka")}
               </Link>
             )
           )}
@@ -420,12 +419,15 @@ export function ConnectionsPanel({
       aria-label={t("Prijatelji")}
       data-in-account={inAccount ? "" : undefined}
     >
-      <div className={styles.heading}>
-        {heading && <h2>{t("Prijatelji")}</h2>}
-        <Link className={styles.secondary} href={peopleHref}>
-          <Icon name="search" /> {t("Pronađi ljude")}
-        </Link>
-      </div>
+      {/* In the account, as drawn, "Pronađi ljude" stands under the list instead. */}
+      {!inAccount && (
+        <div className={styles.heading}>
+          {heading && <h2>{t("Prijatelji")}</h2>}
+          <Link className={styles.secondary} href={peopleHref}>
+            <Icon name="search" /> {t("Pronađi ljude")}
+          </Link>
+        </div>
+      )}
       <fieldset className={styles.tabs}>
         <legend className={styles.visuallyHidden}>{t("Pregled prijateljstava")}</legend>
         {views.map(([key, label]) => (
@@ -482,7 +484,7 @@ export function ConnectionsPanel({
           <div className={styles.empty}>
             <Icon name="user" />
             <h3>{t(emptyMessages[view])}</h3>
-            {view === "contacts" && (
+            {view === "contacts" && !inAccount && (
               <Link className={styles.secondary} href={peopleHref}>
                 {t("Pronađi ljude")}
               </Link>
@@ -515,6 +517,11 @@ export function ConnectionsPanel({
             {t("Sljedeća")}
           </button>
         </nav>
+      )}
+      {inAccount && (
+        <Link className={styles.find} href={peopleHref}>
+          <Icon name="people" /> {t("Pronađi ljude")}
+        </Link>
       )}
     </section>
   );

@@ -765,6 +765,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0097_app_news.sql",
           "0098_reported_conversation_views.sql",
           "0099_reported_conversation_until_deleted.sql",
+          "0100_membership_prices_50_80_120.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -1650,6 +1651,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             joinedAt: (
               await pool.query('SELECT "createdAt" FROM auth_user WHERE id=$1', [userId])
             ).rows[0].createdAt.toISOString(),
+            memberNumber: (
+              await pool.query("SELECT member_number FROM auth_user WHERE id=$1", [userId])
+            ).rows[0].member_number,
             businesses: 1,
             businessList: (
               await pool.query(

@@ -11,13 +11,25 @@ import {
   headerCurrentDestination,
   navigation,
 } from "../lib/header-navigation";
+import { logoSymbol } from "./brand/logo-paths";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
 
 // The five destinations come from the one navigation model (lib/header-navigation.ts); the
 // administration account has its own five, read from the account the header last read.
-const sectionRoots = ["/pretraga", "/djelatnosti", "/ljudi", "/reels", "/blog", "/pomoc"];
+// Pushed screens keep the dock, as drawn (iPhone look, 2026-12-14).
+const sectionRoots = [
+  "/pretraga",
+  "/djelatnosti",
+  "/ljudi",
+  "/reels",
+  "/blog",
+  "/pomoc",
+  "/kategorije",
+  "/ahi-investment",
+  "/podrzi",
+];
 
 export function MobileDock() {
   const t = useT();
@@ -57,9 +69,11 @@ export function MobileDock() {
           ? navigation.account
           : atHome
             ? navigation.home
-            : current === navigation.search || streetMap
-              ? navigation.search
-              : null;
+            : pathname === "/ljudi" || pathname.startsWith("/ljudi/")
+              ? "/ljudi"
+              : current === navigation.search || streetMap
+                ? navigation.search
+                : null;
   const activeIndex = dockDestinations.findIndex(({ href }) => href === active);
   // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
   // the first appearance and a fade out do not count as a move.
@@ -82,7 +96,22 @@ export function MobileDock() {
           data-publish={href === navigation.publish || undefined}
         >
           <span className={styles.glyph}>
-            <Icon name={icon} />
+            {/* In the middle the logo's symbol, as drawn on the dock. */}
+            {href === navigation.search && !administration ? (
+              <svg
+                className={styles.appIcon}
+                viewBox="218 248 132 132"
+                fill="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                {logoSymbol.map((path) => (
+                  <path key={path.transform} transform={path.transform} d={path.d} />
+                ))}
+              </svg>
+            ) : (
+              <Icon name={icon} />
+            )}
           </span>
           <span>{t(label)}</span>
         </Link>

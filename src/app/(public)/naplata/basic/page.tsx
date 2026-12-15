@@ -9,11 +9,13 @@ import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Moja članarina", {
+  robots: { index: false, follow: false },
+});
 
 /**
  * "Basic je uključen": Basic's free first year, for a member whose year is running. Anyone else
- * is sent to "Moj paket". No card is asked for and nothing is charged here.
+ * is sent to "Moja članarina". No card is asked for and nothing is charged here.
  */
 export default async function BasicPage() {
   await requireOpen();

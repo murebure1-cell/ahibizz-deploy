@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Icon } from "../components/Icon";
-import { StatusScreen, statusActionClass } from "../components/StatusScreen";
+import { CompassIcon, StatusScreen, statusActionClass } from "../components/StatusScreen";
 import { homePath } from "../lib/front-page";
 import { getTranslator, titled } from "../server/i18n";
 import { currentOpening } from "../server/opening-gate";
@@ -16,11 +15,11 @@ export default async function NotFound() {
   const home = closed ? "/" : homePath;
   return (
     <StatusScreen
-      icon={<Icon name="search" aria-hidden="true" />}
+      icon={<CompassIcon />}
       title={t("Stranica ne postoji")}
       text={t("Link je možda star ili je djelatnost uklonjena.")}
       home={home}
-      homeLabel={t("AhiBizz — početna")}
+      homeLabel={t("Početna")}
     >
       <Link className={statusActionClass.primary} href={home}>
         {t("Na početnu")}

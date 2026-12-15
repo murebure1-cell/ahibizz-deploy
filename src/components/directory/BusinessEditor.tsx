@@ -403,7 +403,10 @@ export function BusinessEditor({
           setCountry(selection.address.countryCode ?? "");
         }}
       />
-      <fieldset disabled={locationPending} className={creating ? publishStyles.fields : undefined}>
+      <fieldset
+        disabled={locationPending}
+        className={creating ? publishStyles.fields : styles.fieldGroup}
+      >
         <label htmlFor={`${prefix}-address`}>
           {t("Adresa")}
           <input
@@ -672,8 +675,8 @@ export function BusinessEditor({
             <h2>{initial?.title ? t("Uredi djelatnost") : t("Predstavi svoj posao.")}</h2>
           </div>
         </div>
-        {titleField}
-        <div className={styles.twoColumns}>
+        <div className={styles.fieldGroup}>
+          {titleField}
           <label htmlFor={`${prefix}-category`}>
             {t("Kategorija")}
             <select
@@ -693,20 +696,22 @@ export function BusinessEditor({
               ))}
             </select>
           </label>
+          {descriptionField}
         </div>
         {children.length > 0 && (
           <fieldset id={`${prefix}-subcategory`} tabIndex={-1} className={publishStyles.kinds}>
             {kindChips}
           </fieldset>
         )}
-        {descriptionField}
         {suggestionCard(styles)}
         <div className={styles.formDivider}>
           <Icon name="phone" />
           <h3>{t("Kontakt")}</h3>
         </div>
-        {contactFields}
-        {websiteField}
+        <div className={styles.fieldGroup}>
+          {contactFields}
+          {websiteField}
+        </div>
         <div className={styles.formDivider}>
           <Icon name="pin" />
           <h3>{t("Lokacija")}</h3>

@@ -8,9 +8,10 @@ import { homePath } from "../../lib/front-page";
 import { msg } from "../../lib/i18n/translate";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LogoPattern } from "../brand/LogoPattern";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { Row, RowGroup, RowPill, rowStyles as rows } from "../ui/Rows";
 import styles from "./auth.module.css";
 
 export type AuthMode = "sign-in" | "sign-up" | "reset-request" | "reset-password";
@@ -48,14 +49,17 @@ const endpoints = {
   "reset-request": "/api/auth/request-password-reset",
   "reset-password": "/api/auth/reset-password",
 };
-/** Signing in and registering open with a photograph; the two password screens with a sign. */
+/** On a wide screen signing in and registering stand beside a photograph. */
 const covers: Partial<Record<AuthMode, string>> = {
   "sign-in": "/preview/studio.webp",
   "sign-up": "/preview/home.webp",
 };
-const signs: Partial<Record<AuthMode, IconName>> = {
-  "reset-request": "mail",
-  "reset-password": "key",
+/** The small title of the bar, as drawn (canvas UlazApp). */
+const barTitles: Record<AuthMode, string> = {
+  "sign-in": msg("Prijava"),
+  "sign-up": msg("Registracija"),
+  "reset-request": msg("Lozinka"),
+  "reset-password": msg("Lozinka"),
 };
 const pendingCodes = ["ACCOUNT_PENDING_APPROVAL", "ACCOUNT_NOT_APPROVED"];
 /**
@@ -173,7 +177,7 @@ export function AuthForm({
       : copy.intro;
   const links = authReturnLinks(returnTo);
   const photo = waiting ? undefined : covers[mode];
-  const sign = signs[mode];
+  const home = closed ? "/" : homePath;
   function suggestPassword() {
     if (!passwordField.current) return;
     // A 32-character alphabet avoids both ambiguous characters and modulo bias.
@@ -326,63 +330,77 @@ export function AuthForm({
       )}
     </>
   );
-  const logo = (
-    <Link
-      href={closed ? "/" : homePath}
-      className={styles.logo}
-      aria-label={t("Početna")}
-      data-press
-    >
-      <AhiLogo decorative loading={busy} />
-    </Link>
+  // The bar as drawn (canvas UlazApp): the way back with its name, the small title in the middle
+  // once the large one has scrolled under it.
+  const backHref = mode === "sign-in" && !waiting ? home : links.login;
+  const backLabel = mode === "sign-in" && !waiting ? t("Početna") : t("Prijava");
+  const bar = (
+    <header className={rows.bar}>
+      {waiting && mode === "sign-in" ? (
+        <button
+          type="button"
+          className={`${rows.back} ${styles.barButton}`}
+          onClick={() => setWaiting(null)}
+        >
+          <Icon name="chevron" />
+          <span className={rows.backText}>{backLabel}</span>
+        </button>
+      ) : (
+        <Link href={backHref} className={rows.back} prefetch={false}>
+          <Icon name="chevron" />
+          <span className={rows.backText}>{backLabel}</span>
+        </Link>
+      )}
+      <span className={rows.small} aria-hidden="true">
+        {t(addAccount && mode === "sign-in" ? adding.title : barTitles[mode])}
+      </span>
+    </header>
   );
-  const done = (
-    <span className={styles.stepDone} role="img" aria-label={t("Završeno")}>
-      <Icon name="check" />
-    </span>
+  const googleBlock = google && !complete && (mode === "sign-in" || mode === "sign-up") && (
+    <div className={styles.social}>
+      <button
+        type="button"
+        className={styles.google}
+        onClick={startGoogle}
+        disabled={!ready || !available || busy || (mode === "sign-up" && !termsAccepted)}
+      >
+        <GoogleMark />
+        {t("Nastavi s Googleom")}
+      </button>
+      <p className={styles.socialNote}>
+        {mode === "sign-up"
+          ? termsAccepted
+            ? t("Nalog napravljen preko Googlea je odmah aktivan.")
+            : t("Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.")
+          : rich(
+              t(
+                "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.",
+              ),
+              {
+                rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
+                privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,
+              },
+            )}
+      </p>
+      <p className={styles.divider}>
+        <span>{t("ili emailom")}</span>
+      </p>
+    </div>
   );
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <section className={styles.card} aria-labelledby="auth-heading" data-design="auth-form">
-        {photo ? (
-          <div
-            className={styles.cover}
-            data-tall={mode === "sign-in" || undefined}
-            style={{ backgroundImage: `url(${photo})` }}
-          >
-            {logo}
-          </div>
-        ) : waiting ? (
-          <header className={styles.bar}>
-            {logo}
-            {mode === "sign-in" ? (
-              <button type="button" className={styles.barLink} onClick={() => setWaiting(null)}>
-                {t("Prijava")}
-              </button>
-            ) : (
-              <Link href={links.login} className={styles.barLink}>
-                {t("Prijava")}
-              </Link>
-            )}
-          </header>
-        ) : (
-          <header className={styles.bar}>
-            <Link href={links.login} className={styles.round} aria-label={t("Nazad")}>
-              <Icon name="chevron" />
-            </Link>
-            {logo}
-          </header>
-        )}
+        {bar}
         {waiting ? (
           <>
-            <div className={styles.head}>
+            <div className={styles.done}>
               <span className={styles.sign} data-kind={waiting.confirmed ? "wait" : undefined}>
                 <Icon name={waiting.confirmed ? "clock" : "mail"} />
               </span>
               <h1 id="auth-heading">
                 {waiting.confirmed ? t("Nalog čeka odobrenje") : t("Provjeri svoj email.")}
               </h1>
-              <p className={styles.intro}>
+              <p>
                 {!waiting.confirmed
                   ? t(
                       "Otvori link koji smo ti poslali na email. Čim potvrdiš adresu, možeš se prijaviti.",
@@ -397,42 +415,41 @@ export function AuthForm({
                       )}
               </p>
             </div>
-            <ol className={styles.steps}>
-              <li>
-                <span>{t("Registracija je poslana")}</span>
-                {done}
-              </li>
-              <li>
-                <span>{waiting.confirmed ? t("Email je potvrđen") : t("Potvrda emaila")}</span>
-                {waiting.confirmed ? (
-                  done
-                ) : (
-                  <span className={styles.pill} data-kind="wait">
-                    {t("Čeka te")}
-                  </span>
-                )}
-              </li>
-              {waiting.confirmed && (
-                <li>
-                  <span>{t("Odobrenje administratora")}</span>
-                  <span className={styles.pill} data-kind="wait">
-                    {t("U toku")}
-                  </span>
-                </li>
+            <RowGroup title={t("Registracija je poslana")}>
+              {waiting.confirmed ? (
+                <>
+                  <Row
+                    icon="mail"
+                    title={t("Email je potvrđen")}
+                    sub={waiting.email || undefined}
+                    end={<RowPill kind="ok">{t("Završeno")}</RowPill>}
+                  />
+                  <Row
+                    icon="shield"
+                    title={t("Odobrenje administratora")}
+                    end={<RowPill kind="wait">{t("U toku")}</RowPill>}
+                  />
+                </>
+              ) : (
+                <Row
+                  icon="mail"
+                  title={t("Potvrda emaila")}
+                  sub={waiting.email || undefined}
+                  end={<RowPill kind="wait">{t("Čeka te")}</RowPill>}
+                />
               )}
-            </ol>
+            </RowGroup>
             <div className={styles.after}>
-              {!waiting.confirmed && verificationFeedback}
               {closed ? (
                 <p className={styles.hint}>
                   {t("Otvaramo uskoro. Javljamo ti emailom kad otvorimo.")}
                 </p>
               ) : (
-                <Link href="/pretraga" className={styles.outline}>
-                  <Icon name="search" />
+                <Link href="/pretraga" className={styles.submit}>
                   {t("Razgledaj djelatnosti")}
                 </Link>
               )}
+              {!waiting.confirmed && verificationFeedback}
               <Link href="/pomoc" className={styles.quiet}>
                 {t("Piši podršci")}
               </Link>
@@ -440,15 +457,17 @@ export function AuthForm({
           </>
         ) : (
           <>
-            <div className={styles.head} data-over={photo ? "" : undefined}>
-              {sign && (
-                <span className={styles.sign}>
-                  <Icon name={sign} />
-                </span>
-              )}
-              <h1 id="auth-heading">{t(copy.title)}</h1>
-              <p className={styles.intro}>{t(intro)}</p>
-            </div>
+            {mode === "sign-in" && (
+              <Link href={home} className={styles.logo} aria-label={t("Početna")} data-press>
+                <AhiLogo decorative loading={busy} />
+              </Link>
+            )}
+            {!complete && (
+              <div className={styles.head}>
+                <h1 id="auth-heading">{t(copy.title)}</h1>
+                <p className={styles.intro}>{t(intro)}</p>
+              </div>
+            )}
             <div className={styles.body}>
               {!available && <p className={styles.notice}>{t("Prijave još nisu otvorene.")}</p>}
               {verified && (
@@ -465,16 +484,17 @@ export function AuthForm({
                   <Link href="/zaboravljena-lozinka">{t("Zatraži novi link.")}</Link>
                 </p>
               )}
+              {googleBlock}
               {complete ? (
                 <div className={styles.done} role="status">
                   <span className={styles.sign}>
-                    <Icon name="check" />
+                    <Icon name={mode === "reset-password" ? "check" : "mail"} />
                   </span>
-                  <h2>
+                  <h1 id="auth-heading">
                     {mode === "reset-password"
                       ? t("Lozinka je promijenjena.")
                       : t("Provjeri svoj email.")}
-                  </h2>
+                  </h1>
                   <p>
                     {mode === "reset-request"
                       ? t("Ako nalog postoji, stići će ti link za novu lozinku.")
@@ -486,83 +506,87 @@ export function AuthForm({
                 </div>
               ) : (
                 <form method="post" action={endpoints[mode]} onSubmit={submit}>
-                  {mode === "sign-up" && (
-                    <label>
-                      {t("Ime i prezime")}
-                      <input
-                        name="name"
-                        autoComplete="name"
-                        enterKeyHint="next"
-                        required
-                        minLength={2}
-                        maxLength={80}
-                        disabled={!available || busy}
-                      />
-                    </label>
-                  )}
-                  {mode !== "reset-password" && (
-                    <label>
-                      {t("Email")}
-                      {/* Signing in also takes the administration's name ("administrator"). */}
-                      <input
-                        name="email"
-                        type={mode === "sign-in" ? "text" : "email"}
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        inputMode="email"
-                        autoComplete="username"
-                        enterKeyHint={mode === "reset-request" ? "send" : "next"}
-                        required
-                        maxLength={254}
-                        disabled={!available || busy}
-                      />
-                    </label>
-                  )}
-                  {hasPassword && (
-                    <label>
-                      {mode === "reset-password" ? t("Nova lozinka") : t("Lozinka")}
-                      <span className={styles.password}>
+                  <div className={styles.fields}>
+                    {mode === "sign-up" && (
+                      <label>
+                        <span>{t("Ime i prezime")}</span>
                         <input
-                          name="password"
-                          ref={passwordField}
-                          type={visible ? "text" : "password"}
-                          autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-                          enterKeyHint={mode === "sign-in" ? "go" : "next"}
+                          name="name"
+                          autoComplete="name"
+                          enterKeyHint="next"
                           required
-                          minLength={mode === "sign-in" ? 1 : 12}
-                          maxLength={128}
-                          aria-describedby={mode !== "sign-in" ? "lozinka-uputa" : undefined}
+                          minLength={2}
+                          maxLength={80}
                           disabled={!available || busy}
                         />
-                        <button
-                          type="button"
-                          aria-pressed={visible}
-                          onClick={() => setVisible(!visible)}
+                      </label>
+                    )}
+                    {mode !== "reset-password" && (
+                      <label>
+                        <span>{t("Email")}</span>
+                        {/* Signing in also takes the administration's name ("administrator"). */}
+                        <input
+                          name="email"
+                          type={mode === "sign-in" ? "text" : "email"}
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          inputMode="email"
+                          autoComplete="username"
+                          enterKeyHint={mode === "reset-request" ? "send" : "next"}
+                          required
+                          maxLength={254}
                           disabled={!available || busy}
-                        >
-                          {visible ? t("Sakrij") : t("Prikaži")}
-                        </button>
-                      </span>
-                      {mode !== "sign-in" && (
-                        <small id="lozinka-uputa">{t("Najmanje 12 znakova.")}</small>
-                      )}
-                    </label>
-                  )}
-                  {mode === "reset-password" && token && (
-                    <label>
-                      {t("Ponovi lozinku")}
-                      <input
-                        name="repeat"
-                        ref={repeatField}
-                        type={visible ? "text" : "password"}
-                        autoComplete="new-password"
-                        enterKeyHint="go"
-                        required
-                        minLength={12}
-                        maxLength={128}
-                        disabled={!available || busy}
-                      />
-                    </label>
+                        />
+                      </label>
+                    )}
+                    {hasPassword && (
+                      <label>
+                        <span>{mode === "reset-password" ? t("Nova lozinka") : t("Lozinka")}</span>
+                        <span className={styles.password}>
+                          <input
+                            name="password"
+                            ref={passwordField}
+                            type={visible ? "text" : "password"}
+                            autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
+                            enterKeyHint={mode === "sign-in" ? "go" : "next"}
+                            required
+                            minLength={mode === "sign-in" ? 1 : 12}
+                            maxLength={128}
+                            aria-describedby={mode !== "sign-in" ? "lozinka-uputa" : undefined}
+                            disabled={!available || busy}
+                          />
+                          <button
+                            type="button"
+                            aria-pressed={visible}
+                            onClick={() => setVisible(!visible)}
+                            disabled={!available || busy}
+                          >
+                            {visible ? t("Sakrij") : t("Prikaži")}
+                          </button>
+                        </span>
+                      </label>
+                    )}
+                    {mode === "reset-password" && token && (
+                      <label>
+                        <span>{t("Ponovi lozinku")}</span>
+                        <input
+                          name="repeat"
+                          ref={repeatField}
+                          type={visible ? "text" : "password"}
+                          autoComplete="new-password"
+                          enterKeyHint="go"
+                          required
+                          minLength={12}
+                          maxLength={128}
+                          disabled={!available || busy}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {hasPassword && mode !== "sign-in" && (
+                    <small id="lozinka-uputa" className={styles.footnote}>
+                      {t("Najmanje 12 znakova.")}
+                    </small>
                   )}
                   {(mode === "sign-up" || (mode === "reset-password" && token)) && (
                     <button
@@ -590,7 +614,7 @@ export function AuthForm({
                   )}
                   {verificationFeedback}
                   {mode === "sign-up" && (
-                    <label className={styles.remember}>
+                    <label className={styles.terms}>
                       <input
                         name="terms"
                         type="checkbox"
@@ -600,7 +624,7 @@ export function AuthForm({
                         checked={termsAccepted}
                         onChange={(event) => setTermsAccepted(event.target.checked)}
                       />
-                      <span id={termsId} className={styles.terms}>
+                      <span id={termsId}>
                         {rich(t("Imam najmanje 18 godina i prihvatam {rules} i {privacy}."), {
                           rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
                           privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,
@@ -629,39 +653,6 @@ export function AuthForm({
                     </>
                   )}
                 </form>
-              )}
-              {google && !complete && (mode === "sign-in" || mode === "sign-up") && (
-                <div className={styles.social}>
-                  <p className={styles.divider}>
-                    <span>{t("ili")}</span>
-                  </p>
-                  <button
-                    type="button"
-                    className={styles.google}
-                    onClick={startGoogle}
-                    disabled={
-                      !ready || !available || busy || (mode === "sign-up" && !termsAccepted)
-                    }
-                  >
-                    <GoogleMark />
-                    {t("Nastavi s Googleom")}
-                  </button>
-                  <p className={styles.socialNote}>
-                    {mode === "sign-up"
-                      ? termsAccepted
-                        ? t("Nalog napravljen preko Googlea je odmah aktivan.")
-                        : t("Za Google prvo označi da imaš najmanje 18 godina i prihvataš pravila.")
-                      : rich(
-                          t(
-                            "Nastavkom preko Googlea potvrđuješ da imaš najmanje 18 godina i prihvataš {rules} i {privacy}.",
-                          ),
-                          {
-                            rules: <Link href="/pravila-zajednice">{t("pravila zajednice")}</Link>,
-                            privacy: <Link href="/privatnost">{t("privatnost na AhiBizzu")}</Link>,
-                          },
-                        )}
-                  </p>
-                </div>
               )}
               {!complete && (mode === "sign-in" || mode === "sign-up") && (
                 <div className={styles.switch}>

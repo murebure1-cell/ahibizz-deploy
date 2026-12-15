@@ -9,8 +9,8 @@
   --globe-rim: #d9dfe6e6;
   --globe-dot: #0e121880;
   --globe-light: var(--ui-accent);
-  --globe-glow: #0e7a6d52;
-  --globe-glow-clear: #0e7a6d00;
+  --globe-glow: #0a6e4b52;
+  --globe-glow-clear: #0a6e4b00;
   position: relative;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -21,8 +21,8 @@
   --globe-c: #0a0d11;
   --globe-rim: #0b0d10d1;
   --globe-dot: #f3f5f799;
-  --globe-glow: #7be3b76b;
-  --globe-glow-clear: #7be3b700;
+  --globe-glow: #3ccb8f6b;
+  --globe-glow-clear: #3ccb8f00;
 }
 .globe[data-interactive] {
   cursor: grab;

@@ -1,0 +1,129 @@
+/*
+ * A category's mark (variant B, duotone icons, owner 2026-12-14). Each kind sets --kat-light and
+ * --kat-dark (tokens in globals.css); the circle is that colour at a low strength, the icon full.
+ */
+.mark {
+  --kat: var(--kat-light);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kat) 20%, transparent);
+  color: var(--kat);
+}
+:global(:root[data-theme="dark"]) .mark {
+  --kat: var(--kat-dark);
+  background: color-mix(in srgb, var(--kat) 15%, transparent);
+}
+.mark svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+/* Beside a word (a chip, a result's kind): the icon alone, in its colour, on the text's line. */
+.mark[data-size="sm"] {
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 4px;
+  background: none;
+  vertical-align: -4px;
+}
+.mark[data-size="sm"] svg {
+  width: 16px;
+  height: 16px;
+}
+.mark[data-size="lg"] {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.mark[data-size="lg"] svg {
+  width: 26px;
+  height: 26px;
+}
+.mark[data-kat="stay"] {
+  --kat-light: var(--kat-stay-light);
+  --kat-dark: var(--kat-stay-dark);
+}
+.mark[data-kat="auto"] {
+  --kat-light: var(--kat-auto-light);
+  --kat-dark: var(--kat-auto-dark);
+}
+.mark[data-kat="butcher"] {
+  --kat-light: var(--kat-butcher-light);
+  --kat-dark: var(--kat-butcher-dark);
+}
+.mark[data-kat="grocery"] {
+  --kat-light: var(--kat-grocery-light);
+  --kat-dark: var(--kat-grocery-dark);
+}
+.mark[data-kat="health"] {
+  --kat-light: var(--kat-health-light);
+  --kat-dark: var(--kat-health-dark);
+}
+.mark[data-kat="pets"] {
+  --kat-light: var(--kat-pets-light);
+  --kat-dark: var(--kat-pets-dark);
+}
+.mark[data-kat="repair"] {
+  --kat-light: var(--kat-repair-light);
+  --kat-dark: var(--kat-repair-dark);
+}
+.mark[data-kat="build"] {
+  --kat-light: var(--kat-build-light);
+  --kat-dark: var(--kat-build-dark);
+}
+.mark[data-kat="school"] {
+  --kat-light: var(--kat-school-light);
+  --kat-dark: var(--kat-school-dark);
+}
+.mark[data-kat="business"] {
+  --kat-light: var(--kat-business-light);
+  --kat-dark: var(--kat-business-dark);
+}
+.mark[data-kat="it"] {
+  --kat-light: var(--kat-it-light);
+  --kat-dark: var(--kat-it-dark);
+}
+.mark[data-kat="events"] {
+  --kat-light: var(--kat-events-light);
+  --kat-dark: var(--kat-events-dark);
+}
+.mark[data-kat="transport"] {
+  --kat-light: var(--kat-transport-light);
+  --kat-dark: var(--kat-transport-dark);
+}
+.mark[data-kat="cleaning"] {
+  --kat-light: var(--kat-cleaning-light);
+  --kat-dark: var(--kat-cleaning-dark);
+}
+.mark[data-kat="farming"] {
+  --kat-light: var(--kat-farming-light);
+  --kat-dark: var(--kat-farming-dark);
+}
+.mark[data-kat="travel"] {
+  --kat-light: var(--kat-travel-light);
+  --kat-dark: var(--kat-travel-dark);
+}
+.mark[data-kat="sport"] {
+  --kat-light: var(--kat-sport-light);
+  --kat-dark: var(--kat-sport-dark);
+}
+.mark[data-kat="islamic"] {
+  --kat-light: var(--kat-islamic-light);
+  --kat-dark: var(--kat-islamic-dark);
+}
+.mark[data-kat="food"] {
+  --kat-light: var(--kat-food-light);
+  --kat-dark: var(--kat-food-dark);
+}
+.mark[data-kat="beauty"] {
+  --kat-light: var(--kat-beauty-light);
+  --kat-dark: var(--kat-beauty-dark);
+}
+.mark[data-kat="other"] {
+  --kat-light: var(--kat-other-light);
+  --kat-dark: var(--kat-other-dark);
+}

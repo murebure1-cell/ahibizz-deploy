@@ -134,7 +134,8 @@ async function asData(path, headers = {}) {
  * no mark of it: the link that skips to the content and the loading frame carry it too, and they
  * are sent before the page has decided anything.
  */
-const pageContent = { "/pretraga": "Pretraga djelatnosti", "/blog": "Najnoviji članci" };
+// The search page's results section is named by the page itself (its title follows the drawing since 2026-12-14).
+const pageContent = { "/pretraga": "Rezultati pretrage", "/blog": "Najnoviji članci" };
 const veiled = (path) => (path === "/" ? "/uskoro" : `/uskoro?od=${encodeURIComponent(path)}`);
 
 for (const path of publicPages) {

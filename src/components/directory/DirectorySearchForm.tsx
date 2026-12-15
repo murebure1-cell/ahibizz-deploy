@@ -7,7 +7,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { directorySearchSuffix, type SearchRow } from "../../lib/directory-navigation";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import sheetStyles from "../ui/sheet.module.css";
 import type { CategoryOption } from "./BusinessEditor";
+import { CategoryMark } from "./CategoryMark";
 import styles from "./public-search.module.css";
 
 export function DirectorySearchForm({
@@ -47,6 +49,7 @@ export function DirectorySearchForm({
   const [subcategory, setSubcategory] = useState(subcategoryId);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const cityField = useRef<HTMLInputElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
   const appliedFilters = [
     city,
     categoryId,
@@ -114,8 +117,27 @@ export function DirectorySearchForm({
     ...(sisterLed ? { sestre: "1" } : {}),
     ...(womenOnly ? {} : { zene: "1" }),
   })}`;
+  const flags = {
+    ...(openNow ? { otvoreno: "1" } : {}),
+    ...(sisterLed ? { sestre: "1" } : {}),
+    ...(womenOnly ? { zene: "1" } : {}),
+  };
+  const categoryHref = (id: string) =>
+    `/pretraga${directorySearchSuffix({ ...kept, ...flags, categoryId: id, subcategoryId: "" })}`;
+  const topCategories = categories.filter((item) => item.parentId === null);
+  function openFilters(focusCity = false) {
+    setFiltersOpen(true);
+    if (!sheet.current?.open) sheet.current?.showModal();
+    // The field is in the sheet that has just been opened.
+    if (focusCity) requestAnimationFrame(() => cityField.current?.focus());
+  }
   return (
-    <Form action="/pretraga" className={styles.form} data-design="search-form">
+    <Form
+      action="/pretraga"
+      className={styles.form}
+      data-design="search-form"
+      onSubmit={() => sheet.current?.close()}
+    >
       {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
       {openNow && <input type="hidden" name="otvoreno" value="1" />}
       {sisterLed && <input type="hidden" name="sestre" value="1" />}
@@ -135,7 +157,7 @@ export function DirectorySearchForm({
             type="search"
             defaultValue={query}
             maxLength={120}
-            placeholder={t("Šta tražiš?")}
+            placeholder={t("Naziv ili usluga")}
           />
         </div>
         <button
@@ -143,23 +165,43 @@ export function DirectorySearchForm({
           className={styles.filterToggle}
           aria-controls={`${prefix}-filters`}
           aria-expanded={filtersOpen}
+          aria-haspopup="dialog"
           aria-label={`${t("Filteri")}${appliedFilters > 0 ? ` (${appliedFilters})` : ""}`}
-          onClick={() => setFiltersOpen((value) => !value)}
+          onClick={() => openFilters()}
         >
           <Icon name="sliders" />
           {appliedFilters > 0 && <span aria-hidden="true">{appliedFilters}</span>}
         </button>
       </div>
       <div className={styles.chips}>
+        {/* As drawn: the categories first, "Sve" on while none is chosen. */}
+        <Link
+          className={styles.chip}
+          href={categoryHref("")}
+          prefetch={false}
+          aria-current={!categoryId ? "true" : undefined}
+          data-on={!categoryId || undefined}
+        >
+          {t("Sve")}
+        </Link>
+        {topCategories.map((item) => (
+          <Link
+            key={item.id}
+            className={styles.chip}
+            href={categoryHref(item.id)}
+            prefetch={false}
+            aria-current={categoryId === item.id ? "true" : undefined}
+            data-on={categoryId === item.id || undefined}
+          >
+            <CategoryMark name={item.name} size="sm" />
+            {t(item.name)}
+          </Link>
+        ))}
         <button
           type="button"
           className={styles.chip}
           data-active={Boolean(city) || undefined}
-          onClick={() => {
-            setFiltersOpen(true);
-            // The field is in the panel that has just been opened.
-            requestAnimationFrame(() => cityField.current?.focus());
-          }}
+          onClick={() => openFilters(true)}
         >
           <Icon name="pin" />
           <span dir="auto">{city || t("Grad")}</span>
@@ -195,61 +237,103 @@ export function DirectorySearchForm({
           {t("Otvoreno sada")}
         </Link>
       </div>
-      <div className={styles.filters} id={`${prefix}-filters`} data-open={filtersOpen}>
-        <label htmlFor={`${prefix}-city`}>
-          {t("Grad ili mjesto")}
-          <input
-            ref={cityField}
-            id={`${prefix}-city`}
-            name="mjesto"
-            defaultValue={city}
-            maxLength={100}
-            placeholder={t("Npr. Tuzla")}
-          />
-        </label>
-        <label htmlFor={`${prefix}-category`}>
-          {t("Kategorija")}
-          <select
-            id={`${prefix}-category`}
-            name="categoryId"
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setSubcategory("");
-            }}
-          >
-            <option value="">{t("Sve kategorije")}</option>
-            {categories
-              .filter((item) => item.parentId === null)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {t(item.name)}
-                </option>
-              ))}
-          </select>
-        </label>
-        {children.length > 0 && (
-          <label htmlFor={`${prefix}-subcategory`}>
-            {t("Podkategorija")}
-            <select
-              id={`${prefix}-subcategory`}
-              name="subcategoryId"
-              value={subcategory}
-              onChange={(event) => setSubcategory(event.target.value)}
+      {/* The filters come up as a sheet from below (drawing "search"); a card on a wide screen. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the press lands only on the backdrop; Escape is the dialog's own way out. */}
+      <dialog
+        ref={sheet}
+        id={`${prefix}-filters`}
+        className={`${sheetStyles.sheet} ${styles.sheet}`}
+        aria-labelledby={`${prefix}-filters-title`}
+        onClose={() => setFiltersOpen(false)}
+        onClick={(event) => {
+          // A press beside the sheet lands on the dialog itself, on its backdrop.
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className={styles.sheetBody}>
+          <span className={styles.grab} aria-hidden="true" />
+          <div className={styles.sheetBar}>
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("");
+                setSubcategory("");
+                if (cityField.current) cityField.current.value = "";
+              }}
             >
-              <option value="">{t("Sve podkategorije")}</option>
-              {children.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {t(item.name)}
-                </option>
-              ))}
-            </select>
+              {t("Poništi")}
+            </button>
+            <h2 id={`${prefix}-filters-title`}>{t("Filteri")}</h2>
+            <button type="submit" data-strong="">
+              {t("Gotovo")}
+            </button>
+          </div>
+          <label htmlFor={`${prefix}-city`} className={styles.groupTitle}>
+            {t("Grad ili mjesto")}
           </label>
-        )}
-        <button type="submit" className={styles.apply}>
-          {t("Pretraži")}
-        </button>
-      </div>
+          <div className={styles.sheetField}>
+            <Icon name="pin" />
+            <input
+              ref={cityField}
+              id={`${prefix}-city`}
+              name="mjesto"
+              defaultValue={city}
+              maxLength={100}
+              placeholder={t("Npr. Tuzla")}
+            />
+          </div>
+          <fieldset className={styles.options}>
+            <legend className={styles.groupTitle}>{t("Kategorija")}</legend>
+            <div>
+              {[
+                { id: "", name: t("Sve kategorije") },
+                ...topCategories.map((item) => ({ id: item.id, name: t(item.name) })),
+              ].map((item) => (
+                <label key={item.id || "all"}>
+                  <input
+                    type="radio"
+                    name="categoryId"
+                    value={item.id}
+                    checked={category === item.id}
+                    onChange={() => {
+                      setCategory(item.id);
+                      setSubcategory("");
+                    }}
+                  />
+                  <span>{item.name}</span>
+                  <Icon name="check" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {children.length > 0 && (
+            <fieldset className={styles.options}>
+              <legend className={styles.groupTitle}>{t("Podkategorija")}</legend>
+              <div>
+                {[
+                  { id: "", name: t("Sve podkategorije") },
+                  ...children.map((item) => ({ id: item.id, name: t(item.name) })),
+                ].map((item) => (
+                  <label key={item.id || "all"}>
+                    <input
+                      type="radio"
+                      name="subcategoryId"
+                      value={item.id}
+                      checked={subcategory === item.id}
+                      onChange={() => setSubcategory(item.id)}
+                    />
+                    <span>{item.name}</span>
+                    <Icon name="check" />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <button type="submit" className={styles.apply}>
+            {t("Prikaži djelatnosti")}
+          </button>
+        </div>
+      </dialog>
     </Form>
   );
 }

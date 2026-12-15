@@ -16,7 +16,9 @@ import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj paket", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Moja članarina", {
+  robots: { index: false, follow: false },
+});
 
 /**
  * "Plaćanje": a member pays a package inside this page, in Dodo's frame; with `kartica=1`, a

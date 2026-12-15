@@ -165,7 +165,7 @@ test("the checkout body is exactly the specified one: cards only, one page, our 
     },
   );
   const config = themeConfig as { pay_button_text: string; light: object; dark: object };
-  assert.equal(config.pay_button_text, "Plati 25,51 €");
+  assert.equal(config.pay_button_text, "Plati 40,90 €");
   assert.equal(Object.keys(config.light).length, 16);
   assert.equal(Object.keys(config.dark).length, 16);
   // Never sent: a billing currency, a confirmation, a cancel address, a billing address.
@@ -184,7 +184,7 @@ test("the checkout body follows the order: known customer, theme, language, retr
     body.customization as { theme: string; force_language: string };
   const retried = checkoutBody({ ...order, theme: "light", retry: true, locale: "tr" });
   // The frame is forced into Turkish for this order, so its button is Turkish too.
-  assert.equal(text(retried), "Tekrar dene · 25,51 €");
+  assert.equal(text(retried), "Tekrar dene · 40,90 €");
   assert.equal(customization(retried).theme, "light");
   assert.equal(customization(retried).force_language, "tr");
   for (const [locale, language] of [
@@ -253,9 +253,9 @@ function product(price: number, change: Partial<DodoProduct["price"]> = {}): Dod
 }
 test("the three products must be the price list's: monthly, in EUR, tax included, at the amount", async () => {
   const list: Record<string, DodoProduct> = {
-    pdt_basic: product(1529),
-    pdt_startup: product(2551),
-    pdt_business: product(5108),
+    pdt_basic: product(2556),
+    pdt_startup: product(4090),
+    pdt_business: product(6136),
   };
   let reads = 0;
   const dodo = {
@@ -275,14 +275,14 @@ test("the three products must be the price list's: monthly, in EUR, tax included
   assert.equal(await verifyProducts(config, dodo, new Date(now.getTime() + 600000)), true);
   assert.equal(reads, 6);
   const wrong: [string, DodoProduct][] = [
-    ["pdt_startup", product(2550)],
-    ["pdt_basic", product(1529, { currency: "USD" })],
-    ["pdt_business", product(5108, { paymentFrequencyInterval: "Year" })],
-    ["pdt_business", product(5108, { paymentFrequencyCount: 3 })],
-    ["pdt_startup", product(2551, { taxInclusive: false })],
-    ["pdt_startup", product(2551, { taxInclusive: null })],
-    ["pdt_startup", product(2551, { type: "one_time_price" })],
-    ["pdt_basic", { ...product(1529), isRecurring: false }],
+    ["pdt_startup", product(4089)],
+    ["pdt_basic", product(2556, { currency: "USD" })],
+    ["pdt_business", product(6136, { paymentFrequencyInterval: "Year" })],
+    ["pdt_business", product(6136, { paymentFrequencyCount: 3 })],
+    ["pdt_startup", product(4090, { taxInclusive: false })],
+    ["pdt_startup", product(4090, { taxInclusive: null })],
+    ["pdt_startup", product(4090, { type: "one_time_price" })],
+    ["pdt_basic", { ...product(2556), isRecurring: false }],
   ];
   for (const [id, changed] of wrong) {
     forgetProductCheck();

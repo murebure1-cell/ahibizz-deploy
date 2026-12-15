@@ -1,114 +1,121 @@
-/* Boards Greska and Greska404: one calm screen for a fault or a missing page, dark and light. */
+/* e_greska and e_404 (canvas OstaloApp, 2026-12-14): one calm screen for a fault or a missing
+   page, dark and light, under the bar with the way home. */
 .screen {
   display: flex;
   min-height: 100dvh;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 24px 56px;
+  flex-direction: column;
   background: var(--ui-page);
   color: var(--ui-text);
 }
 .body {
   display: flex;
-  width: min(100%, 360px);
+  width: min(100%, 440px);
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 110px var(--space-4) 56px;
   text-align: center;
 }
-.logo {
-  display: inline-flex;
-  margin-bottom: 28px;
-  border-radius: var(--ui-radius-sm);
-}
-.logo svg {
-  height: 26px;
-  width: auto;
-}
+/* The sign in a soft tile (".empty .eic"): 76 px, radius 24, glyph 34 px. */
 .bubble {
   display: grid;
-  width: 88px;
-  height: 88px;
+  width: 76px;
+  height: 76px;
   place-items: center;
-  border-radius: 30px;
-  background: var(--ui-surface-soft);
-  color: var(--ui-muted);
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
 }
 .danger {
-  background: var(--ui-danger-soft);
-  color: var(--ui-danger);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
 }
 .bubble svg {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.title,
+.text {
+  padding-inline: var(--space-5);
 }
 .title {
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
 .text {
   margin: 0;
-  font-size: 15px;
-  line-height: 22px;
   color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .actions {
   display: flex;
   align-self: stretch;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 10px;
+  padding-top: 14px;
 }
+/* ".btn pri wide" and the plain text button under it: 50 px, radius 14. */
 .primary,
 .secondary {
   display: flex;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 0;
+  border-radius: 14px;
   font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--motion-fast) var(--ease-out),
-    transform var(--motion-fast) var(--ease-out);
+    scale var(--motion-press) var(--ease-out);
 }
 .primary {
-  min-height: 54px;
-  border-radius: var(--ui-radius-lg);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: 16px;
-  font-weight: 800;
 }
 .primary:hover {
   background: var(--ui-accent-hover);
 }
 .primary:active,
 .secondary:active {
-  transform: scale(0.98);
+  scale: 0.97;
 }
 .primary svg {
   width: 18px;
   height: 18px;
 }
 .secondary {
-  min-height: 48px;
-  border-radius: var(--ui-radius-md);
   background: transparent;
   color: var(--ui-accent-text);
-  font-size: 14px;
-  font-weight: 700;
 }
 .secondary:hover {
-  background: var(--ui-surface-soft);
+  background: var(--ui-meko);
 }
 .primary:focus-visible,
-.secondary:focus-visible,
-.logo:focus-visible {
+.secondary:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 3px;
+}
+@media (min-width: 761px) {
+  .body {
+    padding-top: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
 }

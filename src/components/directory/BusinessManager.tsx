@@ -63,6 +63,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
 import { RentalFleet } from "../rentals/RentalFleet";
 import { StayUnits } from "../stays/StayUnits";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 import { BusinessChanges } from "./BusinessChanges";
 import { BusinessChecklist } from "./BusinessChecklist";
 import { BusinessDeleteAction } from "./BusinessDeleteAction";
@@ -1418,8 +1419,34 @@ export function BusinessManager({
     );
   }
   return (
-    <div className={styles.workspace} aria-busy={busy || loading}>
-      <div className={styles.header}>
+    <div className={`${styles.workspace} ${hub.screen}`} aria-busy={busy || loading}>
+      {/* On a phone the list is a screen of its own, as drawn: the way back to the profile, the
+          large title and "+" in the bar; the wide button follows the list. */}
+      {!embedded && editing === undefined && (
+        <div className={hub.phoneBar}>
+          <ScreenBar
+            title={all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}
+            backHref="/nalog"
+            backLabel={t("Moj profil")}
+          >
+            {!onlyBusinessId && !onCreationClosed && (
+              <button
+                type="button"
+                className={rowStyles.barAction}
+                aria-label={t("Dodaj djelatnost")}
+                disabled={locked || loading || categories.length === 0}
+                onClick={openNew}
+              >
+                <Icon name="plus" />
+              </button>
+            )}
+          </ScreenBar>
+        </div>
+      )}
+      <div
+        className={styles.header}
+        data-list={editing === undefined && items?.length ? "" : undefined}
+      >
         {!embedded && (
           <div>
             <h1>{all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}</h1>
@@ -1432,9 +1459,14 @@ export function BusinessManager({
             disabled={locked || loading || categories.length === 0}
             onClick={openNew}
           >
-            <Icon name="shop" />
+            <Icon name="plus" />
             {t("Dodaj djelatnost")}
           </button>
+        )}
+        {editing === undefined && !onlyBusinessId && !onCreationClosed && !isOwner && (
+          <p className={hub.hint}>
+            {t("Objavi svoj posao. Administracija ga kratko pregleda prije objave.")}
+          </p>
         )}
       </div>
       {(error || readError) && (
@@ -1878,7 +1910,16 @@ export function BusinessManager({
                     </span>
                     <div className={hub.who}>
                       <h2 dir="auto">{item.title}</h2>
-                      {item.city && <p dir="auto">{item.city}</p>}
+                      {(item.categoryId || item.city) && (
+                        <p dir="auto">
+                          {[
+                            t(categories.find((c) => c.id === item.categoryId)?.name ?? ""),
+                            item.city?.trim(),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
                       {item.status === "published" && (
                         <Link className={hub.profile} href={`/djelatnosti/${item.id}`}>
                           {t("Javni profil")}

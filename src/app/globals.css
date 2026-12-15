@@ -1,59 +1,60 @@
 /*
- * One palette in two themes: graphite neutrals, one accent (teal on light, mint on dark).
+ * One palette in two themes (colours B, owner 2026-12-14, Dizajn temelj on the canvas): cool
+ * graphite neutrals and one emerald accent (#0A6E4B on light, #3CCB8F on dark).
  * `--ui-primary` and `--ui-accent` are the same main action colour; `--ui-inverse` is the
  * strong neutral fill for a selected chip or day. The `--ui-ink*` values stay dark in both
  * themes for panels that carry light text over a photo or a dark field. Gold is kept for
  * the Business label only.
  */
 :root {
-  --ui-text: #1a1f26;
+  --ui-text: #0b0f14;
   /* Dot's eyes on the logo's full stop: graphite on the teal of the light theme. */
   --logo-dot-eye: var(--ui-text);
-  --ui-text-secondary: #2a313b;
-  --ui-muted: #5b6470;
-  --ui-subtle: #646d7a;
+  --ui-text-secondary: #262d36;
+  --ui-muted: #4d5560;
+  --ui-subtle: #5b6470;
   --ui-surface: #ffffff;
   --ui-surface-raised: #ffffff;
-  --ui-surface-soft: #efede8;
-  --ui-surface-hover: #e8e5df;
+  --ui-surface-soft: #f0f2f5;
+  --ui-surface-hover: #e4e8ed;
   --ui-input: #ffffff;
   /* A text field's edge: at least 3:1 against the page and the field (WCAG 1.4.11). */
   --ui-field-border: color-mix(in srgb, var(--ui-text) 52%, transparent);
-  --ui-border: #e6e3dc;
-  --ui-border-strong: #bdb8ae;
-  --ui-primary: #0e6b60;
-  --ui-primary-hover: #0a564d;
+  --ui-border: #d9dee4;
+  --ui-border-strong: #9aa3ae;
+  --ui-primary: #0a6e4b;
+  --ui-primary-hover: #075c3e;
   --ui-on-primary: #ffffff;
-  --ui-inverse: #1a1f26;
+  --ui-inverse: #0b0f14;
   --ui-on-inverse: #ffffff;
-  --ui-accent: #0e6b60;
-  --ui-accent-hover: #0a564d;
-  --ui-accent-text: #0a564d;
-  --ui-accent-soft: #e3efec;
-  --ui-accent-border: #9fc9c1;
+  --ui-accent: #0a6e4b;
+  --ui-accent-hover: #075c3e;
+  --ui-accent-text: #075c3e;
+  --ui-accent-soft: #dceee5;
+  --ui-accent-border: #a6d2bd;
   --ui-on-accent: #ffffff;
-  --ui-success: #0b6459;
-  --ui-success-soft: #dcf1ec;
-  --ui-success-border: #a3d0c8;
+  --ui-success: #075c3e;
+  --ui-success-soft: #dceee5;
+  --ui-success-border: #a6d2bd;
   --ui-danger: #a32020;
   --ui-danger-soft: #fbe3e3;
   --ui-danger-border: #e7b4b4;
   --ui-warning: #7a5200;
   --ui-warning-soft: #fbf0d9;
   --ui-warning-border: #e3c98f;
-  --ui-focus: #0e6b60;
-  --ui-switch-track: #aeb7c1;
-  --ui-glass: #ffffffdb;
-  --ui-glass-soft: #ffffffb8;
-  --ui-shadow: #1a1f261f;
-  --ui-page: #f6f5f2;
+  --ui-focus: #0a6e4b;
+  --ui-switch-track: #9aa3ae;
+  --ui-glass: #f4f6f8cc;
+  --ui-glass-soft: #f4f6f8b8;
+  --ui-shadow: #0e121833;
+  --ui-page: #e8ebef;
   --ui-over: #ffffffe0;
   --ui-over-line: #ffffff99;
   --ui-ink: #0e1218;
   --ui-ink-raised: #1b2129;
   --ui-on-ink: #f3f5f7;
   --ui-on-ink-muted: #c5cbd6;
-  --ui-ink-accent: #8eebc3;
+  --ui-ink-accent: #5ed9a5;
   --ui-ink-line: #ffffff24;
   --ui-gold: #e8c068;
   --ui-radius-xs: 10px;
@@ -63,6 +64,8 @@
   --ui-radius-xl: 24px;
   /* A fully rounded label or chip, whatever its height. */
   --ui-radius-pill: 999px;
+  /* The membership card at the top of the profile (Dizajn temelj, 2026-12-14). */
+  --ui-radius-member: 26px;
   /* The web home spans the window (owner, 2026-12-01: "na vebu hoću da bude sve široko"); the cap only stops it on very large screens. */
   --home-width: min(2200px, calc(100% - 96px));
   --home-width-narrow: calc(100% - 40px);
@@ -84,6 +87,45 @@
   --badge-rim: rgb(255 255 255 / 0.5);
   --badge-drop: 0 4px 12px rgb(26 31 38 / 0.18);
   color-scheme: light;
+  /* A grouped list's card on light: a hairline ring and a quiet drop (Dizajn temelj). */
+  --ui-list-lift: 0 0 0 1px #d9dee4, 0 1px 3px rgb(14 18 24 / 0.07);
+  --ui-bar: rgb(244 246 248 / 0.8);
+  --ui-bar-line: #d9dee4;
+  /* Type, space and soft fills of Dizajn temelj (2026-12-14). */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --fs-display: 34px;
+  --lh-display: 38px;
+  --fs-title: 24px;
+  --lh-title: 30px;
+  --fs-section: 20px;
+  --lh-section: 26px;
+  --fs-card: 16px;
+  --lh-card: 22px;
+  --fs-body: 15px;
+  --lh-body: 22px;
+  --fs-meta: 13px;
+  --lh-meta: 18px;
+  --fs-label: 12px;
+  --lh-label: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --tap: 44px;
+  --ui-meko: #f0f2f5;
+  --ui-meko-jace: #e4e8ed;
+  --ui-hover: rgb(14 18 24 / 0.045);
+  --ui-line: #d9dee4;
+  --ui-rub: rgb(14 18 24 / 0.14);
+  --ui-rub-jak: #9aa3ae;
 }
 
 /*
@@ -104,10 +146,10 @@
   --member-startup-b: #0c0f13;
   --member-startup-ink: #f3f5f7;
   --member-startup-muted: #a7afba;
-  --member-mint: #7be3b7;
-  --member-mint-edge: rgb(123 227 183 / 0.62);
-  --member-mint-glow: rgb(123 227 183 / 0.2);
-  --member-mint-faint: rgb(123 227 183 / 0.07);
+  --member-mint: #3ccb8f;
+  --member-mint-edge: rgb(60 203 143 / 0.62);
+  --member-mint-glow: rgb(60 203 143 / 0.2);
+  --member-mint-faint: rgb(60 203 143 / 0.07);
   --member-business-a: #101113;
   --member-business-b: #050506;
   --member-business-c: #1c1d20;
@@ -125,11 +167,11 @@
   --member-enterprise-ink: #f3f5f7;
   --member-enterprise-muted: #b4bcc6;
   --member-carbon: rgb(255 255 255 / 0.025);
-  --member-holo-a: rgb(123 227 183 / 0.16);
+  --member-holo-a: rgb(60 203 143 / 0.16);
   --member-holo-b: rgb(140 210 240 / 0.1);
-  --member-holo-c: rgb(123 227 183 / 0.05);
-  --member-enterprise-edge: rgb(123 227 183 / 0.38);
-  --member-ring-base: rgb(123 227 183 / 0.14);
+  --member-holo-c: rgb(60 203 143 / 0.05);
+  --member-enterprise-edge: rgb(60 203 143 / 0.38);
+  --member-ring-base: rgb(60 203 143 / 0.14);
   --member-emboss-hi: rgb(255 255 255 / 0.1);
   --member-emboss-lo: rgb(0 0 0 / 0.55);
   --member-emboss-base: rgb(255 255 255 / 0.035);
@@ -157,15 +199,15 @@
   --landing-deep-text: #f3f5f7;
   --landing-deep-body: #d5dae0;
   --landing-deep-muted: #a7afba;
-  --landing-deep-accent: #7be3b7;
-  --landing-deep-accent-soft: rgb(123 227 183 / 0.16);
+  --landing-deep-accent: #3ccb8f;
+  --landing-deep-accent-soft: rgb(60 203 143 / 0.16);
   --landing-deep-dot: rgb(255 255 255 / 0.2);
   --landing-calm-bg: #eaf4f1;
 }
 :root[data-theme="dark"] {
   --landing-deep: #08090b;
   --landing-deep-dot: rgb(255 255 255 / 0.18);
-  --landing-calm-bg: rgb(123 227 183 / 0.06);
+  --landing-calm-bg: rgb(60 203 143 / 0.06);
 }
 
 /*
@@ -191,7 +233,7 @@
   --ui-scarf-light: #f5cbbb;
   --ui-scarf-dark: #c2836e;
   /* The hero's glow behind the phone: mint at the top, coral lower and to the text's side. */
-  --landing-glow-cool: rgb(14 122 109 / 0.24);
+  --landing-glow-cool: rgb(10 110 75 / 0.24);
   --landing-glow-warm: rgb(232 108 78 / 0.4);
   /* On a phone a coral wash stands at the right edge, under the heading. */
   --landing-glow-wash: rgb(232 108 78 / 0.36);
@@ -210,7 +252,7 @@
   --ui-scarf: #c6a0a5;
   --ui-scarf-light: #dcc0c3;
   --ui-scarf-dark: #987880;
-  --landing-glow-cool: rgb(123 227 183 / 0.3);
+  --landing-glow-cool: rgb(60 203 143 / 0.3);
   --landing-glow-warm: rgb(255 172 148 / 0.52);
   --landing-glow-wash: rgb(255 172 148 / 0.42);
 }
@@ -230,8 +272,8 @@
   --landing-globe-rim: rgb(9 11 14 / 0.78);
   --landing-globe-rim-clear: rgb(9 11 14 / 0);
   --landing-globe-dot: rgb(243 245 247 / 0.5);
-  --landing-globe-air: rgb(123 227 183 / 0.13);
-  --landing-globe-air-clear: rgb(123 227 183 / 0);
+  --landing-globe-air: rgb(60 203 143 / 0.13);
+  --landing-globe-air-clear: rgb(60 203 143 / 0);
   --landing-globe-spark: #ffe4da;
 }
 :root[data-theme="dark"] {
@@ -241,7 +283,7 @@
   --landing-globe-rim: rgb(5 6 8 / 0.8);
   --landing-globe-rim-clear: rgb(5 6 8 / 0);
   --landing-globe-dot: rgb(243 245 247 / 0.46);
-  --landing-globe-air: rgb(123 227 183 / 0.11);
+  --landing-globe-air: rgb(60 203 143 / 0.11);
 }
 
 /*
@@ -288,7 +330,7 @@
   --home-band: #e9f3f0;
   --home-map: #e6ebee;
   --home-map-road: rgb(14 18 24 / 0.1);
-  --home-map-water: rgb(14 122 109 / 0.1);
+  --home-map-water: rgb(10 110 75 / 0.1);
   --home-photo-scrim: rgb(11 13 16 / 0.88);
   --home-photo-chip: rgb(11 13 16 / 0.72);
   --home-photo-button: rgb(11 13 16 / 0.4);
@@ -303,7 +345,58 @@
   --home-band: #11161b;
   --home-map: #12161b;
   --home-map-road: rgb(255 255 255 / 0.09);
-  --home-map-water: rgb(123 227 183 / 0.07);
+  --home-map-water: rgb(60 203 143 / 0.07);
+}
+
+/*
+ * The materials of the membership card at the top of the profile (Dizajn temelj and object TIER
+ * on the canvas, 2026-12-14). Basic takes the app's own colours in each theme; Startup is silver,
+ * Business gold and Enterprise platinum, the same in both themes because the metal is the same.
+ * b1/b2 the surface, m1-m3 the metal (ring, second pattern symbol), ink and sub the text.
+ */
+:root {
+  --tier-startup-b1: #2b3037;
+  --tier-startup-b2: #16191d;
+  --tier-startup-m1: #8d96a3;
+  --tier-startup-m2: #e6eaf0;
+  --tier-startup-m3: #a9b1bc;
+  --tier-startup-ring: linear-gradient(135deg, #8d96a3, #f1f3f6 50%, #a9b1bc);
+  --tier-startup-av: #1c2025;
+  --tier-startup-ink: #f3f5f8;
+  --tier-startup-sub: #b7bec8;
+  --tier-startup-word: #dde2e8;
+  --tier-startup-line: rgb(230 234 240 / 0.16);
+  --tier-startup-line2: rgb(230 234 240 / 0.35);
+  --tier-startup-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+
+  --tier-business-b1: #2a2318;
+  --tier-business-b2: #110f0b;
+  --tier-business-m1: #a8863f;
+  --tier-business-m2: #f1d894;
+  --tier-business-m3: #c9a55a;
+  --tier-business-ring: linear-gradient(135deg, #a8863f, #f7e3a8 50%, #c9a55a);
+  --tier-business-av: #1a160f;
+  --tier-business-ink: #f7f1e4;
+  --tier-business-sub: #cbbe9f;
+  --tier-business-word: var(--ui-gold);
+  --tier-business-line: rgb(241 216 148 / 0.18);
+  --tier-business-line2: rgb(241 216 148 / 0.45);
+  --tier-business-shadow: 0 12px 32px rgb(40 28 8 / 0.35);
+
+  --tier-enterprise-b1: #353944;
+  --tier-enterprise-b2: #14161b;
+  --tier-enterprise-m1: #aeb8c8;
+  --tier-enterprise-m2: #f7f8fa;
+  --tier-enterprise-m3: #cfc8e6;
+  --tier-enterprise-ring: linear-gradient(135deg, #aeb8c8, #ffffff 45%, #d8d0ee 70%, #b9d3e6);
+  --tier-enterprise-av: #181a1f;
+  --tier-enterprise-ink: #ffffff;
+  --tier-enterprise-sub: #c3c9d4;
+  --tier-enterprise-word: #eef1f6;
+  --tier-enterprise-line: rgb(247 248 250 / 0.18);
+  --tier-enterprise-line2: rgb(247 248 250 / 0.45);
+  --tier-enterprise-shadow: 0 14px 36px rgb(10 14 24 / 0.38);
+  --tier-shine: rgb(255 255 255 / 1);
 }
 
 :root[data-theme="dark"] {
@@ -313,41 +406,42 @@
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
   --ui-subtle: #98a1ad;
-  --ui-surface: #151a20;
-  --ui-surface-raised: #1a1f26;
+  /* The card of colours B as he picked them (page "Boje", swatch Kartica #161A20). */
+  --ui-surface: #161a20;
+  --ui-surface-raised: #1b2027;
   --ui-surface-soft: #1b2027;
   --ui-surface-hover: #232a33;
-  --ui-input: #191d23;
+  --ui-input: #1b2027;
   --ui-field-border: color-mix(in srgb, var(--ui-text) 40%, transparent);
   /* Hairlines sit just above the surface, so chips and cards do not each draw their own box. */
-  --ui-border: #2a3038;
-  --ui-border-strong: #505965;
-  --ui-primary: #7be3b7;
-  --ui-primary-hover: #8eebc3;
-  --ui-on-primary: #08130e;
+  --ui-border: #262c34;
+  --ui-border-strong: #3a414b;
+  --ui-primary: #3ccb8f;
+  --ui-primary-hover: #5ed9a5;
+  --ui-on-primary: #03140b;
   --ui-inverse: #f3f5f7;
   --ui-on-inverse: #0b0d10;
-  --ui-accent: #7be3b7;
-  --ui-accent-hover: #8eebc3;
-  --ui-accent-text: #8eebc3;
-  --ui-accent-soft: #1f3530;
-  --ui-accent-border: #385f53;
-  --ui-on-accent: #08130e;
-  --ui-success: #8eebc3;
-  --ui-success-soft: #1f3530;
-  --ui-success-border: #385f53;
-  --ui-danger: #ff9b9b;
+  --ui-accent: #3ccb8f;
+  --ui-accent-hover: #5ed9a5;
+  --ui-accent-text: #5ed9a5;
+  --ui-accent-soft: rgb(60 203 143 / 0.16);
+  --ui-accent-border: rgb(60 203 143 / 0.35);
+  --ui-on-accent: #03140b;
+  --ui-success: #5ed9a5;
+  --ui-success-soft: rgb(60 203 143 / 0.16);
+  --ui-success-border: rgb(60 203 143 / 0.35);
+  --ui-danger: #ff8a8a;
   --ui-danger-soft: #3a2024;
   --ui-danger-border: #7a3f44;
   --ui-warning: #f2cd7e;
   --ui-warning-soft: #37322a;
   --ui-warning-border: #7a6a3f;
-  --ui-focus: #8eebc3;
+  --ui-focus: #5ed9a5;
   --ui-switch-track: #4a525c;
-  --ui-glass: #181c22c7;
+  --ui-glass: #161a20a8;
   --ui-glass-soft: #14181db8;
   --ui-shadow: #00000052;
-  --ui-page: #090b0e;
+  --ui-page: #0b0d10;
   --ui-over: #0b0d108c;
   --ui-over-line: #ffffff2e;
   --ui-ink: #14181d;
@@ -356,6 +450,15 @@
   --badge-purple-edge: #4a3780;
   --badge-drop: 0 6px 16px rgb(0 0 0 / 0.4);
   color-scheme: dark;
+  --ui-list-lift: none;
+  --ui-bar: rgb(22 26 32 / 0.66);
+  --ui-bar-line: rgb(255 255 255 / 0.1);
+  --ui-meko: rgb(255 255 255 / 0.08);
+  --ui-meko-jace: rgb(255 255 255 / 0.13);
+  --ui-hover: rgb(255 255 255 / 0.06);
+  --ui-line: rgb(255 255 255 / 0.1);
+  --ui-rub: rgb(255 255 255 / 0.15);
+  --ui-rub-jak: rgb(255 255 255 / 0.18);
 }
 
 * {
@@ -368,32 +471,33 @@ html {
 html[data-pull-refresh] {
   overscroll-behavior-y: contain;
 }
-/* Manrope (SIL Open Font License), self-hosted: no request leaves the site.
-   One variable file per subset serves every weight; latin-ext carries č, ć, đ, š, ž, ğ and ş.
-   Arabic has no glyphs in Manrope and falls through to the system face. */
+/* Figtree (SIL Open Font License), the owner's choice of 2026-12-14 (closest to Airbnb's face,
+   readable, a little soft), self-hosted: no request leaves the site. One variable file per
+   subset serves every weight; latin-ext carries č, ć, đ, š, ž, ğ and ş. Arabic has no glyphs in
+   Figtree and falls through to the system face. */
 @font-face {
-  font-family: "Manrope";
+  font-family: "Figtree";
   font-style: normal;
-  font-weight: 200 800;
+  font-weight: 300 900;
   font-display: swap;
-  src: url("/fonts/manrope-latin-ext.woff2") format("woff2");
+  src: url("/fonts/figtree-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
     U+A720-A7FF;
 }
 @font-face {
-  font-family: "Manrope";
+  font-family: "Figtree";
   font-style: normal;
-  font-weight: 200 800;
+  font-weight: 300 900;
   font-display: swap;
-  src: url("/fonts/manrope-latin.woff2") format("woff2");
+  src: url("/fonts/figtree-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 body {
-  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   margin: 0;
   background: var(--ui-page);
   color: var(--ink);
@@ -1265,4 +1369,62 @@ body:has([data-design="home-hero"]) .site-header {
 .empty-directory .empty-action {
   min-height: 46px;
   margin-top: 18px;
+}
+
+/* A member's phone header as drawn (iPhone look, 2026-12-14): the logo and the bell only. */
+@media (max-width: 760px) {
+  .header-actions .header-theme-member,
+  .header-action.menu-toggle[data-member],
+  .header-action.menu-toggle[data-pending] {
+    display: none;
+  }
+}
+
+/*
+ * Category colours (owner 2026-12-14, "kategorije u boji", variant B): one hue per main category,
+ * a light-theme ink (>= 4.5:1 on white) and a dark-theme ink (on graphite). Gold is never used.
+ */
+:root {
+  --kat-stay-light: #3448b8;
+  --kat-stay-dark: #8fa2ff;
+  --kat-auto-light: #1e5fae;
+  --kat-auto-dark: #7fb7ff;
+  --kat-butcher-light: #a3243b;
+  --kat-butcher-dark: #f2788c;
+  --kat-grocery-light: #b34d0b;
+  --kat-grocery-dark: #ff9f5a;
+  --kat-health-light: #b02a2a;
+  --kat-health-dark: #ff8a8a;
+  --kat-pets-light: #8a5a00;
+  --kat-pets-dark: #f5c26b;
+  --kat-repair-light: #7a4e2a;
+  --kat-repair-dark: #c9a27e;
+  --kat-build-light: #475366;
+  --kat-build-dark: #a8b4c4;
+  --kat-school-light: #8a6100;
+  --kat-school-dark: #ffd166;
+  --kat-business-light: #2c6683;
+  --kat-business-dark: #9cc3d9;
+  --kat-it-light: #5b36c2;
+  --kat-it-dark: #b79cff;
+  --kat-events-light: #9c2f59;
+  --kat-events-dark: #f7a6c4;
+  --kat-transport-light: #0f6a8a;
+  --kat-transport-dark: #6fc7e8;
+  --kat-cleaning-light: #0d7368;
+  --kat-cleaning-dark: #6fe0d2;
+  --kat-farming-light: #4b7a14;
+  --kat-farming-dark: #a6d96a;
+  --kat-travel-light: #0b6f8c;
+  --kat-travel-dark: #5ecff0;
+  --kat-sport-light: #5e7a06;
+  --kat-sport-dark: #c2e05e;
+  --kat-islamic-light: #075c3e;
+  --kat-islamic-dark: #5ed9a5;
+  --kat-food-light: #b34d0b;
+  --kat-food-dark: #ff9f5a;
+  --kat-beauty-light: #a8235e;
+  --kat-beauty-dark: #f28ab8;
+  --kat-other-light: #4d5560;
+  --kat-other-dark: #a7afba;
 }

@@ -10,7 +10,7 @@ export default async function PeoplePage() {
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Ljudi")} backHref="/nalog?odjeljak=profil" backLabel={t("Nazad")} />
+      <ScreenBar title={t("Članovi")} backHref="/nalog?odjeljak=profil" backLabel={t("Nazad")} />
       <PeopleSearch heading={false} />
     </main>
   );

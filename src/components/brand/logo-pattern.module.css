@@ -19,12 +19,12 @@
   max-width: none;
 }
 .first {
-  fill: var(--ui-text);
-  opacity: 0.07;
+  fill: var(--pattern-first, var(--ui-text));
+  opacity: var(--pattern-first-opacity, 0.07);
 }
 .second {
-  fill: var(--ui-accent);
-  opacity: 0.26;
+  fill: var(--pattern-second, var(--ui-accent));
+  opacity: var(--pattern-second-opacity, 0.26);
 }
 /* The quieter pattern at the top of a section (WebPocetna "wp-set": 0.05 and 0.13). */
 .soft .first {

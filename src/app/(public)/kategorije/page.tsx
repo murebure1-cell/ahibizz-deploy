@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { CategoryMark } from "../../../components/directory/CategoryMark";
 import { Icon } from "../../../components/Icon";
-import { categoryIcon, homePlace } from "../../../lib/home";
+import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
+import { homePlacePath } from "../../../lib/front-page";
+import { homePlace } from "../../../lib/home";
 import { getPublicDirectoryService } from "../../../server/directory";
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
@@ -9,7 +12,10 @@ import styles from "./kategorije.module.css";
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Sve kategorije");
 
-/** "Sve kategorije" of the home: every main category with its subcategories, each a search. */
+/**
+ * "Sve kategorije" of the home, as drawn (OstaloNovoApp, 2026-12-14): every main category as a
+ * card, its row a search in that category and its subcategories chips under it, each a search.
+ */
 export default async function CategoriesPage({
   searchParams,
 }: {
@@ -29,7 +35,11 @@ export default async function CategoriesPage({
     `/pretraga?${new URLSearchParams({ ...filter, ...(place ? { mjesto: place } : {}) })}`;
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <h1>{t("Sve kategorije")}</h1>
+      <ScreenBar
+        title={t("Sve kategorije")}
+        backHref={homePlacePath(place)}
+        backLabel={t("Početna")}
+      />
       {!categories.length && <p className={styles.empty}>{t("Imenik trenutno nije dostupan.")}</p>}
       <ul className={styles.list}>
         {categories
@@ -37,8 +47,9 @@ export default async function CategoriesPage({
           .map((category) => (
             <li key={category.id}>
               <Link className={styles.main} href={search({ categoryId: category.id })}>
-                <Icon name={category.accommodation ? "bed" : categoryIcon(category.name)} />
+                <CategoryMark name={category.accommodation ? "Smještaj" : category.name} />
                 <span>{t(category.name)}</span>
+                <Icon name="chevron" className={rowStyles.chevron} />
               </Link>
               <div className={styles.subs}>
                 {categories

@@ -28,7 +28,7 @@ import { Icon } from "../Icon";
 import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
-import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
+import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
@@ -277,17 +277,12 @@ function SettingsWorkspace({
   const manual = t("Ručna provjera. Ne dolazi s članarinom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
-      <header className={rowStyles.bar}>
-        <Link
-          href={menuPath}
-          className={`${rowStyles.back} ${styles.back}`}
-          aria-label={t("Nazad")}
-          prefetch={false}
-        >
-          <Icon name="chevron" />
-        </Link>
-        <h1>{t("Postavke")}</h1>
-      </header>
+      {/* As drawn, Postavke lead back to "Moj profil"; the administration account has none. */}
+      <ScreenBar
+        title={t("Postavke")}
+        backHref={administration ? menuPath : "/nalog"}
+        backLabel={administration ? t("Nazad") : t("Moj profil")}
+      />
       {own && (
         <RowGroup title={t("Nalog")}>
           {administration ? (
@@ -324,7 +319,6 @@ function SettingsWorkspace({
             <Row
               icon="shield"
               title={t("Verifikacija profila")}
-              sub={manual}
               value={t("Zatraži verifikaciju")}
               href="/nalog/verifikacija"
             />
@@ -332,13 +326,13 @@ function SettingsWorkspace({
             <Row
               icon="shield"
               title={t("Verifikacija profila")}
-              sub={manual}
               href="/nalog/verifikacija"
               end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
             />
           )}
         </RowGroup>
       )}
+      {personalChoices && <p className={rowStyles.footnote}>{manual}</p>}
       <RowGroup title={t("Jezik i izgled")}>
         <Row
           icon="globe"
@@ -486,7 +480,6 @@ function SettingsWorkspace({
       {onLogout && (
         <div className={styles.logoutWrap}>
           <button type="button" className={styles.logoutButton} onClick={onLogout}>
-            <Icon name="logout" />
             {t("Odjava")}
           </button>
         </div>

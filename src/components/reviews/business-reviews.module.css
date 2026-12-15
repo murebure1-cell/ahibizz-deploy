@@ -326,3 +326,175 @@ span.stars span {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* iPhone look (drawings "biz", "recenzije", "pisi"): a quiet heading over cards; each review is
+   its own card with a round initial and accent stars; the owner's answer in a soft box; the
+   form a card with large stars and the field on a raised ground. */
+.section {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.heading {
+  align-items: center;
+  padding-inline: var(--space-4) 0;
+  margin-bottom: var(--space-2);
+}
+.heading h2 {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.heading p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.heading strong {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-heavy);
+}
+.refresh {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: 18px;
+}
+.list {
+  gap: var(--space-3);
+}
+.empty,
+.review,
+.form,
+.signin {
+  margin: 0;
+  border: 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.empty {
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.review {
+  padding: var(--space-4);
+}
+.author img,
+.avatar {
+  width: 36px;
+  height: 36px;
+}
+.avatar {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-heavy);
+}
+.author a,
+.author strong {
+  font-size: var(--fs-card);
+}
+.author time {
+  margin-top: 0;
+  color: var(--ui-muted);
+  font-weight: var(--fw-semibold);
+}
+.stars {
+  font-size: 15px;
+}
+.review p {
+  margin-top: 10px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ui-text-secondary);
+}
+.review > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+}
+.reply {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+}
+.form {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+}
+.form h3 {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+}
+.rating {
+  justify-content: space-between;
+  max-width: 280px;
+}
+.rating label > span:first-of-type {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  font-size: 30px;
+  color: var(--ui-rub-jak);
+}
+.rating label[data-selected="true"] > span:first-of-type {
+  background: transparent;
+  color: var(--ui-accent);
+}
+.text textarea,
+.field input {
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+}
+.primary,
+.secondary,
+.signin {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.primary {
+  flex: 1 1 100%;
+  border: 0;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.secondary {
+  border: 0;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+.signin {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
+  color: var(--ui-accent-text);
+}
+.section > .secondary {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+.hint {
+  padding: var(--space-2) var(--space-4) 0;
+}
+.pill {
+  border: 0;
+}

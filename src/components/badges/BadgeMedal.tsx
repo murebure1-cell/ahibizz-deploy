@@ -35,3 +35,22 @@ export function BadgeMedal({
     </span>
   );
 }
+
+/** A badge's mark in a rounded tile, as on the "Bedževi" screen (canvas NalogApp, 2026-12-14). */
+export function BadgeMark({ icon }: { icon: string }) {
+  return (
+    <span className={styles.mark} aria-hidden="true">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={icon} />
+      </svg>
+    </span>
+  );
+}

@@ -16,13 +16,14 @@ import type { Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
 import { packageLimitTexts } from "./PaymentScreen";
 
 /**
- * "Moj paket" (boards WebMojPaket / MWebMojPaket): the package the account holds and how it
+ * "Moja članarina" (boards WebMojPaket / MWebMojPaket): the package the account holds and how it
  * stands, a change of package from the next payment, the invoices, and cancelling. Everything
  * it changes goes through the server, which asks Dodo; the screen redraws from the answer.
  */
@@ -196,7 +197,7 @@ export function MembershipScreen({
     card = (
       <section className={`${styles.current} ${styles.currentSplit}`}>
         <div>
-          <span className={styles.badge}>{cancelled ? t("Otkazano") : t("Aktivan")}</span>
+          <span className={styles.badge}>{cancelled ? t("Otkazano") : t("Aktivna")}</span>
           <h2 className={styles.currentName}>{name}</h2>
           {paid && (
             <p className={styles.currentStrong}>
@@ -226,7 +227,7 @@ export function MembershipScreen({
   );
   const choices = (
     <section className={styles.group}>
-      <h2 className={styles.groupTitle}>{t("Promijeni paket")}</h2>
+      <h2 className={styles.groupTitle}>{t("Promijeni članarinu")}</h2>
       <div className={styles.choices}>
         {offered.map((id) => {
           const own = id === held;
@@ -244,7 +245,7 @@ export function MembershipScreen({
                   })}
                 </span>
                 <span className={`${styles.choiceAction} ${styles.desktopOnly}`}>
-                  {own ? t("Tvoj paket") : t("Promijeni na ovaj")}
+                  {own ? t("Tvoja članarina") : t("Promijeni na ovu")}
                 </span>
               </span>
               {!own && <Icon name="chevron" aria-hidden="true" className={styles.phoneOnly} />}
@@ -306,27 +307,18 @@ export function MembershipScreen({
             </button>
           </p>
         ) : (
-          <p className={styles.note}>{t("Novi paket važi od sljedećeg plaćanja.")}</p>
+          <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
         ))}
     </section>
   );
 
   return (
     <div className={`${styles.page} ${styles.membership}`}>
-      <div className={styles.top}>
-        <Link
-          className={`${styles.round} ${styles.phoneOnly}`}
-          href="/nalog"
-          aria-label={t("Nazad")}
-        >
-          <Icon name="chevron" aria-hidden="true" />
-        </Link>
-        <h1 className={styles.title}>{t("Moj paket")}</h1>
-      </div>
+      <ScreenBar title={t("Moja članarina")} backHref="/nalog" backLabel={t("Moj profil")} />
       <div className={styles.withNav}>
-        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moj paket")}>
+        <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moja članarina")}>
           <Link href="/naplata" aria-current="page">
-            {t("Paket")}
+            {t("Članarina")}
           </Link>
           <Link href="/naplata#racuni">{t("Računi")}</Link>
           <Link href="/nalog">{t("Nalog")}</Link>
@@ -402,7 +394,7 @@ export function MembershipScreen({
           )}
           <p className={styles.fine}>
             {t(
-              "Paket vrijedi za cijeli nalog, na webu i u aplikaciji. Paket ne daje oznaku provjere ni Halal oznaku.",
+              "Članarina vrijedi za cijeli nalog, na webu i u aplikaciji. Članarina ne daje oznaku provjere ni Halal oznaku.",
             )}{" "}
             <span className={styles.footRate}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</span>
           </p>
@@ -412,7 +404,7 @@ export function MembershipScreen({
       <Sheet
         open={sheet === "change"}
         onClose={() => setSheet(null)}
-        title={t("Promijeni paket")}
+        title={t("Promijeni članarinu")}
         closeLabel={t("Zatvori")}
       >
         <div className={styles.sheetBody}>
@@ -434,7 +426,7 @@ export function MembershipScreen({
                   <span className={id === "business" ? styles.gold : undefined}>
                     {packageName(id)}
                   </span>
-                  {id === held && <span className={styles.own}> · {t("tvoj paket")}</span>}
+                  {id === held && <span className={styles.own}> · {t("tvoja članarina")}</span>}
                 </strong>
                 <span>
                   {t("{price} · {limits}", {
@@ -445,7 +437,7 @@ export function MembershipScreen({
               </span>
             </label>
           ))}
-          <p className={styles.note}>{t("Novi paket važi od sljedećeg plaćanja.")}</p>
+          <p className={styles.note}>{t("Nova članarina važi od sljedećeg plaćanja.")}</p>
           {error === "sheet" && (
             <p role="alert" className={styles.problem}>
               {generic}
@@ -458,7 +450,7 @@ export function MembershipScreen({
             onClick={() => {
               if (!chosen) return;
               void act("sheet", (calls) => calls.change(chosen)).then((done) => {
-                if (done) toast(t("Novi paket važi od sljedećeg plaćanja."));
+                if (done) toast(t("Nova članarina važi od sljedećeg plaćanja."));
               });
             }}
           >

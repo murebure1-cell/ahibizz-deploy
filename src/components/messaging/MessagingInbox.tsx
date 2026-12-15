@@ -62,6 +62,7 @@ import { EmptySwap } from "../ui/EmptySwap";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
+import { SendGlyph } from "./SendGlyph";
 
 const messageZone = "Europe/Sarajevo";
 const messageTime = new Intl.DateTimeFormat("bs-BA", {
@@ -1518,6 +1519,15 @@ export function MessagingInbox({
                 )}
                 <button
                   type="button"
+                  className={styles.unreadToggle}
+                  aria-pressed={filters.unreadOnly}
+                  onClick={() => filterUnread(!filters.unreadOnly)}
+                  disabled={interactionLocked}
+                >
+                  {t("Nepročitani")}
+                </button>
+                <button
+                  type="button"
                   className={styles.refresh}
                   onClick={refresh}
                   disabled={interactionLocked || !usable}
@@ -1528,6 +1538,34 @@ export function MessagingInbox({
                 </button>
               </div>
             </div>
+            <fieldset className={styles.pills}>
+              <legend className={styles.srOnly}>{t("Sandučić")}</legend>
+              <button
+                type="button"
+                aria-pressed={inbox === "personal"}
+                onClick={() => switchInbox("personal")}
+                disabled={interactionLocked}
+              >
+                {t("Lično")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={inbox === "business"}
+                onClick={() => {
+                  setBusinessWaiting(false);
+                  switchInbox("business");
+                }}
+                disabled={interactionLocked}
+              >
+                {t("Moje djelatnosti")}
+                {businessWaiting && inbox !== "business" && (
+                  <>
+                    <span className={styles.waitingDot} aria-hidden="true" />
+                    <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
+                  </>
+                )}
+              </button>
+            </fieldset>
             <div className={styles.searchField}>
               <span className={styles.searchIcon}>
                 <Icon name="search" />
@@ -1558,43 +1596,6 @@ export function MessagingInbox({
                 </button>
               )}
             </div>
-            <fieldset className={styles.pills}>
-              <legend className={styles.srOnly}>{t("Sandučić")}</legend>
-              <button
-                type="button"
-                aria-pressed={inbox === "personal"}
-                onClick={() => switchInbox("personal")}
-                disabled={interactionLocked}
-              >
-                {t("Lično")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={inbox === "business"}
-                onClick={() => {
-                  setBusinessWaiting(false);
-                  switchInbox("business");
-                }}
-                disabled={interactionLocked}
-              >
-                {t("Moje djelatnosti")}
-                {businessWaiting && inbox !== "business" && (
-                  <>
-                    <span className={styles.waitingDot} aria-hidden="true" />
-                    <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                data-toggle=""
-                aria-pressed={filters.unreadOnly}
-                onClick={() => filterUnread(!filters.unreadOnly)}
-                disabled={interactionLocked}
-              >
-                {t("Nepročitani")}
-              </button>
-            </fieldset>
           </header>
           {!selected && !gate && feedback}
           {showSafetyTip && !filters.query && !filters.unreadOnly && (
@@ -1664,9 +1665,6 @@ export function MessagingInbox({
                       <ThreadAvatar thread={item} />
                       <span className={styles.threadBody}>
                         <strong dir="auto">{item.title}</strong>
-                        {item.kind === "business" && (
-                          <span className={styles.threadContext}>{t(threadContext(item))}</span>
-                        )}
                         <span className={styles.threadPreview}>
                           {item.lastMessage?.body ?? t("Započni razgovor")}
                         </span>
@@ -1682,8 +1680,10 @@ export function MessagingInbox({
                         )}
                         {item.unreadCount > 0 && (
                           <span className={styles.unread}>
-                            {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                            <span className={styles.srOnly}> {t("nepročitanih poruka")}</span>
+                            <span className={styles.srOnly}>
+                              {item.unreadCount > 99 ? "99+" : item.unreadCount}{" "}
+                              {t("nepročitanih poruka")}
+                            </span>
                           </span>
                         )}
                       </span>
@@ -1727,7 +1727,7 @@ export function MessagingInbox({
                   disabled={interactionLocked}
                   onClick={closeConversation}
                 >
-                  <Icon name="arrow" />
+                  <Icon name="chevron" />
                 </button>
                 <div className={styles.conversationIdentity}>
                   <ThreadAvatar thread={shownThread} />
@@ -1937,7 +1937,7 @@ export function MessagingInbox({
                     aria-label={t("Pošalji poruku")}
                     disabled={!thread?.canSend || !draft.trim() || busy || Boolean(pending)}
                   >
-                    <Icon name="arrow" />
+                    <SendGlyph />
                     <span>{t("Pošalji")}</span>
                   </button>
                 </form>
@@ -1956,7 +1956,7 @@ export function MessagingInbox({
                     setError("");
                   }}
                 >
-                  <Icon name="arrow" />
+                  <Icon name="chevron" />
                 </button>
                 <div className={styles.conversationIdentity}>
                   <div className={styles.conversationTitle}>

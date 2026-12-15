@@ -1,10 +1,10 @@
 /*
- * Signing in, registering and the two password screens. On a phone each is one plain column on
- * the page colour: a photograph or a sign at the top and the form under it, with no card around
- * it. On a wide screen the same column sits in a card beside the photograph.
+ * Signing in, registering and the two password screens, in the iPhone look as drawn (canvas
+ * UlazApp, 2026-12-14): the bar with the way back, a large title and a quiet line, Google first,
+ * the fields in one grouped card, full-width buttons. On a wide screen the same column sits in a
+ * card beside the photograph.
  */
 .page {
-  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   width: min(1040px, calc(100% - 48px));
@@ -13,288 +13,279 @@
   overflow: hidden;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
+  background: var(--ui-page);
 }
 .card {
+  --rows-inset: 0;
   min-width: 0;
-  padding: 36px 48px 42px;
+  padding: var(--space-6) var(--space-10) 42px;
 }
-
-/* Top of the column: a photograph with the logo over it, or a bar with a way back. */
-.cover {
-  display: none;
+.barButton {
+  font: inherit;
+  cursor: pointer;
 }
 .logo {
   display: block;
+  width: fit-content;
+  margin: var(--space-2) calc(var(--rows-inset) + var(--space-2)) 0;
   color: var(--ui-text);
 }
 .logo svg {
   display: block;
-  width: 104px;
+  width: 82px;
   height: auto;
 }
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-}
-/* On a wide screen the site header already carries the logo. */
-.bar .logo {
-  display: none;
-}
-.round {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ui-border);
-  border-radius: 50%;
-  background: var(--ui-input);
-  color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
-}
-.round:active {
-  scale: 0.94;
-}
-.round svg {
-  width: 20px;
-  height: 20px;
-  transform: rotate(180deg);
-}
-.barLink {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  margin-inline-start: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ui-accent-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
 
+/* The large title and the quiet line under it (".lt" and ".gf" on the canvas). */
 .head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 20px;
+  gap: 10px;
+  padding: var(--space-1) calc(var(--rows-inset) + var(--space-1)) 18px;
+}
+.logo + .head {
+  padding-top: 22px;
 }
 .head h1 {
   margin: 0;
   color: var(--ui-text);
-  font-size: 28px;
-  line-height: 34px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
 }
 .intro {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
-.sign {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 10px;
-  border-radius: 22px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.sign[data-kind="wait"] {
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-}
-.sign svg {
-  width: 28px;
-  height: 28px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
 }
 
 .body {
   display: flex;
   flex-direction: column;
+  padding: 0 var(--rows-inset);
 }
 .body form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 22px;
 }
-.body form > label {
+/* The fields in one grouped card, the label small above each (".grp" with ".frow"). */
+.fields {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.body input:not([type="checkbox"]) {
-  width: 100%;
-  height: 54px;
-  padding: 0 16px;
-  border: 1px solid var(--ui-field-border);
+  overflow: hidden;
   border-radius: var(--ui-radius-md);
-  background: var(--ui-input);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 400;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
-.body input:disabled {
-  background: var(--ui-surface-soft);
-  cursor: not-allowed;
-}
-.password {
+.fields > label {
   position: relative;
   display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px var(--space-4);
 }
-.body .password input {
-  padding-inline-end: 88px;
+.fields > label + label {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 16px) 1px;
+}
+:global([dir="rtl"]) .fields > label + label {
+  background-position: left top;
+}
+.fields > label:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+.fields > label > span:first-child {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.fields input {
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+}
+.fields input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.password {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .password button {
-  position: absolute;
-  inset-block: 5px;
-  inset-inline-end: 6px;
-  padding: 0 10px;
+  flex: none;
+  min-height: 32px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: var(--ui-accent-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
-.body small {
+/* The quiet line under a group. */
+.footnote {
+  margin: var(--space-2) var(--space-4) 0;
   color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .suggestion,
 .resend {
   align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
   border: 0;
   background: none;
   color: var(--ui-accent-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
   cursor: pointer;
+}
+.resend {
+  align-self: stretch;
 }
 .options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  font-size: 14px;
-  line-height: 20px;
+  gap: 0 var(--space-3);
+  min-height: var(--tap);
+  margin-top: 6px;
+  padding: 0 var(--space-1);
+  font-size: var(--fs-body);
+  line-height: 22px;
 }
 .options > a,
 .terms a {
   color: var(--ui-accent-text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
+}
+.options > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
 }
 .remember {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ui-text);
-  font-weight: 500;
+  color: var(--ui-text-secondary);
+  font-weight: var(--fw-medium);
 }
-/* The terms checkbox is a direct form label: beside its text, aligned to the first line. */
-.body form > label.remember {
-  flex-direction: row;
-  align-items: flex-start;
-  color: var(--ui-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-}
-.body .remember input {
+.remember input,
+.terms input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   margin: 0;
   accent-color: var(--ui-accent);
 }
+/* The age and rules sentence as a row of its own card, the box at the start. */
+.terms {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.terms input {
+  margin-top: 0;
+}
+/* The buttons (".btn pri wide"): full width, 50 px, radius 14. */
 .submit {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 54px;
+  min-height: 50px;
+  margin-top: var(--space-5);
   border: 0;
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.submit:active:not(:disabled) {
+  scale: 0.97;
 }
 .submit:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.hint {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 19px;
+.options + .submit,
+.options ~ .submit {
+  margin-top: 6px;
 }
-.quiet,
-.outline {
+.hint {
+  margin: var(--space-3) var(--space-4) 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.quiet {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 48px;
-  border-radius: var(--ui-radius-md);
-  font-size: 14px;
-  font-weight: 700;
-}
-.quiet {
+  min-height: 50px;
+  border-radius: 14px;
   color: var(--ui-accent-text);
-}
-.outline {
-  border: 1px solid var(--hairline);
-  color: var(--ui-text);
-}
-.outline svg {
-  width: 18px;
-  height: 18px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
 }
 
-/* Google sign-in keeps Google's own four-colour mark on a button in the colours of the theme. */
+/* Google first, with Google's own four-colour mark on a card button (".btn wide"). */
 .social {
-  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
 }
 .divider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 18px;
+  gap: var(--space-3);
+  margin: 18px var(--space-1);
   color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .divider::before,
 .divider::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--hairline);
+  background: var(--ui-line);
 }
 .google {
   display: flex;
@@ -302,15 +293,20 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 54px;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: var(--ui-input);
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.google:active:not(:disabled) {
+  scale: 0.97;
 }
 .google:disabled {
   opacity: 0.5;
@@ -322,10 +318,11 @@
   height: 20px;
 }
 .socialNote {
-  margin: 12px 0 0;
+  margin: var(--space-2) var(--space-4) 0;
   color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 17px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
   text-align: center;
 }
 .socialNote a {
@@ -337,125 +334,109 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+  gap: var(--space-1);
+  margin-top: 26px;
   color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--fs-body);
+  line-height: 22px;
   text-align: center;
 }
 .switch p {
   margin: 0;
 }
+.switch small {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
 .switch a {
   color: var(--ui-accent-text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 .notice {
-  margin: 16px 0 0;
-  padding: 13px 15px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-success-soft);
+  margin: 0 0 var(--space-4);
+  padding: 9px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .notice a {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .error {
-  margin: 0;
+  margin: var(--space-3) var(--space-4) 0;
   color: var(--ui-danger);
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 20px;
 }
+
+/* A message instead of the form (".empty"): the sign in a soft tile, a title and a line. */
 .done {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 28px;
-}
-.done h2 {
-  margin: 0;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.done > p {
-  margin: 0 0 16px;
-  color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
-
-/* An account that waits: what is done, what is under way and what comes next. */
-.steps {
-  display: flex;
-  flex-direction: column;
-  margin: 24px 0 0;
-  padding: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-input);
-  list-style: none;
-}
-.steps li {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 54px;
-  padding: 0 14px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  gap: 10px;
+  padding: 20px calc(var(--rows-inset) + var(--space-1)) 0;
+  text-align: center;
 }
-.steps li + li {
-  border-top: 1px solid var(--ui-border);
+.body .done {
+  padding-inline: var(--space-1);
 }
-.stepDone {
+.sign {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+  width: 76px;
+  height: 76px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
 }
-.stepDone svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.6;
-}
-.pill {
-  flex: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.pill[data-kind="wait"] {
+.sign[data-kind="wait"] {
   background: var(--ui-warning-soft);
   color: var(--ui-warning);
 }
-.pill[data-kind="off"] {
-  box-shadow: inset 0 0 0 1px var(--hairline);
+.sign svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.done h1 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.done > p {
+  margin: 0;
   color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.done .submit {
+  margin-top: 22px;
 }
 .after {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 10px;
+  padding: 26px var(--rows-inset) 0;
+}
+.after .submit {
+  margin-top: 0;
+}
+.after .error,
+.after .notice {
+  margin: 0;
+}
+.after .hint {
+  margin: 0 var(--space-4);
 }
 
 /* Wide screens: the photograph of the screen, darkened so the line over it stays readable. */
@@ -503,70 +484,26 @@
   .page {
     display: block;
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
     min-height: 0;
     margin: 0 auto;
-    padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(var(--space-10), env(safe-area-inset-bottom, 0px));
     overflow: visible;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   .card {
+    --rows-inset: var(--space-4);
     padding: 0;
   }
   .story {
     display: none;
   }
-  .cover {
-    position: relative;
-    display: block;
-    height: 150px;
-    background: center / cover;
-  }
-  .cover[data-tall] {
-    height: 236px;
-  }
-  /* The photograph fades into the page, so the heading can start on it. */
-  .cover::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--ui-page) 58%, transparent) 0%,
-      color-mix(in srgb, var(--ui-page) 18%, transparent) 40%,
-      var(--ui-page) 100%
-    );
-  }
-  .cover .logo {
-    position: absolute;
-    z-index: 1;
-    top: 20px;
-    left: 24px;
-  }
-  .bar {
-    padding: 18px 20px 0;
-  }
-  .bar .logo {
-    display: block;
-  }
-  .head {
-    margin-top: 0;
-    padding: 40px 24px 0;
-  }
-  .head[data-over] {
-    position: relative;
-    margin-top: -34px;
-    padding-top: 0;
-  }
-  .body {
-    padding: 0 24px;
-  }
-  .steps {
-    margin-inline: 20px;
-  }
-  .after {
-    padding: 0 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit,
+  .google {
+    transition: none;
   }
 }

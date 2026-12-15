@@ -1,51 +1,57 @@
-/* "Sve kategorije": one card per main category, its subcategories as chips. Tokens only. */
+/*
+ * "Sve kategorije" as drawn (OstaloNovoApp, 2026-12-14): the bar with the large title, then one
+ * card per main category, its row with the mark, the name and a chevron, and its subcategories
+ * as quiet chips under the name. On a computer the cards stand in a grid. Tokens only.
+ */
 .page {
-  width: var(--home-width);
+  width: min(560px, 100%);
   margin-inline: auto;
-  padding-block: 24px 40px;
-}
-.page h1 {
-  margin-bottom: 16px;
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px));
 }
 .empty {
+  margin: 0;
+  padding: 0 var(--space-5);
   color: var(--ui-muted);
 }
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
-  padding: 0;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
   list-style: none;
 }
 .list > li {
-  padding: 14px;
-  border: 1px solid var(--ui-border);
+  overflow: hidden;
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .main {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 8px 14px;
   color: var(--ui-text);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.main > span:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.main svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--ui-accent-text);
+.main:active {
+  background-color: var(--ui-surface-hover);
 }
 .subs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
+  padding: 2px 14px 14px 62px;
 }
 .subs:empty {
   display: none;
@@ -53,22 +59,39 @@
 .sub {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+.sub:active {
+  scale: 0.97;
 }
 @media (hover: hover) and (pointer: fine) {
-  .main:hover,
+  .main:hover {
+    background-color: var(--ui-hover);
+  }
   .sub:hover {
-    color: var(--ui-accent-text);
+    background: var(--ui-meko-jace);
+    color: var(--ui-text);
   }
 }
-@media (max-width: 999px) {
+/* On a computer the same cards, side by side. */
+@media (min-width: 761px) {
   .page {
-    width: var(--home-width-narrow);
+    width: min(1120px, 100%);
+    padding-top: var(--space-6);
+  }
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    align-items: start;
   }
 }

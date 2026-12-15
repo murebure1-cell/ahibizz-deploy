@@ -887,3 +887,253 @@
   font-size: 13px;
   line-height: 18px;
 }
+
+/*
+ * "Prijatelji" in the account as drawn (canvas NalogApp, PRIJATELJI, 2026-12-14): a segmented
+ * control, one grouped card with a row per person and "Poruka" at its end, and "Pronađi ljude"
+ * as a wide button under it.
+ */
+.workspace[data-in-account] {
+  padding: var(--space-2) var(--rows-inset, var(--space-4)) var(--space-6);
+}
+.workspace[data-in-account] .tabs {
+  gap: 2px;
+  margin: 0 0 var(--space-4);
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ui-meko);
+}
+.workspace[data-in-account] .tabs button {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+}
+.workspace[data-in-account] .tabs button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.workspace[data-in-account] .connectionList {
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.workspace[data-in-account] .connectionCard {
+  padding: var(--space-3) var(--space-4) var(--space-3) 14px;
+}
+.workspace[data-in-account] .connectionCard + .connectionCard {
+  border-top: 0;
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 72px) 1px;
+}
+:global([dir="rtl"]) .workspace[data-in-account] .connectionCard + .connectionCard {
+  background-position: left top;
+}
+.workspace[data-in-account] .avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-heavy);
+}
+.workspace[data-in-account] .personInfo h3 {
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.workspace[data-in-account] .location {
+  margin-top: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+}
+.workspace[data-in-account] .messageLink {
+  width: auto;
+  height: 36px;
+  padding: 0 var(--space-2);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 50px;
+  margin-top: var(--space-5);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.find:active {
+  background: var(--ui-surface-hover);
+}
+.workspace[data-in-account] .find svg {
+  width: 18px;
+  height: 18px;
+}
+
+/*
+ * Članovi (/ljudi) as drawn (canvas OtkrivanjeApp "ljudi", 2026-12-14): the search field, a row of
+ * chips, "Javni profili" over one grouped card with a row per person (initials in a soft circle,
+ * name, city and skills, the open-to-collaboration mark) and a small text button at its end.
+ */
+.workspace[data-people] {
+  padding: var(--space-2) var(--rows-inset, var(--space-4)) var(--space-6);
+}
+.workspace[data-people] .search {
+  margin-bottom: 0;
+}
+.workspace[data-people] .searchField {
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 6px 0 var(--space-3);
+  border: 0;
+  border-radius: 13px;
+  background: var(--ui-input);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-muted);
+}
+.workspace[data-people] .searchField input {
+  font-size: var(--fs-card);
+}
+.workspace[data-people] .tabs {
+  margin: 0 calc(-1 * var(--rows-inset, var(--space-4)));
+  padding: 14px var(--rows-inset, var(--space-4)) var(--space-1);
+}
+.workspace[data-people] .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 15px;
+  border: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.workspace[data-people] .tabs button svg {
+  width: 15px;
+  height: 15px;
+}
+.workspace[data-people] .tabs button[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+}
+.peopleTitle {
+  margin: 28px 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.workspace[data-people] .grid {
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.workspace[data-people] .personCard + .personCard {
+  border-top: 0;
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 70px) 1px;
+}
+:global([dir="rtl"]) .workspace[data-people] .personCard + .personCard {
+  background-position: left top;
+}
+.workspace[data-people] .personLink {
+  min-height: 72px;
+  padding: var(--space-2) 0 var(--space-2) 14px;
+}
+.workspace[data-people] .avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-heavy);
+}
+.workspace[data-people] .personInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.workspace[data-people] .personInfo h3 {
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: 0;
+}
+.workspace[data-people] .location {
+  display: block;
+  margin-top: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.openBadge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  margin-top: 3px;
+  padding: 0 9px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.workspace[data-people] :is(.messageLink, .rowAdd, .rowSent) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: transparent;
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.workspace[data-people] .rowSent {
+  color: var(--ui-muted);
+}
+.workspace[data-people] :is(.messageLink, .rowAdd):active {
+  background: var(--ui-meko);
+}
+.workspace[data-people] .publicNote {
+  margin: var(--space-2) var(--space-4) 0;
+  font-weight: var(--fw-semibold);
+}

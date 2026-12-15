@@ -2,15 +2,12 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import {
-  ArticleCard,
-  articleDay,
-  topicIcons,
-} from "../../../../components/content-hub/ArticleCard";
+import { ArticleArt, ArticleCard } from "../../../../components/content-hub/ArticleCard";
+import { articleDay } from "../../../../components/content-hub/article-look";
 import { BookmarkForm } from "../../../../components/content-hub/BookmarkForm";
 import styles from "../../../../components/content-hub/blog.module.css";
 import { ShareButton } from "../../../../components/directory/ShareButton";
-import { Icon } from "../../../../components/Icon";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { articleCategories, blogPath } from "../../../../lib/content-hub";
 import { articleFilters, getContentHub } from "../../../../server/content-hub";
 import { getTranslator } from "../../../../server/i18n";
@@ -33,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     : { title: (await getTranslator())("AhiBizz blog") };
 }
 
-/** An article as drawn: a tinted band with back, save and share, then the text, then more. */
+/** An article as drawn: the bar, a soft cover, the text, then saving and more to read. */
 export default async function ReadArticle({ params }: { params: Promise<{ slug: string }> }) {
   await requireOpen();
   const t = await getTranslator();
@@ -50,25 +47,22 @@ export default async function ReadArticle({ params }: { params: Promise<{ slug: 
   ]);
   const more = (others?.articles ?? []).filter((item) => item.slug !== slug).slice(0, 3);
   const day = articleDay(article.publishedAt);
+  // As drawn (OtkrivanjeApp "clanak", 2026-12-14): the bar with the way back and share, the topic's
+  // sign on a soft cover, the topic, title and time, the text, then saving and more to read.
   return (
-    <main id="glavni-sadrzaj" className={styles.article} data-fullscreen="true">
-      <div className={`${styles.band} ${styles.tint}`} data-category={article.category}>
-        <Icon name={topicIcons[article.category]} aria-hidden="true" />
-        <Link
-          href="/blog"
-          className={`${styles.onBand} ${styles.back}`}
-          aria-label={t("Nazad na blog")}
-        >
-          <Icon name="arrow" aria-hidden="true" />
-        </Link>
-        <div className={styles.bandActions}>
+    <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.article}`}>
+      <ScreenBar title={t("Članak")} backHref="/blog" backLabel={t("Blog")}>
+        <span className={styles.barEnd}>
           <ShareButton
             title={article.title}
             path={`/blog/${article.slug}`}
-            className={styles.onBand}
-            statusClassName={styles.status}
+            className={styles.barShare}
+            statusClassName={styles.barStatus}
           />
-        </div>
+        </span>
+      </ScreenBar>
+      <div className={styles.hero}>
+        <ArticleArt category={article.category} />
       </div>
       <article className={styles.body}>
         <Link href={blogPath({ category: article.category })} className={styles.pill}>

@@ -62,10 +62,13 @@ function safeImage(value: string | null): string | null {
 }
 function UploadButton({
   label,
+  text,
   disabled,
   onFile,
 }: {
   label: string;
+  /** A shorter word on the button where the full name does not fit (a gallery tile). */
+  text?: string;
   disabled: boolean;
   onFile: (file: File) => void;
 }) {
@@ -92,9 +95,10 @@ function UploadButton({
         className={styles.secondary}
         disabled={disabled}
         aria-controls={id}
+        aria-label={text ? label : undefined}
         onClick={() => input.current?.click()}
       >
-        {label}
+        {text ?? label}
       </button>
     </>
   );
@@ -441,22 +445,22 @@ export function BusinessMediaManager({
       className={styles.workspace}
       aria-label={loginRequired ? t("Fotografije") : `Fotografije: ${businessTitle}`}
     >
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>{t("FOTOGRAFIJE")}</p>
-          <h2>{loginRequired ? t("Fotografije") : businessTitle}</h2>
-        </div>
+      {/* As drawn: the way back, the large title, the business under it. In the publishing flow
+          the step names itself, so this heading stays out there. */}
+      <header className={styles.header} hidden={!onBack}>
         {onBack && (
           <button
             type="button"
-            className={styles.secondary}
+            className={styles.back}
             disabled={busy || pending !== null}
             onClick={onBack}
           >
-            <Icon name="arrow" />
+            <Icon name="chevron" />
             {t("Nazad")}
           </button>
         )}
+        <h2>{t("Fotografije")}</h2>
+        {!loginRequired && <p className={styles.eyebrow}>{businessTitle}</p>}
       </header>
       {manifest && (
         <p className={styles.status}>
@@ -601,6 +605,7 @@ export function BusinessMediaManager({
                   <div className={styles.actions}>
                     <UploadButton
                       label={`Zamijeni fotografiju ${asset.slot}`}
+                      text={t("Promijeni")}
                       disabled={disabled}
                       onFile={(file) => act("gallery", asset.slot, file)}
                     />
@@ -608,16 +613,17 @@ export function BusinessMediaManager({
                       type="button"
                       className={styles.remove}
                       disabled={disabled}
+                      aria-label={`Ukloni fotografiju ${asset.slot}`}
                       onClick={() => act("gallery", asset.slot, null)}
                     >
-                      Ukloni fotografiju {asset.slot}
+                      {t("Ukloni")}
                     </button>
                   </div>
                 </figure>
               ))}
               {nextSlot && (
                 <div className={styles.addPhoto}>
-                  <Icon name="shop" />
+                  <Icon name="plus" />
                   <UploadButton
                     label={t("Dodaj fotografiju")}
                     disabled={disabled}

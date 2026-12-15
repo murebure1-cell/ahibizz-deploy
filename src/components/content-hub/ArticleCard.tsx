@@ -6,35 +6,10 @@ import {
   type ArticleSummary,
   articleCategories,
 } from "../../lib/content-hub";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { articleDay, topicIcons } from "./article-look";
 import styles from "./blog.module.css";
-
-/** Each topic's sign; articles carry no pictures. */
-export const topicIcons: Record<ArticleCategory, IconName> = {
-  vodici: "book",
-  poslovanje: "chart",
-  sigurnost: "shield",
-  novosti: "bell",
-};
-
-/** "22. 11. 2026." on Sarajevo's clock, written by hand. */
-export function articleDay(value: Date | string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB-u-nu-latn", {
-      day: "numeric",
-      month: "numeric",
-      year: "numeric",
-      timeZone: "Europe/Sarajevo",
-    })
-      .formatToParts(date)
-      .map((part) => [part.type, part.value]),
-  );
-  return `${Number(parts.day)}. ${Number(parts.month)}. ${parts.year}.`;
-}
 
 function Meta({ article }: { article: ArticleSummary }) {
   const t = useT();
@@ -47,41 +22,44 @@ function Meta({ article }: { article: ArticleSummary }) {
   );
 }
 
-/** An article as a row: its topic's tile, topic, title and reading time. */
+/** An article as a row (as drawn): its topic's sign in a soft tile, the title, topic and time. */
 export function ArticleCard({ article }: { article: ArticleSummary }) {
   const t = useT();
   return (
     <Link className={styles.row} href={`/blog/${article.slug}`}>
-      <span
-        className={`${styles.thumb} ${styles.tint}`}
-        data-category={article.category}
-        aria-hidden="true"
-      >
+      <span className={styles.thumb} aria-hidden="true">
         <Icon name={topicIcons[article.category]} />
       </span>
       <span className={styles.rowText}>
-        <span className={styles.topic}>{t(articleCategories[article.category])}</span>
         <strong dir="auto">{article.title}</strong>
         <span>
-          <Meta article={article} />
+          {t(articleCategories[article.category])} · <Meta article={article} />
         </span>
       </span>
+      <Icon name="chevron" className={styles.chevron} aria-hidden="true" />
     </Link>
   );
 }
 
-/** The featured article as the large card at the top. */
+/** The topic's sign drawn large, in place of a picture: articles carry none. */
+export function ArticleArt({ category }: { category: ArticleCategory }) {
+  return (
+    <span className={styles.art} aria-hidden="true">
+      <Icon name={topicIcons[category]} />
+    </span>
+  );
+}
+
+/** The featured article as the large card at the top: a soft cover, then title and time. */
 export function FeaturedArticle({ article }: { article: ArticleSummary }) {
   const t = useT();
   return (
-    <Link
-      className={`${styles.featured} ${styles.tint}`}
-      data-category={article.category}
-      href={`/blog/${article.slug}`}
-    >
-      <Icon name={topicIcons[article.category]} aria-hidden="true" />
-      <span className={styles.label}>
-        {t("Izdvojeno")} · {t(articleCategories[article.category])}
+    <Link className={styles.featured} href={`/blog/${article.slug}`}>
+      <span className={styles.cover}>
+        <ArticleArt category={article.category} />
+        <span className={styles.label}>
+          {t("Izdvojeno")} · {t(articleCategories[article.category])}
+        </span>
       </span>
       <span className={styles.featuredText}>
         <strong dir="auto">{article.title}</strong>

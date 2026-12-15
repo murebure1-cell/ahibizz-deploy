@@ -1,0 +1,428 @@
+/*
+ * The help centre in the iPhone look (canvas OstaloApp, pomoc, 2026-12-14): under the bar the
+ * search field, the topics as chips, the common questions as one grouped card whose rows open
+ * their answers, and writing to support. The pages of texts keep help.module.css.
+ */
+.page {
+  color: var(--ui-text);
+}
+@media (max-width: 760px) {
+  /* Room for the floating dock. */
+  .page {
+    padding-bottom: 120px;
+  }
+}
+.ask {
+  display: flex;
+  flex-direction: column;
+}
+/* The search field (".field"): 44 px, radius 13, the glass at the start. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--tap);
+  margin: 0 var(--space-4);
+  padding: 0 6px 0 12px;
+  border-radius: 13px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-muted);
+}
+.search > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+}
+.search input::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.85;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search:focus-within {
+  box-shadow:
+    var(--ui-list-lift),
+    0 0 0 2px var(--ui-focus);
+}
+.search button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+/* The topics as chips (".chip"), in one row that scrolls. */
+.topics {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 14px var(--space-4) 4px;
+  overflow-x: auto;
+  border: 0;
+  scrollbar-width: none;
+}
+.topics::-webkit-scrollbar {
+  display: none;
+}
+.topics button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.topics button[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+}
+.topics button:active {
+  scale: 0.97;
+}
+.topics svg {
+  width: 15px;
+  height: 15px;
+}
+/* The answer to the question asked (".crd"). */
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--space-4) var(--space-4) 0;
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.answer > span {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.answer strong {
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+}
+.answer p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ui-accent-text);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.quiet {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+/* A named group (".gh" above a card). */
+.group {
+  display: flex;
+  flex-direction: column;
+  padding: 28px var(--space-4) 0;
+}
+.group > h2 {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+/* The common questions: rows of one card, each opening its answer under it. */
+.faq {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.faq details + details {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 16px) 1px;
+}
+:global([dir="rtl"]) .faq details + details {
+  background-position: left top;
+}
+.faq summary {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px 14px 8px 16px;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary span {
+  flex: 1;
+}
+.faq summary svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+  color: var(--ui-muted);
+  opacity: 0.7;
+  transition: rotate 250ms var(--ease-out);
+}
+:global([dir="rtl"]) .faq summary svg {
+  transform: scaleX(-1);
+}
+.faq details[open] summary svg {
+  rotate: 90deg;
+}
+:global([dir="rtl"]) .faq details[open] summary svg {
+  rotate: -90deg;
+}
+.faq details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 16px 14px;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.faq details > div p {
+  margin: 0;
+}
+
+/* Writing to support: the fields in one card (".grp" with ".frow"), a full-width button. */
+.lead,
+.footnote,
+.sent {
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.lead {
+  margin-bottom: var(--space-3);
+}
+.sent {
+  color: var(--ui-accent-text);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-bottom: var(--space-1);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px var(--space-4);
+}
+.fields label + label {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 16px) 1px;
+}
+.fields label:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+.fields label > span {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.fields :is(select, textarea) {
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+}
+.fields select option {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.fields textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+.error {
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-danger);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.main {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-2);
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.main:active:not(:disabled) {
+  scale: 0.97;
+}
+.main:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+/* The support address as a row of its own card. */
+.email {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  margin-top: var(--space-3);
+  padding: 8px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.tile svg {
+  width: 17px;
+  height: 17px;
+}
+.email > span:not(.tile) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.email small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.email > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+  color: var(--ui-muted);
+  opacity: 0.7;
+}
+.topics button:focus-visible,
+.faq summary:focus-visible,
+.main:focus-visible,
+.quiet:focus-visible,
+.email:focus-visible,
+.search button:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .faq summary:hover,
+  .email:hover {
+    background-color: var(--ui-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topics button,
+  .faq summary svg,
+  .main {
+    transition: none;
+  }
+}

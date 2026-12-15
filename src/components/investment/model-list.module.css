@@ -63,3 +63,31 @@
     padding: 4px 18px;
   }
 }
+
+/* On the phone screen, as drawn (".grp plain"): a card of rows with a hairline inset 16 px. */
+.list:not([data-wide]) {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.list:not([data-wide]) > div {
+  justify-content: center;
+  min-height: 60px;
+  padding: 8px 14px;
+}
+.list:not([data-wide]) > div + div {
+  border: 0;
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 16px) 1px;
+}
+:global([dir="rtl"]) .list:not([data-wide]) > div + div {
+  background-position: left top;
+}
+.list:not([data-wide]) dt {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.list:not([data-wide]) dd {
+  font-weight: var(--fw-semibold);
+}

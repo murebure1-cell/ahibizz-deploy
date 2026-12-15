@@ -323,3 +323,72 @@ a.portrait:active {
 .medals + ul {
   margin-top: 14px;
 }
+
+/*
+ * The iPhone look (canvas NalogApp, PROFIL OSOBE, 2026-12-14): a soft accent wash fading into
+ * the page, the photo in a page-coloured ring, the place quiet under the name, two equal
+ * buttons, and the parts below under small group names like the account's lists.
+ */
+.page:not([data-founder]) .cover {
+  background: linear-gradient(160deg, var(--ui-accent-soft), var(--ui-page));
+}
+.screen .cover {
+  height: calc(190px + env(safe-area-inset-top, 0px));
+}
+.identity {
+  gap: 6px;
+  margin-top: -56px;
+}
+.portrait {
+  width: 104px;
+  height: 104px;
+}
+.portrait > :last-child {
+  width: 104px;
+  height: 104px;
+  border-color: var(--ui-page);
+  box-shadow: var(--ui-list-lift);
+}
+.name {
+  margin: 0;
+}
+.facts {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 22px;
+}
+.actions {
+  gap: var(--space-2);
+  margin: 18px var(--space-4) 0;
+}
+.actions > * {
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.actions > :not([class*="primary"]) {
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.stats {
+  margin: 18px var(--space-4) 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.section {
+  margin: 28px var(--space-4) 0;
+}
+.screen .section h2 {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+}
+.actions > [class*="primary"] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}

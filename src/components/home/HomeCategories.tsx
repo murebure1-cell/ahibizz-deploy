@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
-import { Icon } from "../Icon";
+import { CategoryMark } from "../directory/CategoryMark";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
-/** "Kategorije": the main categories as one strip of chips; "Sve kategorije" opens the list of all of them. */
+/** As drawn: five main categories fill two rows of three with "Sve kategorije" as the sixth. */
+const shown = 5;
+
+/** "Kategorije": a grid of tiles; the last one, "Sve kategorije", opens the list of all of them. */
 export function HomeCategories({
   categories,
   allHref = "/kategorije",
@@ -21,28 +24,28 @@ export function HomeCategories({
   if (!categories.length) return null;
   return (
     <nav
-      className={`${home.container} ${home.section}`}
+      className={`${home.container} ${styles.group}`}
       aria-labelledby="home-categories-heading"
       data-design="home-categories"
     >
-      <div className={home.sectionHeading}>
-        <h2 id="home-categories-heading">{title ?? t("Kategorije")}</h2>
-        <Link href={allHref} className={home.subtleLink}>
-          {t("Sve kategorije")}
-        </Link>
-      </div>
-      <div className={styles.chips}>
-        {categories.map((category) => (
+      <h2 id="home-categories-heading" className={styles.groupTitle}>
+        {title ?? t("Kategorije")}
+      </h2>
+      <div className={styles.tiles}>
+        {categories.slice(0, shown).map((category) => (
           <Link
             key={category.id}
             href={category.href}
-            className={styles.chip}
+            className={styles.tile}
             data-design="home-category"
           >
-            <Icon name={category.icon ?? "shop"} />
+            <CategoryMark name={category.label} />
             <span>{t(category.label)}</span>
           </Link>
         ))}
+        <Link href={allHref} className={`${styles.tile} ${styles.tileAll}`}>
+          {t("Sve kategorije")}
+        </Link>
       </div>
     </nav>
   );

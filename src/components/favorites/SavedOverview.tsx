@@ -22,7 +22,7 @@ async function readJson(path: string, accountId: string, signal: AbortSignal) {
 }
 
 /**
- * "Sačuvano" as drawn: chips with counts, the saved businesses with a heart each, then the saved
+ * "Sačuvano" as drawn (canvas NalogApp, 2026-12-14): the saved businesses with a heart each, then the saved
  * searches and the saved articles as rows.
  */
 export function SavedOverview({
@@ -74,13 +74,6 @@ export function SavedOverview({
   }, [active, expectedAccountId]);
 
   if (!active) return null;
-  const count = (value: Loaded<unknown>) =>
-    value && value !== "error" ? `${value.items.length}${value.more ? "+" : ""}` : null;
-  const chips = [
-    { href: "#sacuvane-djelatnosti", label: t("Djelatnosti"), count: businesses?.toString() },
-    { href: "#sacuvane-pretrage", label: t("Pretrage"), count: count(searches) },
-    { href: "#sacuvani-clanci", label: t("Članci"), count: count(articles) },
-  ];
   // Nothing saved anywhere: the drawn empty screen (board Ništa sačuvano). The sections stay
   // mounted, hidden, so the saved businesses still report their count.
   const empty = (value: Loaded<unknown>) =>
@@ -97,14 +90,6 @@ export function SavedOverview({
         />
       )}
       <div className={styles.overview} hidden={nothing}>
-        <nav className={styles.chips} aria-label={t("Sačuvano")}>
-          {chips.map((chip, index) => (
-            <a key={chip.href} href={chip.href} data-first={index === 0 || undefined}>
-              {chip.label}
-              {chip.count ? ` · ${chip.count}` : ""}
-            </a>
-          ))}
-        </nav>
         <div id="sacuvane-djelatnosti">
           <SavedBusinesses
             rows

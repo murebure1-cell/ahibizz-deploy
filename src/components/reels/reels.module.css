@@ -22,6 +22,10 @@
   display: grid;
   gap: 0.65rem;
 }
+/* "Moji reels": the large title in line with the cards, as drawn. */
+.page > h1 {
+  padding-inline: var(--space-1);
+}
 /* "Moji reels": the shared screen bar, flush with the cards below it. */
 .page > header[data-screen-bar] {
   flex-wrap: wrap;
@@ -45,8 +49,14 @@
   gap: 0.65rem;
 }
 
+/* The list's name, small and quiet above it (".gh"). */
 .manageList h2 {
-  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
 }
 
 .sectionHeading h2 {
@@ -344,11 +354,12 @@
   overflow-wrap: anywhere;
 }
 
+/* "Novi reel" as drawn: the fields on one card, the names small above them. */
 .form {
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  padding: clamp(1rem, 3.4vw, 1.65rem);
+  border-radius: 18px;
+  padding: var(--space-4);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 
 .form fieldset {
@@ -363,18 +374,23 @@
 }
 
 .form legend {
-  font-size: 1.25rem;
-  font-weight: 650;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
 }
 
 .form label,
 .reject label {
   min-width: 0;
   display: grid;
-  gap: 0.32rem;
+  gap: 4px;
   align-content: start;
-  font-weight: 620;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
 }
 
 .form label span,
@@ -389,12 +405,15 @@
 .reject input {
   width: 100%;
   min-width: 0;
-  padding: 0.65rem 0.72rem;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 0.68rem;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-text);
-  background: var(--ui-input);
+  background: var(--ui-meko);
   font: inherit;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-medium);
 }
 
 .form input[type="file"] {
@@ -406,23 +425,30 @@
   resize: vertical;
 }
 
+/* ".btn sm": small pills; the main one filled with the accent. */
 .primary,
 .secondary {
-  padding: 0.64rem 0.9rem;
-  min-height: 44px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
   width: fit-content;
-  font-weight: 660;
-  font-size: 0.9375rem;
-  color: var(--ui-text);
-  background: var(--ui-surface-soft);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  color: var(--ui-accent-text);
+  background: var(--ui-meko);
 }
 
 .primary {
-  background: var(--ui-primary);
-  color: var(--ui-on-primary);
-  border-color: transparent;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+
+.form .primary {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
 }
 
 .primary:disabled,
@@ -433,11 +459,13 @@
 
 .empty,
 .feedback {
-  color: var(--ui-text-secondary);
-  padding: 1rem;
-  border: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .manageList {
@@ -448,11 +476,11 @@
 .managed {
   display: grid;
   min-width: 0;
-  gap: 0.85rem;
+  gap: 10px;
   background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  padding: 1rem;
+  border-radius: 18px;
+  box-shadow: var(--ui-list-lift);
+  padding: 14px;
 }
 
 .entry,
@@ -466,21 +494,29 @@
 }
 
 .entry h3 {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   overflow-wrap: anywhere;
 }
 
 .entry p {
   color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 
+/* The state as a pill (".badge"). */
 .status {
   width: fit-content;
-  border-radius: var(--ui-radius-lg);
+  border-radius: var(--ui-radius-pill);
   color: var(--ui-text-secondary);
-  background: var(--ui-surface-soft);
-  padding: 0.2rem 0.65rem;
-  font-weight: 650;
-  font-size: 0.8125rem;
+  background: var(--ui-meko);
+  padding: 4px 9px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
 }
 
 .status[data-status="pending"] {
@@ -489,8 +525,8 @@
 }
 
 .status[data-status="published"] {
-  color: var(--ui-success);
-  background: var(--ui-success-soft);
+  color: var(--ui-accent-text);
+  background: var(--ui-accent-soft);
 }
 
 .status[data-status="rejected"] {

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { menuPath } from "../../lib/app-menu";
 import {
   bankTransferText,
   donationAmountMinor,
@@ -9,6 +11,7 @@ import {
 } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { rowStyles } from "../ui/Rows";
 import { CopyPaymentDetails } from "./CopyPaymentDetails";
 import styles from "./support.module.css";
 
@@ -42,8 +45,19 @@ export function SupportPage({ config }: { config: SupportConfig }) {
       ]
     : [];
 
+  // As drawn (OstaloNovoApp, 2026-12-14): the bar with the way back and no large title, the
+  // heart tile and the name, then the recipient, the way to pay, the amount and the details.
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <header className={rowStyles.bar} data-screen-bar="">
+        <Link href={menuPath} className={rowStyles.back} prefetch={false}>
+          <Icon name="chevron" />
+          <span className={rowStyles.backText}>{t("Profil")}</span>
+        </Link>
+        <span className={rowStyles.small} aria-hidden="true">
+          {t("Doniraj")}
+        </span>
+      </header>
       <header className={styles.intro}>
         <span className={styles.mark} aria-hidden="true">
           <Icon name="heart" />

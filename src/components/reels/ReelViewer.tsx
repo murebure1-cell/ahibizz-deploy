@@ -275,7 +275,7 @@ function ReelSlide({
           className={styles.circleButton}
           aria-label={t("Zatvori Reels")}
         >
-          <Icon name="arrow" className={styles.backIcon} />
+          <Icon name="chevron" className={styles.backIcon} />
         </Link>
         <span className={styles.topTitle} aria-hidden="true">
           Reels
