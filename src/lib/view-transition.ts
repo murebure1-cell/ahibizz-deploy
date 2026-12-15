@@ -189,8 +189,15 @@ function inView(element: Element): boolean {
  * change of filters on the same page and the app's own API are left alone.
  */
 export function isPageChange(
-  link: { href: string; target?: string | null; download?: boolean; ownMotion?: boolean },
-  current: { origin: string; pathname: string },
+  link: {
+    href: string;
+    target?: string | null;
+    download?: boolean;
+    ownMotion?: boolean;
+    /** A row or a way back (data-vt-step): another query is another screen (/nalog?odjeljak=…). */
+    screen?: boolean;
+  },
+  current: { origin: string; pathname: string; search?: string },
 ): boolean {
   if (link.ownMotion || link.download) return false;
   if (link.target && link.target !== "_self") return false;
@@ -202,7 +209,8 @@ export function isPageChange(
   }
   if (url.origin !== current.origin) return false;
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-  if (url.pathname === current.pathname) return false;
+  if (url.pathname === current.pathname && (!link.screen || url.search === (current.search ?? "")))
+    return false;
   return url.pathname !== "/api" && !url.pathname.startsWith("/api/");
 }
 
@@ -280,6 +288,71 @@ export function returnToCard({
   return true;
 }
 
+/** Marks the document while a screen slides in from the trailing edge (motion.css, klizanje). */
+export const pushFlag = "push";
+/** Marks the document while a screen slides back out to the trailing edge. */
+export const backFlag = "back";
+
+/** On a link, says which way it leads: "in" a row to a deeper screen, "back" the screen's way back. */
+export const stepAttribute = "data-vt-step";
+
+/**
+ * Which motion a link's page change gets (klizanje, the owner's item 37): its way back slides
+ * back, a tab of the dock or the top menu and a jump to a tab's page crossfade, any other link
+ * of the app goes one screen deeper. Less motion only crossfades.
+ */
+export function pageStep(link: {
+  step?: string | null;
+  tab: boolean;
+  reduced: boolean;
+}): typeof pushFlag | typeof backFlag | typeof pageFlag {
+  if (link.reduced) return pageFlag;
+  if (link.step === "back") return backFlag;
+  if (link.tab) return pageFlag;
+  return pushFlag;
+}
+
+/** True for a link in the dock or the top menu, or to the place one of the dock's tabs opens. */
+function isTabJump(link: HTMLAnchorElement): boolean {
+  if (link.closest("[data-mobile-dock], .site-header")) return true;
+  const place = (a: HTMLAnchorElement) => a.pathname + a.search;
+  return [...document.querySelectorAll<HTMLAnchorElement>("[data-mobile-dock] a[href]")].some(
+    (tab) => place(tab) === place(link),
+  );
+}
+
+/**
+ * Runs `update` inside a slide (klizanje): `flag` is push or back. The new screen must be on the
+ * page before the picture is taken, so the wait is the card's; a slower page is let go with the
+ * ordinary fade and arrives with its own entry under the navigation bar.
+ */
+function slidePage(flag: string, update: () => boolean, arrived: () => boolean) {
+  const root = document.documentElement;
+  const doc = document as TransitionDocument;
+  root.dataset.vt = flag;
+  let transition: { finished: Promise<void> };
+  try {
+    transition = (
+      doc.startViewTransition as NonNullable<TransitionDocument["startViewTransition"]>
+    ).call(doc, async () => {
+      if (!update()) return;
+      if (await waitForElement(arrived, sharedWaitMs))
+        // Clearing html[data-vt] afterwards must not start the page's entry again.
+        document.getElementById("glavni-sadrzaj")?.setAttribute(sharedArrivedAttribute, "");
+      else root.dataset.vt = pageFlag;
+    });
+  } catch {
+    delete root.dataset.vt;
+    update();
+    return;
+  }
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      if (root.dataset.vt === flag || root.dataset.vt === pageFlag) delete root.dataset.vt;
+    });
+}
+
 /**
  * Runs `update` inside an ordinary page change (AnimRacunar): the old page fades out on top in
  * --motion-fast while the new one rises beneath it with its usual entry. `arrived` says when the
@@ -310,7 +383,26 @@ function fadePage(update: () => boolean, arrived: () => boolean) {
     });
 }
 
+/** Says, once called, whether another screen has been drawn: a new main element, or new content in it. */
+function screenChanged(): () => boolean {
+  const leaving = document.getElementById("glavni-sadrzaj");
+  const before = leaving?.textContent;
+  return () => {
+    const main = document.getElementById("glavni-sadrzaj");
+    return main !== null && (main !== leaving || main.textContent !== before);
+  };
+}
+
 type PopState = PopStateEvent & { hasUAVisualTransition?: boolean };
+type NavigateLike = {
+  navigationType: string;
+  destination: { url: string; index: number };
+};
+type NavigationLike = {
+  currentEntry: { index: number } | null;
+  addEventListener(type: "navigate", listener: (event: NavigateLike) => void): void;
+  removeEventListener(type: "navigate", listener: (event: NavigateLike) => void): void;
+};
 
 /**
  * Starts the page changes for the whole app (mounted once, by PageTransitions) and returns the
@@ -329,18 +421,22 @@ export function installPageTransitions(): () => void {
     const link = (event.target as Element | null)?.closest?.("a[href]");
     if (!(link instanceof HTMLAnchorElement)) return;
     if (document.documentElement.dataset.vt || !canFadePage()) return;
+    const step = link.getAttribute(stepAttribute);
     const page = {
       href: link.href,
       target: link.getAttribute("target"),
       download: link.hasAttribute("download"),
       ownMotion: link.closest(`[${ownMotionAttribute}]`) !== null,
+      screen: step !== null,
     };
     if (!isPageChange(page, window.location)) return;
+    const flag = pageStep({ step, tab: isTabJump(link), reduced: prefersReducedMotion() });
     // A redirect (a guarded page, /uskoro) ends elsewhere: any new address counts as arrived.
     const from = window.location.pathname + window.location.search;
+    const drawn = screenChanged();
     event.preventDefault();
     event.stopPropagation();
-    fadePage(
+    (flag === pageFlag ? fadePage : slidePage.bind(null, flag))(
       () => {
         const again = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
         replaying = true;
@@ -352,39 +448,64 @@ export function installPageTransitions(): () => void {
         // Next's Link cancels the click it navigates with; an ordinary link leaves the document.
         return again.defaultPrevented;
       },
-      () => window.location.pathname + window.location.search !== from,
+      // A step back through the history changes the address before the screen is drawn.
+      () => window.location.pathname + window.location.search !== from && drawn(),
     );
   }
 
+  // The Navigation API says which way a step through the history goes, before popstate comes.
+  let traverse: typeof pushFlag | typeof backFlag | null = null;
+  const nav = (window as Window & { navigation?: NavigationLike }).navigation;
+  function onNavigate(event: NavigateLike) {
+    traverse = null;
+    if (event.navigationType !== "traverse" || !nav?.currentEntry) return;
+    const to = new URL(event.destination.url);
+    // A step within the same screen (a gallery closing, a jump) is not a change of screen.
+    if (to.pathname === window.location.pathname && to.search === window.location.search) return;
+    traverse = event.destination.index < nav.currentEntry.index ? backFlag : pushFlag;
+  }
+
   function onPopState(event: PopState) {
+    const step = traverse;
+    traverse = null;
     if (replaying || event.hasUAVisualTransition) return;
     if (document.documentElement.dataset.vt) return;
+    const state = event.state;
+    // The router hears the step only once the screen it leaves has been captured.
+    const update = () => {
+      replaying = true;
+      try {
+        window.dispatchEvent(new PopStateEvent("popstate", { state }));
+      } finally {
+        replaying = false;
+      }
+      return true;
+    };
     const cover = document.querySelector<HTMLElement>("[data-vt-cover]");
     const businessId = cover?.dataset.vtCover;
-    if (!cover || !businessId) return;
     // A step that stays on the profile (closing its gallery) is not a step back to the list.
-    if (event.state?.ahiGallery || window.location.pathname === cover.dataset.vtPath) return;
-    const state = event.state;
-    // The router hears the step back only once the profile has been captured.
-    const started = returnToCard({
-      businessId,
-      cover,
-      update: () => {
-        replaying = true;
-        try {
-          window.dispatchEvent(new PopStateEvent("popstate", { state }));
-        } finally {
-          replaying = false;
-        }
-      },
-    });
-    if (started) event.stopImmediatePropagation();
+    if (state?.ahiGallery) return;
+    if (
+      cover &&
+      businessId &&
+      window.location.pathname !== cover.dataset.vtPath &&
+      returnToCard({ businessId, cover, update })
+    ) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (!step || !canFadePage()) return;
+    event.stopImmediatePropagation();
+    const flag = prefersReducedMotion() ? pageFlag : step;
+    (flag === pageFlag ? fadePage : slidePage.bind(null, flag))(update, screenChanged());
   }
 
   document.addEventListener("click", onClick, true);
   // Capture on the window runs before the router's own listener.
   window.addEventListener("popstate", onPopState, true);
+  nav?.addEventListener("navigate", onNavigate);
   return () => {
+    nav?.removeEventListener("navigate", onNavigate);
     document.removeEventListener("click", onClick, true);
     window.removeEventListener("popstate", onPopState, true);
   };

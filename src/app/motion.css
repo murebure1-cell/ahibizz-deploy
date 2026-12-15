@@ -217,8 +217,21 @@
    * board (about 1.1 px a second), kept for the pattern on calm app screens too.
    */
   --pattern-drift-time: 75s;
+  /*
+   * Klizanje (the owner's item 37): a deeper screen slides in from the trailing edge in
+   * --motion-push on --ease-drawer while the one under it moves --push-under the other way and
+   * dims to --push-dim; a step back runs the other way. --push-side mirrors it in Arabic.
+   */
+  --motion-push: 500ms;
+  --push-under: 30%;
+  --push-dim: 0.8;
+  --push-side: 1;
   /* A card lifting under the mouse (AnimRacunar) casts this shadow with --lift. */
   --shadow-lift: 0 24px 48px -28px var(--ui-shadow);
+}
+
+html[dir="rtl"] {
+  --push-side: -1;
 }
 
 /* A rolling digit column rests on its digit: --digit is set per column, the roll starts from 0. */
@@ -631,6 +644,53 @@ html[data-vt="theme"]::view-transition-new(*) {
   }
   html[data-vt="page"]::view-transition-new(root) {
     animation: none;
+  }
+
+  /*
+   * Klizanje, started by src/lib/view-transition.ts (html[data-vt="push"] and "back"): the deeper
+   * screen always lies on top, so going back it is the old picture that leaves to the edge.
+   */
+  html:is([data-vt="push"], [data-vt="back"])::view-transition-old(root),
+  html:is([data-vt="push"], [data-vt="back"])::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-duration: var(--motion-push);
+    animation-timing-function: var(--ease-drawer);
+    animation-fill-mode: both;
+  }
+  html[data-vt="push"]::view-transition-old(root) {
+    animation-name: ahibizz-push-under;
+  }
+  html[data-vt="push"]::view-transition-new(root) {
+    animation-name: ahibizz-push-in;
+  }
+  html[data-vt="back"]::view-transition-old(root) {
+    z-index: 1;
+    animation-name: ahibizz-push-out;
+  }
+  html[data-vt="back"]::view-transition-new(root) {
+    animation-name: ahibizz-push-up;
+  }
+  @keyframes ahibizz-push-in {
+    from {
+      translate: calc(var(--push-side) * 100%) 0;
+    }
+  }
+  @keyframes ahibizz-push-under {
+    to {
+      translate: calc(var(--push-side) * var(--push-under) * -1) 0;
+      opacity: var(--push-dim);
+    }
+  }
+  @keyframes ahibizz-push-out {
+    to {
+      translate: calc(var(--push-side) * 100%) 0;
+    }
+  }
+  @keyframes ahibizz-push-up {
+    from {
+      translate: calc(var(--push-side) * var(--push-under) * -1) 0;
+      opacity: var(--push-dim);
+    }
   }
 
   @keyframes ahibizz-page-in {
