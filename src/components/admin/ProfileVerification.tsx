@@ -321,7 +321,7 @@ function DecisionDialog({
                 className={snapshot.verified ? shared.secondary : shared.primary}
                 disabled={saving || !reviewed || !reason.trim()}
               >
-                {saving ? "Spremanje…" : snapshot.verified ? "Povuci oznaku" : "Dodijeli oznaku"}
+                {saving ? "Čuvam…" : snapshot.verified ? "Povuci oznaku" : "Dodijeli oznaku"}
               </button>
             </form>
           )}

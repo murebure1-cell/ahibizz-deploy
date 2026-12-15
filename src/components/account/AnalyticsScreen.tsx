@@ -174,7 +174,7 @@ export function AnalyticsScreen({
         </div>
         {failed && (
           <p role="alert" className={styles.failure}>
-            {t("Podaci trenutno nisu dostupni.")}
+            {t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
           </p>
         )}
         <div className={styles.totals} aria-busy={!data}>

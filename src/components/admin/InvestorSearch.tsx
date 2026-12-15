@@ -43,7 +43,7 @@ export function InvestorSearch({
     state.error === "invalid"
       ? t("Upiši cijelu email adresu iz prijave.")
       : state.error === "unavailable"
-        ? t("Pretraga trenutno nije dostupna.")
+        ? t("Pretraga trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")
         : "";
   return (
     <>

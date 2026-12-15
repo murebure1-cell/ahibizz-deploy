@@ -54,7 +54,9 @@ export function PublicPersonBusinesses({
           setError(
             failure instanceof PersonBusinessesError && failure.status === 404
               ? t("Ovaj profil nije javno dostupan.")
-              : t("Djelatnosti trenutno nisu dostupne."),
+              : t(
+                  "Djelatnosti trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                ),
           );
       })
       .finally(() => {

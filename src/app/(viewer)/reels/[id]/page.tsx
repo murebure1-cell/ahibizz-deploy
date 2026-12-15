@@ -56,7 +56,7 @@ export default async function ReelPage({
               {t("Pogledaj djelatnost")}
             </Link>
             <Link className="text-link" href="/reels">
-              {t("Ostali Reelsi")}
+              {t("Ostali reelovi")}
             </Link>
           </p>
         </section>

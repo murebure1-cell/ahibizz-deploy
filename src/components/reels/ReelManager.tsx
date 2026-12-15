@@ -55,7 +55,7 @@ const problems: Record<string, string> = {
   REEL_LIMIT: `Jedna djelatnost može imati najviše ${reelBusinessLimit} aktivna reela ili reela na pregledu.`,
   REEL_DAILY_LIMIT: msg("Dostignut je dnevni limit objava. Pokušaj ponovo sutra."),
   REEL_PACKAGE_LIMIT: reelPackageLimitText,
-  REEL_POSTER_INVALID: msg("Odaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB."),
+  REEL_POSTER_INVALID: msg("Izaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB."),
   REEL_VIDEO_INVALID: `Odaberi MP4 (H.264) snimak od 1 do ${reelMaxDuration} sekundi, do 1920 piksela po stranici.`,
   REEL_INCOMPLETE: msg("Nedostaje dio snimka. Pokušaj poslati ponovo."),
   REEL_NOT_FOUND: msg("Reel ili djelatnost više nije dostupna."),
@@ -335,7 +335,7 @@ export function ReelManager({
       )}
       <section
         className={styles.manageList}
-        aria-label={admin ? t("Reels za pregled") : t("Moji reels")}
+        aria-label={admin ? t("Reelovi za pregled") : t("Moji reelovi")}
       >
         <h2>{admin ? t("Čekaju pregled") : t("Moje objave")}</h2>
         {!visible.length && (
@@ -449,7 +449,7 @@ export function ReelManager({
         ))}
       </section>
       {admin && (
-        <section className={styles.manageList} aria-label={t("Objavljeni reels")}>
+        <section className={styles.manageList} aria-label={t("Objavljeni reelovi")}>
           <h2>{t("Objavljeno sada")}</h2>
           {!published.length && (
             <p className={styles.empty}>{t("Trenutno nema objavljenih reelova.")}</p>
@@ -501,14 +501,14 @@ function AllowanceCard({ allowance }: { allowance: ReelAllowance }) {
   const left = reelsLeft(allowance);
   const heading =
     left === null
-      ? t("Reelse objavljuješ bez ograničenja.")
+      ? t("Reelove objavljuješ bez ograničenja.")
       : left === 0
         ? t(reelAllowanceSpentText(allowance.period))
         : allowance.period === "day"
           ? t("Danas možeš objaviti {count} reel", { count: left })
           : t("Ove sedmice možeš objaviti još {count}", { count: left });
   return (
-    <section className={styles.allowance} aria-label={t("Reels ove sedmice")}>
+    <section className={styles.allowance} aria-label={t("Reelovi ove sedmice")}>
       <div className={styles.allowanceHead}>
         <strong>{heading}</strong>
         {allowance.limit !== null && (
@@ -536,7 +536,7 @@ function PackageReels({ current }: { current: ReelAllowance["package"] }) {
   };
   return (
     <section className={styles.packages}>
-      <h2>{t("Koliko reelsa po članarini")}</h2>
+      <h2>{t("Koliko reelova po članarini")}</h2>
       <ul>
         {(Object.keys(packageReels) as (keyof typeof packageReels)[]).map((id) => {
           const rule = packageReels[id];
@@ -549,7 +549,7 @@ function PackageReels({ current }: { current: ReelAllowance["package"] }) {
           );
         })}
       </ul>
-      <p>{t("Sedmica počinje u ponedjeljak. Neiskorišteni reels se ne prenose.")}</p>
+      <p>{t("Sedmica počinje u ponedjeljak. Neiskorišteni reelovi se ne prenose.")}</p>
     </section>
   );
 }

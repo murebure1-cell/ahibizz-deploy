@@ -137,7 +137,11 @@ function PersonProfile({
       current = ++revision.current;
     controller.current = nextController;
     if (preview && api.current === connectionRequest) {
-      setError(t("Pregled profila trenutno nije dostupan."));
+      setError(
+        t(
+          "Pregled profila trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+        ),
+      );
       return;
     }
     setLoading(true);
@@ -368,7 +372,7 @@ function PersonProfile({
                 href={`/story/${story}?osoba=${encodeURIComponent(person.id)}`}
                 className={look.portrait}
                 data-story=""
-                aria-label={t("Pogledaj reels")}
+                aria-label={t("Pogledaj Reels")}
                 prefetch={false}
               >
                 <span className={look.storyRing} aria-hidden="true" />
@@ -554,7 +558,7 @@ function PersonProfile({
           )}
           {(medals.length > 0 || Boolean(stats?.badges.length)) && (
             <section className={look.section} aria-labelledby={`${tabId}-medals`}>
-              <h2 id={`${tabId}-medals`}>{t("Značke")}</h2>
+              <h2 id={`${tabId}-medals`}>{t("Bedževi")}</h2>
               {medals.length > 0 && (
                 <ul className={look.medals}>
                   {medals.map((medal) => (

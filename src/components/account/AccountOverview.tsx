@@ -87,7 +87,7 @@ function ReadError({ retry }: { retry: () => void }) {
   const { t } = useI18n();
   return (
     <p role="status" className={styles.failure}>
-      {t("Podaci trenutno nisu dostupni.")}{" "}
+      {t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}{" "}
       <button type="button" onClick={retry}>
         {t("Pokušaj ponovo")}
       </button>
@@ -321,7 +321,7 @@ export function AccountSummary({
         full && <p className={rowStyles.footnote}>{t(packageFullText)}</p>
       )}
       {children}
-      <nav aria-label={t("Moj nalog")}>
+      <nav aria-label={t("Moj profil")}>
         <RowGroup title={t("Nalog")}>
           <Row icon="globe" title={t("Postavke")} onClick={() => onSection("settings")} />
           <Row icon="bell" title={t("Obavijesti")} href={accountNotificationsPath} />
@@ -365,7 +365,7 @@ export function AccountSummary({
           )}
         </RowGroup>
         <RowGroup title={t("Poslovanje")}>
-          <Row icon="play" title={t("Moji reels")} href={accountShortcuts.manageReels} />
+          <Row icon="play" title={t("Moji reelovi")} href={accountShortcuts.manageReels} />
           {facts && (
             // The numbers of the last 30 days open "Analitika".
             <Row

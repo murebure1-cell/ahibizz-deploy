@@ -675,7 +675,7 @@ function ApprovalWorkspace({
                           onClick={() => void decide(selected, "approved")}
                         >
                           {pending?.id === selected.id && pending.approval === "approved"
-                            ? "Spremanje…"
+                            ? "Čuvam…"
                             : selected.approval === "suspended"
                               ? "Vrati nalog"
                               : "Odobri"}
@@ -689,7 +689,7 @@ function ApprovalWorkspace({
                           onClick={() => void decide(selected, "suspended")}
                         >
                           {pending?.id === selected.id && pending.approval === "suspended"
-                            ? "Spremanje…"
+                            ? "Čuvam…"
                             : selected.approval === "pending"
                               ? "Odbij"
                               : "Suspenduj nalog"}

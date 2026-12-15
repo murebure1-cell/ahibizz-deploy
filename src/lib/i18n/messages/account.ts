@@ -87,11 +87,11 @@ export const account: Messages = {
     "رابط المحادثة غير صالح.",
     "Sohbet bağlantısı geçersiz.",
   ],
-  "Podaci trenutno nisu dostupni.": [
-    "The data is not available right now.",
-    "Die Daten sind gerade nicht verfügbar.",
-    "البيانات غير متاحة حاليًا.",
-    "Veriler şu anda kullanılamıyor.",
+  "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The data is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Daten sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "البيانات غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Veriler şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Nepročitani razgovori": [
     "Unread conversations",
@@ -220,7 +220,7 @@ export const account: Messages = {
     "أكّد كلمة المرور الجديدة",
     "Yeni şifreyi onayla",
   ],
-  "Spremam…": ["Saving…", "Wird gespeichert…", "جارٍ الحفظ…", "Kaydediliyor…"],
+  "Čuvam…": ["Saving…", "Wird gespeichert…", "جارٍ الحفظ…", "Kaydediliyor…"],
   "Sačuvaj novu lozinku": [
     "Save the new password",
     "Neues Passwort speichern",
@@ -304,13 +304,13 @@ export const account: Messages = {
     "اليوم في نشاطي التجاري",
     "Bugün işletmemde",
   ],
-  "Pregled trenutno nije dostupan.": [
-    "The overview is not available right now.",
-    "Die Übersicht ist gerade nicht verfügbar.",
-    "النظرة العامة غير متاحة حاليًا.",
-    "Genel bakış şu anda kullanılamıyor.",
+  "Pregled trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The overview is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Übersicht ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "النظرة العامة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Genel bakış şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
-  "Odaberi djelatnost": ["Choose a business", "Betrieb wählen", "اختر نشاطًا تجاريًا", "İşletme seç"],
+  "Izaberi djelatnost": ["Choose a business", "Betrieb wählen", "اختر نشاطًا تجاريًا", "İşletme seç"],
   "Danas nema termina.": [
     "No appointments today.",
     "Heute keine Termine.",
@@ -405,11 +405,11 @@ export const account: Messages = {
     "صفحات الصداقات",
     "Arkadaşlık sayfaları",
   ],
-  "Pregled ljudi trenutno nije dostupan.": [
-    "People are not available right now.",
-    "Die Personenübersicht ist gerade nicht verfügbar.",
-    "عرض الأشخاص غير متاح حاليًا.",
-    "Kişiler şu anda kullanılamıyor.",
+  "Pregled ljudi trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "People are not available right now. Refresh the page or try again in a few minutes.",
+    "Die Personenübersicht ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "عرض الأشخاص غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Kişiler şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Ljudi na AhiBizzu": [
     "People on AhiBizz",
@@ -482,11 +482,11 @@ export const account: Messages = {
     "هذا الملف غير متاح للعامة.",
     "Bu profil herkese açık değil.",
   ],
-  "Djelatnosti trenutno nisu dostupne.": [
-    "Businesses are not available right now.",
-    "Betriebe sind gerade nicht verfügbar.",
-    "الأنشطة التجارية غير متاحة حاليًا.",
-    "İşletmeler şu anda kullanılamıyor.",
+  "Djelatnosti trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Businesses are not available right now. Refresh the page or try again in a few minutes.",
+    "Betriebe sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الأنشطة التجارية غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "İşletmeler şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Dohvaćanje djelatnosti…": [
     "Loading businesses…",
@@ -530,11 +530,11 @@ export const account: Messages = {
     "تمت إزالة الصداقة.",
     "Arkadaşlık kaldırıldı.",
   ],
-  "Pregled profila trenutno nije dostupan.": [
-    "The profile is not available right now.",
-    "Das Profil ist gerade nicht verfügbar.",
-    "الملف غير متاح حاليًا.",
-    "Profil şu anda kullanılamıyor.",
+  "Pregled profila trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The profile is not available right now. Refresh the page or try again in a few minutes.",
+    "Das Profil ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الملف غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Profil şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Javni lični profil": [
     "Public personal profile",
@@ -579,7 +579,7 @@ export const account: Messages = {
     "لم يتم تأكيد التغيير. تحقق من الحالة أو كرر المحاولة نفسها.",
     "Değişiklik onaylanmadı. Durumu kontrol et ya da aynı denemeyi tekrarla.",
   ],
-  "Spremanje trenutno nije dostupno. Pokušaj ponovo.": [
+  "Čuvanje trenutno nije dostupno. Pokušaj ponovo.": [
     "Saving is not available right now. Try again.",
     "Speichern ist gerade nicht verfügbar. Versuche es erneut.",
     "الحفظ غير متاح حاليًا. حاول مرة أخرى.",
@@ -591,11 +591,11 @@ export const account: Messages = {
     "سجّل الدخول مرة أخرى لعرض الملفات المحفوظة.",
     "Kaydedilen profilleri görmek için tekrar giriş yap.",
   ],
-  "Sačuvani profili trenutno nisu dostupni.": [
-    "Saved profiles are not available right now.",
-    "Gespeicherte Profile sind gerade nicht verfügbar.",
-    "الملفات المحفوظة غير متاحة حاليًا.",
-    "Kaydedilen profiller şu anda kullanılamıyor.",
+  "Sačuvani profili trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Saved profiles are not available right now. Refresh the page or try again in a few minutes.",
+    "Gespeicherte Profile sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الملفات المحفوظة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Kaydedilen profiller şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Sačuvani profili": [
     "Saved profiles",
@@ -680,11 +680,11 @@ export const account: Messages = {
     "لا يمكن حفظ المسودة على الجهاز. أفرغ مساحة وحاول مرة أخرى.",
     "Taslak cihaza kaydedilemiyor. Yer aç ve tekrar dene.",
   ],
-  "Pregled poruka trenutno nije dostupan.": [
-    "Messages are not available right now.",
-    "Nachrichten sind gerade nicht verfügbar.",
-    "الرسائل غير متاحة حاليًا.",
-    "Mesajlar şu anda kullanılamıyor.",
+  "Pregled poruka trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Messages are not available right now. Refresh the page or try again in a few minutes.",
+    "Nachrichten sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الرسائل غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Mesajlar şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Nacrt se trenutno čuva samo dok je aplikacija otvorena.": [
     "The draft is only kept while the app is open.",
@@ -1047,7 +1047,7 @@ export const account: Messages = {
     "يمكنك إضافة 15 مهارة كحد أقصى.",
     "En fazla 15 beceri ekleyebilirsin.",
   ],
-  "Provjeri ime, opis i vještine prije spremanja.": [
+  "Provjeri ime, opis i vještine prije nego sačuvaš.": [
     "Check the name, description and skills before saving.",
     "Prüfe Name, Beschreibung und Fähigkeiten vor dem Speichern.",
     "تحقق من الاسم والوصف والمهارات قبل الحفظ.",
@@ -1120,14 +1120,14 @@ export const account: Messages = {
     "Kişisel profili düzenle",
   ],
   Promijeni: ["Change", "Ändern", "تغيير", "Değiştir"],
-  "Odaberi profilnu fotografiju": [
+  "Izaberi profilnu fotografiju": [
     "Choose a profile photo",
     "Profilfoto wählen",
     "اختر صورة الملف",
     "Profil fotoğrafı seç",
   ],
   Naslovnica: ["Cover", "Titelbild", "الغلاف", "Kapak"],
-  "Odaberi naslovnicu": ["Choose cover", "Titelbild wählen", "اختر الغلاف", "Kapak seç"],
+  "Izaberi naslovnicu": ["Choose cover", "Titelbild wählen", "اختر الغلاف", "Kapak seç"],
   "Datum rođenja": ["Date of birth", "Geburtsdatum", "تاريخ الميلاد", "Doğum tarihi"],
   "Privatno · ne prikazuje se na profilu": [
     "Private · not shown on the profile",
@@ -1250,7 +1250,7 @@ export const account: Messages = {
     "تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.",
     "Günlük paylaşım sınırına ulaşıldı. Yarın tekrar dene.",
   ],
-  "Odaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB.": [
+  "Izaberi statičnu JPG, PNG ili WebP naslovnicu do 768 KB.": [
     "Choose a still JPG, PNG or WebP cover up to 768 KB.",
     "Wähle ein statisches JPG-, PNG- oder WebP-Titelbild bis 768 KB.",
     "اختر غلافًا ثابتًا بصيغة JPG أو PNG أو WebP حتى 768 كيلوبايت.",
@@ -1368,7 +1368,7 @@ export const account: Messages = {
     "تقدم الرفع",
     "Yükleme ilerlemesi",
   ],
-  "Reels za pregled": [
+  "Reelovi za pregled": [
     "Reels to review",
     "Reels zur Prüfung",
     "مقاطع Reels للمراجعة",
@@ -1441,7 +1441,7 @@ export const account: Messages = {
     "إزالة من القائمة",
     "Listeden kaldır",
   ],
-  "Objavljeni reels": [
+  "Objavljeni reelovi": [
     "Published Reels",
     "Veröffentlichte Reels",
     "مقاطع Reels المنشورة",
@@ -1540,7 +1540,7 @@ export const account: Messages = {
     "الإعدادات غير متاحة لهذا الحساب حاليًا.",
     "Ayarlar bu hesap için şu anda kullanılamıyor.",
   ],
-  "Postavke su izmijenjene. Osvježi ih prije spremanja.": [
+  "Postavke su izmijenjene. Osvježi ih prije nego sačuvaš.": [
     "Settings changed. Refresh them before saving.",
     "Die Einstellungen wurden geändert. Aktualisiere sie vor dem Speichern.",
     "تغيّرت الإعدادات. حدّثها قبل الحفظ.",
@@ -1558,11 +1558,11 @@ export const account: Messages = {
     "فعّل أولًا ملفك العام في حسابك.",
     "Önce hesabında herkese açık profilini aç.",
   ],
-  "Kontakt trenutno nije dostupan.": [
-    "Contact is not available right now.",
-    "Kontakt ist gerade nicht verfügbar.",
-    "التواصل غير متاح حاليًا.",
-    "İletişim şu anda kullanılamıyor.",
+  "Kontakt trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Contact is not available right now. Refresh the page or try again in a few minutes.",
+    "Kontakt ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "التواصل غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "İletişim şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Profil nije javno dostupan.": [
     "The profile is not public.",
@@ -1600,11 +1600,11 @@ export const account: Messages = {
     "الرسائل محظورة في هذه المحادثة.",
     "Bu sohbette mesajlar engellendi.",
   ],
-  "Nove poruke trenutno nisu dostupne.": [
-    "New messages are not available right now.",
-    "Neue Nachrichten sind gerade nicht verfügbar.",
-    "الرسائل الجديدة غير متاحة حاليًا.",
-    "Yeni mesajlar şu anda kullanılamıyor.",
+  "Nove poruke trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "New messages are not available right now. Refresh the page or try again in a few minutes.",
+    "Neue Nachrichten sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الرسائل الجديدة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Yeni mesajlar şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Previše zahtjeva. Pokušaj uskoro.": [
     "Too many requests. Try again soon.",
@@ -1724,7 +1724,7 @@ export const account: Messages = {
     "هذا غير متاح الآن. حاول لاحقًا.",
     "Bu şu anda kullanılamıyor. Daha sonra dene.",
   ],
-  "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelse.":
+  "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelove.":
     [
       "The administration gets its own account. Your personal account becomes an ordinary account with the founder mark, with no limits on businesses and reels.",
       "Die Verwaltung bekommt ein eigenes Konto. Dein persönliches Konto wird ein normales Konto mit dem Gründerzeichen, ohne Grenzen für Betriebe und Reels.",
@@ -1803,7 +1803,7 @@ export const account: Messages = {
     "إنهاء الفصل",
     "Ayırmayı bitir",
   ],
-  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelse.":
+  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelove.":
     [
       "From now on approvals, posts and decisions come only from this account. Your personal account becomes an ordinary account with the “AhiBizz founder” mark and no limits on businesses and reels.",
       "Freigaben, Beiträge und Entscheidungen kommen ab jetzt nur von diesem Konto. Dein persönliches Konto wird ein normales Konto mit dem Zeichen „Gründer von AhiBizz“ und ohne Grenzen für Betriebe und Reels.",
@@ -1886,8 +1886,7 @@ export const account: Messages = {
   Vlasnik: ["Owner", "Inhaber", "مالك", "Sahip"],
   djelatnosti: ["businesses", "Betriebe", "أعمال", "işletme"],
   prijatelja: ["friends", "Freunde", "أصدقاء", "arkadaş"],
-  "član od": ["member since", "Mitglied seit", "عضو منذ", "üyelik"],
-  Značke: ["Badges", "Abzeichen", "الشارات", "Rozetler"],
+  "član od": ["member since", "Mitglied seit", "عضو منذ", "üyelik tarihi"],
   "Ulaz u administraciju": [
     "Administration sign-in",
     "Zur Verwaltung",
@@ -1895,14 +1894,14 @@ export const account: Messages = {
     "Yönetim girişi",
   ],
   "Otvori djelatnost": ["Open business", "Betrieb öffnen", "افتح النشاط", "İşletmeyi aç"],
-  "Reelsi tvoje članarine za ovaj period su iskorišteni.": [
+  "Reelovi tvoje članarine za ovaj period su iskorišteni.": [
     "Your membership's reels for this period are used up.",
     "Die Reels deiner Mitgliedschaft für diesen Zeitraum sind aufgebraucht.",
     "استُخدمت ريلز عضويتك لهذه الفترة.",
     "Üyeliğinin bu dönemlik reels hakkı kullanıldı.",
   ],
   "Objavi reel": ["Publish a reel", "Reel veröffentlichen", "انشر ريل", "Reel yayınla"],
-  "Reelse objavljuješ bez ograničenja.": [
+  "Reelove objavljuješ bez ograničenja.": [
     "You publish reels without a limit.",
     "Du veröffentlichst Reels ohne Begrenzung.",
     "تنشر الريلز بلا حدود.",
@@ -1914,7 +1913,7 @@ export const account: Messages = {
     "تم نشر ريل اليوم. التالي غدًا.",
     "Bugünkü reel yayınlandı. Sonraki yarın.",
   ],
-  "Reelsi za ovu sedmicu su iskorišteni.": [
+  "Reelovi za ovu sedmicu su iskorišteni.": [
     "This week's reels are used up.",
     "Die Reels für diese Woche sind aufgebraucht.",
     "استُخدمت ريلز هذا الأسبوع.",
@@ -1932,7 +1931,7 @@ export const account: Messages = {
     "يمكنك هذا الأسبوع نشر {count} أخرى",
     "Bu hafta {count} tane daha yayınlayabilirsin",
   ],
-  "Reels ove sedmice": [
+  "Reelovi ove sedmice": [
     "Reels this week",
     "Reels diese Woche",
     "الريلز هذا الأسبوع",
@@ -1941,14 +1940,14 @@ export const account: Messages = {
   "{count} sedmično": ["{count} a week", "{count} pro Woche", "{count} أسبوعيًا", "haftada {count}"],
   "1 svaki dan": ["1 every day", "1 pro Tag", "1 كل يوم", "her gün 1"],
   "{count} dnevno": ["{count} a day", "{count} pro Tag", "{count} يوميًا", "günde {count}"],
-  "Koliko reelsa po članarini": [
+  "Koliko reelova po članarini": [
     "Reels per membership",
     "Reels pro Mitgliedschaft",
     "عدد مقاطع ريلز لكل عضوية",
     "Üyelik başına reels",
   ],
   "Tvoja članarina": ["Your membership", "Deine Mitgliedschaft", "عضويتك", "Üyeliğin"],
-  "Sedmica počinje u ponedjeljak. Neiskorišteni reels se ne prenose.": [
+  "Sedmica počinje u ponedjeljak. Neiskorišteni reelovi se ne prenose.": [
     "The week starts on Monday. Unused reels do not carry over.",
     "Die Woche beginnt am Montag. Nicht genutzte Reels verfallen.",
     "يبدأ الأسبوع يوم الاثنين. الريلز غير المستخدمة لا تُرحّل.",
@@ -2126,7 +2125,7 @@ export const account: Messages = {
     "يظهر فقط الأشخاص الذين جعلوا ملفهم الشخصي عامًا.",
     "Yalnızca profilini herkese açık yapan kişiler görünür.",
   ],
-  "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ne dobija obavijest da je blokiran.":
+  "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ta osoba ne dobija obavijest o blokadi.":
     [
       "A block stops new messages and friend requests between you. They are not notified.",
       "Eine Sperre stoppt neue Nachrichten und Freundschaftsanfragen zwischen euch. Die Person wird nicht benachrichtigt.",
@@ -2140,11 +2139,11 @@ export const account: Messages = {
     "تعديل عمليات البحث المحفوظة",
     "Kayıtlı aramaları düzenle",
   ],
-  "Članci trenutno nisu dostupni.": [
-    "Articles are not available right now.",
-    "Artikel sind gerade nicht verfügbar.",
-    "المقالات غير متاحة حاليًا.",
-    "Makaleler şu anda kullanılamıyor.",
+  "Članci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Articles are not available right now. Refresh the page or try again in a few minutes.",
+    "Artikel sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "المقالات غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Makaleler şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "{minutes} min čitanja": [
     "{minutes} min read",
@@ -2170,7 +2169,7 @@ export const account: Messages = {
     "أنواع الإشعارات",
     "Bildirim türleri",
   ],
-  "Poruke, termini, reels · telefon i email": [
+  "Poruke, termini, reelovi · telefon i email": [
     "Messages, bookings, reels · phone and email",
     "Nachrichten, Termine, Reels · Telefon und E-Mail",
     "الرسائل والمواعيد والريلز · الهاتف والبريد",
@@ -2275,13 +2274,13 @@ export const account: Messages = {
     "لا يُرسل بالبريد الإلكتروني",
     "E-postayla gönderilmez",
   ],
-  "Mailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.": [
+  "Emailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.": [
     "Emails about your account, businesses, payments and bookings always arrive.",
     "E-Mails zu Konto, Unternehmen, Zahlungen und Terminen kommen immer.",
     "تصلك دائمًا رسائل البريد المتعلقة بالحساب والأنشطة التجارية والدفع والمواعيد.",
     "Hesap, işletme, ödeme ve randevu e-postaları her zaman gelir.",
   ],
-  "Pripremamo arhivu sa svim što si unio na AhiBizz. Preuzima se odmah, kao jedan fajl.": [
+  "Pripremamo arhivu sa svim što je tvoje na AhiBizzu. Preuzima se odmah, kao jedan fajl.": [
     "We prepare an archive of everything you entered on AhiBizz. It downloads at once, as one file.",
     "Wir erstellen ein Archiv mit allem, was du bei AhiBizz eingegeben hast. Es wird sofort als eine Datei heruntergeladen.",
     "نُعدّ أرشيفًا بكل ما أدخلته في AhiBizz. يُنزَّل فورًا كملف واحد.",
@@ -2294,12 +2293,7 @@ export const account: Messages = {
     "الملف الشخصي والإعدادات",
     "Profil ve ayarlar",
   ],
-  "Recenzije koje si napisao": [
-    "Reviews you wrote",
-    "Bewertungen, die du geschrieben hast",
-    "المراجعات التي كتبتها",
-    "Yazdığın değerlendirmeler",
-  ],
+  "Tvoje recenzije": ["Your reviews", "Deine Bewertungen", "مراجعاتك", "Değerlendirmelerin"],
   "+{n} % prema prošlom periodu": [
     "+{n} % vs previous period",
     "+{n} % zum Vorzeitraum",
@@ -2390,7 +2384,6 @@ export const account: Messages = {
   utorak: ["Tuesday", "Dienstag", "الثلاثاء", "salı"],
   "{n} dana": ["{n} days", "{n} Tage", "{n} يومًا", "{n} gün"],
   četvrtak: ["Thursday", "Donnerstag", "الخميس", "perşembe"],
-  "Pogledaj reels": ["Watch reels", "Reels ansehen", "شاهد الريلز", "Reels'i izle"],
   Prethodni: ["Previous", "Vorheriger", "السابق", "Önceki"],
   Sljedeći: ["Next", "Nächster", "التالي", "Sonraki"],
   upravo: ["just now", "gerade eben", "الآن", "az önce"],

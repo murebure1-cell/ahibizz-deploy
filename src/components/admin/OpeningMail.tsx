@@ -304,7 +304,11 @@ export function OpeningMail({
             {t(error)}
           </p>
         )}
-        {!status && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
+        {!status && (
+          <p>
+            {t("Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+          </p>
+        )}
       </section>
     </main>
   );

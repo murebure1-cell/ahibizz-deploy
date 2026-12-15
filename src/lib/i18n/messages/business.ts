@@ -182,13 +182,13 @@ export const business: Messages = {
     "لم يصل رد. قد يكون الإدخال محفوظًا. كرر الإدخال نفسه للتحقق من النتيجة.",
     "Yanıt gelmedi. Kayıt kaydedilmiş olabilir. Sonucu kontrol etmek için aynı kaydı tekrarla.",
   ],
-  "Izabrano lokalno vrijeme nije dostupno. Odaberi drugo vrijeme.": [
+  "Izabrano lokalno vrijeme nije dostupno. Izaberi drugo vrijeme.": [
     "The chosen local time is not available. Choose another time.",
     "Die gewählte Ortszeit ist nicht verfügbar. Wähle eine andere Zeit.",
     "الوقت المحلي المختار غير متاح. اختر وقتًا آخر.",
     "Seçilen yerel saat kullanılamıyor. Başka bir saat seç.",
   ],
-  "Odaberi budući termin unutar narednih 90 dana.": [
+  "Izaberi budući termin unutar narednih 90 dana.": [
     "Choose a future time within the next 90 days.",
     "Wähle einen zukünftigen Termin innerhalb der nächsten 90 Tage.",
     "اختر موعدًا مستقبليًا خلال الأيام الـ90 القادمة.",
@@ -224,23 +224,23 @@ export const business: Messages = {
     "جارٍ تحميل الإعدادات…",
     "Ayarlar yükleniyor…",
   ],
-  "Online booking je uključen": [
-    "Online booking is on",
-    "Online-Buchung ist aktiv",
-    "الحجز عبر الإنترنت مفعّل",
-    "Çevrimiçi rezervasyon açık",
+  "Online termini su uključeni": [
+    "Online appointments are on",
+    "Online-Termine sind eingeschaltet",
+    "المواعيد عبر الإنترنت مفعّلة",
+    "Online randevular açık",
   ],
-  "Booking čeka uslugu i raspored": [
-    "Booking needs a service and a schedule",
-    "Buchung wartet auf Leistung und Zeitplan",
-    "الحجز ينتظر خدمة وجدولًا",
-    "Rezervasyon hizmet ve program bekliyor",
+  "Termini čekaju uslugu i raspored": [
+    "Appointments need a service and a schedule",
+    "Termine warten auf eine Leistung und einen Zeitplan",
+    "المواعيد بانتظار خدمة وجدول",
+    "Randevular hizmet ve program bekliyor",
   ],
-  "Online booking je isključen": [
-    "Online booking is off",
-    "Online-Buchung ist aus",
-    "الحجز عبر الإنترنت متوقف",
-    "Çevrimiçi rezervasyon kapalı",
+  "Online termini su isključeni": [
+    "Online appointments are off",
+    "Online-Termine sind ausgeschaltet",
+    "المواعيد عبر الإنترنت متوقفة",
+    "Online randevular kapalı",
   ],
   "Usluge i radno vrijeme": [
     "Services and opening hours",
@@ -248,17 +248,17 @@ export const business: Messages = {
     "الخدمات وساعات العمل",
     "Hizmetler ve çalışma saatleri",
   ],
-  "Booking postane dostupan nakon usluge i rasporeda.": [
-    "Booking becomes available once there is a service and a schedule.",
-    "Buchung wird nach Leistung und Zeitplan verfügbar.",
-    "يصبح الحجز متاحًا بعد إضافة خدمة وجدول.",
-    "Rezervasyon, hizmet ve program eklenince kullanılabilir olur.",
+  "Termini postaju dostupni nakon usluge i rasporeda.": [
+    "Appointments become available once there is a service and a schedule.",
+    "Termine werden verfügbar, sobald es eine Leistung und einen Zeitplan gibt.",
+    "تصبح المواعيد متاحة بعد إضافة خدمة وجدول.",
+    "Randevular bir hizmet ve program eklendikten sonra kullanılabilir olur.",
   ],
-  "Online booking": [
-    "Online booking",
-    "Online-Buchung",
-    "الحجز عبر الإنترنت",
-    "Çevrimiçi rezervasyon",
+  "Online termini": [
+    "Online appointments",
+    "Online-Termine",
+    "المواعيد عبر الإنترنت",
+    "Online randevular",
   ],
   "Vremenska zona": ["Time zone", "Zeitzone", "المنطقة الزمنية", "Saat dilimi"],
   "Još nema usluga.": [
@@ -286,7 +286,7 @@ export const business: Messages = {
     "استعادة المحفوظ",
     "Kaydedileni geri yükle",
   ],
-  "Učitaj aktuelne postavke prije novog spremanja. Tvoj unos je i dalje prikazan iznad.": [
+  "Učitaj aktuelne postavke prije nego ponovo sačuvaš. Tvoj unos je i dalje prikazan iznad.": [
     "Load the current settings before saving again. Your input is still shown above.",
     "Lade die aktuellen Einstellungen vor dem erneuten Speichern. Deine Eingabe wird weiter oben angezeigt.",
     "حمّل الإعدادات الحالية قبل الحفظ مجددًا. ما زال إدخالك ظاهرًا أعلاه.",
@@ -616,25 +616,25 @@ export const business: Messages = {
     "İş e-postası",
   ],
   "Izaberi državu": ["Choose a country", "Land wählen", "اختر الدولة", "Ülke seç"],
-  "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.":
+  "Kad sačuvaš djelatnost, u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.":
     [
       "After saving the business, add vehicles in the Cars section, as many as your membership allows, and turn on online rental.",
       "Nach dem Speichern fügst du im Bereich Autos Fahrzeuge hinzu, so viele deine Mitgliedschaft erlaubt, und schaltest die Online-Vermietung ein.",
       "بعد حفظ النشاط التجاري تضيف المركبات في قسم السيارات بالقدر الذي تسمح به عضويتك، وتفعّل الإيجار عبر الإنترنت.",
       "İşletmeyi kaydettikten sonra Arabalar bölümünde üyeliğinin izin verdiği kadar araç ekler ve çevrimiçi kiralamayı açarsın.",
     ],
-  "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.":
+  "Kad sačuvaš djelatnost, u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.":
     [
       "After saving the business, add units in the Rooms and apartments section, as many as your membership allows.",
       "Nach dem Speichern fügst du im Bereich Zimmer und Apartments Unterkünfte hinzu, so viele deine Mitgliedschaft erlaubt.",
       "بعد حفظ النشاط التجاري تضيف وحدات الإقامة في قسم الغرف والشقق بالقدر الذي تسمح به عضويتك.",
       "İşletmeyi kaydettikten sonra Odalar ve daireler bölümünde üyeliğinin izin verdiği kadar konaklama birimi eklersin.",
     ],
-  "Omogući online booking": [
-    "Enable online booking",
-    "Online-Buchung aktivieren",
-    "تفعيل الحجز عبر الإنترنت",
-    "Çevrimiçi rezervasyonu etkinleştir",
+  "Omogući online termine": [
+    "Turn on online appointments",
+    "Online-Termine einschalten",
+    "فعّل المواعيد عبر الإنترنت",
+    "Online randevuları aç",
   ],
   "Usluge i raspored postavljaš u svom kalendaru.": [
     "You set services and schedule in your calendar.",
@@ -702,11 +702,11 @@ export const business: Messages = {
     "انتهت جلستك. سجّل الدخول مرة أخرى.",
     "Oturumun sona erdi. Tekrar giriş yap.",
   ],
-  "Booking postavke nisu učitane. Ostaju nepromijenjene.": [
-    "Booking settings were not loaded. They stay unchanged.",
-    "Buchungseinstellungen wurden nicht geladen. Sie bleiben unverändert.",
-    "لم تُحمّل إعدادات الحجز. تبقى دون تغيير.",
-    "Rezervasyon ayarları yüklenmedi. Değişmeden kalır.",
+  "Postavke termina se nisu učitale; ništa nije promijenjeno. Osvježi stranicu.": [
+    "The appointment settings did not load; nothing was changed. Refresh the page.",
+    "Die Termineinstellungen wurden nicht geladen; nichts wurde geändert. Lade die Seite neu.",
+    "لم تُحمَّل إعدادات المواعيد؛ لم يتغير شيء. حدّث الصفحة.",
+    "Randevu ayarları yüklenmedi; hiçbir şey değişmedi. Sayfayı yenile.",
   ],
   "Izmjene su objavljene.": [
     "Changes published.",
@@ -835,11 +835,11 @@ export const business: Messages = {
     "تحقق من التغيير السابق",
     "Önceki değişikliği kontrol et",
   ],
-  "Dohvaćanje booking postavki…": [
-    "Loading booking settings…",
-    "Buchungseinstellungen werden geladen…",
-    "جارٍ تحميل إعدادات الحجز…",
-    "Rezervasyon ayarları yükleniyor…",
+  "Učitavam postavke termina…": [
+    "Loading the appointment settings…",
+    "Termineinstellungen werden geladen…",
+    "جارٍ تحميل إعدادات المواعيد…",
+    "Randevu ayarları yükleniyor…",
   ],
   "Prvo sačuvaj izmjene djelatnosti": [
     "First save the business changes",
@@ -1005,11 +1005,11 @@ export const business: Messages = {
   ],
   Logotip: ["Logo", "Logo", "الشعار", "Logo"],
   "Promijeni logotip": ["Change logo", "Logo ändern", "تغيير الشعار", "Logoyu değiştir"],
-  "Odaberi logotip": ["Choose logo", "Logo wählen", "اختر الشعار", "Logo seç"],
+  "Izaberi logotip": ["Choose logo", "Logo wählen", "اختر الشعار", "Logo seç"],
   "Ukloni logotip": ["Remove logo", "Logo entfernen", "إزالة الشعار", "Logoyu kaldır"],
   "Naslovna fotografija": ["Cover photo", "Titelfoto", "صورة الغلاف", "Kapak fotoğrafı"],
   "Promijeni naslovnu": ["Change cover", "Titelfoto ändern", "تغيير الغلاف", "Kapağı değiştir"],
-  "Odaberi naslovnu": ["Choose cover", "Titelfoto wählen", "اختر الغلاف", "Kapak seç"],
+  "Izaberi naslovnu": ["Choose cover", "Titelfoto wählen", "اختر الغلاف", "Kapak seç"],
   "Ukloni naslovnu": ["Remove cover", "Titelfoto entfernen", "إزالة الغلاف", "Kapağı kaldır"],
   "Dodaj fotografiju": ["Add photo", "Foto hinzufügen", "إضافة صورة", "Fotoğraf ekle"],
   "Nema potvrđenog i odobrenog naloga s tim emailom.": [
@@ -1137,13 +1137,13 @@ export const business: Messages = {
     "أدخل حرفين على الأقل.",
     "En az iki karakter gir.",
   ],
-  "Nema rezultata. Pokušaj adresu ili označi mjesto na karti.": [
+  "Nema rezultata. Pokušaj adresu ili označi mjesto na mapi.": [
     "No results. Try an address or mark the place on the map.",
     "Keine Ergebnisse. Versuche eine Adresse oder markiere den Ort auf der Karte.",
     "لا توجد نتائج. جرّب عنوانًا أو حدّد المكان على الخريطة.",
     "Sonuç yok. Bir adres dene ya da yeri haritada işaretle.",
   ],
-  "Pretraga trenutno nije dostupna. Koristi GPS ili označi mjesto na karti.": [
+  "Pretraga trenutno nije dostupna. Koristi GPS ili označi mjesto na mapi.": [
     "Search is not available right now. Use GPS or mark the place on the map.",
     "Die Suche ist gerade nicht verfügbar. Nutze GPS oder markiere den Ort auf der Karte.",
     "البحث غير متاح حاليًا. استخدم GPS أو حدّد المكان على الخريطة.",
@@ -1167,7 +1167,7 @@ export const business: Messages = {
     "تم تحديد الموقع. يمكنك إكمال العنوان أدناه.",
     "Konum seçildi. Adresi aşağıda tamamlayabilirsin.",
   ],
-  "GPS nije podržan. Odaberi mjesto na karti ili putem pretrage.": [
+  "GPS nije podržan. Izaberi mjesto na mapi ili putem pretrage.": [
     "GPS is not supported. Choose the place on the map or by search.",
     "GPS wird nicht unterstützt. Wähle den Ort auf der Karte oder über die Suche.",
     "GPS غير مدعوم. اختر المكان على الخريطة أو عبر البحث.",
@@ -1179,7 +1179,7 @@ export const business: Messages = {
     "الموقع غير متاح. حاول مرة أخرى.",
     "Konum kullanılamıyor. Tekrar dene.",
   ],
-  "Pristup lokaciji nije dozvoljen. Uključi ga u pregledniku ili odaberi mjesto na karti.": [
+  "Pristup lokaciji nije dozvoljen. Uključi ga u pregledniku ili izaberi mjesto na mapi.": [
     "Location access is not allowed. Turn it on in the browser or choose the place on the map.",
     "Standortzugriff ist nicht erlaubt. Aktiviere ihn im Browser oder wähle den Ort auf der Karte.",
     "الوصول إلى الموقع غير مسموح. فعّله في المتصفح أو اختر المكان على الخريطة.",
@@ -1191,7 +1191,7 @@ export const business: Messages = {
     "الموقع غير متاح. حاول مرة أخرى أو استخدم البحث.",
     "Konum kullanılamıyor. Tekrar dene ya da aramayı kullan.",
   ],
-  "Odaberi lokaciju djelatnosti": [
+  "Izaberi lokaciju djelatnosti": [
     "Choose the business location",
     "Standort des Betriebs wählen",
     "اختر موقع النشاط التجاري",
@@ -1240,7 +1240,7 @@ export const business: Messages = {
     "تم ضبط الموقع.",
     "Konum ayarlandı.",
   ],
-  "Dodirni kartu za odabir mjesta.": [
+  "Dodirni mapu da izabereš mjesto.": [
     "Tap the map to choose a place.",
     "Tippe auf die Karte, um einen Ort zu wählen.",
     "اضغط على الخريطة لاختيار مكان.",
@@ -1266,7 +1266,7 @@ export const business: Messages = {
     "جارٍ تحميل المكان…",
     "Yer yükleniyor…",
   ],
-  "Mjesto nije učitano. Odaberi ga ponovo ili označi na karti.": [
+  "Mjesto nije učitano. Izaberi ga ponovo ili označi na mapi.": [
     "The place was not loaded. Choose it again or mark it on the map.",
     "Der Ort wurde nicht geladen. Wähle ihn erneut oder markiere ihn auf der Karte.",
     "لم يُحمَّل المكان. اختره مجددًا أو حدّده على الخريطة.",
@@ -1371,7 +1371,7 @@ export const business: Messages = {
     "تم تغيير القائمة في الأثناء. حدّث الصفحة.",
     "Menü bu arada değişti. Sayfayı yenile.",
   ],
-  "Spremanje nije uspjelo. Pokušaj ponovo.": [
+  "Nije sačuvano. Pokušaj ponovo.": [
     "Saving did not work. Try again.",
     "Speichern hat nicht geklappt. Versuche es erneut.",
     "لم ينجح الحفظ. حاول مرة أخرى.",

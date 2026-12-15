@@ -114,7 +114,7 @@ export function HelpDesk({
               </ul>
             </>
           ) : (
-            <p>{t("Probaj kraće pitanje, odaberi temu iznad ili piši podršci.")}</p>
+            <p>{t("Probaj kraće pitanje, izaberi temu iznad ili piši podršci.")}</p>
           )}
           {actor && !result.sent && (
             <button

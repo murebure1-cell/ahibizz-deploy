@@ -12,7 +12,7 @@ export const generateMetadata = indexedPage(
   msg("Pravila koja vrijede za sve članove i djelatnosti na AhiBizzu."),
 );
 
-/** The community rules as drawn ("Pravilnik"): numbered, then where to ask about them. */
+/** The community rules as drawn ("Pravila zajednice"): numbered, then where to ask about them. */
 export default async function CommunityRulesPage() {
   const t = await getTranslator();
   return (

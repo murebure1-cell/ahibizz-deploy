@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 /**
  * Migration 0073 (membership cards, 2026-12-01) on the directory suite's isolated schema: every
  * account has a unique member number that never changes, a new account gets the next one, and
- * the member's own card reads the package by the rule of "Moj nalog". Made-up accounts only.
+ * the member's own card reads the package by the rule of "Moj profil". Made-up accounts only.
  */
 export async function testMemberNumbers(t, { pool, owner, member }) {
   const { readOwnMemberCard } = await import("../../src/server/member-card.ts");

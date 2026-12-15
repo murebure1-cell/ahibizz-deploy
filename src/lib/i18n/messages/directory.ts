@@ -81,7 +81,7 @@ export const directory: Messages = {
     "يظهر الريل لمدة 24 ساعة بعد نشره. لا يزال بإمكانك زيارة {name}.",
     "Bir Reel yayınlandıktan sonra 24 saat görünür. {name} sayfasını yine de ziyaret edebilirsin.",
   ],
-  "Ostali Reelsi": ["Other Reels", "Weitere Reels", "ريلز أخرى", "Diğer Reels"],
+  "Ostali reelovi": ["Other Reels", "Weitere Reels", "ريلز أخرى", "Diğer Reels"],
   "Otvori fotografiju {number} od {total}": [
     "Open photo {number} of {total}",
     "Foto {number} von {total} öffnen",
@@ -111,7 +111,6 @@ export const directory: Messages = {
     "عرض الأنشطة التجارية",
     "İşletmeleri göster",
   ],
-  Karta: ["Map", "Karte", "الخريطة", "Harita"],
   Mapa: ["Map", "Karte", "الخريطة", "Harita"],
   "Prikaz rezultata": ["Results view", "Ergebnisansicht", "عرض النتائج", "Sonuç görünümü"],
   "{count} djelatnost": [
@@ -138,7 +137,7 @@ export const directory: Messages = {
     "كل الفئات الفرعية",
     "Tüm alt kategoriler",
   ],
-  "Karta lokacije djelatnosti": [
+  "Mapa lokacije djelatnosti": [
     "Business location map",
     "Karte des Standorts",
     "خريطة موقع النشاط التجاري",
@@ -219,18 +218,18 @@ export const directory: Messages = {
     "Varış yeri önünde",
   ],
   "Sljedeći koraci": ["Next steps", "Nächste Schritte", "الخطوات التالية", "Sonraki adımlar"],
-  "Uputstva trenutno nisu dostupna.": [
-    "Directions are not available right now.",
-    "Die Route ist gerade nicht verfügbar.",
-    "الاتجاهات غير متاحة حاليًا.",
-    "Yol tarifi şu anda kullanılamıyor.",
+  "Uputstva trenutno nisu dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Directions are not available right now. Refresh the page or try again in a few minutes.",
+    "Die Route ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الاتجاهات غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Yol tarifi şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   // The map of the network: the globe, a country, the streets of a city.
-  "Mapa trenutno nije dostupna.": [
-    "The map is not available right now.",
-    "Die Karte ist gerade nicht verfügbar.",
-    "الخريطة غير متاحة حاليًا.",
-    "Harita şu anda kullanılamıyor.",
+  "Mapa trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The map is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Karte ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الخريطة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Harita şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "{count} djelatnost na ovom mjestu": [
     "{count} {count|business|businesses} at this place",
@@ -311,7 +310,7 @@ export const directory: Messages = {
     "حالما يُنشر أول نشاط تجاري مع موقعه سيضيء على الكرة الأرضية.",
     "İlk işletme konumuyla yayımlandığında kürede ışığı yanacak.",
   ],
-  "Lokacija je označena na karti.": [
+  "Lokacija je označena na mapi.": [
     "The location is marked on the map.",
     "Der Standort ist auf der Karte markiert.",
     "الموقع محدد على الخريطة.",

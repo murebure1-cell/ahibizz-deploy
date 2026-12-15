@@ -92,7 +92,7 @@ export function accountSettingsError(failure: unknown): string {
     if (failure.status === 401) return msg("Prijavi se ponovo za pristup postavkama.");
     if (failure.status === 403) return msg("Postavke trenutno nisu dostupne ovom nalogu.");
     if (failure.code === "APPEARANCE_CONFLICT")
-      return msg("Postavke su izmijenjene. Osvježi ih prije spremanja.");
+      return msg("Postavke su izmijenjene. Osvježi ih prije nego sačuvaš.");
   }
   return msg("Postavke nisu potvrđene. Osvježi ih prije novog pokušaja.");
 }

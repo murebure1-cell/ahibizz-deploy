@@ -338,7 +338,7 @@ export function SiteHeader({
           )}
           {summary === "failed" && (
             <p className="header-menu-status" role="alert">
-              {t("Nalog trenutno nije dostupan.")}{" "}
+              {t("Nalog trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}{" "}
               <button type="button" onClick={readAccess}>
                 {t("Pokušaj ponovo")}
               </button>

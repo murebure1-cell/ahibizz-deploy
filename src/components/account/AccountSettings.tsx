@@ -408,7 +408,7 @@ function SettingsWorkspace({
           <Row
             icon="bell"
             title={t("Vrste obavijesti")}
-            sub={t("Poruke, termini, reels · telefon i email")}
+            sub={t("Poruke, termini, reelovi · telefon i email")}
             href="/nalog/obavijesti/postavke"
           />
         </RowGroup>
@@ -422,7 +422,9 @@ function SettingsWorkspace({
             sub={
               benefits === null
                 ? unread.benefits
-                  ? t("Podaci trenutno nisu dostupni.")
+                  ? t(
+                      "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                    )
                   : undefined
                 : benefits
                   ? t("Uključeno. Nalog je isti za sve.")
@@ -445,7 +447,9 @@ function SettingsWorkspace({
                 writers
                   ? t(policyNames[writers.policy])
                   : unread.writers
-                    ? t("Podaci trenutno nisu dostupni.")
+                    ? t(
+                        "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                      )
                     : undefined
               }
               value={

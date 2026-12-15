@@ -5,7 +5,7 @@ type Query = Pick<Pool | PoolClient, "query">;
 
 /**
  * The signed-in member's own card: name, member number (migration 0073), year of joining in
- * Sarajevo time as on the public profile, and the package by the rule of "Moj nalog". Null for
+ * Sarajevo time as on the public profile, and the package by the rule of "Moj profil". Null for
  * an account that carries no card (the administration account) or no longer exists.
  */
 export async function readOwnMemberCard(

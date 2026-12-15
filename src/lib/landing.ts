@@ -156,8 +156,8 @@ export const landingAbout = {
       text: msg("Ponuda, slike, radno vrijeme i Reels na jednom profilu."),
     },
     {
-      pill: msg("Umreži se · Partnerstva"),
-      title: msg("Umreži se i nađi partnere."),
+      pill: msg("Umreži se · Prijatelji"),
+      title: msg("Umreži se s drugim vlasnicima."),
       text: msg("Upoznaj druge vlasnike, dobavljače i saradnike."),
     },
     {
@@ -182,7 +182,7 @@ export const landingAbout = {
     networkLead: msg("Vlasnici s kojima radiš"),
     partner: "Majstor Edin",
     partnerLine: msg("Majstori · Zenica"),
-    partners: msg("Partneri ste"),
+    partners: msg("Prijatelji ste"),
     nearby: msg("Restorani u blizini"),
     nearbyLine: msg("Otvoreno · 450 m"),
     world: msg("Cijeli svijet"),
@@ -274,7 +274,7 @@ export const landingMemberships = {
   messaging: msg("Poruke, termini i rezervacije"),
   action: msg("Registruj se"),
   note: msg(
-    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne daje oznaku provjere ni Halal oznaku.",
   ),
   back: {
     title: msg("Na poleđini je QR kod"),
@@ -318,7 +318,7 @@ export const landingCommunity = {
 /** The questions' heading, beside them. */
 export const landingQuestionsIntro = {
   title: msg("Često pitate"),
-  lead: msg("Nisi našao odgovor? Piši nam preko kontakt forme."),
+  lead: msg("Nema odgovora na tvoje pitanje? Piši nam preko kontakt forme."),
   contact: msg("Kontakt"),
   contactHref: "/pomoc#kontakt",
 } as const;
@@ -371,7 +371,7 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
   },
   {
     question: msg("Da li članarina daje oznaku provjere ili Halal oznaku?"),
-    answer: msg("Ne. Članarina ne daje nikakvu oznaku provjere ni Halal oznaku."),
+    answer: msg("Ne. Članarina ne daje oznaku provjere ni Halal oznaku."),
   },
   {
     question: phoneAppQuestion,
@@ -384,7 +384,7 @@ export const landingQuestions: readonly { question: string; answer: string }[] =
 /** The closing call, closed and open. */
 export const landingClosing = {
   closedTitle: msg("Otvaramo uskoro."),
-  openTitle: msg("Spreman? Uđi u AhiBizz."),
+  openTitle: msg("Uđi u AhiBizz."),
   openText: msg("Pretraga je otvorena svima. Za objavu djelatnosti treba nalog."),
   openSecond: msg("Napravi nalog"),
 } as const;
@@ -421,7 +421,7 @@ export const landingEnterprise = {
     msg("Djelatnosti bez ograničenja"),
     msg("Napredna analitika: konkurencija u gradu, mjesečni izvještaj i izvoz"),
     msg("Poseban okvir profilne slike"),
-    msg("Profesionalno snimanje fotografija i videa za reels, npr. jednom mjesečno"),
+    msg("Profesionalno snimanje fotografija i videa za reelove, npr. jednom mjesečno"),
     msg("Lični savjetnik i prioritetna podrška"),
   ],
   frameNote: msg("Okvir je ukras profila, nije oznaka provjere."),
@@ -433,13 +433,13 @@ export function reelsText(reels: PackageReels): string {
     ? bosnianForm(
         reels.count,
         msg("{count} reel dnevno"),
-        msg("{count} reelsa dnevno"),
+        msg("{count} reela dnevno"),
         msg("{count} reelova dnevno"),
       )
     : bosnianForm(
         reels.count,
         msg("{count} reel sedmično"),
-        msg("{count} reelsa sedmično"),
+        msg("{count} reela sedmično"),
         msg("{count} reelova sedmično"),
       );
 }
@@ -502,29 +502,29 @@ export const ecosystemPage: AhiPageContent = {
       // The product's own name is not translated.
       title: "AhiBizz",
       text: msg(
-        "Imenik provjerenih djelatnosti, s porukama, terminima, rezervacijama i reelsima. Ovdje nastaje nalog.",
+        "Imenik djelatnosti koje administracija pregleda prije objave, s porukama, terminima, rezervacijama i reelovima. Ovdje nastaje nalog.",
       ),
       state: "live",
       link: { href: landingPaths.front, label: msg("Pogledaj AhiBizz") },
     },
     {
-      title: msg("Ahi zajednica"),
+      title: msg("AHI zajednica"),
       text: msg("Prostor za članove AhiBizza. Tu ćemo pokretati zajedničke projekte."),
       state: "soon",
     },
     {
-      title: msg("Ahi Credits"),
+      title: msg("Ahi krediti"),
       text: msg(
-        "Bodovi za održan termin zakazan u aplikaciji. Nisu novac: ne mogu se kupiti, isplatiti ni prenijeti.",
+        "Krediti za Sponzorisano. Kupuju se karticom na webu, 1 KM = 10 kredita. Ne ističu, ne mogu se isplatiti ni prenijeti i ne daju oznaku provjere ni Halal oznaku.",
       ),
-      state: "soon",
+      state: "live",
     },
     {
       title: msg("AhiDot"),
       text: msg(
         "Pomoćnik koji odgovara na pitanja o aplikaciji i pomaže da brže nađeš šta tražiš.",
       ),
-      state: "soon",
+      state: "live",
     },
     {
       title: msg("AHI Investment"),
@@ -734,9 +734,9 @@ export const communityPage: AhiPageContent = {
  * only: what the owner has and what is still missing to start.
  */
 export const landingBot = {
-  title: msg("Ne znaš napisati biznis plan? AhiDot ti pomaže."),
+  title: msg("Ne znaš napisati biznis plan? AhiDot će ti pomoći."),
   lead: msg(
-    "Imaš ideju, a ne znaš odakle početi. AhiDot postavlja pitanja i pravi okvirne proračune umjesto tebe.",
+    "Imaš ideju, a ne znaš odakle početi. AhiDot će postavljati pitanja i praviti okvirne proračune s tobom.",
   ),
   steps: [
     {
@@ -744,12 +744,12 @@ export const landingBot = {
       text: msg("Šta želiš raditi, gdje i s čim počinješ. Ne treba ti stručni jezik."),
     },
     {
-      title: msg("AhiDot pita šta fali i analizira lokaciju"),
-      text: msg("Konkurencija u blizini iz AhiBizza, prolaznost, kirija i dozvole koje trebaš."),
+      title: msg("AhiDot pita šta fali"),
+      text: msg("Ko već radi isto u blizini na AhiBizzu i s čim počinješ."),
     },
     {
-      title: msg("Dobiješ okvirni proračun i biznis plan"),
-      text: msg("Koliko imaš i koliko ti još treba za početak. Plan preuzmeš kao PDF."),
+      title: msg("Dobiješ okvirni proračun"),
+      text: msg("Koliko imaš i koliko ti još treba za početak."),
     },
   ],
   mockLabel: msg(

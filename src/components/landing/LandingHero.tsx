@@ -87,6 +87,7 @@ export async function LandingHero({ closed }: { closed: boolean }) {
           {/* The labels rest on the phone's frame and the empty foot of its screen, never on
               what it shows or on the text beside it. */}
           <div className={styles.device}>
+            <span className={shared.example}>{t("Primjer")}</span>
             <SignUpDemo />
             <div className={`${styles.label} ${styles.labelWorker}`}>
               <Image

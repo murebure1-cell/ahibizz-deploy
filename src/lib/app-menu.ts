@@ -101,7 +101,7 @@ export function appMenuGroups(
     { label: msg("Pomoć i česta pitanja"), icon: "help", href: "/pomoc" },
     { label: msg("Kontakt"), icon: "mail", href: "/pomoc#kontakt" },
     { label: msg("O nama"), icon: "info", href: "/o-nama" },
-    { label: msg("Pravilnik"), icon: "book", href: "/pravila-zajednice" },
+    { label: msg("Pravila zajednice"), icon: "book", href: "/pravila-zajednice" },
     { label: msg("Pravila privatnosti"), icon: "lock", href: "/privatnost" },
   ];
   if (!options.playEdition && options.supportAvailable)
@@ -119,7 +119,7 @@ export function appMenuGroups(
           icon: "shop",
           href: accountSectionPath("businesses"),
         },
-        { label: msg("Brisanje profila"), icon: "trash", href: "/brisanje-naloga" },
+        { label: msg("Brisanje naloga"), icon: "trash", href: "/brisanje-naloga" },
       ],
     });
   return groups;

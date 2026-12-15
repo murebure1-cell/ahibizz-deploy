@@ -224,7 +224,7 @@ export function HomeNearbyControl() {
         </button>
       )}
       <details className={styles.city}>
-        <summary>{!useGps && place ? place : t("Odaberi grad")}</summary>
+        <summary>{!useGps && place ? place : t("Izaberi grad")}</summary>
         <Form
           action={homePath}
           className={styles.form}
@@ -263,7 +263,9 @@ export function HomeNearbyResults({ exampleId }: { exampleId?: string }) {
   if (state === "unavailable")
     return (
       <>
-        <HomeEmptyState>{t("Imenik trenutno nije dostupan.")}</HomeEmptyState>
+        <HomeEmptyState>
+          {t("Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </HomeEmptyState>
         {useGps && (
           <button onClick={retryRefresh} type="button" className={styles.more}>
             {t("Pokušaj ponovo")}
@@ -311,8 +313,8 @@ function NearbyWithoutLocation({ denied }: { denied: boolean }) {
     <div className={styles.group}>
       <p className={homeStyles.availability}>
         {denied
-          ? t("Lokacija je isključena. Odaberi grad ili je uključi u postavkama preglednika.")
-          : t("Lokacija nije dostupna. Odaberi grad.")}
+          ? t("Lokacija je isključena. Izaberi grad ili je uključi u postavkama preglednika.")
+          : t("Lokacija nije dostupna. Izaberi grad.")}
       </p>
       <nav className={styles.cities} aria-label={t("Brzi izbor grada")}>
         {homeQuickCities.map((city) => (

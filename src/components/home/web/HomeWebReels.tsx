@@ -18,7 +18,7 @@ function reelRuleText(rule: ReelAllowance | null, t: Translate): string | null {
   if (rule.period === "day") return t("{name}: jedan reel dnevno.", { name });
   return rule.limit === 1
     ? t("{name}: jedan reel sedmično.", { name })
-    : t("{name}: {count} reelsa sedmično.", { name, count: rule.limit });
+    : t("{name}: {count} reela sedmično.", { name, count: rule.limit });
 }
 
 /**
@@ -50,7 +50,7 @@ export function HomeWebReels({
         <h2 id="home-web-reels">{t("Reels")}</h2>
         <span className={styles.headSub}>{t("kratki videi djelatnosti")}</span>
         <Link className={styles.headLink} href="/reels" prefetch={false}>
-          {t("Svi reelsi")}
+          {t("Svi reelovi")}
           <Icon name="arrow" />
         </Link>
       </div>

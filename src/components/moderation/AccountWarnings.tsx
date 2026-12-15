@@ -224,7 +224,7 @@ export function AccountWarnings({ account }: { account: Account }) {
               data-kind="strong-danger"
               disabled={!ready}
             >
-              {busy ? t("Spremanje…") : t("Suspenduj nalog")}
+              {busy ? t("Čuvam…") : t("Suspenduj nalog")}
             </button>
             <button
               type="button"

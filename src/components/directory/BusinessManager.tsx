@@ -446,7 +446,7 @@ export function BusinessManager({
       setReturnReason("");
       // An unknown child command must keep its mounted recovery state, without a private title.
       setBookingBusiness((current) =>
-        preserveCreation && current ? { id: current.id, title: "Booking" } : null,
+        preserveCreation && current ? { id: current.id, title: t("Termini") } : null,
       );
       setMediaBusiness((current) =>
         preserveCreation && current ? { id: current.id, title: t("Fotografije") } : null,
@@ -555,7 +555,9 @@ export function BusinessManager({
         if (!current(access)) return;
         if (denied(failure)) return;
         if (current(access) && !controller.signal.aborted && revision === bookingReads.current)
-          setBookingNote(t("Booking postavke nisu učitane. Ostaju nepromijenjene."));
+          setBookingNote(
+            t("Postavke termina se nisu učitale; ništa nije promijenjeno. Osvježi stranicu."),
+          );
       })
       .finally(() => {
         if (!controller.signal.aborted && revision === bookingReads.current)
@@ -1363,7 +1365,7 @@ export function BusinessManager({
                 {t("Nazad")}
               </button>
               <button type="button" disabled={locked} onClick={() => void move(draft, "publish")}>
-                {busy ? t("Spremanje…") : isOwner ? t("Objavi") : t("Pošalji na pregled")}
+                {busy ? t("Čuvam…") : isOwner ? t("Objavi") : t("Pošalji na pregled")}
               </button>
             </PublishBar>
           </>
@@ -1524,7 +1526,7 @@ export function BusinessManager({
           {bookingNote}
         </p>
       )}
-      {bookingLoading && <p role="status">{t("Dohvaćanje booking postavki…")}</p>}
+      {bookingLoading && <p role="status">{t("Učitavam postavke termina…")}</p>}
       {editing !== undefined ? (
         <>
           <ReturnedBusinessNote business={editing} />
@@ -1687,11 +1689,7 @@ export function BusinessManager({
                 </label>
                 <div className={styles.returnActions}>
                   <button type="submit" className={styles.primary}>
-                    {busy
-                      ? t("Spremanje…")
-                      : rejectRevision
-                        ? t("Odbij izmjene")
-                        : t("Vrati u nacrt")}
+                    {busy ? t("Čuvam…") : rejectRevision ? t("Odbij izmjene") : t("Vrati u nacrt")}
                   </button>
                   <button
                     type="button"
@@ -2033,7 +2031,7 @@ export function BusinessManager({
                     (item.status === "archived" ? item.hasRentalVehicles : cars) ||
                     (item.status !== "archived" && !stays && !cars)) && (
                     <div className={hub.group}>
-                      <h3>Booking</h3>
+                      <h3>{t("Termini")}</h3>
                       <div className={hub.rows}>
                         {(item.status === "archived" ? item.hasStayUnits : stays) && (
                           <button

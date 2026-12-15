@@ -104,7 +104,7 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
           <>
             <p className={styles.lead}>
               {t(
-                "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelse.",
+                "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelove.",
               )}
             </p>
             {!admin ? (
@@ -206,7 +206,7 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
               <h2>{t("Završi odvajanje")}</h2>
               <p>
                 {t(
-                  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelse.",
+                  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelove.",
                 )}
               </p>
               <button

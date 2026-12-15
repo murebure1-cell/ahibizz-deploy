@@ -242,7 +242,9 @@ function NearbyEmpty({
   if ((gps && state === "failed") || unavailable)
     return (
       <div className={styles.nearEmpty}>
-        <p>{t("Imenik trenutno nije dostupan.")}</p>
+        <p>
+          {t("Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </p>
         {gps && (
           <button type="button" className={`${styles.ghost} ${styles.locate}`} onClick={onRetry}>
             {t("Pokušaj ponovo")}
@@ -258,8 +260,8 @@ function NearbyEmpty({
           : place
             ? t("Još nema objavljenih djelatnosti za {place}.", { place })
             : denied
-              ? t("Lokacija je isključena. Odaberi grad ili je uključi u postavkama preglednika.")
-              : t("Uključi lokaciju ili odaberi grad, pa ti pokažemo šta je blizu.")}
+              ? t("Lokacija je isključena. Izaberi grad ili je uključi u postavkama preglednika.")
+              : t("Uključi lokaciju ili izaberi grad, pa ti pokažemo šta je blizu.")}
       </p>
       {!gps && !denied && (
         <button
@@ -323,11 +325,11 @@ function NearbyMap({
   const note = waiting
     ? t("Tražimo djelatnosti u blizini…")
     : !placeable
-      ? t("Odaberi grad ili uključi lokaciju i mapa ih pokaže.")
+      ? t("Izaberi grad ili uključi lokaciju i mapa ih pokaže.")
       : drawn === "unavailable"
         ? gps
           ? t("Mapa trenutno nije dostupna. Djelatnosti su poredane po udaljenosti od tebe.")
-          : t("Mapa trenutno nije dostupna.")
+          : t("Mapa trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")
         : gps
           ? t("Mapa se učitava. Djelatnosti su poredane po udaljenosti od tebe.")
           : t("Mapa se učitava.");

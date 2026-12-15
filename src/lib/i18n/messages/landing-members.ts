@@ -53,17 +53,17 @@ export const landingMembers: Messages = {
   ],
 
   // AhiDot
-  "Dobiješ okvirni proračun i biznis plan": [
-    "You get a rough budget and a business plan",
-    "Du bekommst eine grobe Kalkulation und einen Businessplan",
-    "تحصل على ميزانية تقريبية وخطة عمل",
-    "Yaklaşık bir bütçe ve iş planı alırsın",
+  "Dobiješ okvirni proračun": [
+    "You get a rough budget",
+    "Du bekommst eine grobe Kalkulation",
+    "تحصل على ميزانية تقريبية",
+    "Yaklaşık bir bütçe alırsın",
   ],
-  "Koliko imaš i koliko ti još treba za početak. Plan preuzmeš kao PDF.": [
-    "What you have and how much more you need to start. You download the plan as a PDF.",
-    "Was du hast und wie viel dir zum Start noch fehlt. Den Plan lädst du als PDF herunter.",
-    "ما لديك وكم تحتاج بعد للبدء. تنزّل الخطة بصيغة PDF.",
-    "Ne kadarın var ve başlamak için daha ne kadar gerekiyor. Planı PDF olarak indirirsin.",
+  "Koliko imaš i koliko ti još treba za početak.": [
+    "What you have and how much more you need to start.",
+    "Was du hast und wie viel dir zum Start noch fehlt.",
+    "ما لديك وكم تحتاج بعد للبدء.",
+    "Ne kadarın var ve başlamak için daha ne kadar gerekiyor.",
   ],
   "Primjer razgovora s AhiDotom i procjena: ukupno oko 38.000 KM, tvoja sredstva 35 posto, nedostaje 65 posto":
     [
@@ -76,7 +76,7 @@ export const landingMembers: Messages = {
   Nedostaje: ["Missing", "Es fehlt", "الناقص", "Eksik"],
 
   // Članarine
-  "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.":
+  "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne daje oznaku provjere ni Halal oznaku.":
     [
       "Prices are in convertible marks (KM), per month. A membership does not bring a verification mark or the Halal mark.",
       "Preise in Konvertiblen Mark (KM), monatlich. Eine Mitgliedschaft bringt weder ein Prüfzeichen noch das Halal-Zeichen.",

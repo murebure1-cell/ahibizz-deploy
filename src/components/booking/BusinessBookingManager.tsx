@@ -853,14 +853,14 @@ function BookingWorkspace({
       startsAt =
         minute !== null && minute < 1440 ? localInstant(createDate, minute, timezone) : null;
     if (!startsAt) {
-      setCreateError(t("Izabrano lokalno vrijeme nije dostupno. Odaberi drugo vrijeme."));
+      setCreateError(t("Izabrano lokalno vrijeme nije dostupno. Izaberi drugo vrijeme."));
       return;
     }
     if (
       Date.parse(startsAt) <= Date.now() ||
       createDate > addDays(dateKey(new Date(), timezone), 90)
     ) {
-      setCreateError(t("Odaberi budući termin unutar narednih 90 dana."));
+      setCreateError(t("Izaberi budući termin unutar narednih 90 dana."));
       return;
     }
     const body: CreateBody = { kind, startsAt, configurationVersion: settings.version };
@@ -980,10 +980,10 @@ function BookingWorkspace({
           <span className={styles.onlineState} data-enabled={Boolean(ready)}>
             <span />
             {ready
-              ? t("Online booking je uključen")
+              ? t("Online termini su uključeni")
               : settings.enabled
-                ? t("Booking čeka uslugu i raspored")
-                : t("Online booking je isključen")}
+                ? t("Termini čekaju uslugu i raspored")
+                : t("Online termini su isključeni")}
           </span>
           <span>{timezone}</span>
         </div>
@@ -994,7 +994,7 @@ function BookingWorkspace({
           <div className={styles.cardHeading}>
             <div>
               <h2>{t("Usluge i radno vrijeme")}</h2>
-              <p>{t("Booking postane dostupan nakon usluge i rasporeda.")}</p>
+              <p>{t("Termini postaju dostupni nakon usluge i rasporeda.")}</p>
             </div>
             <label className={styles.switch}>
               <input
@@ -1004,7 +1004,7 @@ function BookingWorkspace({
                 onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })}
               />
               <span />
-              {t("Online booking")}
+              {t("Online termini")}
             </label>
           </div>
           <fieldset disabled={busy !== null || settingsBlocked}>
@@ -1348,7 +1348,7 @@ function BookingWorkspace({
             </div>
             <div className={styles.formActions}>
               <button className={styles.primary} type="submit" disabled={uncertain}>
-                {busy === "settings" ? t("Spremanje…") : t("Sačuvaj postavke")}
+                {busy === "settings" ? t("Čuvam…") : t("Sačuvaj postavke")}
                 <Icon name="check" />
               </button>
               <button
@@ -1364,7 +1364,7 @@ function BookingWorkspace({
             <div className={styles.conflict}>
               <p>
                 {t(
-                  "Učitaj aktuelne postavke prije novog spremanja. Tvoj unos je i dalje prikazan iznad.",
+                  "Učitaj aktuelne postavke prije nego ponovo sačuvaš. Tvoj unos je i dalje prikazan iznad.",
                 )}
               </p>
               <button
@@ -1621,7 +1621,7 @@ function BookingWorkspace({
                     disabled={kind === "manual" && activeServices.length === 0}
                   >
                     {busy === "create"
-                      ? t("Spremanje…")
+                      ? t("Čuvam…")
                       : kind === "block"
                         ? t("Označi kao zauzeto")
                         : t("Sačuvaj ručni termin")}

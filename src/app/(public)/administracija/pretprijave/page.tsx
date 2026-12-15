@@ -43,7 +43,9 @@ export default async function PreregistrationsPage() {
           backLabel={t("Djelatnosti")}
         />
         <p className={rowStyles.lead} role="alert">
-          {t("Administracija trenutno nije dostupna.")}
+          {t(
+            "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          )}
         </p>
       </main>
     );

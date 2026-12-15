@@ -23,9 +23,12 @@ export function StepsPlayer({
   titleId,
   steps,
   screens,
+  example,
 }: {
   title: string;
   titleId: string;
+  /** "Primjer" on the phone's frame: the people and businesses on its screens are made up. */
+  example: string;
   steps: readonly Step[];
   screens: readonly ReactNode[];
 }) {
@@ -124,6 +127,7 @@ export function StepsPlayer({
           ))}
         </div>
         <div className={styles.phone} aria-hidden="true">
+          <span className={shared.example}>{example}</span>
           <div className={styles.screen}>
             {screens.map((screen, index) => (
               // Each screen keeps its element (and its cross-fade) from one turn to the next.

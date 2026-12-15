@@ -103,7 +103,7 @@ export async function SignUpDemo() {
             </span>
             <span>
               {rich(t("Prihvatam {rules} i {privacy}."), {
-                rules: <b>{t("Pravilnik")}</b>,
+                rules: <b>{t("Pravila zajednice")}</b>,
                 privacy: <b>{t("Pravila privatnosti")}</b>,
               })}
             </span>

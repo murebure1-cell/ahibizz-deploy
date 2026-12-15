@@ -85,7 +85,7 @@ export async function InvestorApplicationList({
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
-          {t("Prijave trenutno nisu dostupne.")}
+          {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       ) : (
         <>
@@ -179,7 +179,7 @@ export async function InvestorApplicationDetail({
         />
         {unavailable ? (
           <p className={styles.notice} data-bad="" role="alert">
-            {t("Prijave trenutno nisu dostupne.")}
+            {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
           </p>
         ) : (
           <p className={styles.empty}>{t("Ove prijave više nema.")}</p>

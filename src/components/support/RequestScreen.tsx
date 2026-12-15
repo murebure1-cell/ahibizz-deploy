@@ -80,21 +80,21 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
                 )}
                 :{" "}
                 {t(
-                  "izbriši pojedinu djelatnost s njenim fotografijama, opisom, kontaktom, lokacijom i Reelsima.",
+                  "izbriši pojedinu djelatnost s njenim fotografijama, opisom, kontaktom, lokacijom i reelovima.",
                 )}
               </li>
               <li>
                 {closed ? (
-                  <strong>{t("Moji reels")}</strong>
+                  <strong>{t("Moji reelovi")}</strong>
                 ) : (
-                  <Link href="/nalog/reels">{t("Moji reels")}</Link>
+                  <Link href="/nalog/reels">{t("Moji reelovi")}</Link>
                 )}
                 :{" "}
                 {t(
                   "obriši Reel prije isteka. Svaki Reel se ionako sam briše 24 sata nakon objave.",
                 )}
               </li>
-              <li>{t("Recenziju koju si napisao možeš povući na profilu djelatnosti.")}</li>
+              <li>{t("Svoju recenziju možeš povući na profilu djelatnosti.")}</li>
             </ul>
           </section>
           <section className={styles.section}>
@@ -118,7 +118,7 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
             <h2>{t("Šta se briše, a šta ostaje")}</h2>
             <p>
               {t(
-                "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji Reels i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.",
+                "Brišu se prijava i sesije, profil i njegove fotografije, uređaji za obavijesti, sačuvane pretrage i favoriti, veze i blokade, tvoje recenzije, tvoji reelovi i tvoje prijave podršci. Tekst tvojih poruka zamjenjuje se oznakom „[Poruka obrisana]“, a tvoje ime i kontakt uklanjaju se iz rezervacija.",
               )}
             </p>
             <p>

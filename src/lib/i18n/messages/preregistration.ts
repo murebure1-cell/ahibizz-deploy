@@ -6,11 +6,11 @@ import type { Messages } from "./types";
 export const preregistration: Messages = {
   // The screen and its way in
   Pretprijave: ["Pre-registrations", "Voranmeldungen", "التسجيلات المسبقة", "Ön kayıtlar"],
-  "Administracija trenutno nije dostupna.": [
-    "The administration is not available right now.",
-    "Die Verwaltung ist derzeit nicht verfügbar.",
-    "الإدارة غير متاحة حاليًا.",
-    "Yönetim şu anda kullanılamıyor.",
+  "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The administration is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Verwaltung ist derzeit nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الإدارة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Yönetim şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
 
   // The file and its problems
@@ -335,11 +335,11 @@ export const preregistration: Messages = {
     "لم يُرسل: {count}.",
     "Gönderilemeyen: {count}.",
   ],
-  "Brojevi trenutno nisu dostupni.": [
-    "The numbers are not available right now.",
-    "Die Zahlen sind derzeit nicht verfügbar.",
-    "الأرقام غير متاحة حاليًا.",
-    "Sayılar şu anda kullanılamıyor.",
+  "Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The numbers are not available right now. Refresh the page or try again in a few minutes.",
+    "Die Zahlen sind derzeit nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الأرقام غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Sayılar şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Broj primalaca se promijenio. Provjeri novi broj i potvrdi ponovo.": [
     "The number of recipients has changed. Check the new number and confirm again.",
@@ -567,7 +567,7 @@ export const preregistration: Messages = {
   Dopuni: ["Complete", "Ergänzen", "أكمل", "Tamamla"],
   "besplatno do": ["free until", "kostenlos bis", "مجانًا حتى", "şu tarihe kadar ücretsiz:"],
   // The file picker of the administration's imports.
-  "Odaberi datoteku": ["Choose file", "Datei wählen", "اختر ملفًا", "Dosya seç"],
+  "Izaberi datoteku": ["Choose file", "Datei wählen", "اختر ملفًا", "Dosya seç"],
   "Nije odabrana datoteka": [
     "No file chosen",
     "Keine Datei gewählt",

@@ -109,20 +109,19 @@ export const investment: Messages = {
     "باب طلبات المستثمرين مفتوح",
     "Yatırımcı başvuruları açık",
   ],
-  "Investitori razmatraju biznis planove članova AhiBizza i biraju jedan od sedam modela finansiranja. Prvi korak je prijava investitora.":
+  "Investitori se prijavljuju i biraju koji ih od sedam modela finansiranja zanimaju. Slanje biznis planova otvaramo kasnije.":
     [
-      "Investors consider the business plans of AhiBizz members and choose one of seven models of financing. The first step is the investor's application.",
-      "Investoren prüfen die Geschäftspläne von AhiBizz-Mitgliedern und wählen eines von sieben Finanzierungsmodellen. Der erste Schritt ist die Bewerbung als Investor.",
-      "يدرس المستثمرون خطط أعمال أعضاء AhiBizz ويختارون واحدًا من سبعة نماذج للتمويل. الخطوة الأولى هي طلب المستثمر.",
-      "Yatırımcılar AhiBizz üyelerinin iş planlarını değerlendirir ve yedi finansman modelinden birini seçer. İlk adım yatırımcı başvurusudur.",
+      "Investors apply and choose which of the seven models of financing interest them. Sending business plans opens later.",
+      "Investoren bewerben sich und wählen, welche der sieben Finanzierungsmodelle sie interessieren. Das Einreichen von Geschäftsplänen öffnen wir später.",
+      "يتقدّم المستثمرون بطلب ويختارون أيّ النماذج السبعة للتمويل تهمّهم. نفتح إرسال خطط الأعمال لاحقًا.",
+      "Yatırımcılar başvurur ve yedi finansman modelinden hangilerinin ilgilerini çektiğini seçer. İş planlarının gönderilmesini daha sonra açacağız.",
     ],
-  "Investitori razmatraju biznis planove članova AhiBizza i biraju jedan od sedam modela finansiranja.":
-    [
-      "Investors consider the business plans of AhiBizz members and choose one of seven models of financing.",
-      "Investoren prüfen die Geschäftspläne von AhiBizz-Mitgliedern und wählen eines von sieben Finanzierungsmodellen.",
-      "يدرس المستثمرون خطط أعمال أعضاء AhiBizz ويختارون واحدًا من سبعة نماذج للتمويل.",
-      "Yatırımcılar AhiBizz üyelerinin iş planlarını değerlendirir ve yedi finansman modelinden birini seçer.",
-    ],
+  "Investitori se prijavljuju i biraju koji ih od sedam modela finansiranja zanimaju.": [
+    "Investors apply and choose which of the seven models of financing interest them.",
+    "Investoren bewerben sich und wählen, welche der sieben Finanzierungsmodelle sie interessieren.",
+    "يتقدّم المستثمرون بطلب ويختارون أيّ النماذج السبعة للتمويل تهمّهم.",
+    "Yatırımcılar başvurur ve yedi finansman modelinden hangilerinin ilgilerini çektiğini seçer.",
+  ],
   "Prijavi se kao investitor": [
     "Apply as an investor",
     "Als Investor bewerben",
@@ -156,18 +155,19 @@ export const investment: Messages = {
     "تراجع الإدارة كل طلب يدويًا. ونردّ عليك بالبريد الإلكتروني.",
     "Her başvuruyu yönetim elle inceler. Sana e-postayla dönüş yaparız.",
   ],
-  "Dobijaš biznis planove": [
-    "You receive business plans",
-    "Du erhältst Geschäftspläne",
-    "تصلك خطط الأعمال",
-    "İş planları sana ulaşır",
+  "Kasnije: biznis planovi": [
+    "Later: business plans",
+    "Später: Geschäftspläne",
+    "لاحقًا: خطط الأعمال",
+    "Daha sonra: iş planları",
   ],
-  "Članovi AhiBizza šalju planove, a ti biraš šta ćeš razmotriti. Ovaj korak otvaramo naknadno.": [
-    "AhiBizz members send their plans, and you choose what to consider. We open this step later.",
-    "AhiBizz-Mitglieder senden ihre Pläne, und du wählst, was du prüfst. Diesen Schritt öffnen wir später.",
-    "يرسل أعضاء AhiBizz خططهم، وأنت تختار ما تدرسه. نفتح هذه الخطوة لاحقًا.",
-    "AhiBizz üyeleri planlarını gönderir, neyi değerlendireceğini sen seçersin. Bu adımı daha sonra açacağız.",
-  ],
+  "Članovi AhiBizza će slati planove, a ti ćeš birati šta razmotriti. Ovaj korak otvaramo naknadno.":
+    [
+      "AhiBizz members will send their plans, and you will choose what to consider. We open this step later.",
+      "AhiBizz-Mitglieder werden ihre Pläne senden, und du wählst, was du prüfst. Diesen Schritt öffnen wir später.",
+      "سيرسل أعضاء AhiBizz خططهم، وستختار ما تدرسه. نفتح هذه الخطوة لاحقًا.",
+      "AhiBizz üyeleri planlarını gönderecek, sen de neyi değerlendireceğini seçeceksin. Bu adımı daha sonra açacağız.",
+    ],
   Modeli: ["Models", "Modelle", "النماذج", "Modeller"],
   "Sedam modela finansiranja": [
     "Seven models of financing",
@@ -298,11 +298,11 @@ export const investment: Messages = {
     "طلبات جديدة: {count}",
     "Yeni başvurular: {count}",
   ],
-  "Prijave trenutno nisu dostupne.": [
-    "The applications are not available right now.",
-    "Die Bewerbungen sind gerade nicht verfügbar.",
-    "الطلبات غير متاحة حاليًا.",
-    "Başvurular şu anda kullanılamıyor.",
+  "Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The applications are not available right now. Refresh the page or try again in a few minutes.",
+    "Die Bewerbungen sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الطلبات غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Başvurular şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Nađi prijavu po emailu": [
     "Find an application by email",
@@ -322,11 +322,11 @@ export const investment: Messages = {
     "اكتب البريد الإلكتروني كاملًا كما في الطلب.",
     "Başvurudaki e-posta adresinin tamamını yaz.",
   ],
-  "Pretraga trenutno nije dostupna.": [
-    "The search is not available right now.",
-    "Die Suche ist gerade nicht verfügbar.",
-    "البحث غير متاح حاليًا.",
-    "Arama şu anda kullanılamıyor.",
+  "Pretraga trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The search is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Suche ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "البحث غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Arama şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Prijave s ove adrese": [
     "Applications from this address",

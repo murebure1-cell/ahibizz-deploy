@@ -96,7 +96,6 @@ const shell: Record<string, CatalogEntry> = {
   Početna: e("Home", "Start", "الرئيسية", "Ana sayfa"),
   Pretraga: e("Search", "Suche", "البحث", "Arama"),
   Ljudi: e("People", "Menschen", "الأشخاص", "Kişiler"),
-  "Moj nalog": e("My account", "Mein Konto", "حسابي", "Hesabım"),
   Poruke: e("Messages", "Nachrichten", "الرسائل", "Mesajlar"),
   Objavi: e("Post", "Posten", "نشر", "Yayınla"),
   Obavijesti: e("Notifications", "Mitteilungen", "الإشعارات", "Bildirimler"),
@@ -131,7 +130,6 @@ const shell: Record<string, CatalogEntry> = {
   Aplikacija: e("App", "App", "التطبيق", "Uygulama"),
   Bedževi: e("Badges", "Abzeichen", "الشارات", "Rozetler"),
   "Mapa svijeta": e("World map", "Weltkarte", "خريطة العالم", "Dünya haritası"),
-  "Ahi zajednica": e("Ahi community", "Ahi-Gemeinschaft", "مجتمع Ahi", "Ahi topluluğu"),
   Uskoro: e("Coming soon", "Demnächst", "قريبًا", "Yakında"),
   "Pomoć i pravila": e(
     "Help and rules",
@@ -146,7 +144,6 @@ const shell: Record<string, CatalogEntry> = {
     "Yardım ve sık sorulan sorular",
   ),
   "O nama": e("About us", "Über uns", "من نحن", "Hakkımızda"),
-  Pravilnik: e("Rules", "Regeln", "القواعد", "Kurallar"),
   Brisanje: e("Deleting", "Löschen", "الحذف", "Silme"),
   "Brisanje djelatnosti": e(
     "Deleting a business",
@@ -154,7 +151,6 @@ const shell: Record<string, CatalogEntry> = {
     "حذف نشاط تجاري",
     "İşletmeyi silme",
   ),
-  "Brisanje profila": e("Deleting the profile", "Profil löschen", "حذف الملف", "Profili silme"),
   "Prijavi se da pratiš poruke, termine i svoje djelatnosti.": e(
     "Sign in to follow your messages, appointments and businesses.",
     "Melde dich an, um deine Nachrichten, Termine und Betriebe zu verfolgen.",
@@ -195,7 +191,6 @@ const shell: Record<string, CatalogEntry> = {
   ),
 
   // Account quick menu
-  "Moj AhiBizz": e("My AhiBizz", "Mein AhiBizz", "AhiBizz الخاص بي", "AhiBizz'im"),
   "Moje djelatnosti": e("My businesses", "Meine Betriebe", "أنشطتي التجارية", "İşletmelerim"),
   Termini: e("Appointments", "Termine", "المواعيد", "Randevular"),
   "Aktuelni termini": e(
@@ -300,18 +295,20 @@ const shell: Record<string, CatalogEntry> = {
     "حسابك بانتظار الموافقة",
     "Hesabın onay bekliyor",
   ),
-  "Administrator pregleda svaku registraciju. Javit ćemo ti na {email} čim nalog bude odobren.": e(
-    "An administrator reviews every registration. We will write to {email} as soon as the account is approved.",
-    "Ein Administrator prüft jede Registrierung. Wir schreiben dir an {email}, sobald das Konto freigegeben ist.",
-    "يراجع المشرف كل تسجيل. سنراسلك على {email} فور الموافقة على الحساب.",
-    "Yönetici her kaydı inceler. Hesap onaylanır onaylanmaz {email} adresine yazacağız.",
-  ),
-  "Administrator pregleda svaku registraciju. Javit ćemo ti emailom čim nalog bude odobren.": e(
-    "An administrator reviews every registration. We will email you as soon as the account is approved.",
-    "Ein Administrator prüft jede Registrierung. Wir schreiben dir per E-Mail, sobald das Konto freigegeben ist.",
-    "يراجع المشرف كل تسجيل. سنراسلك بالبريد الإلكتروني فور الموافقة على الحساب.",
-    "Yönetici her kaydı inceler. Hesap onaylanır onaylanmaz sana e-posta göndereceğiz.",
-  ),
+  "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti na {email} čim bude odobren.":
+    e(
+      "Your account dates from when we approved accounts by hand. We will write to you at {email} as soon as it is approved.",
+      "Dein Konto stammt aus der Zeit, als wir Konten von Hand freigegeben haben. Wir schreiben dir an {email}, sobald es freigegeben ist.",
+      "حسابك من الفترة التي كنا نوافق فيها على الحسابات يدويًا. سنراسلك على {email} فور الموافقة عليه.",
+      "Hesabın, hesapları elle onayladığımız döneme ait. Onaylanır onaylanmaz sana {email} adresinden yazacağız.",
+    ),
+  "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti emailom čim bude odobren.":
+    e(
+      "Your account dates from when we approved accounts by hand. We will email you as soon as it is approved.",
+      "Dein Konto stammt aus der Zeit, als wir Konten von Hand freigegeben haben. Wir schreiben dir per E-Mail, sobald es freigegeben ist.",
+      "حسابك من الفترة التي كنا نوافق فيها على الحسابات يدويًا. سنراسلك بالبريد الإلكتروني فور الموافقة عليه.",
+      "Hesabın, hesapları elle onayladığımız döneme ait. Onaylanır onaylanmaz sana e-posta ile yazacağız.",
+    ),
   "Registracija je poslana": e(
     "Registration sent",
     "Registrierung gesendet",
@@ -738,7 +735,6 @@ const shell: Record<string, CatalogEntry> = {
     "استخدم موقعي",
     "Konumumu kullan",
   ),
-  "Odaberi grad": e("Choose a city", "Stadt wählen", "اختر مدينة", "Şehir seç"),
   "Grad ili mjesto": e("City or town", "Stadt oder Ort", "المدينة أو البلدة", "Şehir veya yer"),
   "Prikaži djelatnosti u ovom mjestu": e(
     "Show businesses in this place",
@@ -746,11 +742,11 @@ const shell: Record<string, CatalogEntry> = {
     "اعرض الأنشطة التجارية في هذا المكان",
     "Bu yerdeki işletmeleri göster",
   ),
-  "Imenik trenutno nije dostupan.": e(
-    "The directory is currently unavailable.",
-    "Das Verzeichnis ist derzeit nicht verfügbar.",
-    "الدليل غير متاح حاليًا.",
-    "Rehber şu anda kullanılamıyor.",
+  "Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": e(
+    "The directory is currently unavailable. Refresh the page or try again in a few minutes.",
+    "Das Verzeichnis ist derzeit nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الدليل غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Rehber şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ),
   "Tražimo djelatnosti u blizini…": e(
     "Looking for businesses nearby…",
@@ -782,13 +778,13 @@ const shell: Record<string, CatalogEntry> = {
     "ابحث عن الأنشطة التجارية",
     "İşletme ara",
   ),
-  "Lokacija je isključena. Odaberi grad ili je uključi u postavkama preglednika.": e(
+  "Lokacija je isključena. Izaberi grad ili je uključi u postavkama preglednika.": e(
     "Location is turned off. Choose a city or turn it on in your browser settings.",
     "Der Standort ist deaktiviert. Wähle eine Stadt oder aktiviere ihn in den Browsereinstellungen.",
     "الموقع متوقف. اختر مدينة أو فعّله من إعدادات المتصفح.",
     "Konum kapalı. Bir şehir seç veya tarayıcı ayarlarından aç.",
   ),
-  "Lokacija nije dostupna. Odaberi grad.": e(
+  "Lokacija nije dostupna. Izaberi grad.": e(
     "Location is not available. Choose a city.",
     "Standort nicht verfügbar. Wähle eine Stadt.",
     "الموقع غير متاح. اختر مدينة.",

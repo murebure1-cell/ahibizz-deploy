@@ -439,7 +439,7 @@ export const moderation: Messages = {
     "لا تعلن عن الزيارة.",
     "Ziyareti önceden bildirme.",
   ],
-  "Šta si vidio": ["What you saw", "Was du gesehen hast", "ما الذي رأيته", "Ne gördün"],
+  "Šta je zatečeno": ["What was found", "Was vorgefunden wurde", "ما الذي وُجد", "Ne bulundu"],
   "Datum posjete": ["Date of the visit", "Datum des Besuchs", "تاريخ الزيارة", "Ziyaret tarihi"],
   "Pošalji nalaz": ["Send the finding", "Befund senden", "أرسل النتيجة", "Bulguyu gönder"],
   "Nalaz je poslan administraciji.": [
@@ -747,7 +747,7 @@ export const moderation: Messages = {
     "فاتورة أو صورة. لا تراها إلا الإدارة.",
     "Fiş veya fotoğraf. Yalnızca yönetim görür.",
   ],
-  "Odaberi ocjenu.": ["Choose a rating.", "Wähle eine Bewertung.", "اختر تقييمًا.", "Bir puan seç."],
+  "Izaberi ocjenu.": ["Choose a rating.", "Wähle eine Bewertung.", "اختر تقييمًا.", "Bir puan seç."],
   "Upiši opis.": [
     "Write a description.",
     "Schreib eine Beschreibung.",

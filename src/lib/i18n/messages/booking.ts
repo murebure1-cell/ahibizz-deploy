@@ -15,11 +15,11 @@ export const booking: Messages = {
     "Kaldırılmış ya da henüz yayımlanmamış olabilir.",
   ],
   Automobili: ["Cars", "Autos", "السيارات", "Arabalar"],
-  "Profil trenutno nije dostupan.": [
-    "The profile is not available right now.",
-    "Das Profil ist gerade nicht verfügbar.",
-    "الملف غير متاح حاليًا.",
-    "Profil şu anda kullanılamıyor.",
+  "Profil trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The profile is not available right now. Refresh the page or try again in a few minutes.",
+    "Das Profil ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الملف غير متاح حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Profil şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Nazad na pretragu": ["Back to search", "Zurück zur Suche", "العودة إلى البحث", "Aramaya dön"],
   "Sljedeći termin": ["Next appointment", "Nächster Termin", "الموعد التالي", "Sonraki randevu"],
@@ -46,7 +46,7 @@ export const booking: Messages = {
   ],
   "Prethodni mjesec": ["Previous month", "Vorheriger Monat", "الشهر السابق", "Önceki ay"],
   "Sljedeći mjesec": ["Next month", "Nächster Monat", "الشهر التالي", "Sonraki ay"],
-  "Odaberi dan termina": [
+  "Izaberi dan termina": [
     "Choose the appointment day",
     "Wähle den Tag des Termins",
     "اختر يوم الموعد",
@@ -142,7 +142,7 @@ export const booking: Messages = {
     "لا توجد مواعيد متاحة في هذا اليوم.",
     "Bu gün için boş saat yok.",
   ],
-  "Odaberi slobodan termin": [
+  "Izaberi slobodan termin": [
     "Choose a free time",
     "Freien Termin wählen",
     "اختر موعدًا متاحًا",
@@ -193,7 +193,7 @@ export const booking: Messages = {
       "عضويتك لا تسمح بإضافة سيارة أخرى في هذا النشاط. Basic تسمح بسيارة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
       "Üyeliğin bu işletmede başka bir araca izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar araca izin verir.",
     ],
-  "Automobil je zauzet u tom periodu. Odaberi drugo vrijeme.": [
+  "Automobil je zauzet u tom periodu. Izaberi drugo vrijeme.": [
     "The car is taken in that period. Choose another time.",
     "Das Auto ist in diesem Zeitraum belegt. Wähle eine andere Zeit.",
     "السيارة محجوزة في تلك الفترة. اختر وقتًا آخر.",
@@ -365,17 +365,17 @@ export const booking: Messages = {
   "Novi automobil": ["New car", "Neues Auto", "سيارة جديدة", "Yeni araç"],
   "Naziv automobila": ["Car name", "Name des Autos", "اسم السيارة", "Araç adı"],
   Marka: ["Make", "Marke", "الماركة", "Marka"],
-  "Odaberi marku": ["Choose a make", "Marke wählen", "اختر الماركة", "Marka seç"],
+  "Izaberi marku": ["Choose a make", "Marke wählen", "اختر الماركة", "Marka seç"],
   Model: ["Model", "Modell", "الطراز", "Model"],
   Gorivo: ["Fuel", "Kraftstoff", "الوقود", "Yakıt"],
-  "Odaberi gorivo": ["Choose fuel", "Kraftstoff wählen", "اختر الوقود", "Yakıt seç"],
+  "Izaberi gorivo": ["Choose fuel", "Kraftstoff wählen", "اختر الوقود", "Yakıt seç"],
   Mjenjač: ["Transmission", "Getriebe", "ناقل الحركة", "Vites"],
-  "Odaberi mjenjač": ["Choose transmission", "Getriebe wählen", "اختر ناقل الحركة", "Vites seç"],
+  "Izaberi mjenjač": ["Choose transmission", "Getriebe wählen", "اختر ناقل الحركة", "Vites seç"],
   "Broj sjedišta": ["Seats", "Sitzplätze", "عدد المقاعد", "Koltuk sayısı"],
   Godište: ["Year", "Baujahr", "سنة الصنع", "Model yılı"],
   "Cijena (KM)": ["Price (KM)", "Preis (KM)", "السعر (مارك)", "Fiyat (KM)"],
   Obračun: ["Billing", "Abrechnung", "طريقة الاحتساب", "Ücretlendirme"],
-  "Odaberi obračun": [
+  "Izaberi obračun": [
     "Choose billing",
     "Abrechnung wählen",
     "اختر طريقة الاحتساب",
@@ -407,7 +407,6 @@ export const booking: Messages = {
     "استقبال الطلبات لهذه السيارة",
     "Bu araç için istek kabul et",
   ],
-  "Spremanje…": ["Saving…", "Wird gespeichert…", "جارٍ الحفظ…", "Kaydediliyor…"],
   "Sačuvaj automobil": ["Save car", "Auto speichern", "حفظ السيارة", "Aracı kaydet"],
   Odustani: ["Cancel", "Abbrechen", "إلغاء", "Vazgeç"],
   "Dohvaćanje automobila…": [
@@ -541,7 +540,7 @@ export const booking: Messages = {
       "عضويتك لا تسمح بإضافة وحدة أخرى في هذا النشاط. Basic تسمح بوحدة واحدة، وStartup حتى 3، وBusiness بقدر ما تريد.",
       "Üyeliğin bu işletmede başka bir birime izin vermiyor. Basic bir, Startup en fazla 3, Business ise istediğin kadar birime izin verir.",
     ],
-  "Smještaj je zauzet u tom periodu. Odaberi drugi datum.": [
+  "Smještaj je zauzet u tom periodu. Izaberi drugi datum.": [
     "The accommodation is taken in that period. Choose another date.",
     "Die Unterkunft ist in diesem Zeitraum belegt. Wähle ein anderes Datum.",
     "الإقامة محجوزة في تلك الفترة. اختر تاريخًا آخر.",
@@ -701,11 +700,11 @@ export const booking: Messages = {
     "لنشاطك التجاري، أضف موعدًا يدويًا في التقويم.",
     "Kendi işletmen için takvime manuel kayıt ekle.",
   ],
-  "Booking trenutno nije dostupan.": [
-    "Booking is not available right now.",
-    "Buchungen sind gerade nicht verfügbar.",
-    "الحجز غير متاح حاليًا.",
-    "Rezervasyon şu anda kullanılamıyor.",
+  "Termini trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "Appointments are not available right now. Refresh the page or try again in a few minutes.",
+    "Termine sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "المواعيد غير متاحة الآن. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Randevular şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Usluga više nije dostupna. Izaberi drugu.": [
     "The service is no longer available. Choose another.",
@@ -853,11 +852,11 @@ export const booking: Messages = {
     "الغرف والشقق",
     "Odalar ve daireler",
   ],
-  "Online booking za {name}": [
-    "Online booking for {name}",
-    "Online-Buchung für {name}",
-    "الحجز عبر الإنترنت لـ {name}",
-    "{name} için çevrimiçi rezervasyon",
+  "Online termini za {name}": [
+    "Online appointments for {name}",
+    "Online-Termine für {name}",
+    "المواعيد عبر الإنترنت لـ {name}",
+    "{name} için online randevular",
   ],
   "Dosegnut je broj jedinica za ovu djelatnost.": [
     "This business has reached its number of units.",
@@ -895,13 +894,13 @@ export const booking: Messages = {
     "Sana yalnızca kadınlardan randevu sunuyoruz.",
   ],
   "Radi: {name}": ["With: {name}", "Bei: {name}", "تقدّمها: {name}", "Yapan: {name}"],
-  "Odaberi ko radi uslugu.": [
+  "Izaberi ko radi uslugu.": [
     "Choose who performs the service.",
     "Wähle, wer die Leistung ausführt.",
     "اختر من يقدّم الخدمة.",
     "Hizmeti kimin yapacağını seç.",
   ],
-  "Ova osoba više nije dostupna. Odaberi ponovo.": [
+  "Ova osoba više nije dostupna. Izaberi ponovo.": [
     "This person is no longer available. Choose again.",
     "Diese Person ist nicht mehr verfügbar. Wähle erneut.",
     "هذا الشخص لم يعد متاحًا. اختر من جديد.",

@@ -55,7 +55,7 @@ export function reelAllowanceSpent(allowance: ReelAllowance | null): boolean {
 export function reelAllowanceSpentText(period: ReelAllowance["period"]): string {
   return period === "day"
     ? msg("Današnji reel je objavljen. Sljedeći sutra.")
-    : msg("Reelsi za ovu sedmicu su iskorišteni.");
+    : msg("Reelovi za ovu sedmicu su iskorišteni.");
 }
 
-export const reelPackageLimitText = msg("Reelsi tvoje članarine za ovaj period su iskorišteni.");
+export const reelPackageLimitText = msg("Reelovi tvoje članarine za ovaj period su iskorišteni.");

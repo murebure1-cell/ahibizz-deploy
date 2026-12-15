@@ -28,7 +28,7 @@ test("a member gets the account rows and the two ways to delete", () => {
     ["account", "ahibizz", "help", "delete"],
   );
   assert.deepEqual(labels(groups, "account"), ["Postavke", "Jezik", "Obavijesti"]);
-  assert.deepEqual(labels(groups, "delete"), ["Brisanje djelatnosti", "Brisanje profila"]);
+  assert.deepEqual(labels(groups, "delete"), ["Brisanje djelatnosti", "Brisanje naloga"]);
   assert.ok(!hrefs(groups).includes("/administracija"));
 });
 

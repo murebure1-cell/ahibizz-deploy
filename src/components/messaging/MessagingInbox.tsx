@@ -430,7 +430,11 @@ export function MessagingInbox({
       criteria: MailboxFilters = view.current,
     ) => {
       if (!usable) {
-        setError(t("Pregled poruka trenutno nije dostupan."));
+        setError(
+          t(
+            "Pregled poruka trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          ),
+        );
         return;
       }
       // A background refresh leaves a read in flight alone: aborting it every 10 s would keep a

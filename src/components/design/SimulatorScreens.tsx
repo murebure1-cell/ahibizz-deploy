@@ -224,7 +224,7 @@ export function SimulatorScreens({
           </div>
         </div>
         <div className={account.navigationViewport}>
-          <nav aria-label="Moj nalog">
+          <nav aria-label="Moj profil">
             <a href="/nalog" aria-current={screen === "account" ? "page" : undefined}>
               <Icon name="home" />
               Pregled

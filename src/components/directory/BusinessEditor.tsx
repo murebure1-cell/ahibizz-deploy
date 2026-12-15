@@ -473,14 +473,14 @@ export function BusinessEditor({
       {rentsCars && creating && (
         <p className={creating ? publishStyles.note : undefined}>
           {t(
-            "Nakon spremanja djelatnosti u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.",
+            "Kad sačuvaš djelatnost, u odjeljku Automobili dodaješ vozila, koliko dozvoljava tvoja članarina, i uključuješ online najam.",
           )}
         </p>
       )}
       {offersStays && creating && (
         <p className={creating ? publishStyles.note : undefined}>
           {t(
-            "Nakon spremanja djelatnosti u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.",
+            "Kad sačuvaš djelatnost, u odjeljku Sobe i apartmani dodaješ smještajne jedinice, koliko dozvoljava tvoja članarina.",
           )}
         </p>
       )}
@@ -500,7 +500,7 @@ export function BusinessEditor({
               setBookingChoice(event.target.checked);
             }}
           />{" "}
-          {t("Omogući online booking")}
+          {t("Omogući online termine")}
         </span>
       </label>
       <p className={creating ? publishStyles.note : undefined}>
@@ -646,7 +646,7 @@ export function BusinessEditor({
                 )}
                 <button type="submit" name="intent" value="draft" disabled={locationPending}>
                   {busy
-                    ? t("Spremanje…")
+                    ? t("Čuvam…")
                     : mapDown && !point && hasTypedAddress({ addressLine: address })
                       ? t("Nastavi s upisanom adresom")
                       : t("Dalje")}
@@ -740,7 +740,7 @@ export function BusinessEditor({
             disabled={locationPending}
           >
             {busy
-              ? t("Spremanje…")
+              ? t("Čuvam…")
               : currentStatus === "published"
                 ? canPublish
                   ? t("Sačuvaj izmjene")

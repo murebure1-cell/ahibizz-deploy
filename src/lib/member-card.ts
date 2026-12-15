@@ -28,7 +28,7 @@ export function formatMemberNumber(value: number): string {
 }
 
 /**
- * The card an account carries, by the same rule as "Moj nalog" (src/server/account-overview.ts):
+ * The card an account carries, by the same rule as "Moj profil" (src/server/account-overview.ts):
  * an account without a package row holds Basic, the founder shows Business, and the
  * administration account (role owner without the founder mark) carries no card.
  */
@@ -92,6 +92,8 @@ export const memberCardTexts = {
   qrLabel: msg("QR kod koji otvara AhiBizz profil"),
   close: msg("Zatvori"),
   open: msg("Članska kartica"),
-  unavailable: msg("Kartica trenutno nije dostupna."),
+  unavailable: msg(
+    "Kartica trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+  ),
   noCard: msg("Nalog administracije nema člansku karticu."),
 } as const;
