@@ -152,36 +152,6 @@ test("rental and stay mails carry their own details and links", () => {
   assert.equal(stayContent.subject, "Gost je otkazao boravak — AhiBizz");
   assert.ok(stayContent.text.includes("Dolazak: 18. juna 2027."));
   assert.ok(stayContent.text.includes("Odlazak: 20. juna 2027."));
-  // A request from before guests were counted says nothing of them.
-  assert.equal(stayContent.text.includes("Broj osoba"), false);
-});
-
-test("a stay mail says who comes when the request says it", () => {
-  const stay = (guests: Partial<BookingMailRow>) => {
-    const mail = bookingMailFor(
-      change({ category: "stay" }),
-      row({
-        item: "Apartman Jutro",
-        starts_at: null,
-        ends_at: null,
-        check_in: "2027-06-18",
-        check_out: "2027-06-20",
-        ...guests,
-      }),
-      baseURL,
-    );
-    assert.ok(mail);
-    return emailContent(mail).text;
-  };
-  assert.ok(stay({ adults: 2, children: 1 }).includes("Broj osoba: Odrasli: 2, djeca: 1"));
-  const adultsOnly = stay({ adults: 2, children: 0 });
-  assert.ok(adultsOnly.includes("Broj osoba: Odrasli: 2"));
-  assert.equal(adultsOnly.includes("djeca"), false);
-  assert.equal(stay({ adults: null, children: null }).includes("Broj osoba"), false);
-  // The other kinds never carry it, whatever the row holds.
-  const service = bookingMailFor(change(), row({ adults: 2, children: 1 }), baseURL);
-  assert.ok(service);
-  assert.equal(emailContent(service).text.includes("Broj osoba"), false);
 });
 
 test("rental mails say najam and stay mails say boravak, never termin", () => {

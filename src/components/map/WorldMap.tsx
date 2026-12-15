@@ -13,9 +13,7 @@ import {
   nearestCity,
 } from "../../lib/business-map";
 import { homePath } from "../../lib/front-page";
-import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { countryLabel } from "../../lib/people";
-import { AhiLogo } from "../brand/AhiLogo";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
@@ -137,59 +135,20 @@ export function WorldMap({
   return (
     <div className={styles.screen} data-stage={stage} data-map-stage={stage}>
       <div className={styles.world} inert={stage !== "globe"}>
+        {/* As drawn (OtkrivanjeApp "globus", 2026-12-14): the way back, the large title and how
+            to use the globe; the numbers stand in the sheet under it. */}
         <header className={styles.top}>
-          <div>
-            <AhiLogo className={styles.logo} />
-            <span>{t("Naša mreža, naša snaga")}</span>
-          </div>
-          <Link href={homePath} className={styles.round} aria-label={t("Zatvori mapu")}>
-            <Icon name="close" />
+          <Link href={homePath} className={styles.worldBack}>
+            <Icon name="chevron" />
+            <span>{t("Početna")}</span>
           </Link>
         </header>
-        {totals.businesses > 0 ? (
-          <p className={styles.totals}>
-            <strong>{totals.businesses}</strong>
-            <span>
-              {[
-                t("{count|djelatnost|djelatnosti}", { count: totals.businesses }),
-                totals.countries > 0 &&
-                  t(
-                    bosnianForm(
-                      totals.countries,
-                      msg("u {count} državi"),
-                      msg("u {count} države"),
-                      msg("u {count} država"),
-                    ),
-                    { count: totals.countries },
-                  ),
-                totals.cities > 0 &&
-                  t(
-                    // "u 1 gradu" when no country is named before it, "i 1 gradu" after one.
-                    totals.countries > 0
-                      ? bosnianForm(
-                          totals.cities,
-                          msg("i {count} gradu"),
-                          msg("i {count} grada"),
-                          msg("i {count} gradova"),
-                        )
-                      : bosnianForm(
-                          totals.cities,
-                          msg("u {count} gradu"),
-                          msg("u {count} grada"),
-                          msg("u {count} gradova"),
-                        ),
-                    { count: totals.cities },
-                  ),
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            </span>
-          </p>
-        ) : (
-          <p className={styles.totals}>
-            <span>{t("Ovdje će se vidjeti gdje nas sve ima.")}</span>
-          </p>
-        )}
+        <p className={styles.title}>{t("Naša mreža, naša snaga")}</p>
+        <p className={styles.hint}>
+          {totals.businesses > 0
+            ? t("Prevuci Zemlju da je okreneš.")
+            : t("Ovdje će se vidjeti gdje nas sve ima.")}
+        </p>
         <div className={styles.stage}>
           <LazyDotGlobe
             className={styles.globe}
@@ -219,6 +178,23 @@ export function WorldMap({
           data-open={allCountries || undefined}
         >
           <span className={styles.handle} aria-hidden="true" />
+          {totals.businesses > 0 && (
+            <div className={styles.stats}>
+              {/* Labels of the tiles, the same for any number, as on the canvas. */}
+              <p>
+                <strong>{totals.businesses}</strong>
+                <span>{t("djelatnosti")}</span>
+              </p>
+              <p>
+                <strong>{totals.countries}</strong>
+                <span>{t("države")}</span>
+              </p>
+              <p>
+                <strong>{totals.cities}</strong>
+                <span>{t("gradovi")}</span>
+              </p>
+            </div>
+          )}
           {countries.length ? (
             <>
               <div className={styles.sheetHead}>
@@ -234,7 +210,7 @@ export function WorldMap({
                   <li key={item.code ?? "other"}>
                     <button type="button" onClick={() => openCountry(item)}>
                       <span className={styles.code} aria-hidden="true">
-                        {item.code ?? <Icon name="globe" />}
+                        <Icon name="globe" />
                       </span>
                       <span className={styles.countryName}>{name(item)}</span>
                       <strong>{item.count}</strong>

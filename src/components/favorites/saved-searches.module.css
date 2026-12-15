@@ -1,33 +1,11 @@
-.page {
-  margin: 44px auto 70px;
-  width: min(760px, calc(100% - 32px));
-  display: grid;
-  gap: 18px;
-}
-.page header {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface-raised);
-}
-.page h1 {
-  margin: 0 0 12px;
-}
-.page nav {
-  display: flex;
-  align-items: center;
-  gap: 0 16px;
-  flex-wrap: wrap;
-  font-size: 15px;
-}
+/* "Sačuvaj pretragu" on the search page. */
 .save {
   display: inline-flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
-.save button,
-.list button {
+.save button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -41,8 +19,7 @@
   font: inherit;
   cursor: pointer;
 }
-.save svg,
-.list svg {
+.save svg {
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
@@ -50,35 +27,195 @@
 .save [role="status"] {
   font-size: 14px;
 }
-.list ul {
-  margin: 0;
-  padding: 0;
+
+/*
+ * The "Sačuvane pretrage" screen as drawn (OstaloNovoApp, 2026-12-14): the saved chips under the
+ * large title, then one card of rows (icon tile, the search, "Ukloni", a chevron), or the empty
+ * state with its button. The bar and the screen's width are ui/rows.module.css. Tokens only.
+ */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 0 var(--space-4) var(--space-1);
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chips a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.chips a:active {
+  scale: 0.97;
+}
+.chips svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+/* Nothing saved yet: the tile, the sentence and the way to a new search. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 36px 0;
+  text-align: center;
+}
+.empty > span {
   display: grid;
-  gap: 8px;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+.empty > span svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.empty p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.empty :global(.button) {
+  width: 220px;
+  min-height: 50px;
+  margin-top: 10px;
+  border-radius: 14px;
+}
+.list {
+  padding-top: var(--space-3);
+}
+.list > p[role="alert"] {
+  margin: 0 var(--space-4) var(--space-3);
+  padding-inline: var(--space-4);
+  color: var(--ui-danger);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.list ul {
+  overflow: hidden;
+  margin: 0 var(--space-4);
+  padding: 0;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
 }
 .list li {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-raised);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 50px;
+  padding: 8px 14px;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.list li + li {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 56px) 1px;
+}
+:global([dir="rtl"]) .list li + li {
+  background-position: left top;
+}
+.list li:has(> a:active) {
+  background-color: var(--ui-surface-hover);
 }
 .list li a {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-inline: 8px;
   flex: 1;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
-  font-weight: 600;
+  color: var(--ui-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+/* The whole row leads to the search; "Ukloni" stands above that. */
+.list li a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
 }
 .list li a span {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.list p {
-  color: var(--ui-text-secondary);
+.list li > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
+  opacity: 0.7;
+  stroke-width: 2.4;
+}
+/* The search icon in its soft accent tile. */
+.list li a svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6.5px;
+  border-radius: 9px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  stroke-width: 2;
+}
+:global([dir="rtl"]) .list li > svg {
+  transform: scaleX(-1);
+}
+.list li button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.list li button:active {
+  scale: 0.97;
+}
+.list li button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .list li:has(> a:hover) {
+    background-color: var(--ui-hover);
+  }
 }

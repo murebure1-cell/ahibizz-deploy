@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { localDate } from "../../lib/display-date";
 import {
   countryLabel,
   type PersonalProfile,
@@ -20,11 +19,10 @@ import {
   type WorkStatus,
   workStatusLabels,
 } from "../../lib/people";
-import form from "../account/form.module.css";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import rows from "./details.module.css";
-import { personalProfileImage } from "./PersonalProfileCard";
+import { personalProfileImage, profileInitials } from "./PersonalProfileCard";
+import styles from "./profile.module.css";
 
 type Props = {
   profile: PersonalProfile;
@@ -37,7 +35,7 @@ type Props = {
   onRemoveCover?: () => Promise<void> | void;
   photoUrl?: string | null;
   coverUrl?: string | null;
-  /** Shown under the rows: the public profile switch. */
+  /** Shown under the fields, before the save bar: the public profile switch. */
   children?: ReactNode;
 };
 type Operation = "save" | "photo" | "cover" | "remove-photo" | "remove-cover";
@@ -51,6 +49,7 @@ function ProfileEditor({
   profile,
   busy,
   onSave,
+  onCancel,
   onUploadPhoto,
   onUploadCover,
   onRemovePhoto,
@@ -71,10 +70,7 @@ function ProfileEditor({
     workStatus: profile.workStatus,
   }));
   const [skillInput, setSkillInput] = useState("");
-  // The one row open for editing (prototype "licni": a row turns into its field in place).
-  const [openKey, setOpenKey] = useState<
-    "name" | "bio" | "city" | "countryCode" | "workStatus" | "skills" | "birthDate" | null
-  >(null);
+  const [addingSkill, setAddingSkill] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [working, setWorking] = useState<Operation | null>(null);
@@ -126,9 +122,9 @@ function ProfileEditor({
     setSkillInput("");
     setError("");
   }
-  async function save(event: FormEvent<HTMLFormElement>): Promise<boolean> {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || pending.current) return false;
+    if (busy || pending.current) return;
     const skills = [...fields.skills];
     const pendingSkill = skillInput.trim();
     if (pendingSkill && !skills.some((item) => skillKey(item) === skillKey(pendingSkill)))
@@ -142,7 +138,7 @@ function ProfileEditor({
       skills.some((item) => !item.trim() || item.length > 40)
     ) {
       setError(t("Provjeri ime, opis i vještine prije spremanja."));
-      return false;
+      return;
     }
     const value: PersonalProfileFields = {
       name: fields.name.trim(),
@@ -160,12 +156,10 @@ function ProfileEditor({
     setFields(value);
     setSkillInput("");
     try {
-      // The workspace says "Profil je sačuvan." above the rows.
       await onSave(value);
-      return true;
+      if (live.current) setStatus(t("Profil je sačuvan."));
     } catch {
       if (live.current) setError(t("Promjene nisu sačuvane. Tvoj unos je ostao u obrascu."));
-      return false;
     } finally {
       pending.current = false;
       if (live.current) setWorking(null);
@@ -235,125 +229,185 @@ function ProfileEditor({
       if (live.current) setWorking(null);
     }
   }
-  type Key = "name" | "bio" | "city" | "countryCode" | "workStatus" | "skills" | "birthDate";
-  const saved: PersonalProfileFields = {
-    name: profile.name,
-    birthDate: profile.birthDate,
-    city: profile.city,
-    countryCode: profile.countryCode,
-    bio: profile.bio,
-    skills: profile.skills,
-    workStatus: profile.workStatus,
-  };
-  const labels: Record<Key, string> = {
-    name: t("Ime i prezime"),
-    bio: t("O meni"),
-    city: t("Grad"),
-    countryCode: t("Država"),
-    workStatus: t("Trenutni status"),
-    skills: t("Vještine"),
-    birthDate: t("Datum rođenja"),
-  };
-  const shown: Record<Key, string | null> = {
-    name: saved.name || null,
-    bio: saved.bio,
-    city: saved.city,
-    countryCode: saved.countryCode ? countryLabel(saved.countryCode, locale) : null,
-    workStatus: saved.workStatus === "not_specified" ? null : t(workStatusLabels[saved.workStatus]),
-    skills: saved.skills.length ? saved.skills.join(", ") : null,
-    birthDate: saved.birthDate ? localDate(`${saved.birthDate}T12:00:00Z`, locale, "UTC") : null,
-  };
-  function open(key: Key) {
-    setFields({ ...saved, skills: [...saved.skills] });
-    setSkillInput("");
-    setError("");
-    setStatus("");
-    setOpenKey(key);
-  }
-  function close(key: Key) {
-    setFields({ ...saved, skills: [...saved.skills] });
-    setSkillInput("");
-    setError("");
-    setOpenKey(null);
-    window.requestAnimationFrame(() =>
-      document.getElementById(`${prefix}-edit-${key}`)?.focus({ preventScroll: true }),
-    );
-  }
-  const field = (key: Key) => {
-    switch (key) {
-      case "name":
-        return (
-          <label className={form.frame}>
-            <span className={form.name}>{labels.name}</span>
+  return (
+    <form
+      className={styles.editor}
+      data-drawn=""
+      onSubmit={save}
+      aria-label={t("Uredi lični profil")}
+      aria-busy={locked}
+    >
+      <fieldset disabled={locked}>
+        <div className={styles.editCover}>
+          {cover ? (
+            <Image
+              className={styles.coverImage}
+              src={cover}
+              alt={t("Naslovna fotografija")}
+              width={800}
+              height={264}
+              unoptimized
+            />
+          ) : (
+            <div className={styles.defaultCover}>
+              <Image
+                className={styles.coverBrand}
+                src="/brand/ahi-logo-white.svg"
+                alt="AhiBizz"
+                width={125}
+                height={34}
+                unoptimized
+              />
+            </div>
+          )}
+          {profile.canCustomizeCover && (onUploadCover || (cover && onRemoveCover)) && (
+            <div className={styles.coverActions}>
+              {cover && onRemoveCover && (
+                <button
+                  className={styles.coverButton}
+                  type="button"
+                  onClick={() => void remove("cover")}
+                >
+                  {t("Ukloni")}
+                </button>
+              )}
+              {onUploadCover && (
+                <label className={styles.coverButton} data-disabled={locked}>
+                  <Icon name="camera" />
+                  {working === "cover" ? t("Spremanje…") : t("Naslovnica")}
+                  <input
+                    className={styles.fileInput}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label={t("Odaberi naslovnicu")}
+                    onChange={(event) => void upload(event, "cover")}
+                  />
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+        <div className={styles.editAvatarRow}>
+          <span className={styles.editAvatar}>
+            {photo ? (
+              <Image
+                className={styles.avatarImage}
+                src={photo}
+                alt={t("Profilna fotografija")}
+                width={176}
+                height={176}
+                unoptimized
+              />
+            ) : (
+              <span className={styles.initials} aria-hidden="true">
+                {profileInitials(fields.name)}
+              </span>
+            )}
+            {onUploadPhoto && (
+              <label
+                className={styles.photoButton}
+                data-disabled={locked}
+                aria-label={t("Odaberi profilnu fotografiju")}
+              >
+                <Icon name="camera" />
+                <input
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label={t("Odaberi profilnu fotografiju")}
+                  onChange={(event) => void upload(event, "photo")}
+                />
+              </label>
+            )}
+          </span>
+          <span className={styles.editAvatarNote}>
+            {working === "photo" ? t("Spremanje…") : t("JPG, PNG ili WEBP do 4 MB")}
+            {photo && onRemovePhoto && (
+              <button className={styles.remove} type="button" onClick={() => void remove("photo")}>
+                {t("Ukloni fotografiju")}
+              </button>
+            )}
+          </span>
+        </div>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {status && (
+          <p className={styles.status} role="status">
+            {status}
+          </p>
+        )}
+        <div className={styles.editFields}>
+          <label className={styles.field} htmlFor={`${prefix}-name`}>
+            {t("Ime i prezime")}
             <input
+              className={styles.input}
+              id={`${prefix}-name`}
               name="name"
               autoComplete="name"
               maxLength={100}
               required
-              aria-invalid={error && !fields.name.trim() ? true : undefined}
               value={fields.name}
               onChange={(event) => setFields({ ...fields, name: event.target.value })}
             />
           </label>
-        );
-      case "bio":
-        return (
-          <div>
-            <label className={form.frame}>
-              <span className={form.name}>{labels.bio}</span>
-              <textarea
-                name="bio"
-                maxLength={1200}
-                rows={4}
-                value={fields.bio ?? ""}
-                onChange={(event) => setFields({ ...fields, bio: event.target.value || null })}
+          <label className={styles.field} htmlFor={`${prefix}-bio`}>
+            {t("O meni")}
+            <textarea
+              className={styles.input}
+              id={`${prefix}-bio`}
+              name="bio"
+              maxLength={1200}
+              rows={4}
+              value={fields.bio ?? ""}
+              onChange={(event) => setFields({ ...fields, bio: event.target.value || null })}
+            />
+            <span className={styles.fieldHint}>{t("Do 1.200 znakova")}</span>
+          </label>
+          <div className={styles.row}>
+            <label className={styles.field} htmlFor={`${prefix}-city`}>
+              {t("Grad")}
+              <input
+                className={styles.input}
+                id={`${prefix}-city`}
+                name="city"
+                autoComplete="address-level2"
+                maxLength={100}
+                value={fields.city ?? ""}
+                onChange={(event) => setFields({ ...fields, city: event.target.value || null })}
               />
             </label>
-            <p className={form.help}>{t("Do 1.200 znakova")}</p>
+            <label className={styles.field} htmlFor={`${prefix}-country`}>
+              {t("Država")}
+              <select
+                className={styles.input}
+                id={`${prefix}-country`}
+                name="countryCode"
+                autoComplete="country"
+                value={fields.countryCode ?? ""}
+                onChange={(event) =>
+                  setFields({ ...fields, countryCode: event.target.value || null })
+                }
+              >
+                <option value="">{t("Nije odabrano")}</option>
+                {profileCountries.map(([code]) => (
+                  <option key={code} value={code}>
+                    {countryLabel(code, locale)}
+                  </option>
+                ))}
+                {fields.countryCode && !countryKnown && (
+                  <option value={fields.countryCode}>{fields.countryCode}</option>
+                )}
+              </select>
+            </label>
           </div>
-        );
-      case "city":
-        return (
-          <label className={form.frame}>
-            <span className={form.name}>{labels.city}</span>
-            <input
-              name="city"
-              autoComplete="address-level2"
-              maxLength={100}
-              value={fields.city ?? ""}
-              onChange={(event) => setFields({ ...fields, city: event.target.value || null })}
-            />
-          </label>
-        );
-      case "countryCode":
-        return (
-          <label className={form.frame}>
-            <span className={form.name}>{labels.countryCode}</span>
+          <label className={styles.field} htmlFor={`${prefix}-work`}>
+            {t("Trenutni status")}
             <select
-              name="countryCode"
-              autoComplete="country"
-              value={fields.countryCode ?? ""}
-              onChange={(event) =>
-                setFields({ ...fields, countryCode: event.target.value || null })
-              }
-            >
-              <option value="">{t("Nije odabrano")}</option>
-              {profileCountries.map(([code]) => (
-                <option key={code} value={code}>
-                  {countryLabel(code, locale)}
-                </option>
-              ))}
-              {fields.countryCode && !countryKnown && (
-                <option value={fields.countryCode}>{fields.countryCode}</option>
-              )}
-            </select>
-          </label>
-        );
-      case "workStatus":
-        return (
-          <label className={form.frame}>
-            <span className={form.name}>{labels.workStatus}</span>
-            <select
+              className={styles.input}
+              id={`${prefix}-work`}
               name="workStatus"
               value={fields.workStatus}
               onChange={(event) =>
@@ -367,16 +421,17 @@ function ProfileEditor({
               ))}
             </select>
           </label>
-        );
-      case "skills":
-        return (
-          <div className={rows.skills}>
-            {fields.skills.length > 0 && (
-              <ul className={rows.chips}>
+          <div className={styles.skillField}>
+            <label className={styles.field} htmlFor={`${prefix}-skill`}>
+              {t("Vještine")}
+            </label>
+            {(fields.skills.length > 0 || !addingSkill) && (
+              <ul className={styles.chips}>
                 {fields.skills.map((skill) => (
-                  <li key={skill}>
-                    <span dir="auto">{skill}</span>
+                  <li className={styles.chip} key={skill}>
+                    {skill}
                     <button
+                      className={styles.skillRemove}
                       type="button"
                       aria-label={`${t("Ukloni")} ${skill}`}
                       onClick={() =>
@@ -390,28 +445,42 @@ function ProfileEditor({
                     </button>
                   </li>
                 ))}
+                {!addingSkill && fields.skills.length < 15 && (
+                  <li>
+                    <button
+                      className={styles.addSkill}
+                      id={`${prefix}-skill`}
+                      type="button"
+                      onClick={() => setAddingSkill(true)}
+                    >
+                      + {t("Dodaj vještinu")}
+                    </button>
+                  </li>
+                )}
               </ul>
             )}
-            {fields.skills.length < 15 && (
-              <div className={rows.skillAdd}>
-                <label className={form.frame}>
-                  <span className={form.name}>{t("Dodaj vještinu")}</span>
-                  <input
-                    value={skillInput}
-                    maxLength={40}
-                    onChange={(event) => setSkillInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                        event.preventDefault();
-                        addSkill();
-                      }
-                    }}
-                  />
-                </label>
+            {addingSkill && (
+              <div className={styles.skillsInput}>
+                <input
+                  className={styles.input}
+                  id={`${prefix}-skill`}
+                  // biome-ignore lint/a11y/noAutofocus: opened by the person's own tap on "Dodaj vještinu".
+                  autoFocus
+                  value={skillInput}
+                  maxLength={40}
+                  placeholder={t("Dodaj vještinu")}
+                  onChange={(event) => setSkillInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      addSkill();
+                    }
+                  }}
+                />
                 <button
-                  className="button button-soft"
+                  className={styles.secondary}
                   type="button"
-                  disabled={!skillInput.trim()}
+                  disabled={!skillInput.trim() || fields.skills.length >= 15}
                   onClick={addSkill}
                 >
                   {t("Dodaj")}
@@ -419,179 +488,31 @@ function ProfileEditor({
               </div>
             )}
           </div>
-        );
-      case "birthDate":
-        return (
-          <div>
-            <label className={form.frame}>
-              <span className={form.name}>{labels.birthDate}</span>
-              <input
-                name="birthDate"
-                type="date"
-                autoComplete="bday"
-                value={fields.birthDate ?? ""}
-                onChange={(event) =>
-                  setFields({ ...fields, birthDate: event.target.value || null })
-                }
-              />
-            </label>
-            <p className={form.help}>{t("Privatno · ne prikazuje se na profilu")}</p>
-          </div>
-        );
-    }
-  };
-  const keys: Key[] = ["name", "bio", "city", "countryCode", "workStatus", "skills", "birthDate"];
-  return (
-    <div className={rows.details} aria-busy={locked}>
-      <p className={rows.intro}>{t("Ovo vide ljudi na tvom profilu, osim datuma rođenja.")}</p>
-      {error && !openKey && (
-        <p className={form.note} data-tone="error" role="alert">
-          <Icon name="warning" />
-          {error}
-        </p>
-      )}
-      <p className={rows.status} role="status">
-        {status}
-      </p>
-      <div className={rows.list}>
-        <div className={rows.row}>
-          <span className={rows.text}>
-            <span className={rows.title}>{t("Profilna fotografija")}</span>
-            <span className={rows.sub}>
-              {working === "photo"
-                ? t("Spremanje…")
-                : photo
-                  ? t("JPG, PNG ili WEBP do 4 MB")
-                  : t("Sada se prikazuju inicijali")}
-            </span>
-            {photo && onRemovePhoto && (
-              <button
-                className={rows.inline}
-                type="button"
-                disabled={locked}
-                onClick={() => void remove("photo")}
-              >
-                {t("Ukloni fotografiju")}
-              </button>
-            )}
-          </span>
-          {photo && (
-            <Image
-              className={rows.thumb}
-              src={photo}
-              alt={t("Profilna fotografija")}
-              width={88}
-              height={88}
-              unoptimized
+          <label className={styles.field} htmlFor={`${prefix}-birth`}>
+            {t("Datum rođenja")}
+            <input
+              className={styles.input}
+              id={`${prefix}-birth`}
+              name="birthDate"
+              type="date"
+              autoComplete="bday"
+              value={fields.birthDate ?? ""}
+              onChange={(event) => setFields({ ...fields, birthDate: event.target.value || null })}
             />
-          )}
-          {onUploadPhoto && (
-            <label className={rows.edit} data-disabled={locked || undefined}>
-              {photo ? t("Promijeni") : t("Dodaj")}
-              <input
-                className={rows.file}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-label={t("Odaberi profilnu fotografiju")}
-                disabled={locked}
-                onChange={(event) => void upload(event, "photo")}
-              />
-            </label>
-          )}
+            <span className={styles.fieldHint}>{t("Privatno · ne prikazuje se na profilu")}</span>
+          </label>
         </div>
-        {profile.canCustomizeCover && (onUploadCover || (cover && onRemoveCover)) && (
-          <div className={rows.row}>
-            <span className={rows.text}>
-              <span className={rows.title}>{t("Naslovna fotografija")}</span>
-              <span className={rows.sub}>
-                {working === "cover"
-                  ? t("Spremanje…")
-                  : cover
-                    ? t("JPG, PNG ili WEBP do 4 MB")
-                    : t("AhiBizz naslovnica")}
-              </span>
-              {cover && onRemoveCover && (
-                <button
-                  className={rows.inline}
-                  type="button"
-                  disabled={locked}
-                  onClick={() => void remove("cover")}
-                >
-                  {t("Ukloni")}
-                </button>
-              )}
-            </span>
-            {onUploadCover && (
-              <label className={rows.edit} data-disabled={locked || undefined}>
-                {cover ? t("Promijeni") : t("Dodaj")}
-                <input
-                  className={rows.file}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-label={t("Odaberi naslovnicu")}
-                  disabled={locked}
-                  onChange={(event) => void upload(event, "cover")}
-                />
-              </label>
-            )}
-          </div>
-        )}
-        {keys.map((key) =>
-          openKey === key ? (
-            <form
-              key={key}
-              className={rows.open}
-              onSubmit={(event) => {
-                void save(event).then((done) => {
-                  if (done) close(key);
-                });
-              }}
-              aria-label={labels[key]}
-            >
-              <fieldset disabled={locked} className={form.fields}>
-                {field(key)}
-                {error && (
-                  <p className={form.note} data-tone="error" role="alert">
-                    <Icon name="warning" />
-                    {error}
-                  </p>
-                )}
-                <div className={rows.actions}>
-                  <button type="button" className={form.quiet} onClick={() => close(key)}>
-                    {t("Odustani")}
-                  </button>
-                  <button type="submit" className="button button-ink button-small">
-                    {working === "save" ? t("Spremanje…") : t("Sačuvaj")}
-                  </button>
-                </div>
-              </fieldset>
-            </form>
-          ) : (
-            <div key={key} className={rows.row}>
-              <span className={rows.text}>
-                <span className={rows.title}>{labels[key]}</span>
-                <span className={rows.sub} dir="auto">
-                  {shown[key] ?? t("Nije upisano")}
-                </span>
-                {key === "birthDate" && (
-                  <span className={rows.sub}>{t("Privatno · ne prikazuje se na profilu")}</span>
-                )}
-              </span>
-              <button
-                id={`${prefix}-edit-${key}`}
-                type="button"
-                className={rows.edit}
-                disabled={locked || openKey !== null}
-                aria-label={`${t("Uredi")}: ${labels[key]}`}
-                onClick={() => open(key)}
-              >
-                {shown[key] ? t("Uredi") : t("Dodaj")}
-              </button>
-            </div>
-          ),
-        )}
-      </div>
-      {children}
-    </div>
+        {children}
+        <div className={styles.footer}>
+          <button className={styles.secondary} type="button" onClick={onCancel}>
+            {t("Odustani")}
+          </button>
+          <button className={styles.primary} type="submit">
+            <Icon name="check" />
+            {working === "save" ? t("Spremanje…") : t("Sačuvaj profil")}
+          </button>
+        </div>
+      </fieldset>
+    </form>
   );
 }

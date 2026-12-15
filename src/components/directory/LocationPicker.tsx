@@ -47,7 +47,6 @@ export function LocationPicker({
   onPending,
   onMapUnavailable,
   search,
-  framed = false,
 }: {
   value: LocationPoint | null;
   disabled: boolean;
@@ -58,8 +57,6 @@ export function LocationPicker({
   onMapUnavailable?: (unavailable: boolean) => void;
   /** For the local preview and tests only: a search that asks nobody. */
   search?: PlaceSearch;
-  /** In the add flow the search stands in a frame with its label, like the other fields. */
-  framed?: boolean;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -264,7 +261,7 @@ export function LocationPicker({
         <Icon name="pin" />
         {phase === "gps" ? t("Pronalazim lokaciju…") : t("Koristi moju lokaciju")}
       </button>
-      <div className={styles.search} data-framed={framed || undefined}>
+      <div className={styles.search}>
         <label htmlFor={id}>{t("Adresa ili naziv firme")}</label>
         <div>
           <input

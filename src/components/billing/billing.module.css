@@ -1,45 +1,10 @@
-/* Web membership payment: "Plaćanje", "Plaćanje · greška", "Plaćeno". Tokens only. */
+/* "Moja članarina", "Basic je uključen" and the box of Dodo's frame; the payment screens are drawn by pay.module.css. Tokens only. */
 .page {
   width: min(1080px, 100%);
   margin: 0 auto;
   padding: 18px 16px max(40px, env(safe-area-inset-bottom, 0px));
   color: var(--ui-text);
 }
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  margin-bottom: 14px;
-}
-.secure {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.secure svg,
-.back svg,
-.frameHead svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ui-text-secondary);
-  font-weight: 600;
-}
-.back svg {
-  rotate: 180deg;
-}
-.columns,
 .column {
   display: flex;
   flex-direction: column;
@@ -52,36 +17,6 @@
   font-weight: 800;
   line-height: 1.2;
 }
-.heading {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.account {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-weight: 800;
-}
 .row {
   display: flex;
   align-items: baseline;
@@ -92,19 +27,7 @@
 }
 .row > :last-child {
   color: var(--ui-text);
-  font-weight: var(--fw-bold);
   text-align: end;
-}
-.total {
-  font-size: 17px;
-  font-weight: 800;
-}
-.divider {
-  width: 100%;
-  height: 1px;
-  margin: 0;
-  border: 0;
-  background: var(--ui-border);
 }
 .fine,
 .note {
@@ -117,31 +40,6 @@
   color: var(--ui-accent-text);
   font-weight: 700;
   text-decoration: underline;
-}
-.frameCard {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 22px;
-  background: var(--ui-surface);
-}
-.frameHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.frameHead strong,
-.frameHead span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.frameHead span {
-  color: var(--ui-muted);
-  font-size: 12px;
 }
 .frameBody {
   position: relative;
@@ -165,50 +63,6 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
   font-weight: 600;
-}
-.calm {
-  margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent-soft);
-  color: var(--ui-text);
-  line-height: 1.5;
-}
-.calm a {
-  color: var(--ui-accent-text);
-  font-weight: 700;
-  text-decoration: underline;
-}
-.alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--ui-danger-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-danger-soft);
-  color: var(--ui-danger);
-}
-.alert svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  margin-top: 2px;
-}
-.alert p {
-  margin: 4px 0 0;
-  color: var(--ui-text);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.textButton {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ui-accent-text);
-  font-weight: 700;
-  text-decoration: underline;
 }
 .desktopOnly {
   display: none;
@@ -239,34 +93,6 @@
   width: 34px;
   height: 34px;
 }
-.coin {
-  width: 76px;
-  height: 76px;
-  animation: billing-coin var(--motion-coin) var(--ease-out) backwards;
-}
-@keyframes billing-coin {
-  0% {
-    opacity: 0;
-    transform: translateY(40%) scale(0.9) rotateY(0deg);
-  }
-  45% {
-    opacity: 1;
-    transform: translateY(-18%) scale(1.04) rotateY(180deg);
-  }
-  100% {
-    transform: translateY(0) scale(1) rotateY(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .coin {
-    animation-name: billing-coin-fade;
-  }
-  @keyframes billing-coin-fade {
-    from {
-      opacity: 0;
-    }
-  }
-}
 .resultText {
   margin: 0;
   color: var(--ui-text-secondary);
@@ -295,16 +121,6 @@
   .page {
     padding-top: 28px;
   }
-  .columns {
-    display: grid;
-    grid-template-columns: 440px minmax(0, 1fr);
-    align-items: start;
-    gap: 40px;
-  }
-  .frameCard {
-    padding: 24px;
-    border-radius: var(--ui-radius-xl);
-  }
   .phoneOnly {
     display: none;
   }
@@ -312,9 +128,7 @@
     display: revert;
   }
   .column.desktopOnly,
-  .card.desktopOnly,
-  .row.desktopOnly,
-  .back.desktopOnly {
+  .row.desktopOnly {
     display: flex;
   }
   .mark {
@@ -336,32 +150,7 @@
   }
 }
 
-/* "Moja članarina" and "Basic je uključen". */
-.membership .top {
-  justify-content: flex-start;
-}
-/* The way back or out on a phone: a bare chevron or cross in a round tap area, as drawn. */
-.round {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  margin-inline-start: calc(-1 * var(--space-2));
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ui-text);
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-.round:hover {
-  background: var(--ui-hover);
-}
-.round svg {
-  width: 18px;
-  height: 18px;
-  rotate: 180deg;
-}
+/* "Moj paket" and "Basic je uključen". */
 .withNav {
   display: flex;
   flex-direction: column;
@@ -540,10 +329,6 @@
 .gold {
   color: var(--landing-gold-text, var(--ui-gold));
 }
-/* The word Business in the summary is gold, as drawn (AHI-PORODICA). */
-.row > .gold {
-  color: var(--ui-gold-text);
-}
 .own {
   color: var(--ui-accent-text);
   font-weight: 600;
@@ -713,30 +498,33 @@
   place-items: center;
 }
 
-/* The member's own card at the top of "Moja članarina" (prototype), shimmering by itself. */
-.hero {
-  width: min(100%, 420px);
-  margin-bottom: var(--space-6);
-}
-
 /*
- * "Moja članarina" in the fifth version (prototype "moja-clanarina"): the large title, the
- * member's card, the membership as a line with its state, what is used in soft cards, then the
- * rows on the page without a frame, as Airbnb's account screens.
+ * "Moj paket" in the iPhone look (canvas NalogApp, ČLANARINE, 2026-12-14): the large title under
+ * the bar, the membership held as a card ringed in the accent, then grouped lists without
+ * borders and small group names.
  */
-.membership .title {
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.025em;
+.membership {
+  --rows-inset: var(--space-1);
+  padding-top: 0;
+}
+/* The bar reaches the screen's edges, past the page's own padding. */
+.membership > header {
+  margin-inline: calc(-1 * var(--space-4));
 }
 .membership .current {
-  padding: 0;
+  gap: 6px;
+  padding: 18px;
   border: 0;
-  border-radius: 0;
-  background: none;
+  border-radius: 20px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 2px var(--ui-accent);
+}
+.membership .currentNeutral {
+  box-shadow: var(--ui-list-lift);
 }
 .membership .badge {
+  min-height: 24px;
+  padding: 0 9px;
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
 }
@@ -744,230 +532,35 @@
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
-.membership .meters {
-  gap: var(--space-3);
+.membership .currentName {
+  font-size: var(--fs-title, 24px);
+  line-height: 30px;
 }
-.membership .meter {
-  padding: 14px var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-meko);
-  font-weight: var(--fw-bold);
-}
-.membership .meterBar {
-  background: color-mix(in srgb, var(--ui-text) 14%, transparent);
+.membership .group {
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 .membership .groupTitle {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.01em;
-}
-.membership .choices,
-.membership .invoices {
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.membership .choice,
-.membership .invoices li {
-  min-height: 72px;
-  padding-inline: 0;
-  border-bottom-color: var(--ui-line);
-}
-.membership .choice svg,
-.membership .invoices svg {
-  color: var(--ui-text);
-}
-@media (max-width: 760px) {
-  /* The sub-screen's foot reaches 24px past its frame, so the page's edge matches it on a phone. */
-  .membership {
-    padding-inline: var(--space-6);
-  }
-  .membership .meters {
-    width: 100%;
-    margin-top: var(--space-3);
-  }
-}
-
-/* "Članarine" (MembershipCarousel) inside the page: the screen's width, the foot's button. */
-.chooser {
-  width: min(640px, 100%);
-  margin-inline: auto;
-}
-.footAction {
-  flex: none;
-  min-width: 140px;
-}
-
-/*
- * The result of a payment (fifth version, prototype "povratak"): the mark, a large title and
- * what happened, at the start of the line and in the middle of the screen, and the one way on in
- * the foot as the ink button.
- */
-.result {
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--space-3);
-  width: min(640px, 100%);
-  min-height: calc(100dvh - var(--space-10) - var(--space-10));
-  padding: var(--space-10) var(--space-6) max(var(--space-6), env(safe-area-inset-bottom, 0px));
-  text-align: start;
-}
-.result .mark {
-  width: 72px;
-  height: 72px;
-  margin-bottom: var(--space-3);
-}
-.result .title {
-  font-size: 34px;
-  line-height: 40px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.03em;
-}
-.result .resultText {
-  font-size: var(--fs-card);
-  line-height: 24px;
-  font-weight: var(--fw-medium);
-}
-.result .actions {
-  position: sticky;
-  bottom: 0;
-  margin-top: auto;
-  padding-top: var(--space-6);
-  background: var(--ui-screen);
-}
-.result .actions :global(.button-primary) {
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-/* The app stays one quiet underlined word away ("tekst-dugme"). */
-.result .actions .outline {
-  border-color: transparent;
-  color: var(--ui-text);
-  font-weight: var(--fw-bold);
-  text-underline-offset: 3px;
-}
-.resultFine {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-}
-
-/* "Ahi krediti" (prototype "krediti"): the lead under the title, the balance card, the packs. */
-.lead {
-  margin: calc(-1 * var(--space-2)) 0 0;
+  padding-inline: var(--space-4);
   color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-medium);
-}
-.balance {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-4) var(--space-5);
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-lg);
-}
-.balance span {
   font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
+  line-height: 18px;
 }
-.balance strong {
-  font-size: 30px;
-  line-height: 36px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-}
-.packs {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
+.membership :is(.choices, .invoices) {
   border: 0;
-}
-.pack {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 64px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--ui-rub);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-screen);
-  color: var(--ui-text);
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
+  box-shadow: var(--ui-list-lift);
 }
-.pack:active {
-  scale: 0.98;
-}
-.pack input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--ui-text);
-}
-.pack strong {
-  flex: 1;
-  font-weight: var(--fw-medium);
-}
-.pack > span:last-child {
-  font-weight: var(--fw-bold);
-}
-.pack:has(input:checked) {
-  border-color: var(--ui-selected-ring);
-  box-shadow: inset 0 0 0 1px var(--ui-selected-ring);
-  background: var(--ui-hover);
-}
-/* "Uključi Sponzorisano" stands right under the balance, without the section's own space. */
-.rowGroup {
-  margin: 0;
-}
-.history {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.membership .history li {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 14px 0;
-  border-bottom: 1px solid var(--ui-line);
-}
-.membership .history li:last-child {
+.membership :is(.choice, .invoices li) {
   border-bottom: 0;
 }
-.membership .history li > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
+.membership :is(.choice, .invoices li) + :is(.choice, li) {
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 16px) 1px;
 }
-.membership .history li > span strong {
-  color: var(--ui-text);
+.membership .choiceText strong {
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
-}
-.delta {
-  flex: none;
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
   font-weight: var(--fw-bold);
-  font-variant-numeric: tabular-nums;
 }

@@ -1,0 +1,147 @@
+.dock {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* The drawn dock (iPhone look, 2026-12-14): a frosted pill, five icons without names. */
+  .dock {
+    position: fixed;
+    z-index: 28;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px));
+    inset-block-end: max(24px, env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    max-width: 500px;
+    height: 60px;
+    margin-inline: auto;
+    padding-inline: 8px;
+    border: 0.5px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-surface-raised);
+    box-shadow: 0 10px 30px var(--ui-shadow);
+    color: var(--ui-muted);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dock {
+      background: var(--ui-bar);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      backdrop-filter: saturate(180%) blur(24px);
+    }
+  }
+  .link {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 52px;
+    min-width: 0;
+    border-radius: var(--ui-radius-md);
+    color: inherit;
+    transition: color var(--motion-fast) ease;
+  }
+  /* The name stays for screen readers and voice control; the bar itself shows icons only. */
+  .link > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .link:focus-visible {
+    outline-offset: -3px;
+  }
+  .link[aria-current="page"] {
+    color: var(--ui-accent-text);
+  }
+  .glyph {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 50%;
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .link:active .glyph {
+    scale: 0.94;
+  }
+  .glyph svg {
+    width: 24px;
+    height: 24px;
+    transition: translate var(--motion-dock) var(--ease-in-out);
+  }
+  .link[aria-current="page"] .glyph svg {
+    translate: 0 -4px;
+  }
+  /* The logo's symbol in the middle, larger than the line icons, in the dock's own colour. */
+  .glyph svg.appIcon {
+    width: 32px;
+    height: 32px;
+  }
+  .link[data-publish] .glyph {
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+  }
+  .link[data-publish] .glyph svg {
+    stroke-width: 2.2;
+  }
+  /* One dot for the whole bar: it slides to the current destination. */
+  .dot {
+    position: absolute;
+    inset-block-end: 15px;
+    inset-inline-start: 6px;
+    display: grid;
+    width: calc((100% - 12px) / 5);
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    translate: calc(var(--dock-index, 0) * 100%) 0;
+    transition:
+      translate var(--motion-dock) var(--ease-in-out),
+      opacity var(--motion-fast) ease;
+  }
+  [dir="rtl"] .dot {
+    translate: calc(var(--dock-index, 0) * -100%) 0;
+  }
+  .dot[data-visible] {
+    opacity: 1;
+  }
+  .dot::before {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ui-accent-text);
+    content: "";
+  }
+  /* Through a shared card transition the bar stays put instead of fading with the page. */
+  :global(html[data-vt]) .dock {
+    view-transition-name: ahibizz-dock;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:not([aria-current="page"], [data-publish]):hover {
+      color: var(--ui-text);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* On its way to the next destination the dot stretches and lands round again. */
+    .dot[data-move]::before {
+      animation: dock-stretch-a var(--motion-dock) var(--ease-in-out);
+    }
+    .dot[data-move="1"]::before {
+      animation-name: dock-stretch-b;
+    }
+  }
+}
+
+/* Two identical steps, so each move restarts the stretch by switching between them. */
+@keyframes dock-stretch-a {
+  45% {
+    scale: 2.5 0.75;
+  }
+}
+@keyframes dock-stretch-b {
+  45% {
+    scale: 2.5 0.75;
+  }
+}

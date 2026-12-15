@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { createAccountExportService } from "../../src/server/account-export.ts";
-import { readCustomerAppointment } from "../../src/server/customer-appointment.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createStayService } from "../../src/server/stays/service.ts";
 import { createStayHttpHandler } from "../../src/server/stays-http.ts";
@@ -117,17 +115,11 @@ export async function testAccommodation(
     priceMinor: type === "room" ? 7550 : 10500,
     enabled: true,
   });
-  // The nights alone: what an owner sends to close a period, and what a request lacked before guests were counted.
-  const nights = (unit, checkIn, checkOut) => ({
+  const ask = (unit, checkIn, checkOut) => ({
     checkIn,
     checkOut,
     expectedUnitVersion: unit.version,
     requestId: randomUUID(),
-  });
-  // A guest's request also says who comes.
-  const ask = (unit, checkIn, checkOut, guests = { adults: 2, children: 0 }) => ({
-    ...nights(unit, checkIn, checkOut),
-    ...guests,
   });
   const request = (unit, actor, body) => http(`request/${business.id}/${unit.id}`, actor, body);
   const decision = (entry, actor, action) =>
@@ -230,21 +222,6 @@ export async function testAccommodation(
       assert.equal(onArrival.startsAt, arrival);
       assert.equal(onArrival.endsAt, departure);
       assert.equal(onArrival.kind, "stay");
-      // The stay's own screen: read for the guest who asked, and for nobody else.
-      const detail = await readCustomerAppointment(pool, winner.user.id, "stay", winning.id);
-      assert.equal(detail.id, winning.id);
-      assert.equal(detail.kind, "stay");
-      assert.equal(detail.status, "requested");
-      assert.equal(detail.version, winning.version);
-      assert.equal(detail.name, winning.unitName);
-      assert.equal(detail.startsAt, arrival);
-      assert.equal(detail.endsAt, departure);
-      assert.equal(detail.amountMinor, 15100);
-      assert.equal(
-        await readCustomerAppointment(pool, competitor.user.id, "stay", winning.id),
-        null,
-      );
-      assert.equal(await readCustomerAppointment(pool, winner.user.id, "rental", winning.id), null);
       assert.equal((await request(room, winner, inputs[i])).data.entry.id, winning.id);
       assert.equal(
         (await request(room, winner, { ...inputs[i], checkOut: day(2) })).data.code,
@@ -329,248 +306,14 @@ export async function testAccommodation(
     },
   );
   await t.test(
-    "a request says who comes within the unit's own limit, and keeps the business's rule of cancelling as it stood",
-    async () => {
-      const rulesPath = `rules/${business.id}`;
-      // Who comes is asked of every guest, checked by the server, and refused on an owner's block.
-      for (const guests of [
-        {},
-        { adults: 2 },
-        { children: 1 },
-        { adults: 0, children: 0 },
-        { adults: 1, children: -1 },
-        { adults: 1.5, children: 0 },
-        { adults: "2", children: 0 },
-        { adults: 99, children: 1 },
-      ]) {
-        const refused = await request(room, customer, {
-          ...nights(room, arrival, departure),
-          ...guests,
-        });
-        assert.equal(refused.status, 400, JSON.stringify(guests));
-        assert.equal(refused.data.code, "INVALID_STAY_INPUT", JSON.stringify(guests));
-      }
-      assert.equal(
-        (await http(`block/${business.id}/${room.id}`, owner, ask(room, arrival, departure)))
-          .status,
-        400,
-      );
-      // The unit's own limit is optional, kept by a form that does not send it, and public.
-      assert.equal(room.maxGuests, null);
-      for (const maxGuests of [0, 100, 2.5, "3"])
-        assert.equal(
-          (await http(ownerPath, owner, { ...roomData, expectedVersion: room.version, maxGuests }))
-            .status,
-          400,
-          String(maxGuests),
-        );
-      room = (
-        await http(ownerPath, owner, { ...roomData, expectedVersion: room.version, maxGuests: 3 })
-      ).data.unit;
-      assert.equal(room.maxGuests, 3);
-      room = (await http(ownerPath, owner, { ...roomData, expectedVersion: room.version })).data
-        .unit;
-      assert.equal(room.maxGuests, 3);
-      assert.equal((await http(publicPath)).data.units.find((u) => u.id === room.id).maxGuests, 3);
-      const tooMany = await request(
-        room,
-        customer,
-        ask(room, arrival, departure, { adults: 2, children: 2 }),
-      );
-      assert.equal(tooMany.status, 400);
-      assert.equal(tooMany.data.code, "STAY_GUEST_LIMIT");
-
-      // The rules are the owner's: nobody else writes them, and nothing half-said is kept.
-      assert.equal((await http(publicPath)).data.rules, null);
-      const cancellation = {
-        part: "cancellation",
-        expectedVersion: 0,
-        cancelDays: 3,
-        cancelNote: "Javi nam se porukom.",
-      };
-      assert.equal((await http(rulesPath, undefined, cancellation)).status, 401);
-      assert.equal((await http(rulesPath, customer, cancellation)).status, 403);
-      assert.equal(
-        (await http(`rules/${unrelatedBusiness}`, owner, cancellation)).status >= 400,
-        true,
-      );
-      for (const bad of [
-        { ...cancellation, cancelDays: 2 },
-        { ...cancellation, cancelDays: null },
-        { ...cancellation, cancelNote: "x".repeat(301) },
-        { ...cancellation, smoking: "allowed" },
-        { part: "house", expectedVersion: 0, quietFrom: "22:00" },
-        { part: "house", expectedVersion: 0, quietFrom: "22:00", quietUntil: "22:00" },
-        { part: "house", expectedVersion: 0, checkInFrom: "25:00" },
-        { part: "house", expectedVersion: 0, smoking: "sometimes" },
-        { part: "house", expectedVersion: 0, extraRules: "x".repeat(1001) },
-        { part: "other", expectedVersion: 0 },
-      ]) {
-        const refused = await http(rulesPath, owner, bad);
-        assert.equal(refused.status, 400, JSON.stringify(bad));
-        assert.equal(refused.data.code, "INVALID_STAY_INPUT", JSON.stringify(bad));
-      }
-      assert.equal((await http(publicPath)).data.rules, null);
-      let rules = (await http(rulesPath, owner, cancellation)).data.rules;
-      assert.equal(rules.version, 1);
-      assert.deepEqual([rules.cancelDays, rules.cancelNote], [3, "Javi nam se porukom."]);
-      assert.equal(rules.checkInFrom, null);
-      // The same form sent again after a lost answer changes nothing; a different one is stale.
-      assert.equal((await http(rulesPath, owner, cancellation)).data.rules.version, 1);
-      assert.equal(
-        (await http(rulesPath, owner, { ...cancellation, cancelDays: 7 })).data.code,
-        "VERSION_CONFLICT",
-      );
-      const house = {
-        part: "house",
-        expectedVersion: 1,
-        checkInFrom: "14:00",
-        checkOutUntil: "10:00",
-        smoking: "outside",
-        pets: "ask",
-        gatherings: "forbidden",
-        quietFrom: "22:00",
-        quietUntil: "07:00",
-        extraRules: "Obuća ostaje u hodniku.\nKljuč se vraća na recepciju.",
-      };
-      rules = (await http(rulesPath, owner, house)).data.rules;
-      const { part: _part, expectedVersion: _expected, ...houseRules } = house;
-      assert.deepEqual(rules, {
-        version: 2,
-        cancelDays: 3,
-        cancelNote: "Javi nam se porukom.",
-        ...houseRules,
-      });
-      assert.deepEqual((await http(publicPath)).data.rules, rules);
-      assert.deepEqual((await http(ownerPath, owner)).data.rules, rules);
-
-      // A guest who read older rules reads them again; the request then keeps the rule it was sent under.
-      const stale = await request(room, customer, {
-        ...ask(room, arrival, departure, { adults: 2, children: 1 }),
-        expectedRulesVersion: 1,
-      });
-      assert.equal(stale.status, 409);
-      assert.equal(stale.data.code, "STAY_RULES_VERSION_CONFLICT");
-      const input = {
-        ...ask(room, arrival, departure, { adults: 2, children: 1 }),
-        expectedRulesVersion: 2,
-      };
-      const sent = await request(room, customer, input);
-      assert.equal(sent.status, 201, JSON.stringify(sent.data));
-      const entry = sent.data.entry;
-      const told = (e) => [e.adults, e.children, e.cancelDays, e.cancelNote];
-      assert.deepEqual(told(entry), [2, 1, 3, "Javi nam se porukom."]);
-      assert.equal(
-        (await request(room, customer, { ...input, children: 0 })).data.code,
-        "REQUEST_CONFLICT",
-      );
-      rules = (
-        await http(rulesPath, owner, {
-          part: "cancellation",
-          expectedVersion: 2,
-          cancelDays: null,
-          cancelNote: null,
-        })
-      ).data.rules;
-      assert.deepEqual([rules.version, rules.cancelDays, rules.cancelNote], [3, null, null]);
-      assert.equal(rules.smoking, "outside");
-      // The same request sent again is still the same request, whatever the rules say now.
-      assert.equal((await request(room, customer, input)).data.entry.id, entry.id);
-      assert.deepEqual(
-        told((await http("mine", customer)).data.entries.find((e) => e.id === entry.id)),
-        [2, 1, 3, "Javi nam se porukom."],
-      );
-      const forOwner = (await http(interval(true, room, day(-4), day(3)), owner)).data.entries.find(
-        (e) => e.id === entry.id,
-      );
-      assert.deepEqual([forOwner.adults, forOwner.children], [2, 1]);
-      // The public calendar still says only which nights are taken.
-      assert.deepEqual((await http(interval(false, room, day(-4), day(3)))).data.entries, [
-        { checkIn: arrival, checkOut: departure },
-      ]);
-      const detail = await readCustomerAppointment(pool, customer.user.id, "stay", entry.id);
-      assert.deepEqual(detail.guests, { adults: 2, children: 1 });
-      assert.deepEqual(detail.cancelRule, { days: 3, note: "Javi nam se porukom." });
-
-      // Each side takes its own along: the owner her rules, the guest who came and under which rule.
-      const exporter = createAccountExportService(auth, pool);
-      const hers = (await exporter.export(owner.headers, ["businesses"])).businesses.find(
-        (b) => b.id === business.id,
-      );
-      assert.deepEqual(hers.stayRules, { cancelDays: null, cancelNote: null, ...houseRules });
-      const his = (await exporter.export(customer.headers, ["bookings"])).bookings.stays.find(
-        (stay) => stay.checkIn === arrival && stay.children === 1,
-      );
-      assert.deepEqual(
-        [his.unit, his.adults, his.cancelRuleDays, his.cancelRuleNote],
-        [room.name, 2, 3, "Javi nam se porukom."],
-      );
-
-      // With no rule of cancelling standing, a request carries none.
-      const plain = await request(apartment, other, {
-        ...ask(apartment, arrival, departure, { adults: 1, children: 0 }),
-        expectedRulesVersion: 3,
-      });
-      assert.equal(plain.status, 201, JSON.stringify(plain.data));
-      assert.deepEqual(told(plain.data.entry), [1, 0, null, null]);
-      const plainDetail = await readCustomerAppointment(
-        pool,
-        other.user.id,
-        "stay",
-        plain.data.entry.id,
-      );
-      assert.deepEqual(plainDetail.guests, { adults: 1, children: 0 });
-      assert.equal(plainDetail.cancelRule, null);
-
-      // The database holds the same bounds, and a request from before the count reads without it.
-      await assert.rejects(pool.query("UPDATE stay_booking SET adults=0 WHERE id=$1", [entry.id]), {
-        code: "23514",
-      });
-      await assert.rejects(
-        pool.query("UPDATE stay_booking SET children=NULL WHERE id=$1", [entry.id]),
-        { code: "23514" },
-      );
-      await assert.rejects(
-        pool.query("UPDATE stay_booking SET cancel_days=2 WHERE id=$1", [entry.id]),
-        { code: "23514" },
-      );
-      // A note never stands on a request without the rule it explains.
-      await assert.rejects(
-        pool.query("UPDATE stay_booking SET cancel_days=NULL WHERE id=$1", [entry.id]),
-        { code: "23514" },
-      );
-      await pool.query("UPDATE stay_booking SET adults=NULL, children=NULL WHERE id=$1", [
-        plain.data.entry.id,
-      ]);
-      assert.equal(
-        (await readCustomerAppointment(pool, other.user.id, "stay", plain.data.entry.id)).guests,
-        null,
-      );
-      assert.deepEqual(
-        told((await http("mine", other)).data.entries.find((e) => e.id === plain.data.entry.id)),
-        [null, null, null, null],
-      );
-
-      // Cancelling works as before, whatever the business's rule says; the rule stays on the record.
-      const cancelled = (await decision(entry, customer, "cancel")).data.entry;
-      assert.equal(cancelled.status, "cancelled");
-      assert.deepEqual(told(cancelled), [2, 1, 3, "Javi nam se porukom."]);
-      assert.equal(
-        (await decision(plain.data.entry, other, "cancel")).data.entry.status,
-        "cancelled",
-      );
-    },
-  );
-  await t.test(
     "owner blocks affect only that unit, and stale prices never become an unintended booking",
     async () => {
       const blocked = await http(
         `block/${business.id}/${room.id}`,
         owner,
-        nights(room, arrival, departure),
+        ask(room, arrival, departure),
       );
       assert.equal(blocked.status, 201);
-      assert.deepEqual([blocked.data.entry.adults, blocked.data.entry.children], [null, null]);
       assert.equal(blocked.data.entry.kind, "block");
       assert.deepEqual(
         (await http(interval(false, room, arrival, departure, "availability"))).data,

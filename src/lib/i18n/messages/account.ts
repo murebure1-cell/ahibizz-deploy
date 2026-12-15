@@ -2,6 +2,13 @@ import type { Messages } from "./types";
 
 // Account, settings, friends and people, messages, saved items, Reels and the map.
 export const account: Messages = {
+  "Nema još": ["None yet", "Noch keine", "لا شيء بعد", "Henüz yok"],
+  "Nova djelatnost ili novi reel": [
+    "A new business or a new reel",
+    "Neuer Betrieb oder neues Reel",
+    "نشاط تجاري جديد أو Reel جديد",
+    "Yeni işletme veya yeni Reel",
+  ],
   "Podaci naloga": ["Account details", "Kontodaten", "بيانات الحساب", "Hesap bilgileri"],
   Verifikacija: ["Verification", "Verifizierung", "التوثيق", "Doğrulama"],
   Verifikovan: ["Verified", "Verifiziert", "موثَّق", "Doğrulandı"],
@@ -2244,6 +2251,13 @@ export const account: Messages = {
     "إن كان لديك نشاط تجاري، أنه ملكك فعلًا",
     "Bir işletmen varsa, gerçekten sana ait olduğu",
   ],
+  "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.":
+    [
+      "Administration contacts you to arrange the check. The badge cannot be bought and does not come with a membership.",
+      "Die Verwaltung meldet sich und vereinbart die Prüfung. Das Abzeichen kann nicht gekauft werden und gehört zu keiner Mitgliedschaft.",
+      "تتواصل معك الإدارة لترتيب التحقق. لا تُشترى الشارة ولا تأتي مع العضوية.",
+      "Yönetim seninle iletişime geçip kontrolü ayarlar. Rozet satın alınamaz ve üyelikle gelmez.",
+    ],
   "Ne sjećaš se trenutne?": [
     "Can't remember the current one?",
     "Du erinnerst dich nicht an das aktuelle?",
@@ -2977,7 +2991,4 @@ export const account: Messages = {
     "احجز خدمة أو إقامة أو مركبة لدى نشاط تجاري يقدّم مواعيد.",
     "Randevu veren bir işletmede hizmet, konaklama ya da araç ayırt.",
   ],
-  // Vrste obavijesti: the two channels as group names (iPhone look, 2026-12-14).
-  "Na telefon": ["On the phone", "Aufs Telefon", "على الهاتف", "Telefona"],
-  "Na email": ["By email", "Per E-Mail", "عبر البريد الإلكتروني", "E-postayla"],
 };

@@ -1,150 +1,199 @@
 /*
- * Obavijesti of the fifth version (prototype v5): the way back and the settings in a bar, the big
- * title, "Označi sve pročitano" as an underlined link, then Novo and Ranije as rows under
- * hairlines: a round sign (the accent's soft colour while unread), the title, who or what it is
- * about, the time and a chevron. Tokens only.
+ * Notifications, as drawn (KomunikacijaApp, 2026-12-14): the bar with the way home and "Pročitano",
+ * then the unread ones under "Novo" and the rest under "Ranije", each group one rounded card whose
+ * rows carry a round icon (filled in the accent while unread), the event, what it is about and
+ * when, and a dot while unread.
  */
 .page {
-  display: flex;
-  width: min(calc(100% - 40px), 49rem);
-  flex-direction: column;
-  margin-inline: auto;
-  padding-block: var(--space-2) var(--space-10);
+  padding-bottom: calc(var(--space-8) + var(--mobile-dock-space, 0px));
 }
-.bar {
+.barEnd {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-inline: calc(var(--space-3) * -1);
+  gap: var(--space-1);
 }
-.bar svg[data-back] {
-  rotate: 180deg;
+.barEnd form {
+  display: contents;
 }
-.title {
-  margin: var(--space-3) 0 var(--space-3);
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.03em;
+.barText,
+.barIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tap);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.alert {
-  margin: 0 0 var(--space-3);
-  color: var(--ui-danger);
+.barText {
+  padding: 0 var(--space-3);
 }
-.empty {
-  color: var(--ui-text-secondary);
+.barIcon {
+  width: var(--tap);
 }
-.readAll {
-  min-height: var(--tap);
-  padding: 0;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-bold);
+.barIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.barText:active,
+.barIcon:active {
+  scale: 0.94;
+}
+.count,
+.notice {
+  margin: 0;
+  padding: 0 var(--space-5);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
 .group {
-  margin-top: var(--space-5);
+  padding: 28px var(--space-4) 0;
 }
 .group h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
+  letter-spacing: 0;
 }
 .list {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
 }
 .list li {
-  border-bottom: 1px solid var(--ui-line);
+  position: relative;
 }
-.list li[data-selected] {
-  background: var(--ui-meko);
-}
-.list form {
-  margin: 0;
+/* The inset hairline between rows starts after the icon. */
+.list li + li::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 62px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
 }
 .event {
   display: flex;
-  width: 100%;
   align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-4) 0;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-3) 14px;
   border: 0;
-  background: none;
+  background: transparent;
   color: var(--ui-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.event:active {
+  background: var(--ui-surface-hover);
 }
 .event:focus-visible {
-  border-radius: var(--ui-radius-sm);
   outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+.list li[data-selected] .event {
+  background: var(--ui-accent-soft);
 }
 .icon {
   display: grid;
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
   place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--ui-meko);
-  color: var(--ui-text);
-}
-.event[data-unread] .icon {
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
 }
+.event[data-unread] .icon {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
 .icon svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .content {
   display: flex;
-  min-width: 0;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 2px;
+  overflow-wrap: anywhere;
 }
 .content strong {
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-bold);
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-weight: var(--fw-semibold);
+}
+.event[data-unread] .content strong {
+  font-weight: var(--fw-heavy);
 }
 .context {
-  color: var(--ui-text-secondary);
+  color: var(--ui-muted);
   font-size: var(--fs-body);
-  line-height: 20px;
-  overflow-wrap: anywhere;
+  line-height: var(--lh-body);
 }
 .content time {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
 }
-.arrow {
+.unread {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 4px;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .pages {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-4) 0;
 }
 .secondary {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--tap);
   padding: 0 var(--space-4);
-  border: 1px solid var(--ui-text);
-  border-radius: var(--ui-radius-button);
-  color: var(--ui-text);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
   font-weight: var(--fw-bold);
-  text-decoration: none;
 }

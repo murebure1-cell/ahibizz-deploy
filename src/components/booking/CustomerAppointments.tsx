@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { appointmentClock, appointmentDay, appointmentTile } from "../../lib/appointment-display";
+import { appointmentDay, appointmentHours, appointmentTile } from "../../lib/appointment-display";
 import {
   type BookingEntry,
   type BookingListView,
@@ -18,12 +18,6 @@ import {
   bookingWrite,
 } from "../../lib/booking-client";
 import {
-  appointmentPath,
-  cancelConfirm,
-  cancelKeep,
-  cancelTexts,
-} from "../../lib/customer-appointment";
-import {
   type CustomerAppointmentsState,
   customerAppointmentCancelled,
   customerAppointmentsFailed,
@@ -38,9 +32,8 @@ import {
   AppointmentCard,
   type AppointmentTone,
   appointmentAction,
-  appointmentLongDay,
   BusinessActions,
-  CancelInSheet,
+  CancelAppointment,
 } from "./AppointmentCard";
 import styles from "./appointments.module.css";
 import { listenForBookingResume } from "./booking-resume";
@@ -259,37 +252,8 @@ function AppointmentsWorkspace({
   }
   return (
     <section className={styles.list} aria-label={t("Moji termini")} data-design="appointments">
-      {heading && (
-        <div className={styles.head}>
-          <h2>{t("Moji termini")}</h2>
-        </div>
-      )}
-      {/* As drawn: the two pills, and the refresh at the end of their row. */}
-      <div className={styles.viewsRow}>
-        <fieldset className={styles.views} aria-label={t("Prikaz termina")}>
-          {(
-            [
-              ["upcoming", t("Aktuelni")],
-              ["history", t("Historija")],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="ui-pill"
-              aria-pressed={view === value}
-              disabled={busy}
-              onClick={() => {
-                setView(value);
-                setPage(1);
-                setError("");
-                setNotice("");
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </fieldset>
+      <div className={styles.head}>
+        {heading && <h2>{t("Moji termini")}</h2>}
         <button
           type="button"
           className={styles.refresh}
@@ -301,6 +265,29 @@ function AppointmentsWorkspace({
           <Icon name="refresh" aria-hidden="true" />
         </button>
       </div>
+      <fieldset className={styles.views} aria-label={t("Prikaz termina")}>
+        {(
+          [
+            ["upcoming", t("Aktuelni")],
+            ["history", t("Historija")],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={view === value}
+            disabled={busy}
+            onClick={() => {
+              setView(value);
+              setPage(1);
+              setError("");
+              setNotice("");
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
       {error && (
         <div role="alert" className={styles.problem}>
           <p>{error}</p>
@@ -329,32 +316,22 @@ function AppointmentsWorkspace({
             <div className={styles.cards} aria-busy={loading} data-stagger="">
               {entries.map((entry) => {
                 const ahead = new Date(entry.startsAt) > new Date();
-                const day = appointmentLongDay(new Date(entry.startsAt), locale, entry.timezone);
-                const hours = `${appointmentClock(entry.startsAt, entry.timezone)}–${appointmentClock(entry.endsAt, entry.timezone)}`;
                 return (
                   <AppointmentCard
                     key={entry.id}
-                    detailHref={appointmentPath("service", entry.id)}
                     tile={appointmentTile(appointmentDay(entry.startsAt, entry.timezone), locale)}
                     spoken={bookingDate(entry.startsAt, entry.timezone, { locale })}
-                    day={day}
-                    hours={hours}
-                    title={
-                      <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
-                        {entry.businessTitle}
-                      </Link>
-                    }
+                    title={entry.serviceName ?? t("Termin")}
                     detail={
                       <>
-                        <span dir="auto">{entry.serviceName ?? t("Termin")}</span>
-                        {entry.durationMinutes ? (
-                          <>
-                            {" · "}
-                            <bdi>{entry.durationMinutes} min</bdi>
-                          </>
-                        ) : null}
-                        {" · "}
-                        <bdi>{bookingMoney(entry.priceMinor)}</bdi>
+                        <Link href={`/djelatnosti/${entry.businessId}`} dir="auto">
+                          {entry.businessTitle}
+                        </Link>
+                        {` · ${appointmentHours(
+                          entry,
+                          appointmentDay(new Date().toISOString(), entry.timezone),
+                          locale,
+                        )} · ${bookingMoney(entry.priceMinor)}`}
                         {entry.staffName && (
                           <>
                             {" · "}
@@ -373,22 +350,9 @@ function AppointmentsWorkspace({
                       directions={entry.status === "confirmed" && ahead}
                     />
                     {["requested", "confirmed"].includes(entry.status) && ahead && (
-                      <CancelInSheet
+                      <CancelAppointment
                         label={t("Otkaži")}
                         disabled={busy || loading}
-                        question={t(cancelTexts.service.question)}
-                        about={
-                          <>
-                            <span dir="auto">{entry.businessTitle}</span>
-                            {" · "}
-                            <span dir="auto">{entry.serviceName ?? t("Termin")}</span>
-                            {" · "}
-                            {day} <bdi dir="ltr">{hours}</bdi>
-                          </>
-                        }
-                        note={t(cancelTexts.service.note)}
-                        confirmLabel={t(cancelConfirm)}
-                        keepLabel={t(cancelKeep)}
                         onConfirm={() => void cancel(entry)}
                       />
                     )}

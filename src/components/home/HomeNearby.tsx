@@ -20,6 +20,7 @@ import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
+import { homeQuickCities } from "./cities";
 import { HomeBusinessRail, HomeEmptyState } from "./HomeSurface";
 import homeStyles from "./home.module.css";
 import styles from "./nearby.module.css";
@@ -303,8 +304,6 @@ export function HomeNearbyResults({ exampleId }: { exampleId?: string }) {
   return <NearbyCards exampleId={exampleId} />;
 }
 
-const quickCities = ["Sarajevo", "Tuzla", "Zenica", "Mostar", "Banja Luka", "Bihać"];
-
 /** Without a location the section still offers a one-tap way to see businesses. */
 function NearbyWithoutLocation({ denied }: { denied: boolean }) {
   const t = useT();
@@ -316,7 +315,7 @@ function NearbyWithoutLocation({ denied }: { denied: boolean }) {
           : t("Lokacija nije dostupna. Odaberi grad.")}
       </p>
       <nav className={styles.cities} aria-label={t("Brzi izbor grada")}>
-        {quickCities.map((city) => (
+        {homeQuickCities.map((city) => (
           <Link key={city} href={homePlacePath(city)} scroll={false}>
             {city}
           </Link>

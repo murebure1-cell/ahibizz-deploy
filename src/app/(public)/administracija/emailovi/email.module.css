@@ -1,118 +1,87 @@
-/*
- * Email poruke (prototype v5 "ostalo/emailovi"): the kinds in a list on the start side, the chosen
- * e-mail beside it on a soft canvas, the device choice above it. Tokens only.
- */
-.layout {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
-}
-.list {
-  position: sticky;
-  top: var(--space-4);
-  display: grid;
-  gap: var(--space-4);
-  max-height: calc(100vh - var(--space-4) * 2);
-  overflow-y: auto;
-  padding-block: var(--space-1);
-  overscroll-behavior: contain;
-}
-.group {
-  display: grid;
-  gap: 2px;
-}
-.groupName {
-  padding: var(--space-2) 14px;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
-}
-.list a {
-  display: grid;
-  gap: 2px;
-  min-height: var(--tap);
-  padding: 10px 14px;
-  border-radius: var(--ui-radius-md);
+.page {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px) 0 64px;
   color: var(--ui-text);
+}
+.back {
+  color: var(--ui-text-secondary);
   text-decoration: none;
-  transition: background-color var(--motion-fast) var(--ease-out);
+  font-weight: 600;
 }
-.list a:hover {
-  background: var(--ui-hover);
+.back:hover {
+  text-decoration: underline;
 }
-.list a[aria-current="page"] {
-  background: var(--ui-surface-soft);
-}
-.list a:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -2px;
-}
-.list b {
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  overflow-wrap: anywhere;
-}
-.list span {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: var(--fw-medium);
-}
-.main {
-  display: grid;
-  gap: var(--space-5);
-  min-width: 0;
+.page h1 {
+  margin: 16px 0 24px;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.15;
 }
 .picker {
-  display: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 24px;
+  font-weight: 700;
 }
 .controls {
   display: flex;
   min-width: 0;
-  gap: var(--space-2);
+  gap: 8px;
+}
+.controls select,
+.controls button {
+  min-height: 44px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-sm);
+  padding: 0 14px;
+  font: inherit;
 }
 .controls select {
   flex: 1;
   min-width: 0;
+  background: var(--ui-input);
+  color: var(--ui-text);
   text-overflow: ellipsis;
+}
+.controls button {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-accent);
   cursor: pointer;
 }
 .preview {
-  display: grid;
-  gap: var(--space-4);
   min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-raised);
+  overflow: hidden;
 }
 .subject {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 10px 16px;
+  margin: 20px;
 }
 .subject h2 {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fw-bold);
-  letter-spacing: -0.01em;
+  margin: 4px 0 0;
+  font-size: clamp(1.15rem, 2.5vw, 1.4rem);
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.subject p {
-  margin-top: 4px;
-  overflow-wrap: anywhere;
+.label {
+  font-size: 0.875rem;
+  color: var(--ui-text-secondary);
 }
 .active,
 .draft {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: var(--ui-radius-pill);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
+  display: inline-block;
+  border-radius: 99px;
+  padding: 5px 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .active {
   background: var(--ui-success-soft);
@@ -120,16 +89,18 @@
 }
 .draft {
   background: var(--ui-surface-soft);
-  color: var(--ui-text);
+  color: var(--ui-text-secondary);
 }
 .devices {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 20px 16px;
+  padding: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
 }
+.hidden,
 .devices input {
   position: absolute;
   width: 1px;
@@ -142,26 +113,20 @@
   cursor: pointer;
 }
 .devices span {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 20px;
-  border: 1px solid var(--ui-rub);
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-semibold);
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
+  display: block;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ui-muted);
 }
 .devices input:checked + span {
-  border-color: var(--ui-selected);
-  background: var(--ui-selected);
-  color: var(--ui-on-selected);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
 }
 .devices input:focus-visible + span,
+.controls :focus-visible,
+.back:focus-visible,
 .plain summary:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
@@ -169,70 +134,44 @@
 .canvas {
   display: grid;
   justify-items: center;
-  padding: var(--space-6);
-  border-radius: var(--ui-radius-lg);
   background: var(--ui-surface-soft);
+  border-block: 1px solid var(--ui-border);
 }
 .canvas iframe {
   width: 100%;
-  max-width: 640px;
   min-width: 0;
   height: clamp(535px, 72vh, 800px);
   border: 0;
-  border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
-  transition: max-width var(--motion-base) var(--ease-out);
 }
 .preview:has(input[value="phone"]:checked) iframe {
   max-width: 390px;
+  outline: 1px solid var(--ui-border);
+}
+.plain {
+  padding: 16px 20px;
 }
 .plain summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
+  width: fit-content;
   cursor: pointer;
-  font-weight: var(--fw-semibold);
+  font-weight: 600;
 }
 .plain pre {
-  margin: var(--space-2) 0 0;
-  padding: var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
-  color: var(--ui-text);
+  margin: 12px 0 0;
+  color: var(--ui-text-secondary);
   font: inherit;
-  font-size: var(--fs-meta);
-  line-height: 1.6;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-  .list {
-    display: none;
-  }
-  .picker {
-    display: grid;
-    gap: var(--space-2);
-  }
-}
-@media (max-width: 743px) {
-  .canvas {
-    padding: var(--space-3);
-  }
 }
 @media (max-width: 440px) {
   .devices {
     display: none;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .canvas iframe,
-  .list a,
-  .devices span {
-    transition: none;
+  .subject {
+    margin: 16px;
+  }
+  .plain {
+    padding: 14px 16px;
   }
 }

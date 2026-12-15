@@ -56,7 +56,8 @@ export function offersInstall(input: {
   now: number;
 }): boolean {
   if (input.installed || input.playEdition || input.way === "firefox") return false;
-  if (input.pathname === "/instaliraj") return false;
+  // Never over the install page itself, nor over the intro (/uvod), a screen of its own.
+  if (input.pathname === "/instaliraj" || input.pathname === "/uvod") return false;
   const last = Number(input.lastOffered);
   if (input.lastOffered === null || !Number.isFinite(last) || last > input.now) return true;
   return input.now - last >= installOfferPauseMs;

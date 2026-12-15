@@ -15,6 +15,8 @@ import { tokenMs } from "../../../lib/motion-tokens";
 import { DotCharacter, type DotMood } from "../../brand/DotCharacter";
 import { Icon } from "../../Icon";
 import { useT } from "../../i18n/LocaleProvider";
+import { SendGlyph } from "../../messaging/SendGlyph";
+import chat from "./ask-dot.module.css";
 import styles from "./web-home.module.css";
 
 /** A mood that plays for its own round (or two) and then settles back into breathing. */
@@ -96,17 +98,168 @@ export function HomeAskDot({
 
   const answered = reply?.kind === "topic" || reply?.kind === "model" ? reply : null;
   const content = answered?.topic ? helpTopicContent(answered.topic, IS_PLAY_EDITION) : null;
-  return (
-    <section
-      className={plain ? styles.dotPlain : `${styles.card} ${styles.dot}`}
-      aria-label={t("Pitaj AhiDota")}
-    >
-      {!plain && (
-        <div className={styles.dotHead}>
-          <h2>{t("Pitaj AhiDota")}</h2>
-          <span className={styles.dotRole}>{t("savjetnik")}</span>
+  // What Dot says now, the question it answers and where it sends: one model for both looks.
+  const asked = typing ? null : (reply?.question ?? null);
+  const said = typing
+    ? t("Slušam… Napiši šta ti treba, pa ću ti pokazati gdje i kako.")
+    : asking
+      ? t("Razmišljam…")
+      : answered
+        ? // The model writes in the language of the question; the help text is translated.
+          answered.kind === "model"
+          ? answered.answer
+          : content
+            ? t(content.answer)
+            : ""
+        : reply
+          ? reply.kind === "limit"
+            ? t("Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.")
+            : t("To još ne znam. Mogu te poslati na pretragu ili u pomoć.")
+          : t(
+              "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",
+            );
+  const links: { href: string; label: string; icon: "search" | "help" }[] =
+    typing || asking || !reply
+      ? []
+      : answered
+        ? [
+            ...(answered.kind === "model" && answered.search
+              ? [
+                  {
+                    href: `/pretraga?${new URLSearchParams({ q: answered.search })}`,
+                    label: t("Traži u djelatnostima"),
+                    icon: "search" as const,
+                  },
+                ]
+              : []),
+            ...(content
+              ? helpLinks(content.links, false).map((link) => ({
+                  href: link.href,
+                  label: t(link.label),
+                  icon: "help" as const,
+                }))
+              : []),
+            ...(answered.topic
+              ? [
+                  {
+                    href: `/pomoc?tema=${answered.topic}`,
+                    label: t("Više u pomoći"),
+                    icon: "help" as const,
+                  },
+                ]
+              : []),
+          ]
+        : [
+            {
+              href: `/pretraga?${new URLSearchParams({ q: reply.question })}`,
+              label: t("Traži u djelatnostima"),
+              icon: "search",
+            },
+            { href: "/pomoc", label: t("Otvori pomoć"), icon: "help" },
+          ];
+  const form = (
+    <form className={plain ? chat.compose : styles.ask} onSubmit={ask}>
+      <label className={styles.srOnly} htmlFor="home-dot-question">
+        {t("Pitanje za AhiDota")}
+      </label>
+      <input
+        id="home-dot-question"
+        className={plain ? undefined : styles.askField}
+        type="text"
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+        placeholder={t("Napiši AhiDotu…")}
+        maxLength={dotQuestionMax}
+        autoComplete="off"
+        enterKeyHint="send"
+      />
+      <button
+        type="submit"
+        className={plain ? chat.send : styles.askSend}
+        aria-label={t("Pošalji pitanje")}
+        disabled={asking}
+      >
+        {plain ? <SendGlyph /> : <Icon name="arrow" />}
+      </button>
+    </form>
+  );
+  const suggestions = (
+    <div className={plain ? chat.chips : styles.suggestions}>
+      {dotSuggestions.map((suggestion) => (
+        <button
+          key={suggestion.topic}
+          type="button"
+          aria-pressed={reply?.kind === "topic" && reply.topic === suggestion.topic}
+          disabled={asking}
+          onClick={() => {
+            setQuestion("");
+            answer({ kind: "topic", topic: suggestion.topic, question: t(suggestion.label) });
+          }}
+        >
+          {t(suggestion.label)}
+        </button>
+      ))}
+    </div>
+  );
+
+  // In the phone's sheet, as drawn (KomunikacijaApp "ahidot", 2026-12-14): Dot's face and name,
+  // his greeting and the suggestions, the question asked on the right and his answer on the left
+  // with where to go next, and the field at the foot.
+  if (plain)
+    return (
+      <section className={chat.chat} aria-label={t("Pitaj AhiDota")}>
+        <div className={chat.head}>
+          <DotCharacter
+            className={chat.figure}
+            mood={shown}
+            look={typing ? dotLook(question.length) : undefined}
+          />
+          <strong>{t("AhiDot")}</strong>
+          <span>{t("Savjetnik AhiBizza")}</span>
         </div>
-      )}
+        <div className={chat.talk} aria-live="polite">
+          <p className={chat.bubble}>
+            {t(
+              "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",
+            )}
+          </p>
+          {suggestions}
+          {asked !== null && (
+            <p className={chat.bubble} data-me="">
+              <bdi>{asked}</bdi>
+            </p>
+          )}
+          {(reply || typing) && (
+            <p className={chat.bubble} data-waiting={typing || asking || undefined}>
+              {said}
+            </p>
+          )}
+          {links.length > 0 && (
+            <ul className={chat.links}>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} prefetch={false}>
+                    <Icon name={link.icon} />
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={chat.note}>
+            {t("AhiDot kaže kad nešto ne zna i šalje te na pravu stranu.")}
+          </p>
+        </div>
+        {form}
+      </section>
+    );
+
+  return (
+    <section className={`${styles.card} ${styles.dot}`} aria-label={t("Pitaj AhiDota")}>
+      <div className={styles.dotHead}>
+        <h2>{t("Pitaj AhiDota")}</h2>
+        <span className={styles.dotRole}>{t("savjetnik")}</span>
+      </div>
       <div className={styles.dotTalk}>
         <DotCharacter
           className={styles.dotFigure}
@@ -114,127 +267,27 @@ export function HomeAskDot({
           look={typing ? dotLook(question.length) : undefined}
         />
         <div className={styles.bubble} aria-live="polite">
-          {typing ? (
-            <p>{t("Slušam… Napiši šta ti treba, pa ću ti pokazati gdje i kako.")}</p>
-          ) : asking ? (
-            <>
-              <span className={styles.bubbleQuestion}>
-                <bdi>{reply.question}</bdi>
-              </span>
-              <p>{t("Razmišljam…")}</p>
-            </>
-          ) : answered ? (
-            <>
-              <span className={styles.bubbleQuestion}>
-                <bdi>{answered.question}</bdi>
-              </span>
-              {/* The model writes in the language of the question; the help text is translated. */}
-              <p>
-                {answered.kind === "model" ? answered.answer : content ? t(content.answer) : ""}
-              </p>
-              <ul className={styles.bubbleLinks}>
-                {answered.kind === "model" && answered.search && (
-                  <li>
-                    <Link
-                      href={`/pretraga?${new URLSearchParams({ q: answered.search })}`}
-                      prefetch={false}
-                    >
-                      {t("Traži u djelatnostima")}
-                    </Link>
-                  </li>
-                )}
-                {content &&
-                  helpLinks(content.links, false).map((link) => (
-                    <li key={link.href}>
-                      <Link href={link.href} prefetch={false}>
-                        {t(link.label)}
-                      </Link>
-                    </li>
-                  ))}
-                {answered.topic && (
-                  <li>
-                    <Link href={`/pomoc?tema=${answered.topic}`} prefetch={false}>
-                      {t("Više u pomoći")}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </>
-          ) : reply ? (
-            <>
-              <span className={styles.bubbleQuestion}>
-                <bdi>{reply.question}</bdi>
-              </span>
-              <p>
-                {reply.kind === "limit"
-                  ? t("Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.")
-                  : t("To još ne znam. Mogu te poslati na pretragu ili u pomoć.")}
-              </p>
-              <ul className={styles.bubbleLinks}>
-                <li>
-                  <Link
-                    href={`/pretraga?${new URLSearchParams({ q: reply.question })}`}
-                    prefetch={false}
-                  >
-                    {t("Traži u djelatnostima")}
+          {asked !== null && (
+            <span className={styles.bubbleQuestion}>
+              <bdi>{asked}</bdi>
+            </span>
+          )}
+          <p>{said}</p>
+          {links.length > 0 && (
+            <ul className={styles.bubbleLinks}>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} prefetch={false}>
+                    {link.label}
                   </Link>
                 </li>
-                <li>
-                  <Link href="/pomoc" prefetch={false}>
-                    {t("Otvori pomoć")}
-                  </Link>
-                </li>
-              </ul>
-            </>
-          ) : (
-            <p>
-              {t(
-                "Selam! Ja sam AhiDot, savjetnik AhiBizza. Pitaj me kako naći uslugu, zakazati termin ili objaviti djelatnost.",
-              )}
-            </p>
+              ))}
+            </ul>
           )}
         </div>
       </div>
-      <form className={styles.ask} onSubmit={ask}>
-        <label className={styles.srOnly} htmlFor="home-dot-question">
-          {t("Pitanje za AhiDota")}
-        </label>
-        <input
-          id="home-dot-question"
-          className={styles.askField}
-          type="text"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder={t("Napiši AhiDotu…")}
-          maxLength={dotQuestionMax}
-          autoComplete="off"
-          enterKeyHint="send"
-        />
-        <button
-          type="submit"
-          className={styles.askSend}
-          aria-label={t("Pošalji pitanje")}
-          disabled={asking}
-        >
-          <Icon name="arrow" />
-        </button>
-      </form>
-      <div className={styles.suggestions}>
-        {dotSuggestions.map((suggestion) => (
-          <button
-            key={suggestion.topic}
-            type="button"
-            aria-pressed={reply?.kind === "topic" && reply.topic === suggestion.topic}
-            disabled={asking}
-            onClick={() => {
-              setQuestion("");
-              answer({ kind: "topic", topic: suggestion.topic, question: t(suggestion.label) });
-            }}
-          >
-            {t(suggestion.label)}
-          </button>
-        ))}
-      </div>
+      {form}
+      {suggestions}
       <p className={styles.dotNote}>
         {t("AhiDot kaže kad nešto ne zna i šalje te na pravu stranu.")}
       </p>

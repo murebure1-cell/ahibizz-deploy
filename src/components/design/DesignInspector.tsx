@@ -1,5 +1,4 @@
 "use client";
-import { msg } from "../../lib/i18n/translate";
 import {
   type DesignProperty,
   type DesignVariant,
@@ -9,13 +8,11 @@ import {
   homeSections,
   type VisualDesign,
 } from "../../lib/visual-design";
-import { Icon } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
 import styles from "./visual-designer.module.css";
 
 const groups = [
   {
-    label: msg("Boje i površina"),
+    label: "Boje i površina",
     matches: (s: string) =>
       [
         "color",
@@ -27,15 +24,12 @@ const groups = [
         "backdrop-filter",
       ].includes(s),
   },
+  { label: "Tipografija", matches: (s: string) => s.startsWith("font-") || s === "text-align" },
   {
-    label: msg("Tipografija"),
-    matches: (s: string) => s.startsWith("font-") || s === "text-align",
-  },
-  {
-    label: msg("Razmaci"),
+    label: "Razmaci",
     matches: (s: string) => s.startsWith("margin-") || s.startsWith("padding-") || s === "gap",
   },
-  { label: msg("Fotografija"), matches: (s: string) => s.startsWith("object-") },
+  { label: "Fotografija", matches: (s: string) => s.startsWith("object-") },
 ];
 function toHex(value: string | undefined) {
   if (!value) return null;
@@ -52,29 +46,28 @@ function toHex(value: string | undefined) {
   return `#${channels.join("")}`;
 }
 const friendlyOptions: Record<string, string> = {
-  none: msg("Bez efekta"),
-  start: msg("Lijevo"),
-  center: msg("Centar"),
-  end: msg("Desno"),
-  top: msg("Vrh"),
-  bottom: msg("Dno"),
-  left: msg("Lijevo"),
-  right: msg("Desno"),
-  "top left": msg("Gore lijevo"),
-  "top right": msg("Gore desno"),
-  "bottom left": msg("Dolje lijevo"),
-  "bottom right": msg("Dolje desno"),
-  "system-ui, sans-serif": msg("Sistemski"),
+  none: "Bez efekta",
+  start: "Lijevo",
+  center: "Centar",
+  end: "Desno",
+  top: "Vrh",
+  bottom: "Dno",
+  left: "Lijevo",
+  right: "Desno",
+  "top left": "Gore lijevo",
+  "top right": "Gore desno",
+  "bottom left": "Dolje lijevo",
+  "bottom right": "Dolje desno",
+  "system-ui, sans-serif": "Sistemski",
   "Arial, sans-serif": "Arial",
   "Georgia, serif": "Georgia",
-  "ui-monospace, monospace": msg("Jednake širine"),
-  cover: msg("Popuni okvir"),
-  contain: msg("Cijela fotografija"),
+  "ui-monospace, monospace": "Jednake širine",
+  cover: "Popuni okvir",
+  contain: "Cijela fotografija",
 };
 function optionLabel(property: DesignProperty, value: string, index: number) {
   if (friendlyOptions[value]) return friendlyOptions[value];
-  if (property.name === "box-shadow")
-    return [msg("Bez sjene"), msg("Blaga"), msg("Srednja"), msg("Duboka")][index];
+  if (property.name === "box-shadow") return ["Bez sjene", "Blaga", "Srednja", "Duboka"][index];
   if (property.name === "backdrop-filter") return value.replace("blur(", "").replace(")", "");
   return value;
 }
@@ -91,7 +84,6 @@ export function StyleInspector({
   computed: Record<string, string>;
   change: (next: VisualDesign) => void;
 }) {
-  const t = useT();
   const values = design.rules[target]?.[variant] ?? {};
   function set(name: string, value: string | undefined) {
     const rules = { ...design.rules },
@@ -108,10 +100,10 @@ export function StyleInspector({
   return (
     <>
       {groups
-        .filter((g) => g.label !== msg("Fotografija") || target.endsWith("photo"))
+        .filter((g) => g.label !== "Fotografija" || target.endsWith("photo"))
         .map((group, index) => (
           <details key={group.label} className={styles.group} open={index === 0 || undefined}>
-            <summary>{t(group.label)}</summary>
+            <summary>{group.label}</summary>
             <div className={styles.fieldList}>
               {designProperties
                 .filter((prop) => group.matches(prop.name))
@@ -123,7 +115,7 @@ export function StyleInspector({
                     alpha = hex.length === 9 ? Number.parseInt(hex.slice(7), 16) : 255;
                   return (
                     <div key={prop.name} className={styles.field}>
-                      <label htmlFor={id}>{t(prop.label)}</label>
+                      <label htmlFor={id}>{prop.label}</label>
                       <div className={styles.propertyValue}>
                         {prop.kind === "color" ? (
                           <input
@@ -170,10 +162,10 @@ export function StyleInspector({
                             value={value ?? ""}
                             onChange={(e) => set(prop.name, e.target.value || undefined)}
                           >
-                            <option value="">{t("Iz teme")}</option>
+                            <option value="">Iz teme</option>
                             {prop.options?.map((option, i) => (
                               <option key={option} value={option}>
-                                {t(optionLabel(prop, option, i) ?? option)}
+                                {optionLabel(prop, option, i)}
                               </option>
                             ))}
                           </select>
@@ -182,17 +174,17 @@ export function StyleInspector({
                           <button
                             type="button"
                             className={styles.clear}
-                            aria-label={t("Vrati iz teme — {name}", { name: t(prop.label) })}
-                            title={t("Vrati iz teme")}
+                            aria-label={`Vrati iz teme — ${prop.label}`}
+                            title="Vrati iz teme"
                             onClick={() => set(prop.name, undefined)}
                           >
-                            <Icon name="refresh" aria-hidden="true" />
+                            ↺
                           </button>
                         )}
                       </div>
                       {prop.name === "background-color" && (
                         <div className={styles.alpha}>
-                          <label htmlFor="surface-alpha">{t("Neprozirnost")}</label>
+                          <label htmlFor="surface-alpha">Neprozirnost</label>
                           <input
                             id="surface-alpha"
                             type="range"
@@ -227,7 +219,6 @@ export function HomeEditor({
   design: VisualDesign;
   change: (next: VisualDesign) => void;
 }) {
-  const t = useT();
   function move(index: number, direction: number) {
     const order = [...design.homeOrder],
       item = order.splice(index, 1)[0];
@@ -237,24 +228,25 @@ export function HomeEditor({
   }
   return (
     <details className={styles.group}>
-      <summary>{t("Sadržaj početne")}</summary>
+      <summary>Sadržaj početne</summary>
       <div className={styles.fieldList}>
         <label className={styles.textField}>
-          {t("Naslovna fotografija")}
+          Naslovna fotografija
           <select
             value={homeCoverId(design.heroImage)}
             onChange={(event) => change({ ...design, heroImage: homeCoverId(event.target.value) })}
           >
             {Object.entries(homeCoverPhotos).map(([id, photo]) => (
               <option key={id} value={id}>
-                {t(photo.label)}
+                {photo.label}
               </option>
             ))}
           </select>
         </label>
         <label className={styles.textField}>
-          {t("Glavni naslov")}
+          Glavni naslov
           <textarea
+            aria-label="Glavni naslov"
             maxLength={100}
             rows={2}
             value={design.heroTitle}
@@ -262,25 +254,25 @@ export function HomeEditor({
           />
         </label>
         <label className={styles.textField}>
-          {t("Podnaslov")}
+          Podnaslov
           <textarea
+            aria-label="Podnaslov"
             maxLength={160}
             rows={2}
             value={design.heroSubtitle ?? ""}
             onChange={(e) => change({ ...design, heroSubtitle: e.target.value })}
           />
         </label>
-        <h3>{t("Redoslijed sekcija")}</h3>
+        <h3>Redoslijed sekcija</h3>
         <ol className={styles.orderList}>
           {design.homeOrder.map((id, i) => {
-            const found = homeSections.find((s) => s.id === id)?.label;
-            const label = found ? t(found) : id;
+            const label = homeSections.find((s) => s.id === id)?.label ?? id;
             return (
               <li key={id}>
                 <label>
                   <span>{label}</span>
                   <input
-                    aria-label={t("Naslov sekcije — {label}", { label })}
+                    aria-label={`Naslov sekcije — ${label}`}
                     placeholder={label}
                     maxLength={75}
                     value={design.sectionTitles?.[id] ?? ""}
@@ -296,7 +288,7 @@ export function HomeEditor({
                   <button
                     type="button"
                     disabled={i === 0}
-                    aria-label={t("Pomjeri gore — {label}", { label })}
+                    aria-label={`Pomjeri gore — ${label}`}
                     onClick={() => move(i, -1)}
                   >
                     ↑
@@ -304,7 +296,7 @@ export function HomeEditor({
                   <button
                     type="button"
                     disabled={i === design.homeOrder.length - 1}
-                    aria-label={t("Pomjeri dolje — {label}", { label })}
+                    aria-label={`Pomjeri dolje — ${label}`}
                     onClick={() => move(i, 1)}
                   >
                     ↓

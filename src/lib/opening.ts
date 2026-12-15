@@ -130,6 +130,8 @@ const openPaths = [
   // "Oglašavanje na AhiBizzu" (2026-12-07), beside the landing page.
   "/oglasavanje",
   "/store-unavailable",
+  // The intro with slides (2026-12-14), shown once to a guest opening the installed app.
+  "/uvod",
   openingPath,
 ];
 

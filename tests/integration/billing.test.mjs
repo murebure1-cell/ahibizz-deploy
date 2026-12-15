@@ -42,13 +42,7 @@ import {
   deliverNextSponsoredNotice,
   queueSponsoredNotices,
 } from "../../src/server/promotions/notice-mail.ts";
-import {
-  countBanners,
-  decideBanner,
-  listDecidedBanners,
-  listPendingBanners,
-  switchOnPlace,
-} from "../../src/server/promotions/sponsored.ts";
+import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
 import { prepareDuePosts } from "../../src/server/social-posts.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -65,7 +59,7 @@ const products = {
   startup: "pdt_fixture_startup",
   business: "pdt_fixture_business",
 };
-const amounts = { basic: 1529, startup: 2551, business: 5108 };
+const amounts = { basic: 2556, startup: 4090, business: 6136 };
 // Ahi credits (migration 0084): one-time products, set beside the packages as on the server.
 const creditProducts = {
   small: "pdt_fixture_credits_small",
@@ -375,7 +369,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(stored, {
             status: "succeeded",
             package: "startup",
-            gross_minor: 2551,
+            gross_minor: 4090,
             currency: "EUR",
             user_id: "m1",
             order_id: orderId,
@@ -464,7 +458,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.equal((await decisions("m1")).length, 1);
           assert.equal((await periods("m1")).length, 1);
-          const other = Buffer.from(raw.toString().replace("2551", "2552"));
+          const other = Buffer.from(raw.toString().replace("4090", "4091"));
           assert.deepEqual(
             await receiveWebhook({ pool, config, dodo }, signed(id, other, t0), other, t0),
             {
@@ -738,7 +732,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.failed", refund(2, 4108, { status: "failed" }), { when: at(1) });
+          await send("refund.failed", refund(2, 5136, { status: "failed" }), { when: at(1) });
           assert.equal(await held("m10"), "business");
           assert.equal(
             (
@@ -748,7 +742,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).n,
             1000,
           );
-          await send("refund.succeeded", refund(3, 4108), { when: at(1) });
+          await send("refund.succeeded", refund(3, 5136), { when: at(1) });
           const row = await sub("m10");
           assert.equal(row.granted, false);
           same(row.refund_revoked_at, at(1));
@@ -759,7 +753,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT refunded_minor AS n FROM billing_payment WHERE dodo_payment_id='pay_m10_1'",
               )
             ).n,
-            5108,
+            6136,
           );
           assert.equal(
             (await decisions("m10")).at(-1).reason,
@@ -770,14 +764,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               .rows,
             [
               { status: "succeeded", amount_minor: 1000 },
-              { status: "failed", amount_minor: 4108 },
-              { status: "succeeded", amount_minor: 4108 },
+              { status: "failed", amount_minor: 5136 },
+              { status: "succeeded", amount_minor: 5136 },
             ],
           );
           // A dispute is held for the administration and changes no entitlement.
           const dispute = await send(
             "dispute.opened",
-            { dispute_id: "dsp_m10_1", payment_id: "pay_m10_1", amount: "5108", currency: "EUR" },
+            { dispute_id: "dsp_m10_1", payment_id: "pay_m10_1", amount: "6136", currency: "EUR" },
             { when: at(1) },
           );
           assert.equal(dispute.row.status, "held");
@@ -1095,7 +1089,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             created_at: t0.toISOString(),
           });
           dodoLedger.set("pay_m1_1", [
-            entry("led_1", "payment", 2551, true),
+            entry("led_1", "payment", 4090, true),
             entry("led_2", "payment_fees", 115, false),
             entry("led_3", "tax_fee", 12, false),
             entry("led_4", "refund_fees", 2, true),
@@ -1317,7 +1311,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 {
                   refund_id: "ref_r1_1",
                   payment_id: "pay_r1_1",
-                  amount: 5108,
+                  amount: 6136,
                   status: "succeeded",
                 },
               ],
@@ -1331,7 +1325,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT refunded_minor AS n FROM billing_payment WHERE dodo_payment_id='pay_r1_1'",
               )
             ).n,
-            5108,
+            6136,
           );
           assert.equal(
             (
@@ -1339,7 +1333,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 "SELECT amount_minor AS n FROM billing_refund WHERE dodo_refund_id='ref_r1_1'",
               )
             ).n,
-            5108,
+            6136,
           );
           assert.equal((await sub("r1")).granted, false);
           assert.equal(await held("r1"), "basic");
@@ -1379,7 +1373,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "payment.succeeded",
             payment("s2", 1, "startup", {
               metadata: meta(orderId, "startup"),
-              total_amount: "2551",
+              total_amount: "4090",
             }),
             { pending: true },
           );
@@ -1467,7 +1461,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             retry: false,
             dodo_session_id: "cks_shop_1",
             checkout_url: made.body.checkoutUrl,
-            amount_minor: 2551,
+            amount_minor: 4090,
             product_id: products.startup,
           });
           const sent = shop.checkouts[0];
@@ -1479,7 +1473,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.deepEqual(sent.metadata, meta(made.body.orderId, "startup"));
           assert.equal(sent.customization.force_language, "hr");
-          assert.equal(sent.customization.theme_config.pay_button_text, "Plati 25,51 €");
+          assert.equal(sent.customization.theme_config.pay_button_text, "Plati 40,90 €");
           // The same request again, and a new request for the same thing, give the same order.
           const replay = await placeOrder(shopDeps, "o1", first, "bs", undefined, t0);
           assert.deepEqual(replay, { status: 200, body: made.body });
@@ -1502,7 +1496,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(shop.checkouts[1].customization.force_language, "de");
           assert.equal(
             shop.checkouts[1].customization.theme_config.pay_button_text,
-            "Erneut versuchen · 51,08 €",
+            "Erneut versuchen · 61,36 €",
           );
           await assert.rejects(
             placeOrder(shopDeps, "o1", first, "bs", undefined, t0),
@@ -1621,7 +1615,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(said, [["Dodo product does not match the price list."]]);
           assert.equal((await latest("o6")).status, "failed");
           assert.equal(shop.checkouts.length, sent);
-          shop.prices.startup = 2551;
+          shop.prices.startup = 4090;
           forgetProductCheck();
         },
       );
@@ -1698,7 +1692,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           before = calls();
           assert.equal((await verifyOrder(deps, o1.orderId, "o1", at(0, 90))).state, "paid");
           assert.equal(calls(), before);
-          assert.equal(await paidOrderAmount(pool, o1.orderId, "o1"), 5108);
+          assert.equal(await paidOrderAmount(pool, o1.orderId, "o1"), 6136);
           assert.equal(await paidOrderAmount(pool, o1.orderId, "o2"), null);
           assert.equal((await storedOrderState(pool, o1.orderId, "o1")).state, "paid");
           assert.equal(await storedOrderState(pool, o1.orderId, "o2"), null);
@@ -2077,7 +2071,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               eurMinor: invoices[0].eurMinor,
               paidAt: invoices[0].paidAt,
             },
-            { package: "startup", kmPrice: 49.9, eurMinor: 2551, paidAt: t0.toISOString() },
+            { package: "startup", kmPrice: 80, eurMinor: 4090, paidAt: t0.toISOString() },
           );
           assert.deepEqual(await listInvoices(pool, "f1", config), []);
           assert.deepEqual(await listInvoices(pool, "c1", { mode: "live" }), []);
@@ -2196,7 +2190,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             const id = randomUUID();
             await q(
               `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,trial_days,theme,status,dodo_session_id,checkout_url)
-             VALUES($1,$2,$3,'test','basic',$4,1529,'EUR',10,'dark','open',$5,$6)`,
+             VALUES($1,$2,$3,'test','basic',$4,2556,'EUR',10,'dark','open',$5,$6)`,
               [
                 id,
                 user,
@@ -2266,7 +2260,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await one(
               "SELECT status, package, gross_minor FROM billing_payment WHERE dodo_payment_id='pay_t1_1'",
             ),
-            { status: "succeeded", package: "basic", gross_minor: 1529 },
+            { status: "succeeded", package: "basic", gross_minor: 2556 },
           );
 
           // A package changed during the trial, with no payment before: the first charge is the new
@@ -2538,7 +2532,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const liveSub = randomUUID();
           await q(
             `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status,dodo_session_id,checkout_url)
-           VALUES($1,'l1',$2,'live','startup',$3,2551,'EUR','dark','paid','cks_l1','https://checkout.dodopayments.com/session/cks_l1')`,
+           VALUES($1,'l1',$2,'live','startup',$3,4090,'EUR','dark','paid','cks_l1','https://checkout.dodopayments.com/session/cks_l1')`,
             [liveOrder, randomUUID(), products.startup],
           );
           await q(
@@ -2682,7 +2676,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const first = randomUUID();
           await q(
             `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status)
-           VALUES($1,'w1',$2,'test','startup',$3,2551,'EUR','dark','created')`,
+           VALUES($1,'w1',$2,'test','startup',$3,4090,'EUR','dark','created')`,
             [first, randomUUID(), products.startup],
           );
           const sent = shop.checkouts.length;
@@ -2711,7 +2705,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const stale = randomUUID();
           await q(
             `INSERT INTO billing_order(id,user_id,request_id,mode,package,product_id,amount_minor,currency,theme,status,created_at)
-           VALUES($1,'w2',$2,'test','startup',$3,2551,'EUR','dark','created',now() - interval '3 minutes')`,
+           VALUES($1,'w2',$2,'test','startup',$3,4090,'EUR','dark','created',now() - interval '3 minutes')`,
             [stale, randomUUID(), products.startup],
           );
           assert.equal(
@@ -2763,7 +2757,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           {
             status: "succeeded",
             package: "startup",
-            gross_minor: 2551,
+            gross_minor: 4090,
             charge_type: "renewal",
             order_id: null,
           },
@@ -3338,48 +3332,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (error) => error.code === "PLACE_TAKEN",
           );
           assert.equal(await balance("sp4"), 400);
-        },
-      );
-
-      await t.test(
-        "sponzorisano: the administration lists approved and rejected banners apart",
-        async () => {
-          // Owner, 2026-12-11 ("DA"): read only, from the rows as they stand.
-          const before = await inTransaction((client) => countBanners(client));
-          await member("spl1");
-          const b5 = await spBusiness("spl1", "Travnik");
-          await give("spl1", 400);
-          const waiting = await place("spl1", b5, "banner", { city: "Travnik" });
-          const counted = await inTransaction((client) => countBanners(client));
-          assert.equal(counted.pending, before.pending + 1);
-          const pending = await inTransaction((client) => listPendingBanners(client));
-          assert.ok(pending.some((item) => item.id === waiting.orderId));
-          const approved = await inTransaction((client) =>
-            listDecidedBanners(client, "approved", 0),
-          );
-          const shown = approved.banners.find((item) => item.ownerName === "Osoba sp3");
-          assert.ok(shown);
-          assert.equal(shown.width, 1600);
-          assert.equal(typeof shown.approvedAt, "string");
-          assert.ok(approved.banners.length <= 30);
-          const rejected = await inTransaction((client) =>
-            listDecidedBanners(client, "rejected", 0),
-          );
-          const gone = rejected.banners.find((item) => item.ownerName === "Osoba sp2");
-          assert.ok(gone);
-          assert.equal(gone.width, null);
-          assert.equal(gone.approvedAt, null);
-          assert.equal(gone.showing, false);
-          // The waiting banner is in neither decided list.
-          assert.ok(
-            ![...approved.banners, ...rejected.banners].some((item) => item.id === waiting.orderId),
-          );
-          await inTransaction((client) =>
-            decideBanner(client, "owner", waiting.orderId, false, new Date()),
-          );
-          const after = await inTransaction((client) => countBanners(client));
-          assert.equal(after.pending, before.pending);
-          assert.equal(after.rejected, counted.rejected + 1);
         },
       );
 

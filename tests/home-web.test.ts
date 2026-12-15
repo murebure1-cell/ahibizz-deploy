@@ -509,16 +509,3 @@ test("the person's own facts are read under the rules the account already uses",
   // Every read of the web home is awaited together, never one after another.
   assert.match(server, /await Promise\.all\(\[/);
 });
-
-test("a photo without text is named on the messages card, never shown there", () => {
-  const withPhoto = forYouCards(
-    input({ unreadThreads: 1 }, { latestUnread: { title: "Studio Lejla", body: "", photo: true } }),
-  );
-  assert.equal(text(card(withPhoto, "messages").line), "Studio Lejla: fotografija");
-  assert.equal(en("{name}: fotografija", { name: "Studio Lejla" }), "Studio Lejla: photo");
-  // Without text and without a photo there is nothing to say.
-  const empty = forYouCards(
-    input({ unreadThreads: 1 }, { latestUnread: { title: "Studio Lejla", body: "" } }),
-  );
-  assert.deepEqual(card(empty, "messages").line, []);
-});

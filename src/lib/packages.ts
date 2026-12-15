@@ -42,8 +42,8 @@ const catalogue: Record<PackageId, PackageFacts> = {
     name: "Basic",
     businessLimit: 1,
     unitLimit: 1,
-    monthlyPrice: 29.9,
-    monthlyChargeEurCents: 1529,
+    monthlyPrice: 50,
+    monthlyChargeEurCents: 2556,
     freeMonths: 12,
     reels: { count: 1, per: "week" },
   },
@@ -51,8 +51,8 @@ const catalogue: Record<PackageId, PackageFacts> = {
     name: "Startup",
     businessLimit: 3,
     unitLimit: 3,
-    monthlyPrice: 49.9,
-    monthlyChargeEurCents: 2551,
+    monthlyPrice: 80,
+    monthlyChargeEurCents: 4090,
     freeMonths: 0,
     reels: { count: 3, per: "week" },
   },
@@ -61,8 +61,8 @@ const catalogue: Record<PackageId, PackageFacts> = {
     businessLimit: 10,
     // "As many as he wants"; the database keeps a technical ceiling (migration 0070).
     unitLimit: unitCeiling,
-    monthlyPrice: 99.9,
-    monthlyChargeEurCents: 5108,
+    monthlyPrice: 120,
+    monthlyChargeEurCents: 6136,
     freeMonths: 0,
     reels: { count: 1, per: "day" },
   },
@@ -156,12 +156,12 @@ export const rentalPackageFullText = msg(
 /**
  * Said instead of the three texts above to an account whose free Basic year ended unpaid (web
  * billing on): nothing is deleted, it only cannot add until it pays. Shown with a link to
- * "Moja članarina".
+ * "Moj paket".
  */
 export const membershipLapsedText = msg(
   "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.",
 );
-/** "Moja članarina", where a membership is paid and managed. */
+/** "Moj paket", where a membership is paid and managed. */
 export const membershipPath = "/naplata";
 /** A unit allowance of nothing under Basic is the lapsed account's (server/account-package.ts). */
 export function lapsedUnitAllowance(allowance: UnitAllowance | undefined): boolean {

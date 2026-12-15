@@ -1,0 +1,62 @@
+/* The owner's calendar of one business, opened from "Danas" (canvas VlasnikApp "Kalendar termina"):
+   the way back in accent at the top, then the calendar with its own title. */
+.panel {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  height: var(--tap);
+  margin-inline-start: -6px;
+  padding: 0 10px 0 2px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.back:active {
+  scale: 0.94;
+}
+.back svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) .back svg {
+  transform: none;
+}
+.title {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.failed {
+  margin: 0;
+  padding: 0 var(--space-1);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.failed button {
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}

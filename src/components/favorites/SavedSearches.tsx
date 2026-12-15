@@ -107,7 +107,6 @@ export function SavedSearchList({
               <Link href={`/pretraga${item.filters}`}>
                 <Icon name="search" />
                 <span dir="auto">{item.label}</span>
-                <Icon name="chevron" />
               </Link>
               <button
                 type="button"
@@ -117,11 +116,22 @@ export function SavedSearchList({
               >
                 {t("Ukloni")}
               </button>
+              <Icon name="chevron" />
             </li>
           ))}
         </ul>
       )}
-      {!items.length && <p>{t("Sačuvane pretrage će se pojaviti ovdje.")}</p>}
+      {!items.length && (
+        <div className={styles.empty}>
+          <span aria-hidden="true">
+            <Icon name="search" />
+          </span>
+          <p>{t("Sačuvane pretrage će se pojaviti ovdje.")}</p>
+          <Link className="button button-primary" href="/pretraga">
+            {t("Nova pretraga")}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

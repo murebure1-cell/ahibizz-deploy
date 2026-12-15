@@ -1,13 +1,16 @@
+import Image from "next/image";
+import Link from "next/link";
 import { homeRowSubtitle } from "../../lib/home-cards";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
-import type { PublicBusinessView } from "../../lib/public-business";
-import { DirectoryResultCard } from "../directory/DirectoryResultCard";
+import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
+import { AhiMark } from "../AhiMark";
+import { BusinessRating } from "../directory/BusinessRating";
 import { Icon } from "../Icon";
 import { HomeCompactCard } from "./HomeCompactCard";
+import { HomeDistance } from "./HomeDistance";
 import { HomePhotoCard } from "./HomePhotoCard";
 import { HomeRail } from "./HomeRail";
 import { HomeSeeAll } from "./HomeSeeAll";
-import { HomeRowArrow } from "./HomeSurface";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
@@ -43,16 +46,16 @@ export function HomeCategoryRow({
       aria-labelledby={heading}
       data-home-row={id}
     >
-      {/* The phone (prototype v5, .red-v4): the heading with a round arrow, then the row's
-          cards (.k4), the same card as in search, nearly square. */}
       <div className={styles.phoneOnly}>
         <div className={home.sectionHeading}>
           <h2 id={heading}>{title}</h2>
-          <HomeRowArrow href={href} label={t("Pogledaj sve: {naslov}", { naslov: title })} />
+          <Link href={href} className={home.subtleLink}>
+            {t("Pogledaj sve")}
+          </Link>
         </div>
         <HomeRail label={title} className={styles.cards}>
           {businesses.map((business) => (
-            <DirectoryResultCard key={business.id} business={business} preview={preview} compact />
+            <HomeRowCard key={business.id} business={business} preview={preview} t={t} />
           ))}
         </HomeRail>
       </div>
@@ -153,5 +156,55 @@ function HomeWomenBand({
         ))}
       </ul>
     </div>
+  );
+}
+
+function HomeRowCard({
+  business,
+  preview,
+  t,
+}: {
+  business: PublicBusinessView;
+  preview: boolean;
+  t: Translate;
+}) {
+  const image =
+    safeBusinessImage(business.image, preview) ?? safeBusinessImage(business.logo, preview);
+  const category = business.subcategoryName || business.categoryName;
+  const meta = [
+    business.sponsored ? t("Sponzorisano") : null,
+    category ? t(category) : null,
+    business.city?.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Link
+      href={`/djelatnosti/${business.id}`}
+      className={styles.card}
+      aria-label={t("Otvori {title}", { title: business.title })}
+    >
+      <span className={styles.photo}>
+        {image ? (
+          <Image src={image.src} alt="" fill sizes="170px" unoptimized />
+        ) : (
+          <AhiMark size={40} />
+        )}
+        {!preview && (
+          <HomeDistance
+            latitude={business.latitude}
+            longitude={business.longitude}
+            chip={styles.photoDistance}
+          />
+        )}
+      </span>
+      <span className={styles.body}>
+        <span className={styles.name}>{business.title}</span>
+        {meta && <span className={styles.meta}>{meta}</span>}
+        <span className={styles.rating}>
+          <BusinessRating summary={business.reviews} inline />
+        </span>
+      </span>
+    </Link>
   );
 }

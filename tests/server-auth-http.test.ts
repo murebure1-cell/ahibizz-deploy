@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { authReturnLinks } from "../src/lib/auth-return";
-import { COMMUNITY_RULES_VERSION } from "../src/lib/community-rules";
 import type { AuthService } from "../src/server/auth";
-import { acceptsCurrentRules } from "../src/server/auth/rules-consent";
 import { createAuthHttpHandler } from "../src/server/auth-http";
 
 const baseURL = "https://fixture.invalid";
@@ -92,7 +90,6 @@ test("registration and resend retain the safe booking callback without altering 
     email: "member@fixture.invalid",
     password: "fixture-password",
     callbackURL,
-    rulesVersion: COMMUNITY_RULES_VERSION,
   };
   const resend = { email: signup.email, callbackURL };
   for (const [path, body] of [
@@ -111,62 +108,6 @@ test("registration and resend retain the safe booking callback without altering 
   }
   assert.deepEqual(received, [signup, resend]);
   assert.equal(new URL(callbackURL, baseURL).searchParams.get("nastavi"), destination);
-});
-
-test("registration needs the community rules in force; another version is refused before anything is counted", async () => {
-  assert.equal(acceptsCurrentRules(COMMUNITY_RULES_VERSION), true);
-  for (const version of [undefined, null, "", "2020-01-01", ` ${COMMUNITY_RULES_VERSION}`, true, 1])
-    assert.equal(acceptsCurrentRules(version), false, String(version));
-  assert.equal(acceptsCurrentRules([COMMUNITY_RULES_VERSION]), false);
-  let called = 0;
-  let limited = 0;
-  const http = createAuthHttpHandler({
-    baseURL,
-    auth: {
-      handler: async () => {
-        called++;
-        return Response.json({ user: { id: "fixture" } });
-      },
-    } as unknown as AuthService,
-    readUser: async () => null,
-    limitEmail: async () => {
-      limited++;
-      return { allowed: true };
-    },
-  });
-  const register = (rules: Record<string, unknown>) =>
-    http(
-      new Request(`${baseURL}/api/auth/sign-up/email`, {
-        method: "POST",
-        headers: { Origin: baseURL, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Fixture Member",
-          email: "member@fixture.invalid",
-          password: "fixture-password",
-          ...rules,
-        }),
-      }),
-    );
-  for (const rules of [
-    {},
-    { rulesVersion: "2020-01-01" },
-    { rulesVersion: "" },
-    { rulesVersion: true },
-    { rulesVersion: [COMMUNITY_RULES_VERSION] },
-  ]) {
-    const refused = await register(rules);
-    assert.equal(refused.status, 409, JSON.stringify(rules));
-    assert.deepEqual(await refused.json(), { code: "RULES_VERSION_CHANGED" });
-    assert.equal(refused.headers.get("cache-control"), "no-store");
-  }
-  // Neither the library nor the address's hourly allowance has seen a refused registration.
-  assert.equal(called, 0);
-  assert.equal(limited, 0);
-  const accepted = await register({ rulesVersion: COMMUNITY_RULES_VERSION });
-  assert.equal(accepted.status, 200);
-  assert.deepEqual(await accepted.json(), { ok: true });
-  assert.equal(called, 1);
-  assert.equal(limited, 1);
 });
 
 test("per-address limits answer 429 before the auth library and fail open on errors", async () => {
@@ -214,7 +155,6 @@ test("per-address limits answer 429 before the auth library and fail open on err
 test("Google routes open only when configured and only lead to Google or back to this site", async () => {
   const seen: string[] = [];
   const forwarded: unknown[] = [];
-  const bodies: Record<string, unknown>[] = [];
   const google = (libraryUrl: string, providers: string[] = ["google"]) =>
     createAuthHttpHandler({
       baseURL,
@@ -228,7 +168,6 @@ test("Google routes open only when configured and only lead to Google or back to
           }
           const sent = (await request.json()) as Record<string, unknown>;
           forwarded.push(sent.disableRedirect);
-          bodies.push(sent);
           // Like the library: the URL in the body and, unless disabled, also a Location header.
           return Response.json(
             { url: libraryUrl, redirect: !sent.disableRedirect },
@@ -267,30 +206,6 @@ test("Google routes open only when configured and only lead to Google or back to
     400,
   );
   assert.equal((await start(on, { provider: "google", idToken: "forged" })).status, 400);
-  // From registration's rules step the accepted version goes into the state that travels to
-  // Google and back; a sign-in carries none, and the browser cannot write that state itself.
-  assert.equal(bodies.at(-1)?.additionalData, undefined);
-  const reached = bodies.length;
-  const fromRules = await start(on, { provider: "google", rulesVersion: COMMUNITY_RULES_VERSION });
-  assert.equal(fromRules.status, 200);
-  assert.deepEqual(bodies.at(-1), {
-    provider: "google",
-    disableRedirect: true,
-    additionalData: { rulesVersion: COMMUNITY_RULES_VERSION },
-  });
-  const stale = await start(on, { provider: "google", rulesVersion: "2020-01-01" });
-  assert.equal(stale.status, 409);
-  assert.deepEqual(await stale.json(), { code: "RULES_VERSION_CHANGED" });
-  assert.equal(
-    (
-      await start(on, {
-        provider: "google",
-        additionalData: { rulesVersion: COMMUNITY_RULES_VERSION },
-      })
-    ).status,
-    400,
-  );
-  assert.equal(bodies.length, reached + 1);
   // A foreign authorization address is refused, whether it arrives as Location or in the body.
   assert.equal(
     (await start(google("https://evil.invalid/o/oauth2/auth"), { provider: "google" })).status,

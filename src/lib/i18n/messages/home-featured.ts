@@ -24,7 +24,7 @@ export const homeFeatured: Messages = {
       "Only the administration chooses featured businesses, at most three. It is not charged, does not come with a membership and is not a verification mark.",
       "Hervorgehobene Betriebe wählt nur die Verwaltung, höchstens drei. Es wird nicht berechnet, gehört zu keiner Mitgliedschaft und ist kein Prüfzeichen.",
       "لا تختار الأنشطة التجارية المميزة إلا الإدارة، ثلاثة على الأكثر. لا تُحتسب عليها رسوم ولا تأتي مع أي عضوية وليست علامة تحقق.",
-      "Öne çıkan işletmeleri yalnızca yönetim seçer, en fazla üç tane. Ücretlendirilmez, üyelikle gelmez ve bir doğrulama işareti değildir.",
+      "Öne çıkan işletmeleri yalnızca yönetim seçer, en fazla üç tane. Ücretlendirilmez, bir üyelikle gelmez ve bir doğrulama işareti değildir.",
     ],
   "Na početnoj": ["On the home page", "Auf der Startseite", "على الصفحة الرئيسية", "Ana sayfada"],
   "Nijedna djelatnost nije istaknuta.": [

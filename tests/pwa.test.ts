@@ -548,6 +548,7 @@ test("the install offer comes up by itself in a browser tab, once in a while, ne
   assert.equal(offersInstall({ ...base, playEdition: true }), false);
   assert.equal(offersInstall({ ...base, way: "firefox" }), false);
   assert.equal(offersInstall({ ...base, pathname: "/instaliraj" }), false);
+  assert.equal(offersInstall({ ...base, pathname: "/uvod" }), false);
   assert.equal(offersInstall({ ...base, lastOffered: String(now - 1000) }), false);
   assert.equal(offersInstall({ ...base, lastOffered: String(now - installOfferPauseMs) }), true);
   // A broken or future value never silences the offer for good.

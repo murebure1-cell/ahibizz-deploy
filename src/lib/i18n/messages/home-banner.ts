@@ -12,7 +12,7 @@ export const homeBanner: Messages = {
     "Only the administration sets the banner on the home page. It is not charged and does not come with a membership.",
     "Das Banner auf der Startseite setzt nur die Verwaltung. Es wird nicht berechnet und gehört zu keiner Mitgliedschaft.",
     "لا تضع اللافتة على الصفحة الرئيسية إلا الإدارة. لا تُحتسب عليها رسوم ولا تأتي مع أي عضوية.",
-    "Ana sayfadaki afişi yalnızca yönetim belirler. Ücretlendirilmez ve üyelikle gelmez.",
+    "Ana sayfadaki afişi yalnızca yönetim belirler. Ücretlendirilmez ve bir üyelikle gelmez.",
   ],
   Baneri: ["Banners", "Banner", "اللافتات", "Afişler"],
   "Novi baner": ["New banner", "Neues Banner", "لافتة جديدة", "Yeni afiş"],

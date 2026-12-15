@@ -17,14 +17,6 @@ export const generateMetadata = titled("Blokirani korisnici", {
 export default async function BlockedPeoplePage() {
   await requireOpen();
   const t = await getTranslator();
-  // iPhone look (2026-12-14): the shared bar with the way back, then the large title.
-  const head = (
-    <ScreenBar
-      title={t("Blokirani korisnici")}
-      backHref="/nalog?odjeljak=postavke"
-      backLabel={t("Postavke")}
-    />
-  );
   try {
     const req = await headers();
     const auth = getAuthService(),
@@ -37,15 +29,17 @@ export default async function BlockedPeoplePage() {
     const blocks = await createAccountBlocksService(auth, pool).list(bound, 1);
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        {head}
-        <BlockedPeople
-          key={account.id}
-          accountId={account.id}
-          initial={blocks}
-          note={t(
+        <ScreenBar
+          title={t("Blokirani korisnici")}
+          backHref="/nalog?odjeljak=postavke"
+          backLabel={t("Postavke")}
+        />
+        <p className={rowStyles.lead}>
+          {t(
             "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Ne dobija obavijest da je blokiran.",
           )}
-        />
+        </p>
+        <BlockedPeople key={account.id} accountId={account.id} initial={blocks} />
       </main>
     );
   } catch (error) {
@@ -53,7 +47,11 @@ export default async function BlockedPeoplePage() {
       redirect(`/prijava?nastavi=${encodeURIComponent(blockedPeoplePath)}`);
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        {head}
+        <ScreenBar
+          title={t("Blokirani korisnici")}
+          backHref="/nalog?odjeljak=postavke"
+          backLabel={t("Postavke")}
+        />
         <p className={rowStyles.lead}>
           {t("Lista trenutno nije dostupna. Pokušaj ponovo kasnije.")}
         </p>

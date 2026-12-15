@@ -110,15 +110,11 @@ export function readGuestReview(
   if (fields.length || !name || !email || !visitDate) return { ok: false, fields };
   return { ok: true, value: { name, email, rating: rating as number, text, visitDate } };
 }
-/** How many of the reviews in the summary gave one, two, three, four and five stars. */
-export type ReviewStars = readonly [number, number, number, number, number];
 export type ReviewPage = {
   items: PublicReview[];
   page: number;
   hasMore: boolean;
   summary: ReviewSummary;
-  /** The spread of the summary's ratings; absent when the answer carries none. */
-  stars?: ReviewStars;
 };
 export type OwnReview = {
   id: string;
@@ -225,22 +221,6 @@ export function readReviewSummary(value: unknown): ReviewSummary {
     throw new Error("invalid_reviews_response");
   return { count: v.count, sum: v.sum };
 }
-/** The spread by stars must be the summary itself, counted another way: same count, same sum. */
-export function readReviewStars(value: unknown, summary: ReviewSummary): ReviewStars {
-  if (!Array.isArray(value) || value.length !== 5) throw new Error("invalid_reviews_response");
-  const [one, two, three, four, five] = value as unknown[];
-  if (
-    !integer(one, 0) ||
-    !integer(two, 0) ||
-    !integer(three, 0) ||
-    !integer(four, 0) ||
-    !integer(five, 0) ||
-    one + two + three + four + five !== summary.count ||
-    one + 2 * two + 3 * three + 4 * four + 5 * five !== summary.sum
-  )
-    throw new Error("invalid_reviews_response");
-  return [one, two, three, four, five];
-}
 
 /** Also used by the PostgreSQL review-name projection. */
 export const reviewNameEmail = /[^\s@]+@[^\s@.]+\.[^\s@.]+/u;
@@ -313,15 +293,11 @@ export function readReviewPage(value: unknown): ReviewPage {
     typeof v.hasMore !== "boolean"
   )
     throw new Error("invalid_reviews_response");
-  const summary = readReviewSummary(v.summary);
   return {
     items: v.items.map(readPublicReview),
     page: v.page,
     hasMore: v.hasMore,
-    summary,
-    ...(v.stars === undefined || v.stars === null
-      ? {}
-      : { stars: readReviewStars(v.stars, summary) }),
+    summary: readReviewSummary(v.summary),
   };
 }
 export function readOwnReviewState(value: unknown): OwnReviewState {

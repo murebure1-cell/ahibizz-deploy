@@ -13,7 +13,8 @@
 }
 .bar {
   display: grid;
-  grid-template-columns: var(--tap) minmax(0, 1fr) auto;
+  /* The way back at the start, the small title in the middle, actions at the end (as drawn). */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-2);
   min-height: 52px;
@@ -35,11 +36,13 @@
 .bar > :not(.back, .small) {
   grid-column: 3;
   grid-row: 1;
+  justify-self: end;
 }
 .small {
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
+  max-width: 56vw;
   overflow: hidden;
   font-size: var(--fs-card);
   line-height: 22px;
@@ -97,25 +100,37 @@
   min-width: 0;
   margin: 0;
   padding: var(--space-1) var(--rows-inset, var(--space-5)) var(--space-2);
-  font-size: 32px;
-  line-height: 38px;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
   font-weight: var(--fw-heavy);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .back {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 140px;
   height: var(--tap);
+  padding: 0 10px 0 2px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ui-radius-sm);
   background: transparent;
   color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
   transition:
     scale var(--motion-press) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out);
+}
+.backText {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .back:hover {
   background: var(--ui-meko);
@@ -124,6 +139,7 @@
   scale: 0.9;
 }
 .back svg {
+  flex: none;
   width: 20px;
   height: 20px;
   stroke-width: 2.2;

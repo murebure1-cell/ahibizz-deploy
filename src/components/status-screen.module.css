@@ -1,82 +1,80 @@
-/*
- * Boards Greska and Greska404 in the fifth version: one calm screen for a fault or a missing page,
- * in both themes, on the screen's own colour. The icon stands in a soft circle like an empty state;
- * the main way on is the accent button (12 px corners), the second the underlined words.
- */
+/* e_greska and e_404 (canvas OstaloApp, 2026-12-14): one calm screen for a fault or a missing
+   page, dark and light, under the bar with the way home. */
 .screen {
   display: flex;
   min-height: 100dvh;
-  align-items: center;
-  justify-content: center;
-  padding: 40px var(--space-6) 56px;
-  background: var(--ui-screen);
+  flex-direction: column;
+  background: var(--ui-page);
   color: var(--ui-text);
 }
 .body {
   display: flex;
-  width: min(100%, 360px);
+  width: min(100%, 440px);
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
+  margin: 0 auto;
+  padding: 110px var(--space-4) 56px;
   text-align: center;
 }
-.logo {
-  display: inline-flex;
-  margin-bottom: 28px;
-  border-radius: var(--ui-radius-sm);
-}
-.logo svg {
-  height: 26px;
-  width: auto;
-}
+/* The sign in a soft tile (".empty .eic"): 76 px, radius 24, glyph 34 px. */
 .bubble {
   display: grid;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   place-items: center;
-  border-radius: 50%;
-  background: var(--ui-meko);
-  color: var(--ui-text);
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
 }
 .danger {
-  background: var(--ui-danger-soft);
-  color: var(--ui-danger);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
 }
 .bubble svg {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.title,
+.text {
+  padding-inline: var(--space-5);
 }
 .title {
-  margin: var(--space-1) 0 0;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
   font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
 .text {
   margin: 0;
-  max-width: 290px;
-  color: var(--ui-text-secondary);
+  color: var(--ui-muted);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  font-weight: var(--fw-medium);
 }
 .actions {
   display: flex;
   align-self: stretch;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  gap: 10px;
+  padding-top: 14px;
 }
+/* ".btn pri wide" and the plain text button under it: 50 px, radius 14. */
 .primary,
 .secondary {
   display: flex;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   border: 0;
+  border-radius: 14px;
   font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -84,13 +82,8 @@
     scale var(--motion-press) var(--ease-out);
 }
 .primary {
-  align-self: stretch;
-  min-height: var(--button-h);
-  border-radius: var(--ui-radius-button);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-bold);
 }
 .primary:hover {
   background: var(--ui-accent-hover);
@@ -104,23 +97,25 @@
   height: 18px;
 }
 .secondary {
-  min-height: var(--tap);
-  padding: 0 var(--space-2);
-  border-radius: var(--ui-radius-button);
   background: transparent;
-  color: var(--ui-text);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  color: var(--ui-accent-text);
 }
 .secondary:hover {
-  background: var(--ui-hover);
+  background: var(--ui-meko);
 }
 .primary:focus-visible,
-.secondary:focus-visible,
-.logo:focus-visible {
-  outline: 3px solid var(--ui-focus);
+.secondary:focus-visible {
+  outline: 2px solid var(--ui-focus);
   outline-offset: 3px;
+}
+@media (min-width: 761px) {
+  .body {
+    padding-top: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
 }

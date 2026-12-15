@@ -1,126 +1,76 @@
 /*
- * Tačke na mapi (prototype v5 "katalog/tacke"): two panels side by side, the exact addresses with
- * a tick each and the confirmation under them, the rest with the reason. Tokens only.
+ * The administration's "Tačke na mapi". The bar, the groups and the rows are the list screens'
+ * own (ui/rows.module.css); this holds the notices, the tick of a row and the confirmation.
  */
-.lead {
-  max-width: 720px;
-  margin-bottom: 20px;
+.notice {
+  margin: 14px 20px 0;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  font-size: 14px;
+  line-height: 20px;
 }
-.notes {
-  display: grid;
-  gap: var(--space-3);
-  margin-bottom: 20px;
-}
-.notes:empty {
-  display: none;
-}
-.columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-6);
-}
-.panel {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-6);
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.panel h2 {
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: var(--fw-bold);
-  letter-spacing: -0.01em;
-}
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rows li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: 14px;
-  border-bottom: 1px solid var(--ui-line);
-}
-.rows li > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--ui-surface-soft);
-}
-.mark svg {
-  width: 18px;
-  height: 18px;
-}
-.pick {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  cursor: pointer;
-}
-.pick input,
-.tick input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--ui-accent);
-}
-.reason {
+.notice[data-bad] {
+  border: 1px solid var(--ui-danger-border);
+  background: var(--ui-danger-soft);
   color: var(--ui-danger);
 }
+.notice[data-warn] {
+  border: 1px solid var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
 .link {
-  color: var(--ui-text);
-  font-weight: var(--fw-semibold);
+  color: var(--ui-accent-text);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.confirm {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+.reason {
+  color: var(--ui-warning);
+  font-weight: 700;
+}
+.check,
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  outline-offset: 2px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 20px 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.panel p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
 }
 .tick {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
-  min-height: var(--tap);
-  padding-block: 10px;
-  font-size: var(--fs-body);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
-  cursor: pointer;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
-.tick input {
-  flex: none;
+.actions,
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .again {
-  margin-top: var(--space-5);
-}
-
-@media (max-width: 960px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 743px) {
-  .panel {
-    padding: 20px 16px;
-  }
-  .rows li {
-    flex-wrap: wrap;
-  }
+  margin: 18px 20px 0;
 }

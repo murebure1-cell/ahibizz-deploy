@@ -1,3 +1,4 @@
+import { packagePrice } from "../../lib/billing-theme";
 import { renderAhiEmail } from "./layout";
 
 /**
@@ -15,14 +16,13 @@ export type BillingEmail = Readonly<{
   kind: (typeof billingEmailKinds)[number];
   to: string;
   mailId: string;
-  /** "Moja članarina", where Basic is paid. */
+  /** "Moj paket", where Basic is paid. */
   url: string;
   /** The last free day, already written for the reader. */
   until: string;
 }>;
 
-const price =
-  "Nakon toga Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.";
+const price = `Nakon toga Basic košta ${packagePrice("basic")} mjesečno. Naplaćuje se u eurima, karticom, na webu.`;
 const kept =
   "Ako tada ne platiš, ništa se ne briše; samo ne možeš dodati novu djelatnost, sobu ni vozilo dok ne platiš.";
 
@@ -35,7 +35,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     return {
       subject: "Besplatna godina ističe za 30 dana — AhiBizz",
       title: `Basic je besplatan do ${until}`,
-      intro: `Tvoja besplatna godina Basic članarine ističe ${ends}`,
+      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };
@@ -43,7 +43,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     return {
       subject: "Besplatna godina ističe za 7 dana — AhiBizz",
       title: "Još 7 dana besplatno",
-      intro: `Tvoja besplatna godina Basic članarine ističe ${ends}`,
+      intro: `Tvoja besplatna godina paketa Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };
@@ -52,7 +52,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     title: "Besplatna godina je istekla",
     intro: "Basic više nije besplatan.",
     paragraphs: [
-      "Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.",
+      `Basic košta ${packagePrice("basic")} mjesečno. Naplaćuje se u eurima, karticom, na webu.`,
       "Ništa nije obrisano. Dok ne platiš, ne možeš dodati novu djelatnost, sobu ni vozilo.",
     ],
     note,

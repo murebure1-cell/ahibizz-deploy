@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { BadgeMedal } from "../../../../components/badges/BadgeMedal";
+import { BadgeMark } from "../../../../components/badges/BadgeMedal";
 import styles from "../../../../components/badges/badges.module.css";
 import { ScreenBar } from "../../../../components/ui/Rows";
 import rowStyles from "../../../../components/ui/rows.module.css";
@@ -27,7 +27,7 @@ export default async function BadgesPage() {
   const open = badges.filter((badge) => !badge.earned);
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Bedževi")} backHref="/nalog" backLabel={t("Nazad")} />
+      <ScreenBar title={t("Bedževi")} backHref="/nalog" backLabel={t("Moj profil")} />
       <p className={styles.lead}>
         {t(
           "Bedževi se zarađuju onim što radiš na AhiBizzu. Ne kupuju se i ne dolaze s članarinom.",
@@ -37,21 +37,21 @@ export default async function BadgesPage() {
         <p className={styles.lead}>{t("Podaci trenutno nisu dostupni.")}</p>
       ) : (
         <>
-          {/* Earned first, then the rest, as plain lines with a round mark ("bedzevi"). */}
+          {/* As drawn (canvas NalogApp, BEDŽEVI): two columns of cards, the badge's mark in a
+              tile, in the accent once earned and quiet before that. */}
           <h2 className={styles.heading}>
-            {t("Tvoji bedževi · {count}", { count: earned.length })}
+            {t("Osvojeni")}{" "}
+            <span>{t("{count} od {total}", { count: earned.length, total: badges.length })}</span>
           </h2>
           {earned.length ? (
-            <ul className={styles.list}>
+            <ul className={styles.grid}>
               {earned.map((badge) => {
                 const look = badgeLook[badge.id];
                 return (
-                  <li key={badge.id} className={styles.row}>
-                    <BadgeMedal metal={look.metal} icon={look.icon} size="md" />
-                    <span className={styles.rowText}>
-                      <strong>{t(look.name)}</strong>
-                      <span>{t(look.rule)}</span>
-                    </span>
+                  <li key={badge.id} className={styles.tile} data-earned="">
+                    <BadgeMark icon={look.icon} />
+                    <strong>{t(look.name)}</strong>
+                    <span>{t(look.rule)}</span>
                   </li>
                 );
               })}
@@ -61,17 +61,17 @@ export default async function BadgesPage() {
           )}
           {open.length > 0 && (
             <>
-              <h2 className={styles.heading}>{t("Još ih možeš dobiti")}</h2>
-              <ul className={styles.list}>
+              <h2 className={styles.heading}>{t("Još nisu tvoji")}</h2>
+              <ul className={styles.grid}>
                 {open.map((badge) => {
                   const look = badgeLook[badge.id];
                   return (
-                    <li key={badge.id} className={styles.row}>
-                      <BadgeMedal metal={look.metal} icon={look.icon} size="md" locked />
-                      <span className={styles.rowText}>
-                        <strong>{t(look.name)}</strong>
-                        <span>{t(look.rule)}</span>
-                        {badge.goal !== undefined && (
+                    <li key={badge.id} className={styles.tile}>
+                      <BadgeMark icon={look.icon} />
+                      <strong>{t(look.name)}</strong>
+                      <span>{t(look.rule)}</span>
+                      {badge.goal !== undefined && (
+                        <span className={styles.progress}>
                           <span className={styles.track} aria-hidden="true">
                             <span
                               style={{
@@ -79,14 +79,12 @@ export default async function BadgesPage() {
                               }}
                             />
                           </span>
-                        )}
-                      </span>
-                      {badge.goal !== undefined && (
-                        <span className={styles.count}>
-                          {t("{count} od {total}", {
-                            count: badge.progress ?? 0,
-                            total: badge.goal,
-                          })}
+                          <span className={styles.count}>
+                            {t("{count} od {total}", {
+                              count: badge.progress ?? 0,
+                              total: badge.goal,
+                            })}
+                          </span>
                         </span>
                       )}
                     </li>

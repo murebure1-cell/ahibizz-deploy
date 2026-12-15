@@ -1,55 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { type ArticleSummary, articleCategories } from "../../lib/content-hub";
+import {
+  type ArticleCategory,
+  type ArticleSummary,
+  articleCategories,
+} from "../../lib/content-hub";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { topicIcons } from "./article-meta";
+import { articleDay, topicIcons } from "./article-look";
 import styles from "./blog.module.css";
 
-/** "Topic · 3 min čitanja", as under each article of the fifth version (prototype v5, Blog). */
 function Meta({ article }: { article: ArticleSummary }) {
   const t = useT();
+  const date = articleDay(article.publishedAt);
   return (
     <>
-      {t(articleCategories[article.category])} ·{" "}
       {t("{count} min čitanja", { count: article.minutes })}
+      {date && ` · ${date}`}
     </>
   );
 }
 
-/** An article as a row: its topic's tile, the title and the topic with the reading time. */
+/** An article as a row (as drawn): its topic's sign in a soft tile, the title, topic and time. */
 export function ArticleCard({ article }: { article: ArticleSummary }) {
+  const t = useT();
   return (
     <Link className={styles.row} href={`/blog/${article.slug}`}>
-      <span
-        className={`${styles.thumb} ${styles.tint}`}
-        data-category={article.category}
-        aria-hidden="true"
-      >
+      <span className={styles.thumb} aria-hidden="true">
         <Icon name={topicIcons[article.category]} />
       </span>
       <span className={styles.rowText}>
         <strong dir="auto">{article.title}</strong>
         <span>
-          <Meta article={article} />
+          {t(articleCategories[article.category])} · <Meta article={article} />
         </span>
       </span>
+      <Icon name="chevron" className={styles.chevron} aria-hidden="true" />
     </Link>
   );
 }
 
-/**
- * The featured article at the top (prototype v5): a large picture, the title under it and the
- * topic with the reading time. Articles carry no pictures, so the topic's tint and sign stand in.
- */
+/** The topic's sign drawn large, in place of a picture: articles carry none. */
+export function ArticleArt({ category }: { category: ArticleCategory }) {
+  return (
+    <span className={styles.art} aria-hidden="true">
+      <Icon name={topicIcons[category]} />
+    </span>
+  );
+}
+
+/** The featured article as the large card at the top: a soft cover, then title and time. */
 export function FeaturedArticle({ article }: { article: ArticleSummary }) {
   const t = useT();
   return (
     <Link className={styles.featured} href={`/blog/${article.slug}`}>
-      <span className={`${styles.featuredArt} ${styles.tint}`} data-category={article.category}>
-        <Icon name={topicIcons[article.category]} aria-hidden="true" />
-        <span className={styles.label}>{t("Izdvojeno")}</span>
+      <span className={styles.cover}>
+        <ArticleArt category={article.category} />
+        <span className={styles.label}>
+          {t("Izdvojeno")} · {t(articleCategories[article.category])}
+        </span>
       </span>
       <span className={styles.featuredText}>
         <strong dir="auto">{article.title}</strong>

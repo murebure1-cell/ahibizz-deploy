@@ -15,26 +15,21 @@ export const viewport = { themeColor: themeColors.dark, viewportFit: "cover" as 
 
 /**
  * A business's live Reels as a story, oldest first, opened from the ring on its profile or on its
- * owner's personal profile. "?osoba=<id>" returns to that personal profile when it ends, and
- * "?iz=pocetna" to Istraži, where "Reels danas" opened it (prototype v5).
+ * owner's personal profile. "?osoba=<id>" returns to that personal profile when it ends.
  */
 export default async function StoryPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ osoba?: string | string[]; iz?: string | string[] }>;
+  searchParams: Promise<{ osoba?: string | string[] }>;
 }) {
   await requireOpen();
-  const [{ id }, { osoba, iz }] = await Promise.all([params, searchParams]);
+  const [{ id }, { osoba }] = await Promise.all([params, searchParams]);
   const businessId = id.toLowerCase();
   if (!businessUuid(businessId)) redirect("/reels");
   const person = typeof osoba === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(osoba) ? osoba : null;
-  const closeHref = person
-    ? `/ljudi/${encodeURIComponent(person)}`
-    : iz === "pocetna"
-      ? "/pocetna"
-      : `/djelatnosti/${businessId}`;
+  const closeHref = person ? `/ljudi/${encodeURIComponent(person)}` : `/djelatnosti/${businessId}`;
   const reels = await listPublicReels(businessId, 20, 0, await currentReelViewer()).catch(() => []);
   if (!reels.length) redirect(closeHref);
   return <StoryViewer reels={[...reels].reverse()} closeHref={closeHref} />;

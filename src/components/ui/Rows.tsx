@@ -21,8 +21,9 @@ export function ScreenBar({
   return (
     <>
       <header className={styles.bar} data-screen-bar="">
-        <Link href={backHref} className={styles.back} aria-label={backLabel} prefetch={false}>
+        <Link href={backHref} className={styles.back} prefetch={false}>
           <Icon name="chevron" />
+          <span className={styles.backText}>{backLabel}</span>
         </Link>
         <span className={styles.small} aria-hidden="true">
           {title}

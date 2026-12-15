@@ -1,63 +1,63 @@
-/*
- * Placeholder rows shaped like the content that is loading (the fifth version's skeleton): soft
- * blocks in --ui-kostur on the screen itself, no boxes, a hairline between rows. The blocks
- * shimmer only when motion is welcome.
- */
 .skeleton {
   display: grid;
-  gap: 0;
+  gap: 12px;
 }
 /* Whole-page placeholder: same width and top spacing as the pages it stands in for. */
 .route {
-  width: min(1160px, calc(100% - 2 * var(--space-6)));
+  width: min(1160px, calc(100% - 32px));
   /* As tall as the screen, so the footer does not show and then jump away when the page lands. */
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--space-8) 0 96px;
+  padding: 32px 0 96px;
 }
 .title {
   display: block;
   width: min(320px, 62%);
-  height: 32px;
-  margin-bottom: var(--space-4);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-kostur);
+  height: 30px;
+  margin-bottom: 12px;
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-surface-soft);
 }
 .row {
   display: grid;
-  gap: var(--space-2);
-  padding: 14px 0;
-}
-.row + .row {
-  border-top: 1px solid var(--ui-line);
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
 }
 .row span {
   display: block;
-  height: 14px;
+  height: 12px;
   width: 72%;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-kostur);
+  border-radius: 6px;
+  background: var(--ui-surface-soft);
 }
 .row span:first-child {
-  height: 18px;
+  height: 16px;
   width: 44%;
 }
 .row span:last-child {
   width: 58%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.row span, .title) {
-    background:
-      linear-gradient(90deg, var(--ui-kostur) 0%, var(--ui-kostur-sjaj) 50%, var(--ui-kostur) 100%)
-      0 0 / 200% 100%;
-    animation: kostur var(--motion-shimmer) linear infinite;
+  .row span {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--ui-surface) 70%, transparent) 50%,
+        transparent 100%
+      )
+      var(--ui-surface-soft) no-repeat;
+    background-size: 200% 100%;
+    animation: loading-shimmer var(--motion-shimmer) linear infinite;
   }
-  @keyframes kostur {
+  @keyframes loading-shimmer {
     from {
-      background-position: 100% 0;
+      background-position: 150% 0;
     }
     to {
-      background-position: -100% 0;
+      background-position: -50% 0;
     }
   }
 }

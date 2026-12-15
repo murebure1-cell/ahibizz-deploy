@@ -451,7 +451,7 @@ test("the new-card page: no amount promised, no invoice claimed for nothing char
   const screen = read("src/components/billing/PaymentScreen.tsx");
   assert.match(
     screen,
-    /\{!cardUpdate && \(\s+<div className=\{styles\.row\}>\s+<span>\{t\("Danas plaćaš"\)\}<\/span>/,
+    /\{!cardUpdate && \(\s+<div className=\{rowStyles\.row\}>\s+<span className=\{`\$\{rowStyles\.text\} \$\{pay\.strong\}`\}>\{t\("Danas plaćaš"\)\}<\/span>/,
   );
   // Whatever total the frame reports for that page (it said 0) is accepted: nothing is compared.
   assert.match(screen, /case "checkout\.breakdown": \{[^}]*?if \(cardUpdate\) return;/s);

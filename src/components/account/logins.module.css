@@ -1,75 +1,132 @@
-/* The sign-in screens under Postavke, beside the shared iPhone rows (ui/rows.module.css): a form
-   at the end of a row, the outcome line, and the cards these screens draw their own way. */
+/* The sign-in screens under Postavke: a small action at the end of a row, a full-width action
+   under a group, and a short note. */
 .inline {
   margin: 0;
 }
-/* A quiet fact in a soft card with its icon ("napomena"); Pozovi uses it. */
-.info {
+.small {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: scale 140ms var(--ease-out);
+}
+.small:active,
+.wide:active,
+.primary:active {
+  scale: 0.97;
+}
+.actions {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin: var(--space-5) var(--rows-inset, var(--space-6)) 0;
-  padding: var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-meko);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
+  padding: 14px var(--rows-inset, 20px) 0;
 }
-.info svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
+.actions form {
+  display: flex;
+  flex: 1;
 }
-.info strong {
-  display: block;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-bold);
+.wide,
+.primary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale 140ms var(--ease-out);
 }
-.info p {
-  margin: 2px 0 0;
+.wide {
+  border: 1px solid var(--ui-border);
+  background: transparent;
+  color: var(--ui-danger);
 }
-/* Where the verification stands: the explaining card with its icon in a soft tile beside the
-   text, as drawn ("verifikacija"). */
-.status {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: var(--space-3);
+.primary {
+  border: 0;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
-.status > svg {
-  flex: none;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  padding: 10px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-accent-soft);
-  stroke-width: 2;
-  color: var(--ui-accent-text);
-}
-.status p {
-  margin: 2px 0 0;
+.note {
+  margin: 0;
+  padding: 12px calc(var(--rows-inset, 20px) + 4px) 0;
   color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 19px;
 }
 .feedback {
   margin: 0;
-  padding: var(--space-3) var(--rows-inset, var(--space-6)) 0;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-semibold);
+  padding: 12px calc(var(--rows-inset, 20px) + 4px) 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
 .feedback[data-kind="error"] {
   color: var(--ui-danger);
 }
-/* The way to a new password, centred under the button ("Zaboravila si lozinku?"). */
-p.forgot {
-  margin-top: var(--space-4);
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 28px 0;
   text-align: center;
 }
-.forgot a {
+.hero strong {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+}
+.hero p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
+}
+.mark svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* As drawn (canvas PostavkeApp "Aktivne prijave", 2026-12-14): "Odjavi" as accent text at the end
+   of a row; the wide action a card without a border, 50 px, radius 14. */
+.small {
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+}
+.wide,
+.primary {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
   font-weight: var(--fw-bold);
-  text-decoration: none;
+}
+.wide {
+  border: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+.wide[data-tone="danger"] {
+  color: var(--ui-danger);
 }

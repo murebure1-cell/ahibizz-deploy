@@ -22,35 +22,29 @@ import {
   previewBusinessImport,
   runBusinessImport,
 } from "../../lib/business-import-runner";
-import { msg } from "../../lib/i18n/translate";
-import { Icon } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
-import { AdminScreen, AdminTable, Chip, kit, Note, State, type Tone } from "./AdminKit";
+import styles from "./business-import.module.css";
 import { AdminRequestError } from "./responses";
-import styles from "./steps.module.css";
 
 function failureText(error: unknown): string {
   const code = error instanceof BusinessImportError ? error.code : "";
   if (code === "STORAGE_UNAVAILABLE")
-    return msg("Preglednik ne može sačuvati napredak. Uvoz je zaustavljen.");
+    return "Preglednik ne može sačuvati napredak. Uvoz je zaustavljen.";
   if (code === "DIFFERENT_IMPORT")
-    return msg("Za nastavak izaberi istu datoteku kao pri prvom pokretanju.");
+    return "Za nastavak izaberi istu datoteku kao pri prvom pokretanju.";
   if (code === "PUBLISH_PENDING" || code === "CATEGORY_PENDING")
-    return msg("Prethodni odgovor još nije potvrđen. Provjeri ponovo prije nastavka.");
-  if (code === "IMPORT_RUNNING") return msg("Uvoz je već otvoren u drugoj kartici.");
+    return "Prethodni odgovor još nije potvrđen. Provjeri ponovo prije nastavka.";
+  if (code === "IMPORT_RUNNING") return "Uvoz je već otvoren u drugoj kartici.";
   if (code === "LOCK_UNAVAILABLE")
-    return msg("Za siguran uvoz otvori ovu stranicu u novijem Edgeu ili Chromeu.");
+    return "Za siguran uvoz otvori ovu stranicu u novijem Edgeu ili Chromeu.";
   if (
     ["BUSINESS_CHANGED", "BUSINESS_EXISTS", "CATEGORY_CONFLICT", "INVENTORY_CHANGED"].includes(code)
   )
-    return msg("Podaci su u međuvremenu promijenjeni. Uvoz je zaustavljen radi provjere.");
+    return "Podaci su u međuvremenu promijenjeni. Uvoz je zaustavljen radi provjere.";
   if (["INVALID_FILE", "INVALID_IMAGE", "DUPLICATE_RECORD", "FILE_TOO_LARGE"].includes(code))
-    return msg("Datoteka nije ispravan pripremljeni uvoz javnih podataka.");
+    return "Datoteka nije ispravan pripremljeni uvoz javnih podataka.";
   if (code === "INVALID_JOURNAL")
-    return msg("Sačuvani napredak nije ispravan. Potrebna je provjera prije nastavka.");
-  return msg(
-    "Odgovor nije potvrđen. Sačuvani napredak ostaje; provjeri i nastavi s istom datotekom.",
-  );
+    return "Sačuvani napredak nije ispravan. Potrebna je provjera prije nastavka.";
+  return "Odgovor nije potvrđen. Sačuvani napredak ostaje; provjeri i nastavi s istom datotekom.";
 }
 /** A genuine same-origin approved-owner client. Optional dependencies are only for isolated UI fixtures. */
 export function BusinessImport({
@@ -64,7 +58,6 @@ export function BusinessImport({
   storage?: ImportStorage;
   lock?: ImportLock;
 }) {
-  const t = useT();
   const [file, setFile] = useState<ImportFile | null>(null),
     [preview, setPreview] = useState<ImportPreview | null>(null),
     [journal, setJournal] = useState<ImportJournal | null>(null);
@@ -93,7 +86,7 @@ export function BusinessImport({
     setJournal(null);
     setSelectedName("");
     setDenied(true);
-    setError(msg("Prijava ili administratorski pristup više nisu dostupni."));
+    setError("Prijava ili administratorski pristup više nisu dostupni.");
     setBusy(false);
     if (input.current) input.current.value = "";
   }, []);
@@ -241,181 +234,140 @@ export function BusinessImport({
     : new Set(preview?.existing.map((r) => r.sourceId)).size;
   const finished =
     !!file && !!journal && journal.rows.every((r) => ["done", "existing"].includes(r.stage));
-  const labels = {
-    todo: [msg("Spremna"), "wait"],
-    created: [msg("Nacrt"), undefined],
-    logo: [msg("Spremna za objavu"), "wait"],
-    done: [msg("Objavljena"), "ok"],
-    existing: [msg("Postoji, preskočena"), undefined],
-  } as const satisfies Record<string, readonly [string, Tone | undefined]>;
   return (
-    <AdminScreen title={t("Uvoz djelatnosti")}>
-      <section className={styles.card} aria-labelledby="uvoz-naslov">
-        <div className={styles.cardHead}>
-          <div>
-            <h2 id="uvoz-naslov">{t("Pripremljeni javni podaci")}</h2>
-            <p>{t("Javni podaci i logotipi. Postojeće djelatnosti ostaju sačuvane.")}</p>
-          </div>
-          {file && selectedName && (
-            <Chip icon="doc">
-              <bdi>{selectedName}</bdi>
-            </Chip>
-          )}
+    <main id="glavni-sadrzaj" className={styles.layout}>
+      <header className={styles.heading}>
+        <div>
+          <Link href="/administracija?odjeljak=djelatnosti">Djelatnosti</Link>
+          <h1>Uvoz djelatnosti</h1>
         </div>
-        <label className={styles.file} htmlFor="business-import-file">
-          <Icon name="doc" />
-          <div>
-            <b>{selectedName || t("Pripremljena JSON datoteka")}</b>
-            <small>
-              {file
-                ? `${t("Pripremljena JSON datoteka")} · ${file.hash.slice(0, 12)}`
-                : t("Izaberi datoteku s računara.")}
-            </small>
-          </div>
-          <input
-            ref={input}
-            id="business-import-file"
-            type="file"
-            accept="application/json,.json"
-            disabled={busy || denied}
-            onChange={(e) => void select(e.target.files?.[0])}
-          />
-          <span className={kit.textLink}>{file ? t("Izaberi drugu") : t("Izaberi datoteku")}</span>
+      </header>
+      <section className={styles.panel} aria-label="Pripremljeni javni podaci">
+        <label className={styles.label} htmlFor="business-import-file">
+          Pripremljena JSON datoteka
         </label>
+        <input
+          ref={input}
+          id="business-import-file"
+          type="file"
+          accept="application/json,.json"
+          disabled={busy || denied}
+          onChange={(e) => void select(e.target.files?.[0])}
+        />
+        <p className={styles.hint}>
+          Javni podaci i logotipi. Postojeće djelatnosti ostaju sačuvane.
+        </p>
         {error && (
-          <Note tone="error" icon="warning" role="alert">
-            {t(error)}
-          </Note>
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
         )}
-        {denied && (
-          <Link
-            className={kit.textLink}
-            href="/prijava?nastavi=%2Fadministracija%2Fuvoz-prijava"
-            prefetch={false}
-          >
-            {t("Na prijavu")}
-          </Link>
-        )}
-        {file && preview && (
-          <>
-            <div className={styles.tiles}>
+        {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Fuvoz-prijava">Na prijavu</Link>}
+      </section>
+      {file && preview && (
+        <>
+          <section className={styles.panel}>
+            <div className={styles.summary}>
               <div>
-                <span>{t("Djelatnosti u datoteci")}</span>
                 <strong>{file.records.length}</strong>
+                <span>Djelatnosti</span>
               </div>
               <div>
-                <span>{t("Preskočeno postojećih")}</span>
                 <strong>{existing}</strong>
+                <span>Preskočeno postojećih</span>
               </div>
               <div>
-                <span>{t("Objavljeno")}</span>
                 <strong>{completed}</strong>
+                <span>Objavljeno</span>
               </div>
             </div>
+            <p className={styles.hint}>
+              {selectedName} · {file.hash.slice(0, 12)}
+            </p>
             {!finished && preview.missingCategories.length > 0 && (
               <details open>
-                <summary>
-                  {t("Kategorije za dodavanje ({n})", { n: preview.missingCategories.length })}
-                </summary>
-                <ul className={styles.list}>
+                <summary>Kategorije za dodavanje ({preview.missingCategories.length})</summary>
+                <ul>
                   {preview.missingCategories.map((name) => (
                     <li key={name}>{name}</li>
                   ))}
                 </ul>
               </details>
             )}
-            <div className={styles.body}>
-              <h3>{t("Pregled djelatnosti")}</h3>
-              <AdminTable
-                label={t("Pregled djelatnosti")}
-                columns={[
-                  { label: t("Djelatnost") },
-                  { label: t("Kategorija") },
-                  { label: t("Grad") },
-                  { label: t("Logo") },
-                  { label: t("Stanje") },
-                ]}
-                rows={file.records.map((r) => {
-                  const state = journal?.rows.find((s) => s.sourceId === r.sourceId),
-                    status =
-                      state?.stage ??
-                      (preview.existing.some((e) => e.sourceId === r.sourceId)
-                        ? "existing"
-                        : "todo");
-                  const [label, tone] = labels[status];
-                  return {
-                    key: r.sourceId,
-                    name: r.business.title,
-                    first: (
-                      <b>
-                        <bdi>{r.business.title}</bdi>
-                      </b>
-                    ),
-                    cells: [
-                      [
-                        `${r.category.name}${r.category.subcategory ? ` / ${r.category.subcategory}` : ""}`,
-                        t("Kategorija"),
-                      ],
-                      [r.business.city ?? "—", t("Grad")],
-                      [
-                        r.logo ? (
-                          <Chip key="l" tone="ok" icon="check">
-                            {t("Ima logo")}
-                          </Chip>
-                        ) : (
-                          <span key="l" className={kit.quiet}>
-                            {t("Bez loga")}
-                          </span>
-                        ),
-                        t("Logo"),
-                      ],
-                      [
-                        <State key="s" tone={tone}>
-                          {t(label)}
-                        </State>,
-                        t("Stanje"),
-                      ],
-                    ],
-                  };
-                })}
-              />
-            </div>
             <div className={styles.actions}>
               <button
                 type="button"
-                className="button button-ink"
                 disabled={busy || finished || denied}
                 onClick={() => void start()}
               >
                 {busy
-                  ? t("Uvoz je u toku…")
+                  ? "Uvoz je u toku…"
                   : finished
-                    ? t("Uvoz završen")
+                    ? "Uvoz završen"
                     : journal
-                      ? t("Provjeri i nastavi")
-                      : t("Objavi djelatnosti")}
+                      ? "Provjeri i nastavi"
+                      : "Objavi djelatnosti"}
               </button>
               {finished && (
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy || denied}
-                  onClick={() => void newImport()}
-                >
-                  {t("Novi uvoz")}
+                <button type="button" disabled={busy || denied} onClick={() => void newImport()}>
+                  Novi uvoz
                 </button>
               )}
-              <span role="status" aria-live="polite" className={kit.quiet}>
+              <span role="status" aria-live="polite">
                 {finished
-                  ? t("Sve potvrđene objave su sačuvane.")
+                  ? "Sve potvrđene objave su sačuvane."
                   : journal?.pending
-                    ? t("Radnja čeka potvrdu.")
+                    ? "Radnja čeka potvrdu."
                     : ""}
               </span>
             </div>
-          </>
-        )}
-      </section>
-    </AdminScreen>
+          </section>
+          <section className={styles.panel} aria-label="Pregled djelatnosti">
+            <div className={styles.tableWrap}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Djelatnost</th>
+                    <th>Kategorija</th>
+                    <th>Grad</th>
+                    <th>Logo</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {file.records.map((r) => {
+                    const state = journal?.rows.find((s) => s.sourceId === r.sourceId),
+                      status =
+                        state?.stage ??
+                        (preview.existing.some((e) => e.sourceId === r.sourceId)
+                          ? "existing"
+                          : "todo");
+                    const labels = {
+                      todo: "Spremna",
+                      created: "Nacrt",
+                      logo: "Spremna za objavu",
+                      done: "Objavljena",
+                      existing: "Postoji — preskočena",
+                    };
+                    return (
+                      <tr key={r.sourceId}>
+                        <th scope="row">{r.business.title}</th>
+                        <td>
+                          {r.category.name}
+                          {r.category.subcategory ? ` / ${r.category.subcategory}` : ""}
+                        </td>
+                        <td>{r.business.city ?? "—"}</td>
+                        <td>{r.logo ? "Da" : "—"}</td>
+                        <td>{labels[status]}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </main>
   );
 }

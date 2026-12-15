@@ -8,16 +8,12 @@ export type MessageTarget = { kind: MessageKind; targetId: string };
 export type MessageContact = "request" | "requested" | "closed";
 export const messageContacts = ["request", "requested", "closed"] as const;
 export type MessageRequestStatus = "requested" | "allowed";
-/** The picture a message carries; its bytes are read through the conversation, never by a public address. */
-export type ChatImage = { id: string; width: number; height: number };
 export type ChatMessage = {
   id: string;
   sequence: number;
-  /** Empty only when the message is a picture alone. */
   body: string;
   createdAt: string;
   from: "me" | "peer";
-  image?: ChatImage;
 };
 export type ChatThread = {
   id: string;
@@ -31,15 +27,9 @@ export type ChatThread = {
   latestSequence: number;
   readSequence: number;
   unreadCount: number;
-  /** `image` marks a message with a picture; its `body` is then empty when it has no text. */
-  lastMessage: { body: string; createdAt: string; image?: true } | null;
+  lastMessage: { body: string; createdAt: string } | null;
   /** Present only on a personal conversation that the other person's choice keeps closed. */
   contact?: MessageContact;
-  /**
-   * How far the other side has read, for "Pročitano". Told only while I may write here: a
-   * blocked or closed conversation tells nothing about the other person's reading.
-   */
-  peerReadSequence?: number;
 };
 export type ChatThreadPage = { items: ChatThread[]; page: number; hasMore: boolean };
 export type ChatConversation = { thread: ChatThread; items: ChatMessage[]; hasMore: boolean };
@@ -118,54 +108,6 @@ export function normalizeMessageBody(value: unknown): string {
     throw new Error("invalid_message_body");
   return body;
 }
-/** The text of a message: it may be empty only when the message carries a picture. */
-export function normalizeMessageText(value: unknown, withImage: boolean): string {
-  if (withImage && typeof value === "string" && !value.replaceAll("\r\n", "\n").trim()) return "";
-  return normalizeMessageBody(value);
-}
-/** What a picture in a message may be before the server makes it its own: three formats, 4 MB. */
-export const messageImageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
-export const messageImageMaxBytes = 4 * 1024 * 1024;
-/** The most pixels the server decodes (src/server/media/normalize-image.ts). */
-export const messageImageMaxPixels = 16_000_000;
-/** The largest sides of the stored picture and of its small copy in the bubble. */
-export const messageImageBox = { width: 1600, height: 1200, thumb: 480 } as const;
-export function readChatImage(value: unknown): ChatImage {
-  const row = object(value);
-  if (
-    typeof row.id !== "string" ||
-    !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.id) ||
-    !integer(row.width, 1, messageImageBox.width) ||
-    !integer(row.height, 1, messageImageBox.height)
-  )
-    throw new Error("invalid_chat_image");
-  return { id: row.id, width: row.width, height: row.height };
-}
-/** The address of a picture for a participant who is signed in; nobody else gets an answer there. */
-export function messageImagePath(threadId: string, imageId: string, size: "full" | "thumb") {
-  if (!messageIdentifier(threadId) || !messageIdentifier(imageId))
-    throw new Error("invalid_chat_image");
-  return `/api/messaging/threads/${threadId}/images/${imageId}${size === "thumb" ? "/thumb" : ""}`;
-}
-/**
- * The marks under my own messages: "Pročitano" under the last one the other side has seen and
- * "Poslano" under my last one while it is still unseen. Without `peerReadSequence` (a blocked
- * or closed conversation) there is no mark at all.
- */
-export function messageReceipts(
-  items: readonly Pick<ChatMessage, "id" | "sequence" | "from">[],
-  peerReadSequence: number | undefined,
-): { read: string | null; sent: string | null } {
-  if (peerReadSequence === undefined) return { read: null, sent: null };
-  let read: string | null = null,
-    last: string | null = null;
-  for (const item of items) {
-    if (item.from !== "me") continue;
-    last = item.id;
-    if (item.sequence <= peerReadSequence) read = item.id;
-  }
-  return { read, sent: last !== read ? last : null };
-}
 function target(value: unknown): MessageTarget {
   const row = object(value);
   if ((row.kind !== "person" && row.kind !== "business") || !messageIdentifier(row.targetId))
@@ -219,26 +161,15 @@ export function readChatThread(value: unknown): ChatThread {
       (!(messageContacts as readonly unknown[]).includes(row.contact) ||
         selected.kind !== "person" ||
         row.canSend ||
-        row.blocked)) ||
-    (row.peerReadSequence !== undefined &&
-      (!integer(row.peerReadSequence) || row.peerReadSequence > row.latestSequence || !row.canSend))
+        row.blocked))
   )
     throw new Error("invalid_chat_thread");
   let lastMessage: ChatThread["lastMessage"] = null;
   if (row.lastMessage !== null) {
     const last = object(row.lastMessage);
-    if (
-      (last.image !== undefined && last.image !== true) ||
-      !plain(last.body, 200, true, last.image === true) ||
-      !timestamp(last.createdAt) ||
-      row.latestSequence === 0
-    )
+    if (!plain(last.body, 200, true) || !timestamp(last.createdAt) || row.latestSequence === 0)
       throw new Error("invalid_chat_thread");
-    lastMessage = {
-      body: last.body,
-      createdAt: last.createdAt,
-      ...(last.image ? { image: true as const } : {}),
-    };
+    lastMessage = { body: last.body, createdAt: last.createdAt };
   } else if (row.latestSequence !== 0) throw new Error("invalid_chat_thread");
   return {
     id: row.id,
@@ -253,9 +184,6 @@ export function readChatThread(value: unknown): ChatThread {
     unreadCount: row.unreadCount,
     lastMessage,
     ...(row.contact === undefined ? {} : { contact: row.contact as MessageContact }),
-    ...(row.peerReadSequence === undefined
-      ? {}
-      : { peerReadSequence: row.peerReadSequence as number }),
   };
 }
 export function readChatThreadPage(value: unknown): ChatThreadPage {
@@ -289,7 +217,7 @@ export function readChatConversation(value: unknown): ChatConversation {
       !timestamp(item.createdAt) ||
       (item.from !== "me" && item.from !== "peer") ||
       typeof item.body !== "string" ||
-      normalizeMessageText(item.body, item.image !== undefined) !== item.body
+      normalizeMessageBody(item.body) !== item.body
     )
       throw new Error("invalid_chat_message");
     prior = item.sequence;
@@ -299,7 +227,6 @@ export function readChatConversation(value: unknown): ChatConversation {
       body: item.body,
       createdAt: item.createdAt,
       from: item.from,
-      ...(item.image === undefined ? {} : { image: readChatImage(item.image) }),
     };
   });
   if (new Set(items.map((item) => item.id)).size !== items.length)

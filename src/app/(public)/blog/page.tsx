@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArticleCard, FeaturedArticle } from "../../../components/content-hub/ArticleCard";
 import styles from "../../../components/content-hub/blog.module.css";
 import { Icon } from "../../../components/Icon";
+import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { type ArticleCategory, articleCategories, blogPath } from "../../../lib/content-hub";
 import { msg } from "../../../lib/i18n/translate";
 import { AccountAccessError } from "../../../server/auth/accounts";
@@ -38,31 +39,38 @@ export default async function BlogPage({
   const onlyFeatured = data?.featured && !visibleArticles.length && !data.more;
   const searching = Boolean(filters.q);
 
+  const heading = filters.saved
+    ? t("Sačuvani članci")
+    : filters.q
+      ? t("Rezultati pretrage")
+      : filters.category
+        ? t(articleCategories[filters.category])
+        : t("Najnoviji članci");
+  const featured = data?.featured && !searching ? data.featured : null;
+
+  // As drawn (OtkrivanjeApp "blog", 2026-12-14): the bar, the search field, topics as chips, the
+  // list's name over the featured article as a large card, then the rest as rows of one card.
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <header className={styles.head}>
-        <h1>{t("AhiBizz blog")}</h1>
-        <details className={styles.searchBox} open={searching || undefined}>
-          <summary className={styles.round} aria-label={t("Pretraži članke")}>
-            <Icon name="search" aria-hidden="true" />
-          </summary>
-          <search>
-            <form action="/blog" className={styles.search}>
-              <input
-                type="search"
-                name="q"
-                maxLength={100}
-                aria-label={t("Pretraži članke")}
-                placeholder={t("Npr. termin ili oglas")}
-                defaultValue={filters.q}
-              />
-              {filters.category && <input type="hidden" name="tema" value={filters.category} />}
-              {filters.saved && <input type="hidden" name="sacuvano" value="1" />}
-              <button type="submit">{t("Traži")}</button>
-            </form>
-          </search>
-        </details>
-      </header>
+    <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
+      <ScreenBar title={t("Blog")} backHref="/meni" backLabel={t("Meni")} />
+      <search>
+        <form action="/blog" className={styles.search}>
+          <Icon name="search" aria-hidden="true" />
+          <input
+            type="search"
+            name="q"
+            maxLength={100}
+            aria-label={t("Pretraži članke")}
+            placeholder={t("Npr. termin ili oglas")}
+            defaultValue={filters.q}
+          />
+          {filters.category && <input type="hidden" name="tema" value={filters.category} />}
+          {filters.saved && <input type="hidden" name="sacuvano" value="1" />}
+          <button type="submit" className={styles.srOnly}>
+            {t("Traži")}
+          </button>
+        </form>
+      </search>
       <nav className={styles.pills} aria-label={t("Teme bloga")}>
         <Link
           href={blogPath()}
@@ -83,18 +91,16 @@ export default async function BlogPage({
           <Icon name="heart" aria-hidden="true" /> {t("Sačuvani članci")}
         </Link>
       </nav>
-      {data?.featured && !searching && <FeaturedArticle article={data.featured} />}
+      {onlyFeatured && featured && (
+        <section aria-label={heading} className={styles.section}>
+          <h2>{heading}</h2>
+          <FeaturedArticle article={featured} />
+        </section>
+      )}
       {!onlyFeatured && (
         <section aria-labelledby="blog-results" className={styles.section}>
-          <h2 id="blog-results">
-            {filters.saved
-              ? t("Sačuvani članci")
-              : filters.q
-                ? t("Rezultati pretrage")
-                : filters.category
-                  ? t(articleCategories[filters.category])
-                  : t("Najnoviji članci")}
-          </h2>
+          <h2 id="blog-results">{heading}</h2>
+          {featured && <FeaturedArticle article={featured} />}
           {signIn ? (
             <p className={styles.note}>
               {t("Sačuvani članci pripadaju tvom nalogu.")}{" "}

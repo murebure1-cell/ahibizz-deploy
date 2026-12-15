@@ -175,7 +175,7 @@ export const investment: Messages = {
     "سبعة نماذج للتمويل",
     "Yedi finansman modeli",
   ],
-  "Investitor i poduzetnik biraju model koji odgovara djelatnosti.": [
+  "Investitor i poduzetnik biraju model koji odgovara poslu.": [
     "The investor and the entrepreneur choose the model that suits the business.",
     "Investor und Unternehmer wählen das Modell, das zum Geschäft passt.",
     "يختار المستثمر ورائد الأعمال النموذج الذي يناسب العمل.",

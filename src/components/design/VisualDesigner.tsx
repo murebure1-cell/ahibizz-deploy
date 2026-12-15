@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { msg } from "../../lib/i18n/translate";
+import { contentPaths } from "../../lib/admin-navigation";
 import {
   type DesignVariant,
   defaultVisualDesign,
@@ -10,10 +10,6 @@ import {
   type VisualDesign,
 } from "../../lib/visual-design";
 import type { VisualDesignState } from "../../server/visual-design-store";
-import { AdminScreen, Note, Pills, State } from "../admin/AdminKit";
-import kit from "../admin/kit.module.css";
-import { useT } from "../i18n/LocaleProvider";
-import { Sheet } from "../ui/Sheet";
 import { designerFramePath } from "./AppProviders";
 import { HomeEditor, StyleInspector } from "./DesignInspector";
 import { saveVisualDesign } from "./design-actions";
@@ -21,18 +17,17 @@ import { frameChannel, isScreen, type SimulatorScreen, screens } from "./simulat
 import styles from "./visual-designer.module.css";
 
 const devices = [
-  ["360", msg("Telefon 360")],
-  ["390", msg("Telefon 390")],
-  ["412", msg("Telefon 412")],
-  ["768", msg("Tablet 768")],
-  ["1280", msg("Računar 1280")],
+  [360, "Telefon 360"],
+  [390, "Telefon 390"],
+  [412, "Telefon 412"],
+  [768, "Tablet 768"],
+  [1280, "Računar 1280"],
 ] as const;
-type DeviceId = (typeof devices)[number][0];
 const variants: readonly [DesignVariant, string][] = [
-  ["base", msg("Svi ekrani")],
-  ["mobile", msg("Telefon")],
-  ["dark", msg("Tamna tema")],
-  ["mobileDark", msg("Telefon u tamnoj temi")],
+  ["base", "Svi ekrani"],
+  ["mobile", "Telefon"],
+  ["dark", "Tamna tema"],
+  ["mobileDark", "Telefon u tamnoj temi"],
 ];
 function firstTarget(screen: SimulatorScreen) {
   return {
@@ -58,62 +53,7 @@ function validate(design: VisualDesign) {
   }
 }
 
-/** The prototype's "izbor": a row of small pressed buttons (device, theme, mode). */
-function Choice<T extends string>({
-  label,
-  value,
-  onChange,
-  items,
-}: {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  items: readonly { id: T; label: string }[];
-}) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: pressed buttons in a row, as Pills in the kit.
-    <div className={styles.choice} role="group" aria-label={label}>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={item.id === value}
-          onClick={() => item.id !== value && onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** The undo arrow of the prototype's "Poništi posljednju izmjenu" (Icon has no undo mark). */
-function UndoMark() {
-  return (
-    <svg
-      className={styles.undo}
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 14 4 9l5-5" />
-      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-    </svg>
-  );
-}
-
-/**
- * Izgled (prototype v5 "sadrzaj/izgled"): the properties on the start side, the device pills, the
- * state and the simulator on the other. Saving, publishing and their confirmations work as before.
- */
 export function VisualDesigner({ initial, actor }: { initial: VisualDesignState; actor: string }) {
-  const t = useT();
   const [saved, setSaved] = useState(initial),
     [design, setDesign] = useState(initial.draft),
     [history, setHistory] = useState<VisualDesign[]>([]);
@@ -125,7 +65,7 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
   const [variant, setVariant] = useState<DesignVariant>("base"),
     [computed, setComputed] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null),
+    [notice, setNotice] = useState(""),
     [conflict, setConflict] = useState(false),
     [confirm, setConfirm] = useState<"publish" | "reset" | null>(null);
   const [mobilePane, setMobilePane] = useState<"preview" | "edit">("preview");
@@ -164,30 +104,30 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
         event.data?.channel !== frameChannel
       )
         return;
-      const data = event.data;
-      if (data.type === "ready") {
+      const msg = event.data;
+      if (msg.type === "ready") {
         setReady(true);
         sendState();
       }
-      if (data.type === "select" && designTargets.some((target) => target.id === data.id)) {
-        setSelected(data.id);
+      if (msg.type === "select" && designTargets.some((t) => t.id === msg.id)) {
+        setSelected(msg.id);
         setComputed({});
         setMobilePane("edit");
       }
-      if (data.type === "navigate" && isScreen(data.screen)) {
-        setScreen(data.screen);
-        setSelected(firstTarget(data.screen));
+      if (msg.type === "navigate" && isScreen(msg.screen)) {
+        setScreen(msg.screen);
+        setSelected(firstTarget(msg.screen));
       }
       if (
-        data.type === "computed" &&
-        data.id === selected &&
-        data.values &&
-        typeof data.values === "object"
+        msg.type === "computed" &&
+        msg.id === selected &&
+        msg.values &&
+        typeof msg.values === "object"
       ) {
         const properties: Record<string, string> = {};
         for (const { name } of designProperties)
-          if (typeof data.values[name] === "string" && data.values[name].length < 400)
-            properties[name] = data.values[name];
+          if (typeof msg.values[name] === "string" && msg.values[name].length < 400)
+            properties[name] = msg.values[name];
         setComputed(properties);
       }
     }
@@ -224,7 +164,7 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     setHistory((h) => [...h.slice(-39), design]);
     setDesign(next);
     setConfirm(null);
-    setNotice(null);
+    setNotice("");
   }
   function undo() {
     const last = history.at(-1);
@@ -232,7 +172,7 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
       setDesign(last);
       setHistory(history.slice(0, -1));
       setConfirm(null);
-      setNotice({ text: msg("Posljednja izmjena je poništena."), failed: false });
+      setNotice("");
     }
   }
   function chooseScreen(next: SimulatorScreen) {
@@ -241,7 +181,7 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     setComputed({});
   }
   function chooseTarget(id: string) {
-    const target = designTargets.find((x) => x.id === id);
+    const target = designTargets.find((t) => t.id === id);
     if (!target) return;
     setSelected(id);
     setComputed({});
@@ -265,208 +205,179 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     busyGuard.current = true;
     setBusy(true);
     setConfirm(null);
-    setNotice(null);
+    setNotice("");
     try {
       const result = await saveVisualDesign(actor, saved.revision, validDesign, mode);
       if (result.ok) {
         setSaved(result.state);
         setDesign(result.state.draft);
-        setNotice({
-          text:
-            mode === "draft"
-              ? msg("Nacrt je sačuvan. Korisnici ga ne vide dok ga ne objaviš.")
-              : msg("Izgled je objavljen."),
-          failed: false,
-        });
+        setNotice(mode === "draft" ? "Nacrt je sačuvan." : "Izgled je objavljen.");
       } else {
         setConflict(Boolean(result.conflict));
-        setNotice({ text: result.message, failed: true });
+        setNotice(result.message);
       }
     } catch {
-      setNotice({
-        text: msg("Veza je prekinuta. Provjeri nacrt prije ponovnog spremanja."),
-        failed: true,
-      });
+      setNotice("Veza je prekinuta. Provjeri nacrt prije ponovnog spremanja.");
     } finally {
       setBusy(false);
       busyGuard.current = false;
     }
   }
-  const state: [tone: "ok" | "wait" | "error" | undefined, text: string] = busy
-    ? ["wait", t("Spremanje…")]
-    : !validDesign
-      ? ["error", t("Provjeri dužinu teksta, prelome reda i glavni naslov.")]
-      : dirty
-        ? ["wait", t("Nespremljene izmjene")]
-        : unpublished
-          ? [undefined, t("Sačuvani nacrt")]
-          : ["ok", t("Trenutno objavljeni izgled")];
-  const deviceId = String(width) as DeviceId;
   return (
-    <AdminScreen title={t("Izgled")}>
-      {notice && (
-        <div className={styles.notice}>
-          <Note
-            tone={notice.failed ? "error" : "ok"}
-            icon={notice.failed ? "warning" : "check"}
-            role={notice.failed ? "alert" : "status"}
-          >
-            <p>{t(notice.text)}</p>
-            {conflict && (
-              <button
-                type="button"
-                className={`button button-small ${styles.reload}`}
-                onClick={() => location.reload()}
-              >
-                {t("Učitaj noviji nacrt")}
-              </button>
-            )}
-          </Note>
+    <main id="glavni-sadrzaj" className={styles.editor}>
+      <header className={styles.head}>
+        <div>
+          <a href={contentPaths.home}>Sadržaj</a>
+          <h1>Uređivač izgleda</h1>
         </div>
-      )}
-      <div className={styles.switch}>
-        <Pills
-          label={t("Prikaz uređivača")}
-          value={mobilePane}
-          onChange={setMobilePane}
-          items={[
-            { id: "preview", label: t("Simulator") },
-            { id: "edit", label: t("Uređivanje") },
-          ]}
-        />
+        <div className={styles.actions}>
+          <button
+            type="button"
+            aria-label="Poništi posljednju izmjenu"
+            title="Poništi posljednju izmjenu"
+            disabled={!history.length || busy}
+            onClick={undo}
+          >
+            ↶
+          </button>
+          <button
+            type="button"
+            disabled={busy || !dirty || !validDesign || conflict}
+            onClick={() => void save("draft")}
+          >
+            Sačuvaj nacrt
+          </button>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={busy || !unpublished || !validDesign || conflict}
+            onClick={() => setConfirm("publish")}
+          >
+            Objavi izgled
+          </button>
+        </div>
+      </header>
+      <div className={styles.status} role="status">
+        {busy
+          ? "Spremanje…"
+          : notice ||
+            (!validDesign
+              ? "Provjeri dužinu teksta, prelome reda i glavni naslov."
+              : dirty
+                ? "Nespremljene izmjene"
+                : unpublished
+                  ? "Sačuvani nacrt"
+                  : "Trenutno objavljeni izgled")}
+        {conflict && (
+          <button type="button" onClick={() => location.reload()}>
+            Učitaj noviji nacrt
+          </button>
+        )}
       </div>
-      <div className={styles.editor} data-pane={mobilePane}>
-        <aside className={styles.panel} aria-label={t("Svojstva izgleda")}>
-          <label className={kit.field}>
-            <span className={kit.fieldLabel}>{t("Element")}</span>
-            <select
-              className={kit.input}
-              value={selected}
-              onChange={(e) => chooseTarget(e.target.value)}
-            >
-              {designTargets.map((target) => (
-                <option key={target.id} value={target.id}>
-                  {t(target.label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={kit.field}>
-            <span className={kit.fieldLabel}>{t("Primijeni na")}</span>
-            <select
-              className={kit.input}
-              value={variant}
-              onChange={(e) => chooseVariant(e.target.value as DesignVariant)}
-            >
-              {variants.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {t(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset className={styles.properties} disabled={busy}>
-            <StyleInspector
-              target={selected}
-              variant={variant}
-              design={design}
-              computed={computed}
-              change={edit}
-            />
-            {screen === "home" && <HomeEditor design={design} change={edit} />}
-          </fieldset>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className="button"
-              disabled={!history.length || busy}
-              onClick={undo}
-            >
-              <UndoMark />
-              {t("Poništi posljednju izmjenu")}
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={busy || !dirty || !validDesign || conflict}
-              onClick={() => void save("draft")}
-            >
-              {t("Sačuvaj nacrt")}
-            </button>
-            <button
-              type="button"
-              className="button button-primary"
-              disabled={busy || !unpublished || !validDesign || conflict}
-              onClick={() => setConfirm("publish")}
-            >
-              {t("Objavi izgled")}
-            </button>
-            <button
-              type="button"
-              className={kit.textLink}
-              disabled={busy}
-              onClick={() => setConfirm("reset")}
-            >
-              {t("Vrati osnovni izgled")}
-            </button>
-          </div>
-        </aside>
-        <section className={styles.stage} aria-label={t("Simulator aplikacije")}>
-          <div className={styles.bar}>
-            <Choice
-              label={t("Uređaj")}
-              value={deviceId}
-              onChange={(id) => setWidth(Number(id))}
-              items={devices.map(([id, label]) => ({ id, label: t(label) }))}
-            />
-            <span role="status" className={styles.state}>
-              <State tone={state[0]}>{state[1]}</State>
-            </span>
-          </div>
-          <div className={styles.bar}>
-            <label className={styles.inline}>
-              <span>{t("Ekran")}</span>
-              <select
-                className={kit.input}
-                value={screen}
-                onChange={(e) => {
-                  if (isScreen(e.target.value)) chooseScreen(e.target.value);
-                }}
-              >
-                {screens.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {t(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className={styles.toggles}>
-              <Choice
-                label={t("Tema")}
-                value={dark ? "dark" : "light"}
-                onChange={(id) => setDark(id === "dark")}
-                items={[
-                  { id: "light", label: t("Svijetla") },
-                  { id: "dark", label: t("Tamna") },
-                ]}
-              />
-              <Choice
-                label={t("Način rada simulatora")}
-                value={inspect ? "inspect" : "try"}
-                onChange={(id) => setInspect(id === "inspect")}
-                items={[
-                  { id: "inspect", label: t("Odaberi element") },
-                  { id: "try", label: t("Isprobaj ekran") },
-                ]}
-              />
-            </div>
+      {confirm && (
+        <section className={styles.confirm} aria-label="Potvrda izmjene">
+          <p>
+            {confirm === "publish"
+              ? "Objaviti ovaj izgled svim korisnicima?"
+              : "Vratiti osnovni izgled u radni nacrt?"}
+          </p>
+          <button type="button" onClick={() => setConfirm(null)}>
+            Odustani
+          </button>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              if (confirm === "publish") void save("publish");
+              else {
+                edit(defaultVisualDesign());
+                setConfirm(null);
+              }
+            }}
+          >
+            {confirm === "publish" ? "Potvrdi objavu" : "Vrati osnovni izgled"}
+          </button>
+        </section>
+      )}
+      <div className={styles.toolbar}>
+        <label>
+          Ekran
+          <select
+            aria-label="Ekran"
+            value={screen}
+            onChange={(e) => {
+              if (isScreen(e.target.value)) chooseScreen(e.target.value);
+            }}
+          >
+            {screens.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Uređaj
+          <select
+            aria-label="Uređaj"
+            value={width}
+            onChange={(e) => setWidth(Number(e.target.value))}
+          >
+            {devices.map(([n, label]) => (
+              <option key={n} value={n}>
+                {label} px
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Tema
+          <select
+            aria-label="Tema"
+            value={dark ? "dark" : "light"}
+            onChange={(e) => setDark(e.target.value === "dark")}
+          >
+            <option value="light">Svijetla</option>
+            <option value="dark">Tamna</option>
+          </select>
+        </label>
+        <div className={styles.segment}>
+          <button type="button" aria-pressed={inspect} onClick={() => setInspect(true)}>
+            Odaberi element
+          </button>
+          <button type="button" aria-pressed={!inspect} onClick={() => setInspect(false)}>
+            Isprobaj ekran
+          </button>
+        </div>
+      </div>
+      <nav className={styles.mobileNav} aria-label="Prikaz uređivača">
+        <button
+          type="button"
+          aria-pressed={mobilePane === "preview"}
+          onClick={() => setMobilePane("preview")}
+        >
+          Simulator
+        </button>
+        <button
+          type="button"
+          aria-pressed={mobilePane === "edit"}
+          onClick={() => setMobilePane("edit")}
+        >
+          Uređivanje
+        </button>
+      </nav>
+      <div className={styles.workspace} data-pane={mobilePane}>
+        <section className={styles.stage} aria-label="Simulator aplikacije">
+          <div className={styles.stageLabel}>
+            <span>{screens.find(([id]) => id === screen)?.[1]}</span>
+            <span>{width} px</span>
           </div>
           <div ref={canvas} className={styles.canvas}>
             <div ref={device} className={styles.device} style={{ width: width * scale }}>
               <iframe
                 ref={frame}
                 src={designerFramePath}
-                title={t("Simulator AhiBizz aplikacije")}
+                title="Simulator AhiBizz aplikacije"
                 sandbox="allow-scripts allow-same-origin"
                 onLoad={sendState}
                 style={{
@@ -477,49 +388,58 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
               />
             </div>
           </div>
-          {!ready && (
-            <p className={kit.quiet} role="status">
-              {t("Povezivanje simulatora…")}
-            </p>
-          )}
+          {!ready && <p role="status">Povezivanje simulatora…</p>}
         </section>
-      </div>
-      <Sheet
-        open={confirm !== null}
-        onClose={() => setConfirm(null)}
-        title={confirm === "reset" ? t("Vrati osnovni izgled") : t("Objavi izgled")}
-        closeLabel={t("Zatvori")}
-      >
-        <p className={styles.sheetLead}>
-          {confirm === "reset"
-            ? t("Vratiti osnovni izgled u radni nacrt?")
-            : t("Objaviti ovaj izgled svim korisnicima?")}
-        </p>
-        <p className={styles.sheetText}>
-          {confirm === "reset"
-            ? t("Tvoje izmjene u nacrtu se gube. Objavljeni izgled se ne mijenja dok ne objaviš.")
-            : t("Izgled se mijenja svima čim objaviš.")}
-        </p>
-        <div className={styles.sheetActions}>
+        <aside className={styles.inspector} aria-label="Svojstva izgleda">
+          <h2>Svojstva</h2>
+          <label className={styles.textField}>
+            Element
+            <select
+              aria-label="Element"
+              value={selected}
+              onChange={(e) => chooseTarget(e.target.value)}
+            >
+              {designTargets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.textField}>
+            Primijeni na
+            <select
+              aria-label="Primijeni na"
+              value={variant}
+              onChange={(e) => chooseVariant(e.target.value as DesignVariant)}
+            >
+              {variants.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset disabled={busy}>
+            <StyleInspector
+              target={selected}
+              variant={variant}
+              design={design}
+              computed={computed}
+              change={edit}
+            />
+            {screen === "home" && <HomeEditor design={design} change={edit} />}
+          </fieldset>
           <button
             type="button"
-            className={confirm === "reset" ? "button button-ink" : "button button-primary"}
-            onClick={() => {
-              if (confirm === "publish") void save("publish");
-              else {
-                edit(defaultVisualDesign());
-                setConfirm(null);
-                setNotice({ text: msg("Osnovni izgled je u nacrtu."), failed: false });
-              }
-            }}
+            className={styles.reset}
+            disabled={busy}
+            onClick={() => setConfirm("reset")}
           >
-            {confirm === "reset" ? t("Vrati osnovni izgled") : t("Objavi izgled")}
+            Vrati osnovni izgled
           </button>
-          <button type="button" className="button" onClick={() => setConfirm(null)}>
-            {t("Odustani")}
-          </button>
-        </div>
-      </Sheet>
-    </AdminScreen>
+        </aside>
+      </div>
+    </main>
   );
 }

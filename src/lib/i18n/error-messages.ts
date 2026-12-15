@@ -10,7 +10,7 @@ export const errorMessages: Partial<Record<Locale, Record<string, string>>> = {
     "Nešto nije u redu": "Something went wrong",
     "Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.":
       "We could not load the page. Your data is safe.",
-    "AhiBizz — početna": "AhiBizz — home",
+    Početna: "Home",
     "Pokušaj ponovo": "Try again",
     "Piši podršci": "Write to support",
   },
@@ -18,7 +18,7 @@ export const errorMessages: Partial<Record<Locale, Record<string, string>>> = {
     "Nešto nije u redu": "Etwas ist schiefgelaufen",
     "Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.":
       "Wir konnten die Seite nicht laden. Deine Daten sind sicher.",
-    "AhiBizz — početna": "AhiBizz — Startseite",
+    Početna: "Start",
     "Pokušaj ponovo": "Erneut versuchen",
     "Piši podršci": "Support schreiben",
   },
@@ -26,7 +26,7 @@ export const errorMessages: Partial<Record<Locale, Record<string, string>>> = {
     "Nešto nije u redu": "حدث خطأ ما",
     "Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.":
       "لم نتمكن من تحميل الصفحة. بياناتك في أمان.",
-    "AhiBizz — početna": "AhiBizz — الرئيسية",
+    Početna: "الرئيسية",
     "Pokušaj ponovo": "حاول مرة أخرى",
     "Piši podršci": "راسل الدعم",
   },
@@ -34,7 +34,7 @@ export const errorMessages: Partial<Record<Locale, Record<string, string>>> = {
     "Nešto nije u redu": "Bir şeyler ters gitti",
     "Nismo uspjeli učitati stranicu. Tvoji podaci su sigurni.":
       "Sayfayı yükleyemedik. Verilerin güvende.",
-    "AhiBizz — početna": "AhiBizz — ana sayfa",
+    Početna: "Ana sayfa",
     "Pokušaj ponovo": "Tekrar dene",
     "Piši podršci": "Desteğe yaz",
   },

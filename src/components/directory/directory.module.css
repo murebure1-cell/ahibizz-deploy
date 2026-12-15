@@ -74,12 +74,10 @@
   opacity: 0.5;
   cursor: default;
 }
+/* Editing a business, as drawn ("Uredi djelatnost"): the large title, then the fields in grouped
+   cards with a quiet name above each group, the wide button to save under them. */
 .editor {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  padding: 29px 32px;
-  box-shadow: 0 18px 50px var(--ui-shadow);
+  padding: 0;
 }
 .editor fieldset {
   border: 0;
@@ -88,57 +86,89 @@
   min-width: 0;
 }
 .formHeading {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  margin: 0 0 28px;
+  margin: 0 0 var(--space-4);
 }
 .formHeading > span {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  background: var(--ui-surface-soft);
-  color: var(--ui-accent-text);
-  border-radius: var(--ui-radius-md);
-  display: grid;
-  place-items: center;
-}
-.formHeading svg {
-  width: 22px;
-  height: 22px;
+  display: none;
 }
 .formHeading h2 {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.3;
+  margin: 0;
+  padding: 0 var(--space-1);
   color: var(--ui-text);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
 }
 .formHeading p {
-  font-size: 14px;
+  font-size: var(--fs-meta);
   color: var(--ui-muted);
-  margin-top: 7px;
+  margin-top: 6px;
 }
 .editor label {
-  display: grid;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.5;
-  color: var(--ui-text-secondary);
-  margin: 17px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+/* One grouped card of fields (".grp" with ".frow" rows). */
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.editor .fieldGroup {
+  border-radius: var(--ui-radius-md);
+}
+.fieldGroup label {
+  position: relative;
+  padding: 10px var(--space-4);
+}
+.fieldGroup :is(label, .twoColumns) + :is(label, .twoColumns),
+.twoColumns > label + label {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 16px) 1px;
+}
+:global([dir="rtl"])
+  :is(.fieldGroup :is(label, .twoColumns) + :is(label, .twoColumns), .twoColumns > label + label) {
+  background-position: left top;
+}
+.fieldGroup label:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+.editor .fieldGroup :is(input, select, textarea) {
+  min-height: 26px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
 }
 .editor input,
 .editor select,
 .editor textarea {
   font: inherit;
-  font-size: 16px;
-  font-weight: 400;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-medium);
   min-width: 0;
   width: 100%;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-sm);
   padding: 11px 12px;
   min-height: 46px;
   color: var(--ui-text);
@@ -146,49 +176,71 @@
 }
 .editor input::placeholder,
 .editor textarea::placeholder {
-  color: var(--ui-subtle);
+  color: var(--ui-muted);
+  opacity: 0.85;
 }
 .editor textarea {
   resize: vertical;
-  line-height: 1.6;
+  line-height: var(--lh-card);
 }
 .editor select:disabled {
-  background: var(--ui-surface-soft);
   color: var(--ui-muted);
+}
+.editor :is(.fieldGroup, fieldset) + :is(fieldset, div) {
+  margin-top: var(--space-3);
 }
 .twoColumns {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
 }
-.twoColumns label {
-  margin-block: 0;
+.twoColumns > label + label {
+  background-position: left top;
+  background-size: 1px 100%;
 }
+/* The group's name above its card (".gh"). */
 .formDivider {
-  border-top: 1px solid var(--ui-border);
-  margin-top: 25px;
-  padding-top: 23px;
   display: flex;
-  gap: 8px;
   align-items: center;
+  margin: 28px 0 var(--space-2);
+  padding: 0 var(--space-4);
   color: var(--ui-muted);
 }
 .formDivider svg {
-  width: 17px;
-  height: 17px;
+  display: none;
 }
 .formDivider h3 {
-  font-size: 15px;
-  color: var(--ui-text-secondary);
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
 }
 .formActions {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-top: 1px solid var(--ui-border);
-  padding-top: 25px;
-  margin-top: 27px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-top: 22px;
+}
+.formActions > :is(.primary, .secondary) {
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.formActions > .primary {
+  background: var(--ui-accent);
+}
+.formActions > .secondary {
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+.formActions > .cancel {
+  min-height: 50px;
+  color: var(--ui-accent-text);
+  font-weight: var(--fw-semibold);
 }
 .notice,
 .error {
@@ -403,9 +455,6 @@
   accent-color: var(--ui-primary);
 }
 @media (max-width: 800px) {
-  .editor {
-    padding: 25px;
-  }
   .header {
     align-items: flex-start;
   }
@@ -416,21 +465,10 @@
 @media (max-width: 500px) {
   .twoColumns {
     grid-template-columns: 1fr;
-    gap: 0;
   }
-  .twoColumns label {
-    margin-block: 10px;
-  }
-  .editor {
-    padding: 22px 19px;
-    border-radius: var(--ui-radius-xl);
-  }
-  .formHeading h2 {
-    font-size: 21px;
-  }
-  .formHeading > span {
-    width: 38px;
-    height: 38px;
+  .twoColumns > label + label {
+    background-position: right top;
+    background-size: calc(100% - 16px) 1px;
   }
   .header {
     flex-direction: column;
@@ -438,12 +476,6 @@
   }
   .header h1 {
     font-size: 26px;
-  }
-  .formActions .primary {
-    width: 100%;
-  }
-  .formActions {
-    gap: 7px;
   }
   .business {
     padding: 18px;
@@ -578,58 +610,4 @@
 }
 .suggestion button:hover {
   background: var(--ui-accent-hover);
-}
-
-/* iPhone look (2026-12-14, canvas "Lokacija"): editing a business, its address is a grouped
-   card whose rows are fields, the label small above a plain input, an inset hairline between. */
-.editor .placeCard {
-  margin-top: var(--space-4);
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-}
-.placeCard > * {
-  position: relative;
-}
-.placeCard > * + *::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 16px 0;
-  height: 1px;
-  background: var(--ui-line);
-  content: "";
-}
-.placeCard .twoColumns {
-  gap: 0;
-}
-.placeCard .twoColumns > * + * {
-  border-inline-start: 1px solid var(--ui-line);
-}
-.editor .placeCard label {
-  gap: 3px;
-  margin: 0;
-  padding: 10px 16px;
-  color: var(--ui-muted);
-  font-size: var(--fs-label);
-  line-height: 16px;
-  font-weight: var(--fw-bold);
-}
-.editor .placeCard label:focus-within {
-  box-shadow: inset 3px 0 0 var(--ui-accent);
-}
-.editor .placeCard :is(input, select) {
-  min-height: 26px;
-  padding: 2px 0;
-  border: 0;
-  border-radius: 0;
-  outline: 0;
-  background: none;
-  color: var(--ui-text);
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
-}
-.placeCard > button {
-  margin: var(--space-2) var(--space-4);
 }

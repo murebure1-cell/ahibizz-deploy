@@ -166,7 +166,3 @@
   color: var(--ui-on-inverse);
   font-weight: 800;
 }
-/* A field beside one whose name takes two lines ("Najviše osoba (opcionalno)"): the inputs line up. */
-.beside {
-  align-self: end;
-}

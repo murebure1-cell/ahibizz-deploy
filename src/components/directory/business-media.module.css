@@ -1,3 +1,9 @@
+/*
+ * The photographs of a business in the iPhone look (canvas VlasnikApp step 4 and VlasnikDetaljiApp
+ * "Fotografije", 2026-12-14): the way back and the large title, then the logo as a square tile,
+ * the cover as a wide rounded picture and the gallery as a grid of square tiles with a dashed
+ * tile to add one; each group named small and quiet above it.
+ */
 .workspace {
   min-width: 0;
   color: var(--ui-text);
@@ -10,22 +16,58 @@
 }
 .header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+.header[hidden] {
+  display: none;
 }
 .header h2 {
-  font-size: clamp(1.3rem, 3vw, 1.75rem);
-  line-height: 1.25;
+  padding: var(--space-1) var(--space-1) 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+/* The business the photographs belong to, quiet under the title. */
+.eyebrow {
+  padding: 0 var(--space-1);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
   overflow-wrap: anywhere;
 }
-.eyebrow {
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--tap);
+  margin-inline-start: -6px;
+  padding: 0 10px 0 2px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
   color: var(--ui-accent-text);
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-  margin-bottom: 7px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.back:active {
+  scale: 0.94;
+}
+.workspace .back svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) .workspace .back svg {
+  transform: none;
 }
 .workspace svg {
   width: 18px;
@@ -33,37 +75,44 @@
   flex-shrink: 0;
 }
 .status {
-  font-size: 0.8125rem;
-  color: var(--ui-text-secondary);
-  margin: 0 0 22px;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-1);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
 }
-/* iPhone look (2026-12-14, canvas "Fotografije"): small pill buttons (".btn sm"), grouped cards
-   without a border, and the gallery as a grid of square tiles with rounded corners. */
+/* The buttons under a picture (".btn sm"). */
 .secondary,
 .remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 36px;
+  padding: 0 14px;
   border: 0;
   border-radius: var(--ui-radius-pill);
-  padding: 0 14px;
   font-size: var(--fs-meta);
-  line-height: 18px;
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
   cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.secondary:active,
+.remove:active {
+  scale: 0.96;
 }
 .secondary {
-  color: var(--ui-accent-text);
   background: var(--ui-meko);
+  color: var(--ui-accent-text);
 }
 .secondary:hover:not(:disabled) {
   background: var(--ui-meko-jace);
 }
 .remove {
-  color: var(--ui-danger);
   background: transparent;
+  color: var(--ui-danger);
 }
 .remove:hover:not(:disabled) {
   background: var(--ui-danger-soft);
@@ -79,170 +128,116 @@
 .brandGrid {
   display: grid;
   grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
-  gap: 18px;
-  margin-bottom: 18px;
+  gap: var(--space-4);
 }
 .card {
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  padding: var(--space-4);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
   min-width: 0;
+  padding-top: var(--space-5);
 }
+/* The group's name, small and quiet above it (".gh"). */
 .card h3 {
-  font-size: var(--fs-card);
-  line-height: 22px;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
-  margin-bottom: var(--space-4);
 }
 .logo {
-  width: 132px;
-  height: 132px;
-  background: var(--ui-surface-soft);
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-xl);
-  overflow: hidden;
   display: grid;
+  overflow: hidden;
+  width: 84px;
+  height: 84px;
+  margin: 0 0 var(--space-3);
   place-items: center;
-  margin: 0 auto 18px;
+  border-radius: 22px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.logo:has(> span) {
+  border: 1.5px dashed var(--ui-rub-jak);
+  box-shadow: none;
 }
 .logo > span {
-  font-size: 2.2rem;
-  font-weight: 650;
   color: var(--ui-accent-text);
+  font-size: var(--fs-section);
+  font-weight: var(--fw-heavy);
 }
 .logo img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  display: block;
 }
 .cover {
-  min-height: 132px;
-  height: 132px;
-  width: 100%;
-  margin-bottom: 18px;
-  border-radius: var(--ui-radius-md);
-  overflow: hidden;
-  background: var(--ui-ink);
   display: grid;
+  overflow: hidden;
+  width: 100%;
+  height: 150px;
+  margin-bottom: var(--space-3);
   place-items: center;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-raised);
+  box-shadow: var(--ui-list-lift);
 }
 .cover img[width="1600"] {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+}
+/* Without a cover the brand mark stands in, quiet. */
+.cover img:not([width="1600"]) {
+  opacity: 0.35;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 6px;
 }
 .galleryHeading {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.galleryHeading h3 {
-  margin: 0;
+  gap: 4px var(--space-3);
 }
 .galleryHeading p {
-  font-size: var(--fs-meta);
+  order: 2;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
   color: var(--ui-muted);
-  line-height: 18px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
+}
+.galleryHeading:has(+ .gallery) p {
+  order: 0;
 }
 .gallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
-.galleryHint {
-  margin: 0 0 var(--space-4);
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
-}
-/* A photo that changed its place glides there from where it stood (BusinessMediaManager). */
 .galleryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
   min-width: 0;
-  transition: translate var(--motion-base) var(--ease-out);
 }
-/* A gallery photo is one press: it opens the sheet with what can be done with it. */
-.photo {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 14px;
-  background: var(--ui-surface-soft);
-  overflow: hidden;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.photo:active:not(:disabled) {
-  scale: 0.98;
-}
-.photo > img {
+.galleryItem > img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   height: auto;
   object-fit: cover;
+  border-radius: 14px;
+  background: var(--ui-surface-raised);
+  box-shadow: var(--ui-list-lift);
 }
-.more {
-  position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-2);
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--ui-photo-button);
-  color: var(--ui-on-photo-button);
-  box-shadow: var(--ui-shadow-photo);
-}
-.sheetPhoto {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  height: auto;
-  margin-top: var(--space-2);
-  border-radius: var(--ui-radius-md);
-  object-fit: cover;
-  background: var(--ui-surface-soft);
-}
-.sheetRows {
-  display: grid;
-}
-/* "Pomjeri naprijed": the arrow turned to the start of the line; right-to-left mirrors it too. */
-.toStart {
-  rotate: 180deg;
-}
-.sheetText {
-  margin: var(--space-2) 0 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-medium);
-}
-.wait {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-}
-/* The tiles carry no caption, as drawn; the place stays for screen readers. */
 .galleryItem figcaption {
   position: absolute;
   width: 1px;
@@ -251,39 +246,40 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.galleryItem {
-  position: relative;
+.galleryItem .actions {
+  justify-content: center;
+  gap: 0;
 }
-/* The last tile adds a photo; the whole tile is its button. */
+.galleryItem .actions button {
+  min-height: 32px;
+  padding: 0 8px;
+  background: none;
+  font-size: var(--fs-label);
+}
+/* The dashed tile that adds a photograph. */
 .addPhoto {
-  position: relative;
-  aspect-ratio: 1;
-  border: 1.5px dashed var(--ui-rub-jak);
-  border-radius: 14px;
-  background: var(--ui-surface-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px;
+  gap: var(--space-2);
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1.5px dashed var(--ui-rub-jak);
+  border-radius: 14px;
+  background: var(--ui-surface);
 }
 .addPhoto > svg {
   width: 24px;
   height: 24px;
+  stroke-width: 2.2;
   color: var(--ui-accent-text);
 }
-.addPhoto .secondary {
-  min-height: 0;
-  padding: 0;
+.addPhoto button {
+  min-height: 32px;
+  padding: 0 10px;
   background: none;
-  text-align: center;
-}
-.addPhoto .secondary::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  content: "";
+  font-size: var(--fs-label);
 }
 .error,
 .notice {
@@ -291,50 +287,46 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) 14px;
   border-radius: var(--ui-radius-md);
-  margin-bottom: 18px;
-  font-size: 0.875rem;
-  line-height: 1.65;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .error {
   color: var(--ui-danger);
   background: var(--ui-danger-soft);
-  border: 1px solid var(--ui-danger-border);
 }
 .notice {
-  color: var(--ui-success);
-  background: var(--ui-success-soft);
-  border: 1px solid var(--ui-success-border);
+  color: var(--ui-accent-text);
+  background: var(--ui-accent-soft);
 }
 .empty {
-  padding: 28px 0;
-  color: var(--ui-text-secondary);
+  padding: 28px var(--space-4);
+  color: var(--ui-muted);
 }
 @media (max-width: 700px) {
   .brandGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .card {
-    padding: 20px;
-  }
-  .header {
-    align-items: start;
-  }
-  .cover {
-    height: 170px;
+    gap: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .workspace * {
-    scroll-behavior: auto;
-  }
-  .galleryItem {
-    transition: none;
+@media (min-width: 701px) {
+  .gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-
-.header > button svg {
-  transform: rotate(180deg);
+/* The logo tile with its buttons beside it, as drawn. */
+.card:has(> .logo) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.card:has(> .logo) h3 {
+  grid-column: 1 / -1;
+}
+.card:has(> .logo) .logo {
+  margin: 0;
 }

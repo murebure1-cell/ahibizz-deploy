@@ -1,7 +1,6 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
-import { msg } from "../../lib/i18n/translate";
 import { AccountAccessError } from "../../server/auth/accounts";
 import {
   landingEditableImages,
@@ -25,10 +24,7 @@ const store = () =>
     translate: translateLandingText,
   });
 
-/**
- * Runs one change as the owner the page was drawn for, and says what happened in his words (the
- * editor shows the message through t()).
- */
+/** Runs one change as the owner the page was drawn for, and says what happened in his words. */
 async function run(
   actor: unknown,
   change: (
@@ -39,7 +35,7 @@ async function run(
 ): Promise<LandingEditorReply> {
   const service = store();
   if (!service || typeof actor !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(actor))
-    return { ok: false, message: msg("Uređivač trenutno nije dostupan.") };
+    return { ok: false, message: "Uređivač trenutno nije dostupan." };
   const h = new Headers(await headers());
   h.set("X-AhiBizz-Account-ID", actor);
   try {
@@ -56,20 +52,20 @@ async function run(
       return {
         ok: false,
         conflict: true,
-        message: msg("U drugoj kartici sačuvana je novija verzija. Učitaj je prije nastavka."),
+        message: "U drugoj kartici sačuvana je novija verzija. Učitaj je prije nastavka.",
       };
     return {
       ok: false,
       message:
         code === "PLACEHOLDERS_CHANGED"
-          ? msg("Tekst mora zadržati dijelove u vitičastim zagradama, npr. {count}.")
+          ? "Tekst mora zadržati dijelove u vitičastim zagradama, npr. {count}."
           : code === "INVALID_IMAGE"
-            ? msg("Slika mora biti JPG, PNG ili WEBP.")
+            ? "Slika mora biti JPG, PNG ili WEBP."
             : status === 400 || status === 404
-              ? msg("Provjeri unesene vrijednosti.")
+              ? "Provjeri unesene vrijednosti."
               : status === 401 || status === 403
-                ? msg("Za ovu izmjenu potrebna je administratorska prijava.")
-                : msg("Spremanje nije potvrđeno. Osvježi uređivač i provjeri nacrt."),
+                ? "Za ovu izmjenu potrebna je administratorska prijava."
+                : "Spremanje nije potvrđeno. Osvježi uređivač i provjeri nacrt.",
     };
   }
 }
@@ -94,7 +90,7 @@ export async function uploadLandingImage(
   form: FormData,
 ) {
   const file = form.get("slika");
-  if (!(file instanceof File)) return { ok: false, message: msg("Izaberi sliku.") } as const;
+  if (!(file instanceof File)) return { ok: false, message: "Izaberi sliku." } as const;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return run(actor, (service, h) => service.uploadImage(h, revision, place, bytes));
 }

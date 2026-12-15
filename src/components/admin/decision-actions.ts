@@ -6,15 +6,14 @@ import {
   investorApplicationsPath,
 } from "../../lib/admin-navigation";
 import type { DecisionKind, DecisionRow } from "../../lib/admin-overview";
-import { msg, type Translate } from "../../lib/i18n/translate";
 import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
 export const kindLabels: Record<DecisionKind, string> = {
-  nalog: msg("Nalog"),
-  djelatnost: msg("Djelatnost"),
-  reel: msg("Reel"),
-  prijava: msg("Prijava"),
-  investitor: msg("Investitor"),
+  nalog: "Nalog",
+  djelatnost: "Djelatnost",
+  reel: "Reel",
+  prijava: "Prijava",
+  investitor: "Investitor",
 };
 
 /**
@@ -55,13 +54,9 @@ export function decisionHref(row: DecisionRow): string | null {
   return "/administracija/zahtjevi";
 }
 
-/** A report's card is named by its subject, a text of the interface; the rest by a name. */
-export const decisionTitle = (row: DecisionRow, t: Translate) =>
-  row.kind === "prijava" ? t(row.title) : row.title;
-
 export const returnLabels: Partial<Record<DecisionKind, string>> = {
-  nalog: msg("Odbij"),
-  reel: msg("Vrati"),
+  nalog: "Odbij",
+  reel: "Vrati",
 };
 
 /** Approve or send back one account or Reel; a Reel goes back only with a reason. */
