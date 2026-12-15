@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import sharp from "sharp";
 import { type BusinessMediaKind, businessMediaUrl } from "../lib/business-media";
-import { type SocialPost, socialPostLimit } from "../lib/social-posts";
+import { type SocialPost, socialPostLimit, socialPostsOffered } from "../lib/social-posts";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 
@@ -170,7 +170,7 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
       const session = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const user = await access.authority(client, session, false, "read");
-        await prepareDuePosts(client, now, user.id);
+        if (socialPostsOffered) await prepareDuePosts(client, now, user.id);
         const held = await client.query<{ package: string }>(
           "SELECT package FROM account_package WHERE user_id = $1",
           [user.id],
@@ -181,7 +181,10 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
         );
         return {
           accountId: user.id,
-          perMonth: user.role === "member" ? socialPostLimit(held.rows[0]?.package) : 0,
+          perMonth:
+            socialPostsOffered && user.role === "member"
+              ? socialPostLimit(held.rows[0]?.package)
+              : 0,
           posts: rows.map(shown),
         };
       });
@@ -212,7 +215,7 @@ export function createSocialPosts(auth: AuthService, pool: Pool) {
       const session = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const operator = await access.authority(client, session, true, "read");
-        await prepareDuePosts(client, now, null);
+        if (socialPostsOffered) await prepareDuePosts(client, now, null);
         const ready = await client.query<Row>(
           `SELECT ${columns} WHERE p.status = 'approved' ORDER BY p.decided_at, p.id`,
         );

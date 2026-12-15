@@ -17,8 +17,6 @@ import { getTranslator } from "../../server/i18n";
 import { listPublicReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
-import { LogoColdOpen } from "../brand/LogoColdOpen";
-import { LogoIntro } from "../brand/LogoIntro";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { HomeMapBanner } from "../map/HomeMapBanner";
 import { HomeCategories } from "./HomeCategories";
@@ -312,8 +310,6 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   const nearbyTitle = t(titles.nearby || msg("U blizini"));
   return (
     <>
-      <LogoIntro />
-      <LogoColdOpen />
       <HomeSurface
         t={t}
         design={design}

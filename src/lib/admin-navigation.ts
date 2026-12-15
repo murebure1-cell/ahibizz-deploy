@@ -193,3 +193,25 @@ export const businessesBack: AdminToolBack = {
   href: adminSectionPath("businesses"),
   label: "Djelatnosti",
 };
+
+/**
+ * The tool pages around the administration (its own address and the content editing) stand in
+ * the administration's sidebar on a computer; this says which item lights up for a path, or null
+ * where the page draws the sidebar itself (the administration's home) or needs the whole width
+ * (the landing and home editors and the editor's preview frame).
+ */
+const toolMenu: [RegExp, AdminMenuItem][] = [
+  [/^\/administracija\/(?:inspektori|opomene|prijavljene-recenzije|zahtjevi)(?:\/|$)/, "rules"],
+  [
+    /^\/administracija\/(?:kategorije-djelatnosti|lokacije|pretprijave|tacke-na-mapi|uvoz-prijava)(?:\/|$)/,
+    "businesses",
+  ],
+  [/^\/administracija\/(?:investitori|odvojena|otvaranje|emailovi)(?:\/|$)/, "system"],
+  [/^\/administracija\/(?:baner|istaknute|objave|reels|sponzorisano)(?:\/|$)/, "content"],
+  [/^\/sadrzaj(?:\/(?:clanci|kategorije))?(?:\/|$)/, "content"],
+];
+export function adminToolMenuItem(path: string): AdminMenuItem | null {
+  if (/^\/(?:administracija\/naslovna|sadrzaj\/izgled)(?:\/|$)/.test(path)) return null;
+  for (const [pattern, item] of toolMenu) if (pattern.test(path)) return item;
+  return path.startsWith("/administracija/") ? "today" : null;
+}

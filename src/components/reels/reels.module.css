@@ -265,6 +265,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* The note under the list is a quiet footnote, not body text. */
+.page > .caption {
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
 
 /* "Novi reel" as drawn: the fields on one card, the names small above them. */
 .form {

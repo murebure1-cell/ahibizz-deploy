@@ -1,4 +1,5 @@
 import { openingState } from "../../lib/opening";
+import { socialPostsOffered } from "../../lib/social-posts";
 import { readAuthConfiguration } from "../auth/config";
 import { createSmtpSender } from "../auth/mail";
 import { getAuthDatabasePool } from "../auth/service";
@@ -86,7 +87,7 @@ export function startModerationMailWorker() {
     ) {
       preparedAt = Date.now();
       try {
-        await prepareDuePosts(pool, new Date(), null);
+        if (socialPostsOffered) await prepareDuePosts(pool, new Date(), null);
       } catch {
         console.error("Social posts could not be prepared.");
       }

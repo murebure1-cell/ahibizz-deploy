@@ -100,6 +100,13 @@
   .small {
     visibility: hidden;
   }
+  /* On a computer the small title is not shown, so the way back gets its whole name. */
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .back {
+    max-width: none;
+  }
 }
 .large {
   min-width: 0;
@@ -348,6 +355,12 @@
 @media (min-width: 761px) {
   .screen {
     padding-top: var(--space-6);
+  }
+}
+/* On a computer the column widens, so a list screen does not read as a phone under the site header. */
+@media (min-width: 1024px) {
+  .screen {
+    width: min(720px, 100%);
   }
 }
 /* A round control at the end of the bar, the same size as the way back (search, add). */

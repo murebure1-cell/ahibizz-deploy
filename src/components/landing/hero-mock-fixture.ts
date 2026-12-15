@@ -8,7 +8,7 @@ import { msg } from "../../lib/i18n/translate";
 export const heroMockCards = [
   { name: "Restoran Sofra", photo: "/preview/cafe.webp", line: ["Sarajevo", msg("otvoreno")] },
   { name: "Studio Lana", photo: "/preview/studio.webp", line: [msg("Ljepota"), "Sarajevo"] },
-  { name: "Apartmani Panonika", photo: "/preview/detail.webp", line: [msg("Smještaj"), "Tuzla"] },
+  { name: "Apartmani Ogledni", photo: "/preview/detail.webp", line: [msg("Smještaj"), "Tuzla"] },
   { name: "Majstor Edin", photo: "/preview/service.webp", line: [msg("Majstori"), "Zenica"] },
 ] as const;
 

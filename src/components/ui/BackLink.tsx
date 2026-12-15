@@ -27,7 +27,14 @@ export function BackLink({
     window.history.back();
   }
   return (
-    <Link href={href} className={className} prefetch={false} onClick={onClick} {...rest}>
+    <Link
+      href={href}
+      className={className}
+      prefetch={false}
+      onClick={onClick}
+      data-vt-step="back"
+      {...rest}
+    >
       {children}
     </Link>
   );

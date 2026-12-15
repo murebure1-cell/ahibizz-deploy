@@ -64,6 +64,7 @@ export function AdminShell({
   decisions,
   alerts,
   onNavigate,
+  tools,
   children,
 }: {
   accountId: string;
@@ -72,6 +73,8 @@ export function AdminShell({
   decisions: number | null;
   alerts: number | null;
   onNavigate: (section: AdminSection) => void;
+  /** Around a tool page: the sidebar is only for a computer, the phone keeps the page as it is. */
+  tools?: boolean;
   children: ReactNode;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
@@ -83,7 +86,7 @@ export function AdminShell({
     setOpen(false);
   }
   return (
-    <div className={styles.layout} data-admin-shell="">
+    <div className={styles.layout} data-admin-shell="" data-admin-tools={tools || undefined}>
       <aside className={styles.sidebar}>
         <div className={styles.identity}>
           <span aria-hidden="true">

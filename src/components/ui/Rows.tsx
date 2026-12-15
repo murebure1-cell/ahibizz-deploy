@@ -100,6 +100,7 @@ export function Row(props: RowLook & RowTarget) {
         prefetch={false}
         aria-current={props.current ? "page" : undefined}
         onClick={props.onClick}
+        data-vt-step="in"
       >
         {inner}
       </Link>

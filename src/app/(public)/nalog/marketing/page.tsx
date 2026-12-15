@@ -2,10 +2,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PostHead, PostPicture } from "../../../../components/marketing/SocialPost";
 import styles from "../../../../components/marketing/social-posts.module.css";
-import { Row, RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
-import { membershipPath } from "../../../../lib/packages";
 import { marketingPath, type SocialPost } from "../../../../lib/social-posts";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator, titled } from "../../../../server/i18n";
@@ -89,15 +88,8 @@ export default async function MarketingPage({
                   "AhiBizz priprema objave tvojih djelatnosti za svoj Facebook i Instagram, {count} mjesečno. Ništa ne ide bez tvog odobrenja.",
                   { count: data.perMonth },
                 )
-              : t(
-                  "Objave na AhiBizz Facebooku i Instagramu dolaze uz članarine Startup i Business.",
-                )}
+              : t("AhiBizz trenutno ne priprema objave za društvene mreže.")}
           </p>
-          {data.perMonth === 0 && (
-            <RowGroup>
-              <Row icon="star" title={t("Pogledaj članarine")} href={membershipPath} />
-            </RowGroup>
-          )}
           {shown && (
             <p
               className={styles.notice}
