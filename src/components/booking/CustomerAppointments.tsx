@@ -271,7 +271,7 @@ function AppointmentsWorkspace({
           <Icon name="refresh" aria-hidden="true" />
         </button>
       </div>
-      {/* On a phone the refresh stands at the end of the screen bar, like other screens' actions. */}
+      {/* The refresh stands at the end of the screen bar, like other screens' actions. */}
       {barSlot &&
         createPortal(
           <button
