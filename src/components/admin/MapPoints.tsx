@@ -219,8 +219,8 @@ export function MapPoints({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title={t("Tačke na mapi")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("businesses")}
+        backLabel={t("Djelatnosti")}
       />
       <p className={rowStyles.lead}>
         {t(

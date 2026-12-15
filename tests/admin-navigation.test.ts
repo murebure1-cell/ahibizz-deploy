@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   type AdminSection,
@@ -265,4 +266,68 @@ test("each card in Odluke opens its own screen; a business opens itself", async 
     decisionHref({ ...row, kind: "nalog", businessId: null }),
     "/administracija?odjeljak=nalozi",
   );
+});
+
+test("the administration's menu follows the drawing and each screen goes back to its group", () => {
+  assert.equal(adminSection("pravila"), "rules");
+  assert.equal(adminSectionPath("rules"), "/administracija?odjeljak=pravila");
+  assert.equal(
+    adminReturnPath("/administracija?odjeljak=pravila"),
+    "/administracija?odjeljak=pravila",
+  );
+  assert.equal(adminMenuItem("rules"), "rules");
+  const read = (path: string) => readFileSync(`src/${path}`, "utf8");
+  const shell = read("components/admin/AdminShell.tsx");
+  const labels = [...shell.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(labels, [
+    "Danas",
+    "Članovi",
+    "Članarine i brojke",
+    "Djelatnosti",
+    "Prijave i pravila",
+    "Sadržaj",
+    "Alati",
+  ]);
+  const system = read("components/admin/AdminSystem.tsx");
+  const titles = (name: string) => {
+    const body = system.slice(system.indexOf(`export function ${name}`));
+    return [...body.slice(0, body.indexOf("\n}\n")).matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.deepEqual(titles("AdminRules"), [
+    "Nalazi i prijave",
+    "Prijavljene recenzije",
+    "Inspektori",
+    "Zahtjevi i prijave",
+  ]);
+  assert.deepEqual(titles("AdminSystem"), [
+    "Email poruke",
+    "Email o otvaranju",
+    "Prijave investitora",
+    "Odvojena administracija",
+  ]);
+  const content = titles("AdminContent");
+  assert.ok(!content.includes("Sav sadržaj"));
+  assert.equal(content.filter((title) => title === "Kategorije").length, 1);
+  for (const file of [
+    "app/(public)/administracija/opomene/page.tsx",
+    "app/(public)/administracija/inspektori/page.tsx",
+    "app/(public)/administracija/prijavljene-recenzije/page.tsx",
+    "app/(public)/administracija/zahtjevi/page.tsx",
+    "components/moderation/ModerationQueue.tsx",
+    "components/moderation/Inspectors.tsx",
+    "components/reviews/ReviewReports.tsx",
+  ])
+    assert.match(read(file), /adminSectionPath\("rules"\)/, file);
+  for (const file of [
+    "app/(public)/administracija/kategorije-djelatnosti/page.tsx",
+    "app/(public)/administracija/tacke-na-mapi/page.tsx",
+    "components/admin/BusinessCategory.tsx",
+    "components/admin/MapPoints.tsx",
+  ])
+    assert.match(read(file), /adminSectionPath\("businesses"\)/, file);
+  for (const file of ["lokacije", "uvoz-prijava", "pretprijave"])
+    assert.match(
+      read(`app/(public)/administracija/${file}/page.tsx`),
+      /const back = businessesBack;/,
+    );
 });

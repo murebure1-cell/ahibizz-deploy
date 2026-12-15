@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { type AppMenuGroup, appMenuGroups, languagePath } from "../src/lib/app-menu";
-import { moderationPaths } from "../src/lib/moderation";
+import { type AppMenuGroup, appMenuGroups, languagePath, placeGroups } from "../src/lib/app-menu";
 
 const browser = { installed: false, playEdition: false, supportAvailable: true };
 const labels = (groups: AppMenuGroup[], id: string) =>
@@ -9,74 +9,68 @@ const labels = (groups: AppMenuGroup[], id: string) =>
 const hrefs = (groups: AppMenuGroup[]) =>
   groups.flatMap((group) => group.rows.map((row) => row.href)).filter(Boolean);
 
-test("a guest gets the language and the public places, and nothing of an account", () => {
+test("the places outside the account stand in the drawn order", () => {
+  const groups = placeGroups(browser);
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.title]),
+    [
+      ["ahibizz", "AhiBizz"],
+      ["help", "Pomoć i pravila"],
+    ],
+  );
+  assert.deepEqual(labels(groups, "ahibizz"), [
+    "Mapa svijeta",
+    "Reels",
+    "Blog",
+    "AHI zajednica",
+    "AHI Investment",
+  ]);
+  assert.deepEqual(labels(groups, "help"), [
+    "Pomoć i kontakt",
+    "O AhiBizzu",
+    "Pravila zajednice",
+    "Privatnost",
+    "Instaliraj aplikaciju",
+    "Doniraj",
+  ]);
+  // Ljudi is in the dock, and help and contact are one row.
+  assert.ok(!hrefs(groups).includes("/ljudi"));
+  assert.ok(!hrefs(groups).includes("/pomoc#kontakt"));
+});
+
+test("a guest's menu ends with the language and holds nothing of an account", () => {
   const groups = appMenuGroups("guest", browser);
   assert.deepEqual(
     groups.map((group) => group.id),
-    ["app", "ahibizz", "help"],
+    ["ahibizz", "help", "appearance"],
   );
-  assert.deepEqual(labels(groups, "app"), ["Jezik"]);
+  assert.deepEqual(labels(groups, "appearance"), ["Jezik"]);
   assert.ok(hrefs(groups).includes(languagePath));
   assert.ok(!hrefs(groups).some((href) => href?.startsWith("/nalog")));
   assert.ok(!hrefs(groups).includes("/administracija"));
+  assert.ok(!hrefs(groups).includes("/brisanje-naloga"));
 });
 
-test("a member gets the account rows and the two ways to delete", () => {
-  const groups = appMenuGroups("member", browser);
+test("the administration account's menu has no personal rows, no deleting and no Postavke", () => {
+  const groups = appMenuGroups("administration", browser);
   assert.deepEqual(
     groups.map((group) => group.id),
-    ["account", "ahibizz", "help", "delete"],
+    ["ahibizz", "help"],
   );
-  assert.deepEqual(labels(groups, "account"), ["Postavke", "Jezik", "Obavijesti"]);
-  assert.deepEqual(labels(groups, "delete"), ["Brisanje djelatnosti", "Brisanje naloga"]);
-  assert.ok(!hrefs(groups).includes("/administracija"));
+  for (const href of ["/nalog?odjeljak=postavke", "/brisanje-naloga", "/nalog/obavijesti"])
+    assert.ok(!hrefs(groups).includes(href), href);
 });
 
-test("only the owner sees the way into administration", () => {
-  const groups = appMenuGroups("owner", browser);
-  assert.deepEqual(labels(groups, "admin"), ["Upravljanje platformom", "Odvojena administracija"]);
-  assert.ok(hrefs(groups).includes("/administracija"));
-});
-
-test("only a marked personal account gets the inspection row in the mobile menu", () => {
-  const inspectionRows = (groups: AppMenuGroup[]) =>
-    groups.flatMap((group) => group.rows).filter((row) => row.href === moderationPaths.inspection);
-  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: true })), [
-    { label: "Inspekcija", icon: "shield", href: moderationPaths.inspection },
-  ]);
-  assert.deepEqual(inspectionRows(appMenuGroups("member", { ...browser, inspector: false })), []);
-  assert.deepEqual(
-    inspectionRows(appMenuGroups("owner", { ...browser, administration: true, inspector: true })),
-    [],
-  );
-});
-
-test("on the web every row of a member's menu leads somewhere", () => {
-  const rows = appMenuGroups("member", browser).flatMap((group) => group.rows);
-  assert.deepEqual(
-    rows.filter((row) => row.href === undefined).map((row) => row.label),
-    [],
-  );
-});
-
-test("Ahi zajednica opens its page on the web and leads nowhere in the Play edition", () => {
-  const row = (playEdition: boolean) =>
+test("Ahi zajednica and Ahi investment open their pages on the web and nothing in Play", () => {
+  const row = (playEdition: boolean, label: string) =>
     appMenuGroups("guest", { ...browser, playEdition })
       .flatMap((group) => group.rows)
-      .find((item) => item.label === "AHI zajednica");
-  assert.equal(row(false)?.href, "/zajednica");
-  assert.equal(row(true)?.href, undefined);
-});
-
-test("Ahi investment opens its screen on the web and leads nowhere in the Play edition", () => {
-  const row = (playEdition: boolean) =>
-    appMenuGroups("guest", { ...browser, playEdition })
-      .flatMap((group) => group.rows)
-      .find((item) => item.label === "AHI Investment");
-  assert.equal(row(false)?.href, "/ahi-investment");
-  assert.equal(row(true)?.href, undefined);
-  // Nothing in the Play edition's menu leads to the web page or to the screen before it.
-  for (const access of ["guest", "member", "owner"] as const)
+      .find((item) => item.label === label);
+  assert.equal(row(false, "AHI zajednica")?.href, "/zajednica");
+  assert.equal(row(true, "AHI zajednica")?.href, undefined);
+  assert.equal(row(false, "AHI Investment")?.href, "/ahi-investment");
+  assert.equal(row(true, "AHI Investment")?.href, undefined);
+  for (const access of ["guest", "administration"] as const)
     assert.ok(
       !hrefs(appMenuGroups(access, { ...browser, playEdition: true })).some((href) =>
         /investment/.test(href ?? ""),
@@ -85,41 +79,71 @@ test("Ahi investment opens its screen on the web and leads nowhere in the Play e
 });
 
 test("donating and installing follow the edition and the device", () => {
-  const help = (options: typeof browser) => labels(appMenuGroups("guest", options), "help") ?? [];
+  const help = (options: typeof browser) => labels(placeGroups(options), "help") ?? [];
   assert.ok(help(browser).includes("Doniraj"));
   assert.ok(help(browser).includes("Instaliraj aplikaciju"));
   assert.ok(!help({ ...browser, installed: true }).includes("Instaliraj aplikaciju"));
   assert.ok(!help({ ...browser, supportAvailable: false }).includes("Doniraj"));
-  // The Play edition offers neither: the store installs it and payments are not part of it.
   const play = help({ ...browser, playEdition: true });
   assert.ok(!play.includes("Doniraj") && !play.includes("Instaliraj aplikaciju"));
 });
 
 test("every place is listed once", () => {
-  for (const access of ["guest", "member", "owner"] as const) {
+  for (const access of ["guest", "administration"] as const) {
     const all = hrefs(appMenuGroups(access, browser));
-    // Deleting a business starts in the list of businesses, which the profile also opens.
     assert.equal(new Set(all).size, all.length, access);
   }
 });
 
-test("the administration account gets no personal rows and no deleting", () => {
-  const groups = appMenuGroups("owner", { ...browser, administration: true });
-  assert.deepEqual(
-    groups.map((group) => group.id),
-    ["account", "ahibizz", "admin", "help"],
+test("a signed-in member is sent from the menu to Moj profil, after the opening gate", () => {
+  const page = readFileSync("src/app/(public)/meni/page.tsx", "utf8");
+  const body = page.slice(page.indexOf("export default async function MenuPage"));
+  assert.match(body, /^export default async function MenuPage\(\) \{\s+await requireOpen\(\);/);
+  assert.match(body, /if \(kind === "administration"\) account = /);
+  assert.match(body, /if \(member\) redirect\("\/nalog"\);/);
+  // The redirect is outside the try, whose catch would swallow it.
+  assert.ok(body.indexOf('redirect("/nalog")') > body.indexOf("} catch {"));
+});
+
+test("Moj profil holds the member's groups in the drawn order, and the menu's rows only once", () => {
+  const overview = readFileSync("src/components/account/AccountOverview.tsx", "utf8");
+  const summary = overview.slice(overview.indexOf("export function AccountSummary"));
+  const order = [
+    'title={t("Moje djelatnosti")}',
+    'title={t("Moj AhiBizz")}',
+    'title={t("Poslovanje")}',
+    'title={t("Članarina")}',
+    'title={t("Uloge")}',
+    "places.map(",
+    'title={t("Nalog")}',
+    'title={t("Odjava")}',
+  ].map((text) => summary.indexOf(text));
+  assert.ok(
+    order.every((at, index) => at > 0 && (index === 0 || at > (order[index - 1] ?? 0))),
+    String(order),
   );
-  assert.deepEqual(labels(groups, "account"), ["Postavke", "Jezik"]);
-  assert.ok(hrefs(groups).includes("/administracija"));
-  for (const href of ["/nalog?odjeljak=sacuvani", "/brisanje-naloga", "/nalog/obavijesti"])
-    assert.ok(!hrefs(groups).includes(href), href);
-  // The mark is read only for a signed-in account; a member's and the founder's menus are as before.
-  assert.deepEqual(
-    appMenuGroups("guest", { ...browser, administration: true }).map((group) => group.id),
-    ["app", "ahibizz", "help"],
+  // Business rows only with a business; Poruke are in the dock and deleting is in Postavke.
+  assert.match(summary, /\{hasBusiness && \(\s*<RowGroup title=\{t\("Poslovanje"\)\}>/);
+  assert.doesNotMatch(summary, /title=\{t\("Poruke"\)\}/);
+  assert.doesNotMatch(summary, /brisanje-naloga/);
+  // The free months are said only when the account has them.
+  assert.match(
+    summary,
+    /const freeBasic = facts\?\.package === "basic" && Boolean\(facts\.freeUntil\)/,
   );
-  assert.deepEqual(
-    appMenuGroups("owner", browser).map((group) => group.id),
-    ["account", "ahibizz", "admin", "help", "delete"],
+  assert.match(summary, /sub=\{freeBasic \? t\("Besplatno 12 mjeseci uz Basic"\) : undefined\}/);
+});
+
+test("Postavke end with deleting the account alone, and sign-out is not there", () => {
+  const settings = readFileSync("src/components/account/AccountSettings.tsx", "utf8");
+  assert.doesNotMatch(settings, /onLogout|t\("Odjava"\)/);
+  const privacy = settings.indexOf('<RowGroup title={t("Privatnost")}>');
+  const deleting = settings.indexOf('title={t("Brisanje naloga")}');
+  assert.ok(privacy > 0 && deleting > privacy);
+  assert.ok(settings.lastIndexOf("<RowGroup") < deleting);
+  // Aktivne prijave stand under Nalog, before Verifikacija.
+  assert.ok(
+    settings.indexOf('title={t("Aktivne prijave")}') <
+      settings.indexOf('<RowGroup title={t("Verifikacija")}>'),
   );
 });

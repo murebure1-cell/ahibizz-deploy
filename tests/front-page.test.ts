@@ -163,11 +163,7 @@ test("the way into the app from the landing page, and the app's own Početna, is
   assert.equal(homePath, "/pocetna");
   assert.equal(landingPaths.enter, homePath);
   for (const access of ["guest", "unknown", "member", "owner"] as const)
-    assert.equal(
-      headerDestinations(access, { installed: false, playEdition: false, supportAvailable: true })
-        .primary[0]?.href,
-      homePath,
-    );
+    assert.equal(headerDestinations(access, {}).primary[0]?.href, homePath);
 });
 
 test("the landing menu jumps within the landing page and leads back to it from the other pages", () => {

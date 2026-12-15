@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { accountShortcuts } from "../lib/account-shortcuts";
-import { menuPath } from "../lib/app-menu";
+import { menuPath, placeGroups } from "../lib/app-menu";
 import { IS_PLAY_EDITION } from "../lib/distribution";
 import { homePath } from "../lib/front-page";
 import {
@@ -185,12 +185,16 @@ export function SiteHeader({
       document.removeEventListener("focusin", onOutside);
     };
   }, [open, closeMenu]);
-  const { primary, business, more } = headerDestinations(access, {
-    installed,
-    playEdition: IS_PLAY_EDITION,
-    supportAvailable,
+  const { primary, business } = headerDestinations(access, {
     administration: account?.administration === true,
   });
+  // AhiBizz and Pomoć i pravila, as on "Moj profil" and the menu screen.
+  const places = placeGroups({ installed, playEdition: IS_PLAY_EDITION, supportAvailable }).map(
+    (group) => ({
+      ...group,
+      rows: group.rows.flatMap(({ href, label, icon }) => (href ? [{ href, label, icon }] : [])),
+    }),
+  );
   function destination(link: NavigationDestination) {
     return (
       <Link
@@ -314,8 +318,11 @@ export function SiteHeader({
               </span>
             )}
           </button>
+          {/* A guest's and the administration account's menu; a member has "Moj profil". */}
           <Link
             className="header-action menu-link"
+            data-member={signedIn && !administration ? "" : undefined}
+            data-pending={known === null ? "" : undefined}
             href={menuPath}
             prefetch={false}
             aria-label={t("Meni")}
@@ -383,17 +390,19 @@ export function SiteHeader({
               {business.map(destination)}
             </details>
           )}
-          <details
-            className="header-more"
-            key={`info-${open}`}
-            open={more.some((link) => link.href === currentHref)}
-          >
-            <summary>
-              {t("O aplikaciji")}
-              <Icon name="chevron" />
-            </summary>
-            {more.map(destination)}
-          </details>
+          {places.map((group) => (
+            <details
+              className="header-more"
+              key={`${group.id}-${open}`}
+              open={group.rows.some((link) => link.href === currentHref)}
+            >
+              <summary>
+                {t(group.title)}
+                <Icon name="chevron" />
+              </summary>
+              {group.rows.map(destination)}
+            </details>
+          ))}
           {account && (
             <AccountMenuFooter key={`footer-${account.id}`} account={account} close={closeMenu} />
           )}

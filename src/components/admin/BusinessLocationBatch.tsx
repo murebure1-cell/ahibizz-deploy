@@ -48,7 +48,7 @@ export function BusinessLocationBatch({
   lock = browserLocationBatchLock,
 }: {
   expectedAccountId: string;
-  /** Alati or Djelatnosti, whichever opened the tool. */
+  /** Djelatnosti, under which the tool stands. */
   back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => LocationBatchApi;
   storage?: ImportStorage;

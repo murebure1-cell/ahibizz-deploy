@@ -123,7 +123,7 @@ export function PreregistrationImport({
   fixture,
 }: {
   operatorId: string;
-  /** Alati or Djelatnosti, whichever opened the tool. */
+  /** Djelatnosti, under which the tool stands. */
   back?: AdminToolBack;
   notices: NoticeStatus | null;
   fixture?: {

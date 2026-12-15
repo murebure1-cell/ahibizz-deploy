@@ -1281,7 +1281,13 @@ body:has([data-design="home-hero"]) .site-header {
 @media (max-width: 760px) {
   .header-actions .header-theme-member,
   .header-action.menu-toggle[data-member],
-  .header-action.menu-toggle[data-pending] {
+  .header-action.menu-toggle[data-pending],
+  .header-action.menu-link[data-member],
+  .header-action.menu-link[data-pending] {
+    display: none;
+  }
+  /* The administration has its own "Meni" and its own bell; the header does not repeat them. */
+  body:has([data-admin-shell]) .site-header :is(.menu-link, .header-bell) {
     display: none;
   }
 }

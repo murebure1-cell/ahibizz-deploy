@@ -27,7 +27,7 @@ import { requireOpen } from "../../../server/opening-gate";
 import { sisterBenefitsOn } from "../../../server/sister-benefits";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Istraži djelatnosti");
+export const generateMetadata = titled("Djelatnosti");
 const text = (value: string | string[] | undefined, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 export default async function SearchPage({

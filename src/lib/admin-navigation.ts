@@ -15,6 +15,7 @@ const adminSections = {
   statistika: "statistics",
   upozorenja: "alerts",
   sistem: "system",
+  pravila: "rules",
 } as const;
 
 export type AdminSection = (typeof adminSections)[keyof typeof adminSections];
@@ -32,13 +33,23 @@ const sectionQueries: Record<AdminSection, keyof typeof adminSections> = {
   statistics: "statistika",
   alerts: "upozorenja",
   system: "sistem",
+  rules: "pravila",
 };
 
 /**
- * The six menu items (the owner's structure of 2026-12-11): Odluke and Upozorenja are tabs of
- * Danas, Statistika a tab of Članarine i brojke. Queues and sub-views light up their item.
+ * The menu items (drawing "Meni prijedlog", 2026-12-15; docs/DEFINICIJA.md §8): Danas, Članovi
+ * with Članarine i brojke, Djelatnosti, Prijave i pravila, Sadržaj, Alati. Odluke and Upozorenja
+ * are tabs of Danas, Statistika a tab of Članarine i brojke. Queues and sub-views light up their
+ * item.
  */
-export type AdminMenuItem = "today" | "members" | "businesses" | "content" | "numbers" | "system";
+export type AdminMenuItem =
+  | "today"
+  | "members"
+  | "businesses"
+  | "rules"
+  | "content"
+  | "numbers"
+  | "system";
 export function adminMenuItem(section: AdminSection): AdminMenuItem {
   if (section === "decisions" || section === "alerts") return "today";
   if (section === "accounts" || section === "approvalQueue") return "members";
@@ -176,8 +187,8 @@ export function adminReturnPath(value: unknown): string | null {
   return value;
 }
 
-/** The way back of a tool linked from both Djelatnosti and Alati (labels are `t()` sources). */
-export type AdminToolBack = { href: string; label: "Alati" | "Djelatnosti" };
+/** The way back of a tool under Djelatnosti (labels are `t()` sources). */
+export type AdminToolBack = { href: string; label: "Djelatnosti" };
 export const businessesBack: AdminToolBack = {
   href: adminSectionPath("businesses"),
   label: "Djelatnosti",

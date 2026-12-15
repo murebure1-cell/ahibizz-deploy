@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BusinessLocationBatch } from "../../../../components/admin/BusinessLocationBatch";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { businessesBack } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -11,12 +12,11 @@ import {
 } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
-import { adminToolBack } from "../../../../server/screen-back";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lokacije djelatnosti" };
 export default async function BusinessLocationBatchPage() {
   await requireOpen();
-  const back = await adminToolBack();
+  const back = businessesBack;
   const login = "/prijava?nastavi=%2Fadministracija%2Flokacije";
   let profile: SafeAccountProfile | undefined;
   try {

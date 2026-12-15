@@ -199,28 +199,3 @@
   max-width: none;
   padding: 16px var(--rows-inset, 20px) 0;
 }
-
-/* Odjava at the end of Postavke, as drawn: one red line in its own plain group. */
-.logoutWrap {
-  margin: 28px var(--rows-inset, var(--space-4)) 0;
-}
-.logoutButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 50px;
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-  color: var(--ui-danger);
-  font: inherit;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-.logoutButton:active {
-  background: var(--ui-surface-hover);
-}

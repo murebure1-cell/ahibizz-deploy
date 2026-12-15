@@ -1,5 +1,4 @@
 import { headers } from "next/headers";
-import { type AdminToolBack, adminSectionPath, businessesBack } from "../lib/admin-navigation";
 import { menuPath } from "../lib/app-menu";
 import { openingVisitor } from "./opening-gate";
 
@@ -42,12 +41,4 @@ export async function cameFromPlace(places: readonly string[]): Promise<string |
   } catch {
     return null;
   }
-}
-
-/** The way back of an administration tool linked from both Djelatnosti and Alati. */
-export async function adminToolBack(): Promise<AdminToolBack> {
-  const tools = adminSectionPath("system");
-  return (await cameFromPlace(["/administracija"])) === tools
-    ? { href: tools, label: "Alati" }
-    : businessesBack;
 }
