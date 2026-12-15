@@ -241,16 +241,7 @@ export type BookingMailFacts =
       item: string;
       checkIn: string;
       checkOut: string;
-      /** Who comes; left out for a request sent before the count was asked for. */
-      guests?: { adults: number; children: number };
     }>;
-
-/** "Odrasli: 2, djeca: 1"; children are named only when there are some. */
-export function bookingMailGuests(guests: { adults: number; children: number }) {
-  return guests.children > 0
-    ? `Odrasli: ${guests.adults}, djeca: ${guests.children}`
-    : `Odrasli: ${guests.adults}`;
-}
 
 /** The rows under the first line, as in the samples. */
 export function bookingMailDetails(facts: BookingMailFacts): BookingMailDetail[] {
@@ -275,7 +266,6 @@ export function bookingMailDetails(facts: BookingMailFacts): BookingMailDetail[]
         { label: "Smještaj", value: facts.item },
         { label: "Dolazak", value: bookingMailDate(facts.checkIn) },
         { label: "Odlazak", value: bookingMailDate(facts.checkOut) },
-        ...(facts.guests ? [{ label: "Broj osoba", value: bookingMailGuests(facts.guests) }] : []),
       ];
   }
 }

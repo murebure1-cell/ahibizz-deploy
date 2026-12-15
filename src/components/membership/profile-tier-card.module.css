@@ -17,6 +17,8 @@
   --tc-line2: var(--ui-accent);
   --tc-shadow: var(--ui-shadow-2);
   --tc-shine-opacity: 0;
+  /* The owner's pattern stands still on the card. */
+  --pattern-drift-time: 0s;
   --pattern-first: var(--tc-ink);
   --pattern-second: var(--ui-accent);
   --pattern-first-opacity: 0.07;

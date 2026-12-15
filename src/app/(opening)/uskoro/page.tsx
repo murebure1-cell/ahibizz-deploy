@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { IntroOnce } from "../../../components/intro/IntroOnce";
 import { UnderConstruction } from "../../../components/opening/UnderConstruction";
 import { returnPath, sentWhileClosed } from "../../../lib/opening";
 import { getTranslator } from "../../../server/i18n";
@@ -35,6 +36,8 @@ export default async function OpeningPage({
   if (on) redirect(from ?? on);
   return (
     <main id="glavni-sadrzaj" data-fullscreen="true">
+      {/* While closed the installed app opens here for a guest: the intro (/uvod) comes first, once. */}
+      {visitor === "guest" && <IntroOnce />}
       <UnderConstruction
         opensAt={opening.opensAt}
         now={now}

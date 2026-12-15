@@ -186,7 +186,7 @@
   padding-inline: 20px 8px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-muted);
 }
 .search > svg {
@@ -386,7 +386,7 @@
   padding-inline: 16px 6px;
   border: 1.5px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   transition: border-color var(--motion-fast) var(--ease-standard);
 }
 .ask:focus-within {
@@ -1341,7 +1341,7 @@
   padding-inline: 10px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-text);
   font: inherit;
   font-size: 13px;
@@ -1599,51 +1599,81 @@
   }
 }
 
-/* "Pitaj Dota" on the phone home: one row under the search, the talk opens in a sheet. */
+/* "Pitaj Dota" on the phone home: one list row under the search, the talk opens in a sheet. */
 .phoneDot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  /* The search above it stands 20px from each edge of the phone. */
-  width: calc(100% - 40px);
-  min-height: 56px;
-  margin: 12px 20px 0;
-  padding: 8px 16px 8px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
+  gap: var(--space-3);
+  /* The row lines up with the search above it. */
+  width: var(--home-width);
+  min-height: 60px;
+  margin: 14px auto 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.phoneDot:active {
+  background: var(--ui-surface-hover);
 }
 .phoneDotPending {
+  width: var(--home-width);
   height: 60px;
-  margin: 12px 20px 0;
+  margin: 14px auto 0;
+}
+@media (max-width: 700px) {
+  .phoneDot,
+  .phoneDotPending {
+    width: var(--home-width-narrow);
+  }
 }
 .phoneDotFigure {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
 }
 .phoneDotText {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .phoneDotText strong {
-  font-size: 15px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
 }
 .phoneDotText span {
+  overflow: hidden;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .phoneDot > svg:last-child {
   flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--ui-accent-text);
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+  color: var(--ui-muted);
+  opacity: 0.7;
+}
+:global([dir="rtl"]) .phoneDot > svg:last-child {
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .phoneDot {
+    transition: none;
+  }
 }
 .dotPlain {
   display: flex;

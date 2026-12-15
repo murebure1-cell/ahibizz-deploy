@@ -3,7 +3,6 @@ import {
   APIError,
   createAuthEndpoint,
   createAuthMiddleware,
-  getOAuthState,
   sessionMiddleware,
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
@@ -17,7 +16,6 @@ import { createAppHandoff } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
 import { type AuthIngressConfiguration, authIpAddressHeaders } from "./ingress";
 import { type AuthEmailSender, createSmtpSender, guardedAuthEmailSender } from "./mail";
-import { acceptsCurrentRules, recordRulesAcceptance } from "./rules-consent";
 
 export { AuthConfigurationError, readAuthConfiguration } from "./config";
 export type { AuthEmail, AuthEmailSender } from "./mail";
@@ -294,14 +292,6 @@ export function createAuthService(options: {
             message: "Ova polja naloga nije moguće mijenjati.",
           });
         }
-        // Registration has its own step for the community rules (owner, 2026-12-12): an account
-        // is made only with the version in force, the one the person has just accepted there.
-        if (context.path === "/sign-up/email" && !acceptsCurrentRules(context.body?.rulesVersion)) {
-          throw new APIError("CONFLICT", {
-            code: "RULES_VERSION_CHANGED",
-            message: "Registracija traži prihvatanje važećih pravila zajednice.",
-          });
-        }
       }),
     },
     databaseHooks: {
@@ -322,27 +312,6 @@ export function createAuthService(options: {
                 user.emailVerified === true,
             },
           }),
-          // The rules accepted in the registration form's own step are written as soon as the
-          // account stands, with their version and the time. Only a new account gets the row,
-          // and only when its registration carried the version in force: by email in the
-          // request itself, by Google in the state that went to Google and came back. An
-          // account that existed before signs in without passing here. The account is already
-          // saved when this runs, so a failure must not turn the answer into an error (the
-          // confirmation e-mail is sent after this); the account then stands without the row,
-          // like one from before the step, and CommunityRulesPrompt asks it where that runs.
-          after: async (user, context) => {
-            try {
-              const version =
-                context?.path === "/sign-up/email"
-                  ? context.body?.rulesVersion
-                  : google && oauthCallbackProvider(context) === "google"
-                    ? (await getOAuthState())?.rulesVersion
-                    : undefined;
-              if (acceptsCurrentRules(version)) await recordRulesAcceptance(options.pool, user.id);
-            } catch {
-              console.error("Community rules acceptance could not be recorded at registration.");
-            }
-          },
         },
         update: {
           before: async (user) => {

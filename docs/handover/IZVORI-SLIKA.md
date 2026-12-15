@@ -12,13 +12,3 @@
 ## Ikone aplikacije
 
 Aktivne ikone su u `public/app-icons`. Zadržan je postojeći simbol AhiBizza, bez novih vanjskih materijala. Opis izvora i proporcija je u `public/app-icons/README.md`.
-
-## Peta verzija redizajna — `public/foto/`
-
-- Datoteke: `public/foto/*.webp` (11 fotografija, od 11. 12. 2026), za web početnu, O nama i kartice po
-  prototipu pete verzije.
-- Izvor: fotografije s vlasnikovog platna „AhiBizz redizajn” (preuzete 9. 12. 2026. u `ahi-media`,
-  `redizajn/ekrani/foto/`) i njihovi izrezi za kartice (`v4-*`, 11. 12. 2026.).
-- Licenca svake fotografije još nije potvrđena: provjerava je Ahi Studio prije izdanja. Dok nije potvrđena,
-  ove fotografije ne idu uživo.
-- Dekorativne slike; ne prikazuju stvarne djelatnosti ni članove AhiBizza.

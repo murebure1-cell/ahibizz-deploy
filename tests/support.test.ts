@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appMenuGroups } from "../src/lib/app-menu";
-import { headerMenuGroups } from "../src/lib/header-navigation";
+import { headerDestinations } from "../src/lib/header-navigation";
 import {
   bankTransferText,
   DONATIONS_OPEN,
@@ -248,7 +248,7 @@ test("donating is out of the app until the owner decides about donations", () =>
   for (const access of ["guest", "member", "owner"] as const) {
     const rows = appMenuGroups(access, options).flatMap((group) => group.rows);
     assert.ok(!rows.some((row) => row.href === "/podrzi"), access);
-    const items = headerMenuGroups(access, options).flatMap((group) => group.items);
-    assert.ok(!items.some((item) => item.href === "/podrzi"), access);
+    const { primary, business, more } = headerDestinations(access, options);
+    assert.ok(![...primary, ...business, ...more].some((item) => item.href === "/podrzi"), access);
   }
 });

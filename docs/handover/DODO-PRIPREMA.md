@@ -14,7 +14,7 @@ Stanje: 23. 11. 2026. Ovo je spisak za odluku, ne implementacija. Na ovoj grani 
 - Isticanje se plaća bankovnom uplatom na webu (promotions-v2). Play build zatvara `/istakni`, `/paketi`, `/oglasavanje`, `/naplata`, `/podrzi`, `/nalog/isticanja` i `/api/checkout`, `/api/paketi` (CI to provjerava).
 - Raniji Dodo **test** (sandbox, EUR 5,11, sedmodnevni testni zapis) je radio, ali je kod uklonjen (`docs/handover/OBRISANO.md`). Ostale su samo već primijenjene migracije (`0022_dodo_test_checkout.sql`); ne mijenjati ih.
 - U testu **povrat novca nije prošao** (Dodo je vratio 409, povrat nije potvrđen).
-- Cijene je vlasnik zamijenio 30. 11. 2026. (`docs/PROIZVOD.md`): Basic je besplatan prvih 12 mjeseci, zatim 29,90 KM; Startup 49,90 KM; Business 89,90 KM mjesečno (Business 99,90 KM od 9. 12. 2026); Enterprise je ponuda po dogovoru, bez naplate. Uslovi od 25. 11. (19,90 / 39,90 / 79,90 KM) više ne važe. Raniji uslovi 29/49/89 BAM mjesečno i 290/490/890 BAM godišnje više ne važe.
+- Cijene je vlasnik zamijenio 30. 11. 2026. (`docs/PROIZVOD.md`): Basic je besplatan prvih 12 mjeseci, zatim 29,90 KM; Startup 49,90 KM; Business 89,90 KM mjesečno (Business 99,90 KM od 9. 12. 2026); Enterprise je ponuda po dogovoru, bez naplate. Od 14. 12. 2026. cijene su Basic 50 KM, Startup 80 KM i Business 120 KM (migracija 0100). Uslovi od 25. 11. (19,90 / 39,90 / 79,90 KM) više ne važe. Raniji uslovi 29/49/89 BAM mjesečno i 290/490/890 BAM godišnje više ne važe.
 
 ## Šta Ajdin mora potvrditi prije bilo kakve naplate
 
@@ -57,9 +57,9 @@ Dok je aplikacija zatvorena, `/naplata` se ponaša kao svaka druga stranica apli
 
 | Paket | Cijena | Test Mode | Live Mode |
 |---|---|---|---|
-| Basic | 15,29 € (29,90 KM) | `pdt_0NtRROV7FFtq424mbe1iv` | `pdt_0NtRRtJXlJaTcqC5GsRRI` |
-| Startup | 25,51 € (49,90 KM) | `pdt_0NtRRYKRKjbkVltcL4nYj` | `pdt_0NtRS5hQ03470WxKiivom` |
-| Business | 51,08 € (99,90 KM; vlasnikova odluka od 9. 12. 2026, do tada 45,97 €) | `pdt_0NtRRhRU38n3D3ctK8Rfd` | `pdt_0NtRS9X3DJUzNR1SDT9HB` |
+| Basic | 25,56 € (50 KM; od 14. 12. 2026, do tada 15,29 €) | `pdt_0NtRROV7FFtq424mbe1iv` | `pdt_0NtRRtJXlJaTcqC5GsRRI` |
+| Startup | 40,90 € (80 KM; od 14. 12. 2026, do tada 25,51 €) | `pdt_0NtRRYKRKjbkVltcL4nYj` | `pdt_0NtRS5hQ03470WxKiivom` |
+| Business | 61,36 € (120 KM; od 14. 12. 2026, do tada 51,08 €) | `pdt_0NtRRhRU38n3D3ctK8Rfd` | `pdt_0NtRS9X3DJUzNR1SDT9HB` |
 
 Idu u `DODO_TEST_PRODUCT_BASIC`, `DODO_TEST_PRODUCT_STARTUP`, `DODO_TEST_PRODUCT_BUSINESS`, odnosno `DODO_LIVE_PRODUCT_…`.
 

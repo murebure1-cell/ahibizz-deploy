@@ -1534,4 +1534,28 @@ export const content: Messages = {
       "عندما تطلب موعدًا أو حجزًا أو استئجارًا أو تؤكده، نرسل إلى الطرف الآخر بريدًا إلكترونيًا بالتفاصيل. لا يمكنك إيقاف هذه الرسائل.",
       "Bir randevu, rezervasyon ya da kiralama talep ettiğinde veya onayladığında, karşı tarafa ayrıntıları içeren bir e-posta göndeririz. Bu e-postaları kapatamazsın.",
     ],
+  // iPhone look B as drawn (2026-12-14): notifications, AhiDot, members, blog and the network map.
+  Ranije: ["Earlier", "Früher", "سابقًا", "Daha önce"],
+  Pročitano: ["Read", "Gelesen", "مقروء", "Okundu"],
+  "Savjetnik AhiBizza": [
+    "AhiBizz advisor",
+    "AhiBizz-Berater",
+    "مستشار AhiBizz",
+    "AhiBizz danışmanı",
+  ],
+  "Javni profili": [
+    "Public profiles",
+    "Öffentliche Profile",
+    "الملفات العامة",
+    "Herkese açık profiller",
+  ],
+  Članak: ["Article", "Artikel", "مقال", "Makale"],
+  "Prevuci Zemlju da je okreneš.": [
+    "Drag the Earth to turn it.",
+    "Zieh die Erde, um sie zu drehen.",
+    "اسحب الأرض لتدويرها.",
+    "Döndürmek için Dünya'yı sürükle.",
+  ],
+  države: ["countries", "Länder", "الدول", "ülke"],
+  gradovi: ["cities", "Städte", "المدن", "şehir"],
 };

@@ -58,7 +58,7 @@ export function stayDay(
   today: string,
 ) {
   const taken = stayNightTaken(entries, day);
-  const role: "arrival" | "departure" | "between" | null =
+  const role =
     day === choice.arrival
       ? "arrival"
       : day === choice.departure

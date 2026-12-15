@@ -1,0 +1,594 @@
+/*
+ * The payment screens in the iPhone look (canvas NaplataApp, 2026-12-14): Ahi krediti, paying by
+ * card, Sponzorisano and switching a place on, paying a membership, and the result screens.
+ * The bar, grouped lists and footnotes come from ui/rows.module.css; this sheet draws the rest.
+ * Tokens only.
+ */
+/* A card (".crd"). */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+}
+.card + .card {
+  margin-top: var(--space-3);
+}
+/* A heading above a group or card (".gh"), when it is not a RowGroup's own. */
+.heading {
+  margin: 28px var(--space-8) var(--space-2);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.headingFirst {
+  margin-top: 0;
+}
+/* The balance on "Ahi krediti": a coin in a soft tile and the count large. */
+.balanceHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.coinTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.coinTile svg {
+  width: 24px;
+  height: 24px;
+}
+.balanceValue {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.body {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.label {
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.fine {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+/* Buttons (".btn"): the primary one full width in its card or under a group. */
+.btn:global(.button) {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+}
+.wide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--space-5) var(--space-4) 0;
+}
+.wide :global(.button) {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: var(--fs-card);
+}
+.wide :global(.button:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.wide :global(.button:not(.button-primary)) {
+  border-color: transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+}
+/* A small pill button (".btn sm pri"). */
+.small {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.small:active {
+  scale: 0.97;
+}
+/* "Odustani", "Piši podršci": an accent text button in the middle. */
+.textButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: var(--tap);
+  margin: 14px auto 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  cursor: pointer;
+}
+/* "Sigurno plaćanje" at the end of the bar, and "Dodo Payments" in the card's head. */
+.secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 var(--space-3);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.secure svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.frameHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.frameHead > strong {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--fw-bold);
+}
+.frameHead > strong svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.frameHead > .secure {
+  padding: 0;
+}
+/* A line of the order: the name at the start, the amount at the end. */
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.line > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.line > strong {
+  white-space: nowrap;
+}
+.strong {
+  font-weight: var(--fw-bold);
+}
+.end {
+  flex: none;
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.endLarge {
+  font-size: var(--fs-card);
+}
+/* The membership switch (".chips"). */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 0 var(--space-4) var(--space-1);
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.chip:active {
+  scale: 0.97;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+  cursor: default;
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.gold {
+  color: var(--landing-gold-text, var(--ui-gold));
+}
+/* The state of a place: waiting, running, off. */
+.state {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  color: var(--ui-muted);
+}
+.state[data-state="pending"] {
+  color: var(--ui-warning);
+}
+.state[data-state="active"] {
+  color: var(--ui-accent-text);
+}
+.place {
+  align-items: flex-start;
+  padding-block: var(--space-3);
+}
+.place > svg:last-child {
+  align-self: center;
+}
+/* An invisible picker over the "Djelatnost" row, when there is more than one business. */
+.picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.business {
+  margin: 0 var(--space-4) var(--space-3);
+}
+.business:focus-within {
+  box-shadow: 0 0 0 2px var(--ui-focus);
+}
+/* The balance on "Sponzorisano". */
+.balanceRow {
+  flex-direction: row;
+  align-items: center;
+}
+.balanceRow > span {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.balanceRow strong {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fw-heavy);
+}
+/* The three durations (radio cards). */
+.days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px var(--space-3);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--motion-fast) var(--ease-out);
+}
+.day[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--ui-accent);
+}
+.day strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
+}
+.day span {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+/* The banner's picture. */
+.file {
+  cursor: pointer;
+}
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+/* Not enough credits (warning card). */
+.short {
+  gap: 6px;
+  margin-top: var(--space-4);
+  background: var(--ui-warning-soft);
+  box-shadow: none;
+}
+.short strong {
+  color: var(--ui-warning);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.short > span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.short .small {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+.spaced {
+  margin-top: var(--space-4);
+}
+/* What went wrong, and calm news. */
+.problem {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+.card .problem {
+  margin: 0;
+}
+.calm {
+  margin: 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.calm a {
+  color: var(--ui-accent-text);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+}
+.status {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+/* "Plaćanje nije prošlo". */
+.alert {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.alertIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--ui-surface-raised);
+  color: var(--ui-danger);
+}
+.alertIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.alert > span:last-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.alert strong {
+  font-size: 17px;
+  line-height: 22px;
+}
+.alert p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* Result screens (".empty"): the mark, a title, a line, then the actions. */
+.result {
+  padding-top: 84px;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 36px;
+  text-align: center;
+}
+.empty h1 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.empty p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.mark svg {
+  width: 36px;
+  height: 36px;
+}
+.round {
+  border-radius: 50%;
+}
+.done {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.done svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 2.6;
+}
+.result .wide {
+  margin-top: 28px;
+}
+/* The coin jumps up, turns once and lands (LogoAnimSkok), in the accent. */
+.coin {
+  animation: billing-coin var(--motion-coin) var(--ease-out) backwards;
+}
+@keyframes billing-coin {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.9) rotateY(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-18%) scale(1.04) rotateY(180deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateY(360deg);
+  }
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  margin-top: 10px;
+  border: 3px solid var(--ui-rub-jak);
+  border-top-color: var(--ui-accent);
+  border-radius: 50%;
+  animation: billing-spin var(--motion-spin) linear infinite;
+}
+@keyframes billing-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin {
+    animation-name: billing-fade;
+  }
+  .spinner {
+    animation: billing-fade var(--motion-slow) var(--ease-out) backwards;
+  }
+  .chip,
+  .small,
+  .day {
+    transition: none;
+  }
+  @keyframes billing-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (min-width: 761px) {
+  .result {
+    padding-top: 48px;
+  }
+  .result .wide {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .result .wide :global(.button) {
+    width: auto;
+    min-width: 200px;
+  }
+}
+.chips[hidden] {
+  display: none;
+}
+.order {
+  margin: var(--space-3) var(--space-4) 0;
+}
+/* A grouped card standing on its own, outside a RowGroup. */
+.inset {
+  margin-inline: var(--space-4);
+}
+.inset + .card {
+  margin-top: var(--space-3);
+}

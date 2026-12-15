@@ -23,7 +23,7 @@
   inset: 0;
   z-index: 2000;
   overflow: hidden;
-  background: var(--ui-screen);
+  background: var(--ui-page);
   color: var(--ui-text);
   font-family: var(--font-sans);
 }
@@ -57,25 +57,53 @@
 .top {
   display: flex;
   flex: none;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 0;
+  align-items: center;
+  min-height: 52px;
+  padding: calc(env(safe-area-inset-top, 0px) + 4px) var(--space-2) 4px;
 }
-.top > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.top span {
+/* The way back as on every pushed screen: a chevron and the word, in the accent. */
+.worldBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--tap);
+  padding: 0 10px 0 2px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-accent-text);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.logo {
-  display: block;
-  width: 104px;
-  height: 28px;
+.worldBack:active {
+  scale: 0.9;
+}
+.worldBack svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) .worldBack svg {
+  transform: none;
+}
+.title {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-5) 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.hint {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-5) 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .round {
   display: grid;
@@ -96,27 +124,9 @@
   width: 20px;
   height: 20px;
 }
-.totals {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 20px 0;
-}
-.totals strong {
-  font-size: 44px;
-  line-height: 48px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.totals span {
-  color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
 /* The globe takes what the bars above and the sheet below leave, never more than it was drawn. */
 .stage {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -126,6 +136,15 @@
   gap: 10px;
   padding: 8px 20px 12px;
   container-type: size;
+}
+/* A soft light of the accent behind the globe, as drawn. */
+.stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 50%, var(--ui-accent-soft), transparent 62%);
+  content: "";
+  pointer-events: none;
 }
 .globe {
   flex: none;
@@ -139,12 +158,14 @@
   height: 32px;
   margin: 0;
   padding: 0 14px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: var(--ui-surface);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-bar);
+  box-shadow: var(--ui-list-lift);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .here span {
   width: 8px;
@@ -153,15 +174,15 @@
   background: var(--ui-accent);
 }
 
-/* The sheet at the bottom edge: countries under the globe, businesses under a country. */
+/* The sheet at the bottom edge, as in Maps: the numbers, then the countries as one grouped card. */
 .sheet {
   display: flex;
   flex: none;
   flex-direction: column;
-  padding: 10px 20px calc(14px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-border);
-  border-radius: 28px 28px 0 0;
-  background: var(--ui-surface);
+  padding: 8px var(--space-4) calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: var(--ui-page);
+  box-shadow: 0 -8px 30px var(--ui-shadow);
 }
 .world .sheet {
   max-height: 62dvh;
@@ -171,25 +192,59 @@
 .handle {
   align-self: center;
   flex: none;
-  width: 40px;
-  height: 4px;
+  width: 38px;
+  height: 5px;
   margin-bottom: 12px;
-  border-radius: 999px;
-  background: var(--hairline);
+  border-radius: 3px;
+  background: var(--ui-rub-jak);
+}
+.stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}
+.stats p {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.stats strong {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sheetHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 4px;
+  margin: var(--space-4) var(--space-4) var(--space-2);
 }
 .sheetHead h2 {
   margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
 }
 .sheetHead button {
   margin-block: -12px;
@@ -198,64 +253,79 @@
   background: none;
   color: var(--ui-accent-text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .countries {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   list-style: none;
+}
+.countries li {
+  position: relative;
+}
+.countries li + li::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 62px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
 }
 .countries button {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 46px;
-  padding: 0;
+  min-height: 56px;
+  padding: var(--space-2) 14px;
   border: 0;
-  border-bottom: 1px solid var(--ui-border);
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-.countries li:last-child button {
-  border-bottom: 0;
-}
-.code svg {
-  width: 16px;
-  height: 16px;
+.countries button:active {
+  background: var(--ui-surface-hover);
 }
 .code {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 30px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.countries .code svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ui-accent-text);
 }
 .countryName {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .countries strong {
   flex: none;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 800;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
 }
 .countries svg {
   flex: none;
@@ -270,36 +340,33 @@
 }
 .empty h2 {
   margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
 }
 .empty p {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 .empty a {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 48px;
+  height: 50px;
   margin-top: 6px;
-  border-radius: var(--ui-radius-md);
+  border-radius: 14px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
 }
 
 /* The Google map. Under a country it ends where the sheet begins, so Google's own marks at its
    bottom edge stay in view; on the streets it fills the screen and the bars float over it. */
 .places {
   --sheet-height: max(320px, 47dvh);
-  /* The streets' list: its head alone, and how far down it starts when pulled up. */
-  --nearby-peek: calc(var(--tap) + var(--space-5));
-  --nearby-top: calc(env(safe-area-inset-top, 0px) + 140px);
   position: absolute;
   inset: 0;
   background: var(--map-sea);
@@ -562,6 +629,7 @@
 .glassRound,
 .glassPill,
 .field,
+.filters button,
 .card {
   border: 1px solid var(--hairline);
   background: var(--ui-glass);
@@ -626,43 +694,10 @@
   align-items: center;
   gap: 8px;
 }
-/* The head of the streets as drawn (prototype v5, Mapa): a white round back and a white pill,
-   both lifted off the map by a shadow. */
-.searchRow .glassRound,
-.searchRow .field {
-  border-color: transparent;
-  background: var(--ui-surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: var(--ui-shadow-2);
-}
 .searchRow .glassRound {
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-}
-/* "Filteri" at the end of the row, with the number of filters that are on at its corner. */
-.filterButton {
-  position: relative;
-}
-.filterButton[aria-expanded="true"] {
-  border-color: var(--ui-text);
-}
-.filterButton > span {
-  position: absolute;
-  top: -4px;
-  inset-inline-end: -4px;
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding-inline: 5px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-selected);
-  color: var(--ui-on-selected);
-  font-size: 11px;
-  font-weight: var(--fw-heavy);
-  font-variant-numeric: tabular-nums;
+  border-radius: 18px;
 }
 .field {
   display: flex;
@@ -670,9 +705,9 @@
   min-width: 0;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 18px;
-  border-radius: var(--ui-radius-pill);
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 18px;
 }
 .field:focus-within {
   outline: 2px solid var(--ui-focus);
@@ -712,12 +747,7 @@
   margin-inline: -16px;
   padding-inline: 16px;
 }
-/* The categories are ui-pill (globals.css), lifted off the map. */
-.filters button {
-  min-height: 40px;
-  font-size: var(--fs-meta);
-  box-shadow: var(--ui-shadow-1);
-}
+.filters button,
 .cityChips button {
   flex: none;
   height: 36px;
@@ -731,6 +761,12 @@
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+.filters button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 800;
 }
 
 /* What floats at the foot of the streets: the way to the person's own place and the chosen
@@ -755,14 +791,8 @@
   flex-direction: column;
   align-self: stretch;
   gap: 12px;
-  overflow: hidden;
-  padding: 0 0 14px;
-  border-color: transparent;
+  padding: 12px;
   border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: var(--ui-shadow-2);
   animation: map-card-in var(--motion-card-in) var(--ease-drawer) backwards;
 }
 /* As drawn: the card comes up whole from below the foot of the map, without a fade. */
@@ -785,7 +815,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
 }
 .cardPhoto,
 .listPhoto {
@@ -796,38 +825,16 @@
   background: var(--ui-surface-soft);
 }
 .cardPhoto {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 8.5;
-  max-height: 200px;
-  color: var(--ui-muted);
-}
-.cardHeart {
-  position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
-}
-.cardRating {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  margin-inline-start: auto;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-}
-.cardRating svg {
-  width: 12px;
-  height: 12px;
-  fill: currentColor;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--ui-radius-md);
 }
 .listPhoto {
   width: 44px;
   height: 44px;
   border-radius: 14px;
 }
-:is(.cardPhoto, .listPhoto) img[src^="/api/"],
-.cardPhoto > img {
+:is(.cardPhoto, .listPhoto) img[src^="/api/"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -879,7 +886,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding: 0 14px;
 }
 .cardActions :is(a, button) {
   display: flex;
@@ -1026,163 +1032,14 @@
   height: 16px;
 }
 
-/* The streets' head as drawn (prototype v5, pretraga-mala): the place over its number, in a
-   white pill between the way back and the edge; a tap turns it into the search field. */
-.titlePill {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  height: 56px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
-  color: var(--ui-text);
-  font: inherit;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.titlePill:active {
-  scale: 0.98;
-}
-.titlePill:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.pillTitle,
-.pillSub {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pillTitle {
-  font-size: var(--fs-body);
-  line-height: 20px;
-  font-weight: var(--fw-heavy);
-}
-.pillSub {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
-}
-
-/* The list at the foot of the streets (prototype v5, mapa-list): the head with the number stands
-   on the app's bar; pulled up, it covers the map under the head of the streets. */
-.nearby {
-  position: absolute;
-  right: 0;
-  bottom: var(--dock-room, 0px);
-  left: 0;
-  z-index: 4;
-  display: flex;
-  height: var(--nearby-peek);
-  flex-direction: column;
-  border-radius: var(--ui-radius-xl) var(--ui-radius-xl) 0 0;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-2);
-  transition: height var(--motion-slow) var(--ease-drawer);
-}
-.nearby[data-up] {
-  height: calc(100% - var(--nearby-top) - var(--dock-room, 0px));
-}
-.nearbyHead {
-  display: flex;
-  flex: none;
-  min-height: var(--nearby-peek);
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2) var(--space-5) var(--space-3);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--ui-text);
-  font: inherit;
-  cursor: pointer;
-}
-.nearbyHead .handle {
-  margin-bottom: var(--space-3);
-}
-.nearbyHead strong {
-  font-size: var(--fs-body);
-  line-height: 20px;
-  font-weight: var(--fw-heavy);
-}
-.nearbyHead:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -4px;
-}
-.nearbyScroll {
-  flex: 1;
-  min-height: 0;
-  padding: 0 var(--space-5) calc(var(--space-10) * 2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.nearby:not([data-up]) .nearbyScroll {
-  visibility: hidden;
-}
-/* "Mapa" floats over the pulled-up list and lets it down (prototype .plutajuca). */
-.mapButton {
-  position: absolute;
-  bottom: var(--space-4);
-  left: 50%;
-  display: inline-flex;
-  min-height: var(--button-h);
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-inverse);
-  box-shadow: var(--ui-shadow-2);
-  color: var(--ui-on-inverse);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  translate: -50% 0;
-  cursor: pointer;
-  animation: map-button-in var(--motion-base) var(--ease-out) backwards;
-}
-.mapIcon {
-  width: 18px;
-  height: 18px;
-}
-.mapButton:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 3px;
-}
-@keyframes map-button-in {
-  from {
-    opacity: 0;
-    translate: -50% var(--space-3);
-  }
-}
-/* While the list's head stands at the foot, the way to the person's place stands over it. */
-.foot[data-list] {
-  bottom: calc(var(--dock-room, 0px) + var(--nearby-peek) + var(--space-3));
-}
-@media (prefers-reduced-motion: reduce) {
-  .nearby,
-  .mapButton {
-    transition: none;
-    animation: none;
-  }
-}
-
 @media (max-width: 760px) {
-  /* On the streets the app's bar comes back over the map, along the bottom edge as everywhere;
-     the foot and the list both stand on it. */
-  .places {
-    --dock-room: 62px;
+  /* On the streets the app's dock comes back over the map, as drawn, a little above the edge. */
+  .foot {
+    --dock-room: 76px;
   }
   :global(html):has(.screen[data-stage="city"]) :global([data-mobile-dock]) {
     z-index: 2001;
+    inset-block-end: max(30px, env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1233,21 +1090,144 @@
     width: 380px;
     align-items: flex-start;
   }
-  /* The list is a panel on the left too, standing on the foot of the screen. */
-  .places {
-    --nearby-top: 150px;
-  }
-  .nearby {
-    right: auto;
-    bottom: 36px;
-    left: 24px;
-    width: 380px;
-    border-radius: 28px;
-  }
-  .nearby[data-up] {
-    height: calc(100% - var(--nearby-top) - 36px);
-  }
-  .foot[data-list] {
-    bottom: calc(36px + var(--nearby-peek) + var(--space-3));
-  }
+}
+
+/*
+ * The map of a country and of a city as drawn (OtkrivanjeApp "mapa", 2026-12-14): a round way back
+ * and the search field frosted over the map, the sheet and the chosen business in the iPhone
+ * pieces: a card with the photo, the name and its state, and two wide buttons under it.
+ */
+.glassRound,
+.glassPill,
+.field,
+.filters button {
+  border: 0;
+  background: var(--ui-bar);
+  box-shadow: var(--ui-list-lift);
+}
+.searchRow .glassRound {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+}
+.field {
+  gap: var(--space-2);
+  height: var(--tap);
+  padding: 0 6px 0 var(--space-3);
+  border-radius: 13px;
+}
+.field svg {
+  width: 18px;
+  height: 18px;
+}
+.field input {
+  font-weight: var(--fw-medium);
+}
+.filters button,
+.cityChips button {
+  height: 36px;
+  padding: 0 15px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.filters button[aria-pressed="true"],
+.cityChips button[aria-pressed="true"] {
+  background: var(--ui-text);
+  color: var(--ui-page);
+  box-shadow: none;
+}
+.cityChips {
+  margin: 12px calc(-1 * var(--space-4)) 0;
+  padding: 0 var(--space-4);
+}
+.cityChips button {
+  border: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+}
+.card {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-page);
+  box-shadow: 0 -8px 30px var(--ui-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.cardTop {
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.card h2 {
+  font-weight: var(--fw-bold);
+}
+.cardTop > div {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.cardActions :is(a, button) {
+  height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.cardActions a[data-kind="main"] {
+  box-shadow: none;
+  font-weight: var(--fw-bold);
+}
+.country {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+}
+.countryFacts {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.list {
+  margin-top: var(--space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.list a {
+  position: relative;
+  min-height: 64px;
+  padding: var(--space-2) 14px;
+  border-bottom: 0;
+}
+.list li + li a::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 72px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.listText strong {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.listText > span {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+.openCity {
+  height: 50px;
+  margin-top: var(--space-3);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
 }

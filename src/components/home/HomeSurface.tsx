@@ -1,5 +1,7 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { homePlacePath } from "../../lib/front-page";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, msg, type Translate } from "../../lib/i18n/translate";
 import {
@@ -8,6 +10,7 @@ import {
   type VisualDesign,
 } from "../../lib/visual-design";
 import { Icon, type IconName } from "../Icon";
+import { homeQuickCities } from "./cities";
 import { HomeCategories } from "./HomeCategories";
 import { HomeLogoMarquee } from "./HomeLogoMarquee";
 import { HomeRail } from "./HomeRail";
@@ -84,7 +87,9 @@ export function HomeListingsSection({
         {href && (
           <>
             <span className={styles.phoneOnly}>
-              <HomeRowArrow href={href} label={t("Pogledaj sve: {naslov}", { naslov: title })} />
+              <Link href={href} className={styles.subtleLink}>
+                {t("Sve djelatnosti")}
+              </Link>
             </span>
             <span className={styles.webOnly}>
               <HomeSeeAll href={href} t={t} />
@@ -119,7 +124,11 @@ export function HomeNearbySection({
     >
       <div className={styles.sectionHeading}>
         <h2 id="nearby-heading">{title}</h2>
-        {mapLabel && <HomeRowArrow href="/mapa" label={mapLabel} />}
+        {mapLabel && (
+          <Link href="/mapa" className={styles.subtleLink}>
+            {mapLabel}
+          </Link>
+        )}
       </div>
       {control}
       {before}
@@ -128,27 +137,26 @@ export function HomeNearbySection({
   );
 }
 
-/** The end of the phone's Istraži (prototype v5, .kraj-v4): a quiet line and the way to the map. */
-function HomeEnd({ t }: { t: Translate }) {
-  return (
-    <div className={styles.end}>
-      <p>{t("To je sve u blizini za sada.")}</p>
-      <Link href="/mapa" className="button button-small" prefetch={false}>
-        <Icon name="pin" />
-        {t("Pogledaj na mapi")}
-      </Link>
-    </div>
-  );
-}
-
-/** The round arrow beside a row's heading on the phone (prototype v5, .strelica-dugme). */
-export function HomeRowArrow({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} className={styles.rowArrow} aria-label={label} prefetch={false}>
-      <span>
-        <Icon name="arrow" />
-      </span>
+/** One tap to a city, as drawn under the search; the chosen one is filled. */
+function HomeCityChips({ place, t }: { place: string; t: Translate }) {
+  const cities =
+    place && !homeQuickCities.includes(place) ? [place, ...homeQuickCities] : homeQuickCities;
+  const chip = (label: string, city: string) => (
+    <Link
+      key={city}
+      href={homePlacePath(city)}
+      scroll={false}
+      className={styles.cityChip}
+      aria-current={city === place ? "page" : undefined}
+    >
+      {label}
     </Link>
+  );
+  return (
+    <nav className={styles.cityChips} aria-label={t("Brzi izbor grada")}>
+      {chip(t("Svi gradovi"), "")}
+      {cities.map((city) => chip(city, city))}
+    </nav>
   );
 }
 
@@ -156,9 +164,8 @@ export function HomeRowArrow({ href, label }: { href: string; label: string }) {
 export function HomeSurface({
   design = defaultVisualDesign(),
   searchAction,
-  // The old field's name and place; the search screen (SearchSheet) carries both now.
-  placeField: _placeField,
-  place: _place = "",
+  placeField,
+  place = "",
   categories = [],
   discovery,
   featured,
@@ -171,7 +178,6 @@ export function HomeSurface({
   after,
   web,
   phoneTop,
-  search,
   t = bosnian,
 }: {
   t?: Translate;
@@ -200,12 +206,11 @@ export function HomeSurface({
   web?: ReactNode;
   /** On phones only, first under the search: "Pitaj AhiDota" (the web home has its own). */
   phoneTop?: ReactNode;
-  /** The pill that opens the search screen (SearchSheet); without it the pill leads to search. */
-  search?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
   const newestTitle = t(titles.newest || msg("Novi na AhiBizzu"));
+  const heroTitle = t(design.heroTitle);
   const sections: Record<string, ReactNode> = {
     ...slots,
     // A box of its own, as before, so the phone's section spacing stays as it was.
@@ -235,7 +240,7 @@ export function HomeSurface({
         </HomeListingsSection>
       ) : null),
     reels: discovery && (
-      <div className={`${styles.container} ${styles.reelStrip}`} data-design="home-reels">
+      <div className={styles.container} data-design="home-reels">
         {discovery}
       </div>
     ),
@@ -252,9 +257,20 @@ export function HomeSurface({
     logos: <HomeLogoMarquee title={titles.logos ? t(titles.logos) : undefined} t={t} />,
   };
 
+  // As drawn, the city chips, "Kategorije" and "Reels" lead under the search, wherever the
+  // published order puts the two sections; the rest follows that order.
+  const leading = ["categories", "reels"];
+  const lead = (
+    <>
+      <HomeCityChips place={place} t={t} />
+      {leading.map(
+        (id) => design.homeOrder.includes(id) && <Fragment key={id}>{sections[id]}</Fragment>,
+      )}
+    </>
+  );
   // "Istaknute djelatnosti" and "U blizini" kept together in the published order; on a phone
   // the pair is no box at all.
-  const order = design.homeOrder.filter((id) => id !== "categories");
+  const order = design.homeOrder.filter((id) => !leading.includes(id));
   const blocks: ReactNode[] = [];
   for (let index = 0; index < order.length; index++) {
     const id = order[index] ?? "";
@@ -274,32 +290,58 @@ export function HomeSurface({
 
   return (
     <main id="glavni-sadrzaj" className={styles.home} data-opening>
-      {/* The phone's Istraži (prototype v5): no banner, a sticky top with the pill that opens the
-          search screen and the categories as a row of pills under it. */}
       <div className={styles.phoneOnly}>
-        <div className={styles.top} data-design="home-search">
-          <h1 className={styles.srOnly}>{t("Istraži")}</h1>
-          {search ?? (
-            <Link href={searchAction} className={styles.searchPill} prefetch={false}>
+        {/* As drawn: no photo, the large title on the page, the search under it. */}
+        <section className={styles.hero} aria-labelledby="home-title" data-design="home-hero">
+          <div className={`${styles.container} ${styles.heroContent}`} data-opening-part="greeting">
+            <h1 id="home-title" data-design="home-title">
+              {heroTitle}
+            </h1>
+            {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
+          </div>
+        </section>
+        {/* What to find on the left, where in the accent pill on the right. */}
+        <div className={styles.container}>
+          <Form action={searchAction} className={styles.search} data-design="home-search">
+            <button
+              type="submit"
+              className={styles.searchSubmit}
+              aria-label={t("Pretraži djelatnosti")}
+              data-design="home-search-submit"
+            >
               <Icon name="search" />
-              <span>{t("Šta tražiš?")}</span>
-            </Link>
-          )}
-          {sections.categories}
+            </button>
+            <label className={styles.searchQuery}>
+              <span className={styles.srOnly}>{t("Naziv ili usluga")}</span>
+              <input type="search" name="q" placeholder={t("Šta tražiš?")} maxLength={120} />
+            </label>
+            <label className={styles.searchPlace}>
+              <Icon name="pin" />
+              <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
+              <input
+                name={placeField}
+                placeholder={t("Svi gradovi")}
+                defaultValue={place}
+                maxLength={100}
+                autoComplete="address-level2"
+              />
+            </label>
+          </Form>
         </div>
       </div>
       {web ? (
         <>
           <div className={styles.phoneOnly}>
             {phoneTop}
+            {lead}
             {blocks}
             {after}
-            <HomeEnd t={t} />
           </div>
           <div className={styles.webOnly}>{web}</div>
         </>
       ) : (
         <>
+          {lead}
           {blocks}
           {after}
         </>

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import styles from "./empty-state.module.css";
 import { Icon, type IconName } from "./Icon";
 
 /**
- * An empty screen as in the fifth version (Airbnb): no box, an icon in a soft circle, one title,
- * one line that says what to do, and at most one button. The caller passes texts already
- * translated.
+ * An empty screen as drawn (canvas OstaloApp, e_poruke, e_sacuvano, e_termini): an icon in a soft
+ * tile, one title, one line that says what to do, and at most one button.
+ * The caller passes texts already translated.
  */
 export function EmptyState({
   icon,
@@ -21,17 +22,19 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="empty-directory">
-      <span className="empty-icon" aria-hidden="true">
+    <div className={styles.empty}>
+      <span className={styles.icon}>
         <Icon name={icon} />
       </span>
       <Heading>{title}</Heading>
       {text && <p>{text}</p>}
       {action && (
-        <Link className="button button-primary empty-action" href={action.href} prefetch={false}>
+        <Link className={styles.action} href={action.href} prefetch={false}>
           {action.label}
         </Link>
       )}
     </div>
   );
 }
+
+export const emptyStateStyles = styles;

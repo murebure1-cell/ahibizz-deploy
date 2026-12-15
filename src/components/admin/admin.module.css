@@ -442,6 +442,94 @@
   font-size: 13px;
 }
 
+.categoryLayout {
+  display: grid;
+  gap: 20px;
+}
+
+.categoryForm {
+  margin-top: 22px;
+}
+
+.categoryForm fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.categoryForm label {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.categoryForm input,
+.categoryForm select {
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.categoryForm input::placeholder {
+  color: var(--ui-muted);
+}
+
+.categoryForm :where(fieldset) > button {
+  justify-self: start;
+  grid-column: 1 / -1;
+}
+
+.categories article {
+  padding-block: 19px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.categories article:first-child {
+  padding-top: 0;
+}
+
+.categories article:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.categories h3 {
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.categories ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--ui-accent-border);
+  list-style: none;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+}
+
+.categories ul:empty {
+  display: none;
+}
+
 @media (max-width: 800px) {
   .layout {
     display: block;
@@ -531,5 +619,14 @@
     align-items: start;
     flex-direction: column;
     gap: 15px;
+  }
+
+  .categoryForm fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .categories ul {
+    flex-direction: column;
+    gap: 10px;
   }
 }

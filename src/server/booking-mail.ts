@@ -38,9 +38,6 @@ export type BookingMailRow = {
   timezone: string | null;
   check_in: string | null;
   check_out: string | null;
-  /** Who comes to a stay; null for the other kinds and for a request sent before the count. */
-  adults?: number | null;
-  children?: number | null;
 };
 
 /**
@@ -57,8 +54,7 @@ const pendingMail = `SELECT a.id, a.action, a.owner_side, a.business_id, r.email
     COALESCE(se.ends_at, re.ends_at) AS ends_at,
     COALESCE(se.timezone, re.timezone, st.timezone) AS timezone,
     to_char(st.check_in, 'YYYY-MM-DD') AS check_in,
-    to_char(st.check_out, 'YYYY-MM-DD') AS check_out,
-    st.adults, st.children
+    to_char(st.check_out, 'YYYY-MM-DD') AS check_out
   FROM account_activity a
   JOIN auth_user r ON r.id = a.recipient_id
   LEFT JOIN booking_entry se ON a.kind = 'service' AND se.id = a.subject_id
@@ -81,9 +77,6 @@ function facts(category: CalendarKind, row: BookingMailRow): BookingMailFacts | 
       item: row.item,
       checkIn: row.check_in,
       checkOut: row.check_out,
-      ...(typeof row.adults === "number"
-        ? { guests: { adults: row.adults, children: row.children ?? 0 } }
-        : {}),
     };
   }
   if (!row.starts_at || !row.ends_at || !row.timezone) return null;

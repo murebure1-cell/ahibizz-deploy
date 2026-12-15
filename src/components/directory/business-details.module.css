@@ -45,6 +45,56 @@
 .openInline .openDot {
   background: currentColor;
 }
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.amenities li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.amenities svg {
+  flex: 0 0 20px;
+  color: var(--ui-accent-text);
+}
+.amenities[data-compact] {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.amenities[data-compact] li {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+}
+.amenities:where([data-compact]) svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.amenities[data-compact] li span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .srOnly {
   position: absolute;
   width: 1px;
@@ -170,7 +220,7 @@
  * place offers, and one button that saves it all.
  */
 .editor {
-  --hairline: var(--ui-line);
+  --hairline: color-mix(in srgb, var(--ui-text) 16%, transparent);
   display: flex;
   width: min(560px, 100%);
   flex-direction: column;
@@ -202,7 +252,7 @@
   background: var(--ui-surface);
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
+  transition: scale 160ms var(--ease-out);
 }
 .editorBack:active {
   scale: 0.94;
@@ -218,14 +268,11 @@
   align-items: center;
   gap: 6px 10px;
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0 4px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
+  font-size: 13px;
   line-height: 18px;
-  font-weight: var(--fw-semibold);
 }
-/* iPhone look (2026-12-14, canvas "Radno vrijeme"): a grouped card without a border, lifted in
-   the light theme, with an inset hairline between rows (from the icon tile where there is one). */
 .editorCard {
   display: flex;
   min-width: 0;
@@ -233,44 +280,27 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 0;
-  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
 }
 .editorCard > :not(legend) ~ :not(legend) {
-  position: relative;
-}
-.editorCard > :not(legend) ~ :not(legend)::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 16px 0;
-  height: 1px;
-  background: var(--hairline);
-  content: "";
-}
-.editorCard > .editorRow:has(> svg) ~ .editorRow:has(> svg)::before {
-  inset-inline-start: 56px;
+  border-top: 1px solid var(--ui-border);
 }
 .editorRow,
 .day {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 50px;
+  min-height: 58px;
   padding: 8px 14px;
   box-sizing: border-box;
 }
-/* The row's icon in a soft accent tile (30 px, radius 9, glyph 17 px), as in ui/Rows. */
 .editorRow > svg {
   flex: none;
-  box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  padding: 6.5px;
-  border-radius: 9px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  width: 20px;
+  height: 20px;
+  color: var(--ui-muted);
 }
 .editorRowText {
   display: flex;
@@ -279,15 +309,14 @@
   flex-direction: column;
   gap: 2px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
+  font-size: 13px;
   line-height: 18px;
-  font-weight: var(--fw-medium);
 }
 .editorRowTitle {
   color: var(--ui-text);
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
 }
 /* A day is its name, its times and its switch in one line; a day with a pause puts its two
    stretches under the name, because three of them do not fit beside it on a phone. */
@@ -309,16 +338,15 @@
 .dayName {
   grid-area: name;
   min-width: 0;
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
 }
 .dayClosed {
   grid-area: times;
   color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
+  font-size: 14px;
+  line-height: 20px;
 }
 .daySpans {
   display: flex;
@@ -337,15 +365,15 @@
   gap: 6px;
   color: var(--ui-muted);
 }
-/* A time as on the iPhone: a soft filled chip. The browser's own picker opens from it. */
+/* A time as drawn: a small outlined field. The browser's own picker opens from it. */
 .time {
   width: 64px;
-  height: 36px;
+  height: 38px;
   padding: 0 4px;
   box-sizing: border-box;
-  border: 0;
-  border-radius: 9px;
-  background: var(--ui-meko);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: transparent;
   color: var(--ui-text);
   font: inherit;
   font-size: 14px;
@@ -378,25 +406,23 @@
   width: 16px;
   height: 16px;
 }
-/* A wide plain button under a group (".btn wide"): 50 px, radius 14, accent text on the surface. */
 .editorMinor {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 50px;
+  height: 48px;
   padding: 0 16px;
   box-sizing: border-box;
-  border: 0;
-  border-radius: 14px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-  color: var(--ui-accent-text);
+  border: 1px solid var(--hairline);
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-text);
   font: inherit;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-bold);
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
+  transition: scale 160ms var(--ease-out);
 }
 .editorMinor:active {
   scale: 0.98;
@@ -405,59 +431,55 @@
   width: 18px;
   height: 18px;
 }
-/* The quiet line under a group (".gf"). */
 .editorHint {
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0 4px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
+  font-size: 13px;
   line-height: 18px;
-  font-weight: var(--fw-semibold);
 }
 .editorGroup {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: var(--space-4);
+  padding-top: 6px;
 }
-/* The group's name, small and quiet above its card (".gh"). */
 .editorGroup h3 {
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0 4px;
   color: var(--ui-muted);
-  font-size: var(--fs-meta);
+  font-size: 13px;
   line-height: 18px;
-  font-weight: var(--fw-bold);
+  font-weight: 700;
 }
 .zone {
   width: min(220px, 100%);
-  height: 36px;
+  height: 38px;
   margin-top: 4px;
   padding: 0 10px;
   box-sizing: border-box;
-  border: 0;
-  border-radius: 9px;
-  background: var(--ui-meko);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: transparent;
   color: var(--ui-text);
   font: inherit;
   font-size: 14px;
 }
-/* The one save (".btn wide pri"): full width, 50 px, radius 14. */
 .editorSave {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 50px;
-  margin-top: var(--space-3);
+  height: 54px;
+  margin-top: 6px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-heavy);
+  font-size: 16px;
+  font-weight: 800;
   cursor: pointer;
-  transition: scale var(--motion-press) var(--ease-out);
+  transition: scale 160ms var(--ease-out);
 }
 .editorSave:active {
   scale: 0.98;

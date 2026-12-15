@@ -13,54 +13,88 @@
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
+/* The device's permissions as drawn ("Dozvole"): one grouped list, each row an icon in a soft
+   accent tile, the name with its state under it and a small pill button at the end. */
 .permissions {
   min-width: 0;
-  padding: 24px;
+  padding: var(--space-4);
 }
 .permissions h2 {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: 700;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
 }
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-block: 16px;
-  border-top: 1px solid var(--ui-border);
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: 8px 14px;
   min-width: 0;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+/* The rows that follow each other form one rounded card. */
+:not(.row) + .row,
+.row:first-child {
+  border-start-start-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-md);
+}
+.row:has(+ :not(.row)),
+.row:last-child {
+  border-end-start-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
+}
+/* An inset hairline after the icon tile. */
+.row + .row {
+  background-image: linear-gradient(var(--ui-line), var(--ui-line));
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: calc(100% - 56px) 1px;
+}
+:global([dir="rtl"]) .row + .row {
+  background-position: left top;
 }
 .icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--ui-radius-sm);
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   color: var(--ui-accent-text);
   background: var(--ui-accent-soft);
   flex-shrink: 0;
 }
+.icon svg {
+  width: 17px;
+  height: 17px;
+}
 .row svg {
-  width: 20px;
-  height: 20px;
   flex-shrink: 0;
 }
 .row > svg {
-  color: var(--ui-success);
+  width: 20px;
+  height: 20px;
+  color: var(--ui-accent-text);
 }
 .description {
   flex: 1;
   min-width: 0;
 }
 .description h3 {
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  margin: 0;
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-medium);
 }
 .description p {
-  margin-top: 5px;
-  font-size: 14px;
-  line-height: 1.45;
+  margin: 2px 0 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
   color: var(--ui-muted);
 }
 /* .action: the same button where the push row stands alone (Postavke, Postavke obavijesti). */
@@ -71,139 +105,59 @@
   justify-content: center;
   flex: none;
   text-decoration: none;
-  min-height: 44px;
-  padding: 10px 13px;
-  border: 1px solid var(--ui-accent);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.permissions button:focus-visible,
-.action:focus-visible {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 3px;
-}
-.permissions button:disabled,
-.action:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.permissions .dismiss {
-  width: 100%;
-  margin-top: 4px;
-  color: var(--ui-text);
-  border-color: var(--ui-border);
-  background: var(--ui-surface);
-}
-.note {
-  margin-block: 12px;
-  color: var(--ui-muted);
-  font-size: 14px;
-}
-@media (max-width: 380px) {
-  .permissions {
-    padding: 20px;
-  }
-  .row {
-    flex-wrap: wrap;
-  }
-  .description {
-    flex-basis: calc(100% - 50px);
-  }
-  .row > button {
-    width: 100%;
-  }
-}
-
-/*
- * iPhone look (owner, 2026-12-14; canvas PostavkeApp, Dozvole), only inside "Dozvole uređaja":
- * the permissions as rows of one grouped card, the icon in a soft accent tile, a small pill at
- * the row's end, and the last answer full width. DevicePush elsewhere keeps its own look.
- */
-.permissions .card {
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-}
-.permissions .row {
-  position: relative;
-  min-height: 50px;
-  padding: 8px 14px;
-  border-top: 0;
-}
-.permissions .card > * + *::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 56px 0;
-  height: 1px;
-  background: var(--ui-line);
-  content: "";
-}
-.permissions .card > * + * {
-  position: relative;
-}
-.permissions .icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-}
-.permissions .icon svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 2;
-}
-.permissions .description h3 {
-  margin: 0;
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
-}
-.permissions .description p {
-  margin-top: 2px;
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-}
-.permissions .row :is(button, .action) {
   min-height: 36px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-meko);
   color: var(--ui-accent-text);
+  font: inherit;
   font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
 }
-.permissions > .dismiss {
+.permissions button:active:not(:disabled),
+.action:active:not(:disabled) {
+  scale: 0.96;
+}
+.permissions button:focus-visible,
+.action:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.permissions button:disabled,
+.action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* "Kasnije" / "Gotovo": the wide button under the group (".btn wide"). */
+.permissions .dismiss {
+  width: 100%;
   min-height: 50px;
   margin-top: var(--space-5);
-  border: 0;
   border-radius: 14px;
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
   color: var(--ui-accent-text);
+  font-size: var(--fs-card);
 }
-/* "Probaj za 30 s" stands as a row of the card, in the accent. */
-.permissions .card > .dismiss {
-  width: 100%;
-  min-height: 50px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ui-accent-text);
-}
-.permissions .card > .dismiss::before,
-.permissions .card > .note::before {
-  inset-inline-start: 16px;
-}
-.permissions .card > .note {
-  margin: 0;
-  padding: 10px 16px;
+.note {
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
+  font-weight: var(--fw-semibold);
+}
+@media (max-width: 380px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .description {
+    flex-basis: calc(100% - 50px);
+  }
+  .row > :is(button, a) {
+    margin-inline-start: 42px;
+  }
 }

@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { memberCardTexts, type OwnMemberCard } from "../../lib/member-card";
-import { SubScreen } from "../account/SubScreen";
+import {
+  formatMemberNumber,
+  memberCardTexts,
+  memberTierNames,
+  type OwnMemberCard,
+} from "../../lib/member-card";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { Sheet } from "../ui/Sheet";
@@ -54,92 +58,116 @@ export function MemberCardScreen({
     }
   }
 
+  const facts = [
+    { label: memberCardTexts.name, value: card.name },
+    { label: memberCardTexts.number, value: formatMemberNumber(card.memberNumber) },
+    { label: memberCardTexts.since, value: String(card.sinceYear) },
+  ];
   return (
-    // The fifth version's frame (prototype "kartica"): the way back, the large title, the lead.
-    <SubScreen
-      title={t(memberCardTexts.title)}
-      intro={t(memberCardTexts.lead)}
-      backHref="/nalog"
-      hidesTabBar={false}
-    >
-      <div className={styles.screen}>
-        <div className={styles.stage} id={`${switchId}-card`}>
-          <MemberCard
-            key={side}
-            className={styles.card}
-            tier={card.tier}
-            name={card.name}
-            memberNumber={card.memberNumber}
-            sinceYear={card.sinceYear}
-            profileUrl={profileUrl}
-            side={side}
-            size="lg"
-            t={t}
-          />
-        </div>
+    <div className={styles.screen}>
+      <header className={styles.bar}>
+        <Link href="/nalog" className={styles.back} aria-label={t("Nazad")} prefetch={false}>
+          <Icon name="chevron" />
+        </Link>
+        <span className={styles.heading}>
+          <h1>{t(memberCardTexts.title)}</h1>
+          <span>{t(memberCardTexts.lead)}</span>
+        </span>
+      </header>
 
-        <div className={styles.switch}>
-          {(["front", "back"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={side === value}
-              aria-controls={`${switchId}-card`}
-              className={styles.switchOption}
-              onClick={() => setSide(value)}
-            >
-              {t(value === "front" ? memberCardTexts.front : memberCardTexts.back)}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.actions}>
-          {/* As drawn: the QR as the outline button, sharing as the ink one. */}
-          <button
-            type="button"
-            className={`button ${styles.secondary}`}
-            onClick={() => setQrOpen(true)}
-          >
-            {t(memberCardTexts.showQr)}
-          </button>
-          <button type="button" className={`button ${styles.ink}`} onClick={share}>
-            {t(memberCardTexts.share)}
-          </button>
-        </div>
-        <p role="status" className={styles.status}>
-          {status}
-        </p>
-
-        {!card.profilePublic && (
-          <p className={styles.warning}>
-            <Icon name="eye" />
-            <span>
-              {t(memberCardTexts.privateProfile)}{" "}
-              <Link href="/nalog/vidljivost">{t(memberCardTexts.makePublic)}</Link>
-            </span>
-          </p>
-        )}
-        <p className={styles.note}>{t(memberCardTexts.digitalNote)}</p>
-
-        <Sheet
-          open={qrOpen}
-          onClose={() => setQrOpen(false)}
-          title={t(memberCardTexts.showQr)}
-          closeLabel={t(memberCardTexts.close)}
-        >
-          <div className={styles.qrSheet}>
-            {qrOpen && (
-              <ProfileQr
-                className={styles.bigQr}
-                url={profileUrl}
-                label={t(memberCardTexts.qrLabel)}
-              />
-            )}
-            <p>{t(memberCardTexts.backHint)}</p>
-            <p className={styles.link}>{profileUrl}</p>
-          </div>
-        </Sheet>
+      <div className={styles.stage} id={`${switchId}-card`}>
+        <MemberCard
+          key={side}
+          className={styles.card}
+          tier={card.tier}
+          name={card.name}
+          memberNumber={card.memberNumber}
+          sinceYear={card.sinceYear}
+          profileUrl={profileUrl}
+          side={side}
+          size="lg"
+          t={t}
+        />
       </div>
-    </SubScreen>
+
+      <div className={styles.switch}>
+        {(["front", "back"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={side === value}
+            aria-controls={`${switchId}-card`}
+            className={styles.switchOption}
+            onClick={() => setSide(value)}
+          >
+            {t(value === "front" ? memberCardTexts.front : memberCardTexts.back)}
+          </button>
+        ))}
+      </div>
+
+      <dl className={styles.facts}>
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt>{t(fact.label)}</dt>
+            <dd>{fact.value}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>{t(memberCardTexts.membership)}</dt>
+          <dd>
+            <span className={styles.pill} data-tier={card.tier}>
+              {memberTierNames[card.tier]}
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <div className={styles.actions}>
+        <button type="button" className="button button-primary" onClick={() => setQrOpen(true)}>
+          <Icon name="qr" />
+          {t(memberCardTexts.showQr)}
+        </button>
+        <button type="button" className={`button ${styles.secondary}`} onClick={share}>
+          <Icon name="share" />
+          {t(memberCardTexts.share)}
+        </button>
+      </div>
+      <p role="status" className={styles.status}>
+        {status}
+      </p>
+
+      {!card.profilePublic && (
+        <p className={styles.warning}>
+          <Icon name="eye" />
+          <span>
+            {t(memberCardTexts.privateProfile)}{" "}
+            <Link href="/nalog/vidljivost">{t(memberCardTexts.makePublic)}</Link>
+          </span>
+        </p>
+      )}
+      <p className={styles.note}>
+        <Icon name="info" />
+        <span>{t(memberCardTexts.digitalNote)}</span>
+      </p>
+
+      <Sheet
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        title={t(memberCardTexts.showQr)}
+        closeLabel={t(memberCardTexts.close)}
+      >
+        <div className={styles.qrSheet}>
+          {qrOpen && (
+            <ProfileQr
+              className={styles.bigQr}
+              url={profileUrl}
+              label={t(memberCardTexts.qrLabel)}
+            />
+          )}
+          <p>{t(memberCardTexts.backHint)}</p>
+          <p className={styles.link}>{profileUrl}</p>
+        </div>
+      </Sheet>
+    </div>
   );
 }

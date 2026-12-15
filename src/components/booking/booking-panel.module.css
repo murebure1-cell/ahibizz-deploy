@@ -512,123 +512,18 @@
 
 /* The request is on its way (AnimUspjeh): the success mark inside the panel's card, with what was
    asked for and where to follow it. The motion is in motion.css ([data-success]). */
-/* The sent screen of the fifth version (prototype v5, Poslano): centred, the waiting chip, the day
-   and a big time between two lines, what was asked for, then where to follow it. */
 .success {
-  padding: 28px 18px 18px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-xl);
+  padding: 26px 18px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
-  text-align: center;
 }
 .success p {
   margin: 0;
 }
-.success h3 {
-  font-size: var(--fs-title);
-  line-height: 30px;
-  letter-spacing: -0.025em;
-}
-.doneName {
-  margin-top: -4px;
-  color: var(--ui-muted);
-  font-weight: var(--fw-medium);
-}
-.waiting {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  margin-top: 4px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-heavy);
-}
-.waiting:not([data-status="requested"]) {
-  background: var(--ui-meko);
+.doneWhat {
   color: var(--ui-text);
-}
-.waiting svg {
-  width: 16px;
-  height: 16px;
-}
-.when {
-  margin-top: 18px;
-  padding: 16px 0;
-  border-block: 1px solid var(--ui-line);
-}
-.whenDay {
-  color: var(--ui-text);
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-}
-.whenDay::first-letter {
-  text-transform: uppercase;
-}
-.whenTime {
-  margin-top: 2px;
-  color: var(--ui-text);
-  font-size: 40px;
-  line-height: 46px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.whenWhat {
-  margin-top: 4px;
-  color: var(--ui-text-secondary);
-  font-weight: var(--fw-semibold);
-}
-.whenNote {
-  margin-top: 14px;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
-}
-.doneLinks {
-  display: flex;
-  flex-direction: column;
-  text-align: start;
-}
-.doneLinks a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  border-top: 1px solid var(--ui-line);
-  color: var(--ui-text);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-}
-.doneLinks a:first-child {
-  border-top: 0;
-}
-.doneLinks a > span:nth-child(2) {
-  flex: 1;
-}
-.doneLinks a > svg {
-  width: 18px;
-  height: 18px;
-  color: var(--ui-muted);
-}
-.doneIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ui-meko);
-}
-.doneIcon svg {
-  width: 20px;
-  height: 20px;
+  font-weight: 700;
 }
 
 /* The chevron points onward; the week before is the same sign turned round. */
@@ -640,4 +535,78 @@
 }
 :global([dir="rtl"]) .weekStep svg[data-back] {
   rotate: none;
+}
+
+/* iPhone look (drawings "zakazi", "zakaziok"): cards without an outline, lifted on the light
+   theme; the services as a grouped list with an inset hairline and a radio at the start; days
+   and times on the raised ground; the send button 50 px high with the shared corner. */
+.choices,
+.summary {
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-list-lift);
+}
+.choice {
+  position: relative;
+}
+.choice + .choice {
+  border-top: 0;
+}
+.choice + .choice::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 50px 0;
+  height: 1px;
+  background: var(--ui-line);
+  content: "";
+}
+.choiceMark {
+  order: -1;
+  width: 22px;
+  height: 22px;
+  border-color: var(--ui-rub-jak);
+}
+.choice[aria-checked="true"] .choiceMark {
+  border-width: 7px;
+  background: var(--ui-on-accent);
+}
+.choice[aria-checked="true"] .choiceMark svg {
+  display: none;
+}
+.choiceName {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+}
+.day,
+.time {
+  border-color: transparent;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+}
+.day {
+  border-radius: 14px;
+}
+.dayMark {
+  border-radius: 14px;
+}
+.time {
+  border-radius: var(--ui-radius-sm);
+  font-size: 15px;
+}
+.time:disabled {
+  border-color: var(--ui-line);
+  box-shadow: none;
+  text-decoration: line-through;
+}
+.send {
+  height: 50px;
+  border-radius: 14px;
+  font-weight: var(--fw-bold);
+}
+.minor {
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
 }

@@ -25,7 +25,6 @@ import {
   listDirectory,
   privateSearchable,
   privateSearchWords,
-  publicBusinessWhere,
   type Row,
 } from "./read-service";
 import {
@@ -501,29 +500,6 @@ export function createDirectoryService({
           );
         }
         return { ...list, ...(await adminListSummary(client, list.items, filters.q)) };
-      });
-    },
-    /**
-     * Kategorije (the owner's decision of 2026-12-11, "DA"), for the administration only: how
-     * many businesses each main category has, counted exactly as the public search finds them
-     * when that category is chosen (published, owner approved with a confirmed e-mail, not
-     * removed; a suspended business is not published). A business counts once, under its main
-     * category; its subcategories do not add to it. Only reads.
-     */
-    async categoryCounts(
-      headers: Headers,
-    ): Promise<{ items: { categoryId: string; count: number }[]; more: boolean }> {
-      const identity = await actor(headers);
-      return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
-        owner(currentActor);
-        const result = await client.query<{ categoryId: string; count: number }>(
-          `SELECT b.category_id AS "categoryId", count(*)::int AS count
-             FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
-            WHERE ${publicBusinessWhere}
-            GROUP BY b.category_id ORDER BY b.category_id LIMIT 501`,
-        );
-        return { items: result.rows.slice(0, 500), more: result.rows.length > 500 };
       });
     },
     /**

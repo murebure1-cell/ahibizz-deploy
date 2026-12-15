@@ -1,0 +1,92 @@
+/* An empty screen as drawn (canvas OstaloApp, e_poruke, e_sacuvano, e_termini, e_pretraga): the
+   sign in a soft tile, one title, one line and a full-width button, on the page itself. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: var(--space-10);
+  text-align: center;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.icon svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.empty :is(h1, h2) {
+  max-width: 440px;
+  margin: 0;
+  padding-inline: var(--space-5);
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.empty p {
+  max-width: 400px;
+  margin: 0;
+  padding-inline: var(--space-5);
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+/* ".btn pri wide": 50 px, radius 14, as wide as the column. */
+.action {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: 14px;
+  border-radius: 14px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.action:active {
+  scale: 0.97;
+}
+.action:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+/* A quiet link instead of a button. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  margin-top: var(--space-1);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.link svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 761px) {
+  .action {
+    align-self: center;
+    width: min(100%, 360px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
+}

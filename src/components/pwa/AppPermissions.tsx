@@ -85,37 +85,34 @@ export function DevicePermissions({
   return (
     <section className={styles.permissions} aria-labelledby={heading}>
       <h2 id={heading}>{t("Dozvole uređaja")}</h2>
-      {/* The permissions as rows of one grouped card, as drawn ("Dozvole"). */}
-      <div className={styles.card}>
-        <div className={styles.row}>
-          <span className={styles.icon} aria-hidden="true">
-            <Icon name="pin" />
-          </span>
-          <div className={styles.description}>
-            <h3>{t("Lokacija")}</h3>
-            <p>
-              {availableLocation === false
-                ? t("Nije dostupna na ovom uređaju.")
-                : location.permission === "denied"
-                  ? t("Uključi je u postavkama uređaja.")
-                  : locationGranted
-                    ? t("Dozvoljena")
-                    : t("Djelatnosti u tvojoj blizini.")}
-            </p>
-          </div>
-          {availableLocation && location.permission !== "denied" && !locationGranted && (
-            <button
-              type="button"
-              disabled={location.status === "locating"}
-              onClick={location.requestLocation}
-            >
-              {location.status === "locating" ? t("Tražim…") : t("Dozvoli lokaciju")}
-            </button>
-          )}
-          {locationGranted && <Icon name="check" />}
+      <div className={styles.row}>
+        <span className={styles.icon} aria-hidden="true">
+          <Icon name="pin" />
+        </span>
+        <div className={styles.description}>
+          <h3>{t("Lokacija")}</h3>
+          <p>
+            {availableLocation === false
+              ? t("Nije dostupna na ovom uređaju.")
+              : location.permission === "denied"
+                ? t("Uključi je u postavkama uređaja.")
+                : locationGranted
+                  ? t("Dozvoljena")
+                  : t("Djelatnosti u tvojoj blizini.")}
+          </p>
         </div>
-        <DevicePush onEnabled={setPushEnabled} />
+        {availableLocation && location.permission !== "denied" && !locationGranted && (
+          <button
+            type="button"
+            disabled={location.status === "locating"}
+            onClick={location.requestLocation}
+          >
+            {location.status === "locating" ? t("Tražim…") : t("Dozvoli lokaciju")}
+          </button>
+        )}
+        {locationGranted && <Icon name="check" />}
       </div>
+      <DevicePush onEnabled={setPushEnabled} />
       {onDismiss && (
         <button className={styles.dismiss} type="button" onClick={onDismiss}>
           {locationGranted && pushEnabled ? t("Gotovo") : t("Kasnije")}

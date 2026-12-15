@@ -1,5 +1,10 @@
 import type { Pool } from "pg";
-import { isPackageId, type PackageId, packageMonthlyPrice } from "../../lib/packages";
+import {
+  isPackageId,
+  type PackageId,
+  packageMonthlyChargeEurCents,
+  packageMonthlyPrice,
+} from "../../lib/packages";
 import { AccountAccessError } from "../auth/accounts";
 import type { BillingConfig } from "./config";
 import type { DodoClient } from "./dodo";
@@ -14,11 +19,18 @@ export type Invoice = {
   id: string;
   paidAt: string;
   package: PackageId;
-  /** The catalogue price of that package in convertible marks. */
+  /** The price in convertible marks at which this payment was charged. */
   kmPrice: number;
   /** What was charged, in euro cents. */
   eurMinor: number;
 };
+// Earlier prices (2026-11-30 and 2026-12-09) by the euro cents charged, so a past invoice keeps
+// the price it was paid at after the catalogue changes (migrations 0091, 0100).
+const pastKmByCharge: Record<number, number> = { 1529: 29.9, 2551: 49.9, 4597: 89.9, 5108: 99.9 };
+function chargedKm(id: PackageId, eurMinor: number): number {
+  if (eurMinor === packageMonthlyChargeEurCents(id)) return packageMonthlyPrice(id);
+  return pastKmByCharge[eurMinor] ?? Math.round(eurMinor * 1.95583) / 100;
+}
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export async function listInvoices(
@@ -45,7 +57,7 @@ export async function listInvoices(
             id: row.id,
             paidAt: row.paid_at.toISOString(),
             package: row.package,
-            kmPrice: packageMonthlyPrice(row.package),
+            kmPrice: chargedKm(row.package, row.gross_minor),
             eurMinor: row.gross_minor,
           },
         ]

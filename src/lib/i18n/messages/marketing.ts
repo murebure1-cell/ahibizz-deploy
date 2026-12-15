@@ -39,7 +39,7 @@ export const marketing: Messages = {
   "Objave na AhiBizz Facebooku i Instagramu dolaze uz članarine Startup i Business.": [
     "Posts on AhiBizz's Facebook and Instagram come with the Startup and Business memberships.",
     "Beiträge auf dem Facebook und Instagram von AhiBizz gibt es mit den Mitgliedschaften Startup und Business.",
-    "المنشورات على Facebook وInstagram الخاصين بـ AhiBizz متاحة مع عضوية Startup وعضوية Business.",
+    "المنشورات على Facebook وInstagram الخاصين بـ AhiBizz متاحة مع عضويتي Startup وBusiness.",
     "AhiBizz Facebook ve Instagram gönderileri Startup ve Business üyelikleriyle gelir.",
   ],
   "Pogledaj članarine": [

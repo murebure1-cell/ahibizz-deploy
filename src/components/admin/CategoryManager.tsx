@@ -1,13 +1,9 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { DirectoryCategory } from "../../server/directory/types";
 import { Icon } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
-import { Chip, Empty, Note, SkeletonRows } from "./AdminKit";
-import styles from "./category-manager.module.css";
-import kit from "./kit.module.css";
+import styles from "./admin.module.css";
 import {
   type AdminRequest,
   AdminRequestError,
@@ -16,7 +12,6 @@ import {
   adminActorRequest,
   browserAdminRequest,
   category,
-  categoryCounts,
   categoryList,
   categorySlug,
   errorMessage,
@@ -27,12 +22,7 @@ type Props = { expectedAccountId?: string; request?: AdminRequest };
 export function CategoryManager(props: Props) {
   return <CategoryWorkspace key={props.expectedAccountId ?? "unavailable"} {...props} />;
 }
-/**
- * Kategorije (prototype v5 "sadrzaj/kategorije"): adding a category on the start side, the
- * existing ones beside it, each main category with its subcategories as chips.
- */
 function CategoryWorkspace({ expectedAccountId, request: transport = browserAdminRequest }: Props) {
-  const t = useT();
   const api = useMemo(
     () => adminActorRequest(expectedAccountId, transport),
     [expectedAccountId, transport],
@@ -40,8 +30,6 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
   const currentApi = useRef(api);
   currentApi.current = api;
   const [items, setItems] = useState<DirectoryCategory[] | null>(null);
-  // How many businesses the public search finds in each main category (owner, 2026-12-11).
-  const [counts, setCounts] = useState<ReadonlyMap<string, number> | null>(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
   const [vehicleRental, setVehicleRental] = useState(false);
@@ -70,7 +58,6 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     writing.current = false;
     reading.current = false;
     setItems(null);
-    setCounts(null);
     setName("");
     setParentId("");
     setVehicleRental(false);
@@ -94,7 +81,6 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     setLoading(true);
     setError("");
     setItems(null);
-    setCounts(null);
     try {
       const account = await responseData(
         await scoped("/api/account", { signal: controller.signal }),
@@ -127,27 +113,6 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
         return;
       setItems(categoryList(data));
       setUncertain(false);
-      // The counts are the administration's own read; without them the list still stands.
-      try {
-        const counted = await responseData(
-          await scoped("/api/directory/admin/categories", {
-            signal: controller.signal,
-            cache: "no-store",
-            credentials: "same-origin",
-            redirect: "error",
-          }),
-        );
-        if (
-          live.current &&
-          generation === authority.current &&
-          currentApi.current === scoped &&
-          !controller.signal.aborted &&
-          current === revision.current
-        )
-          setCounts(categoryCounts(counted));
-      } catch {
-        if (live.current && current === revision.current) setCounts(null);
-      }
     } catch (failure) {
       if (!live.current || generation !== authority.current || currentApi.current !== scoped)
         return;
@@ -194,7 +159,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     if (writing.current || reading.current || uncertain || !items) return;
     const value = name.trim();
     if (!value || value.length > 80 || (parentId && !parent)) {
-      setError(msg("Provjeri naziv i glavnu kategoriju."));
+      setError("Provjeri naziv i glavnu kategoriju.");
       return;
     }
     const body = {
@@ -247,7 +212,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
       setName("");
       setVehicleRental(false);
       setAccommodation(false);
-      setNotice(parent ? msg("Podkategorija je dodana.") : msg("Glavna kategorija je dodana."));
+      setNotice(parent ? "Podkategorija je dodana." : "Glavna kategorija je dodana.");
     } catch (failure) {
       if (!live.current || generation !== authority.current || currentApi.current !== scoped)
         return;
@@ -279,179 +244,122 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
   }
 
   return (
-    <div className={styles.layout}>
+    <div className={styles.categoryLayout}>
       <section className={styles.card} aria-labelledby="admin-category-form-heading">
-        <h2 id="admin-category-form-heading">{t("Dodaj kategoriju")}</h2>
-        <form className={kit.form} onSubmit={save}>
-          <fieldset className={styles.fields} disabled={busy || loading || !items || uncertain}>
-            <label className={kit.field} htmlFor="admin-category-name">
-              <span className={kit.fieldLabel}>{t("Naziv")}</span>
+        <h2 id="admin-category-form-heading">Dodaj kategoriju</h2>
+        <p className={styles.help}>Glavna kategorija i jedan nivo podkategorija.</p>
+        <form className={styles.categoryForm} onSubmit={save}>
+          <fieldset disabled={busy || loading || !items || uncertain}>
+            <label htmlFor="admin-category-name">
+              Naziv
               <input
                 id="admin-category-name"
-                className={kit.input}
                 name="name"
                 required
                 maxLength={80}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder={t("Na primjer: Najam vozila")}
+                placeholder="Npr. Ljepota i njega"
               />
             </label>
-            <label className={kit.field} htmlFor="admin-category-parent">
-              <span className={kit.fieldLabel}>{t("Pripada kategoriji")}</span>
+            <label htmlFor="admin-category-parent">
+              Pripada kategoriji
               <select
                 id="admin-category-parent"
-                className={kit.input}
                 value={parentId}
                 onChange={(event) => setParentId(event.target.value)}
-                aria-describedby="admin-category-parent-hint"
               >
-                <option value="">{t("Nova glavna kategorija")}</option>
+                <option value="">Nova glavna kategorija</option>
                 {roots.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {t(item.name)}
+                    {item.name}
                   </option>
                 ))}
               </select>
-              <small id="admin-category-parent-hint" className={kit.quiet}>
-                {t(
-                  "Izaberi glavnu kategoriju ako dodaješ potkategoriju, na primjer Sobe i apartmani u Smještaj.",
-                )}
-              </small>
             </label>
-            <label className={kit.field} htmlFor="admin-category-rental">
-              <span className={kit.fieldLabel}>{t("Najam vozila")}</span>
+            <label htmlFor="admin-category-rental">
+              Najam vozila
               <select
                 id="admin-category-rental"
-                className={kit.input}
                 disabled={parent?.vehicleRental}
                 value={vehicleRental || parent?.vehicleRental ? "on" : "off"}
                 onChange={(event) => setVehicleRental(event.target.value === "on")}
               >
-                <option value="off">{t("Isključeno")}</option>
-                <option value="on">{t("Omogućeno u ovoj kategoriji")}</option>
+                <option value="off">Isključeno</option>
+                <option value="on">Omogućeno u ovoj kategoriji</option>
               </select>
             </label>
-            <label className={kit.field} htmlFor="admin-category-accommodation">
-              <span className={kit.fieldLabel}>{t("Sobe i apartmani")}</span>
+            <label htmlFor="admin-category-accommodation">
+              Sobe i apartmani
               <select
                 id="admin-category-accommodation"
-                className={kit.input}
                 disabled={parent?.accommodation}
                 value={accommodation || parent?.accommodation ? "on" : "off"}
                 onChange={(event) => setAccommodation(event.target.value === "on")}
               >
-                <option value="off">{t("Isključeno")}</option>
-                <option value="on">{t("Omogućeno u ovoj kategoriji")}</option>
+                <option value="off">Isključeno</option>
+                <option value="on">Omogućeno u ovoj kategoriji</option>
               </select>
             </label>
-            <div>
-              <button className="button button-ink" type="submit" disabled={!name.trim()}>
-                <Icon name="plus" />
-                {busy ? t("Spremanje…") : t("Dodaj kategoriju")}
-              </button>
-            </div>
+            <button className={styles.primary} type="submit" disabled={!name.trim()}>
+              {busy ? "Spremanje…" : "Dodaj kategoriju"}
+              <Icon name="check" />
+            </button>
           </fieldset>
         </form>
         {error && (
-          <Note tone="error" icon="warning" role="alert">
-            {t(error)}
-          </Note>
-        )}
-        {notice && (
-          <Note tone="ok" icon="check" role="status">
-            {t(notice)}
-          </Note>
-        )}
-        {uncertain && (
-          <p className={kit.quiet}>
-            {t("Osvježi listu i provjeri rezultat prije ponovnog unosa.")}
+          <p className={styles.error} role="alert">
+            {error}
           </p>
         )}
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
+        {uncertain && (
+          <p className={styles.help}>Osvježi listu i provjeri rezultat prije ponovnog unosa.</p>
+        )}
       </section>
-      <section className={styles.list} aria-labelledby="admin-category-list-heading">
-        <div className={styles.listHead}>
-          <h2 id="admin-category-list-heading">{t("Postojeće kategorije")}</h2>
+      <section className={styles.card} aria-labelledby="admin-category-list-heading">
+        <div className={styles.cardHeading}>
+          <h2 id="admin-category-list-heading">Postojeće kategorije</h2>
           <button
-            className="button button-small"
+            className={styles.secondary}
             type="button"
             disabled={busy || loading}
             onClick={() => void load()}
           >
-            <Icon name="refresh" />
-            {t("Osvježi")}
+            Osvježi
           </button>
         </div>
         {loading && (
-          <>
-            <span className={kit.sr} role="status">
-              {t("Dohvaćanje kategorija…")}
-            </span>
-            <SkeletonRows count={4} />
-          </>
-        )}
-        {items?.length === 0 && (
-          <Empty
-            icon="sliders"
-            heading="h3"
-            title={t("Još nema kategorija.")}
-            text={t("Počni dodavanjem glavne kategorije.")}
-          />
-        )}
-        {counts && roots.length > 0 && (
-          <p className={`${kit.quiet} ${styles.countNote}`}>
-            {t(
-              "Broj djelatnosti je koliko objavljenih djelatnosti javna pretraga nađe u kategoriji.",
-            )}
+          <p className={styles.loading} role="status">
+            Dohvaćanje kategorija…
           </p>
         )}
-        {roots.length > 0 && (
-          <ul className={styles.rows}>
-            {roots.map((root) => {
-              const children = (items ?? [])
-                .filter((item) => item.parentId === root.id)
-                .sort((a, b) => a.name.localeCompare(b.name, "bs"));
-              return (
-                <li key={root.id}>
-                  <span className={styles.mark} aria-hidden="true">
-                    <Icon name="sliders" />
-                  </span>
-                  <div className={styles.text}>
-                    <h3>{t(root.name)}</h3>
-                    {counts && (
-                      <span className={kit.quiet}>
-                        {t(
-                          bosnianForm(
-                            counts.get(root.id) ?? 0,
-                            msg("{count} djelatnost"),
-                            msg("{count} djelatnosti"),
-                            msg("{count} djelatnosti"),
-                          ),
-                          { count: counts.get(root.id) ?? 0 },
-                        )}
-                      </span>
-                    )}
-                    {(root.vehicleRental || root.accommodation) && (
-                      <span className={styles.flags}>
-                        {root.vehicleRental && <Chip icon="car">{t("Najam vozila")}</Chip>}
-                        {root.accommodation && <Chip icon="bed">{t("Sobe i apartmani")}</Chip>}
-                      </span>
-                    )}
-                    {children.length ? (
-                      <ul className={styles.chips} aria-label={t("Potkategorije")}>
-                        {children.map((child) => (
-                          <li key={child.id}>{t(child.name)}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span className={kit.quiet}>{t("Bez potkategorija")}</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+        {items?.length === 0 && (
+          <div className={styles.empty}>
+            <Icon name="sliders" />
+            <h3>Još nema kategorija.</h3>
+            <p>Počni dodavanjem glavne kategorije.</p>
+          </div>
         )}
+        <div className={styles.categories}>
+          {roots.map((root) => (
+            <article key={root.id}>
+              <h3>{root.name}</h3>
+              <ul>
+                {items
+                  ?.filter((item) => item.parentId === root.id)
+                  .sort((a, b) => a.name.localeCompare(b.name, "bs"))
+                  .map((child) => (
+                    <li key={child.id}>{child.name}</li>
+                  ))}
+              </ul>
+            </article>
+          ))}
+        </div>
       </section>
     </div>
   );

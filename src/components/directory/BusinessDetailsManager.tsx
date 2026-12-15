@@ -106,7 +106,6 @@ export function BusinessDetailsManager({
   onChanged,
   onAccessDenied,
   onBack,
-  bare = false,
 }: {
   businessId: string;
   businessTitle: string;
@@ -117,8 +116,6 @@ export function BusinessDetailsManager({
   onChanged: (business: DirectoryBusiness) => void;
   onAccessDenied: (error: unknown) => boolean;
   onBack: () => void;
-  /** Inside a sub-screen (account/SubScreen) that carries the title and the way back. */
-  bare?: boolean;
 }) {
   const t = useT();
   const [business, setBusiness] = useState<DirectoryBusiness | null>(null);
@@ -342,20 +339,18 @@ export function BusinessDetailsManager({
         void save();
       }}
     >
-      {!bare && (
-        <div className={styles.editorBar}>
-          <button
-            type="button"
-            className={styles.editorBack}
-            onClick={onBack}
-            disabled={busy}
-            aria-label={t("Nazad")}
-          >
-            <Icon name="chevron" />
-          </button>
-          <h2>{t("Radno vrijeme")}</h2>
-        </div>
-      )}
+      <div className={styles.editorBar}>
+        <button
+          type="button"
+          className={styles.editorBack}
+          onClick={onBack}
+          disabled={busy}
+          aria-label={t("Nazad")}
+        >
+          <Icon name="chevron" />
+        </button>
+        <h2>{t("Radno vrijeme")}</h2>
+      </div>
       <p className={styles.editorNow}>
         {state && (
           <RowPill kind={state.open ? "ok" : "off"}>

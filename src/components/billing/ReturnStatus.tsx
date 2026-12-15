@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { enterpriseOffer, type PackageId, packageName } from "../../lib/packages";
+import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import styles from "./billing.module.css";
+import { rowStyles } from "../ui/Rows";
+import { ResultBar } from "./PayParts";
+import pay from "./pay.module.css";
 
 /**
  * The return page while the payment is not settled yet: it asks the server every five seconds,
@@ -69,22 +72,29 @@ export function ReturnStatus({
     };
   }, [accountId, held, orderId, pkg, preview, router]);
   return (
-    <div className={styles.result}>
-      <h1 className={styles.title}>
-        {pkg ? t("Članarina {name}", { name: packageName(pkg) }) : t("Ahi krediti")}
-      </h1>
-      <p className={styles.resultText}>
-        {pkg
-          ? t("Članarina se ne uključuje dok plaćanje ne prođe.")
-          : t("Krediti se dodaju čim uplata prođe.")}
-      </p>
+    <div className={`${rowStyles.screen} ${pay.result}`} data-design="payment-waiting">
+      <ResultBar
+        title={pkg ? t("Članarina {name}", { name: packageName(pkg) }) : t("Ahi krediti")}
+      />
+      <div className={pay.empty}>
+        <span className={pay.mark}>
+          <Icon name="clock" aria-hidden="true" />
+        </span>
+        <h1>{pkg ? t("Članarina {name}", { name: packageName(pkg) }) : t("Ahi krediti")}</h1>
+        <p>
+          {pkg
+            ? t("Članarina se ne uključuje dok plaćanje ne prođe.")
+            : t("Krediti se dodaju čim uplata prođe.")}
+        </p>
+        {state === "waiting" && <span className={pay.spinner} aria-hidden="true" />}
+      </div>
       {state !== "waiting" && (
-        <div className={styles.actions}>
+        <div className={pay.wide}>
           <Link className="button button-primary" href={back}>
             {pkg ? t("Moja članarina") : t("Ahi krediti")}
           </Link>
           {state === "held" && (
-            <Link className={styles.textButton} href={enterpriseOffer.contactHref}>
+            <Link className={pay.textButton} href={enterpriseOffer.contactHref}>
               {t("Piši podršci")}
             </Link>
           )}

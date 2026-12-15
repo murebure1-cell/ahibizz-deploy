@@ -1,0 +1,246 @@
+/* "Članovi" (drawn as "Ljudi") on 2026-12-11: one search over every state, chips with counts, a list of
+   people and the card of the chosen person beside it (under it on a phone). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+}
+.chips button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--ui-inverse);
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+.search input {
+  min-height: 48px;
+  border-radius: 16px;
+}
+.count {
+  margin-left: 6px;
+  opacity: 0.75;
+}
+.workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.list {
+  display: flex;
+  flex: 999 1 420px;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  list-style: none;
+}
+.list li + li {
+  border-top: 1px solid var(--ui-border);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--ui-surface-hover);
+}
+.row[aria-pressed="true"] {
+  background: var(--ui-accent-soft);
+}
+.row:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.meta {
+  flex-basis: 100%;
+  padding-left: 56px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.panel {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.panelHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.panelHead h3 {
+  margin: 0 0 2px;
+  color: var(--ui-text);
+  font-size: 20px;
+}
+.state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.state[data-kind="ok"] {
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+}
+.state[data-kind="wait"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.state[data-kind="bad"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.panelActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid var(--ui-border);
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 14px;
+}
+.facts dt {
+  flex: none;
+  color: var(--ui-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* Doubled so it outweighs the shared secondary button whatever order the build loads them in. */
+.dangerButton.dangerButton {
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+  font-size: 14px;
+  font-weight: 800;
+}
+.whoText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.whoText strong {
+  font-size: 15px;
+  line-height: 20px;
+}
+.whoText span {
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pills span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pills span[data-kind="ok"] {
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+}
+.pills span[data-kind="wait"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.pills span[data-kind="bad"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.note svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}

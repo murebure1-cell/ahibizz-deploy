@@ -43,24 +43,6 @@ export const billing: Messages = {
     "العضوية لا تمنح شارة التحقق ولا شارة الحلال.",
     "Üyelik ne doğrulama rozeti ne de Helal rozeti verir.",
   ],
-  "Nazad na članarine": [
-    "Back to memberships",
-    "Zurück zu den Mitgliedschaften",
-    "العودة إلى العضويات",
-    "Üyeliklere dön",
-  ],
-  "{email} · članarina ide na ovaj nalog": [
-    "{email} · the membership goes to this account",
-    "{email} · die Mitgliedschaft gilt für dieses Konto",
-    "{email} · العضوية تُضاف إلى هذا الحساب",
-    "{email} · üyelik bu hesaba tanımlanır",
-  ],
-  "Sljedeće plaćanje {date}. Račun stiže na email.": [
-    "Next payment {date}. The invoice arrives by email.",
-    "Nächste Zahlung {date}. Die Rechnung kommt per E-Mail.",
-    "الدفعة التالية {date}. تصلك الفاتورة بالبريد الإلكتروني.",
-    "Sonraki ödeme {date}. Fatura e-postayla gelir.",
-  ],
   "Plaćanje karticom": ["Card payment", "Kartenzahlung", "الدفع بالبطاقة", "Kartla ödeme"],
   "Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.": [
     "We cannot complete this action right now. Try again.",
@@ -80,25 +62,12 @@ export const billing: Messages = {
     "رفض البنك البطاقة. لم يُخصم أي مبلغ.",
     "Banka kartı reddetti. Para çekilmedi.",
   ],
-  "Banka je odbila karticu. Novac nije skinut. Provjeri podatke ili pokušaj drugom karticom.": [
-    "The bank declined the card. No money was taken. Check the details or try another card.",
-    "Die Bank hat die Karte abgelehnt. Es wurde kein Geld abgebucht. Prüfe die Angaben oder versuch es mit einer anderen Karte.",
-    "رفض البنك البطاقة. لم يُخصم أي مبلغ. تحقق من البيانات أو جرّب بطاقة أخرى.",
-    "Banka kartı reddetti. Para çekilmedi. Bilgileri kontrol et ya da başka bir kart dene.",
-  ],
   "Provjeri podatke ili pokušaj drugom karticom. Ako se ponovi, piši podršci.": [
     "Check the details or try another card. If it happens again, write to support.",
     "Prüfe die Angaben oder versuch es mit einer anderen Karte. Wenn es wieder passiert, schreib dem Support.",
     "تحقق من البيانات أو جرّب بطاقة أخرى. إذا تكرر ذلك، راسل الدعم.",
     "Bilgileri kontrol et ya da başka bir kart dene. Tekrarlanırsa desteğe yaz.",
   ],
-  "Ako se ponovi,": [
-    "If it happens again,",
-    "Wenn es wieder passiert,",
-    "إذا تكرر ذلك،",
-    "Tekrarlanırsa",
-  ],
-  "piši podršci": ["write to support", "schreib dem Support", "راسل الدعم", "desteğe yaz"],
   "Članarina se ne uključuje dok plaćanje ne prođe.": [
     "The membership is not switched on until the payment goes through.",
     "Die Mitgliedschaft wird erst aktiviert, wenn die Zahlung durchgegangen ist.",
@@ -211,8 +180,7 @@ export const billing: Messages = {
     "العضوية ظاهرة الآن في التطبيق.",
     "Üyelik uygulamada şimdiden görünüyor.",
   ],
-  // "Moja članarina" (its title is in web-home.ts) and "Basic je uključen" (boards WebMojPaket,
-  // WebBasic and their phone boards).
+  // "Moj paket" and "Basic je uključen" (boards WebMojPaket, WebBasic and their phone boards).
   "Basic je uključen": ["Basic is on", "Basic ist aktiv", "Basic مفعّل", "Basic etkin"],
   "Prvih 12 mjeseci je besplatno.": [
     "The first 12 months are free.",
@@ -330,6 +298,7 @@ export const billing: Messages = {
     "Üyeliği değiştir",
   ],
   "tvoja članarina": ["your membership", "deine Mitgliedschaft", "عضويتك", "üyeliğin"],
+  Aktivna: ["Active", "Aktiv", "نشطة", "Etkin"],
   "Promijeni na ovu": ["Change to this one", "Zu dieser wechseln", "غيّر إلى هذه", "Buna geç"],
   "Po dogovoru · piši nam": [
     "By agreement · write to us",
@@ -355,7 +324,7 @@ export const billing: Messages = {
     "Switch to {name}",
     "Zu {name} wechseln",
     "انتقل إلى {name}",
-    "{name} üyeliğine geç",
+    "{name} paketine geç",
   ],
   Računi: ["Invoices", "Rechnungen", "الفواتير", "Faturalar"],
   "Otkaži članarinu": [
@@ -407,7 +376,6 @@ export const billing: Messages = {
       "Ahi kredileri Sponsorlu için harcanır. Süreleri dolmaz, nakde çevrilemez ve başka bir hesaba aktarılamaz.",
     ],
   "Kupi kredite": ["Buy credits", "Credits kaufen", "اشترِ أرصدة", "Kredi satın al"],
-  "Plati karticom": ["Pay by card", "Mit Karte zahlen", "ادفع بالبطاقة", "Kartla öde"],
   "Kupovina kredita": ["Credits bought", "Credits gekauft", "شراء أرصدة", "Kredi alımı"],
   "Povrat uplate": ["Payment refunded", "Zahlung erstattet", "استرداد الدفعة", "Ödeme iadesi"],
   "Promjena stanja": [
@@ -442,7 +410,7 @@ export const billing: Messages = {
     "يحمل دائمًا وسم «ممول».",
     "Her zaman “Sponsorlu” etiketini taşır.",
   ],
-  "Ne daje oznaku provjere ni Halal oznaku.": [
+  "Ne daje značku verifikacije ni Halal oznaku.": [
     "Gives neither a verification badge nor a Halal badge.",
     "Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
     "لا يمنح شارة التحقق ولا شارة الحلال.",
@@ -620,7 +588,7 @@ export const billing: Messages = {
     "لا توجد مدينة مسجلة للنشاط.",
     "İşletmenin kayıtlı şehri yok.",
   ],
-  "Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.": [
+  "Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.": [
     "Always carries the label “Sponsored”. Gives neither a verification badge nor a Halal badge.",
     "Trägt immer die Kennzeichnung „Gesponsert“. Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
     "يحمل دائمًا وسم «ممول». لا يمنح شارة التحقق ولا شارة الحلال.",
@@ -682,12 +650,14 @@ export const billing: Messages = {
     "تحتاج {days} يومًا إلى {price}. لديك {balance}.",
     "{days} gün için {price} gerekir. Sende {balance} var.",
   ],
-  "Poslije: {credits}": [
-    "After: {credits}",
-    "Danach: {credits}",
-    "بعد ذلك: {credits}",
-    "Sonra: {credits}",
-  ],
+  Poslije: ["After", "Danach", "بعد ذلك", "Sonra"],
+  "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.":
+    [
+      "Each place runs for 7, 14 or 30 days and is paid with Ahi credits. Always carries the label “Sponsored”. Gives neither a verification badge nor a Halal badge.",
+      "Jeder Platz läuft 7, 14 oder 30 Tage und wird mit Ahi-Credits bezahlt. Trägt immer die Kennzeichnung „Gesponsert“. Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
+      "يستمر كل موضع 7 أو 14 أو 30 يومًا ويُدفع بأرصدة Ahi. يحمل دائمًا وسم «ممول». لا يمنح شارة التحقق ولا شارة الحلال.",
+      "Her yer 7, 14 veya 30 gün sürer ve Ahi kredileriyle ödenir. Her zaman “Sponsorlu” etiketini taşır. Ne doğrulama rozeti ne de Helal rozeti verir.",
+    ],
   "Ovo mjesto je trenutno zauzeto do {date}.": [
     "This place is taken until {date}.",
     "Dieser Platz ist bis {date} belegt.",

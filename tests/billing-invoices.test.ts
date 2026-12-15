@@ -214,21 +214,21 @@ test("the interfaces of Moj paket: off is 404, a change needs our origin, a body
 test("the three reminders say exactly what was written, and nothing about a badge being given", () => {
   const until = "27. 12. 2026.";
   const price =
-    "Nakon toga Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.";
+    "Nakon toga Basic košta 50,00 KM (25,56 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.";
   const kept =
     "Ako tada ne platiš, ništa se ne briše; samo ne možeš dodati novu djelatnost, sobu ni vozilo dok ne platiš.";
   const note = "Članarina ne daje oznaku provjere ni Halal oznaku.";
   assert.deepEqual(billingMailCopy("membership-free-30", until), {
     subject: "Besplatna godina ističe za 30 dana — AhiBizz",
     title: "Basic je besplatan do 27. 12. 2026.",
-    intro: "Tvoja besplatna godina Basic članarine ističe 27. 12. 2026.",
+    intro: "Tvoja besplatna godina paketa Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });
   assert.deepEqual(billingMailCopy("membership-free-7", until), {
     subject: "Besplatna godina ističe za 7 dana — AhiBizz",
     title: "Još 7 dana besplatno",
-    intro: "Tvoja besplatna godina Basic članarine ističe 27. 12. 2026.",
+    intro: "Tvoja besplatna godina paketa Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });
@@ -237,7 +237,7 @@ test("the three reminders say exactly what was written, and nothing about a badg
     title: "Besplatna godina je istekla",
     intro: "Basic više nije besplatan.",
     paragraphs: [
-      "Basic košta 29,90 KM (15,29 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.",
+      "Basic košta 50,00 KM (25,56 €) mjesečno. Naplaćuje se u eurima, karticom, na webu.",
       "Ništa nije obrisano. Dok ne platiš, ne možeš dodati novu djelatnost, sobu ni vozilo.",
     ],
     note,

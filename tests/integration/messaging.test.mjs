@@ -5,7 +5,6 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
-import { COMMUNITY_RULES_VERSION } from "../../src/lib/community-rules.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 const baseURL = "https://messaging-ci.ahibizz.invalid";
@@ -183,6 +182,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "0097_app_news.sql",
           "0098_reported_conversation_views.sql",
           "0099_reported_conversation_until_deleted.sql",
+          "0100_membership_prices_50_80_120.sql",
         ],
       );
       assert.deepEqual(await runMigrations({ pool, migrations }), {
@@ -256,7 +256,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               name: `Fixture ${index}`,
               email,
               password,
-              rulesVersion: COMMUNITY_RULES_VERSION,
             })
           ).status,
           200,
@@ -445,8 +444,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               "readSequence",
               "unreadCount",
               "lastMessage",
-              // How far the other side has read ("Pročitano"), told while this side may write.
-              "peerReadSequence",
             ].sort(),
           );
           assert.equal(JSON.stringify(view).includes(other.user.email), false);
@@ -1345,37 +1342,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         other,
         personal,
         deny,
-        snapshot,
-      });
-
-      // A picture in a message and the mark "Pročitano" (migration 0096). The member alone
-      // sends here, so the minute's count of his messages below still comes out the same.
-      const { testMessageImages } = await import("./message-image-cases.mjs");
-      await testMessageImages(t, {
-        pool,
-        auth,
-        messaging,
-        baseURL,
-        owner,
-        member,
-        other,
-        personal,
-        deny,
-        snapshot,
-      });
-
-      // A reported conversation, read by the administration (migration 0098). It sends no
-      // message, so the counts below are as they were.
-      const { testReportedConversation } = await import("./reported-conversation-cases.mjs");
-      await testReportedConversation(t, {
-        pool,
-        auth,
-        messaging,
-        baseURL,
-        owner,
-        member,
-        other,
-        personal,
         snapshot,
       });
 

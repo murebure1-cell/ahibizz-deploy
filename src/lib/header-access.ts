@@ -47,40 +47,23 @@ export async function headerMenuRequest({
 }
 
 /**
- * What the header last read about the account, for the phone's bar, which stands apart from the
- * header and reads no account of its own: who it is, whether it is the separate administration
- * account, and the counts the header already reads (unread conversations, businesses; null
- * while unknown). Presentation only; every page and interface checks the session itself.
+ * Whether the account the header last read is the administration account, for the phone dock,
+ * which stands apart from the header and reads no account of its own. Presentation only.
  */
-export type SharedHeaderAccount = {
-  id: string;
-  name: string;
-  owner: boolean;
-  administration: boolean;
-  unread: number;
-  businesses: number | null;
-};
-let sharedAccount: SharedHeaderAccount | null = null;
-const accountListeners = new Set<() => void>();
-export function shareHeaderAccount(value: SharedHeaderAccount | null) {
-  const same =
-    value === sharedAccount ||
-    (value !== null &&
-      sharedAccount !== null &&
-      (Object.keys(value) as (keyof SharedHeaderAccount)[]).every(
-        (key) => value[key] === sharedAccount?.[key],
-      ));
-  if (same) return;
-  sharedAccount = value;
-  for (const listener of accountListeners) listener();
+let administrationShown = false;
+const administrationListeners = new Set<() => void>();
+export function shareAdministrationAccount(value: boolean) {
+  if (administrationShown === value) return;
+  administrationShown = value;
+  for (const listener of administrationListeners) listener();
 }
-export function subscribeHeaderAccount(listener: () => void) {
-  accountListeners.add(listener);
+export function subscribeAdministrationAccount(listener: () => void) {
+  administrationListeners.add(listener);
   return () => {
-    accountListeners.delete(listener);
+    administrationListeners.delete(listener);
   };
 }
-export const headerAccountShown = () => sharedAccount;
+export const administrationAccountShown = () => administrationShown;
 
 export type HeaderAccess = NavigationRole | "unknown" | "guest";
 export type HeaderAccessRequest = (options: { signal: AbortSignal }) => Promise<HeaderAccess>;

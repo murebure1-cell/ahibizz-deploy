@@ -1,118 +1,30 @@
 /*
- * The app's "AHI Investment" screen as drawn (prototype v5): the way back alone, the green pill
- * above the big title, the lead, the button, the notice in a soft box with its sign, then "Sedam
- * modela finansiranja" big and the models as rows under hairlines. Tokens only.
+ * The app's "AHI Investment" screen, as drawn (OstaloNovoApp, 2026-12-14). The bar, the button,
+ * the footnotes and the group are the list screens' own (ui/rows.module.css); tokens only.
  */
 .intro {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--rows-inset, 20px) 0;
+  gap: 10px;
+  padding: 0 var(--space-5);
 }
-.back {
-  margin-inline-start: calc(var(--space-3) * -1);
-  margin-bottom: var(--space-3);
-}
-.back svg[data-back] {
-  rotate: 180deg;
-}
+/* The ".badge ok" of the drawing. */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
+  min-height: 24px;
+  padding: 2px 9px;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-accent-soft);
   color: var(--ui-accent-text);
-  font-size: var(--fs-body);
-  line-height: 20px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
   font-weight: var(--fw-bold);
-}
-.pill svg {
-  width: 18px;
-  height: 18px;
-}
-.intro h1 {
-  margin: var(--space-2) 0 0;
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.03em;
 }
 .intro p {
   margin: 0;
   color: var(--ui-text-secondary);
-  font-size: 17px;
-  line-height: 26px;
-}
-.action {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--rows-inset, 20px) 0;
-}
-.action :global(.button) {
-  min-height: var(--button-h);
-  border-radius: var(--ui-radius-button);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-bold);
-}
-.notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-meko);
-  color: var(--ui-text-secondary);
   font-size: var(--fs-body);
-  line-height: 20px;
-}
-.notice svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-}
-.models {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--rows-inset, 20px) 0;
-}
-.models h2 {
-  margin: 0;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-}
-/* The phone's list: no card around the rows, a hairline between them, as drawn. */
-.models dl {
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.models dl > div {
-  padding: var(--space-3) 0;
-}
-.models dl > div + div {
-  border-block-start: 1px solid var(--ui-line);
-}
-.models dt {
-  font-size: var(--fs-body);
-}
-.models dd {
-  color: var(--ui-text-secondary);
-}
-.later {
-  margin: var(--space-4) var(--rows-inset, 20px) 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-meko);
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
+  line-height: var(--lh-body);
 }

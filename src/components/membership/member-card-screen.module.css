@@ -2,8 +2,10 @@
 .screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 16px;
   width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 18px 16px max(32px, env(safe-area-inset-bottom, 0px));
 }
 .bar {
   display: flex;
@@ -153,16 +155,9 @@
   height: 18px;
 }
 .secondary {
-  border: 1px solid var(--ui-outline);
-  border-radius: var(--ui-radius-md);
-  background: transparent;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
   color: var(--ui-text);
-}
-.ink {
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
 }
 .status:empty {
   display: none;
@@ -236,14 +231,4 @@
   .actions {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-/* The closing fact is a plain line under the buttons, as drawn. */
-.screen > .note {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-medium);
 }

@@ -133,6 +133,7 @@ const openPages = [
   "/o-nama",
   "/instaliraj",
   "/oglasavanje",
+  "/uvod",
   "/uskoro",
 ];
 const appPages = [

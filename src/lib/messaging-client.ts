@@ -1,12 +1,5 @@
 import { msg } from "./i18n/translate";
-import {
-  type ChatImage,
-  type MessageContact,
-  messageImageMaxBytes,
-  messageImageTypes,
-  normalizeMessageSearch,
-  readChatImage,
-} from "./messaging";
+import { type MessageContact, normalizeMessageSearch } from "./messaging";
 
 export class MessagingRequestError extends Error {
   constructor(
@@ -104,50 +97,6 @@ export async function messagingRequest(
   return data as Record<string, unknown>;
 }
 export type MessagingRequest = typeof messagingRequest;
-/**
- * Uploads the picture of a message that is about to be sent. The answer names the picture for
- * the message; until that message is sent nobody but its uploader can do anything with it.
- */
-export async function uploadMessageImage(
-  threadId: string,
-  picture: Blob,
-  { accountId, signal }: { accountId?: string; signal?: AbortSignal } = {},
-): Promise<ChatImage> {
-  if (
-    !new RegExp(`^${id}$`).test(threadId) ||
-    !(picture instanceof Blob) ||
-    !(messageImageTypes as readonly string[]).includes(picture.type) ||
-    picture.size === 0
-  )
-    throw new MessagingRequestError(400, "MEDIA_INVALID");
-  if (picture.size > messageImageMaxBytes) throw new MessagingRequestError(413, "MEDIA_TOO_LARGE");
-  const response = await fetch(`/api/messaging/threads/${threadId}/images`, {
-    method: "POST",
-    headers: {
-      "Content-Type": picture.type,
-      ...(accountId ? { "X-AhiBizz-Account-ID": accountId } : {}),
-    },
-    body: picture,
-    credentials: "same-origin",
-    cache: "no-store",
-    mode: "same-origin",
-    redirect: "error",
-    ...(signal ? { signal } : {}),
-  });
-  const data = await responseJson(response);
-  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
-    const code = (data as { code?: unknown } | null)?.code;
-    throw new MessagingRequestError(
-      response.status,
-      typeof code === "string" ? code : "MESSAGING_UNAVAILABLE",
-    );
-  }
-  try {
-    return readChatImage((data as { image?: unknown }).image);
-  } catch {
-    throw new MessagingRequestError(502, "MESSAGING_UNAVAILABLE");
-  }
-}
 export function messagingWrite(body: unknown, key?: string): RequestInit {
   if (
     key !== undefined &&
@@ -199,10 +148,6 @@ export function messagingError(error: unknown): string {
     ].includes(code)
   )
     return msg("Poruke nisu dostupne ovom nalogu.");
-  if (["MEDIA_INVALID", "INVALID_CONTENT_TYPE"].includes(code))
-    return msg("Fotografija mora biti JPEG, PNG ili WebP do 4 MB.");
-  if (code === "MEDIA_TOO_LARGE") return msg("Fotografija je prevelika. Najviše 4 MB.");
-  if (code === "MESSAGE_IMAGE_UNAVAILABLE") return msg("Fotografija nije poslana. Pokušaj ponovo.");
   if (["INVALID_MESSAGING_INPUT", "INVALID_MESSAGE_BODY", "REQUEST_TOO_LARGE"].includes(code))
     return msg("Provjeri unesenu poruku.");
   if (code === "IDEMPOTENCY_CONFLICT") return msg("Zahtjev je izmijenjen. Provjeri razgovor.");
