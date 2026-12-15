@@ -118,7 +118,7 @@ export function PasswordForm({ accountId, email }: { accountId: string; email: s
         )}
         <div className={styles.actions}>
           <button type="submit" disabled={busy}>
-            {busy ? t("Spremam…") : t("Sačuvaj novu lozinku")}
+            {busy ? t("Čuvam…") : t("Sačuvaj novu lozinku")}
           </button>
         </div>
         <Link href="/zaboravljena-lozinka" className={styles.forgot}>

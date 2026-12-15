@@ -6,11 +6,11 @@ import type { Messages } from "./types";
 export const preregistration: Messages = {
   // The screen and its way in
   Pretprijave: ["Pre-registrations", "Voranmeldungen", "التسجيلات المسبقة", "Ön kayıtlar"],
-  "Administracija trenutno nije dostupna.": [
-    "The administration is not available right now.",
-    "Die Verwaltung ist derzeit nicht verfügbar.",
-    "الإدارة غير متاحة حاليًا.",
-    "Yönetim şu anda kullanılamıyor.",
+  "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The administration is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Verwaltung ist derzeit nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الإدارة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Yönetim şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
 
   // The file and its problems
@@ -145,12 +145,6 @@ export const preregistration: Messages = {
     "Dosyadaki kayıtlar",
   ],
   "Novi nalozi": ["New accounts", "Neue Konten", "حسابات جديدة", "Yeni hesaplar"],
-  "Nove djelatnosti (nacrti)": [
-    "New businesses (drafts)",
-    "Neue Betriebe (Entwürfe)",
-    "أنشطة تجارية جديدة (مسودات)",
-    "Yeni işletmeler (taslaklar)",
-  ],
   "Nove kategorije": ["New categories", "Neue Kategorien", "فئات جديدة", "Yeni kategoriler"],
   "Već uvezeno": ["Already imported", "Bereits importiert", "مستورد من قبل", "Zaten aktarıldı"],
   "Dobit će obavijest": [
@@ -341,11 +335,11 @@ export const preregistration: Messages = {
     "لم يُرسل: {count}.",
     "Gönderilemeyen: {count}.",
   ],
-  "Brojevi trenutno nisu dostupni.": [
-    "The numbers are not available right now.",
-    "Die Zahlen sind derzeit nicht verfügbar.",
-    "الأرقام غير متاحة حاليًا.",
-    "Sayılar şu anda kullanılamıyor.",
+  "Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The numbers are not available right now. Refresh the page or try again in a few minutes.",
+    "Die Zahlen sind derzeit nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "الأرقام غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Sayılar şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Broj primalaca se promijenio. Provjeri novi broj i potvrdi ponovo.": [
     "The number of recipients has changed. Check the new number and confirm again.",
@@ -367,13 +361,6 @@ export const preregistration: Messages = {
     "احذف تسجيلًا مسبقًا بناءً على طلب",
     "İstek üzerine ön kaydı sil",
   ],
-  "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i nacrt djelatnosti. Brisanje je trajno.":
-    [
-      "For a person who wrote to support before entering the app: their account and the business draft are erased. The erasure is permanent.",
-      "Für eine Person, die dem Support geschrieben hat, bevor sie die App betreten hat: Ihr Konto und der Betriebsentwurf werden gelöscht. Die Löschung ist endgültig.",
-      "لشخص راسل الدعم قبل دخوله التطبيق: يُحذف حسابه ومسودة نشاطه التجاري. الحذف نهائي.",
-      "Uygulamaya girmeden önce desteğe yazan kişi için: hesabı ve işletme taslağı silinir. Silme kalıcıdır.",
-    ],
   "Email adresa iz pretprijave": [
     "Email address from the pre-registration",
     "E-Mail-Adresse aus der Voranmeldung",
@@ -580,7 +567,7 @@ export const preregistration: Messages = {
   Dopuni: ["Complete", "Ergänzen", "أكمل", "Tamamla"],
   "besplatno do": ["free until", "kostenlos bis", "مجانًا حتى", "şu tarihe kadar ücretsiz:"],
   // The file picker of the administration's imports.
-  "Odaberi datoteku": ["Choose file", "Datei wählen", "اختر ملفًا", "Dosya seç"],
+  "Izaberi datoteku": ["Choose file", "Datei wählen", "اختر ملفًا", "Dosya seç"],
   "Nije odabrana datoteka": [
     "No file chosen",
     "Keine Datei gewählt",

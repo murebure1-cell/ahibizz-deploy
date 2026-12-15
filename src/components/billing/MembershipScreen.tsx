@@ -210,7 +210,7 @@ export function MembershipScreen({
           <div className={`${styles.meters} ${styles.desktopOnly}`}>
             {meter(t("Djelatnosti"), businesses.used, businesses.limit)}
             {meter(
-              reels.per === "day" ? t("Reels danas") : t("Reels ove sedmice"),
+              reels.per === "day" ? t("Reelovi danas") : t("Reelovi ove sedmice"),
               reels.used,
               reels.limit,
             )}

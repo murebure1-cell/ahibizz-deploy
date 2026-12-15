@@ -64,14 +64,14 @@ export function MenuEditor({
           text:
             result.code === "VERSION_CONFLICT"
               ? t("Jelovnik je u međuvremenu promijenjen. Osvježi stranicu.")
-              : t("Spremanje nije uspjelo. Pokušaj ponovo."),
+              : t("Nije sačuvano. Pokušaj ponovo."),
         });
         return;
       }
       setVersion(result.menu.version);
       setMessage({ ok: true, text: t("Jelovnik je sačuvan.") });
     } catch {
-      setMessage({ ok: false, text: t("Spremanje nije uspjelo. Pokušaj ponovo.") });
+      setMessage({ ok: false, text: t("Nije sačuvano. Pokušaj ponovo.") });
     } finally {
       setBusy(false);
     }

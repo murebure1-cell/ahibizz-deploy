@@ -256,7 +256,7 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
           data-kind="main"
           disabled={!ready}
         >
-          {busy ? t("Spremanje…") : t("Daj opomenu")}
+          {busy ? t("Čuvam…") : t("Daj opomenu")}
         </button>
       </form>
       <p className={styles.note}>
@@ -291,7 +291,7 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
             disabled={!ready}
             onClick={() => void give(true)}
           >
-            {busy ? t("Spremanje…") : t("Daj opomenu i suspenduj djelatnost")}
+            {busy ? t("Čuvam…") : t("Daj opomenu i suspenduj djelatnost")}
           </button>
           <button
             type="button"

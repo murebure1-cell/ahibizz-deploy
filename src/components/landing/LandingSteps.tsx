@@ -78,6 +78,7 @@ export async function LandingSteps() {
         title={t(landingSteps.title)}
         titleId={`${landingSections.owners}-naslov`}
         steps={steps}
+        example={t("Primjer")}
         // A list of elements needs keys, or React warns on every render.
         screens={[
           <Fragment key="account">{accountScreen()}</Fragment>,

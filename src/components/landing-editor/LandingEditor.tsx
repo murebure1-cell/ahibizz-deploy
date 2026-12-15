@@ -161,7 +161,7 @@ export function LandingEditor({
       <header className={styles.bar}>
         <span className={styles.status} data-tone={changed ? "draft" : "live"}>
           {busy === "save"
-            ? "Spremam…"
+            ? "Čuvam…"
             : changed
               ? `Nacrt${savedAt ? ` · sačuvano ${savedAt.toLocaleTimeString("bs-BA", { hour: "2-digit", minute: "2-digit" })}` : ""}`
               : "Sve je objavljeno"}

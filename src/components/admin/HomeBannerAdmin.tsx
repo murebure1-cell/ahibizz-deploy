@@ -74,7 +74,9 @@ export async function HomeBannerAdminScreen({
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
-          {t("Administracija trenutno nije dostupna.")}
+          {t(
+            "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          )}
         </p>
       ) : (
         <>

@@ -37,7 +37,7 @@ export function FilePicker({
         onChange={onChange}
       />
       <label htmlFor={id} className={styles.button} aria-hidden="true">
-        {t("Odaberi datoteku")}
+        {t("Izaberi datoteku")}
       </label>
       <span className={styles.name} dir="auto">
         {fileName || t("Nije odabrana datoteka")}

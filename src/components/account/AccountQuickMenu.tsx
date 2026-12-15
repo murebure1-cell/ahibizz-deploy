@@ -95,7 +95,7 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
           {initials || "A"}
         </span>
         <span className={styles.profileText}>
-          <span>{t("Moj AhiBizz")}</span>
+          <span>{t("Moj profil")}</span>
           <strong>{account.name}</strong>
         </span>
         <Icon name="arrow" />

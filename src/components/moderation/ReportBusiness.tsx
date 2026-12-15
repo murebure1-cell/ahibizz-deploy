@@ -86,7 +86,7 @@ export function ReportBusiness({ businessId, title }: { businessId: string; titl
           </RowGroup>
           <RowGroup>
             <div className={rowStyles.field}>
-              <label htmlFor="report-details">{t("Šta si vidio")}</label>
+              <label htmlFor="report-details">{t("Šta je zatečeno")}</label>
               <textarea
                 id="report-details"
                 rows={4}

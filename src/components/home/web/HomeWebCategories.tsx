@@ -12,7 +12,7 @@ import styles from "./web-home.module.css";
 
 /**
  * "Kategorije": nine main categories with their real number of published businesses (the
- * fullest first, then the main categories in their approved order), "Budi prvi" where there is
+ * fullest first, then the main categories in their approved order), "Još nema djelatnosti" where there is
  * none yet, and "Sve kategorije" with the real number of main categories.
  */
 export function HomeWebCategories({

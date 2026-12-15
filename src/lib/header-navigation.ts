@@ -29,7 +29,7 @@ export function headerDestinations(
   ];
   // The administration account's own places stand in the menu beside these (SiteHeader).
   if (access !== "guest" && !administration)
-    primary.push({ href: "/nalog", label: msg("Moj nalog"), icon: "user" });
+    primary.push({ href: "/nalog", label: msg("Moj profil"), icon: "user" });
   if ((access === "member" || access === "owner") && !administration)
     primary.push({ href: accountSectionPath("messages"), label: msg("Poruke"), icon: "message" });
 

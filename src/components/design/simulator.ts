@@ -5,7 +5,7 @@ export const screens = [
   ["search", "Pretraga"],
   ["business", "Djelatnost"],
   ["auth", "Prijava"],
-  ["account", "Moj nalog"],
+  ["account", "Moj profil"],
   ["profile", "Lični profil"],
   ["messages", "Poruke"],
   ["booking", "Termini"],

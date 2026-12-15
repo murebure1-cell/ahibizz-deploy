@@ -236,7 +236,9 @@ export default async function PublicBusinessPage({
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <section className={styles.unavailable}>
-        <h1>{t("Profil trenutno nije dostupan.")}</h1>
+        <h1>
+          {t("Profil trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </h1>
         <p>{t("Pokušaj ponovo kasnije.")}</p>
         <Link className="text-link" href="/pretraga">
           {t("Nazad na pretragu")}

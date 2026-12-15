@@ -302,7 +302,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
               </select>
             </label>
             <button className={styles.primary} type="submit" disabled={!name.trim()}>
-              {busy ? "Spremanje…" : "Dodaj kategoriju"}
+              {busy ? "Čuvam…" : "Dodaj kategoriju"}
               <Icon name="check" />
             </button>
           </fieldset>

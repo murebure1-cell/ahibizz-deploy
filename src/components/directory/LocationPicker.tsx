@@ -140,12 +140,12 @@ export function LocationPicker({
       setItems(found);
       setActive(-1);
       setOpen(found.length > 0);
-      if (!found.length) setNotice(t("Nema rezultata. Pokušaj adresu ili označi mjesto na karti."));
+      if (!found.length) setNotice(t("Nema rezultata. Pokušaj adresu ili označi mjesto na mapi."));
     } catch {
       if (!alive.current || inFlight.current) return;
       setItems([]);
       setOpen(false);
-      setError(t("Pretraga trenutno nije dostupna. Koristi GPS ili označi mjesto na karti."));
+      setError(t("Pretraga trenutno nije dostupna. Koristi GPS ili označi mjesto na mapi."));
     }
   }
   async function choose(item: PlaceSuggestion) {
@@ -171,7 +171,7 @@ export function LocationPicker({
       });
     } catch {
       if (alive.current && task.current === revision.current)
-        setError(t("Mjesto nije učitano. Odaberi ga ponovo ili označi na karti."));
+        setError(t("Mjesto nije učitano. Izaberi ga ponovo ili označi na mapi."));
     } finally {
       finish(task.current);
     }
@@ -218,7 +218,7 @@ export function LocationPicker({
     const task = begin("gps");
     if (!task) return;
     if (!navigator.geolocation) {
-      setError(t("GPS nije podržan. Odaberi mjesto na karti ili putem pretrage."));
+      setError(t("GPS nije podržan. Izaberi mjesto na mapi ili putem pretrage."));
       finish(task.current);
       return;
     }
@@ -242,7 +242,7 @@ export function LocationPicker({
         setError(
           failure.code === 1
             ? t(
-                "Pristup lokaciji nije dozvoljen. Uključi ga u pregledniku ili odaberi mjesto na karti.",
+                "Pristup lokaciji nije dozvoljen. Uključi ga u pregledniku ili izaberi mjesto na mapi.",
               )
             : t("Lokacija nije dostupna. Pokušaj ponovo ili koristi pretragu."),
         );
@@ -256,7 +256,7 @@ export function LocationPicker({
   const optionId = (index: number) => `${id}-option-${index}`;
   const shown = open && items.length > 0;
   return (
-    <section className={styles.picker} aria-label={t("Odaberi lokaciju djelatnosti")}>
+    <section className={styles.picker} aria-label={t("Izaberi lokaciju djelatnosti")}>
       <button type="button" className={styles.gps} disabled={locked} onClick={locate}>
         <Icon name="pin" />
         {phase === "gps" ? t("Pronalazim lokaciju…") : t("Koristi moju lokaciju")}
@@ -403,7 +403,7 @@ export function LocationPicker({
             ? t("Potvrdi označeno mjesto.")
             : value
               ? t("Lokacija je postavljena.")
-              : t("Dodirni kartu za odabir mjesta.")}
+              : t("Dodirni mapu da izabereš mjesto.")}
         </span>
         {value && !pendingPin && (
           <button

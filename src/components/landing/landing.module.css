@@ -310,6 +310,23 @@
   font-weight: 700;
 }
 
+/* "Primjer" on the frame of a picture of the app: its people and businesses are made up. The
+   frame it sits on is positioned. */
+.example {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -11px;
+  inset-inline-start: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
 /* The small live dot: the ring around it widens and fades. At rest the ring is not there. */
 .ping {
   position: relative;

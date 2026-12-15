@@ -123,6 +123,7 @@ export async function LandingHero({ closed }: { closed: boolean }) {
                 <small>{t(landingHero.booking.when)}</small>
               </span>
             </div>
+            <span className={shared.example}>{t("Primjer")}</span>
           </div>
         </div>
       </div>

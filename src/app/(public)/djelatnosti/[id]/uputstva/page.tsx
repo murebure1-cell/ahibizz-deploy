@@ -79,7 +79,9 @@ export default async function DirectionsPage({
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <section className={styles.unavailable}>
-        <h1>{t("Uputstva trenutno nisu dostupna.")}</h1>
+        <h1>
+          {t("Uputstva trenutno nisu dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </h1>
         <p>{t("Pokušaj ponovo kasnije.")}</p>
         <Link className="text-link" href={`/djelatnosti/${id}`}>
           {t("Nazad na djelatnost")}

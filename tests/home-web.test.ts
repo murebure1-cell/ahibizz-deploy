@@ -69,7 +69,7 @@ const card = (cards: ReturnType<typeof forYouCards>, id: string) => {
 };
 const text = (parts: Parameters<typeof homeLine>[0]) => homeLine(parts, bs);
 
-test("the category grid orders by businesses, then by the approved main order, with Budi prvi", () => {
+test("the category grid orders by businesses, then by the approved main order, with „Još nema djelatnosti“", () => {
   const names = [
     "Ugostiteljski objekti",
     "Ljepota i njega",
@@ -113,7 +113,7 @@ test("the category grid orders by businesses, then by the approved main order, w
     ],
   );
   assert.ok(mainCategoryOrder.indexOf("Ljepota i njega") < mainCategoryOrder.indexOf("Zdravstvo"));
-  assert.equal(text([tileCountText({ count: 0 })]), "Budi prvi");
+  assert.equal(text([tileCountText({ count: 0 })]), "Još nema djelatnosti");
   assert.equal(text([tileCountText({ count: 1 })]), "1 djelatnost");
   assert.equal(text([tileCountText({ count: 2 })]), "2 djelatnosti");
   assert.equal(text([categoryTotalText(22)]), "22 kategorije");
@@ -285,7 +285,7 @@ test("Za tebe shows only real states and real numbers", () => {
   assert.equal(text(card(startup, "business").line), "Ahi Media i još 1");
   assert.equal(
     text(card(startup, "membership").line),
-    "2 od 3 djelatnosti · 1 od 3 reelsa ove sedmice",
+    "2 od 3 djelatnosti · 1 od 3 reela ove sedmice",
   );
   // The administration's account holds no package: no membership card.
   assert.equal(

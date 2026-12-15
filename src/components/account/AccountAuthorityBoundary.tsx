@@ -125,7 +125,7 @@ export function AccountAuthorityBoundary({
         aria-label={t("Pristup nalogu")}
         aria-busy={state.checking}
       >
-        <h1>{t("Moj nalog")}</h1>
+        <h1>{t("Moj profil")}</h1>
         <p role="status">
           {state.checking
             ? t("Provjeravam prijavu…")

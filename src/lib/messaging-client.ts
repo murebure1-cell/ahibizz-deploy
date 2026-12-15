@@ -129,10 +129,13 @@ export function messagingError(error: unknown): string {
   if (code === "ACCOUNT_IDENTITY_CHANGED") return msg("Prijavi se ponovo svojim nalogom.");
   if (code === "THREAD_NOT_FOUND") return msg("Razgovor nije dostupan.");
   if (["PERSON_NOT_FOUND", "BUSINESS_NOT_FOUND"].includes(code))
-    return msg("Profil trenutno nije dostupan.");
+    return msg("Profil trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.");
   if (code === "SELF_MESSAGE_NOT_ALLOWED") return msg("Izaberi drugi profil za razgovor.");
   if (code === "MESSAGING_BLOCKED") return msg("Poruke su blokirane u ovom razgovoru.");
-  if (code === "CONVERSATION_UNAVAILABLE") return msg("Nove poruke trenutno nisu dostupne.");
+  if (code === "CONVERSATION_UNAVAILABLE")
+    return msg(
+      "Nove poruke trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+    );
   if (code === "MESSAGE_REQUEST_REQUIRED")
     return msg("Ova osoba prima poruke samo od osoba koje dopusti.");
   if (code === "MESSAGE_NOT_ACCEPTED") return msg("Ova osoba ne prima nove poruke.");

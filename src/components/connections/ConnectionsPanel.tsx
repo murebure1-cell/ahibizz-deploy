@@ -55,7 +55,7 @@ export function ConnectionsPanel({
 }: {
   active?: boolean;
   heading?: boolean;
-  /** Inside "Moj nalog", where the phone screen bar above holds the title and the search. */
+  /** Inside "Moj profil", where the phone screen bar above holds the title and the search. */
   inAccount?: boolean;
   request?: typeof connectionRequest;
   profileHref?: (id: string) => string;

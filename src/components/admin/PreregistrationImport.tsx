@@ -655,7 +655,11 @@ export function PreregistrationImport({
             {t(sendError)}
           </p>
         )}
-        {!notices && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
+        {!notices && (
+          <p>
+            {t("Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+          </p>
+        )}
       </section>
 
       <details className={`${styles.panel} ${styles.remove}`}>

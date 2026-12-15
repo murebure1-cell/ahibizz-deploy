@@ -31,7 +31,7 @@ export const helpTopics = {
       "hesap",
     ],
     answer: msg(
-      "Ako si zaboravio lozinku, zatraži novu na prijavi. Ako poruka za potvrdu ne stiže, provjeri neželjenu poštu i da li je adresa tačno unesena. Ako se prijavljuješ, a nalog čeka odobrenje, javi nam se i navedi adresu naloga.",
+      "Zaboravljena lozinka? Zatraži novu na prijavi. Ako poruka za potvrdu ne stiže, provjeri neželjenu poštu i da li je adresa tačno unesena. Ako se i dalje ne možeš prijaviti, javi nam se i navedi adresu naloga.",
     ),
     links: [
       { label: msg("Zaboravljena lozinka"), href: "/zaboravljena-lozinka" },
@@ -44,12 +44,12 @@ export const helpTopics = {
     question: msg("Kako da objavim djelatnost?"),
     keywords: ["djelat", "preduz", "biznis", "business", "betrieb", "firma", "isletme"],
     answer: msg(
-      "U nalogu otvori Djelatnosti i odaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.",
+      "U nalogu otvori Djelatnosti i izaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.",
     ),
     links: [{ label: msg("Moje djelatnosti"), href: "/nalog?odjeljak=djelatnosti" }],
   },
   rezervacije: {
-    label: msg("Booking i termini"),
+    label: msg("Termini"),
     icon: "calendar",
     question: msg("Gdje mogu provjeriti ili promijeniti termin?"),
     keywords: [
@@ -116,10 +116,10 @@ export const helpTopics = {
     question: msg("Kako da objavim kratki video za svoju djelatnost?"),
     keywords: ["reels", "reel", "video", "story", "snim", "klip"],
     answer: msg(
-      "Otvori Moji reels, odaberi djelatnost i dodaj snimak s naslovom koji objašnjava šta je na videu. Prikaži vlastiti rad ili uslugu koja je dostupna na profilu. Reel se prikazuje nakon odobrenja, najviše 24 sata; nakon toga se snimak i naslovnica brišu. Možeš ga povući i ranije.",
+      "Otvori Moji reelovi, izaberi djelatnost i dodaj snimak s naslovom koji objašnjava šta je na videu. Prikaži vlastiti rad ili uslugu koja je dostupna na profilu. Reel se prikazuje nakon odobrenja, najviše 24 sata; nakon toga se snimak i naslovnica brišu. Možeš ga povući i ranije.",
     ),
     links: [
-      { label: msg("Moji reels"), href: "/nalog/reels" },
+      { label: msg("Moji reelovi"), href: "/nalog/reels" },
       { label: msg("Pogledaj Reels"), href: "/reels" },
     ],
   },
@@ -147,7 +147,7 @@ export function helpTopicContent(id: HelpTopicId, playEdition = false): HelpAnsw
         label: msg("Moje djelatnosti"),
         question: msg("Kako da dodam ili uredim djelatnost?"),
         answer: msg(
-          "U nalogu otvori Djelatnosti i odaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.",
+          "U nalogu otvori Djelatnosti i izaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.",
         ),
         links: [{ label: msg("Moje djelatnosti"), href: accountSectionPath("businesses") }],
       };

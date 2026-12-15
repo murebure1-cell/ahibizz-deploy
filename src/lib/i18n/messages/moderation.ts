@@ -49,7 +49,6 @@ export const moderation: Messages = {
     "الإنذارات والتفتيش",
     "Uyarılar ve denetim",
   ],
-  "Otvoreni: {count}": ["Open: {count}", "Offen: {count}", "مفتوحة: {count}", "Açık: {count}"],
   "{count} od 3": ["{count} of 3", "{count} von 3", "{count} من 3", "{count}/3"],
   "Opomena {count} od 3": [
     "Warning {count} of 3",
@@ -440,7 +439,7 @@ export const moderation: Messages = {
     "لا تعلن عن الزيارة.",
     "Ziyareti önceden bildirme.",
   ],
-  "Šta si vidio": ["What you saw", "Was du gesehen hast", "ما الذي رأيته", "Ne gördün"],
+  "Šta je zatečeno": ["What was found", "Was vorgefunden wurde", "ما الذي وُجد", "Ne bulundu"],
   "Datum posjete": ["Date of the visit", "Datum des Besuchs", "تاريخ الزيارة", "Ziyaret tarihi"],
   "Pošalji nalaz": ["Send the finding", "Befund senden", "أرسل النتيجة", "Bulguyu gönder"],
   "Nalaz je poslan administraciji.": [
@@ -684,12 +683,6 @@ export const moderation: Messages = {
     "أبلغ عن مخالفة القواعد",
     "Kural ihlalini bildir",
   ],
-  "Nazad na profil": [
-    "Back to the profile",
-    "Zurück zum Profil",
-    "العودة إلى الملف",
-    "Profile dön",
-  ],
   "Napiši konkretno: šta, kada i gdje. Najmanje 20 znakova.": [
     "Be specific: what, when and where. At least 20 characters.",
     "Schreib konkret: was, wann und wo. Mindestens 20 Zeichen.",
@@ -754,7 +747,7 @@ export const moderation: Messages = {
     "فاتورة أو صورة. لا تراها إلا الإدارة.",
     "Fiş veya fotoğraf. Yalnızca yönetim görür.",
   ],
-  "Odaberi ocjenu.": ["Choose a rating.", "Wähle eine Bewertung.", "اختر تقييمًا.", "Bir puan seç."],
+  "Izaberi ocjenu.": ["Choose a rating.", "Wähle eine Bewertung.", "اختر تقييمًا.", "Bir puan seç."],
   "Upiši opis.": [
     "Write a description.",
     "Schreib eine Beschreibung.",

@@ -11,7 +11,7 @@ export const ahiDefinition = msg(
 );
 
 export const ahiBizzRole = msg(
-  "AhiBizz je aplikacija AHI ekosistema: mjesto na kojem te djelatnosti možete pronaći, upoznati i s njima poslovati.",
+  "AhiBizz je aplikacija AHI ekosistema: mjesto na kojem te djelatnosti možeš pronaći, upoznati i s njima poslovati.",
 );
 
 export const islamicPrinciples = msg(
@@ -19,7 +19,7 @@ export const islamicPrinciples = msg(
 );
 
 export const whoChecks = msg(
-  "Provjeru vrše korisnici AHI platforme: od posjetilaca i kupaca vaših djelatnosti do internih inspekcija AhiBizza. Interne inspekcije čine volonteri projekta AHI ekosistem.",
+  "Provjeru vrše korisnici AHI platforme: od posjetilaca i kupaca djelatnosti do internih inspekcija AhiBizza. Interne inspekcije čine volonteri projekta AHI ekosistem.",
 );
 
 export const meatStandard = msg(

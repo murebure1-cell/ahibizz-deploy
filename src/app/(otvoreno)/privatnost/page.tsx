@@ -126,7 +126,7 @@ export default async function PrivacyPage() {
         <h2>{t("Lokacija")}</h2>
         <p>
           {t(
-            "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne sprema uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.",
+            "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne čuva uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.",
           )}
         </p>
         <p>
@@ -150,7 +150,7 @@ export default async function PrivacyPage() {
         </p>
         <p>
           {t(
-            "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove mailove ne možeš isključiti.",
+            "Kad zatražiš ili potvrdiš termin, rezervaciju ili najam, drugoj strani šaljemo email s detaljima. Ove emailove ne možeš isključiti.",
           )}
         </p>
       </section>
@@ -209,7 +209,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
-              "Samo djelatnost ili Reel brišeš u nalogu, pod Mojim djelatnostima i Mojim reelsima.",
+              "Samo djelatnost ili Reel brišeš u nalogu, pod Mojim djelatnostima i Mojim reelovima.",
             )}
           </li>
           <li>

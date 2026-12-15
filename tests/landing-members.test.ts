@@ -68,7 +68,7 @@ test("the cards on the landing page stand still and the sample's QR code has a f
 test("a membership never grants a mark and is never called a package", () => {
   assert.equal(
     landingMemberships.note,
-    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne donosi oznaku provjere ni Halal oznaku.",
+    "Cijene su u konvertibilnim markama (KM), mjesečno. Članarina ne daje oznaku provjere ni Halal oznaku.",
   );
   for (const text of [...texts(landingMemberships), ...texts(landingEnterprise)])
     assert.doesNotMatch(text, /paket/i);

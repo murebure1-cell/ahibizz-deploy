@@ -187,7 +187,7 @@ function UnitForm({
         </label>
         <div className={common.actions}>
           <button className={common.primary} type="submit">
-            {saving ? t("Spremanje…") : t("Sačuvaj jedinicu")}
+            {saving ? t("Čuvam…") : t("Sačuvaj jedinicu")}
           </button>
           <button className={common.secondary} type="button" onClick={cancel}>
             {t("Odustani")}
@@ -419,7 +419,7 @@ export function StayUnits({
                       <Switch
                         checked={unit.enabled}
                         disabled={busy || !data.eligible}
-                        label={t("Online booking za {name}", { name: unit.name })}
+                        label={t("Online termini za {name}", { name: unit.name })}
                         onChange={(next) => void toggle(unit, next)}
                       />
                       {data.eligible && (

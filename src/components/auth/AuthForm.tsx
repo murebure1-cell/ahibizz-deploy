@@ -407,11 +407,11 @@ export function AuthForm({
                     )
                   : waiting.email
                     ? t(
-                        "Administrator pregleda svaku registraciju. Javit ćemo ti na {email} čim nalog bude odobren.",
+                        "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti na {email} čim bude odobren.",
                         { email: waiting.email },
                       )
                     : t(
-                        "Administrator pregleda svaku registraciju. Javit ćemo ti emailom čim nalog bude odobren.",
+                        "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti emailom čim bude odobren.",
                       )}
               </p>
             </div>

@@ -270,7 +270,7 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
       </header>
       <div className={styles.status} role="status">
         {busy
-          ? "Spremanje…"
+          ? "Čuvam…"
           : notice ||
             (!validDesign
               ? "Provjeri dužinu teksta, prelome reda i glavni naslov."

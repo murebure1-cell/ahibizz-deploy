@@ -136,7 +136,7 @@ export function SponsoredScreen({
   );
   const rule = (
     <p className={rowStyles.footnote}>
-      {t("Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.")}
+      {t("Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.")}
     </p>
   );
   const short = answer?.kind === "short" ? answer.missing : missing;
@@ -391,7 +391,7 @@ export function SponsoredScreen({
           </RowGroup>
           <p className={rowStyles.footnote}>
             {t(
-              "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.",
+              "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.",
             )}
           </p>
         </>

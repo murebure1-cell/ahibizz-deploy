@@ -78,7 +78,7 @@ export function PublicBusinessProfile({
   const location = hasAddress
     ? businessLocationLabel(business, locale, t)
     : point
-      ? t("Lokacija je označena na karti.")
+      ? t("Lokacija je označena na mapi.")
       : businessLocationLabel(business, locale, t);
   // The kind where the owner chose one ("Pekara", owner 2026-12-06), as on the cards, else the
   // main category; then the street and the city. The full address stays in the location section.
@@ -228,7 +228,7 @@ export function PublicBusinessProfile({
             <Link
               href={storyHref}
               className={styles.storyRing}
-              aria-label={t("Pogledaj reels")}
+              aria-label={t("Pogledaj Reels")}
               prefetch={false}
             >
               <span className={styles.logo}>

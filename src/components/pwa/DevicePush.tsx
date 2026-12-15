@@ -204,7 +204,7 @@ export function DevicePush({
       const code = error instanceof Error ? error.message : "";
       if (code === "PUSH_REBIND" && sub) {
         if (await sub.unsubscribe().catch(() => false)) setReload((n) => n + 1);
-        setNote(t("Ponovo odaberi uključenje da povežeš ovaj nalog."));
+        setNote(t("Ponovo izaberi uključenje da povežeš ovaj nalog."));
       } else if (quiet && Notification.permission !== "denied") {
         // Switched on by itself and the device did not take it (Safari wants a press): the
         // button stays, and nothing is said.

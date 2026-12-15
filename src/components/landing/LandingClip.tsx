@@ -5,6 +5,7 @@ import { getLandingTranslator } from "../../server/landing-content";
 import { AhiLogo } from "../brand/AhiLogo";
 import { DotLoop } from "../brand/DotCharacter";
 import { Icon } from "../Icon";
+import shared from "./landing.module.css";
 import styles from "./landing-clip.module.css";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -119,6 +120,7 @@ export async function LandingClip() {
             <DotLoop className={styles.dotDraw} />
           </span>
           <div className={styles.phone}>
+            <span className={shared.example}>{t("Primjer")}</span>
             <div className={styles.screen}>
               <div className={cx(styles.layer, styles.s1)}>
                 <span className={styles.cover}>

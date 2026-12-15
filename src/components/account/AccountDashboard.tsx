@@ -237,11 +237,11 @@ function AccountWorkspace({
               </span>
               <div>
                 <strong dir="auto">{profile.name}</strong>
-                <small>{profile.role === "owner" ? t("Administrator") : t("Moj AhiBizz")}</small>
+                <small>{profile.role === "owner" ? t("Administrator") : t("Moj profil")}</small>
               </div>
             </div>
             <div className={styles.navigationViewport}>
-              <nav aria-label={t("Moj nalog")}>
+              <nav aria-label={t("Moj profil")}>
                 {menu.filter((item) => item.primary).map(tab)}
                 <button
                   ref={moreControl}

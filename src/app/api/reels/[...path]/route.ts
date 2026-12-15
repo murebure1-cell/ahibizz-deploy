@@ -196,7 +196,7 @@ async function handleGet(request: Request, params: Params) {
       );
       return json({ items: items.slice(0, 20), page, hasMore: items.length > 20 });
     }
-    // The signed-in person's own Reels with their state, for the native app's "Moji reels":
+    // The signed-in person's own Reels with their state, for the native app's "Moji reelovi":
     // the same list the web page renders, 30 a page.
     if (area === "mine" && path.length === 1) {
       const query = new URL(request.url).searchParams;

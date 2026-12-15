@@ -28,7 +28,9 @@ export default async function InspectorsPage() {
       <ModerationUnavailable
         title={msg("Inspektori")}
         backHref={adminSectionPath("system")}
-        missing={msg("Podaci trenutno nisu dostupni.")}
+        missing={msg(
+          "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+        )}
         status={read.status}
       />
     );

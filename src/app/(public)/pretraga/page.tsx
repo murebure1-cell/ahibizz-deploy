@@ -268,7 +268,11 @@ export default async function SearchPage({
             </div>
           ) : !available ? (
             <div role="status" className={styles.unavailable}>
-              <h2>{t("Imenik trenutno nije dostupan.")}</h2>
+              <h2>
+                {t(
+                  "Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                )}
+              </h2>
               <p>{t("Pokušaj ponovo kasnije.")}</p>
             </div>
           ) : items.length ? (

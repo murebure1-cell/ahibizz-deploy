@@ -556,7 +556,7 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
         </p>
       )}
       <p className={styles.note}>
-        {t("Mailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.")}
+        {t("Emailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.")}
       </p>
     </>
   );
@@ -575,7 +575,9 @@ export function DataExportScreen() {
   return (
     <>
       <p className={rowStyles.lead}>
-        {t("Pripremamo arhivu sa svim što si unio na AhiBizz. Preuzima se odmah, kao jedan fajl.")}
+        {t(
+          "Pripremamo arhivu sa svim što je tvoje na AhiBizzu. Preuzima se odmah, kao jedan fajl.",
+        )}
       </p>
       <RowGroup>
         {exportParts.map((part) => (

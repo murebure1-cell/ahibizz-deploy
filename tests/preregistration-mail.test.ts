@@ -55,6 +55,17 @@ test("the message says the business is added, when access comes, Basic's free ye
     assert.ok(mail.text.includes(line));
 });
 
+test("once the app is open the message says how to enter now, not after the opening", () => {
+  const copy = preregistrationMailCopy(message.businesses, "basic", false);
+  assert.deepEqual(copy.paragraphs, [
+    "Aplikacija je otvorena. Uđi preko „Zaboravljena lozinka” na stranici za prijavu i postavi svoju lozinku.",
+    "Uz nalog dobijaš i Basic članarinu, besplatnu prvih 12 mjeseci.",
+    "Šta još treba dopuniti: tačka na mapi, naslovna slika, radno vrijeme.",
+    "To uneseš kad uđeš.",
+  ]);
+  assert.doesNotMatch(JSON.stringify(copy), /kada otvorimo|Do tada/);
+});
+
 test("an existing higher package omits only the free Basic sentence", () => {
   const basic = emailContent({ ...message, accountPackage: "basic" }).text;
   const sentence = "Tada dobijaš i Basic članarinu, besplatnu prvih 12 mjeseci.";

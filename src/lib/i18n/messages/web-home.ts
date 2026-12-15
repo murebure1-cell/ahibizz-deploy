@@ -56,11 +56,11 @@ export const webHome: Messages = {
     "Bunu henüz bilmiyorum. Seni aramaya ya da yardıma yönlendirebilirim.",
   ],
   "Razmišljam…": ["Thinking…", "Ich überlege…", "أفكّر…", "Düşünüyorum…"],
-  "Danas si me već dosta pitao. Javi se sutra; dotad su tu pretraga i pomoć.": [
-    "You have asked me plenty today. Come back tomorrow; until then search and help are here.",
-    "Du hast mich heute schon viel gefragt. Komm morgen wieder; bis dahin gibt es die Suche und die Hilfe.",
-    "سألتني كثيرًا اليوم. عُد غدًا؛ وحتى ذلك الحين البحث والمساعدة هنا.",
-    "Bugün bana epey soru sordun. Yarın yine gel; o zamana kadar arama ve yardım burada.",
+  "Danas je bilo dosta pitanja. Javi se sutra; dotad su tu pretraga i pomoć.": [
+    "There have been plenty of questions today. Come back tomorrow; until then search and help are here.",
+    "Heute gab es schon viele Fragen. Komm morgen wieder; bis dahin gibt es die Suche und die Hilfe.",
+    "كانت هناك أسئلة كثيرة اليوم. عُد غدًا؛ وحتى ذلك الحين البحث والمساعدة هنا.",
+    "Bugün epey soru soruldu. Yarın yine gel; o zamana kadar arama ve yardım burada.",
   ],
   "Više u pomoći": [
     "More in help",
@@ -211,13 +211,13 @@ export const webHome: Messages = {
     "أول 12 شهرًا دون دفع",
     "ilk 12 ay ödemesiz",
   ],
-  "{count} od {limit} reelsa danas": [
+  "{count} od {limit} reela danas": [
     "{count} of {limit} reels today",
     "{count} von {limit} Reels heute",
     "{count} من {limit} ريلز اليوم",
     "bugün {limit} reelden {count}",
   ],
-  "{count} od {limit} reelsa ove sedmice": [
+  "{count} od {limit} reela ove sedmice": [
     "{count} of {limit} reels this week",
     "{count} von {limit} Reels diese Woche",
     "{count} من {limit} ريلز هذا الأسبوع",
@@ -231,7 +231,12 @@ export const webHome: Messages = {
     "{count} {count|نشاط تجاري|أنشطة تجارية}",
     "{count} işletme",
   ],
-  "Budi prvi": ["Be the first", "Sei der Erste", "كن الأول", "İlk sen ol"],
+  "Još nema djelatnosti": [
+    "No businesses yet",
+    "Noch keine Betriebe",
+    "لا أنشطة بعد",
+    "Henüz işletme yok",
+  ],
   "{count} kategorija": [
     "{count} {count|category|categories}",
     "{count} {count|Kategorie|Kategorien}",
@@ -270,13 +275,13 @@ export const webHome: Messages = {
 
   // U blizini
   "tvoja lokacija": ["your location", "dein Standort", "موقعك", "konumun"],
-  "Uključi lokaciju ili odaberi grad, pa ti pokažemo šta je blizu.": [
+  "Uključi lokaciju ili izaberi grad, pa ti pokažemo šta je blizu.": [
     "Turn on location or choose a city and we'll show you what's close.",
     "Schalte den Standort ein oder wähle eine Stadt, dann zeigen wir dir, was in der Nähe ist.",
     "شغّل الموقع أو اختر مدينة وسنريك ما هو قريب.",
     "Konumu aç ya da bir şehir seç, yakında olanı gösterelim.",
   ],
-  "Odaberi grad ili uključi lokaciju i mapa ih pokaže.": [
+  "Izaberi grad ili uključi lokaciju i mapa ih pokaže.": [
     "Choose a city or turn on location and the map shows them.",
     "Wähle eine Stadt oder schalte den Standort ein, dann zeigt die Karte sie.",
     "اختر مدينة أو شغّل الموقع وستعرضها الخريطة.",
@@ -308,7 +313,7 @@ export const webHome: Messages = {
     "فيديوهات قصيرة للأنشطة التجارية",
     "işletmelerin kısa videoları",
   ],
-  "Svi reelsi": ["All reels", "Alle Reels", "كل الريلز", "Tüm reels"],
+  "Svi reelovi": ["All reels", "Alle Reels", "كل الريلز", "Tüm reels"],
   "Reels tek počinju": [
     "Reels are just starting",
     "Reels fangen gerade an",
@@ -339,7 +344,7 @@ export const webHome: Messages = {
     "{name}: ريل واحد أسبوعيًا.",
     "{name}: haftada bir reel.",
   ],
-  "{name}: {count} reelsa sedmično.": [
+  "{name}: {count} reela sedmično.": [
     "{name}: {count} reels a week.",
     "{name}: {count} Reels pro Woche.",
     "{name}: {count} ريلز أسبوعيًا.",
@@ -411,5 +416,17 @@ export const webHome: Messages = {
     "Mudaraba, Muscharaka, Murabaha und weitere. Bewerbung als Investor, kein Geld über die App.",
     "المضاربة والمشاركة والمرابحة وغيرها. طلب المستثمر، دون أموال عبر التطبيق.",
     "Mudaraba, Muşaraka, Murabaha ve diğerleri. Yatırımcı başvurusu, uygulama üzerinden para yok.",
+  ],
+  "{count} od {limit} reelova danas": [
+    "{count} of {limit} reels today",
+    "{count} von {limit} Reels heute",
+    "{count} من {limit} ريلز اليوم",
+    "bugün {limit} reelden {count}",
+  ],
+  "{count} od {limit} reelova ove sedmice": [
+    "{count} of {limit} reels this week",
+    "{count} von {limit} Reels diese Woche",
+    "{count} من {limit} ريلز هذا الأسبوع",
+    "bu hafta {limit} reelden {count}",
   ],
 };

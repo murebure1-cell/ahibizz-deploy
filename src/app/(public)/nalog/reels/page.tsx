@@ -12,7 +12,7 @@ import { requireOpen } from "../../../../server/opening-gate";
 import { manageReels } from "../../../../server/reels/service";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moji reels");
+export const generateMetadata = titled("Moji reelovi");
 type Query = { djelatnost?: string | string[]; stranica?: string | string[] };
 
 export default async function ManageReelsPage({ searchParams }: { searchParams: Promise<Query> }) {
@@ -37,7 +37,7 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
     `/nalog/reels?stranica=${n}${selected ? `&djelatnost=${selected}` : ""}`;
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <ScreenBar title={t("Moji reels")} backHref="/nalog" backLabel={t("Moj profil")}>
+      <ScreenBar title={t("Moji reelovi")} backHref="/nalog" backLabel={t("Moj profil")}>
         {list?.allowance && (
           <span className={styles.packagePill} data-package={list.allowance.package}>
             {t("Članarina")} <strong>{packageName(list.allowance.package)}</strong>
@@ -55,7 +55,11 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
           allowance={list.allowance}
         />
       ) : (
-        <p className={styles.empty}>{t("Moji reels trenutno nisu dostupni.")}</p>
+        <p className={styles.empty}>
+          {t(
+            "Moji reelovi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          )}
+        </p>
       )}
       {(page > 1 || (list?.hasMore && page < 999)) && (
         <nav className={styles.pagination} aria-label={t("Stranice mojih reelova")}>

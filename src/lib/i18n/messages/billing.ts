@@ -107,18 +107,12 @@ export const billing: Messages = {
     "تم دفع {price}. أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
     "{price} ödendi. Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
   ],
-  "Račun je poslan na email. Članarina se već vidi u aplikaciji.": [
-    "The invoice was sent by email. The membership already shows in the app.",
-    "Die Rechnung wurde per E-Mail gesendet. Die Mitgliedschaft ist in der App schon sichtbar.",
-    "أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
-    "Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
-  ],
   "Otvori AhiBizz": ["Open AhiBizz", "AhiBizz öffnen", "افتح AhiBizz", "AhiBizz'i aç"],
   "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.":
     [
       "The free year has ended. Pay for Basic to add businesses, rooms and vehicles. Nothing was deleted.",
       "Das kostenlose Jahr ist abgelaufen. Bezahle Basic, um Betriebe, Zimmer und Fahrzeuge hinzuzufügen. Nichts wurde gelöscht.",
-      "انتهت السنة المجانية. ادفع اشتراك Basic لتضيف أنشطة تجارية وغرفًا ومركبات. لم يُحذف شيء.",
+      "انتهت السنة المجانية. ادفع عضوية Basic لتضيف أنشطة تجارية وغرفًا ومركبات. لم يُحذف شيء.",
       "Ücretsiz yıl sona erdi. İşletme, oda ve araç eklemek için Basic'i öde. Hiçbir şey silinmedi.",
     ],
   // Texts that replace ones that billing would make false (lib/billing-texts.ts).
@@ -134,12 +128,12 @@ export const billing: Messages = {
     "الطلب ليس عقدًا ولا التزامًا بالاستثمار. ولا يُدفع أي مال بهذا الطلب.",
     "Başvuru bir sözleşme veya yatırım taahhüdü değildir. Bu başvuruyla para yatırılmaz.",
   ],
-  "Članarinu na webu naplaćuje Dodo Payments, koji je prodavač u toj kupovini i obrađuje podatke o kartici u svom okviru unutar naše stranice. AhiBizz ne vidi i ne čuva broj kartice; čuvamo iznos, datum i stanje uplate, vrstu kartice i njene zadnje četiri cifre. U Android aplikaciji nema kupovina ni plaćanja.":
+  "Članarine i Ahi kredite na webu naplaćuje Dodo Payments, koji je prodavač u toj kupovini i obrađuje podatke o kartici u svom okviru unutar naše stranice. AhiBizz ne vidi i ne čuva broj kartice; čuvamo iznos, datum i stanje uplate, vrstu kartice i njene zadnje četiri cifre. U Android aplikaciji nema kupovina ni plaćanja.":
     [
-      "The membership on the web is charged by Dodo Payments, which is the seller in that purchase and processes the card details in its own frame inside our page. AhiBizz does not see or keep the card number; we keep the amount, the date and the state of the payment, the kind of card and its last four digits. The Android app has no purchases or payments.",
-      "Die Mitgliedschaft im Web wird von Dodo Payments abgerechnet, das bei diesem Kauf der Verkäufer ist und die Kartendaten in seinem eigenen Rahmen innerhalb unserer Seite verarbeitet. AhiBizz sieht und speichert die Kartennummer nicht; wir speichern Betrag, Datum und Status der Zahlung, die Kartenart und ihre letzten vier Ziffern. In der Android-App gibt es keine Käufe oder Zahlungen.",
-      "تحصّل Dodo Payments رسوم العضوية على الويب، وهي البائع في عملية الشراء هذه وتعالج بيانات البطاقة في إطارها الخاص داخل صفحتنا. لا يرى AhiBizz رقم البطاقة ولا يحتفظ به؛ نحتفظ بالمبلغ وتاريخ الدفعة وحالتها ونوع البطاقة وأرقامها الأربعة الأخيرة. لا توجد مشتريات أو مدفوعات في تطبيق أندرويد.",
-      "Webdeki üyelik ücretini Dodo Payments tahsil eder; bu satın almada satıcı odur ve kart bilgilerini sayfamızın içindeki kendi çerçevesinde işler. AhiBizz kart numarasını görmez ve saklamaz; tutarı, ödemenin tarihini ve durumunu, kart türünü ve son dört hanesini saklarız. Android uygulamasında satın alma ya da ödeme yoktur.",
+      "Memberships and Ahi credits on the web are charged by Dodo Payments, which is the seller in that purchase and processes the card details in its own frame inside our page. AhiBizz does not see or keep the card number; we keep the amount, the date and the state of the payment, the kind of card and its last four digits. The Android app has no purchases or payments.",
+      "Mitgliedschaften und Ahi-Credits im Web werden von Dodo Payments abgerechnet, das bei diesem Kauf der Verkäufer ist und die Kartendaten in seinem eigenen Rahmen innerhalb unserer Seite verarbeitet. AhiBizz sieht und speichert die Kartennummer nicht; wir speichern Betrag, Datum und Status der Zahlung, die Kartenart und ihre letzten vier Ziffern. In der Android-App gibt es keine Käufe oder Zahlungen.",
+      "تحصّل Dodo Payments رسوم العضوية وأرصدة Ahi على الويب، وهي البائع في عملية الشراء هذه وتعالج بيانات البطاقة في إطارها الخاص داخل صفحتنا. لا يرى AhiBizz رقم البطاقة ولا يحتفظ به؛ نحتفظ بالمبلغ وتاريخ الدفعة وحالتها ونوع البطاقة وأرقامها الأربعة الأخيرة. لا توجد مشتريات أو مدفوعات في تطبيق أندرويد.",
+      "Webdeki üyelik ücretlerini ve Ahi kredilerini Dodo Payments tahsil eder; bu satın almada satıcı odur ve kart bilgilerini sayfamızın içindeki kendi çerçevesinde işler. AhiBizz kart numarasını görmez ve saklamaz; tutarı, ödemenin tarihini ve durumunu, kart türünü ve son dört hanesini saklarız. Android uygulamasında satın alma ya da ödeme yoktur.",
     ],
   "Članarinu plaćaš karticom na webu, mjesečno, u eurima.": [
     "You pay the membership by card on the web, monthly, in euros.",
@@ -161,7 +155,7 @@ export const billing: Messages = {
       "على الويب، بالبطاقة، في صفحة عضويتي. تعالج Dodo Payments عملية الدفع، باليورو، مرة كل شهر. Basic مجاني في أول 12 شهرًا ولا يطلب بطاقة. تظهر العضوية فورًا في التطبيق على هاتفك أيضًا، على الحساب نفسه.",
       "Webde, kartla, Üyeliğim sayfasında. Ödemeyi Dodo Payments işler; euro olarak, ayda bir kez. Basic ilk 12 ay ücretsizdir ve kart istemez. Üyelik, aynı hesapta telefondaki uygulamada da hemen görünür.",
     ],
-  "Odaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
+  "Izaberi {name}": ["Choose {name}", "{name} wählen", "اختر {name}", "{name} seç"],
   "Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.": [
     "Too many attempts in a row. Wait a few minutes and try again.",
     "Zu viele Versuche hintereinander. Warte ein paar Minuten und versuch es noch einmal.",
@@ -236,7 +230,7 @@ export const billing: Messages = {
   "Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.": [
     "Pay for Basic to add businesses, rooms and vehicles. Nothing was deleted.",
     "Bezahle Basic, um Betriebe, Zimmer und Fahrzeuge hinzuzufügen. Nichts wurde gelöscht.",
-    "ادفع اشتراك Basic لتضيف أنشطة تجارية وغرفًا ومركبات. لم يُحذف شيء.",
+    "ادفع عضوية Basic لتضيف أنشطة تجارية وغرفًا ومركبات. لم يُحذف شيء.",
     "İşletme, oda ve araç eklemek için Basic'i öde. Hiçbir şey silinmedi.",
   ],
   "Nije plaćeno": ["Not paid", "Nicht bezahlt", "غير مدفوع", "Ödenmedi"],
@@ -290,7 +284,7 @@ export const billing: Messages = {
     "{used} من {limit}",
     "{used} / {limit}",
   ],
-  "Reels danas": ["Reels today", "Reels heute", "ريلز اليوم", "Bugünkü Reels"],
+  "Reelovi danas": ["Reels today", "Reels heute", "ريلز اليوم", "Bugünkü Reels"],
   "Promijeni članarinu": [
     "Change membership",
     "Mitgliedschaft wechseln",
@@ -324,7 +318,7 @@ export const billing: Messages = {
     "Switch to {name}",
     "Zu {name} wechseln",
     "انتقل إلى {name}",
-    "{name} paketine geç",
+    "{name} üyeliğine geç",
   ],
   Računi: ["Invoices", "Rechnungen", "الفواتير", "Faturalar"],
   "Otkaži članarinu": [
@@ -410,11 +404,11 @@ export const billing: Messages = {
     "يحمل دائمًا وسم «ممول».",
     "Her zaman “Sponsorlu” etiketini taşır.",
   ],
-  "Ne daje značku verifikacije ni Halal oznaku.": [
-    "Gives neither a verification badge nor a Halal badge.",
-    "Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
-    "لا يمنح شارة التحقق ولا شارة الحلال.",
-    "Ne doğrulama rozeti ne de Helal rozeti verir.",
+  "Ne daje oznaku provjere ni Halal oznaku.": [
+    "It grants neither a verification mark nor a Halal mark.",
+    "Es gibt weder ein Prüfzeichen noch ein Halal-Zeichen.",
+    "لا يمنح علامة تحقق ولا علامة حلال.",
+    "Doğrulama işareti ya da Helal işareti vermez.",
   ],
   "Sliku banera odobrava administracija prije prikaza.": [
     "The administration approves the banner picture before it is shown.",
@@ -428,11 +422,11 @@ export const billing: Messages = {
     "صورة اللافتة: 1600 × 1200، حتى 1 ميغابايت.",
     "Banner görseli: 1600 × 1200, en fazla 1 MB.",
   ],
-  "Budi prvi koga vide: na početnoj, u blizini, u kategoriji i u pretrazi.": [
-    "Be the first they see: on the home page, nearby, in a category and in search.",
-    "Sei der Erste, den man sieht: auf der Startseite, in der Nähe, in der Kategorie und in der Suche.",
-    "كن أول من يرونه: في الصفحة الرئيسية وبالقرب منهم وفي الفئة وفي البحث.",
-    "İlk görülen sen ol: ana sayfada, yakında, kategoride ve aramada.",
+  "Pojavi se prije ostalih: na početnoj, u blizini, u kategoriji i u pretrazi.": [
+    "Show up before the rest: on the home page, nearby, in a category and in search.",
+    "Erscheine vor den anderen: auf der Startseite, in der Nähe, in der Kategorie und in der Suche.",
+    "اظهر قبل غيرك: في الصفحة الرئيسية وبالقرب منهم وفي الفئة وفي البحث.",
+    "Diğerlerinden önce görün: ana sayfada, yakında, kategoride ve aramada.",
   ],
   "Četiri mjesta": ["Four places", "Vier Plätze", "أربعة أماكن", "Dört yer"],
   "od {price} za 7 dana": [
@@ -588,7 +582,7 @@ export const billing: Messages = {
     "لا توجد مدينة مسجلة للنشاط.",
     "İşletmenin kayıtlı şehri yok.",
   ],
-  "Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.": [
+  "Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.": [
     "Always carries the label “Sponsored”. Gives neither a verification badge nor a Halal badge.",
     "Trägt immer die Kennzeichnung „Gesponsert“. Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",
     "يحمل دائمًا وسم «ممول». لا يمنح شارة التحقق ولا شارة الحلال.",
@@ -651,7 +645,7 @@ export const billing: Messages = {
     "{days} gün için {price} gerekir. Sende {balance} var.",
   ],
   Poslije: ["After", "Danach", "بعد ذلك", "Sonra"],
-  "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje značku verifikacije ni Halal oznaku.":
+  "Svako mjesto traje 7, 14 ili 30 dana i plaća se Ahi kreditima. Uvijek nosi oznaku „Sponzorisano”. Ne daje oznaku provjere ni Halal oznaku.":
     [
       "Each place runs for 7, 14 or 30 days and is paid with Ahi credits. Always carries the label “Sponsored”. Gives neither a verification badge nor a Halal badge.",
       "Jeder Platz läuft 7, 14 oder 30 Tage und wird mit Ahi-Credits bezahlt. Trägt immer die Kennzeichnung „Gesponsert“. Verleiht weder ein Verifizierungszeichen noch ein Halal-Zeichen.",

@@ -167,7 +167,7 @@ export function InspectionTask({
           </div>
         </fieldset>
         <div className={styles.field}>
-          <label htmlFor="inspection-observed">{t("Šta si vidio")}</label>
+          <label htmlFor="inspection-observed">{t("Šta je zatečeno")}</label>
           <textarea
             id="inspection-observed"
             rows={4}
