@@ -523,7 +523,7 @@
     gap: 0 12px;
   }
   .listControls .filters label {
-    min-height: 36px;
+    min-height: var(--tap);
   }
   .listControls .filters input {
     margin: 0;
@@ -547,6 +547,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
+}
+/* Each box's label is its target: a full finger high. */
+.filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
 }
 .pagination {
   display: flex;

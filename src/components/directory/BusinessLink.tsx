@@ -25,11 +25,11 @@ export function BusinessLink({
       href={href}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event);
-        if (canShareTransition()) router.prefetch(href);
+        if (props.prefetch !== false && canShareTransition()) router.prefetch(href);
       }}
       onFocus={(event) => {
         props.onFocus?.(event);
-        if (canShareTransition()) router.prefetch(href);
+        if (props.prefetch !== false && canShareTransition()) router.prefetch(href);
       }}
       onClick={(event) => {
         onClick?.(event);

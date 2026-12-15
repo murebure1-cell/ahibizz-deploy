@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   bankTransferText,
@@ -10,6 +9,7 @@ import {
 } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { BackLink } from "../ui/BackLink";
 import { rowStyles } from "../ui/Rows";
 import { CopyPaymentDetails } from "./CopyPaymentDetails";
 import styles from "./support.module.css";
@@ -56,10 +56,10 @@ export function SupportPage({
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <header className={rowStyles.bar} data-screen-bar="">
-        <Link href={back.href} className={rowStyles.back} prefetch={false}>
+        <BackLink href={back.href} className={rowStyles.back}>
           <Icon name="chevron" />
           <span className={rowStyles.backText}>{t(back.label)}</span>
-        </Link>
+        </BackLink>
         <span className={rowStyles.small} aria-hidden="true">
           {t("Doniraj")}
         </span>

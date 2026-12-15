@@ -308,6 +308,7 @@ function AccountWorkspace({
             id="account-panel"
             className={styles.content}
             data-section={section}
+            data-new={startBusinessCreation || undefined}
             data-design="account-panel"
           >
             {/* On a phone every part of the account is a screen of its own with a way back to

@@ -51,7 +51,7 @@ export default async function ReadArticle({ params }: { params: Promise<{ slug: 
   // sign on a soft cover, the topic, title and time, the text, then saving and more to read.
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.article}`}>
-      <ScreenBar title={t("Članak")} backHref="/blog" backLabel={t("Blog")}>
+      <ScreenBar title={t("Članak")} backHref="/blog" backLabel={t("Blog")} largeTitle={false}>
         <span className={styles.barEnd}>
           <ShareButton
             title={article.title}

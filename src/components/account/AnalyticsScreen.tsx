@@ -11,7 +11,7 @@ import { msg } from "../../lib/i18n/translate";
 import { packageName } from "../../lib/packages";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
+import { NoBusiness, ScreenBar } from "../ui/Rows";
 import styles from "./analytics.module.css";
 import look from "./overview.module.css";
 
@@ -135,179 +135,189 @@ export function AnalyticsScreen({
           </span>
         )}
       </ScreenBar>
-      <div className={styles.screen}>
-        <div className={styles.pickers}>
-          <label>
-            <span className={styles.srOnly}>{t("Djelatnost")}</span>
-            <select
-              value={business ?? ""}
-              onChange={(event) =>
-                router.replace(analyticsPath(event.target.value || null, days), { scroll: false })
-              }
-            >
-              <option value="">{t("Sve djelatnosti")}</option>
-              {data?.businesses.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className={styles.srOnly}>{t("Period")}</span>
-            <select
-              value={days}
-              onChange={(event) =>
-                router.replace(
-                  analyticsPath(business, Number(event.target.value) as AnalyticsPeriod),
-                  { scroll: false },
-                )
-              }
-            >
-              {analyticsPeriods.map((value) => (
-                <option key={value} value={value}>
-                  {t("{n} dana", { n: value })}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {failed && (
-          <p role="alert" className={styles.failure}>
-            {t("Podaci trenutno nisu dostupni.")}
-          </p>
-        )}
-        <div className={styles.totals} aria-busy={!data}>
-          {(
-            [
-              ["profileViews", t("Pregledi profila")],
-              ["businessViews", t("Pregledi djelatnosti")],
-            ] as const
-          ).map(([key, label]) => {
-            const value = data?.[key] ?? 0;
-            const delta = data?.previous ? change(value, data.previous[key]) : null;
-            return (
-              <div key={key}>
-                <strong>{data ? numbers.format(value) : "—"}</strong>
-                <span>{label}</span>
-                {delta !== null && (
-                  <small data-down={delta < 0 || undefined}>
-                    {delta >= 0
-                      ? t("+{n} % prema prošlom periodu", { n: delta })
-                      : t("−{n} % prema prošlom periodu", { n: -delta })}
-                  </small>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {data && (
-          <>
-            <Section title={t("Po danima")}>
-              {detailed && data.daily ? (
-                <div className={styles.chart}>
-                  <div className={styles.bars}>
-                    {data.daily.map((row, index) => (
-                      <span
-                        key={row.day}
-                        data-last={index < 7 || undefined}
-                        style={{ height: `${Math.max(4, (row.views / maxDay) * 100)}%` }}
-                        title={`${row.day}: ${row.views}`}
-                      />
-                    ))}
-                  </div>
-                  <div className={styles.axis}>
-                    <span>{t("prošla sedmica")}</span>
-                    <span>{t("ova sedmica")}</span>
-                  </div>
-                </div>
-              ) : (
-                <Locked
-                  from="startup"
-                  text={t(
-                    "Pregledi po danima, dodiri na poziv, poruku i mapu, i odakle ljudi dolaze.",
+      {data && data.package !== null && data.businesses.length === 0 ? (
+        <NoBusiness
+          title={t("Još nemaš djelatnost")}
+          text={t(
+            "Analitika broji preglede i dodire tvojih djelatnosti. Objavi djelatnost i brojke se pojavljuju ovdje.",
+          )}
+          action={t("Objavi djelatnost")}
+        />
+      ) : (
+        <div className={styles.screen}>
+          <div className={styles.pickers}>
+            <label>
+              <span className={styles.srOnly}>{t("Djelatnost")}</span>
+              <select
+                value={business ?? ""}
+                onChange={(event) =>
+                  router.replace(analyticsPath(event.target.value || null, days), { scroll: false })
+                }
+              >
+                <option value="">{t("Sve djelatnosti")}</option>
+                {data?.businesses.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className={styles.srOnly}>{t("Period")}</span>
+              <select
+                value={days}
+                onChange={(event) =>
+                  router.replace(
+                    analyticsPath(business, Number(event.target.value) as AnalyticsPeriod),
+                    { scroll: false },
+                  )
+                }
+              >
+                {analyticsPeriods.map((value) => (
+                  <option key={value} value={value}>
+                    {t("{n} dana", { n: value })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {failed && (
+            <p role="alert" className={styles.failure}>
+              {t("Podaci trenutno nisu dostupni.")}
+            </p>
+          )}
+          <div className={styles.totals} aria-busy={!data}>
+            {(
+              [
+                ["profileViews", t("Pregledi profila")],
+                ["businessViews", t("Pregledi djelatnosti")],
+              ] as const
+            ).map(([key, label]) => {
+              const value = data?.[key] ?? 0;
+              const delta = data?.previous ? change(value, data.previous[key]) : null;
+              return (
+                <div key={key}>
+                  <strong>{data ? numbers.format(value) : "—"}</strong>
+                  <span>{label}</span>
+                  {delta !== null && (
+                    <small data-down={delta < 0 || undefined}>
+                      {delta >= 0
+                        ? t("+{n} % prema prošlom periodu", { n: delta })
+                        : t("−{n} % prema prošlom periodu", { n: -delta })}
+                    </small>
                   )}
-                />
-              )}
-            </Section>
-            {detailed && data.touches && (
-              <Section title={t("Dodiri")}>
-                <div className={styles.touches}>
-                  {(
-                    [
-                      ["call", "phone", t("Poziv")],
-                      ["message", "message", t("Poruka")],
-                      ["map", "pin", t("Mapa")],
-                    ] as const
-                  ).map(([key, icon, label]) => (
-                    <div key={key}>
-                      <Icon name={icon} />
-                      <strong>{numbers.format(data.touches?.[key] ?? 0)}</strong>
-                      <span>{label}</span>
+                </div>
+              );
+            })}
+          </div>
+          {data && (
+            <>
+              <Section title={t("Po danima")}>
+                {detailed && data.daily ? (
+                  <div className={styles.chart}>
+                    <div className={styles.bars}>
+                      {data.daily.map((row, index) => (
+                        <span
+                          key={row.day}
+                          data-last={index < 7 || undefined}
+                          style={{ height: `${Math.max(4, (row.views / maxDay) * 100)}%` }}
+                          title={`${row.day}: ${row.views}`}
+                        />
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </Section>
-            )}
-            {detailed && data.sources && (
-              <Section title={t("Odakle dolaze")}>
-                <div className={styles.sources}>
-                  {(
-                    [
-                      ["search", t("Pretraga")],
-                      ["category", t("Kategorija")],
-                      ["map", t("Mapa")],
-                      ["other", t("Ostalo")],
-                    ] as const
-                  ).map(([key, label]) => {
-                    const share = totalSources
-                      ? Math.round(((data.sources?.[key] ?? 0) / totalSources) * 100)
-                      : 0;
-                    return (
-                      <div key={key}>
-                        <span>{label}</span>
-                        <strong>{share} %</strong>
-                        <i aria-hidden="true">
-                          <b style={{ width: `${share}%` }} />
-                        </i>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Section>
-            )}
-            <Section title={t("Uvidi")}>
-              {full ? (
-                insights.length > 0 ? (
-                  <div className={styles.insights}>
-                    {insights.map((item) => (
-                      <p key={item.text}>
-                        <Icon name={item.icon} />
-                        {item.text}
-                      </p>
-                    ))}
+                    <div className={styles.axis}>
+                      <span>{t("prošla sedmica")}</span>
+                      <span>{t("ova sedmica")}</span>
+                    </div>
                   </div>
                 ) : (
-                  <p className={styles.note}>
-                    {t("Uvidi se pojavljuju kad se skupi dovoljno pregleda.")}
-                  </p>
-                )
-              ) : (
-                <Locked
-                  from="business"
-                  text={t("Uvidi po satima, poređenje s prošlim periodom i izvoz.")}
-                />
+                  <Locked
+                    from="startup"
+                    text={t(
+                      "Pregledi po danima, dodiri na poziv, poruku i mapu, i odakle ljudi dolaze.",
+                    )}
+                  />
+                )}
+              </Section>
+              {detailed && data.touches && (
+                <Section title={t("Dodiri")}>
+                  <div className={styles.touches}>
+                    {(
+                      [
+                        ["call", "phone", t("Poziv")],
+                        ["message", "message", t("Poruka")],
+                        ["map", "pin", t("Mapa")],
+                      ] as const
+                    ).map(([key, icon, label]) => (
+                      <div key={key}>
+                        <Icon name={icon} />
+                        <strong>{numbers.format(data.touches?.[key] ?? 0)}</strong>
+                        <span>{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Section>
               )}
-            </Section>
-            {full && (
-              <a className={styles.export} href={csv} download>
-                <Icon name="download" />
-                {t("Izvezi podatke")}
-              </a>
-            )}
-          </>
-        )}
-      </div>
+              {detailed && data.sources && (
+                <Section title={t("Odakle dolaze")}>
+                  <div className={styles.sources}>
+                    {(
+                      [
+                        ["search", t("Pretraga")],
+                        ["category", t("Kategorija")],
+                        ["map", t("Mapa")],
+                        ["other", t("Ostalo")],
+                      ] as const
+                    ).map(([key, label]) => {
+                      const share = totalSources
+                        ? Math.round(((data.sources?.[key] ?? 0) / totalSources) * 100)
+                        : 0;
+                      return (
+                        <div key={key}>
+                          <span>{label}</span>
+                          <strong>{share} %</strong>
+                          <i aria-hidden="true">
+                            <b style={{ width: `${share}%` }} />
+                          </i>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Section>
+              )}
+              <Section title={t("Uvidi")}>
+                {full ? (
+                  insights.length > 0 ? (
+                    <div className={styles.insights}>
+                      {insights.map((item) => (
+                        <p key={item.text}>
+                          <Icon name={item.icon} />
+                          {item.text}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={styles.note}>
+                      {t("Uvidi se pojavljuju kad se skupi dovoljno pregleda.")}
+                    </p>
+                  )
+                ) : (
+                  <Locked
+                    from="business"
+                    text={t("Uvidi po satima, poređenje s prošlim periodom i izvoz.")}
+                  />
+                )}
+              </Section>
+              {full && (
+                <a className={styles.export} href={csv} download>
+                  <Icon name="download" />
+                  {t("Izvezi podatke")}
+                </a>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

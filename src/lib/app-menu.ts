@@ -79,8 +79,8 @@ export function appMenuGroups(
       // The page "AHI zajednica" beside the landing page; the Play edition does not have it, so
       // there the row keeps saying "Uskoro" and leads nowhere.
       options.playEdition
-        ? { label: msg("AHI zajednica"), icon: "people" }
-        : { label: msg("AHI zajednica"), icon: "people", href: "/zajednica" },
+        ? { label: msg("AHI zajednica"), icon: "board" }
+        : { label: msg("AHI zajednica"), icon: "board", href: "/zajednica" },
       // Its screen leads to the web page with the application, which the Play edition does not
       // have: there the row keeps saying "Uskoro" and leads nowhere.
       options.playEdition

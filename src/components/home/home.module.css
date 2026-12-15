@@ -178,6 +178,13 @@
   white-space: nowrap;
   text-decoration: none;
   transition: scale var(--motion-fast) var(--ease-out);
+  position: relative;
+}
+/* The drawn chip is 36 px; its target reaches 44 px into the strip's padding. */
+.cityChip::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .cityChip[aria-current="page"] {
   background: var(--ui-text);

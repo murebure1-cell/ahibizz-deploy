@@ -121,15 +121,15 @@
 .pager {
   display: flex;
   justify-content: center;
-  gap: var(--space-2);
-  margin: 2px 0 14px;
+  margin: -8px 0 4px;
 }
-/* A 24 px tall target around the 8 px pill. */
+/* A finger-sized target (at least 24 px wide, 44 px tall) around the 8 px pill. */
 .page {
   display: grid;
   place-items: center;
-  height: 24px;
-  padding: 0;
+  min-width: 24px;
+  height: var(--tap);
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
   cursor: pointer;

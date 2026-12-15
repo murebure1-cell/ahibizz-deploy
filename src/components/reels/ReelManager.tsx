@@ -26,6 +26,7 @@ import {
 } from "../../lib/reels";
 import { ConfirmButton } from "../ConfirmButton";
 import { useT } from "../i18n/LocaleProvider";
+import { NoBusiness } from "../ui/Rows";
 import { previewFrame } from "./poster";
 import styles from "./reels.module.css";
 
@@ -263,6 +264,14 @@ export function ReelManager({
   ].filter((reel) => !takenDown.includes(reel.id));
   // The allowance card above already says the period is used up; no form that can only fail.
   const spent = reelAllowanceSpent(allowance);
+  if (!admin && !businesses.length && !reels.length)
+    return (
+      <NoBusiness
+        title={t("Još nemaš djelatnost")}
+        text={t("Reels objavljuješ za svoju djelatnost. Objavi djelatnost, pa dodaj prvi reel.")}
+        action={t("Objavi djelatnost")}
+      />
+    );
   return (
     <>
       {!admin && allowance && <AllowanceCard allowance={allowance} />}
