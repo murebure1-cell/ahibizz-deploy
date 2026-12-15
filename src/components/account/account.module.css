@@ -49,6 +49,20 @@
 .content {
   min-width: 0;
 }
+/* On a wide screen lists and forms stand in a readable column instead of stretching across
+   the whole pane; messages, appointments and the business list keep the full width. */
+@media (min-width: 761px) {
+  .content:is(
+    [data-section="overview"],
+    [data-section="settings"],
+    [data-section="profile"],
+    [data-section="connections"],
+    [data-new]
+  ) {
+    width: 100%;
+    max-width: 720px;
+  }
+}
 .paneHeading {
   padding: 20px;
   font-size: 22px;

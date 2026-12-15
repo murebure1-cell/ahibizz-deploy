@@ -12,7 +12,9 @@ import {
 import { getAccountService } from "../../server/auth/accounts";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { closedToVisitor } from "../../server/opening-gate";
+import { placeBack } from "../../server/screen-back";
 import { openDeletionRequest } from "../../server/support-requests";
+import { ScreenBar } from "../ui/Rows";
 import { RequestForm } from "./RequestForm";
 import styles from "./resources.module.css";
 
@@ -51,16 +53,18 @@ export async function RequestScreen({ target }: { target: SupportTarget }) {
         encodeURIComponent(
           `${t(supportSubjects[target.subject])} · ${target.reference}\n${warning ? t("Razlog žalbe:") : t("Razlog prijave:")} `,
         ));
+  // The bar of look B: the way back to where the screen is opened from, then the large title.
+  const place = deletion && !closed ? await placeBack() : null;
+  const back = reel
+    ? { backHref: reelPath(target.reference), backLabel: t("Reel") }
+    : warning && !closed
+      ? { backHref: "/nalog?odjeljak=djelatnosti", backLabel: t("Moje djelatnosti") }
+      : place
+        ? { backHref: place.href, backLabel: t(place.label) }
+        : { backHref: "/privatnost", backLabel: t("Privatnost") };
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      {reel ? (
-        <Link href={reelPath(target.reference)}>{t("Nazad na Reel")}</Link>
-      ) : warning && !closed ? (
-        <Link href="/nalog?odjeljak=djelatnosti">{t("Moje djelatnosti")}</Link>
-      ) : (
-        <Link href="/privatnost">{t("Privatnost i podrška")}</Link>
-      )}
-      <h1>{t(supportScreenTitle(target.subject))}</h1>
+      <ScreenBar title={t(supportScreenTitle(target.subject))} {...back} />
       {deletion ? (
         <>
           <p>

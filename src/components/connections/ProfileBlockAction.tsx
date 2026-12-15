@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type BlockState, blockRequestMessage, blocksRequest } from "../../lib/account-blocks";
 import { useT } from "../i18n/LocaleProvider";
+import { Row } from "../ui/Rows";
 import styles from "./connections.module.css";
 
 export function ProfileBlockAction({
@@ -73,59 +74,64 @@ export function ProfileBlockAction({
       }
     }
   }
+  // A row of the profile's safety card; confirming opens under it.
   return (
-    <div className={styles.blockControls}>
-      {state &&
-        (!confirm ? (
-          <button
-            type="button"
-            className={styles.quietButton}
-            disabled={disabled || busy}
-            onClick={() => setConfirm(true)}
-          >
-            {state.blockedByMe ? t("Odblokiraj korisnika") : t("Blokiraj korisnika")}
-          </button>
-        ) : (
-          <>
-            <span>
-              {state.blockedByMe
-                ? t("Želiš li ukloniti svoju blokadu?")
-                : t("Nove poruke i zahtjevi za prijateljstvo bit će zaustavljeni.")}
-            </span>
-            <button
-              type="button"
-              className={styles.dangerButton}
-              disabled={disabled || busy}
-              onClick={() => void change()}
-            >
-              {state.blockedByMe ? t("Potvrdi odblokiranje") : t("Potvrdi blokiranje")}
-            </button>
-            <button
-              type="button"
-              className={styles.quietButton}
-              disabled={busy}
-              onClick={() => setConfirm(false)}
-            >
-              {t("Odustani")}
-            </button>
-          </>
-        ))}
-      {notice && <p role="status">{notice}</p>}
-      {error && (
-        <p role="alert">
-          {error}{" "}
-          <button
-            type="button"
-            className={styles.quietButton}
-            onClick={() => {
-              setError("");
-              void read();
-            }}
-          >
-            {t("Osvježi")}
-          </button>
-        </p>
+    <>
+      {state && !confirm && (
+        <Row
+          icon="block"
+          tone="danger"
+          title={state.blockedByMe ? t("Odblokiraj korisnika") : t("Blokiraj korisnika")}
+          disabled={disabled || busy}
+          onClick={() => setConfirm(true)}
+          end={false}
+        />
       )}
-    </div>
+      {((state && confirm) || notice || error) && (
+        <div className={styles.blockControls}>
+          {state && confirm && (
+            <>
+              <span>
+                {state.blockedByMe
+                  ? t("Želiš li ukloniti svoju blokadu?")
+                  : t("Nove poruke i zahtjevi za prijateljstvo bit će zaustavljeni.")}
+              </span>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                disabled={disabled || busy}
+                onClick={() => void change()}
+              >
+                {state.blockedByMe ? t("Potvrdi odblokiranje") : t("Potvrdi blokiranje")}
+              </button>
+              <button
+                type="button"
+                className={styles.quietButton}
+                disabled={busy}
+                onClick={() => setConfirm(false)}
+              >
+                {t("Odustani")}
+              </button>
+            </>
+          )}
+          {notice && <p role="status">{notice}</p>}
+          {error && (
+            <p role="alert">
+              {error}{" "}
+              <button
+                type="button"
+                className={styles.quietButton}
+                onClick={() => {
+                  setError("");
+                  void read();
+                }}
+              >
+                {t("Osvježi")}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }

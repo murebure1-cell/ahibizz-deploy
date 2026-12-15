@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
 import {
   BusinessImportError,
   type ImportFile,
@@ -55,10 +55,13 @@ function failureText(error: unknown): string {
 export function BusinessImport({
   expectedAccountId,
   apiFactory = businessImportClient,
+  back = businessesBack,
   storage: suppliedStorage,
   lock = browserImportLock,
 }: {
   expectedAccountId: string;
+  /** Alati or Djelatnosti, whichever opened the tool. */
+  back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => ImportApi;
   storage?: ImportStorage;
   lock?: ImportLock;
@@ -242,11 +245,7 @@ export function BusinessImport({
     !!file && !!journal && journal.rows.every((r) => ["done", "existing"].includes(r.stage));
   return (
     <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar
-        title="Uvoz djelatnosti"
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
+      <ScreenBar title="Uvoz djelatnosti" backHref={back.href} backLabel={t(back.label)} />
       <div className={`${styles.layout} ${admin.flush}`}>
         <section className={styles.panel} aria-label="Pripremljeni javni podaci">
           <label className={styles.label} htmlFor="business-import-file">

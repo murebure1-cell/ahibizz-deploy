@@ -24,10 +24,13 @@
   font: inherit;
   cursor: pointer;
 }
+/* The mark is 22 px high; its link is a full tap target, the extra height taken back by margins. */
 .logo {
-  display: block;
+  display: flex;
+  align-items: center;
   width: fit-content;
-  margin: var(--space-2) calc(var(--rows-inset) + var(--space-2)) 0;
+  min-height: var(--tap);
+  margin: calc(var(--space-2) - 11px) calc(var(--rows-inset) + var(--space-2)) -11px;
   color: var(--ui-text);
 }
 .logo svg {
@@ -187,6 +190,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  /* The label is the box's target: a full finger high. */
+  min-height: var(--tap);
   color: var(--ui-text-secondary);
   font-weight: var(--fw-medium);
 }

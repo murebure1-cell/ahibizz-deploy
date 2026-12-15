@@ -26,10 +26,25 @@ import { closedToVisitor, requireOpen } from "../../../../server/opening-gate";
 import { listPublicReels } from "../../../../server/reels/service";
 import { currentReelViewer } from "../../../../server/reels/viewer";
 import { getRentalService } from "../../../../server/rentals/service";
+import { cameFromPlace } from "../../../../server/screen-back";
 import { sisterBenefitsOn } from "../../../../server/sister-benefits";
 import { getStayService } from "../../../../server/stays/service";
 
 export const dynamic = "force-dynamic";
+
+/** The lists a business is opened from; its way back leads to the one the visitor came from. */
+const businessBackPlaces = [
+  "/pocetna",
+  "/pretraga",
+  "/kategorije",
+  "/mapa",
+  "/ljudi",
+  "/reels",
+  "/nalog",
+  "/sacuvane-pretrage",
+  "/administracija",
+  "/sadrzaj",
+];
 
 const businessIdPattern =
   /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -204,7 +219,10 @@ export default async function PublicBusinessPage({
         <main id="glavni-sadrzaj">
           <ViewBeacon kind="business" id={business.id} />
           <PublicBusinessProfile
-            backHref={`/pretraga${directorySearchSuffix(search)}`}
+            backHref={
+              (await cameFromPlace(businessBackPlaces)) ??
+              `/pretraga${directorySearchSuffix(search)}`
+            }
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}

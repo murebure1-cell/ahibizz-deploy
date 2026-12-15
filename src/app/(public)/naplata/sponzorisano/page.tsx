@@ -5,9 +5,10 @@ import { sponsoredPath } from "../../../../lib/sponsored";
 import { getAuthService } from "../../../../server/auth/service";
 import { billingService } from "../../../../server/billing/http";
 import { creditsExempt, readPurchaseFacts } from "../../../../server/billing/orders";
-import { titled } from "../../../../server/i18n";
+import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { readSponsoredState, type SponsoredState } from "../../../../server/promotions/sponsored";
+import { cameFromPlace } from "../../../../server/screen-back";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Sponzorisano", {
@@ -48,9 +49,18 @@ export default async function SponsoredPage({
     state = null;
   }
   if (!state) notFound();
+  // Back to where it was opened from: "Ahi krediti", "Moja članarina" or the profile.
+  const [from, t] = await Promise.all([cameFromPlace(["/naplata", "/nalog"]), getTranslator()]);
+  const path = from?.split("?")[0];
+  const back =
+    path === "/naplata/krediti"
+      ? { href: path, label: t("Ahi krediti") }
+      : path === "/naplata"
+        ? { href: path, label: t("Moja članarina") }
+        : { href: from && path?.startsWith("/nalog") ? from : "/nalog", label: t("Moj profil") };
   return (
     <main id="glavni-sadrzaj">
-      <SponsoredScreen accountId={userId} initial={state} />
+      <SponsoredScreen accountId={userId} initial={state} back={back} />
     </main>
   );
 }

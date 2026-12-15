@@ -26,6 +26,8 @@ export async function headerMenuRequest({
   if (response.status === 401) return "guest";
   if (!response.ok) return response.status >= 500 ? "failed" : "unknown";
   const { account } = await response.json().catch(() => ({}));
+  // The route answers a guest with no account (200), so a guest's console stays clean.
+  if (account === null) return "guest";
   const role = readEligibleNavigationRole(account);
   if (
     !role ||

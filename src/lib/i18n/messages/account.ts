@@ -2790,4 +2790,18 @@ export const account: Messages = {
     "احجز خدمة أو إقامة أو مركبة لدى نشاط تجاري يقدّم مواعيد.",
     "Randevu veren bir işletmede hizmet, konaklama ya da araç ayırt.",
   ],
+  // A business-only screen for a member without a business (Analitika, Moji reels).
+  "Analitika broji preglede i dodire tvojih djelatnosti. Objavi djelatnost i brojke se pojavljuju ovdje.":
+    [
+      "Analytics counts the views and taps on your businesses. Publish a business and the numbers appear here.",
+      "Die Analyse zählt Aufrufe und Kontakte deiner Betriebe. Veröffentliche einen Betrieb, dann erscheinen hier die Zahlen.",
+      "تحصي التحليلات مشاهدات أنشطتك التجارية ولمساتها. انشر نشاطًا تجاريًا وستظهر الأرقام هنا.",
+      "Analitik, işletmelerinin görüntülenme ve dokunma sayılarını tutar. Bir işletme yayınla, rakamlar burada görünsün.",
+    ],
+  "Reels objavljuješ za svoju djelatnost. Objavi djelatnost, pa dodaj prvi reel.": [
+    "You publish reels for your business. Publish a business, then add your first reel.",
+    "Reels veröffentlichst du für deinen Betrieb. Veröffentliche einen Betrieb und füge dann dein erstes Reel hinzu.",
+    "تنشر الريلز لنشاطك التجاري. انشر نشاطًا تجاريًا، ثم أضف أول ريل.",
+    "Reels'i işletmen için yayınlarsın. Bir işletme yayınla, sonra ilk reel'ini ekle.",
+  ],
 };

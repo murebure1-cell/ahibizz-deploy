@@ -381,12 +381,13 @@
   line-height: 24px;
   overflow-wrap: anywhere;
 }
-.who span {
+/* The line under the name; the avatar is a span of its own and keeps its colours. */
+.who div span {
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 18px;
 }
-.who span[data-tone="danger"] {
+.who div span[data-tone="danger"] {
   color: var(--ui-danger);
 }
 

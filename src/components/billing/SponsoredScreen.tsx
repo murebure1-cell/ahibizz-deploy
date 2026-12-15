@@ -49,9 +49,12 @@ const generic = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."
 export function SponsoredScreen({
   accountId,
   initial,
+  back,
 }: {
   accountId: string;
   initial: SponsoredState;
+  /** Where it was opened from, the label already translated. */
+  back: { href: string; label: string };
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -289,11 +292,7 @@ export function SponsoredScreen({
 
   return (
     <div className={rowStyles.screen} data-design="sponsored">
-      <ScreenBar
-        title={t("Sponzorisano")}
-        backHref="/naplata/krediti"
-        backLabel={t("Ahi krediti")}
-      />
+      <ScreenBar title={t("Sponzorisano")} backHref={back.href} backLabel={back.label} />
       {business && (
         <div className={`${rowStyles.card} ${pay.business}`}>
           <div className={rowStyles.row}>

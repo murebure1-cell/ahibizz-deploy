@@ -452,6 +452,16 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+/* The app's frame (PublicShell) is at least a screen high: on a short page the footer stands at
+   the bottom instead of in the middle. The page itself stays in normal block flow. */
+.app-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.app-frame-main {
+  flex: 1 0 auto;
+}
 button,
 input {
   font: inherit;

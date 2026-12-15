@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   pulledIn,
@@ -9,6 +10,7 @@ import {
   unreadArrival,
   watchInbox,
 } from "../../lib/arrivals";
+import { previousIs } from "../../lib/back-navigation";
 import { localDate, recentDay } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -249,6 +251,7 @@ export function MessagingInbox({
   recoveryStore?: MessagingRecoveryStore;
 }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const [inbox, setInbox] = useState<MessageInbox>("personal");
   // Unread customer messages wait under "Moje djelatnosti" while another pill is shown.
   const [businessWaiting, setBusinessWaiting] = useState(false);
@@ -1288,8 +1291,21 @@ export function MessagingInbox({
     setConversation(conversationCache.current.get(thread.id) ?? null);
     void loadConversation(thread.id);
   }
+  // A conversation opened from a business's page goes back to that page.
+  const businessBack =
+    !preview &&
+    initialTarget?.kind === "business" &&
+    conversation?.thread.kind === "business" &&
+    conversation.thread.targetId === initialTarget.targetId
+      ? `/djelatnosti/${encodeURIComponent(initialTarget.targetId)}`
+      : null;
   function closeConversation() {
     if (busy || pending) return;
+    if (businessBack) {
+      if (previousIs(businessBack) && window.history.length > 1) window.history.back();
+      else router.push(businessBack);
+      return;
+    }
     focusAfterSelection.current = "list";
     try {
       store?.clearSelection(selection.current);
@@ -1728,7 +1744,7 @@ export function MessagingInbox({
                 <button
                   type="button"
                   className={styles.back}
-                  aria-label={t("Nazad na razgovore")}
+                  aria-label={businessBack ? t("Nazad na djelatnost") : t("Nazad na razgovore")}
                   disabled={interactionLocked}
                   onClick={closeConversation}
                 >

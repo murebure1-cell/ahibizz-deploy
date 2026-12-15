@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
 import { type ImportStorage, importActor } from "../../lib/business-import";
 import {
   browserLocationBatchLock,
@@ -43,10 +43,13 @@ function errorText(error: unknown): string {
 export function BusinessLocationBatch({
   expectedAccountId,
   apiFactory = locationBatchClient,
+  back = businessesBack,
   storage: suppliedStorage,
   lock = browserLocationBatchLock,
 }: {
   expectedAccountId: string;
+  /** Alati or Djelatnosti, whichever opened the tool. */
+  back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => LocationBatchApi;
   storage?: ImportStorage;
   lock?: typeof browserLocationBatchLock;
@@ -221,11 +224,7 @@ export function BusinessLocationBatch({
   }
   return (
     <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar
-        title="Lokacije djelatnosti"
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
+      <ScreenBar title="Lokacije djelatnosti" backHref={back.href} backLabel={t(back.label)} />
       <div className={`${styles.layout} ${admin.flush}`}>
         <section className={styles.panel}>
           <label className={styles.label} htmlFor="location-batch-file">

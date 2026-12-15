@@ -175,3 +175,10 @@ export function adminReturnPath(value: unknown): string | null {
   if (value.includes("&djelatnost=") && match[1] !== "pregled") return null;
   return value;
 }
+
+/** The way back of a tool linked from both Djelatnosti and Alati (labels are `t()` sources). */
+export type AdminToolBack = { href: string; label: "Alati" | "Djelatnosti" };
+export const businessesBack: AdminToolBack = {
+  href: adminSectionPath("businesses"),
+  label: "Djelatnosti",
+};

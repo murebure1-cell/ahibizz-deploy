@@ -324,7 +324,7 @@ export function AccountSummary({
       {children}
       <nav aria-label={t("Moj profil")}>
         <RowGroup title={t("Nalog")}>
-          <Row icon="globe" title={t("Postavke")} onClick={() => onSection("settings")} />
+          <Row icon="sliders" title={t("Postavke")} onClick={() => onSection("settings")} />
           <Row icon="bell" title={t("Obavijesti")} href={accountNotificationsPath} />
           <Row
             icon="message"
