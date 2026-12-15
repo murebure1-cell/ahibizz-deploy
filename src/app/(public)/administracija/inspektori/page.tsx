@@ -1,5 +1,6 @@
 import { InspectorList } from "../../../../components/moderation/Inspectors";
 import { ModerationUnavailable } from "../../../../components/moderation/ModerationUnavailable";
+import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { msg } from "../../../../lib/i18n/translate";
 import { moderationPaths } from "../../../../lib/moderation";
 import { getAccountService } from "../../../../server/auth/accounts";
@@ -26,7 +27,7 @@ export default async function InspectorsPage() {
     return (
       <ModerationUnavailable
         title={msg("Inspektori")}
-        backHref="/administracija"
+        backHref={adminSectionPath("system")}
         missing={msg("Podaci trenutno nisu dostupni.")}
         status={read.status}
       />

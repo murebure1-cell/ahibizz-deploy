@@ -23,11 +23,6 @@
   border-bottom: 1px solid var(--ui-border);
   background: var(--ui-surface);
 }
-.title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-}
 .status {
   padding: 4px 10px;
   border-radius: 999px;

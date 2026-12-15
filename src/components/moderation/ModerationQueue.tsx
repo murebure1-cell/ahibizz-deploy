@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { reviewReportsPath } from "../../lib/admin-navigation";
+import { adminSectionPath, reviewReportsPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -93,7 +93,11 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
   const items = queue?.items ?? [];
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="moderation-queue">
-      <ScreenBar title={t("Nalazi i prijave")} backHref="/administracija" backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Nalazi i prijave")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
+      />
       <div className={styles.tabs}>
         <button
           type="button"

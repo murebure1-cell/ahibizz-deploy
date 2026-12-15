@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { homePath } from "../../lib/front-page";
 import { getTranslator } from "../../server/i18n";
 import { Icon } from "../Icon";
+import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./app-sign-in.module.css";
 
 export type AppSignInView =
@@ -31,44 +33,53 @@ function initials(name: string) {
 
 /**
  * "Prijava u aplikaciju": the account the app will be signed in to, and one action that hands
- * the app its one-time code. A plain form, so the code never passes through a script.
+ * the app its one-time code. A plain form, so the code never passes through a script. The
+ * native app opens it in the browser, so its way back is the home page.
  */
 export async function AppSignIn({ view }: { view: AppSignInView }) {
   const t = await getTranslator();
+  const bar = (
+    <ScreenBar title={t("Prijava u aplikaciju")} backHref={homePath} backLabel={t("Početna")} />
+  );
+  const otherAccount = (path: string) => (
+    <Link
+      href={`/prijava?dodaj=1&nastavi=${encodeURIComponent(path)}`}
+      className="button"
+      prefetch={false}
+    >
+      {t("Prijavi se drugim nalogom")}
+    </Link>
+  );
   if (view.kind === "refused")
     return (
-      <main id="glavni-sadrzaj" className={styles.page}>
-        <div className={styles.head}>
+      <main id="glavni-sadrzaj" className={rowStyles.screen}>
+        {bar}
+        <div className={`${rowStyles.infoCard} ${styles.state}`}>
           <span className={styles.sign} data-kind="error">
             <Icon name="shield" />
           </span>
-          <h1>{t("Ovaj nalog se ne prijavljuje u aplikaciju")}</h1>
-          <p className={styles.intro}>
+          <h2>{t("Ovaj nalog se ne prijavljuje u aplikaciju")}</h2>
+          <p>
             {t("Nalog administracije radi samo na webu. U aplikaciju se prijavi ličnim nalogom.")}
           </p>
         </div>
-        <Link
-          href={`/prijava?dodaj=1&nastavi=${encodeURIComponent(view.path)}`}
-          className={styles.submit}
-          prefetch={false}
-        >
-          {t("Prijavi se drugim nalogom")}
-        </Link>
+        <div className={rowStyles.actions}>{otherAccount(view.path)}</div>
       </main>
     );
   if (view.kind !== "confirm")
     return (
-      <main id="glavni-sadrzaj" className={styles.page}>
-        <div className={styles.head}>
+      <main id="glavni-sadrzaj" className={rowStyles.screen}>
+        {bar}
+        <div className={`${rowStyles.infoCard} ${styles.state}`}>
           <span className={styles.sign} data-kind="error">
             <Icon name={view.kind === "invalid" ? "close" : "info"} />
           </span>
-          <h1>
+          <h2>
             {view.kind === "invalid"
               ? t("Link za prijavu nije ispravan")
               : t("Prijava trenutno nije dostupna")}
-          </h1>
-          <p className={styles.intro}>
+          </h2>
+          <p>
             {view.kind === "invalid"
               ? t("Vrati se u aplikaciju i pokreni prijavu ponovo.")
               : t("Pokušaj ponovo za nekoliko minuta.")}
@@ -78,25 +89,24 @@ export async function AppSignIn({ view }: { view: AppSignInView }) {
     );
   const { account } = view;
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <div className={styles.head}>
-        <span className={styles.sign}>
-          <Icon name="phone" />
-        </span>
-        <h1>{t("Prijava u aplikaciju")}</h1>
-        <p className={styles.intro}>
-          {t("Nastavi samo ako je prijava upravo pokrenuta u aplikaciji AhiBizz.")}
-        </p>
-      </div>
-      <div className={styles.account}>
-        <span className={styles.avatar} aria-hidden="true">
-          {initials(account.name)}
-        </span>
-        <span className={styles.who}>
-          <strong>{account.name}</strong>
-          <span>{account.email}</span>
-        </span>
-      </div>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      {bar}
+      <p className={rowStyles.lead}>
+        {t("Nastavi samo ako je prijava upravo pokrenuta u aplikaciji AhiBizz.")}
+      </p>
+      <RowGroup>
+        <div className={rowStyles.row} data-two="">
+          <span className={styles.avatar} aria-hidden="true">
+            {initials(account.name)}
+          </span>
+          <span className={rowStyles.text}>
+            <span className={rowStyles.title} dir="auto">
+              {account.name}
+            </span>
+            <span className={rowStyles.sub}>{account.email}</span>
+          </span>
+        </div>
+      </RowGroup>
       {view.failure && (
         <p role="alert" className={styles.error}>
           {view.failure === "previse"
@@ -104,22 +114,16 @@ export async function AppSignIn({ view }: { view: AppSignInView }) {
             : t("Prijava u aplikaciju nije uspjela. Pokušaj ponovo.")}
         </p>
       )}
-      <form method="post" action="/api/account/app-sign-in" className={styles.form}>
+      <form method="post" action="/api/account/app-sign-in" className={rowStyles.actions}>
         <input type="hidden" name="izazov" value={view.challenge} />
         <input type="hidden" name="stanje" value={view.state} />
         <input type="hidden" name="nalog" value={account.id} />
-        <button type="submit" className={styles.submit}>
+        <button type="submit" className="button button-primary">
           {t("Nastavi u aplikaciji")}
         </button>
+        {otherAccount(view.path)}
       </form>
-      <Link
-        href={`/prijava?dodaj=1&nastavi=${encodeURIComponent(view.path)}`}
-        className={styles.quiet}
-        prefetch={false}
-      >
-        {t("Prijavi se drugim nalogom")}
-      </Link>
-      <p className={styles.note}>
+      <p className={rowStyles.footnote}>
         {t("Aplikacija dobija svoju prijavu. Odjava na webu je ne odjavljuje.")}
       </p>
     </main>

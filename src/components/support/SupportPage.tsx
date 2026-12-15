@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { menuPath } from "../../lib/app-menu";
 import {
   bankTransferText,
   donationAmountMinor,
@@ -17,7 +16,14 @@ import styles from "./support.module.css";
 
 const amounts = ["5", "10", "20", "50"];
 
-export function SupportPage({ config }: { config: SupportConfig }) {
+export function SupportPage({
+  config,
+  back,
+}: {
+  config: SupportConfig;
+  /** Where the screen was opened from (server/screen-back.ts). */
+  back: { href: string; label: string };
+}) {
   const t = useT();
   const methods = config.bankAccounts.map((bank) => ({
     id: `bank:${bank.id}`,
@@ -50,9 +56,9 @@ export function SupportPage({ config }: { config: SupportConfig }) {
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <header className={rowStyles.bar} data-screen-bar="">
-        <Link href={menuPath} className={rowStyles.back} prefetch={false}>
+        <Link href={back.href} className={rowStyles.back} prefetch={false}>
           <Icon name="chevron" />
-          <span className={rowStyles.backText}>{t("Profil")}</span>
+          <span className={rowStyles.backText}>{t(back.label)}</span>
         </Link>
         <span className={rowStyles.small} aria-hidden="true">
           {t("Doniraj")}

@@ -1,4 +1,3 @@
-import { useId } from "react";
 import type { Translate } from "../../lib/i18n/translate";
 import {
   formatMemberNumber,
@@ -7,6 +6,7 @@ import {
   memberTierNames,
 } from "../../lib/member-card";
 import { qrMatrix, qrPath } from "../../lib/qr";
+import { LogoPattern } from "../brand/LogoPattern";
 import { logoLetters, logoSymbol } from "../brand/logo-paths";
 import styles from "./member-card.module.css";
 
@@ -59,81 +59,6 @@ function Nfc() {
   );
 }
 
-/** Basic: the symbol pressed into the matte graphite on a tilted grid, a light and a dark copy. */
-function EmbossedPattern() {
-  const id = useId();
-  return (
-    <svg className={styles.pattern} aria-hidden="true" focusable="false">
-      <defs>
-        <pattern
-          id={id}
-          width="46"
-          height="46"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(-18)"
-        >
-          {[
-            { at: "13 13", tone: styles.patternLo },
-            { at: "12.4 12.4", tone: styles.patternHi },
-          ].map((copy) => (
-            <g
-              key={copy.at}
-              className={copy.tone}
-              transform={`translate(${copy.at}) scale(0.15) translate(-214 -246)`}
-            >
-              {logoSymbol.map((path) => (
-                <path
-                  key={path.transform}
-                  transform={path.transform}
-                  d={path.d}
-                  fill="currentColor"
-                />
-              ))}
-            </g>
-          ))}
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
-  );
-}
-
-/** Enterprise: a faint mint ring round the embossed mark with a brighter arc that turns. */
-function Ring({ motion }: { motion: boolean }) {
-  const id = useId();
-  return (
-    <svg className={styles.ring} viewBox="0 0 176.96 176.96" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity="1" />
-          <stop offset="0.5" stopColor="currentColor" stopOpacity="0.08" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0.8" />
-        </linearGradient>
-      </defs>
-      <circle
-        className={styles.ringBase}
-        cx="88.48"
-        cy="88.48"
-        r="84.48"
-        fill="none"
-        strokeWidth="1"
-      />
-      <g className={styles.ringArc} data-motion={motion || undefined}>
-        <circle
-          cx="88.48"
-          cy="88.48"
-          r="84.48"
-          fill="none"
-          stroke={`url(#${id})`}
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="164.5 100.9"
-        />
-      </g>
-    </svg>
-  );
-}
-
 function TierName({ tier }: { tier: MemberTier }) {
   // Gold is for the word Business alone; the other names take the card's ink or mint.
   return (
@@ -143,14 +68,13 @@ function TierName({ tier }: { tier: MemberTier }) {
   );
 }
 
-function Material({ tier, motion }: { tier: MemberTier; motion: boolean }) {
+/** The card's material: the owner's logo pattern and, above Basic, the diagonal light. */
+function Material() {
   return (
     <>
-      {tier === "basic" && <EmbossedPattern />}
-      {tier === "startup" && <span className={styles.edgeLine} aria-hidden="true" />}
-      {tier === "business" && <span className={styles.metalLight} aria-hidden="true" />}
-      {tier === "enterprise" && <span className={styles.holo} aria-hidden="true" />}
-      {tier === "enterprise" && <Ring motion={motion} />}
+      <LogoPattern className={styles.pattern} tile={64} />
+      <span className={styles.shine} aria-hidden="true" />
+      <span className={styles.edge} aria-hidden="true" />
     </>
   );
 }
@@ -196,11 +120,11 @@ export type MemberCardProps = {
   size?: "sm" | "md" | "lg" | "fill";
   /** A repeat of what the page already says: hidden from assistive technology. */
   decorative?: boolean;
-  /** Showcase motion where it is asked for (the landing): the Enterprise ring turns. */
+  /** Kept for callers; the light now follows the membership on every card. */
   motion?: boolean;
   /**
    * With a fine pointer, hovering the card or an ancestor marked data-card-host tilts it a little
-   * while a sheen passes over it.
+   * a little.
    */
   showcase?: boolean;
   t: Translate;
@@ -208,10 +132,11 @@ export type MemberCardProps = {
 };
 
 /**
- * One membership card in the drawn CR80 shape (85.6 × 53.98 mm), front or back, in the material
- * of its tier: Basic matte graphite with the symbol pressed in, Startup deep graphite with a mint
- * edge, Business black brushed metal with "Business" in gold, Enterprise black carbon glass with
- * a mint sheen and a turning ring. Everything scales with the card's width.
+ * One membership card in the CR80 shape (85.6 × 53.98 mm), front or back, in the material of its
+ * membership as set in Dizajn temelj (2026-12-14): the owner's logo pattern on every card, Basic in
+ * the app's graphite with the emerald, Startup silver, Business gold, Enterprise platinum, and a
+ * diagonal light that grows with the membership and stands still under reduced motion. The card
+ * shows a membership and grants nothing. Everything scales with the card's width.
  */
 export function MemberCard({
   tier,
@@ -222,7 +147,6 @@ export function MemberCard({
   side = "front",
   size = "md",
   decorative = false,
-  motion = false,
   showcase = false,
   t,
   className,
@@ -243,7 +167,7 @@ export function MemberCard({
       aria-hidden={decorative || undefined}
     >
       <div className={styles.face} data-side={side}>
-        <Material tier={tier} motion={motion && side === "front"} />
+        <Material />
         {side === "front" ? (
           <>
             <span className={styles.logo}>
@@ -300,7 +224,6 @@ export function MemberCard({
             <span className={styles.legal}>{t(memberCardTexts.legal)}</span>
           </>
         )}
-        <span className={styles.sheen} aria-hidden="true" />
       </div>
     </div>
   );

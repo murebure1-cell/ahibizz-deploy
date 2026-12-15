@@ -1,3 +1,4 @@
+import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   type HomeFeaturedAdmin,
   type HomeFeaturedCandidate,
@@ -57,8 +58,8 @@ export async function HomeFeaturedAdminScreen({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-featured-admin">
       <ScreenBar
         title={t("Istaknute na početnoj")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
       />
       {!data ? (
         <p className={banner.notice} data-bad="" role="alert">

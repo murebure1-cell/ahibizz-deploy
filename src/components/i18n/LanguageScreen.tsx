@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { menuPath } from "../../lib/app-menu";
 import { type Locale, localeNames } from "../../lib/i18n/locales";
 import { msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
@@ -21,9 +20,9 @@ const languages: { id: Locale; note: string }[] = [
 
 /**
  * The language screen: one choice from a list, applied at once and kept on this device. The way
- * back is the app's menu, or the address given while the app is closed for the visitor.
+ * back is the screen it was opened from (app/(otvoreno)/jezik/page.tsx).
  */
-export function LanguageScreen({ backHref = menuPath }: { backHref?: string }) {
+export function LanguageScreen({ backHref, backLabel }: { backHref: string; backLabel: string }) {
   const t = useT();
   const [value, setValue] = useState<LanguageChoice | null>(null);
   useEffect(() => setValue(chosenLocale()), []);
@@ -58,7 +57,7 @@ export function LanguageScreen({ backHref = menuPath }: { backHref?: string }) {
   }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="language-screen">
-      <ScreenBar title={t("Jezik")} backHref={backHref} backLabel={t("Nazad")} />
+      <ScreenBar title={t("Jezik")} backHref={backHref} backLabel={backLabel} />
       <p className={rowStyles.lead}>
         {t(
           "Bira jezik aplikacije. Nazivi i opisi djelatnosti ostaju onako kako ih je vlasnik upisao.",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import { localeNames } from "../../lib/i18n/locales";
 import {
@@ -21,6 +22,8 @@ import {
 import type { LandingTextField } from "../../server/landing-content";
 import type { LandingEditorState } from "../../server/landing-editor-store";
 import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
+import { ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import {
   type LandingEditorReply,
@@ -58,6 +61,7 @@ export function LandingEditor({
   sectionTexts: Record<LandingSectionId, LandingTextField[]>;
   sectionImages: Partial<Record<LandingSectionId, string[]>>;
 }) {
+  const t = useT();
   const [state, setState] = useState(initial);
   const [selected, setSelected] = useState<LandingSectionId>("hero");
   const [device, setDevice] = useState<Device>("desktop");
@@ -149,8 +153,12 @@ export function LandingEditor({
 
   return (
     <main id="glavni-sadrzaj" className={styles.editor}>
+      <ScreenBar
+        title="Uređivač naslovne"
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
+      />
       <header className={styles.bar}>
-        <h1 className={styles.title}>Uređivač naslovne</h1>
         <span className={styles.status} data-tone={changed ? "draft" : "live"}>
           {busy === "save"
             ? "Spremam…"

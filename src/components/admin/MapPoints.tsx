@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { googlePlaceApi } from "../../lib/google-places";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -216,7 +217,11 @@ export function MapPoints({
   const title = (business: MapPointBusiness) => <span dir="auto">{business.title}</span>;
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Tačke na mapi")} backHref="/administracija" backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Tačke na mapi")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
+      />
       <p className={rowStyles.lead}>
         {t(
           "Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa tačna: ulica i kućni broj u navedenom gradu.",

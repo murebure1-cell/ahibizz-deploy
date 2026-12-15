@@ -10,6 +10,7 @@ import {
 } from "../../lib/member-card";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import { MemberCard, ProfileQr } from "./MemberCard";
@@ -64,16 +65,9 @@ export function MemberCardScreen({
     { label: memberCardTexts.since, value: String(card.sinceYear) },
   ];
   return (
-    <div className={styles.screen}>
-      <header className={styles.bar}>
-        <Link href="/nalog" className={styles.back} aria-label={t("Nazad")} prefetch={false}>
-          <Icon name="chevron" />
-        </Link>
-        <span className={styles.heading}>
-          <h1>{t(memberCardTexts.title)}</h1>
-          <span>{t(memberCardTexts.lead)}</span>
-        </span>
-      </header>
+    <div className={rowStyles.screen}>
+      <ScreenBar title={t(memberCardTexts.title)} backHref="/nalog" backLabel={t("Moj profil")} />
+      <p className={rowStyles.lead}>{t(memberCardTexts.lead)}</p>
 
       <div className={styles.stage} id={`${switchId}-card`}>
         <MemberCard
@@ -90,14 +84,13 @@ export function MemberCardScreen({
         />
       </div>
 
-      <div className={styles.switch}>
+      <div className={rowStyles.segment}>
         {(["front", "back"] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={side === value}
             aria-controls={`${switchId}-card`}
-            className={styles.switchOption}
             onClick={() => setSide(value)}
           >
             {t(value === "front" ? memberCardTexts.front : memberCardTexts.back)}
@@ -105,29 +98,26 @@ export function MemberCardScreen({
         ))}
       </div>
 
-      <dl className={styles.facts}>
+      <RowGroup>
         {facts.map((fact) => (
-          <div key={fact.label}>
-            <dt>{t(fact.label)}</dt>
-            <dd>{fact.value}</dd>
-          </div>
+          <Row key={fact.label} title={t(fact.label)} value={fact.value} />
         ))}
-        <div>
-          <dt>{t(memberCardTexts.membership)}</dt>
-          <dd>
+        <Row
+          title={t(memberCardTexts.membership)}
+          end={
             <span className={styles.pill} data-tier={card.tier}>
               {memberTierNames[card.tier]}
             </span>
-          </dd>
-        </div>
-      </dl>
+          }
+        />
+      </RowGroup>
 
-      <div className={styles.actions}>
+      <div className={`${rowStyles.actions} ${styles.actions}`}>
         <button type="button" className="button button-primary" onClick={() => setQrOpen(true)}>
           <Icon name="qr" />
           {t(memberCardTexts.showQr)}
         </button>
-        <button type="button" className={`button ${styles.secondary}`} onClick={share}>
+        <button type="button" className="button" onClick={share}>
           <Icon name="share" />
           {t(memberCardTexts.share)}
         </button>
@@ -137,18 +127,14 @@ export function MemberCardScreen({
       </p>
 
       {!card.profilePublic && (
-        <p className={styles.warning}>
-          <Icon name="eye" />
+        <p className={`${rowStyles.infoCard} ${styles.warning}`}>
           <span>
             {t(memberCardTexts.privateProfile)}{" "}
             <Link href="/nalog/vidljivost">{t(memberCardTexts.makePublic)}</Link>
           </span>
         </p>
       )}
-      <p className={styles.note}>
-        <Icon name="info" />
-        <span>{t(memberCardTexts.digitalNote)}</span>
-      </p>
+      <p className={rowStyles.footnote}>{t(memberCardTexts.digitalNote)}</p>
 
       <Sheet
         open={qrOpen}

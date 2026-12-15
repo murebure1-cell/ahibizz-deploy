@@ -20,6 +20,7 @@ export default async function InspectionPage() {
       <ModerationUnavailable
         title={msg("Inspekcija")}
         backHref="/nalog"
+        backLabel={msg("Moj profil")}
         missing={msg("Ova stranica je samo za inspektore. Oznaku dodjeljuje administracija.")}
         status={read.status === 403 ? 404 : read.status}
       />

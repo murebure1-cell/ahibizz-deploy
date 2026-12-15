@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Icon } from "../../../components/Icon";
 import { ReelCards } from "../../../components/reels/ReelShelf";
 import styles from "../../../components/reels/reels.module.css";
+import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { businessUuid } from "../../../lib/business-today";
 import { homePath } from "../../../lib/front-page";
 import { getTranslator, titled } from "../../../server/i18n";
@@ -33,12 +35,21 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     `/reels?stranica=${n}${businessId ? `&djelatnost=${businessId}` : ""}`;
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <header>
-        <Link href={businessId ? `/djelatnosti/${businessId}` : homePath} className={styles.back}>
-          {businessId ? t("Na djelatnost") : t("Početna")}
+      <ScreenBar
+        title={businessTitle ? `Reels · ${businessTitle}` : t("Reels djelatnosti")}
+        backHref={businessId ? `/djelatnosti/${businessId}` : homePath}
+        backLabel={businessId ? businessTitle || t("Na djelatnost") : t("Početna")}
+      >
+        <Link
+          href="/nalog/reels"
+          className={rowStyles.barAction}
+          aria-label={t("Objavi Reel")}
+          title={t("Objavi Reel")}
+          prefetch={false}
+        >
+          <Icon name="plus" />
         </Link>
-        <h1>{businessTitle ? `Reels · ${businessTitle}` : t("Reels djelatnosti")}</h1>
-      </header>
+      </ScreenBar>
       {results?.length ? (
         <ReelCards reels={results.slice(0, pageSize)} businessScope={businessId} page={page} />
       ) : (
@@ -56,9 +67,6 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
           )}
         </nav>
       )}
-      <Link href="/nalog/reels" className={styles.primary}>
-        {t("Objavi Reel")}
-      </Link>
       <p className={styles.caption}>{t("Svaki Reel je vidljiv najviše 24 sata od objave.")}</p>
     </main>
   );

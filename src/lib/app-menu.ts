@@ -20,6 +20,8 @@ export type AppMenuGroup = { id: string; title: string; rows: AppMenuRow[] };
 
 export const menuPath = "/meni";
 export const languagePath = "/jezik";
+/** `?od=` on the language screen when Postavke opened it, so its way back leads there. */
+export const languageFromSettings = "postavke";
 
 /**
  * `administration`: the separate "AhiBizz administracija" account (auth_user.account_kind). It

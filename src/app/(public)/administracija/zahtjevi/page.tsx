@@ -2,7 +2,10 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import admin from "../../../../components/admin/admin-screens.module.css";
 import styles from "../../../../components/support/resources.module.css";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { helpTicketLabel } from "../../../../lib/help-center";
 import { warningRedirectPath } from "../../../../lib/moderation";
 import { reelPath } from "../../../../lib/reel-navigation";
@@ -89,25 +92,38 @@ export default async function SupportQueue({
     Object.hasOwn(erasureStatuses, params.status) &&
     erasureStatuses[params.status];
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href="/administracija">Administracija</Link>
-      <h1>Zahtjevi i prijave</h1>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar
+        title="Zahtjevi i prijave"
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
+      />
       {params.status === "provjeri" && (
-        <p role="alert">Provjeri status prijave prije ponovnog pokušaja.</p>
+        <p className={admin.notice} role="alert">
+          Provjeri status prijave prije ponovnog pokušaja.
+        </p>
       )}
-      {erasureStatus && <p role="alert">{erasureStatus}</p>}
+      {erasureStatus && (
+        <p className={admin.notice} role="alert">
+          {erasureStatus}
+        </p>
+      )}
       {params.status === "obrisan" && data && (
-        <p className={styles.confirmed} role="status">
+        <p className={admin.notice} role="status">
           Zahtjev za brisanje je obrađen.
         </p>
       )}
       {!data ? (
-        <p role="alert">Zahtjevi trenutno nisu dostupni.</p>
+        <p className={admin.notice} role="alert">
+          Zahtjevi trenutno nisu dostupni.
+        </p>
       ) : (
-        <>
-          {!data.requests.length && <p>Nema otvorenih zahtjeva na ovoj stranici.</p>}
+        <div className={admin.items}>
+          {!data.requests.length && (
+            <p className={admin.item}>Nema otvorenih zahtjeva na ovoj stranici.</p>
+          )}
           {data.requests.map((item) => (
-            <article key={item.id} className={styles.section}>
+            <article key={item.id} className={admin.item}>
               <h2>{supportQueueHeading(item.subject)}</h2>
               <p>
                 {item.name} · {item.email}
@@ -182,12 +198,12 @@ export default async function SupportQueue({
             </article>
           ))}
           {(index > 0 || data.more) && (
-            <nav aria-label="Stranice zahtjeva">
+            <nav className={admin.pager} aria-label="Stranice zahtjeva">
               {index > 0 && <Link href={`${route}?strana=${index}`}>Prethodna</Link>}{" "}
               {data.more && <Link href={`${route}?strana=${index + 2}`}>Sljedeća</Link>}
             </nav>
           )}
-        </>
+        </div>
       )}
     </main>
   );

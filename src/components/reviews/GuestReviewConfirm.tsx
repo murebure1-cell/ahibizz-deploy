@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { homePath } from "../../lib/front-page";
 import { createReviewsApi, type ReviewsApi, ReviewsClientError } from "../../lib/reviews";
 import { useT } from "../i18n/LocaleProvider";
-import support from "../support/resources.module.css";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./business-reviews.module.css";
 
 type State =
@@ -49,39 +50,47 @@ export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={support.page} data-design="guest-review-confirm">
-      <h1>{t("Potvrdi recenziju")}</h1>
+    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="guest-review-confirm">
+      {/* Opened from a link in an e-mail, so the way back is the home page. */}
+      <ScreenBar title={t("Potvrdi recenziju")} backHref={homePath} backLabel={t("Početna")} />
       {state.step === "published" ? (
         <>
-          <p className={support.confirmed} role="status">
+          <p className={rowStyles.infoCard} role="status">
             {t("Recenzija je objavljena.")}
           </p>
-          <Link href={`/djelatnosti/${state.businessId}#recenzije`} className={styles.signin}>
-            {t("Pogledaj djelatnost")}
-          </Link>
+          <div className={rowStyles.actions}>
+            <Link
+              href={`/djelatnosti/${state.businessId}#recenzije`}
+              className="button button-primary"
+            >
+              {t("Pogledaj djelatnost")}
+            </Link>
+          </div>
         </>
       ) : state.step === "expired" ? (
-        <p role="alert">
+        <p className={rowStyles.infoCard} role="alert">
           {t(
             "Link je istekao ili je već iskorišten. Ako je recenzija objavljena, vidi je na stranici djelatnosti.",
           )}
         </p>
       ) : state.step === "reading" ? null : (
         <>
-          <p>{t("Recenzija se objavljuje kad dodirneš dugme.")}</p>
+          <p className={rowStyles.lead}>{t("Recenzija se objavljuje kad dodirneš dugme.")}</p>
           {state.step === "failed" && (
-            <p role="alert" className={styles.error}>
+            <p role="alert" className={`${rowStyles.footnote} ${styles.error}`}>
               {t("Recenzije trenutno nisu dostupne. Pokušaj ponovo.")}
             </p>
           )}
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={state.step === "busy"}
-            onClick={() => void publish()}
-          >
-            {t("Objavi recenziju")}
-          </button>
+          <div className={rowStyles.actions}>
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={state.step === "busy"}
+              onClick={() => void publish()}
+            >
+              {t("Objavi recenziju")}
+            </button>
+          </div>
         </>
       )}
     </main>

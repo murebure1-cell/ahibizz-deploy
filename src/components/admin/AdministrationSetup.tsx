@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { rowStyles, ScreenBar } from "../ui/Rows";
@@ -91,8 +92,8 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title={t("Odvojena administracija")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
       />
       <div className={styles.body}>
         {!state && (

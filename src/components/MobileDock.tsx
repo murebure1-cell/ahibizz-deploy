@@ -18,7 +18,9 @@ import styles from "./mobile-dock.module.css";
 
 // The five destinations come from the one navigation model (lib/header-navigation.ts); the
 // administration account has its own five, read from the account the header last read.
-// Pushed screens keep the dock, as drawn (iPhone look, 2026-12-14).
+// Pushed screens keep the dock, as drawn (iPhone look, 2026-12-14). One rule (2026-12-15): every
+// screen of the app keeps it; only full-screen flows go without, namely adding a business
+// (navigation.publish), the payment screens, the world map and the app's sign-in hand-off.
 const sectionRoots = [
   "/pretraga",
   "/djelatnosti",
@@ -29,7 +31,15 @@ const sectionRoots = [
   "/kategorije",
   "/ahi-investment",
   "/podrzi",
+  "/nalog",
+  "/meni",
+  "/jezik",
+  "/instaliraj",
+  "/inspekcija",
+  "/recenzija",
+  "/prijavi-sadrzaj",
 ];
+const fullScreenFlows = ["/nalog/aplikacija"];
 
 export function MobileDock() {
   const t = useT();
@@ -50,6 +60,7 @@ export function MobileDock() {
   const streetMap = pathname === "/mapa" && (query.has("grad") || query.has("djelatnost"));
   const hidden =
     current === navigation.publish ||
+    fullScreenFlows.includes(pathname) ||
     (!atHome &&
       !accountPane &&
       !notificationsOpen &&

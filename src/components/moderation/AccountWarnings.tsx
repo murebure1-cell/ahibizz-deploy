@@ -66,7 +66,11 @@ export function AccountWarnings({ account }: { account: Account }) {
   );
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="account-warnings">
-      <ScreenBar title={t("Nalog")} backHref={moderationPaths.queue} backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Nalog")}
+        backHref={moderationPaths.queue}
+        backLabel={t("Nalazi i prijave")}
+      />
       <div className={styles.who}>
         <span className={styles.avatar} aria-hidden="true">
           {account.initials}

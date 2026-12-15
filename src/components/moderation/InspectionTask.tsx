@@ -119,7 +119,7 @@ export function InspectionTask({
       <ScreenBar
         title={t("Nenajavljena provjera")}
         backHref={moderationPaths.inspection}
-        backLabel={t("Nazad")}
+        backLabel={t("Inspekcija")}
       />
       {badge}
       <section className={styles.task} aria-labelledby="task-head">

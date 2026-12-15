@@ -1,3 +1,4 @@
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { getTranslator } from "../../server/i18n";
@@ -35,8 +36,8 @@ export async function SponsoredBannersAdmin({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title={t("Sponzorisani baneri")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">

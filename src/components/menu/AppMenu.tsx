@@ -81,8 +81,8 @@ export function AppMenu({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
         title={t("Meni")}
-        backHref={account ? accountHome : homePath}
-        backLabel={t("Nazad")}
+        backHref={administration ? accountHome : homePath}
+        backLabel={administration ? t("Administracija") : t("Početna")}
       />
       {account ? (
         <Link href={accountHome} className={styles.who} prefetch={false}>

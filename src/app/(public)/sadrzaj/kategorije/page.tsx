@@ -1,14 +1,14 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CategoryManager } from "../../../../components/admin/CategoryManager";
-import styles from "../../../../components/support/resources.module.css";
-import { contentPaths } from "../../../../lib/admin-navigation";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { adminSectionPath, contentPaths } from "../../../../lib/admin-navigation";
 import {
   AccountAccessError,
   getAccountService,
   type SafeAccountProfile,
 } from "../../../../server/auth/accounts";
+import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +27,20 @@ export default async function ContentCategories() {
       redirect(loginPath);
   }
   if (profile && profile.role !== "owner") redirect("/nalog");
+  const t = await getTranslator();
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href={contentPaths.home}>Sadržaj</Link>
-      <h1>Kategorije</h1>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar
+        title={t("Kategorije")}
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
+      />
       {profile ? (
         <CategoryManager key={profile.id} expectedAccountId={profile.id} />
       ) : (
-        <p role="alert">Kategorije trenutno nisu dostupne. Pokušaj ponovo kasnije.</p>
+        <p className={rowStyles.lead} role="alert">
+          Kategorije trenutno nisu dostupne. Pokušaj ponovo kasnije.
+        </p>
       )}
     </main>
   );
