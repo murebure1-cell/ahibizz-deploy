@@ -40,6 +40,9 @@
   --motion-hold-release: 200ms;
   /* The dock's dot travels between destinations; the icon above it lifts with it. */
   --motion-dock: 250ms;
+  /* The frosted bars (screen bar, dock, sticky actions): one material, fading in 0.25 s. */
+  --motion-bar: 250ms;
+  --blur-bar: saturate(180%) blur(22px);
   /* The loading light runs once round the logo's symbol in this time (LogoAnimStanja). */
   --motion-logo-run: 1.8s;
   /*
@@ -331,10 +334,11 @@
   details[open] > :not(summary) {
     animation: ahibizz-unfold var(--motion-base) var(--motion-ease) backwards;
   }
-  dialog[open] {
+  /* A sheet (ui/Sheet) moves as one drawer on its own transition, so it is left out here. */
+  dialog[open]:not([data-sheet]) {
     animation: ahibizz-dialog-in var(--motion-base) var(--motion-ease) backwards;
   }
-  dialog[open]::backdrop {
+  dialog[open]:not([data-sheet])::backdrop {
     animation: ahibizz-fade var(--motion-base) ease-out backwards;
   }
 
@@ -926,11 +930,48 @@
   [data-wipe] {
     clip-path: none;
   }
-  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-group(*),
-  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-image-pair(*),
-  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-old(*),
-  html:is([data-vt="card-back"], [data-vt="page"])::view-transition-new(*) {
+  html[data-vt="card-back"]::view-transition-group(*),
+  html[data-vt="card-back"]::view-transition-image-pair(*),
+  html[data-vt="card-back"]::view-transition-old(*),
+  html[data-vt="card-back"]::view-transition-new(*),
+  html[data-vt="page"]::view-transition-new(root) {
     animation: none;
+  }
+
+  /*
+   * The owner's base for reduced motion: nothing moves, but a page, a sheet or dialog, a toast,
+   * a banner, an arriving image and the skeleton's way out still crossfade in --motion-crossfade.
+   * These outrank the global stop in globals.css, so they carry !important as it does.
+   */
+  html[data-vt="page"]::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: ahibizz-crossfade-out var(--motion-crossfade) ease-out both;
+  }
+  :is(
+    #glavni-sadrzaj,
+    dialog[open],
+    dialog[open]::backdrop,
+    [data-toast="shown"],
+    [data-banner="shown"],
+    img[data-arrived="true"]
+  ) {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the reduced-motion stop in globals.css. */
+    animation: ahibizz-crossfade-in var(--motion-crossfade) ease-out backwards !important;
+  }
+  [data-skeleton-leaving] {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the reduced-motion stop in globals.css. */
+    animation: ahibizz-crossfade-out var(--motion-crossfade) ease-out forwards !important;
+  }
+  @keyframes ahibizz-crossfade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ahibizz-crossfade-out {
+    to {
+      opacity: 0;
+    }
   }
 }
 

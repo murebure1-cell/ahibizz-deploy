@@ -42,12 +42,13 @@
   border: 1px solid var(--ui-accent-border);
   transition:
     box-shadow 160ms ease,
-    transform 160ms ease;
+    translate var(--motion-press) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
     box-shadow: 0 6px 16px var(--ui-shadow);
-    transform: translateY(-1px);
+    translate: 0 -1px;
   }
 }
 .workspace :where(button, a, input, select, textarea):focus-visible {

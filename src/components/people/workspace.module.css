@@ -103,7 +103,7 @@
   border-radius: 50%;
   background: var(--ui-surface);
   box-shadow: 0 1px 3px var(--ui-shadow);
-  transition: transform 160ms ease;
+  transition: transform var(--motion-press) var(--ease-out);
 }
 .visibility button[aria-pressed="true"] .visibilitySwitch {
   background: var(--ui-accent);

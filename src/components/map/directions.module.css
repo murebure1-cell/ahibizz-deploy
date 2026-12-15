@@ -300,8 +300,8 @@
   box-sizing: border-box;
   border-radius: 28px;
   background: var(--ui-glass);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: var(--blur-bar);
+  backdrop-filter: var(--blur-bar);
   animation: directions-sheet-in 500ms var(--ease-drawer) backwards;
 }
 @keyframes directions-sheet-in {

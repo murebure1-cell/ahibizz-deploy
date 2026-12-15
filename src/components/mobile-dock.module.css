@@ -26,8 +26,8 @@
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .dock {
       background: var(--ui-bar);
-      -webkit-backdrop-filter: saturate(180%) blur(24px);
-      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: var(--blur-bar);
+      backdrop-filter: var(--blur-bar);
     }
   }
   .link {

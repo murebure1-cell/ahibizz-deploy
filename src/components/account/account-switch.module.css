@@ -21,13 +21,13 @@
   cursor: pointer;
   transition:
     background-color 150ms ease,
-    transform 160ms var(--ease-out);
+    scale var(--motion-press) var(--ease-out);
 }
 .account[aria-current="true"] {
   border-color: var(--ui-accent-border);
 }
 .account:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 .account:disabled {
   cursor: default;

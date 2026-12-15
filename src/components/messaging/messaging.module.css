@@ -456,8 +456,8 @@
   padding: var(--space-1) var(--space-2);
   border-bottom: 0.5px solid var(--ui-bar-line);
   background: var(--ui-bar);
-  backdrop-filter: saturate(180%) blur(22px);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: var(--blur-bar);
+  -webkit-backdrop-filter: var(--blur-bar);
 }
 .conversationIdentity {
   display: flex;
@@ -684,8 +684,8 @@
   padding: 10px var(--space-3) var(--space-3);
   border-top: 0.5px solid var(--ui-bar-line);
   background: var(--ui-bar);
-  backdrop-filter: saturate(180%) blur(22px);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: var(--blur-bar);
+  -webkit-backdrop-filter: var(--blur-bar);
 }
 .composer textarea {
   flex: 1;
@@ -1125,10 +1125,10 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .quick button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .quick button:disabled {
   cursor: default;

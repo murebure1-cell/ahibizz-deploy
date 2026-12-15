@@ -54,16 +54,12 @@
   font-size: 22px;
 }
 .content > div:not([hidden]) {
-  animation: pane-enter 160ms ease-out;
+  animation: pane-enter var(--motion-press) var(--ease-out);
 }
 @keyframes pane-enter {
   from {
     opacity: 0.7;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    translate: 0 3px;
   }
 }
 .identity {
@@ -189,7 +185,8 @@
   .layout {
     grid-template-columns: 1fr;
     width: calc(100% - 32px);
-    margin: 20px auto 45px;
+    /* The screen bar starts at the top on every pane, so the way back never moves. */
+    margin: 0 auto 45px;
     gap: 16px;
   }
   .sidebar {
@@ -378,9 +375,16 @@
   :global(body):has(.layout) :global(.site-header) {
     display: none;
   }
+  /* No box of its own: the bar then stays on top for the whole pane, not just its own height. */
   .phoneBar {
-    display: block;
-    margin: -8px -16px 4px;
+    display: contents;
+  }
+  .phoneBar > header,
+  .phoneBar > h1 {
+    margin-inline: -16px;
+  }
+  .phoneBar > h1 {
+    margin-bottom: 4px;
   }
   .layout[data-account-pane="overview"] {
     display: block;

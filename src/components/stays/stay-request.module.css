@@ -23,14 +23,14 @@
   text-align: start;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     border-color 150ms ease;
 }
 .unit[aria-checked="true"] {
   border-color: var(--ui-accent-border);
 }
 .unit:active {
-  transform: scale(0.99);
+  scale: 0.99;
 }
 .unit:disabled {
   cursor: default;
@@ -170,7 +170,7 @@
   background: var(--ui-glass);
   color: var(--ui-text);
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .step svg {
   width: 16px;
@@ -180,7 +180,7 @@
   transform: scaleX(-1);
 }
 .step:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .step:disabled {
   cursor: default;
@@ -282,14 +282,14 @@
   text-align: start;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     border-color 150ms ease;
 }
 .end[aria-pressed="true"] {
   border-color: var(--ui-accent-border);
 }
 .end:active {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 .end:disabled {
   cursor: default;

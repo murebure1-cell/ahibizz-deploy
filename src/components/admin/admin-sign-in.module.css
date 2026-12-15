@@ -146,10 +146,10 @@
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .primary:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 .primary:disabled {
   opacity: 0.6;

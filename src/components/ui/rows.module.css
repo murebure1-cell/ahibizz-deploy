@@ -20,16 +20,27 @@
   min-height: 52px;
   padding: max(4px, env(safe-area-inset-top, 0px)) var(--space-2) 4px;
 }
-/* On the phone, where the screen has no site header, the bar stays on top and is frosted. */
+/*
+ * On the phone, where the screen has no site header, the bar stays on top and is frosted. The
+ * frosted material is its own layer, so turning it on and off is only a change of opacity and
+ * the blur is never redrawn while the page scrolls.
+ */
 @media (max-width: 760px) {
   .bar {
     position: sticky;
     z-index: 5;
     top: 0;
+  }
+  .bar::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
     border-bottom: 0.5px solid var(--ui-bar-line);
     background: var(--ui-bar);
-    backdrop-filter: saturate(180%) blur(22px);
-    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: var(--blur-bar);
+    -webkit-backdrop-filter: var(--blur-bar);
+    pointer-events: none;
   }
 }
 /* What a screen adds to its bar (search, add) stands at its end. */
@@ -55,11 +66,8 @@
    frosted, with the small title, as the large one goes under it (0.25 s on the canvas). */
 @supports (animation-timeline: scroll()) {
   @media (max-width: 760px) {
-    .bar {
-      border-bottom-color: transparent;
-      background: transparent;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+    .bar::before {
+      opacity: 0;
       animation: bar-solid linear both;
       animation-timeline: scroll(root);
       animation-range: 0 48px;
@@ -75,10 +83,7 @@
 /* A page too short to scroll has no timeline: the bar then stays clear, as on the iPhone. */
 @keyframes bar-solid {
   to {
-    border-bottom-color: var(--ui-bar-line);
-    background: var(--ui-bar);
-    backdrop-filter: saturate(180%) blur(22px);
-    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    opacity: 1;
   }
 }
 @keyframes bar-title {

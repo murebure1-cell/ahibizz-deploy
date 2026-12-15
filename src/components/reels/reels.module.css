@@ -338,7 +338,7 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .poster {
-    transition: transform 180ms ease-out;
+    transition: transform var(--motion-press) var(--ease-out);
   }
 
   .reelCard:hover .poster {
@@ -668,13 +668,13 @@
   font-weight: 800;
   list-style: none;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .publishButton::-webkit-details-marker {
   display: none;
 }
 .publishButton:active {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 .publishBox[open] .publishButton {
   background: transparent;

@@ -93,11 +93,11 @@
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .main:active,
 .search button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .main:disabled {
   cursor: default;
@@ -144,14 +144,14 @@
   text-align: start;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     border-color 150ms ease;
 }
 .topics button[aria-pressed="true"] {
   border-color: var(--ui-accent-border);
 }
 .topics button:active {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 .topics svg {
   flex: none;
@@ -243,7 +243,7 @@
   height: 14px;
   color: var(--ui-muted);
   transform: rotate(90deg);
-  transition: transform 200ms var(--ease-out);
+  transition: transform var(--motion-base) var(--ease-out);
 }
 .faq details[open] summary svg {
   transform: rotate(-90deg);

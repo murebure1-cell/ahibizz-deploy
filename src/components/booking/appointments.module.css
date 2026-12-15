@@ -39,7 +39,7 @@
   color: var(--ui-text);
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     opacity 150ms ease;
 }
 .refresh svg {
@@ -47,7 +47,7 @@
   height: 16px;
 }
 .refresh:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .refresh:disabled {
   cursor: default;
@@ -81,7 +81,7 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     background-color 150ms ease,
     border-color 150ms ease,
     color 150ms ease;
@@ -94,7 +94,7 @@
   font-weight: 800;
 }
 .views button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .views button:disabled {
   cursor: default;
@@ -276,7 +276,7 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
+    scale var(--motion-press) var(--ease-out),
     background-color 150ms ease,
     border-color 150ms ease,
     color 150ms ease;
@@ -287,7 +287,7 @@
   height: 16px;
 }
 .action:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .action:disabled {
   cursor: default;
@@ -403,10 +403,10 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .pages button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .pages button:disabled {
   cursor: default;

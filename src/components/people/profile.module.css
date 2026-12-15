@@ -179,7 +179,8 @@
   transition:
     background 160ms ease,
     box-shadow 160ms ease,
-    transform 160ms ease;
+    translate var(--motion-press) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 .primary {
   background: linear-gradient(
@@ -198,7 +199,7 @@
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
     box-shadow: 0 6px 16px var(--ui-shadow);
-    transform: translateY(-1px);
+    translate: 0 -1px;
   }
 }
 .secondary:hover:not(:disabled),
@@ -935,8 +936,22 @@ textarea.input {
   font-size: var(--fs-card);
 }
 .editor[data-drawn] .footer {
-  border-top: 0;
-  background: var(--ui-page);
+  border-top: 0.5px solid var(--ui-bar-line);
+  /* The screen bar's frosted material, so fields scrolling under it never show through. */
+  background: var(--ui-bar);
+  backdrop-filter: var(--blur-bar);
+  -webkit-backdrop-filter: var(--blur-bar);
+}
+/* On a phone the form lines up with the lists (16 px from the edge) and its action bar spans the
+   whole width, as the screen bar does. */
+@media (max-width: 700px) {
+  .editor[data-drawn] {
+    --rows-inset: 0px;
+  }
+  .editor[data-drawn] .footer {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+  }
 }
 .editor[data-drawn] .footer :where(.primary, .secondary) {
   min-height: 50px;
