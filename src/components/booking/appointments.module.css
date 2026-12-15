@@ -53,11 +53,9 @@
   cursor: default;
   opacity: 0.55;
 }
-/* The screen bar carries the refresh on a phone (CustomerAppointments). */
-@media (max-width: 700px) {
-  .head[data-in-bar] {
-    display: none;
-  }
+/* The screen bar carries the refresh wherever it has one, on a phone and on a computer. */
+.head[data-in-bar] {
+  display: none;
 }
 
 /* The look is the shared segmented control (ui/rows.module.css .segment). */
