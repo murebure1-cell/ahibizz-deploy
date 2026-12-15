@@ -11,6 +11,7 @@ import { msg } from "../../lib/i18n/translate";
 import { packageName } from "../../lib/packages";
 import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { CountUp } from "../ui/CountUp";
 import { ScreenBar } from "../ui/Rows";
 import styles from "./analytics.module.css";
 import look from "./overview.module.css";
@@ -188,7 +189,9 @@ export function AnalyticsScreen({
             const delta = data?.previous ? change(value, data.previous[key]) : null;
             return (
               <div key={key}>
-                <strong>{data ? numbers.format(value) : "—"}</strong>
+                <strong>
+                  {data ? <CountUp value={value} format={(n) => numbers.format(n)} /> : "—"}
+                </strong>
                 <span>{label}</span>
                 {delta !== null && (
                   <small data-down={delta < 0 || undefined}>
@@ -242,7 +245,12 @@ export function AnalyticsScreen({
                   ).map(([key, icon, label]) => (
                     <div key={key}>
                       <Icon name={icon} />
-                      <strong>{numbers.format(data.touches?.[key] ?? 0)}</strong>
+                      <strong>
+                        <CountUp
+                          value={data.touches?.[key] ?? 0}
+                          format={(n) => numbers.format(n)}
+                        />
+                      </strong>
                       <span>{label}</span>
                     </div>
                   ))}

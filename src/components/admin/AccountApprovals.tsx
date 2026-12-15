@@ -17,6 +17,7 @@ import { accountWarningsPath } from "../../lib/moderation";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { profileInitials } from "../people/PersonalProfileCard";
 import { AccountPackage } from "./AccountPackage";
 import look from "./account-approvals.module.css";
@@ -528,11 +529,7 @@ function ApprovalWorkspace({
             : `${data.skipped} naloga na ovoj strani nisu prikazana jer imaju neispravne podatke.`}
         </p>
       )}
-      {loading && (
-        <p className={styles.loading} role="status">
-          Dohvaćanje naloga…
-        </p>
-      )}
+      {loading && <LoadingSkeleton label="Dohvaćanje naloga…" />}
       {data?.accounts.length === 0 && !loading && (
         <div className={styles.empty}>
           <Icon name="check" />

@@ -21,13 +21,9 @@
   min-height: 44px;
   font: inherit;
 }
+/* "Profil je sačuvan.": the compact success mark (ui/SuccessMark); here only its place. */
 .notice {
   margin-bottom: 18px;
-  padding: 13px 17px;
-  background: var(--ui-success-soft);
-  color: var(--ui-success);
-  border-radius: var(--ui-radius-sm);
-  font-size: 14px;
 }
 .loading {
   font-size: 14px;

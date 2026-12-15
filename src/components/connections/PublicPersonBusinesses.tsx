@@ -11,6 +11,7 @@ import {
 } from "../../lib/person-businesses";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import styles from "./person-businesses.module.css";
 
 export function PublicPersonBusinesses({
@@ -69,7 +70,7 @@ export function PublicPersonBusinesses({
   return (
     <section className={styles.workspace} aria-label={t(title)} aria-busy={loading}>
       <h2>{t(title)}</h2>
-      {loading && <p role="status">{t("Dohvaćanje djelatnosti…")}</p>}
+      {loading && <LoadingSkeleton label={t("Dohvaćanje djelatnosti…")} rows={2} />}
       {error && (
         <div role="alert">
           <p>{error}</p>

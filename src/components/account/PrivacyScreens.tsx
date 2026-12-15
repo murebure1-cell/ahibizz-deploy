@@ -338,7 +338,7 @@ export function MessagePolicyScreen({
         <>
           <section className={rowStyles.group}>
             <h2>{t("Zahtjevi · {count}", { count: view.requestCount })}</h2>
-            <ul className={`${rowStyles.card} ${styles.people}`}>
+            <ul className={`${rowStyles.card} ${styles.people}`} data-stagger="">
               {view.requests.map((person) => (
                 <PersonRow
                   key={person.id}
@@ -377,7 +377,7 @@ export function MessagePolicyScreen({
           <section className={rowStyles.group}>
             <h2>{t("Dopuštene osobe · {count}", { count: view.allowedCount })}</h2>
             {view.allowed.length > 0 ? (
-              <ul className={`${rowStyles.card} ${styles.people}`}>
+              <ul className={`${rowStyles.card} ${styles.people}`} data-stagger="">
                 {view.allowed.map((person) => (
                   <PersonRow
                     key={person.id}
@@ -408,7 +408,7 @@ export function MessagePolicyScreen({
       {view && limited && view.friends.length > 0 && (
         <section className={rowStyles.group}>
           <h2>{t("Dodaj iz prijatelja")}</h2>
-          <ul className={`${rowStyles.card} ${styles.people}`}>
+          <ul className={`${rowStyles.card} ${styles.people}`} data-stagger="">
             {view.friends.map((person) => (
               <PersonRow key={person.id} name={person.name} sub={t("Sa liste prijatelja")}>
                 <button

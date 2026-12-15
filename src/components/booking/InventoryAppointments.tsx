@@ -6,6 +6,7 @@ import type { RentalBooking } from "../../lib/rentals";
 import type { StayBooking } from "../../lib/stays";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { RentalEntry } from "../rentals/RentalEntries";
 import { RentalRecovery } from "../rentals/RentalRecovery";
 import { useRentalRead } from "../rentals/rental-client";
@@ -125,9 +126,7 @@ export function InventoryAppointments({
         rentals?.data?.entries.length === 0 &&
         stays?.data?.entries.length === 0 && <AppointmentsEmpty view={view} />}
       {servicesEmpty && (!rentals || !stays) && (
-        <p role="status" className={styles.note}>
-          {t("Provjeravam najam i smještaj…")}
-        </p>
+        <LoadingSkeleton label={t("Provjeravam najam i smještaj…")} rows={2} />
       )}
       <InventoryGroup
         title={t("Najam automobila")}

@@ -358,7 +358,7 @@ export function MembershipScreen({
           {invoices.length > 0 && (
             <section className={styles.group} id="racuni">
               <h2 className={styles.groupTitle}>{t("Računi")}</h2>
-              <ul className={styles.invoices}>
+              <ul className={styles.invoices} data-stagger="">
                 {invoices.map((invoice) => (
                   <li key={invoice.id}>
                     <Icon name="doc" aria-hidden="true" className={styles.phoneOnly} />

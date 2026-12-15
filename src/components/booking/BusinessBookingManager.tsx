@@ -28,6 +28,7 @@ import { addDays, dateKey, isTimeZone, localInstant } from "../../lib/booking-ti
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
 import styles from "./booking.module.css";
@@ -1656,11 +1657,7 @@ function BookingWorkspace({
               </form>
             )}
 
-            {calendarLoading && (
-              <p className={styles.loading} role="status">
-                {t("Dohvaćanje termina…")}
-              </p>
-            )}
+            {calendarLoading && <LoadingSkeleton label={t("Dohvaćanje termina…")} />}
             {!calendarLoading && entries && selectedEntries.length === 0 && (
               <div className={styles.empty}>
                 <Icon name="calendar" />

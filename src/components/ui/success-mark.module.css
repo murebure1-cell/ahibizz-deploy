@@ -52,3 +52,37 @@
   gap: 8px;
   margin-top: 14px;
 }
+
+/* Compact: a saved form keeps its place; the ring stands beside the words, as a quiet card. */
+.success[data-compact] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  text-align: start;
+}
+.success[data-compact] .ring {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+.success[data-compact] .check svg {
+  width: 18px;
+  height: 18px;
+}
+.success[data-compact] .title {
+  font-size: var(--fs-card);
+  line-height: var(--lh-card);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.success[data-compact] .part {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
