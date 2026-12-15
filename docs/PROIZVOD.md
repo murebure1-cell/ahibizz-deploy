@@ -98,6 +98,8 @@ Pravila koja već važe i ostaju:
 Kad nalog dosegne granicu paketa, dugme „Dodaj djelatnost” objašnjava granicu prije nego što se
 obrazac otvori **[postoji]**. Ponuda višeg paketa s tog mjesta dolazi s naplatom **[novo]**.
 
+**Objave za društvene mreže (odluka vlasnika 15. 12. 2026):** AhiBizz ne priprema objave za Facebook i Instagram kao pogodnost članarine dok je Facebook odložen. Ekran „Marketing” se ne nudi u Mom profilu; ranije objave ostaju čitljive na svojoj adresi, a administracija ih i dalje vidi. Uključuje se jednom promjenom (`socialPostsOffered` u `src/lib/social-posts.ts`) i samo njegovom odlukom.
+
 ## 3. Moj profil
 
 Prvi ekran nakon prijave (`/nalog`, odjeljak Pregled). Kostur je izgrađen 25. 11. 2026.: zaglavlje,

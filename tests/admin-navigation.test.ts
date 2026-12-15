@@ -8,6 +8,7 @@ import {
   adminReturnPath,
   adminSection,
   adminSectionPath,
+  adminToolMenuItem,
   contentPaths,
   readAdminBusiness,
   readAdminNavigation,
@@ -330,4 +331,20 @@ test("the administration's menu follows the drawing and each screen goes back to
       read(`app/(public)/administracija/${file}/page.tsx`),
       /const back = businessesBack;/,
     );
+});
+
+test("tool pages light up their administration menu item; home and editors draw their own", () => {
+  assert.equal(adminToolMenuItem("/administracija"), null);
+  assert.equal(adminToolMenuItem("/administracija/naslovna"), null);
+  assert.equal(adminToolMenuItem("/sadrzaj/izgled"), null);
+  assert.equal(adminToolMenuItem("/sadrzaj/izgled/pregled"), null);
+  assert.equal(adminToolMenuItem("/administracija/opomene/nova"), "rules");
+  assert.equal(adminToolMenuItem("/administracija/inspektori/abc"), "rules");
+  assert.equal(adminToolMenuItem("/administracija/uvoz-prijava"), "businesses");
+  assert.equal(adminToolMenuItem("/administracija/otvaranje"), "system");
+  assert.equal(adminToolMenuItem("/administracija/baner"), "content");
+  assert.equal(adminToolMenuItem("/sadrzaj"), "content");
+  assert.equal(adminToolMenuItem("/sadrzaj/clanci"), "content");
+  assert.equal(adminToolMenuItem("/administracija/nesto-novo"), "today");
+  assert.equal(adminToolMenuItem("/nalog"), null);
 });

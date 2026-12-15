@@ -217,8 +217,21 @@
    * board (about 1.1 px a second), kept for the pattern on calm app screens too.
    */
   --pattern-drift-time: 75s;
+  /*
+   * Klizanje (the owner's item 37): a deeper screen slides in from the trailing edge in
+   * --motion-push on --ease-drawer while the one under it moves --push-under the other way and
+   * dims to --push-dim; a step back runs the other way. --push-side mirrors it in Arabic.
+   */
+  --motion-push: 500ms;
+  --push-under: 30%;
+  --push-dim: 0.8;
+  --push-side: 1;
   /* A card lifting under the mouse (AnimRacunar) casts this shadow with --lift. */
   --shadow-lift: 0 24px 48px -28px var(--ui-shadow);
+}
+
+html[dir="rtl"] {
+  --push-side: -1;
 }
 
 /* A rolling digit column rests on its digit: --digit is set per column, the roll starts from 0. */
@@ -257,70 +270,11 @@ html[data-vt="theme"]::view-transition-new(*) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Page transition: every page renders its own main element, so each navigation arrives softly. */
-  /* The home page arrives in its own order (below), and a card opening its business page runs
-     a shared transition instead (html[data-vt], set by src/lib/view-transition.ts). */
-  /* data-vt-arrived marks a business page that arrived through the shared transition: clearing
-     html[data-vt] afterwards must not start its entry again. */
-  #glavni-sadrzaj:not([data-fullscreen], [data-opening], [data-vt-arrived]) {
-    animation: ahibizz-page-in var(--motion-base) var(--motion-ease) backwards;
-  }
-  /* Full-screen pages only fade: a moving parent would shift their fixed layer. */
-  #glavni-sadrzaj[data-fullscreen] {
-    animation: ahibizz-fade var(--motion-base) ease-out backwards;
-  }
-  /* A page change (html[data-vt="page"]) keeps the ordinary entry under the outgoing page's fade. */
-  html[data-vt]:not([data-vt="page"]) #glavni-sadrzaj {
-    animation: none;
-  }
-
-  /* Account metrics follow one after another. */
-  [data-design="account-metric"] {
-    animation: ahibizz-rise var(--motion-base) var(--motion-ease) backwards;
-  }
-  [data-design="account-metric"]:nth-child(2) {
-    animation-delay: 40ms;
-  }
-  [data-design="account-metric"]:nth-child(3) {
-    animation-delay: 80ms;
-  }
-  [data-design="account-metric"]:nth-child(4) {
-    animation-delay: 120ms;
-  }
-  [data-design="account-metric"]:nth-child(5) {
-    animation-delay: 160ms;
-  }
-  [data-design="account-metric"]:nth-child(n + 6) {
-    animation-delay: 200ms;
-  }
-
-  /* Cards and home sections rise into view while scrolling (Chrome, Android and the Play app). */
-  @supports (animation-timeline: view()) {
-    :is(
-        [data-design="directory-card"],
-        [data-design="home-nearby"],
-        [data-design="home-reels"],
-        [data-design="home-promotion"],
-        [data-design="home-logos"],
-        [data-design="home-ad"]
-      ) {
-      animation: ahibizz-reveal linear backwards;
-      animation-timeline: view();
-      /* Finish soon after entering, so a section peeking above the dock is never left faded. */
-      animation-range: entry 0% entry 56px;
-    }
-  }
   /*
-   * Safari and Firefox have no scroll timeline: directory cards rise once as they mount instead,
-   * 50 ms apart like any list (the --i steps below). Only a starting keyframe, so a card is
-   * never left hidden.
+   * Owner, 2026-12-15: only motion an iPhone app has stays. Screens slide (view transitions
+   * below); pages no longer rise on arrival, sections no longer reveal on scroll, lists no
+   * longer rise row by row and the home no longer opens in stages. Content is there at once.
    */
-  @supports not (animation-timeline: view()) {
-    [data-design="directory-card"] {
-      animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
-      animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
-    }
-  }
 
   /* Header menu and account menu open with a short drop. */
   .header-menu:not([hidden]) {
@@ -354,83 +308,6 @@ html[data-vt="theme"]::view-transition-new(*) {
   }
   :where(.header-menu > a, .header-more a, .header-more summary):active {
     background: var(--ui-surface-hover);
-  }
-
-  /*
-   * List stagger: children of [data-stagger] rise 8 px one after another, 50 ms apart and capped
-   * at eight steps. A child's position sets --i; staggerStyle() in src/lib/motion.ts can override
-   * it, for example to stagger only a newly appended page. Only a starting keyframe, so content
-   * stays visible wherever the animation does not run.
-   */
-  [data-stagger] > * {
-    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
-    animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(2) {
-    --i: 1;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(3) {
-    --i: 2;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(4) {
-    --i: 3;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(5) {
-    --i: 4;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(6) {
-    --i: 5;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(7) {
-    --i: 6;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(8) {
-    --i: 7;
-  }
-  :is([data-stagger] > *, [data-design="directory-card"]):nth-child(n + 9) {
-    --i: 8;
-  }
-  /*
-   * A list that has risen once is settled: rows that a re-sort re-inserts keep still. Only rows
-   * that are really new (data-new, e.g. brought by a pull to refresh) still rise.
-   */
-  [data-stagger][data-settled] > :not([data-new]) {
-    animation: none;
-  }
-
-  /*
-   * Home opening (AnimOtvaranje): the greeting, the search field, the categories and the first
-   * row of "U blizini" rise in that order. While the logo intro covers a first visit, they wait
-   * paused under it and start the moment it leaves (LogoIntro removes html[data-intro]). Only a
-   * starting keyframe, so nothing stays hidden where the animation does not run.
-   */
-  [data-opening]
-    :is(
-      [data-opening-part="greeting"],
-      [data-design="home-search"],
-      [data-design="home-categories"],
-      [data-design="home-nearby"] > *
-    ) {
-    animation: ahibizz-fade-up var(--motion-rise) var(--ease-out) backwards;
-  }
-  [data-opening] [data-design="home-search"] {
-    animation-delay: var(--opening-search);
-  }
-  [data-opening] [data-design="home-categories"] {
-    animation-delay: var(--opening-categories);
-  }
-  [data-opening] [data-design="home-nearby"] > * {
-    animation-delay: var(--opening-nearby);
-  }
-  html[data-intro="play"]
-    [data-opening]
-    :is(
-      [data-opening-part="greeting"],
-      [data-design="home-search"],
-      [data-design="home-categories"],
-      [data-design="home-nearby"] > *
-    ) {
-    animation-play-state: paused;
   }
 
   /* Toast: up from the foot of the screen on the drawer curve, and away the same way. */
@@ -483,9 +360,6 @@ html[data-vt="theme"]::view-transition-new(*) {
   }
 
   /* Slow loads breathe gently; quick loads finish before the pulse starts. */
-  [aria-busy="true"] {
-    animation: ahibizz-busy 1.1s ease-in-out 320ms infinite alternate;
-  }
 
   /*
    * Card to business page (AnimKartica), started by src/lib/view-transition.ts. The card's photo
@@ -575,10 +449,6 @@ html[data-vt="theme"]::view-transition-new(*) {
       clip-path: inset(0 0 0 100%);
     }
   }
-  [data-roll="run"] [data-roll-digit] {
-    animation: ahibizz-roll var(--motion-roll) var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * var(--roll-step));
-  }
   [data-wipe="run"] {
     animation: ahibizz-wipe-x var(--motion-wipe) var(--ease-out) backwards;
     animation-delay: var(--wipe-delay, 0ms);
@@ -631,6 +501,53 @@ html[data-vt="theme"]::view-transition-new(*) {
   }
   html[data-vt="page"]::view-transition-new(root) {
     animation: none;
+  }
+
+  /*
+   * Klizanje, started by src/lib/view-transition.ts (html[data-vt="push"] and "back"): the deeper
+   * screen always lies on top, so going back it is the old picture that leaves to the edge.
+   */
+  html:is([data-vt="push"], [data-vt="back"])::view-transition-old(root),
+  html:is([data-vt="push"], [data-vt="back"])::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-duration: var(--motion-push);
+    animation-timing-function: var(--ease-drawer);
+    animation-fill-mode: both;
+  }
+  html[data-vt="push"]::view-transition-old(root) {
+    animation-name: ahibizz-push-under;
+  }
+  html[data-vt="push"]::view-transition-new(root) {
+    animation-name: ahibizz-push-in;
+  }
+  html[data-vt="back"]::view-transition-old(root) {
+    z-index: 1;
+    animation-name: ahibizz-push-out;
+  }
+  html[data-vt="back"]::view-transition-new(root) {
+    animation-name: ahibizz-push-up;
+  }
+  @keyframes ahibizz-push-in {
+    from {
+      translate: calc(var(--push-side) * 100%) 0;
+    }
+  }
+  @keyframes ahibizz-push-under {
+    to {
+      translate: calc(var(--push-side) * var(--push-under) * -1) 0;
+      opacity: var(--push-dim);
+    }
+  }
+  @keyframes ahibizz-push-out {
+    to {
+      translate: calc(var(--push-side) * 100%) 0;
+    }
+  }
+  @keyframes ahibizz-push-up {
+    from {
+      translate: calc(var(--push-side) * var(--push-under) * -1) 0;
+      opacity: var(--push-dim);
+    }
   }
 
   @keyframes ahibizz-page-in {
@@ -791,54 +708,7 @@ html[data-vt="theme"]::view-transition-new(*) {
     }
   }
 
-  /* Web administration. Each element names its motion with data-admin-anim. */
-  [data-admin-digits] {
-    transition: translate var(--motion-roll) var(--ease-emphasis);
-  }
-  [data-admin-anim="rise"] {
-    animation: admin-rise var(--motion-admin-rise) var(--ease-emphasis) backwards;
-    animation-delay: calc(var(--admin-order, 0) * 40ms);
-  }
-  [data-admin-anim="bar"] {
-    transform-box: fill-box;
-    transform-origin: bottom;
-    animation: admin-grow-y var(--motion-grow) var(--ease-emphasis) backwards;
-    animation-delay: calc(var(--admin-order, 0) * 12ms);
-  }
-  [data-admin-anim="bar-x"] {
-    transform-box: fill-box;
-    transform-origin: left;
-    animation: admin-grow-x var(--motion-grow-wide) var(--ease-emphasis) backwards;
-    animation-delay: calc(var(--admin-order, 0) * 50ms);
-  }
-  [data-admin-anim="draw"] {
-    animation: admin-draw var(--motion-draw) var(--ease-emphasis) backwards;
-  }
-  [data-admin-anim="pop"] {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: admin-pop var(--motion-pop) var(--ease-emphasis) backwards;
-    animation-delay: calc(var(--admin-order, 0) * 6ms);
-  }
-  [data-admin-anim="seg"] {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: admin-seg var(--motion-seg) var(--ease-emphasis) backwards;
-    animation-delay: calc(var(--admin-order, 0) * 90ms);
-  }
-  [data-admin-anim="slide"] {
-    animation: admin-slide var(--motion-admin-rise) var(--ease-drawer) backwards;
-  }
-  [data-admin-anim="float"] {
-    animation: admin-float var(--motion-float) ease-in-out infinite;
-  }
-  [data-admin-anim="pulse"] {
-    animation: admin-pulse var(--motion-pulse) ease-in-out infinite;
-  }
-  [data-admin-anim="ping"] {
-    animation: admin-ping var(--motion-pulse) var(--ease-ping) infinite;
-  }
-
+  /* Web administration: numbers, charts and marks are drawn at once (owner, 2026-12-15). */
   @keyframes admin-rise {
     from {
       opacity: 0;

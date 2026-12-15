@@ -78,6 +78,14 @@
   padding: 40px 36px 0;
   text-align: center;
 }
+/* On a computer it stands in the middle of a good part of the screen, as EmptyState does. */
+@media (min-width: 761px) {
+  .empty {
+    justify-content: center;
+    min-height: clamp(320px, 50dvh, 520px);
+    padding-block: var(--space-6);
+  }
+}
 .empty > span {
   display: grid;
   place-items: center;

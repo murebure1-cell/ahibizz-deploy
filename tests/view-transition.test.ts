@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { isInView, isPageChange, isPlainClick } from "../src/lib/view-transition";
+import { isInView, isPageChange, isPlainClick, pageStep } from "../src/lib/view-transition";
 
 const here = { origin: "https://app.test", pathname: "/pretraga" };
 
@@ -62,4 +62,21 @@ test("links that run their own motion are marked for the page change to leave al
     read("../src/components/directory/DirectoryResultCard.tsx"),
     /data-vt-source=\{business\.id\}/,
   );
+});
+
+test("a row or a way back counts another query of the same page as another screen", () => {
+  const account = { origin: "https://app.test", pathname: "/nalog", search: "" };
+  assert.equal(isPageChange({ href: "/nalog?odjeljak=postavke", screen: true }, account), true);
+  assert.equal(isPageChange({ href: "/nalog?odjeljak=postavke" }, account), false);
+  assert.equal(isPageChange({ href: "/nalog", screen: true }, account), false);
+});
+
+test("klizanje: a row goes deeper, the way back slides back, tabs and less motion crossfade", () => {
+  assert.equal(pageStep({ step: "in", tab: false, reduced: false }), "push");
+  assert.equal(pageStep({ step: null, tab: false, reduced: false }), "push");
+  assert.equal(pageStep({ step: "back", tab: false, reduced: false }), "back");
+  assert.equal(pageStep({ step: "back", tab: true, reduced: false }), "back");
+  assert.equal(pageStep({ step: null, tab: true, reduced: false }), "page");
+  assert.equal(pageStep({ step: "in", tab: false, reduced: true }), "page");
+  assert.equal(pageStep({ step: "back", tab: false, reduced: true }), "page");
 });

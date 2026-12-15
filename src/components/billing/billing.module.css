@@ -473,7 +473,8 @@
   }
   .choices {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* As many tiles as there are choices, sharing the row: no empty cells after them. */
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 12px;
     overflow: visible;
     border: 0;
@@ -578,4 +579,18 @@
 .membership .choiceText strong {
   font-size: var(--fs-card);
   font-weight: var(--fw-bold);
+}
+/* On a wide screen the choices are tiles: no list card around them and no hairline between them;
+   a plain link tile (credits, sponsored) keeps its chevron level with its name. */
+@media (min-width: 900px) {
+  .membership .choices {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .membership .choice + .choice {
+    background-image: none;
+  }
+  .membership .choice:has(.plain) {
+    align-items: center;
+  }
 }

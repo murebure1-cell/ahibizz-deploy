@@ -90,3 +90,12 @@
     transition: none;
   }
 }
+/* On a computer the empty state takes a good part of the screen and stands in its middle, so no
+   bare band is left between it and the footer. */
+@media (min-width: 761px) {
+  .empty {
+    justify-content: center;
+    min-height: clamp(320px, 50dvh, 520px);
+    padding-block: var(--space-6);
+  }
+}

@@ -1231,3 +1231,38 @@
   font-size: var(--fs-card);
   font-weight: var(--fw-bold);
 }
+
+/* On a computer the globe takes the page and the numbers stand in a panel beside it, so the
+   phone's bottom sheet does not lie under a narrow column. */
+@media (min-width: 1024px) {
+  .world {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-8);
+    padding: var(--space-4) var(--space-8) var(--space-8);
+  }
+  .world > * {
+    width: auto;
+    grid-column: 1;
+  }
+  .world .stage {
+    align-self: stretch;
+  }
+  .globe {
+    width: min(520px, 100cqw, calc(100cqh - 42px));
+  }
+  .world .sheet {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    max-height: calc(100dvh - 2 * var(--space-8));
+    padding-bottom: var(--space-4);
+    border: 1px solid var(--ui-border);
+    border-radius: 28px;
+  }
+  .world .sheet .handle {
+    display: none;
+  }
+}

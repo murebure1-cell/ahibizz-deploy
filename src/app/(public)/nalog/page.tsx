@@ -9,6 +9,7 @@ import {
   readBusinessInquiry,
   readCalendarTarget,
 } from "../../../lib/business-today";
+import { msg } from "../../../lib/i18n/translate";
 import { type MessageTarget, messageLink, readMessageTarget } from "../../../lib/messaging";
 import {
   AccountAccessError,
@@ -18,7 +19,24 @@ import {
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj profil");
+/** The tab's title names the section on screen, as its large title does. */
+const sectionTitles: Record<string, string> = {
+  postavke: msg("Postavke"),
+  poruke: msg("Poruke"),
+  djelatnosti: msg("Moje djelatnosti"),
+  termini: msg("Moji termini"),
+  prijatelji: msg("Prijatelji"),
+  sacuvani: msg("Sačuvano"),
+  profil: msg("Uredi profil"),
+};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const section = (await searchParams).odjeljak;
+  return titled((typeof section === "string" && sectionTitles[section]) || msg("Moj profil"))();
+}
 
 export default async function AccountPage({
   searchParams,

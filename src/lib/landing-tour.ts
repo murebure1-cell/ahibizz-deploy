@@ -297,7 +297,7 @@ export const landingSteps = {
         text: msg("Hvala, vidimo se u petak!"),
       },
       {
-        name: "Apartmani Panonika",
+        name: "Apartmani Ogledni",
         photo: "/preview/detail.webp",
         role: "partner",
         text: msg("Gosti pitaju za doručak, može li?"),

@@ -91,13 +91,9 @@ test("motion.css keeps the shared tokens and only hides content inside no-prefer
     assert.ok(css.includes(token), token);
   const decorative = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.ok(decorative > 0);
-  for (const rule of [
-    "[data-stagger] > *",
-    "[data-toast=",
-    "[data-success-ring]",
-    "[data-banner=",
-    "[data-dot-pop]",
-    '[data-roll="run"]',
-  ])
+  // Owner, 2026-12-15: lists no longer rise row by row and digits no longer roll.
+  assert.ok(!css.includes("[data-stagger] > *"), "lists appear at once");
+  assert.ok(!css.includes('[data-roll="run"]'), "digits do not roll");
+  for (const rule of ["[data-toast=", "[data-success-ring]", "[data-banner=", "[data-dot-pop]"])
     assert.ok(css.indexOf(rule) > decorative, `${rule} animates only when motion is welcome`);
 });

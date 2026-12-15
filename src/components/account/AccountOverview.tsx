@@ -19,7 +19,7 @@ import {
 } from "../../lib/packages";
 import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
-import { marketingPath } from "../../lib/social-posts";
+import { marketingPath, socialPostsOffered } from "../../lib/social-posts";
 import { creditsPath, sponsoredPath } from "../../lib/sponsored";
 import { getSupportConfig } from "../../lib/support";
 import { Icon } from "../Icon";
@@ -253,7 +253,10 @@ export function AccountSummary({
         </div>
       )}
       <RowGroup title={t("Moje djelatnosti")}>
-        {hasBusiness ? (
+        {facts === null && !error ? (
+          // Until the account's facts arrive, say so: never "Objavi djelatnost" to an owner.
+          <Row title={t("Učitavanje…")} />
+        ) : hasBusiness ? (
           <>
             <Row
               icon="shop"
@@ -371,7 +374,9 @@ export function AccountSummary({
                 href="/nalog/analitika"
               />
             )}
-            {facts?.package && <Row icon="share" title={t("Marketing")} href={marketingPath} />}
+            {socialPostsOffered && facts?.package && (
+              <Row icon="share" title={t("Marketing")} href={marketingPath} />
+            )}
             {facts?.sponsored ? (
               <Row icon="layers" title={t("Sponzorisano")} href={sponsoredPath} />
             ) : (
