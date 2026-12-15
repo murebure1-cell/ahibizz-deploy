@@ -350,6 +350,12 @@
     padding-top: var(--space-6);
   }
 }
+/* On a computer the column widens, so a list screen does not read as a phone under the site header. */
+@media (min-width: 1024px) {
+  .screen {
+    width: min(720px, 100%);
+  }
+}
 /* A round control at the end of the bar, the same size as the way back (search, add). */
 .barAction {
   display: grid;
