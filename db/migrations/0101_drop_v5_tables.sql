@@ -12,7 +12,8 @@ BEGIN
         'saved_list_item', 'saved_list', 'stay_rules', 'message_image',
         'app_news_seen', 'app_news_translation', 'app_news', 'reported_conversation_view'
     ] LOOP
-        IF to_regclass('public.' || name) IS NOT NULL THEN
+        -- Names resolve through the search path, as every other migration's do.
+        IF to_regclass(quote_ident(name)) IS NOT NULL THEN
             EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I)', name) INTO filled;
             IF filled THEN
                 RAISE NOTICE 'v5 table % has rows; kept', name;
@@ -22,7 +23,7 @@ BEGIN
         END IF;
     END LOOP;
     -- The guard of the record of openings goes with its table, never while the table stays.
-    IF to_regclass('public.reported_conversation_view') IS NULL THEN
+    IF to_regclass('reported_conversation_view') IS NULL THEN
         DROP FUNCTION IF EXISTS reported_conversation_view_guard();
     END IF;
 END;
