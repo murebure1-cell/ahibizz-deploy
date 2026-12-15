@@ -253,7 +253,10 @@ export function AccountSummary({
         </div>
       )}
       <RowGroup title={t("Moje djelatnosti")}>
-        {hasBusiness ? (
+        {facts === null && !error ? (
+          // Until the account's facts arrive, say so: never "Objavi djelatnost" to an owner.
+          <Row title={t("Učitavanje…")} />
+        ) : hasBusiness ? (
           <>
             <Row
               icon="shop"
