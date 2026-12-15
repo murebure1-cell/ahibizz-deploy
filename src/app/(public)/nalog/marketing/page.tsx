@@ -78,7 +78,7 @@ export default async function MarketingPage({
   };
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Marketing")} backHref="/nalog" backLabel={t("Nalog")} />
+      <ScreenBar title={t("Marketing")} backHref="/nalog" backLabel={t("Moj profil")} />
       {!data ? (
         <p className={rowStyles.lead}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
       ) : (

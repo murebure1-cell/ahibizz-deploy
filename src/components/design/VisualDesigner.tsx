@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { contentPaths } from "../../lib/admin-navigation";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   type DesignVariant,
   defaultVisualDesign,
@@ -10,6 +10,9 @@ import {
   type VisualDesign,
 } from "../../lib/visual-design";
 import type { VisualDesignState } from "../../server/visual-design-store";
+import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
+import { rowStyles } from "../ui/Rows";
 import { designerFramePath } from "./AppProviders";
 import { HomeEditor, StyleInspector } from "./DesignInspector";
 import { saveVisualDesign } from "./design-actions";
@@ -54,6 +57,7 @@ function validate(design: VisualDesign) {
 }
 
 export function VisualDesigner({ initial, actor }: { initial: VisualDesignState; actor: string }) {
+  const t = useT();
   const [saved, setSaved] = useState(initial),
     [design, setDesign] = useState(initial.draft),
     [history, setHistory] = useState<VisualDesign[]>([]);
@@ -225,11 +229,18 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
   }
   return (
     <main id="glavni-sadrzaj" className={styles.editor}>
+      {/* The shared bar's markup with a plain link, so leaving asks about an unsaved draft. */}
+      <header className={rowStyles.bar} data-screen-bar="">
+        <a href={adminSectionPath("content")} className={rowStyles.back}>
+          <Icon name="chevron" />
+          <span className={rowStyles.backText}>{t("Sadržaj")}</span>
+        </a>
+        <span className={rowStyles.small} aria-hidden="true">
+          Uređivač izgleda
+        </span>
+      </header>
+      <h1 className={rowStyles.large}>Uređivač izgleda</h1>
       <header className={styles.head}>
-        <div>
-          <a href={contentPaths.home}>Sadržaj</a>
-          <h1>Uređivač izgleda</h1>
-        </div>
         <div className={styles.actions}>
           <button
             type="button"

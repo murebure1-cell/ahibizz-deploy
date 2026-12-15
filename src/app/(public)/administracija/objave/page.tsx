@@ -4,6 +4,7 @@ import { CopyPostText } from "../../../../components/marketing/CopyPostText";
 import { PostHead, PostPicture } from "../../../../components/marketing/SocialPost";
 import styles from "../../../../components/marketing/social-posts.module.css";
 import { RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
 import { socialPostsAdminPath } from "../../../../lib/social-posts";
@@ -65,7 +66,11 @@ export default async function SocialPostsAdminPage({
   }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Objave za mreže")} backHref="/administracija" backLabel={t("Nazad")} />
+      <ScreenBar
+        title={t("Objave za mreže")}
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
+      />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t("Administracija trenutno nije dostupna.")}

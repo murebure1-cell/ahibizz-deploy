@@ -13,4 +13,6 @@ export const webMenu: Messages = {
   ],
   // The administration account's places in the dock and menus (owner, 2026-12-03)
   Sadržaj: ["Content", "Inhalte", "المحتوى", "İçerik"],
+  // The administration menu's tools item, named on the way back from the screens it opens.
+  Alati: ["Tools", "Werkzeuge", "الأدوات", "Araçlar"],
 };

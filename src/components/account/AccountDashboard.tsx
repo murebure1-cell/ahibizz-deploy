@@ -325,6 +325,7 @@ function AccountWorkspace({
                   backHref="/nalog"
                   backLabel={t("Moj profil")}
                 >
+                  {section === "appointments" && <span data-bar-slot="appointments" />}
                   {section === "connections" && (
                     <Link
                       href="/ljudi"

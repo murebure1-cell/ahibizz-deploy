@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { OpeningMail } from "../../../../components/admin/OpeningMail";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { openingMailPath } from "../../../../lib/admin-navigation";
+import { adminSectionPath, openingMailPath } from "../../../../lib/admin-navigation";
 import type { OpeningMailStatus } from "../../../../lib/opening-mail";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
@@ -40,8 +40,8 @@ export default async function OpeningMailPage() {
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
         <ScreenBar
           title={t("Email o otvaranju")}
-          backHref="/administracija"
-          backLabel={t("Nazad")}
+          backHref={adminSectionPath("system")}
+          backLabel={t("Alati")}
         />
         <p className={rowStyles.lead} role="alert">
           {t("Administracija trenutno nije dostupna.")}

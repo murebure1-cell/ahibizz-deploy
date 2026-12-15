@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { menuPath } from "../../lib/app-menu";
 import { investmentNoticeOfferedText } from "../../lib/billing-texts";
 import { investmentPage, investmentPaths, investmentScreen } from "../../lib/investment";
 import { billingOffered } from "../../server/billing/config";
 import { getTranslator } from "../../server/i18n";
+import { placeBack } from "../../server/screen-back";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./investment-screen.module.css";
 import { ModelList } from "./ModelList";
@@ -15,10 +15,10 @@ import { ModelList } from "./ModelList";
  * business plans open later. The application itself is filled in on /investment, not here.
  */
 export async function InvestmentScreen() {
-  const t = await getTranslator();
+  const [t, back] = await Promise.all([getTranslator(), placeBack()]);
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investment-screen">
-      <ScreenBar title={t(investmentPage.title)} backHref={menuPath} backLabel={t("Nazad")} />
+      <ScreenBar title={t(investmentPage.title)} backHref={back.href} backLabel={t(back.label)} />
       <div className={styles.intro}>
         <span className={styles.pill}>{t(investmentPage.eyebrow)}</span>
         <p>{t(investmentScreen.lead)}</p>

@@ -1,31 +1,34 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import styles from "../../../components/support/resources.module.css";
-import { contentPaths } from "../../../lib/admin-navigation";
+import { Row, RowGroup, rowStyles, ScreenBar } from "../../../components/ui/Rows";
+import { adminSectionPath, contentPaths } from "../../../lib/admin-navigation";
 import {
   AccountAccessError,
   getAccountService,
   type SafeAccountProfile,
 } from "../../../server/auth/accounts";
+import { getTranslator } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sadržaj", robots: { index: false, follow: false } };
+export const metadata = { title: "Sav sadržaj", robots: { index: false, follow: false } };
 
 const places = [
   {
     href: contentPaths.articles,
+    icon: "doc",
     title: "Članci",
     text: "Piši, uređuj i objavljuj članke bloga.",
   },
   {
     href: contentPaths.design,
+    icon: "sliders",
     title: "Izgled početne",
     text: "Naslov, fotografija, redoslijed sekcija i boje koje vidi posjetilac.",
   },
   {
     href: contentPaths.categories,
+    icon: "layers",
     title: "Kategorije",
     text: "Kategorije i potkategorije u koje se razvrstavaju djelatnosti.",
   },
@@ -44,21 +47,30 @@ export default async function ContentHome() {
       redirect(loginPath);
   }
   if (profile && profile.role !== "owner") redirect("/nalog");
+  const t = await getTranslator();
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <Link href="/administracija">Administracija</Link>
-      <h1>Sadržaj</h1>
+    <main id="glavni-sadrzaj" className={rowStyles.screen}>
+      <ScreenBar
+        title="Sav sadržaj"
+        backHref={adminSectionPath("content")}
+        backLabel={t("Sadržaj")}
+      />
       {!profile ? (
-        <p role="alert">Sadržaj trenutno nije dostupan. Pokušaj ponovo kasnije.</p>
+        <p className={rowStyles.lead} role="alert">
+          Sadržaj trenutno nije dostupan. Pokušaj ponovo kasnije.
+        </p>
       ) : (
-        places.map((place) => (
-          <section key={place.href} className={styles.section}>
-            <h2>
-              <Link href={place.href}>{place.title}</Link>
-            </h2>
-            <p>{place.text}</p>
-          </section>
-        ))
+        <RowGroup>
+          {places.map((place) => (
+            <Row
+              key={place.href}
+              icon={place.icon}
+              title={place.title}
+              sub={place.text}
+              href={place.href}
+            />
+          ))}
+        </RowGroup>
       )}
     </main>
   );

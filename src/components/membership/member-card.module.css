@@ -22,14 +22,37 @@
 
 .face {
   --u: calc(100cqw / 428);
-  --card-ink: var(--member-basic-ink);
-  --card-muted: var(--member-basic-muted);
-  --card-name: var(--card-ink);
+  /* Each membership sets its material here (Dizajn temelj, 2026-12-14); Basic is the app's graphite. */
+  --card-b1: var(--tier-basic-b1);
+  --card-b2: var(--tier-basic-b2);
+  --card-metal: var(--tier-basic-m2);
+  --card-ink: var(--tier-basic-ink);
+  --card-muted: var(--tier-basic-sub);
+  --card-name: var(--tier-basic-word);
+  --card-line: var(--tier-basic-line);
+  --card-line2: var(--tier-basic-line2);
+  --card-shadow: var(--tier-basic-shadow);
+  --card-shine-opacity: 0;
+  --card-shine-time: var(--motion-tier-shine-startup);
+  /* The owner's logo pattern stands still on the card. */
+  --pattern-drift-time: 0s;
+  --pattern-first: var(--card-ink);
+  --pattern-second: var(--card-metal);
+  --pattern-first-opacity: 0.06;
+  --pattern-second-opacity: 0.22;
   position: absolute;
   inset: 0;
   overflow: hidden;
   isolation: isolate;
-  border-radius: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 22);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in srgb, var(--card-metal) 14%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(135deg, var(--card-b1), var(--card-b2));
+  box-shadow: var(--card-shadow);
   color: var(--card-ink);
   font-family: var(--font-sans);
   /* Card text is laid out left to right as printed, in every language. */
@@ -38,151 +61,122 @@
   transform-style: preserve-3d;
   transition: transform var(--motion-card-tilt) var(--ease-out);
 }
-
-/* Materials */
-.card[data-tier="basic"] .face {
-  background: linear-gradient(
-    135deg,
-    var(--member-basic-a) 0%,
-    var(--member-basic-b) 58%,
-    var(--member-basic-c) 100%
-  );
-  box-shadow:
-    inset 0 0 0 1px var(--member-basic-edge),
-    var(--member-shadow);
-}
 .card[data-tier="startup"] .face {
-  --card-ink: var(--member-startup-ink);
-  --card-muted: var(--member-startup-muted);
-  --card-name: var(--member-mint);
-  background:
-    radial-gradient(120% 90% at 100% 0%, var(--member-mint-glow) 0%, transparent 55%),
-    linear-gradient(160deg, var(--member-startup-a) 0%, var(--member-startup-b) 100%);
-  box-shadow:
-    inset 0 0 0 1.5px var(--member-mint-edge),
-    inset 0 0 calc(var(--u) * 24) var(--member-mint-faint),
-    var(--member-shadow);
+  --card-b1: var(--tier-startup-b1);
+  --card-b2: var(--tier-startup-b2);
+  --card-metal: var(--tier-startup-m2);
+  --card-ink: var(--tier-startup-ink);
+  --card-muted: var(--tier-startup-sub);
+  --card-name: var(--tier-startup-word);
+  --card-line: var(--tier-startup-line);
+  --card-line2: var(--tier-startup-line2);
+  --card-shadow: var(--tier-startup-shadow);
+  --card-shine-opacity: 0.16;
+  --card-shine-time: var(--motion-tier-shine-startup);
+  --pattern-first-opacity: 0.08;
+  --pattern-second-opacity: 0.3;
 }
 .card[data-tier="business"] .face {
-  --card-ink: var(--member-business-ink);
-  --card-muted: var(--member-business-muted);
-  background:
-    repeating-linear-gradient(
-      90deg,
-      var(--member-brush) 0px,
-      var(--member-brush) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0px,
-      transparent 7px,
-      var(--member-brush-2) 7px,
-      var(--member-brush-2) 8px
-    ),
-    linear-gradient(
-      115deg,
-      var(--member-business-c) 0%,
-      var(--member-business-a) 35%,
-      var(--member-business-b) 70%,
-      var(--member-business-c) 100%
-    );
-  box-shadow:
-    inset 0 0 0 1px var(--member-business-edge),
-    var(--member-shadow);
+  --card-b1: var(--tier-business-b1);
+  --card-b2: var(--tier-business-b2);
+  --card-metal: var(--tier-business-m2);
+  --card-ink: var(--tier-business-ink);
+  --card-muted: var(--tier-business-sub);
+  --card-name: var(--tier-business-word);
+  --card-line: var(--tier-business-line);
+  --card-line2: var(--tier-business-line2);
+  --card-shadow: var(--tier-business-shadow);
+  --card-shine-opacity: 0.22;
+  --card-shine-time: var(--motion-tier-shine-business);
+  --pattern-first-opacity: 0.08;
+  --pattern-second-opacity: 0.36;
 }
 .card[data-tier="enterprise"] .face {
-  --card-ink: var(--member-enterprise-ink);
-  --card-muted: var(--member-enterprise-muted);
-  --card-name: var(--member-mint);
-  background:
-    repeating-linear-gradient(
-      45deg,
-      var(--member-carbon) 0px,
-      var(--member-carbon) 2px,
-      transparent 2px,
-      transparent 5px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      var(--member-carbon) 0px,
-      var(--member-carbon) 2px,
-      transparent 2px,
-      transparent 5px
-    ),
-    linear-gradient(150deg, var(--member-enterprise-a) 0%, var(--member-enterprise-b) 100%);
-  box-shadow:
-    inset 0 0 0 1px var(--member-enterprise-edge),
-    var(--member-shadow);
+  --card-b1: var(--tier-enterprise-b1);
+  --card-b2: var(--tier-enterprise-b2);
+  --card-metal: var(--tier-enterprise-m2);
+  --card-ink: var(--tier-enterprise-ink);
+  --card-muted: var(--tier-enterprise-sub);
+  --card-name: var(--tier-enterprise-word);
+  --card-line: var(--tier-enterprise-line);
+  --card-line2: var(--tier-enterprise-line2);
+  --card-shadow: var(--tier-enterprise-shadow);
+  --card-shine-opacity: 0.32;
+  --card-shine-time: var(--motion-tier-shine-enterprise);
+  --pattern-first-opacity: 0.1;
+  --pattern-second-opacity: 0.42;
 }
 
+/* The pattern gives way towards the holder's name on the start side, as on the profile card. */
 .card .pattern {
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.7) 45%, #000);
+}
+/* A hairline edge in the card's metal, brighter along the top like a bevel. */
+.edge {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  inline-size: 100%;
-  block-size: 100%;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--card-line),
+    inset 0 1px 0 var(--card-line2);
+  pointer-events: none;
 }
-.patternLo {
-  color: var(--member-basic-lo);
-}
-.patternHi {
-  color: var(--member-basic-hi);
-}
-.edgeLine {
+/* The diagonal light: a band at 18 degrees that crosses the card in 22 % of each period. */
+.shine {
   position: absolute;
-  inset-inline: calc(var(--u) * 24);
-  inset-block-end: 0;
-  block-size: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--member-mint), transparent);
-  opacity: 0.7;
-}
-.metalLight {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(100deg, transparent 20%, var(--member-metal-hi) 42%, transparent 60%);
-}
-.holo {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+  inset-block: -40%;
+  inset-inline-start: 0;
+  z-index: 0;
+  inline-size: calc(var(--u) * 130);
   background: linear-gradient(
-    118deg,
-    transparent 28%,
-    var(--member-holo-a) 44%,
-    var(--member-holo-b) 52%,
-    var(--member-holo-c) 58%,
-    transparent 72%
+    to right,
+    transparent,
+    color-mix(in srgb, var(--tier-shine) calc(var(--card-shine-opacity) * 100%), transparent),
+    transparent
   );
+  transform: translateX(calc(var(--u) * -220)) rotate(18deg);
+  opacity: 0;
+  pointer-events: none;
 }
-.card .ring {
-  position: absolute;
-  inset-inline-start: calc(var(--u) * 249.52);
-  inset-block-start: calc(var(--u) * 38.88);
-  inline-size: calc(var(--u) * 176.96);
-  block-size: calc(var(--u) * 176.96);
-  overflow: visible;
-  color: var(--member-mint);
+@media (prefers-reduced-motion: no-preference) {
+  .card:not([data-tier="basic"]) .shine {
+    opacity: 1;
+    animation: member-shine var(--card-shine-time) linear var(--motion-tier-shine-delay) infinite;
+  }
 }
-.ringBase {
-  stroke: var(--member-ring-base);
-}
-.ringArc {
-  transform-origin: 88.48px 88.48px;
+@keyframes member-shine {
+  0% {
+    transform: translateX(calc(var(--u) * -220)) rotate(18deg);
+  }
+  22%,
+  100% {
+    transform: translateX(calc(var(--u) * 640)) rotate(18deg);
+  }
 }
 
 /* Front */
 .mint {
-  color: var(--member-mint);
+  color: var(--card-metal);
 }
 /* Prefixed so a page's own icon rule (for example `.profile svg`) cannot shrink the card's drawings. */
 .card .wordmark {
   display: block;
   inline-size: 100%;
   block-size: auto;
+}
+.logo,
+.tierSpot,
+.nfc,
+.emboss,
+.holder,
+.since,
+.backLogo,
+.backTier,
+.qr,
+.backText,
+.legal {
+  z-index: 2;
 }
 .logo {
   position: absolute;
@@ -250,16 +244,16 @@
 .embossHi {
   inset-inline-start: calc(var(--u) * -1);
   inset-block-start: calc(var(--u) * -1);
-  color: var(--member-emboss-hi);
+  color: color-mix(in srgb, var(--card-metal) 30%, transparent);
 }
 .embossLo {
   inset-inline-start: calc(var(--u) * 1);
   inset-block-start: calc(var(--u) * 1.5);
-  color: var(--member-emboss-lo);
+  color: rgb(0 0 0 / 0.45);
 }
 .embossBase {
   inset: 0;
-  color: var(--member-emboss-base);
+  color: color-mix(in srgb, var(--card-metal) 10%, transparent);
 }
 .holder {
   position: absolute;
@@ -383,10 +377,10 @@
   border-radius: calc(var(--u) * 4);
   background: repeating-linear-gradient(
     -45deg,
-    var(--member-signature-a) 0px,
-    var(--member-signature-a) 4px,
-    var(--member-signature-b) 4px,
-    var(--member-signature-b) 8px
+    var(--card-line2) 0px,
+    var(--card-line2) 4px,
+    var(--card-line) 4px,
+    var(--card-line) 8px
   );
 }
 .legal {
@@ -394,55 +388,16 @@
   inset-inline: calc(var(--u) * 24);
   inset-block-end: calc(var(--u) * 16);
   padding-block-start: calc(var(--u) * 10);
-  border-block-start: 1px solid var(--member-back-line);
+  border-block-start: 1px solid var(--card-line);
   color: var(--card-muted);
   font-size: calc(var(--u) * 10);
   line-height: calc(var(--u) * 14);
 }
 
-/* The sheen that passes over a showcase card on hover; hidden at rest. */
-.sheen {
-  position: absolute;
-  inset-block: calc(var(--u) * -40);
-  inset-inline-start: 0;
-  inline-size: calc(var(--u) * 160);
-  background: linear-gradient(100deg, transparent 0%, var(--member-sheen) 50%, transparent 100%);
-  opacity: 0;
-  transform: translateX(calc(var(--u) * -200)) skewX(-12deg);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ringArc[data-motion] {
-    animation: member-ring var(--motion-card-ring) linear infinite;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .card[data-showcase]:hover .face,
-    :global([data-card-host]:hover) .card[data-showcase] .face {
-      transform: rotateX(4deg) rotateY(-7deg);
-    }
-    .card[data-showcase]:hover .sheen,
-    :global([data-card-host]:hover) .card[data-showcase] .sheen {
-      animation: member-sheen var(--motion-card-sheen) var(--ease-card) both;
-    }
-  }
-}
-@keyframes member-ring {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes member-sheen {
-  0% {
-    opacity: 0;
-    transform: translateX(calc(var(--u) * -200)) skewX(-12deg);
-  }
-  20%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(calc(var(--u) * 520)) skewX(-12deg);
+/* A showcase card (the landing) tilts a little under a fine pointer. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .card[data-showcase]:hover .face,
+  :global([data-card-host]:hover) .card[data-showcase] .face {
+    transform: rotateX(4deg) rotateY(-7deg);
   }
 }

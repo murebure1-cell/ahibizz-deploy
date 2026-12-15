@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   BusinessImportError,
   type ImportFile,
@@ -22,7 +23,11 @@ import {
   previewBusinessImport,
   runBusinessImport,
 } from "../../lib/business-import-runner";
+import { useT } from "../i18n/LocaleProvider";
+import { ScreenBar } from "../ui/Rows";
+import admin from "./admin-screens.module.css";
 import styles from "./business-import.module.css";
+import { FilePicker } from "./FilePicker";
 import { AdminRequestError } from "./responses";
 
 function failureText(error: unknown): string {
@@ -65,6 +70,7 @@ export function BusinessImport({
     [error, setError] = useState(""),
     [denied, setDenied] = useState(false),
     [selectedName, setSelectedName] = useState("");
+  const t = useT();
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null),
     generation = useRef(0),
@@ -235,139 +241,142 @@ export function BusinessImport({
   const finished =
     !!file && !!journal && journal.rows.every((r) => ["done", "existing"].includes(r.stage));
   return (
-    <main id="glavni-sadrzaj" className={styles.layout}>
-      <header className={styles.heading}>
-        <div>
-          <Link href="/administracija?odjeljak=djelatnosti">Djelatnosti</Link>
-          <h1>Uvoz djelatnosti</h1>
-        </div>
-      </header>
-      <section className={styles.panel} aria-label="Pripremljeni javni podaci">
-        <label className={styles.label} htmlFor="business-import-file">
-          Pripremljena JSON datoteka
-        </label>
-        <input
-          ref={input}
-          id="business-import-file"
-          type="file"
-          accept="application/json,.json"
-          disabled={busy || denied}
-          onChange={(e) => void select(e.target.files?.[0])}
-        />
-        <p className={styles.hint}>
-          Javni podaci i logotipi. Postojeće djelatnosti ostaju sačuvane.
-        </p>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
+    <main id="glavni-sadrzaj" className={admin.wide}>
+      <ScreenBar
+        title="Uvoz djelatnosti"
+        backHref={adminSectionPath("businesses")}
+        backLabel={t("Djelatnosti")}
+      />
+      <div className={`${styles.layout} ${admin.flush}`}>
+        <section className={styles.panel} aria-label="Pripremljeni javni podaci">
+          <label className={styles.label} htmlFor="business-import-file">
+            Pripremljena JSON datoteka
+          </label>
+          <FilePicker
+            inputRef={input}
+            id="business-import-file"
+            accept="application/json,.json"
+            disabled={busy || denied}
+            fileName={selectedName}
+            onChange={(e) => void select(e.target.files?.[0])}
+          />
+          <p className={styles.hint}>
+            Javni podaci i logotipi. Postojeće djelatnosti ostaju sačuvane.
           </p>
-        )}
-        {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Fuvoz-prijava">Na prijavu</Link>}
-      </section>
-      {file && preview && (
-        <>
-          <section className={styles.panel}>
-            <div className={styles.summary}>
-              <div>
-                <strong>{file.records.length}</strong>
-                <span>Djelatnosti</span>
-              </div>
-              <div>
-                <strong>{existing}</strong>
-                <span>Preskočeno postojećih</span>
-              </div>
-              <div>
-                <strong>{completed}</strong>
-                <span>Objavljeno</span>
-              </div>
-            </div>
-            <p className={styles.hint}>
-              {selectedName} · {file.hash.slice(0, 12)}
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
             </p>
-            {!finished && preview.missingCategories.length > 0 && (
-              <details open>
-                <summary>Kategorije za dodavanje ({preview.missingCategories.length})</summary>
-                <ul>
-                  {preview.missingCategories.map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <div className={styles.actions}>
-              <button
-                type="button"
-                disabled={busy || finished || denied}
-                onClick={() => void start()}
-              >
-                {busy
-                  ? "Uvoz je u toku…"
-                  : finished
-                    ? "Uvoz završen"
-                    : journal
-                      ? "Provjeri i nastavi"
-                      : "Objavi djelatnosti"}
-              </button>
-              {finished && (
-                <button type="button" disabled={busy || denied} onClick={() => void newImport()}>
-                  Novi uvoz
-                </button>
+          )}
+          {denied && (
+            <Link href="/prijava?nastavi=%2Fadministracija%2Fuvoz-prijava">Na prijavu</Link>
+          )}
+        </section>
+        {file && preview && (
+          <>
+            <section className={styles.panel}>
+              <div className={styles.summary}>
+                <div>
+                  <strong>{file.records.length}</strong>
+                  <span>Djelatnosti</span>
+                </div>
+                <div>
+                  <strong>{existing}</strong>
+                  <span>Preskočeno postojećih</span>
+                </div>
+                <div>
+                  <strong>{completed}</strong>
+                  <span>Objavljeno</span>
+                </div>
+              </div>
+              <p className={styles.hint}>
+                {selectedName} · {file.hash.slice(0, 12)}
+              </p>
+              {!finished && preview.missingCategories.length > 0 && (
+                <details open>
+                  <summary>Kategorije za dodavanje ({preview.missingCategories.length})</summary>
+                  <ul>
+                    {preview.missingCategories.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </details>
               )}
-              <span role="status" aria-live="polite">
-                {finished
-                  ? "Sve potvrđene objave su sačuvane."
-                  : journal?.pending
-                    ? "Radnja čeka potvrdu."
-                    : ""}
-              </span>
-            </div>
-          </section>
-          <section className={styles.panel} aria-label="Pregled djelatnosti">
-            <div className={styles.tableWrap}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Djelatnost</th>
-                    <th>Kategorija</th>
-                    <th>Grad</th>
-                    <th>Logo</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {file.records.map((r) => {
-                    const state = journal?.rows.find((s) => s.sourceId === r.sourceId),
-                      status =
-                        state?.stage ??
-                        (preview.existing.some((e) => e.sourceId === r.sourceId)
-                          ? "existing"
-                          : "todo");
-                    const labels = {
-                      todo: "Spremna",
-                      created: "Nacrt",
-                      logo: "Spremna za objavu",
-                      done: "Objavljena",
-                      existing: "Postoji — preskočena",
-                    };
-                    return (
-                      <tr key={r.sourceId}>
-                        <th scope="row">{r.business.title}</th>
-                        <td>
-                          {r.category.name}
-                          {r.category.subcategory ? ` / ${r.category.subcategory}` : ""}
-                        </td>
-                        <td>{r.business.city ?? "—"}</td>
-                        <td>{r.logo ? "Da" : "—"}</td>
-                        <td>{labels[status]}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  disabled={busy || finished || denied}
+                  onClick={() => void start()}
+                >
+                  {busy
+                    ? "Uvoz je u toku…"
+                    : finished
+                      ? "Uvoz završen"
+                      : journal
+                        ? "Provjeri i nastavi"
+                        : "Objavi djelatnosti"}
+                </button>
+                {finished && (
+                  <button type="button" disabled={busy || denied} onClick={() => void newImport()}>
+                    Novi uvoz
+                  </button>
+                )}
+                <span role="status" aria-live="polite">
+                  {finished
+                    ? "Sve potvrđene objave su sačuvane."
+                    : journal?.pending
+                      ? "Radnja čeka potvrdu."
+                      : ""}
+                </span>
+              </div>
+            </section>
+            <section className={styles.panel} aria-label="Pregled djelatnosti">
+              <div className={styles.tableWrap}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Djelatnost</th>
+                      <th>Kategorija</th>
+                      <th>Grad</th>
+                      <th>Logo</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {file.records.map((r) => {
+                      const state = journal?.rows.find((s) => s.sourceId === r.sourceId),
+                        status =
+                          state?.stage ??
+                          (preview.existing.some((e) => e.sourceId === r.sourceId)
+                            ? "existing"
+                            : "todo");
+                      const labels = {
+                        todo: "Spremna",
+                        created: "Nacrt",
+                        logo: "Spremna za objavu",
+                        done: "Objavljena",
+                        existing: "Postoji — preskočena",
+                      };
+                      return (
+                        <tr key={r.sourceId}>
+                          <th scope="row">{r.business.title}</th>
+                          <td>
+                            {r.category.name}
+                            {r.category.subcategory ? ` / ${r.category.subcategory}` : ""}
+                          </td>
+                          <td>{r.business.city ?? "—"}</td>
+                          <td>{r.logo ? "Da" : "—"}</td>
+                          <td>{labels[status]}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
+        )}
+      </div>
     </main>
   );
 }

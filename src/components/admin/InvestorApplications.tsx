@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -79,8 +80,8 @@ export async function InvestorApplicationList({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investor-applications">
       <ScreenBar
         title={t("Prijave investitora")}
-        backHref="/administracija"
-        backLabel={t("Nazad")}
+        backHref={adminSectionPath("system")}
+        backLabel={t("Alati")}
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
@@ -174,7 +175,7 @@ export async function InvestorApplicationDetail({
         <ScreenBar
           title={t("Prijava investitora")}
           backHref={investmentPaths.admin}
-          backLabel={t("Nazad")}
+          backLabel={t("Prijave investitora")}
         />
         {unavailable ? (
           <p className={styles.notice} data-bad="" role="alert">
@@ -191,7 +192,7 @@ export async function InvestorApplicationDetail({
       <ScreenBar
         title={t("Prijava investitora")}
         backHref={investorListPath(application.status)}
-        backLabel={t("Nazad")}
+        backLabel={t("Prijave investitora")}
       />
       <Notice notice={notice} />
       <RowGroup title={t("Podaci iz prijave")}>

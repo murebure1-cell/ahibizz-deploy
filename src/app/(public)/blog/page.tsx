@@ -10,6 +10,7 @@ import { AccountAccessError } from "../../../server/auth/accounts";
 import { articleFilters, getContentHub } from "../../../server/content-hub";
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
+import { placeBack } from "../../../server/screen-back";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("AhiBizz blog", {
@@ -23,7 +24,7 @@ export default async function BlogPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireOpen();
-  const t = await getTranslator();
+  const [t, back] = await Promise.all([getTranslator(), placeBack()]);
   const filters = articleFilters(await searchParams);
   const service = getContentHub();
   let data: Awaited<ReturnType<NonNullable<typeof service>["publicPage"]>> | undefined;
@@ -52,7 +53,7 @@ export default async function BlogPage({
   // list's name over the featured article as a large card, then the rest as rows of one card.
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
-      <ScreenBar title={t("Blog")} backHref="/meni" backLabel={t("Meni")} />
+      <ScreenBar title={t("Blog")} backHref={back.href} backLabel={t(back.label)} />
       <search>
         <form action="/blog" className={styles.search}>
           <Icon name="search" aria-hidden="true" />

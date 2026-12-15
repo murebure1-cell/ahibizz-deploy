@@ -1,5 +1,6 @@
 import { ModerationQueue } from "../../../../components/moderation/ModerationQueue";
 import { ModerationUnavailable } from "../../../../components/moderation/ModerationUnavailable";
+import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { msg } from "../../../../lib/i18n/translate";
 import { moderationPaths } from "../../../../lib/moderation";
 import { titled } from "../../../../server/i18n";
@@ -19,7 +20,7 @@ export default async function ModerationQueuePage() {
     return (
       <ModerationUnavailable
         title={msg("Nalazi i prijave")}
-        backHref="/administracija"
+        backHref={adminSectionPath("system")}
         missing={msg("Podaci trenutno nisu dostupni.")}
         status={read.status}
       />

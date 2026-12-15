@@ -137,10 +137,19 @@
 
 /* The device's own notification control brings its layout; here it only needs room. */
 .push {
-  padding: 4px 14px 12px;
+  padding: 0;
 }
 .push > * {
   border-top: 0;
+}
+/* The device's push row is a plain row of this card, not a card of its own inside it. */
+.push > div:first-child {
+  background-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.push > :not(div:first-child) {
+  margin: 0 14px 12px;
 }
 .push:focus {
   outline: none;

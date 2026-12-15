@@ -65,7 +65,7 @@ export async function InspectionTasks({ tasks }: { tasks: InspectionTask[] }) {
   );
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspection-tasks">
-      <ScreenBar title={t("Inspekcija")} backHref="/nalog" backLabel={t("Nazad")} />
+      <ScreenBar title={t("Inspekcija")} backHref="/nalog" backLabel={t("Moj profil")} />
       <InspectorBadge />
       <RowGroup title={t("Otvoreni zadaci")}>
         {open.length ? open.map(row) : <Row title={t("Nema otvorenih zadataka.")} />}

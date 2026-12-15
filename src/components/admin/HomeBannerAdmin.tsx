@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import {
   type HomeBannerAdmin,
@@ -68,8 +69,8 @@ export async function HomeBannerAdminScreen({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-banner-admin">
       <ScreenBar
         title={t("Reklamni baner")}
-        backHref={editing ? homeBannerPath : "/administracija"}
-        backLabel={t("Nazad")}
+        backHref={editing ? homeBannerPath : adminSectionPath("content")}
+        backLabel={editing ? t("Reklamni baner") : t("Sadržaj")}
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">

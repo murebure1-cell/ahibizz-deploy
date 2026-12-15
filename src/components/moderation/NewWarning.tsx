@@ -104,7 +104,16 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
     }
   }
 
-  const bar = <ScreenBar title={t("Nova opomena")} backHref={back} backLabel={t("Nazad")} />;
+  // Opened from a finding in the queue it returns there; otherwise from the account's warnings.
+  const bar = draft.inspection ? (
+    <ScreenBar
+      title={t("Nova opomena")}
+      backHref={moderationPaths.queue}
+      backLabel={t("Nalazi i prijave")}
+    />
+  ) : (
+    <ScreenBar title={t("Nova opomena")} backHref={back} backLabel={t("Nalog")} />
+  );
   if (result)
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
