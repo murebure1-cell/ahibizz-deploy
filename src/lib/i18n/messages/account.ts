@@ -99,7 +99,6 @@ export const account: Messages = {
     "محادثات غير مقروءة",
     "Okunmamış sohbetler",
   ],
-  "Pregled naloga": ["Account overview", "Kontoübersicht", "نظرة عامة على الحساب", "Hesap özeti"],
   Članarina: ["Membership", "Mitgliedschaft", "العضوية", "Üyelik"],
   "Još nemaš djelatnost. Dodaj je da te ljudi pronađu u pretrazi.": [
     "You have no business yet. Add one so people can find you in search.",
@@ -107,29 +106,11 @@ export const account: Messages = {
     "ليس لديك نشاط تجاري بعد. أضف واحدًا ليجدك الناس في البحث.",
     "Henüz işletmen yok. İnsanların seni aramada bulması için bir tane ekle.",
   ],
-  "Uredi lične podatke": [
-    "Edit personal details",
-    "Persönliche Daten bearbeiten",
-    "تعديل البيانات الشخصية",
-    "Kişisel bilgileri düzenle",
-  ],
   "Pravila privatnosti": [
     "Privacy policy",
     "Datenschutzerklärung",
     "سياسة الخصوصية",
     "Gizlilik politikası",
-  ],
-  "Zatraži pristup podacima": [
-    "Request access to your data",
-    "Datenauskunft anfordern",
-    "اطلب الوصول إلى بياناتك",
-    "Verilerine erişim iste",
-  ],
-  "Zatraži brisanje naloga": [
-    "Request account deletion",
-    "Kontolöschung beantragen",
-    "اطلب حذف الحساب",
-    "Hesabın silinmesini iste",
   ],
   "Verifikacija profila": [
     "Profile verification",
@@ -149,13 +130,6 @@ export const account: Messages = {
     "ملفك الشخصي غير موثّق بعد.",
     "Profilin henüz doğrulanmadı.",
   ],
-  "Oznaka potvrđuje da je AhiBizz provjerio tvoj identitet. Dodjeljuje je administrator nakon ručne provjere; članarina je ne donosi.":
-    [
-      "The badge confirms that AhiBizz has checked your identity. An administrator grants it after a manual check; a membership does not include it.",
-      "Das Abzeichen bestätigt, dass AhiBizz deine Identität geprüft hat. Ein Administrator vergibt es nach manueller Prüfung; eine Mitgliedschaft enthält es nicht.",
-      "تؤكد الشارة أن AhiBizz تحقق من هويتك. يمنحها المسؤول بعد مراجعة يدوية، ولا تأتي مع أي عضوية.",
-      "Rozet, AhiBizz'in kimliğini kontrol ettiğini gösterir. Bir yönetici elle kontrol ettikten sonra verir; üyelikle birlikte gelmez.",
-    ],
   "Zatraži verifikaciju": [
     "Request verification",
     "Verifizierung anfragen",
@@ -173,12 +147,6 @@ export const account: Messages = {
     "{count} von {limit}",
     "{count} من {limit}",
     "{count} / {limit}",
-  ],
-  "Na AhiBizzu od": [
-    "On AhiBizz since",
-    "Bei AhiBizz seit",
-    "على AhiBizz منذ",
-    "AhiBizz'de şu tarihten beri",
   ],
   "Trenutna lozinka nije tačna.": [
     "The current password is not correct.",
@@ -259,32 +227,11 @@ export const account: Messages = {
     "احفظ كلمة المرور الجديدة",
     "Yeni şifreyi kaydet",
   ],
-  "Prema uređaju": ["Match device", "Wie Gerät", "حسب الجهاز", "Cihaza göre"],
-  Svijetlo: ["Light", "Hell", "فاتح", "Açık"],
-  Tamno: ["Dark", "Dunkel", "داكن", "Koyu"],
   "Postavke su sačuvane.": [
     "Settings saved.",
     "Einstellungen gespeichert.",
     "تم حفظ الإعدادات.",
     "Ayarlar kaydedildi.",
-  ],
-  "Korisničke informacije": [
-    "User information",
-    "Benutzerinformationen",
-    "معلومات المستخدم",
-    "Kullanıcı bilgileri",
-  ],
-  "Email za prijavu": [
-    "Sign-in email",
-    "Anmelde-E-Mail",
-    "البريد الإلكتروني لتسجيل الدخول",
-    "Giriş e-postası",
-  ],
-  "Verifikacija emaila": [
-    "Email verification",
-    "E-Mail-Bestätigung",
-    "التحقق من البريد الإلكتروني",
-    "E-posta doğrulaması",
   ],
   "Tema aplikacije": ["App theme", "App-Design", "مظهر التطبيق", "Uygulama teması"],
   "Osvježi postavke": [
@@ -298,12 +245,6 @@ export const account: Messages = {
     "Mitteilungen auf dem Gerät",
     "الإشعارات على الجهاز",
     "Cihaz bildirimleri",
-  ],
-  "Privatnost i podaci": [
-    "Privacy and data",
-    "Datenschutz und Daten",
-    "الخصوصية والبيانات",
-    "Gizlilik ve veriler",
   ],
   "Postavka je sačuvana.": [
     "Setting saved.",
@@ -407,18 +348,6 @@ export const account: Messages = {
     "جارٍ تحميل التقويم",
     "Takvim yükleniyor",
   ],
-  "Primljeni zahtjevi": [
-    "Received requests",
-    "Erhaltene Anfragen",
-    "الطلبات المستلمة",
-    "Gelen istekler",
-  ],
-  "Poslani zahtjevi": [
-    "Sent requests",
-    "Gesendete Anfragen",
-    "الطلبات المرسلة",
-    "Gönderilen istekler",
-  ],
   "Još nemaš prijatelja na AhiBizzu.": [
     "You have no friends on AhiBizz yet.",
     "Du hast noch keine Freunde auf AhiBizz.",
@@ -489,7 +418,6 @@ export const account: Messages = {
     "AhiBizz'deki insanlar",
   ],
   "Pretraga ljudi": ["People search", "Personensuche", "البحث عن أشخاص", "Kişi arama"],
-  "Ime ili grad": ["Name or city", "Name oder Stadt", "الاسم أو المدينة", "Ad ya da şehir"],
   Pronađi: ["Find", "Finden", "ابحث", "Bul"],
   "Još nema javnih profila.": [
     "No public profiles yet.",
@@ -644,18 +572,6 @@ export const account: Messages = {
   "Sadržaj profila": ["Profile content", "Profilinhalt", "محتوى الملف", "Profil içeriği"],
   "O meni": ["About me", "Über mich", "عني", "Hakkımda"],
   "Osnovni podaci": ["Basic details", "Grunddaten", "البيانات الأساسية", "Temel bilgiler"],
-  "Podaci još nisu dodani.": [
-    "No details added yet.",
-    "Noch keine Angaben hinzugefügt.",
-    "لم تُضف بيانات بعد.",
-    "Henüz bilgi eklenmedi.",
-  ],
-  "Vještine još nisu dodane.": [
-    "No skills added yet.",
-    "Noch keine Fähigkeiten hinzugefügt.",
-    "لم تُضف مهارات بعد.",
-    "Henüz beceri eklenmedi.",
-  ],
   "Prijavi profil": ["Report profile", "Profil melden", "الإبلاغ عن الملف", "Profili bildir"],
   "Promjena nije potvrđena. Provjeri stanje ili ponovi isti pokušaj.": [
     "The change was not confirmed. Check the state or repeat the same attempt.",
@@ -731,20 +647,7 @@ export const account: Messages = {
     "ستظهر عمليات البحث المحفوظة هنا.",
     "Kaydedilen aramalar burada görünecek.",
   ],
-  "Zatvori mapu": ["Close map", "Karte schließen", "إغلاق الخريطة", "Haritayı kapat"],
-  "Učitavam mapu…": [
-    "Loading map…",
-    "Karte wird geladen…",
-    "جارٍ تحميل الخريطة…",
-    "Harita yükleniyor…",
-  ],
   Otvori: ["Open", "Öffnen", "فتح", "Aç"],
-  "Djelatnosti po državama i gradovima": [
-    "Businesses by country and city",
-    "Betriebe nach Ländern und Städten",
-    "الأنشطة التجارية حسب الدول والمدن",
-    "Ülke ve şehirlere göre işletmeler",
-  ],
   "Djelatnosti po državama": [
     "Businesses by country",
     "Betriebe nach Ländern",
@@ -836,12 +739,6 @@ export const account: Messages = {
   "Obriši pretragu": ["Clear search", "Suche löschen", "مسح البحث", "Aramayı temizle"],
   Sandučić: ["Inbox", "Posteingang", "صندوق الوارد", "Gelen kutusu"],
   Lično: ["Personal", "Persönlich", "شخصي", "Kişisel"],
-  "Status razgovora": [
-    "Conversation status",
-    "Status der Unterhaltung",
-    "حالة المحادثة",
-    "Sohbet durumu",
-  ],
   Svi: ["All", "Alle", "الكل", "Tümü"],
   Nepročitani: ["Unread", "Ungelesen", "غير المقروءة", "Okunmamış"],
   "{count} nepročitan": [
@@ -887,12 +784,6 @@ export const account: Messages = {
     "Keine ungelesenen Unterhaltungen",
     "لا توجد محادثات غير مقروءة",
     "Okunmamış sohbet yok",
-  ],
-  "Još nema razgovora": [
-    "No conversations yet",
-    "Noch keine Unterhaltungen",
-    "لا توجد محادثات بعد",
-    "Henüz sohbet yok",
   ],
   "Stranice razgovora": [
     "Conversation pages",
@@ -1228,12 +1119,6 @@ export const account: Messages = {
     "تعديل الملف الشخصي",
     "Kişisel profili düzenle",
   ],
-  "Tvoje ime, iskustvo i vještine.": [
-    "Your name, experience and skills.",
-    "Dein Name, deine Erfahrung und Fähigkeiten.",
-    "اسمك وخبرتك ومهاراتك.",
-    "Adın, deneyimin ve becerilerin.",
-  ],
   Promijeni: ["Change", "Ändern", "تغيير", "Değiştir"],
   "Odaberi profilnu fotografiju": [
     "Choose a profile photo",
@@ -1242,15 +1127,7 @@ export const account: Messages = {
     "Profil fotoğrafı seç",
   ],
   Naslovnica: ["Cover", "Titelbild", "الغلاف", "Kapak"],
-  "Promijeni naslovnicu": ["Change cover", "Titelbild ändern", "تغيير الغلاف", "Kapağı değiştir"],
-  "Dodaj naslovnicu": ["Add cover", "Titelbild hinzufügen", "إضافة غلاف", "Kapak ekle"],
   "Odaberi naslovnicu": ["Choose cover", "Titelbild wählen", "اختر الغلاف", "Kapak seç"],
-  "Naslovnica trenutno nije dostupna.": [
-    "The cover is not available right now.",
-    "Das Titelbild ist gerade nicht verfügbar.",
-    "الغلاف غير متاح حاليًا.",
-    "Kapak şu anda kullanılamıyor.",
-  ],
   "Datum rođenja": ["Date of birth", "Geburtsdatum", "تاريخ الميلاد", "Doğum tarihi"],
   "Privatno · ne prikazuje se na profilu": [
     "Private · not shown on the profile",
@@ -1265,12 +1142,6 @@ export const account: Messages = {
     "Bis zu 1.200 Zeichen",
     "حتى 1200 حرف",
     "En fazla 1.200 karakter",
-  ],
-  "Do 15 vještina · Enter za dodavanje": [
-    "Up to 15 skills · Enter to add",
-    "Bis zu 15 Fähigkeiten · Eingabe zum Hinzufügen",
-    "حتى 15 مهارة · Enter للإضافة",
-    "En fazla 15 beceri · Eklemek için Enter",
   ],
   "Dodaj vještinu": ["Add skill", "Fähigkeit hinzufügen", "إضافة مهارة", "Beceri ekle"],
   Dodaj: ["Add", "Hinzufügen", "إضافة", "Ekle"],
@@ -1958,36 +1829,7 @@ export const account: Messages = {
     "Bu hesap yönetimi yapar. Kişisel profiline Menü → Hesap değiştir ile geçersin.",
   ],
   "Na administraciju": ["To the administration", "Zur Verwaltung", "إلى الإدارة", "Yönetime git"],
-  "čeka odluku: {count}": [
-    "waiting for a decision: {count}",
-    "wartet auf Entscheidung: {count}",
-    "بانتظار قرار: {count}",
-    "karar bekliyor: {count}",
-  ],
-  "Čeka odluku": [
-    "Waiting for a decision",
-    "Wartet auf Entscheidung",
-    "بانتظار قرار",
-    "Karar bekliyor",
-  ],
-  "Blog članak": ["Blog article", "Blogartikel", "مقال مدونة", "Blog yazısı"],
-  Obavještenje: ["Notice", "Mitteilung", "إشعار", "Duyuru"],
-  Upravljanje: ["Management", "Verwaltung", "الإدارة", "Yönetim"],
-  "Nalozi i članarine": [
-    "Accounts and memberships",
-    "Konten und Mitgliedschaften",
-    "الحسابات والعضويات",
-    "Hesaplar ve üyelikler",
-  ],
-  "Djelatnosti i kategorije": [
-    "Businesses and categories",
-    "Betriebe und Kategorien",
-    "الأعمال والفئات",
-    "İşletmeler ve kategoriler",
-  ],
   "Pregled Reelsa": ["Reels review", "Reels-Prüfung", "مراجعة الريلز", "Reels incelemesi"],
-  "Blog i sadržaj": ["Blog and content", "Blog und Inhalte", "المدونة والمحتوى", "Blog ve içerik"],
-  Mailovi: ["Emails", "E-Mails", "رسائل البريد", "E-postalar"],
   "Zahtjevi i prijave": [
     "Requests and reports",
     "Anfragen und Meldungen",
@@ -1995,12 +1837,6 @@ export const account: Messages = {
     "Talepler ve bildirimler",
   ],
   Sponzorisano: ["Sponsored", "Gesponsert", "ممول", "Sponsorlu"],
-  "Prijavljen si kao administracija. Objave i odluke nose ovo ime, ne tvoje lično.": [
-    "You are signed in as the administration. Posts and decisions carry this name, not your personal one.",
-    "Du bist als Verwaltung angemeldet. Beiträge und Entscheidungen tragen diesen Namen, nicht deinen persönlichen.",
-    "أنت مسجل بصفتك الإدارة. تحمل المنشورات والقرارات هذا الاسم، لا اسمك الشخصي.",
-    "Yönetim olarak giriş yaptın. Yayınlar ve kararlar kişisel adını değil bu adı taşır.",
-  ],
   "Previše pokušaja. Sačekaj minut pa pokušaj ponovo.": [
     "Too many attempts. Wait a minute and try again.",
     "Zu viele Versuche. Warte eine Minute und versuche es erneut.",
@@ -2057,12 +1893,6 @@ export const account: Messages = {
     "Zur Verwaltung",
     "دخول الإدارة",
     "Yönetim girişi",
-  ],
-  "Kako me drugi vide": [
-    "How others see me",
-    "Wie andere mich sehen",
-    "كيف يراني الآخرون",
-    "Başkaları beni nasıl görüyor",
   ],
   "Otvori djelatnost": ["Open business", "Betrieb öffnen", "افتح النشاط", "İşletmeyi aç"],
   "Reelsi tvoje članarine za ovaj period su iskorišteni.": [
@@ -2130,12 +1960,6 @@ export const account: Messages = {
     "Profilaufrufe · 30 Tage",
     "مشاهدات الملف · 30 يومًا",
     "Profil görüntüleme · 30 gün",
-  ],
-  "Pregledi djelatnosti · 30 dana": [
-    "Business views · 30 days",
-    "Betriebsaufrufe · 30 Tage",
-    "مشاهدات الأعمال · 30 يومًا",
-    "İşletme görüntüleme · 30 gün",
   ],
   "Google nalog": ["Google account", "Google-Konto", "حساب Google", "Google hesabı"],
   "Google prijava je odvojena. Prijavljuješ se emailom i lozinkom.": [
@@ -2699,18 +2523,6 @@ export const account: Messages = {
     "أنتِ وحدكِ من تبدأين المراسلة.",
     "İlk yazan yalnızca sen olursun.",
   ],
-  "Poruke stižu samo od onih koje dopustiš.": [
-    "Messages arrive only from people you allow.",
-    "Nachrichten kommen nur von Personen, die du erlaubst.",
-    "تصلكِ الرسائل فقط ممن تسمحين لهم.",
-    "Mesajlar yalnızca izin verdiğin kişilerden gelir.",
-  ],
-  "Dopuštene osobe": [
-    "Allowed people",
-    "Erlaubte Personen",
-    "الأشخاص المسموح لهم",
-    "İzin verilen kişiler",
-  ],
   "Dopuštene osobe · {count}": [
     "Allowed people · {count}",
     "Erlaubte Personen · {count}",
@@ -2822,12 +2634,6 @@ export const account: Messages = {
     "Die Einstellung wurde nicht gespeichert. Versuch es erneut.",
     "لم يُحفظ الإعداد. حاول مجددًا.",
     "Ayar kaydedilmedi. Yeniden dene.",
-  ],
-  "Zahtjev nije poslan. Pokušaj ponovo.": [
-    "The request was not sent. Try again.",
-    "Die Anfrage wurde nicht gesendet. Versuch es erneut.",
-    "لم يُرسل الطلب. حاول مجددًا.",
-    "İstek gönderilmedi. Yeniden dene.",
   ],
   "Osoba je dodana među dopuštene.": [
     "The person was added to the allowed people.",

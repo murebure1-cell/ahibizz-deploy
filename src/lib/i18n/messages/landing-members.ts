@@ -45,12 +45,6 @@ export const landingMembers: Messages = {
       "تحدد صاحبة العمل بنفسها أن خدمتها للنساء فقط. تظهر العلامة في الملف قبل أن تحجز، ويمكن للإدارة إزالتها إن لم تكن صحيحة.",
       "İşletme sahibi, hizmetinin yalnızca kadınlara açık olduğunu kendisi işaretler. İşaret, randevu almadan önce profilde görünür; doğru değilse yönetim kaldırabilir.",
     ],
-  "Posebne pogodnosti uključujemo redom.": [
-    "We are adding special benefits one by one.",
-    "Besondere Vorteile schalten wir nach und nach frei.",
-    "نضيف المزايا الخاصة تباعاً.",
-    "Özel avantajları sırayla açıyoruz.",
-  ],
   "Nalog je isti za sve.": [
     "The account is the same for everyone.",
     "Das Konto ist für alle gleich.",

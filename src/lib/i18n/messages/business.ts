@@ -110,7 +110,6 @@ export const business: Messages = {
     "موعد بالهاتف / إدخال يدوي",
     "Telefonla randevu / manuel kayıt",
   ],
-  FOTOGRAFIJE: ["PHOTOS", "FOTOS", "الصور", "FOTOĞRAFLAR"],
   "Do 8 fotografija · JPG, PNG ili WebP · do 4 MB": [
     "Up to 8 photos · JPG, PNG or WebP · up to 4 MB",
     "Bis zu 8 Fotos · JPG, PNG oder WebP · bis 4 MB",
@@ -577,12 +576,6 @@ export const business: Messages = {
     "لن تظهر ساعات العمل.",
     "Çalışma saatleri gösterilmeyecek.",
   ],
-  "Sačuvaj promjene": [
-    "Save changes",
-    "Änderungen speichern",
-    "حفظ التغييرات",
-    "Değişiklikleri kaydet",
-  ],
   "Podaci djelatnosti": [
     "Business details",
     "Betriebsdaten",
@@ -609,18 +602,6 @@ export const business: Messages = {
     "İşinin adı ne?",
   ],
   "Izaberi kategoriju": ["Choose a category", "Kategorie wählen", "اختر فئة", "Kategori seç"],
-  "Izaberi podkategoriju": [
-    "Choose a subcategory",
-    "Unterkategorie wählen",
-    "اختر فئة فرعية",
-    "Alt kategori seç",
-  ],
-  "Bez podkategorije": [
-    "No subcategory",
-    "Ohne Unterkategorie",
-    "بدون فئة فرعية",
-    "Alt kategori yok",
-  ],
   "O tvom poslu": ["About your business", "Über dein Geschäft", "عن عملك", "İşin hakkında"],
   "Ukratko opiši šta nudiš.": [
     "Briefly describe what you offer.",
@@ -947,29 +928,11 @@ export const business: Messages = {
     "لا توجد أنشطة تجارية مؤرشفة.",
     "Arşivlenmiş işletme yok.",
   ],
-  "Tvoj sljedeći korak počinje ovdje.": [
-    "Your next step starts here.",
-    "Dein nächster Schritt beginnt hier.",
-    "خطوتك التالية تبدأ هنا.",
-    "Bir sonraki adımın burada başlıyor.",
-  ],
   "Ovdje ćeš pronaći arhivirane profile.": [
     "Archived profiles will appear here.",
     "Hier findest du archivierte Profile.",
     "ستجد هنا الملفات المؤرشفة.",
     "Arşivlenen profilleri burada bulacaksın.",
-  ],
-  "Dodaj osnovne podatke o svom poslu.": [
-    "Add the basic details of your business.",
-    "Füge die Grunddaten deines Geschäfts hinzu.",
-    "أضف البيانات الأساسية لعملك.",
-    "İşinin temel bilgilerini ekle.",
-  ],
-  "Kalendar smještaja": [
-    "Accommodation calendar",
-    "Unterkunftskalender",
-    "تقويم الإقامة",
-    "Konaklama takvimi",
   ],
   "Javni profil": ["Public profile", "Öffentliches Profil", "الملف العام", "Herkese açık profil"],
   Uredi: ["Edit", "Bearbeiten", "تعديل", "Düzenle"],
@@ -1310,7 +1273,6 @@ export const business: Messages = {
     "Yer yüklenemedi. Yeniden seç ya da haritada işaretle.",
   ],
   "{count} dana": ["{count|day|days}", "{count} {count|Tag|Tage}", "{count} يوم", "{count} gün"],
-  "Iznos:": ["Amount:", "Betrag:", "المبلغ:", "Tutar:"],
   "Djelatnost nije dostupna.": [
     "The business is not available.",
     "Der Betrieb ist nicht verfügbar.",

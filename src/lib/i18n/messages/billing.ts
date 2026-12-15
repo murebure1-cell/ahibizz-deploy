@@ -107,12 +107,6 @@ export const billing: Messages = {
     "تم دفع {price}. أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
     "{price} ödendi. Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
   ],
-  "Račun je poslan na email. Članarina se već vidi u aplikaciji.": [
-    "The invoice was sent by email. The membership already shows in the app.",
-    "Die Rechnung wurde per E-Mail gesendet. Die Mitgliedschaft ist in der App schon sichtbar.",
-    "أُرسلت الفاتورة بالبريد الإلكتروني. العضوية ظاهرة الآن في التطبيق.",
-    "Fatura e-postayla gönderildi. Üyelik uygulamada şimdiden görünüyor.",
-  ],
   "Otvori AhiBizz": ["Open AhiBizz", "AhiBizz öffnen", "افتح AhiBizz", "AhiBizz'i aç"],
   "Besplatna godina je istekla. Plati Basic da dodaješ djelatnosti, sobe i vozila. Ništa nije obrisano.":
     [

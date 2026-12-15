@@ -8,12 +8,6 @@ export const content: Messages = {
     "أدلة ونصائح للأعمال وأخبار لمجتمع AhiBizz.",
     "AhiBizz topluluğu için rehberler, iş ipuçları ve haberler.",
   ],
-  "Vodiči za lakše korištenje, savjeti za tvoj posao i novosti iz zajednice.": [
-    "Guides for easier use, tips for your business and community news.",
-    "Ratgeber für die einfache Nutzung, Tipps für dein Geschäft und Neuigkeiten aus der Community.",
-    "أدلة لاستخدام أسهل، ونصائح لعملك، وأخبار المجتمع.",
-    "Daha kolay kullanım için rehberler, işin için ipuçları ve topluluk haberleri.",
-  ],
   "Pretraži članke": [
     "Search articles",
     "Artikel durchsuchen",
@@ -60,26 +54,12 @@ export const content: Messages = {
     "Bu seçim için makale yok.",
   ],
   "Stranice članaka": ["Article pages", "Artikelseiten", "صفحات المقالات", "Makale sayfaları"],
-  "Nazad na blog": ["Back to the blog", "Zurück zum Blog", "العودة إلى المدونة", "Bloga dön"],
   "Prijavi se za čuvanje članka": [
     "Sign in to save the article",
     "Melde dich an, um den Artikel zu speichern",
     "سجّل الدخول لحفظ المقالة",
     "Makaleyi kaydetmek için giriş yap",
   ],
-  "Pogledaj ostale članke": [
-    "See other articles",
-    "Weitere Artikel ansehen",
-    "شاهد مقالات أخرى",
-    "Diğer makalelere bak",
-  ],
-  "Blokada zaustavlja nove poruke i zahtjeve za prijateljstvo između vas. Razgovori koje već imaš ostaju u porukama.":
-    [
-      "Blocking stops new messages and friend requests between you. Conversations you already have stay in your messages.",
-      "Eine Blockierung stoppt neue Nachrichten und Freundschaftsanfragen zwischen euch. Bestehende Unterhaltungen bleiben in den Nachrichten.",
-      "يوقف الحظر الرسائل وطلبات الصداقة الجديدة بينكما. تبقى المحادثات الحالية في الرسائل.",
-      "Engelleme aranızdaki yeni mesajları ve arkadaşlık isteklerini durdurur. Mevcut sohbetlerin mesajlarda kalır.",
-    ],
   "Lista trenutno nije dostupna. Pokušaj ponovo kasnije.": [
     "The list is not available right now. Try again later.",
     "Die Liste ist gerade nicht verfügbar. Versuche es später erneut.",
@@ -113,12 +93,6 @@ export const content: Messages = {
     "Tümünü okundu işaretle",
   ],
   Novo: ["New", "Neu", "جديد", "Yeni"],
-  "Još nema obavijesti.": [
-    "No notifications yet.",
-    "Noch keine Mitteilungen.",
-    "لا توجد إشعارات بعد.",
-    "Henüz bildirim yok.",
-  ],
   "Stranice obavijesti": [
     "Notification pages",
     "Mitteilungsseiten",
@@ -538,12 +512,6 @@ export const content: Messages = {
     "قراءة {count} دقيقة",
     "{count} dk okuma",
   ],
-  "Izdvojeno na blogu": [
-    "Featured on the blog",
-    "Im Blog hervorgehoben",
-    "مميز في المدونة",
-    "Blogda öne çıkan",
-  ],
   Izdvojeno: ["Featured", "Hervorgehoben", "مميز", "Öne çıkan"],
   Traži: ["Search", "Suchen", "ابحث", "Ara"],
   "Kako da vratim pristup nalogu?": [
@@ -639,25 +607,12 @@ export const content: Messages = {
     "كيف أضيف نشاطًا تجاريًا أو أعدّله؟",
     "İşletme nasıl eklerim ya da düzenlerim?",
   ],
-  "Pitaj AhiBizz vodič": [
-    "Ask the AhiBizz guide",
-    "Frag den AhiBizz-Ratgeber",
-    "اسأل دليل AhiBizz",
-    "AhiBizz rehberine sor",
-  ],
   "Šta želiš saznati?": [
     "What would you like to know?",
     "Was möchtest du wissen?",
     "ماذا تريد أن تعرف؟",
     "Ne öğrenmek istiyorsun?",
   ],
-  "Npr. Kako da promijenim termin?": [
-    "E.g. How do I change an appointment?",
-    "Z. B. Wie ändere ich einen Termin?",
-    "مثلًا: كيف أغيّر موعدًا؟",
-    "Örn. Randevumu nasıl değiştiririm?",
-  ],
-  "Brza pitanja": ["Quick questions", "Schnelle Fragen", "أسئلة سريعة", "Hızlı sorular"],
   "Probaj kraće pitanje, odaberi temu iznad ili piši podršci.": [
     "Try a shorter question, choose a topic above or write to support.",
     "Versuche eine kürzere Frage, wähle oben ein Thema oder schreibe dem Support.",
@@ -670,26 +625,8 @@ export const content: Messages = {
     "انقل السؤال إلى طلب",
     "Soruyu isteğe aktar",
   ],
-  "Kontaktiraj podršku": [
-    "Contact support",
-    "Support kontaktieren",
-    "تواصل مع الدعم",
-    "Destekle iletişime geç",
-  ],
-  "Opiši problem. Odgovor dobivaš emailom.": [
-    "Describe the problem. You get the answer by email.",
-    "Beschreibe das Problem. Die Antwort erhältst du per E-Mail.",
-    "صف المشكلة. ستصلك الإجابة بالبريد الإلكتروني.",
-    "Sorunu anlat. Yanıtı e-postayla alırsın.",
-  ],
   Tema: ["Topic", "Thema", "الموضوع", "Konu"],
   Ostalo: ["Other", "Sonstiges", "أخرى", "Diğer"],
-  "Opis problema": [
-    "Problem description",
-    "Problembeschreibung",
-    "وصف المشكلة",
-    "Sorun açıklaması",
-  ],
   "Kada se desilo i na kojoj stranici?": [
     "When did it happen and on which page?",
     "Wann ist es passiert und auf welcher Seite?",
@@ -1376,12 +1313,6 @@ export const content: Messages = {
     "{count} yeni mesaj",
   ],
   "Pročitaj još": ["Read more", "Weiterlesen", "اقرأ المزيد", "Daha fazla oku"],
-  "Kratki odgovori na najčešća pitanja, na jednom mjestu.": [
-    "Short answers to the most common questions, in one place.",
-    "Kurze Antworten auf die häufigsten Fragen an einem Ort.",
-    "إجابات قصيرة على الأسئلة الأكثر شيوعًا في مكان واحد.",
-    "En sık sorulan sorulara kısa yanıtlar, tek bir yerde.",
-  ],
   "Npr. lozinka, termin, članarina": [
     "E.g. password, appointment, membership",
     "Z. B. Passwort, Termin, Mitgliedschaft",
@@ -1397,7 +1328,6 @@ export const content: Messages = {
     "Bize yaz. Yanıt hesabının e-postasına gelir.",
   ],
   "Email podrške": ["Support email", "Support-E-Mail", "بريد الدعم", "Destek e-postası"],
-  "Dijelovi pomoći": ["Parts of help", "Bereiche der Hilfe", "أقسام المساعدة", "Yardım bölümleri"],
   "Nazad na pomoć": ["Back to help", "Zurück zur Hilfe", "العودة إلى المساعدة", "Yardıma dön"],
   "Pitanja o ovom tekstu": [
     "Questions about this text",

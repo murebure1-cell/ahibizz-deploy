@@ -69,18 +69,6 @@ export const directory: Messages = {
   Prethodna: ["Previous", "Zurück", "السابق", "Önceki"],
   "Stranica {page}": ["Page {page}", "Seite {page}", "الصفحة {page}", "Sayfa {page}"],
   Sljedeća: ["Next", "Weiter", "التالي", "Sonraki"],
-  "Stranica nije pronađena.": [
-    "Page not found.",
-    "Seite nicht gefunden.",
-    "الصفحة غير موجودة.",
-    "Sayfa bulunamadı.",
-  ],
-  "Link je možda pogrešan ili je stranica uklonjena.": [
-    "The link may be wrong or the page was removed.",
-    "Der Link ist vielleicht falsch oder die Seite wurde entfernt.",
-    "ربما يكون الرابط خاطئًا أو تمت إزالة الصفحة.",
-    "Bağlantı yanlış olabilir ya da sayfa kaldırılmış olabilir.",
-  ],
   "Ovaj Reel je istekao.": [
     "This Reel has ended.",
     "Dieses Reel ist abgelaufen.",
@@ -140,7 +128,6 @@ export const directory: Messages = {
   ],
   Lista: ["List", "Liste", "القائمة", "Liste"],
   Uputstva: ["Directions", "Route", "الاتجاهات", "Yol tarifi"],
-  "Manje kategorija": ["Fewer categories", "Weniger Kategorien", "فئات أقل", "Daha az kategori"],
   "Npr. Tuzla": ["E.g. Tuzla", "Z. B. Tuzla", "مثلًا: توزلا", "Örn. Tuzla"],
   Kategorija: ["Category", "Kategorie", "الفئة", "Kategori"],
   "Sve kategorije": ["All categories", "Alle Kategorien", "كل الفئات", "Tüm kategoriler"],
@@ -298,66 +285,6 @@ export const directory: Messages = {
     "افتح خريطة {city}",
     "{city} haritasını aç",
   ],
-  "{count|djelatnost|djelatnosti}": [
-    "{count|business|businesses}",
-    "{count|Betrieb|Betriebe}",
-    "{count|نشاط تجاري|أنشطة تجارية}",
-    "{count|işletme|işletme}",
-  ],
-  "u {count} državi": [
-    "in {count} {count|country|countries}",
-    "in {count} {count|Land|Ländern}",
-    "في {count} {count|دولة|دول}",
-    "{count} ülkede",
-  ],
-  "u {count} države": [
-    "in {count} {count|country|countries}",
-    "in {count} {count|Land|Ländern}",
-    "في {count} {count|دولة|دول}",
-    "{count} ülkede",
-  ],
-  "u {count} država": [
-    "in {count} {count|country|countries}",
-    "in {count} {count|Land|Ländern}",
-    "في {count} {count|دولة|دول}",
-    "{count} ülkede",
-  ],
-  "i {count} gradu": [
-    "and {count} {count|city|cities}",
-    "und {count} {count|Stadt|Städten}",
-    "و{count} {count|مدينة|مدن}",
-    "ve {count} şehirde",
-  ],
-  "i {count} grada": [
-    "and {count} {count|city|cities}",
-    "und {count} {count|Stadt|Städten}",
-    "و{count} {count|مدينة|مدن}",
-    "ve {count} şehirde",
-  ],
-  "i {count} gradova": [
-    "and {count} {count|city|cities}",
-    "und {count} {count|Stadt|Städten}",
-    "و{count} {count|مدينة|مدن}",
-    "ve {count} şehirde",
-  ],
-  "u {count} gradu": [
-    "in {count} {count|city|cities}",
-    "in {count} {count|Stadt|Städten}",
-    "في {count} {count|مدينة|مدن}",
-    "{count} şehirde",
-  ],
-  "u {count} grada": [
-    "in {count} {count|city|cities}",
-    "in {count} {count|Stadt|Städten}",
-    "في {count} {count|مدينة|مدن}",
-    "{count} şehirde",
-  ],
-  "u {count} gradova": [
-    "in {count} {count|city|cities}",
-    "in {count} {count|Stadt|Städten}",
-    "في {count} {count|مدينة|مدن}",
-    "{count} şehirde",
-  ],
   "Ovdje će se vidjeti gdje nas sve ima.": [
     "This is where you will see everywhere we are.",
     "Hier wird zu sehen sein, wo es uns überall gibt.",
@@ -391,23 +318,11 @@ export const directory: Messages = {
     "Konum haritada işaretli.",
   ],
   "Poslovni profil": ["Business profile", "Betriebsprofil", "الملف التجاري", "İşletme profili"],
-  "Povratak na djelatnosti": [
-    "Back to businesses",
-    "Zurück zu den Betrieben",
-    "العودة إلى الأنشطة التجارية",
-    "İşletmelere dön",
-  ],
   "Nazad na rezultate": [
     "Back to results",
     "Zurück zu den Ergebnissen",
     "العودة إلى النتائج",
     "Sonuçlara dön",
-  ],
-  "Opcije djelatnosti": [
-    "Business options",
-    "Optionen",
-    "خيارات النشاط التجاري",
-    "İşletme seçenekleri",
   ],
   "Prijavi djelatnost": [
     "Report business",
@@ -419,7 +334,6 @@ export const directory: Messages = {
   Pozovi: ["Call", "Anrufen", "اتصال", "Ara"],
   "Pošalji email": ["Send email", "E-Mail senden", "إرسال بريد إلكتروني", "E-posta gönder"],
   "Web stranica": ["Website", "Website", "الموقع الإلكتروني", "Web sitesi"],
-  "Na ovoj stranici": ["On this page", "Auf dieser Seite", "في هذه الصفحة", "Bu sayfada"],
   "O djelatnosti": ["About", "Über den Betrieb", "نبذة", "Hakkında"],
   "Radno vrijeme": ["Opening hours", "Öffnungszeiten", "ساعات العمل", "Çalışma saatleri"],
   Galerija: ["Gallery", "Galerie", "المعرض", "Galeri"],
@@ -448,12 +362,6 @@ export const directory: Messages = {
     "راسل النشاط التجاري",
     "İşletmeye mesaj gönder",
   ],
-  "Pogledaj lokaciju na karti": [
-    "See the location on the map",
-    "Standort auf der Karte ansehen",
-    "شاهد الموقع على الخريطة",
-    "Konumu haritada gör",
-  ],
   "Nema rezultata za „Otvoreno sada“.": [
     "No results for “Open now”.",
     "Keine Ergebnisse für „Jetzt geöffnet“.",
@@ -472,12 +380,6 @@ export const directory: Messages = {
     "نجهّز المكان لأول الأنشطة التجارية.",
     "İlk işletmeler için yer hazırlıyoruz.",
   ],
-  "Pokušaj s drugim nazivom ili proširi područje pretrage.": [
-    "Try another name or widen the search area.",
-    "Versuche einen anderen Namen oder erweitere das Suchgebiet.",
-    "جرّب اسمًا آخر أو وسّع نطاق البحث.",
-    "Başka bir ad dene ya da arama alanını genişlet.",
-  ],
   "Ovdje ćeš pronaći prve objavljene profile.": [
     "The first published profiles will appear here.",
     "Hier findest du die ersten veröffentlichten Profile.",
@@ -489,12 +391,6 @@ export const directory: Messages = {
     "Auch andere Betriebe zeigen",
     "اعرض الأنشطة الأخرى أيضًا",
     "Diğer işletmeleri de göster",
-  ],
-  "Ukloni uslove pretrage": [
-    "Remove search conditions",
-    "Suchkriterien entfernen",
-    "إزالة شروط البحث",
-    "Arama koşullarını kaldır",
   ],
   "Upoznaj AhiBizz": [
     "Discover AhiBizz",
@@ -572,7 +468,6 @@ export const directory: Messages = {
   "Tvoja recenzija": ["Your review", "Deine Bewertung", "تقييمك", "Yorumun"],
   "Napiši recenziju": ["Write a review", "Bewertung schreiben", "اكتب تقييمًا", "Yorum yaz"],
   Ocjena: ["Rating", "Bewertung", "التقييم", "Puan"],
-  "Tvoje iskustvo": ["Your experience", "Deine Erfahrung", "تجربتك", "Deneyimin"],
   "Sačuvaj izmjene": [
     "Save changes",
     "Änderungen speichern",

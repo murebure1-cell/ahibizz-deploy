@@ -49,7 +49,6 @@ export const moderation: Messages = {
     "الإنذارات والتفتيش",
     "Uyarılar ve denetim",
   ],
-  "Otvoreni: {count}": ["Open: {count}", "Offen: {count}", "مفتوحة: {count}", "Açık: {count}"],
   "{count} od 3": ["{count} of 3", "{count} von 3", "{count} من 3", "{count}/3"],
   "Opomena {count} od 3": [
     "Warning {count} of 3",
@@ -683,12 +682,6 @@ export const moderation: Messages = {
     "Regelverstoß melden",
     "أبلغ عن مخالفة القواعد",
     "Kural ihlalini bildir",
-  ],
-  "Nazad na profil": [
-    "Back to the profile",
-    "Zurück zum Profil",
-    "العودة إلى الملف",
-    "Profile dön",
   ],
   "Napiši konkretno: šta, kada i gdje. Najmanje 20 znakova.": [
     "Be specific: what, when and where. At least 20 characters.",

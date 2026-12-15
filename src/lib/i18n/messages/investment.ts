@@ -292,7 +292,6 @@ export const investment: Messages = {
     "طلب مستثمر",
     "Yatırımcı başvurusu",
   ],
-  "Nove: {count}": ["New: {count}", "Neu: {count}", "جديدة: {count}", "Yeni: {count}"],
   "Nove prijave: {count}": [
     "New applications: {count}",
     "Neue Bewerbungen: {count}",

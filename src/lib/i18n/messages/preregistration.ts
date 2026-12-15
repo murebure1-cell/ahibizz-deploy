@@ -145,12 +145,6 @@ export const preregistration: Messages = {
     "Dosyadaki kayıtlar",
   ],
   "Novi nalozi": ["New accounts", "Neue Konten", "حسابات جديدة", "Yeni hesaplar"],
-  "Nove djelatnosti (nacrti)": [
-    "New businesses (drafts)",
-    "Neue Betriebe (Entwürfe)",
-    "أنشطة تجارية جديدة (مسودات)",
-    "Yeni işletmeler (taslaklar)",
-  ],
   "Nove kategorije": ["New categories", "Neue Kategorien", "فئات جديدة", "Yeni kategoriler"],
   "Već uvezeno": ["Already imported", "Bereits importiert", "مستورد من قبل", "Zaten aktarıldı"],
   "Dobit će obavijest": [
@@ -367,13 +361,6 @@ export const preregistration: Messages = {
     "احذف تسجيلًا مسبقًا بناءً على طلب",
     "İstek üzerine ön kaydı sil",
   ],
-  "Za osobu koja je pisala podršci prije nego što je ušla u aplikaciju: briše se njen nalog i nacrt djelatnosti. Brisanje je trajno.":
-    [
-      "For a person who wrote to support before entering the app: their account and the business draft are erased. The erasure is permanent.",
-      "Für eine Person, die dem Support geschrieben hat, bevor sie die App betreten hat: Ihr Konto und der Betriebsentwurf werden gelöscht. Die Löschung ist endgültig.",
-      "لشخص راسل الدعم قبل دخوله التطبيق: يُحذف حسابه ومسودة نشاطه التجاري. الحذف نهائي.",
-      "Uygulamaya girmeden önce desteğe yazan kişi için: hesabı ve işletme taslağı silinir. Silme kalıcıdır.",
-    ],
   "Email adresa iz pretprijave": [
     "Email address from the pre-registration",
     "E-Mail-Adresse aus der Voranmeldung",
