@@ -32,7 +32,7 @@ import styles from "./moderation.module.css";
 /**
  * Every request of these screens gives up after 15 s: a save that hangs ends as a failure that
  * can be sent again (marking with the same cities is the same request), never as endless
- * "Spremanje…".
+ * "Čuvam…".
  */
 const requestTimeoutMs = 15_000;
 const api = createModerationAdminApi();
@@ -77,8 +77,8 @@ export function InspectorList({
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspectors">
       <ScreenBar
         title={t("Inspektori")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("rules")}
+        backLabel={t("Prijave i pravila")}
       />
       <RowGroup title={t("Inspektori")}>
         {inspectors.length ? (
@@ -348,7 +348,7 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
             onClick={() => void save()}
           >
             {busy
-              ? t("Spremanje…")
+              ? t("Čuvam…")
               : saveFailed
                 ? t("Pokušaj ponovo")
                 : account.marked

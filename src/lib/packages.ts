@@ -127,8 +127,6 @@ export function packageMonthlyChargeEurCents(id: PackageId): number {
 export function packageRank(id: PackageId): number {
   return packageIds.indexOf(id);
 }
-/** The fixed rate of the convertible mark, as shown beside a price in euros. */
-export const kmPerEur = 1.95583;
 export function packageFreeMonths(id: PackageId): number {
   return catalogue[id].freeMonths;
 }

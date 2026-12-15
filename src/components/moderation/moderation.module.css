@@ -91,7 +91,7 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .button:active:not(:disabled) {
   scale: 0.97;
@@ -209,8 +209,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.chips button,
-.chip {
+.chips button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -234,10 +233,6 @@
 .chips button:disabled {
   opacity: 0.55;
   cursor: default;
-}
-.chip svg {
-  width: 14px;
-  height: 14px;
 }
 
 /* Evidence: up to four photos in a row, a tile to add one. */
@@ -386,12 +381,13 @@
   line-height: 24px;
   overflow-wrap: anywhere;
 }
-.who span {
+/* The line under the name; the avatar is a span of its own and keeps its colours. */
+.who div span {
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 18px;
 }
-.who span[data-tone="danger"] {
+.who div span[data-tone="danger"] {
   color: var(--ui-danger);
 }
 
@@ -440,15 +436,6 @@
 .alert {
   margin: 0;
   color: var(--ui-danger);
-  font-size: 14px;
-  line-height: 20px;
-}
-.done {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-success-soft);
-  color: var(--ui-success);
   font-size: 14px;
   line-height: 20px;
 }

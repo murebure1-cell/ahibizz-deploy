@@ -57,9 +57,7 @@ export function sponsoredMailCopy(
     subject: `Sponzorisano je isteklo: ${business} — AhiBizz`,
     title: "Sponzorisano je isteklo.",
     intro: `${place} za ${business} završio je ${ends} Djelatnost ostaje vidljiva kao i prije.`,
-    paragraphs: [
-      "U aplikaciji nema plaćanja. Mjesto prikaza se uključuje i plaća Ahi kreditima na ahibizz.com.",
-    ],
+    paragraphs: ["Mjesto prikaza uključuješ i plaćaš Ahi kreditima na ahibizz.com."],
     actionLabel: "Produži na ahibizz.com",
     note,
   };

@@ -24,3 +24,21 @@ export function cameFromMenu(referer: string | null): boolean {
     return false;
   }
 }
+
+/**
+ * The page the visitor came from when it is one of `places` (paths; a place also covers the pages
+ * under it), as path and query, so a screen opened from several lists goes back to the one it
+ * came from. Only the path is taken, never the referrer's origin.
+ */
+export async function cameFromPlace(places: readonly string[]): Promise<string | null> {
+  const referer = (await headers()).get("referer");
+  if (!referer) return null;
+  try {
+    const { pathname, search } = new URL(referer);
+    return places.some((place) => pathname === place || pathname.startsWith(`${place}/`))
+      ? pathname + search
+      : null;
+  } catch {
+    return null;
+  }
+}

@@ -62,11 +62,15 @@ type TransitionDocument = Document & {
   startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void> };
 };
 
+/** True in a browser with View Transitions: an ordinary page change crossfades even under reduced motion. */
+function canFadePage(): boolean {
+  if (typeof document === "undefined") return false;
+  return typeof (document as TransitionDocument).startViewTransition === "function";
+}
+
 /** True in a browser with View Transitions, when motion is welcome. */
 export function canShareTransition(): boolean {
-  if (typeof document === "undefined") return false;
-  const doc = document as TransitionDocument;
-  return typeof doc.startViewTransition === "function" && !prefersReducedMotion();
+  return canFadePage() && !prefersReducedMotion();
 }
 
 /** Resolves true once `ready()` holds, checking after every change to the page, or false at the deadline. */
@@ -324,7 +328,7 @@ export function installPageTransitions(): () => void {
     if (replaying || !isPlainClick(event)) return;
     const link = (event.target as Element | null)?.closest?.("a[href]");
     if (!(link instanceof HTMLAnchorElement)) return;
-    if (document.documentElement.dataset.vt || !canShareTransition()) return;
+    if (document.documentElement.dataset.vt || !canFadePage()) return;
     const page = {
       href: link.href,
       target: link.getAttribute("target"),

@@ -12,6 +12,7 @@ import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
+import { logUnavailable } from "../unavailable-log";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
 import { authMailOutcome } from "./mail";
@@ -177,7 +178,8 @@ export async function accountTransaction<T>(
   let client: PoolClient;
   try {
     client = await pool.connect();
-  } catch {
+  } catch (error) {
+    logUnavailable("Account database connection", error);
     throw new AccountAccessError(503, "ACCOUNT_UNAVAILABLE");
   }
   let begun = false;
@@ -200,6 +202,7 @@ export async function accountTransaction<T>(
       }
     }
     if (error instanceof AccountAccessError) throw error;
+    logUnavailable("Account transaction", error);
     throw new AccountAccessError(503, "ACCOUNT_UNAVAILABLE");
   } finally {
     client.release(discard);
@@ -221,6 +224,7 @@ export function createAccountAccess(auth: AuthService) {
       return { ...result.session, expectedAccountId };
     } catch (error) {
       if (error instanceof AccountAccessError) throw error;
+      logUnavailable("Account session", error);
       throw new AccountAccessError(503, "ACCOUNT_UNAVAILABLE");
     }
   }

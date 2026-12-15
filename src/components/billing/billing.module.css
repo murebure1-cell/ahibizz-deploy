@@ -301,6 +301,21 @@
 .choice:disabled {
   color: var(--ui-muted);
 }
+/* The row's icon in the soft accent tile, as on every list row (ui/rows.module.css .icon). */
+.choice svg.tile {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6.5px;
+  border-radius: 9px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  stroke-width: 2;
+}
+/* A plain link row (credits, sponsored) reads at the list's weight, not as a heading. */
+.membership .choiceText .plain {
+  font-weight: var(--fw-medium);
+}
 .choice:disabled svg:last-child {
   visibility: hidden;
 }

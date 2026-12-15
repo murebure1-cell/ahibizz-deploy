@@ -40,7 +40,7 @@ export function stayError(error: unknown) {
       error.code === "STAY_CONFLICT" ||
       error.code === "SLOT_UNAVAILABLE"
     )
-      return msg("Smještaj je zauzet u tom periodu. Odaberi drugi datum.");
+      return msg("Smještaj je zauzet u tom periodu. Izaberi drugi datum.");
     if (error.code.includes("DISABLED") || error.code.includes("INELIGIBLE"))
       return msg("Ova smještajna jedinica trenutno ne prima nove zahtjeve.");
     if (error.code.includes("VERSION") || error.code.includes("STALE"))

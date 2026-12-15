@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   pulledIn,
@@ -9,6 +10,7 @@ import {
   unreadArrival,
   watchInbox,
 } from "../../lib/arrivals";
+import { previousIs } from "../../lib/back-navigation";
 import { localDate, recentDay } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -55,10 +57,12 @@ import { riseMs } from "../../lib/motion";
 import { type PullRefreshDetail, pullRefreshEvent, pullSettleMs } from "../../lib/pull-to-refresh";
 import { reportUrl } from "../../lib/support-requests";
 import { timeoutSignal } from "../../lib/timeout-signal";
+import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptySwap } from "../ui/EmptySwap";
+import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
@@ -247,6 +251,7 @@ export function MessagingInbox({
   recoveryStore?: MessagingRecoveryStore;
 }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const [inbox, setInbox] = useState<MessageInbox>("personal");
   // Unread customer messages wait under "Moje djelatnosti" while another pill is shown.
   const [businessWaiting, setBusinessWaiting] = useState(false);
@@ -430,7 +435,11 @@ export function MessagingInbox({
       criteria: MailboxFilters = view.current,
     ) => {
       if (!usable) {
-        setError(t("Pregled poruka trenutno nije dostupan."));
+        setError(
+          t(
+            "Pregled poruka trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+          ),
+        );
         return;
       }
       // A background refresh leaves a read in flight alone: aborting it every 10 s would keep a
@@ -1282,8 +1291,21 @@ export function MessagingInbox({
     setConversation(conversationCache.current.get(thread.id) ?? null);
     void loadConversation(thread.id);
   }
+  // A conversation opened from a business's page goes back to that page.
+  const businessBack =
+    !preview &&
+    initialTarget?.kind === "business" &&
+    conversation?.thread.kind === "business" &&
+    conversation.thread.targetId === initialTarget.targetId
+      ? `/djelatnosti/${encodeURIComponent(initialTarget.targetId)}`
+      : null;
   function closeConversation() {
     if (busy || pending) return;
+    if (businessBack) {
+      if (previousIs(businessBack) && window.history.length > 1) window.history.back();
+      else router.push(businessBack);
+      return;
+    }
     focusAfterSelection.current = "list";
     try {
       store?.clearSelection(selection.current);
@@ -1538,7 +1560,7 @@ export function MessagingInbox({
                 </button>
               </div>
             </div>
-            <fieldset className={styles.pills}>
+            <fieldset className={`${rowStyles.segment} ${styles.pills}`}>
               <legend className={styles.srOnly}>{t("Sandučić")}</legend>
               <button
                 type="button"
@@ -1620,24 +1642,23 @@ export function MessagingInbox({
               <EmptySwap
                 empty={threads.length === 0 && !listFailed}
                 emptyView={
-                  <div className={styles.listEmpty} role="status">
-                    <Icon name={filters.query ? "search" : "message"} />
-                    <strong>
-                      {filters.query
-                        ? t("Nema rezultata")
-                        : filters.unreadOnly
-                          ? t("Nema nepročitanih razgovora")
-                          : t("Još nemaš poruka")}
-                    </strong>
+                  <div role="status">
                     {/* As drawn (board Nema poruka): the way to a first conversation. */}
-                    {!filters.query && !filters.unreadOnly && (
-                      <>
-                        <span>{t("Piši djelatnosti s njene stranice. Odgovori stižu ovdje.")}</span>
-                        <Link className="button button-primary" href="/pretraga" prefetch={false}>
-                          {t("Pronađi djelatnost")}
-                        </Link>
-                      </>
-                    )}
+                    <EmptyState
+                      icon={filters.query ? "search" : "message"}
+                      title={
+                        filters.query
+                          ? t("Nema rezultata")
+                          : filters.unreadOnly
+                            ? t("Nema nepročitanih razgovora")
+                            : t("Još nemaš poruka")
+                      }
+                      {...(!filters.query &&
+                        !filters.unreadOnly && {
+                          text: t("Piši djelatnosti s njene stranice. Odgovori stižu ovdje."),
+                          action: { href: "/pretraga", label: t("Pronađi djelatnost") },
+                        })}
+                    />
                   </div>
                 }
               >
@@ -1723,7 +1744,7 @@ export function MessagingInbox({
                 <button
                   type="button"
                   className={styles.back}
-                  aria-label={t("Nazad na razgovore")}
+                  aria-label={businessBack ? t("Nazad na djelatnost") : t("Nazad na razgovore")}
                   disabled={interactionLocked}
                   onClick={closeConversation}
                 >

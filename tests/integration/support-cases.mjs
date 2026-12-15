@@ -14,7 +14,12 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   switched.set("X-AhiBizz-Account-ID", owner.user.id);
   await assert.rejects(inbox.submit(switched, "deletion", "", ""), (e) => e.status === 401);
   await Promise.all([1, 2].map(() => inbox.submit(member.headers, "deletion", "", "")));
-  const rows = (await inbox.pending(owner.headers, 0)).requests;
+  // The directory suite runs other cases first; only this member's requests are counted here.
+  const own = async () =>
+    (await inbox.pending(owner.headers, 0)).requests.filter(
+      (row) => row.email === member.user.email,
+    );
+  const rows = (await own()).filter((row) => row.subject === "deletion");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].email, member.user.email);
   await assert.rejects(inbox.resolve(owner.headers, rows[0].id), (e) => e.status === 409);
@@ -30,9 +35,11 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
     inbox.submit(member.headers, "business", randomUUID(), comment),
     unavailable,
   );
-  await pool.query("INSERT INTO personal_profile(user_id,version,is_public) VALUES($1,1,false)", [
-    other.user.id,
-  ]);
+  await pool.query(
+    `INSERT INTO personal_profile(user_id,version,is_public) VALUES($1,1,false)
+     ON CONFLICT (user_id) DO UPDATE SET is_public=false,version=personal_profile.version+1`,
+    [other.user.id],
+  );
   await assert.rejects(inbox.submit(member.headers, "person", other.user.id, comment), unavailable);
   await pool.query(
     "UPDATE personal_profile SET is_public=true,version=version+1 WHERE user_id=$1",
@@ -89,9 +96,7 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   await assert.rejects(inbox.submit(owner.headers, "conversation", threadId, comment), unavailable);
   await inbox.submit(member.headers, "conversation", threadId, comment);
 
-  const reports = (await inbox.pending(owner.headers, 0)).requests.filter(
-    (row) => row.subject !== "deletion",
-  );
+  const reports = (await own()).filter((row) => row.subject !== "deletion");
   assert.deepEqual(reports.map((row) => [row.subject, row.reference]).sort(), [
     ["business", businessId],
     ["conversation", threadId],
@@ -123,7 +128,7 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
     assert.equal(first.resolved_by, owner.user.id);
   }
   assert.deepEqual(
-    (await inbox.pending(owner.headers, 0)).requests.map((row) => row.subject),
+    (await own()).map((row) => row.subject),
     ["deletion"],
   );
   assert.equal(

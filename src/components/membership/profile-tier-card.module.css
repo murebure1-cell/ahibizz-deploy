@@ -167,10 +167,10 @@
   border-radius: var(--ui-radius-member);
 }
 .main {
-  transition: transform var(--motion-press) var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .main:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 
 .ring {
@@ -188,7 +188,9 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--tc-av);
+  /* A soft (translucent) avatar colour lies on the card, not on the ring under it, or the
+     initials vanish into the ring in the dark theme. */
+  background: linear-gradient(var(--tc-av), var(--tc-av)), var(--tc-b1);
   color: var(--tc-av-ink);
   font-size: 22px;
   line-height: 28px;

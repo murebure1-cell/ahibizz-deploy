@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../Icon";
+import { BackLink } from "./BackLink";
 import styles from "./rows.module.css";
 
 /** The bar that opens a list screen: a way back, then the screen's name large under it. */
@@ -8,11 +9,14 @@ export function ScreenBar({
   title,
   backHref,
   backLabel,
+  largeTitle = true,
   children,
 }: {
   title: string;
   backHref: string;
   backLabel: string;
+  /** False where the screen's own content carries the page's heading (an article). */
+  largeTitle?: boolean;
   /** A control at the end of the bar. */
   children?: ReactNode;
 }) {
@@ -21,16 +25,16 @@ export function ScreenBar({
   return (
     <>
       <header className={styles.bar} data-screen-bar="">
-        <Link href={backHref} className={styles.back} prefetch={false}>
+        <BackLink href={backHref} className={styles.back}>
           <Icon name="chevron" />
           <span className={styles.backText}>{backLabel}</span>
-        </Link>
+        </BackLink>
         <span className={styles.small} aria-hidden="true">
           {title}
         </span>
         {children}
       </header>
-      <h1 className={styles.large}>{title}</h1>
+      {largeTitle && <h1 className={styles.large}>{title}</h1>}
     </>
   );
 }
@@ -119,3 +123,32 @@ export function RowPill({ kind, children }: { kind: "ok" | "wait" | "off"; child
 }
 
 export const rowStyles = styles;
+
+/** A business-only screen for a member without a business: why it is empty, and the way to one. */
+export function NoBusiness({
+  title,
+  text,
+  action,
+}: {
+  title: string;
+  text: string;
+  action: string;
+}) {
+  return (
+    <>
+      <div className={styles.infoCard}>
+        <h2>{title}</h2>
+        <span>{text}</span>
+      </div>
+      <div className={styles.actions}>
+        <Link
+          className="button button-primary"
+          href="/nalog?odjeljak=djelatnosti&novo=1"
+          prefetch={false}
+        >
+          {action}
+        </Link>
+      </div>
+    </>
+  );
+}

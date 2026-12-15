@@ -134,6 +134,7 @@ function ProfilePhone({
     });
   return (
     <div className={styles.phone} aria-hidden="true">
+      <span className={shared.example}>{t("Primjer")}</span>
       <div className={styles.screen}>
         <div className={styles.cover}>
           <Image src={image(phone.photo)} alt="" width={268} height={168} unoptimized />
@@ -148,17 +149,6 @@ function ProfilePhone({
             <span className={styles.openChip}>
               <i />
               {t(phone.open)}
-            </span>
-            <span className={styles.rating}>
-              <span className={styles.stars}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <svg aria-hidden="true" key={star} viewBox="0 0 24 24" width="11" height="11">
-                    <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />
-                  </svg>
-                ))}
-              </span>
-              {localNumber(locale, phone.rating)}
-              <span className={styles.reviews}>({phone.reviews})</span>
             </span>
           </span>
         </div>

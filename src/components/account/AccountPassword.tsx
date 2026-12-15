@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 import { msg } from "../../lib/i18n/translate";
 import { useT } from "../i18n/LocaleProvider";
+import { SuccessMark } from "../ui/SuccessMark";
 import styles from "./settings.module.css";
 
 const errors: Record<string, string> = {
@@ -111,14 +112,10 @@ export function PasswordForm({ accountId, email }: { accountId: string; email: s
             {error}
           </p>
         )}
-        {notice && (
-          <p role="status" className={styles.notice}>
-            {notice}
-          </p>
-        )}
+        {notice && <SuccessMark compact status as="h3" title={notice} />}
         <div className={styles.actions}>
           <button type="submit" disabled={busy}>
-            {busy ? t("Spremam…") : t("Sačuvaj novu lozinku")}
+            {busy ? t("Čuvam…") : t("Sačuvaj novu lozinku")}
           </button>
         </div>
         <Link href="/zaboravljena-lozinka" className={styles.forgot}>

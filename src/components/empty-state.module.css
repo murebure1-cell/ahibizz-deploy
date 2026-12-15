@@ -23,7 +23,7 @@
   height: 34px;
   stroke-width: 1.8;
 }
-.empty :is(h1, h2) {
+.empty :is(h1, h2, h3) {
   max-width: 440px;
   margin: 0;
   padding-inline: var(--space-5);

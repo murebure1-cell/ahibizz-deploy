@@ -122,7 +122,9 @@ export function PeopleSearch({
       nextController = new AbortController();
     controller.current = nextController;
     if (preview && api.current === connectionRequest) {
-      setError(t("Pregled ljudi trenutno nije dostupan."));
+      setError(
+        t("Pregled ljudi trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta."),
+      );
       return;
     }
     setLoading(true);
@@ -255,7 +257,7 @@ export function PeopleSearch({
         onClick={() => void befriend(person)}
       >
         <Icon name={accept ? "check" : "plus"} />
-        {sending === person.id ? t("Spremanje…") : accept ? t("Prihvati") : t("Dodaj")}
+        {sending === person.id ? t("Čuvam…") : accept ? t("Prihvati") : t("Dodaj")}
       </button>
     );
   }

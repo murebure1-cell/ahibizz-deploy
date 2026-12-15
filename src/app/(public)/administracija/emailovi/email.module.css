@@ -118,7 +118,6 @@
 }
 .devices input:focus-visible + span,
 .controls :focus-visible,
-.back:focus-visible,
 .plain summary:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;

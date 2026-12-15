@@ -18,7 +18,7 @@ import {
 import { getTranslator, titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Moj nalog");
+export const generateMetadata = titled("Moj profil");
 
 export default async function AccountPage({
   searchParams,
@@ -71,7 +71,9 @@ export default async function AccountPage({
   if (!account)
     return (
       <main id="glavni-sadrzaj" className="container" style={{ paddingBlock: 70 }}>
-        <h1>{t("Nalog trenutno nije dostupan.")}</h1>
+        <h1>
+          {t("Nalog trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        </h1>
         <p style={{ marginBlock: 18 }}>{t("Pokušaj ponovo kasnije.")}</p>
         <Link href="/prijava">{t("Na prijavu")}</Link>
       </main>

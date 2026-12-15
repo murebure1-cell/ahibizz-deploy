@@ -39,9 +39,7 @@ const completeSentence = msg(
   "Tvoj lični profil i djelatnost su javni. Kad uđeš, dodaj svoju fotografiju i dopuni što nedostaje; aplikacija ti pokaže šta.",
 );
 
-const pendingSentence = msg(
-  "Administracija ručno odobrava nove naloge. Kad tvoj bude odobren, dobit ćeš email.",
-);
+const pendingSentence = msg("Tvoj nalog još čeka odobrenje. Kad bude odobren, dobit ćeš email.");
 
 /**
  * "AhiBizz je otvoren" in its three forms (lib/opening-mail.ts). It promises no date, price,
@@ -74,7 +72,7 @@ export function openingContent(message: OpeningEmail) {
     actionLabel = bs(msg("Potvrdi email"));
     note = [
       linkLifetime(),
-      bs(msg("Ako istekne, na stranici za prijavu odaberi Pošalji novu potvrdu emaila.")),
+      bs(msg("Ako istekne, na stranici za prijavu izaberi Pošalji novu potvrdu emaila.")),
       bs(msg("Ako nalog nije tvoj, zanemari ovu poruku.")),
     ].join(" ");
   } else if (message.pending) {

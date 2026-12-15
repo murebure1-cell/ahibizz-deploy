@@ -247,7 +247,7 @@ export function HomeSurface({
     nearby: slots?.nearby ?? (
       <HomeNearbySection
         title={t(titles.nearby || msg("U blizini"))}
-        mapLabel={t("Karta")}
+        mapLabel={t("Mapa")}
         control={nearbyControl}
         before={nearbyBefore}
       >

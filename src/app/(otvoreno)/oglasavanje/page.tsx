@@ -22,7 +22,7 @@ export const generateMetadata = titled("Oglašavanje na AhiBizzu");
 
 const rules = [
   msg("Uvijek nosi oznaku „Sponzorisano”."),
-  msg("Ne daje značku verifikacije ni Halal oznaku."),
+  msg("Ne daje oznaku provjere ni Halal oznaku."),
   msg("Sliku banera odobrava administracija prije prikaza."),
   msg("Slika banera: 1600 × 1200, do 1 MB."),
 ];
@@ -72,7 +72,7 @@ export default async function AdvertisingPage() {
         <section className={styles.hero}>
           <span className={styles.eyebrow}>{t("Sponzorisano")}</span>
           <h1>{t("Oglašavanje na AhiBizzu")}</h1>
-          <p>{t("Budi prvi koga vide: na početnoj, u blizini, u kategoriji i u pretrazi.")}</p>
+          <p>{t("Pojavi se prije ostalih: na početnoj, u blizini, u kategoriji i u pretrazi.")}</p>
           {actions}
         </section>
         <div className={styles.heroMock}>

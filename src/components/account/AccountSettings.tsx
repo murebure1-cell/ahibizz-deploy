@@ -29,6 +29,7 @@ import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { SuccessMark } from "../ui/SuccessMark";
 import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
@@ -47,8 +48,6 @@ type Props = {
   initial: SafeAccountProfile;
   active?: boolean;
   focusNotifications?: boolean;
-  /** As drawn, Postavke end with Odjava. */
-  onLogout?: () => void;
   /**
    * The separate administration account (owner, 2026-12-03): no personal profile, verification,
    * notification kinds, privacy choices, sisters' benefits or deleting; the password, Google,
@@ -69,7 +68,6 @@ function SettingsWorkspace({
   initial,
   active = true,
   focusNotifications = false,
-  onLogout,
   administration = false,
   verified = null,
   request = accountSettingsRequest,
@@ -306,11 +304,8 @@ function SettingsWorkspace({
             value={t("Promijeni lozinku")}
             href="/nalog/lozinka"
           />
-          {administration ? (
-            <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
-          ) : (
-            <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />
-          )}
+          {!administration && <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />}
+          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
         </RowGroup>
       )}
       {personalChoices && (
@@ -342,10 +337,13 @@ function SettingsWorkspace({
         />
         <div className={styles.theme}>
           <span className={styles.themeName} aria-hidden="true">
-            <Icon name="moon" />
+            <Icon name="moon" className={rowStyles.icon} />
             {t("Tema aplikacije")}
           </span>
-          <fieldset className={styles.segments} disabled={loading || saving || !loaded || blocked}>
+          <fieldset
+            className={`${rowStyles.segment} ${styles.segments}`}
+            disabled={loading || saving || !loaded || blocked}
+          >
             <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
             {choices.map((choice) => (
               <label key={choice.value} data-selected={draft === choice.value}>
@@ -372,11 +370,7 @@ function SettingsWorkspace({
             {error}
           </p>
         )}
-        {notice && (
-          <p role="status" className={styles.notice}>
-            {notice}
-          </p>
-        )}
+        {notice && <SuccessMark compact status as="h3" title={notice} />}
         {blocked && !accessLost && (
           <div className={styles.actions}>
             <button
@@ -408,7 +402,7 @@ function SettingsWorkspace({
           <Row
             icon="bell"
             title={t("Vrste obavijesti")}
-            sub={t("Poruke, termini, reels · telefon i email")}
+            sub={t("Poruke, termini, reelovi · telefon i email")}
             href="/nalog/obavijesti/postavke"
           />
         </RowGroup>
@@ -422,7 +416,9 @@ function SettingsWorkspace({
             sub={
               benefits === null
                 ? unread.benefits
-                  ? t("Podaci trenutno nisu dostupni.")
+                  ? t(
+                      "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                    )
                   : undefined
                 : benefits
                   ? t("Uključeno. Nalog je isti za sve.")
@@ -445,7 +441,9 @@ function SettingsWorkspace({
                 writers
                   ? t(policyNames[writers.policy])
                   : unread.writers
-                    ? t("Podaci trenutno nisu dostupni.")
+                    ? t(
+                        "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+                      )
                     : undefined
               }
               value={
@@ -465,9 +463,7 @@ function SettingsWorkspace({
             />
           )}
           <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
-          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
           <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
-          <Row icon="trash" title={t("Brisanje naloga")} href="/brisanje-naloga" />
         </RowGroup>
       )}
       {own && benefitsError && (
@@ -477,12 +473,17 @@ function SettingsWorkspace({
           </p>
         </div>
       )}
-      {onLogout && (
-        <div className={styles.logoutWrap}>
-          <button type="button" className={styles.logoutButton} onClick={onLogout}>
-            {t("Odjava")}
-          </button>
-        </div>
+      {/* Alone and red at the end, as drawn; signing out is at the end of "Moj profil". */}
+      {personalChoices && (
+        <RowGroup>
+          <Row
+            icon="trash"
+            tone="danger"
+            title={t("Brisanje naloga")}
+            href="/brisanje-naloga"
+            end={false}
+          />
+        </RowGroup>
       )}
     </div>
   );

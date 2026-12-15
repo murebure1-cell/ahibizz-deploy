@@ -11,6 +11,7 @@ import { LogoPattern } from "../brand/LogoPattern";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
+import { BackLink } from "../ui/BackLink";
 import { Row, RowGroup, RowPill, rowStyles as rows } from "../ui/Rows";
 import styles from "./auth.module.css";
 
@@ -346,10 +347,10 @@ export function AuthForm({
           <span className={rows.backText}>{backLabel}</span>
         </button>
       ) : (
-        <Link href={backHref} className={rows.back} prefetch={false}>
+        <BackLink href={backHref} className={rows.back}>
           <Icon name="chevron" />
           <span className={rows.backText}>{backLabel}</span>
-        </Link>
+        </BackLink>
       )}
       <span className={rows.small} aria-hidden="true">
         {t(addAccount && mode === "sign-in" ? adding.title : barTitles[mode])}
@@ -407,11 +408,11 @@ export function AuthForm({
                     )
                   : waiting.email
                     ? t(
-                        "Administrator pregleda svaku registraciju. Javit ćemo ti na {email} čim nalog bude odobren.",
+                        "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti na {email} čim bude odobren.",
                         { email: waiting.email },
                       )
                     : t(
-                        "Administrator pregleda svaku registraciju. Javit ćemo ti emailom čim nalog bude odobren.",
+                        "Tvoj nalog je iz vremena kad smo naloge odobravali ručno. Javit ćemo ti emailom čim bude odobren.",
                       )}
               </p>
             </div>

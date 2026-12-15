@@ -251,7 +251,9 @@ test("the texts billing would make false each have their replacement, word for w
     "Prijava nije ugovor ni obaveza ulaganja. Kroz AhiBizz se ne uplaćuje novac.",
   );
   assert.equal(noPurchasesText, "Aplikacija nema kupovina ni plaćanja.");
-  assert.ok(purchasesOfferedText.startsWith("Članarinu na webu naplaćuje Dodo Payments,"));
+  assert.ok(
+    purchasesOfferedText.startsWith("Članarine i Ahi kredite na webu naplaćuje Dodo Payments,"),
+  );
   assert.ok(purchasesOfferedText.endsWith("U Android aplikaciji nema kupovina ni plaćanja."));
   assert.equal(chargingOfferedText, "Članarinu plaćaš karticom na webu, mjesečno, u eurima.");
   assert.equal(
@@ -262,7 +264,7 @@ test("the texts billing would make false each have their replacement, word for w
     payingAnswerOfferedText,
     "Na webu, karticom, na stranici Moja članarina. Plaćanje obrađuje Dodo Payments, u eurima, jednom mjesečno. Basic je besplatan prvih 12 mjeseci i ne traži karticu. Članarina se odmah vidi i u aplikaciji na telefonu, na istom nalogu.",
   );
-  assert.equal(chooseText, "Odaberi {name}");
+  assert.equal(chooseText, "Izaberi {name}");
   // The question the new answer belongs to is still asked, and its old answer still stands.
   const paying = landingQuestions.find((item) => item.question === payingQuestion);
   assert.ok(paying?.answer.startsWith(chargingNotice.slice(0, -1)));

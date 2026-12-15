@@ -41,7 +41,7 @@ export function rentalError(error: unknown) {
       error.code === "RENTAL_CONFLICT" ||
       error.code === "SLOT_UNAVAILABLE"
     )
-      return msg("Automobil je zauzet u tom periodu. Odaberi drugo vrijeme.");
+      return msg("Automobil je zauzet u tom periodu. Izaberi drugo vrijeme.");
     if (error.code === "RENTAL_NOT_AVAILABLE")
       return msg("Automobil trenutno ne prima nove zahtjeve.");
     if (error.code.includes("DISABLED") || error.code.includes("INELIGIBLE"))

@@ -114,7 +114,6 @@ export const landingTour: Messages = {
     "بين العملاء والأنشطة.",
     "Müşteriler ve işletmeler arasında.",
   ],
-  Partneri: ["Partners", "Partner", "الشركاء", "Ortaklar"],
   "Vlasnici se povezuju i rade zajedno.": [
     "Owners connect and work together.",
     "Inhaber vernetzen sich und arbeiten zusammen.",
@@ -327,11 +326,11 @@ export const landingTour: Messages = {
     "بعد مراجعة الإدارة يجده العملاء في البحث وعلى الخريطة.",
     "Yönetimin incelemesinden sonra müşteriler onu aramada ve haritada bulur.",
   ],
-  "Razgovaraj sa strankama i partnerima": [
-    "Talk with customers and partners",
-    "Sprich mit Kunden und Partnern",
-    "تحدّث مع العملاء والشركاء",
-    "Müşteriler ve ortaklarla konuş",
+  "Razgovaraj sa strankama i prijateljima": [
+    "Talk with customers and friends",
+    "Sprich mit Kunden und Freunden",
+    "تحدّث مع العملاء والأصدقاء",
+    "Müşterilerle ve arkadaşlarla konuş",
   ],
   "Poruke, upiti i termini, unutar AhiBizza.": [
     "Messages, enquiries and appointments, inside AhiBizz.",
@@ -439,7 +438,7 @@ export const landingTour: Messages = {
   ],
   Stranke: ["Customers", "Kunden", "العملاء", "Müşteriler"],
   Stranka: ["Customer", "Kunde", "عميل", "Müşteri"],
-  Partner: ["Partner", "Partner", "شريك", "Ortak"],
+  Prijatelj: ["Friend", "Freund", "صديق", "Arkadaş"],
   "Može li ketering za 30 osoba?": [
     "Can you do catering for 30 people?",
     "Geht Catering für 30 Personen?",

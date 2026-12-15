@@ -275,7 +275,7 @@ export function CreditsScreen({
 
   return (
     <div className={rowStyles.screen} data-design="credits">
-      <ScreenBar title={t("Ahi krediti")} backHref="/naplata" backLabel={t("Članarine")} />
+      <ScreenBar title={t("Ahi krediti")} backHref="/naplata" backLabel={t("Moja članarina")} />
       <section className={pay.card}>
         <div className={pay.balanceHead}>
           <span className={pay.coinTile}>

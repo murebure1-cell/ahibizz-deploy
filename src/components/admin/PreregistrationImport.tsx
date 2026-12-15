@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminMailPath, adminSectionPath } from "../../lib/admin-navigation";
+import { type AdminToolBack, adminMailPath, businessesBack } from "../../lib/admin-navigation";
 import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
@@ -119,9 +119,12 @@ function MailPreview({ mail, label }: { mail: NoticePreview; label: string }) {
 export function PreregistrationImport({
   operatorId,
   notices: initialNotices,
+  back = businessesBack,
   fixture,
 }: {
   operatorId: string;
+  /** Djelatnosti, under which the tool stands. */
+  back?: AdminToolBack;
   notices: NoticeStatus | null;
   fixture?: {
     fileName: string;
@@ -298,11 +301,7 @@ export function PreregistrationImport({
   };
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="preregistrations">
-      <ScreenBar
-        title={t("Pretprijave")}
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
+      <ScreenBar title={t("Pretprijave")} backHref={back.href} backLabel={t(back.label)} />
       <p className={rowStyles.lead}>
         {t(
           "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
@@ -655,7 +654,11 @@ export function PreregistrationImport({
             {t(sendError)}
           </p>
         )}
-        {!notices && <p>{t("Brojevi trenutno nisu dostupni.")}</p>}
+        {!notices && (
+          <p>
+            {t("Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+          </p>
+        )}
       </section>
 
       <details className={`${styles.panel} ${styles.remove}`}>

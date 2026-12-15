@@ -6,8 +6,16 @@ import {
   createCommunityRulesService,
 } from "../../src/server/community-rules.ts";
 
-export async function verifyCommunityRules({ auth, pool, owner, member, baseURL }) {
+export async function verifyCommunityRules({ auth, pool, owner: admin, member: person, baseURL }) {
   const service = createCommunityRulesService(auth, pool);
+  // The app sends the account it shows with every call; the directory suite's actors do not.
+  const shown = ({ headers, user }) => {
+    const copy = new Headers(headers);
+    copy.set("X-AhiBizz-Account-ID", user.id);
+    return { headers: copy, user };
+  };
+  const owner = shown(admin),
+    member = shown(person);
   const url = new URL("/api/community-rules", baseURL);
   function request(method, headers = member.headers, options = {}) {
     return new Request(url, { method, headers, ...options });

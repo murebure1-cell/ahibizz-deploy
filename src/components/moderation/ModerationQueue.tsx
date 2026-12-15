@@ -95,8 +95,8 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="moderation-queue">
       <ScreenBar
         title={t("Nalazi i prijave")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
+        backHref={adminSectionPath("rules")}
+        backLabel={t("Prijave i pravila")}
       />
       <div className={styles.tabs}>
         <button

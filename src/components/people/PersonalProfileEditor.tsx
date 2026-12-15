@@ -137,7 +137,7 @@ function ProfileEditor({
       skills.length > 15 ||
       skills.some((item) => !item.trim() || item.length > 40)
     ) {
-      setError(t("Provjeri ime, opis i vještine prije spremanja."));
+      setError(t("Provjeri ime, opis i vještine prije nego sačuvaš."));
       return;
     }
     const value: PersonalProfileFields = {
@@ -274,12 +274,12 @@ function ProfileEditor({
               {onUploadCover && (
                 <label className={styles.coverButton} data-disabled={locked}>
                   <Icon name="camera" />
-                  {working === "cover" ? t("Spremanje…") : t("Naslovnica")}
+                  {working === "cover" ? t("Čuvam…") : t("Naslovnica")}
                   <input
                     className={styles.fileInput}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    aria-label={t("Odaberi naslovnicu")}
+                    aria-label={t("Izaberi naslovnicu")}
                     onChange={(event) => void upload(event, "cover")}
                   />
                 </label>
@@ -307,21 +307,21 @@ function ProfileEditor({
               <label
                 className={styles.photoButton}
                 data-disabled={locked}
-                aria-label={t("Odaberi profilnu fotografiju")}
+                aria-label={t("Izaberi profilnu fotografiju")}
               >
                 <Icon name="camera" />
                 <input
                   className={styles.fileInput}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  aria-label={t("Odaberi profilnu fotografiju")}
+                  aria-label={t("Izaberi profilnu fotografiju")}
                   onChange={(event) => void upload(event, "photo")}
                 />
               </label>
             )}
           </span>
           <span className={styles.editAvatarNote}>
-            {working === "photo" ? t("Spremanje…") : t("JPG, PNG ili WEBP do 4 MB")}
+            {working === "photo" ? t("Čuvam…") : t("JPG, PNG ili WEBP do 4 MB")}
             {photo && onRemovePhoto && (
               <button className={styles.remove} type="button" onClick={() => void remove("photo")}>
                 {t("Ukloni fotografiju")}
@@ -509,7 +509,7 @@ function ProfileEditor({
           </button>
           <button className={styles.primary} type="submit">
             <Icon name="check" />
-            {working === "save" ? t("Spremanje…") : t("Sačuvaj profil")}
+            {working === "save" ? t("Čuvam…") : t("Sačuvaj profil")}
           </button>
         </div>
       </fieldset>

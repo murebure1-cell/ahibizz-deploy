@@ -528,7 +528,7 @@ export function BusinessMediaManager({
               </div>
               <div className={styles.actions}>
                 <UploadButton
-                  label={manifest.logo ? t("Promijeni logotip") : t("Odaberi logotip")}
+                  label={manifest.logo ? t("Promijeni logotip") : t("Izaberi logotip")}
                   disabled={disabled}
                   onFile={(file) => act("logo", 0, file)}
                 />
@@ -567,7 +567,7 @@ export function BusinessMediaManager({
               </div>
               <div className={styles.actions}>
                 <UploadButton
-                  label={manifest.cover ? t("Promijeni naslovnu") : t("Odaberi naslovnu")}
+                  label={manifest.cover ? t("Promijeni naslovnu") : t("Izaberi naslovnu")}
                   disabled={disabled}
                   onFile={(file) => act("cover", 0, file)}
                 />

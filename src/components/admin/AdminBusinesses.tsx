@@ -19,6 +19,7 @@ import type { DirectoryBusiness } from "../../server/directory/types";
 import { BusinessManager } from "../directory/BusinessManager";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import look from "./account-approvals.module.css";
 import styles from "./admin.module.css";
 
@@ -283,11 +284,7 @@ export function AdminBusinesses({
           {error}
         </p>
       )}
-      {loading && !items && (
-        <p className={styles.loading} role="status">
-          Dohvaćanje djelatnosti…
-        </p>
-      )}
+      {loading && !items && <LoadingSkeleton label="Dohvaćanje djelatnosti…" />}
       {items?.length === 0 && (
         <div className={styles.empty}>
           <Icon name="check" />

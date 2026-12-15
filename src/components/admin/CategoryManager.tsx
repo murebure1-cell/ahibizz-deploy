@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DirectoryCategory } from "../../server/directory/types";
 import { Icon } from "../Icon";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import styles from "./admin.module.css";
 import {
   type AdminRequest,
@@ -302,7 +303,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
               </select>
             </label>
             <button className={styles.primary} type="submit" disabled={!name.trim()}>
-              {busy ? "Spremanje…" : "Dodaj kategoriju"}
+              {busy ? "Čuvam…" : "Dodaj kategoriju"}
               <Icon name="check" />
             </button>
           </fieldset>
@@ -333,11 +334,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
             Osvježi
           </button>
         </div>
-        {loading && (
-          <p className={styles.loading} role="status">
-            Dohvaćanje kategorija…
-          </p>
-        )}
+        {loading && <LoadingSkeleton label="Dohvaćanje kategorija…" />}
         {items?.length === 0 && (
           <div className={styles.empty}>
             <Icon name="sliders" />

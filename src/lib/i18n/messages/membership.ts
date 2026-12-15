@@ -53,7 +53,7 @@ export const membership: Messages = {
     "QR kodu tara, profili aç",
   ],
   POTPIS: ["SIGNATURE", "UNTERSCHRIFT", "التوقيع", "İMZA"],
-  "ČLAN OD": ["MEMBER SINCE", "MITGLIED SEIT", "عضو منذ", "ÜYELİK"],
+  "ČLAN OD": ["MEMBER SINCE", "MITGLIED SEIT", "عضو منذ", "ÜYELİK TARİHİ"],
   "Kartica je članska kartica AhiBizz zajednice. Nije platna kartica.": [
     "This is a membership card of the AhiBizz community. It is not a payment card.",
     "Diese Karte ist eine Mitgliedskarte der AhiBizz-Gemeinschaft. Sie ist keine Zahlungskarte.",
@@ -73,11 +73,11 @@ export const membership: Messages = {
     "AhiBizz profilini açan QR kod",
   ],
   "Članska kartica": ["Membership card", "Mitgliedskarte", "بطاقة العضوية", "Üyelik kartı"],
-  "Kartica trenutno nije dostupna.": [
-    "The card is not available right now.",
-    "Die Karte ist gerade nicht verfügbar.",
-    "البطاقة غير متاحة حاليًا.",
-    "Kart şu anda kullanılamıyor.",
+  "Kartica trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
+    "The card is not available right now. Refresh the page or try again in a few minutes.",
+    "Die Karte ist gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",
+    "البطاقة غير متاحة حاليًا. حدّث الصفحة أو حاول مرة أخرى بعد بضع دقائق.",
+    "Kart şu anda kullanılamıyor. Sayfayı yenile veya birkaç dakika sonra tekrar dene.",
   ],
   "Nalog administracije nema člansku karticu.": [
     "The administration account has no membership card.",

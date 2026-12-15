@@ -20,8 +20,11 @@ export default async function ModerationQueuePage() {
     return (
       <ModerationUnavailable
         title={msg("Nalazi i prijave")}
-        backHref={adminSectionPath("system")}
-        missing={msg("Podaci trenutno nisu dostupni.")}
+        backHref={adminSectionPath("rules")}
+        backLabel="Prijave i pravila"
+        missing={msg(
+          "Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+        )}
         status={read.status}
       />
     );

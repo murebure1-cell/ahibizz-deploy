@@ -308,7 +308,7 @@ export function MapPlaces({
         <div ref={target} className={styles.mapCanvas} />
         {state === "unavailable" && (
           <p className={styles.mapOff} role="status">
-            {t("Mapa trenutno nije dostupna.")}
+            {t("Mapa trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
           </p>
         )}
       </div>

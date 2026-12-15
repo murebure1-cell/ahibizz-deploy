@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BusinessLocationBatch } from "../../../../components/admin/BusinessLocationBatch";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath } from "../../../../lib/admin-navigation";
+import { businessesBack } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Lokacije djelatnosti" };
 export default async function BusinessLocationBatchPage() {
   await requireOpen();
+  const back = businessesBack;
   const login = "/prijava?nastavi=%2Fadministracija%2Flokacije";
   let profile: SafeAccountProfile | undefined;
   try {
@@ -29,15 +30,11 @@ export default async function BusinessLocationBatchPage() {
   if (!profile)
     return (
       <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title="Lokacije djelatnosti"
-          backHref={adminSectionPath("businesses")}
-          backLabel={t("Djelatnosti")}
-        />
+        <ScreenBar title="Lokacije djelatnosti" backHref={back.href} backLabel={t(back.label)} />
         <p className={rowStyles.lead} role="alert">
           Administracija trenutno nije dostupna. <Link href={login}>Na prijavu</Link>
         </p>
       </main>
     );
-  return <BusinessLocationBatch key={profile.id} expectedAccountId={profile.id} />;
+  return <BusinessLocationBatch key={profile.id} expectedAccountId={profile.id} back={back} />;
 }

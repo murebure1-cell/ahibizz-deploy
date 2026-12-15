@@ -8,12 +8,12 @@ Prvo pročitaj [AGENTS.md](AGENTS.md). Zajednička razvojna osnova je **`origin/
 
 | Dokument | Sadržaj |
 | --- | --- |
-| [Predaja i PR](docs/handover/PREDAJA.md) | Preuzimanje lokalnih commitova, ograničenja i pripremljen opis PR-a |
 | [Arhitektura](docs/handover/ARHITEKTURA.md) | Moduli, tok podataka, tabele i poslovna pravila |
-| [Inventura](docs/handover/INVENTURA.md) | Početni popis ruta, komponenti, kontrola, API-ja, konfiguracije i testova prije čišćenja |
-| [Provjera](docs/handover/PROVJERA.md) | Šta je pregledano i testirano; šta još treba provjeriti u browseru |
 | [Uklonjeno](docs/handover/OBRISANO.md) | Fajlovi uklonjeni uz dokaz da nisu potrebni |
 | [Otvorene odluke](docs/handover/OTVORENE-ODLUKE.md) | Odluke vlasnika koje čišćenje ne mijenja |
+| [Privatnost](docs/handover/PRIVATNOST.md) | Lični podaci, rokovi čuvanja i brisanje |
+| [Dodo priprema](docs/handover/DODO-PRIPREMA.md) | Naplata članarina i kredita karticom preko Doda |
+| [Sponzorisano](docs/handover/SPONZORISANO.md) | Sponzorisano isticanje djelatnosti |
 | [Google Play](docs/handover/GOOGLE-PLAY.md) | TWA/Android build, potpisivanje, privatnost i objava |
 | [Operacije](docs/handover/OPERACIJE.md) | Pokretanje, migracije, ingress, provjere i izdavanje verzije |
 | [Izvori fotografija](docs/handover/IZVORI-SLIKA.md) | Porijeklo i prava korištenja postojećih fotografija |
@@ -46,7 +46,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Otvori `http://127.0.0.1:3000`. Za rad sa podacima tim treba zasebnu razvojnu bazu i odgovarajuću lokalnu konfiguraciju prema `.env.example` i inventuri. Bez konfiguracije privatne funkcije ostaju nedostupne. Tajne se ne verzioniraju. Ne koristi produkcijske DB/SMTP/push vrijednosti u testovima. Na ovom worktreeu PostgreSQL i Docker nisu instalirani za potrebe zadatka; integracijske provjere ostaju u CI-ju.
+Otvori `http://127.0.0.1:3000`. Za rad sa podacima tim treba zasebnu razvojnu bazu i odgovarajuću lokalnu konfiguraciju prema `.env.example` i `docs/handover/OPERACIJE.md`. Bez konfiguracije privatne funkcije ostaju nedostupne. Tajne se ne verzioniraju. Ne koristi produkcijske DB/SMTP/push vrijednosti u testovima. Integracijski testovi (`tests/integration/`) traže PostgreSQL i pokreću se u CI-ju.
 
 ## Provjere i build
 
@@ -60,10 +60,10 @@ pnpm start
 
 `pnpm check` pokreće Biome, TypeScript i unit testove. `pnpm build` priprema Next standalone izlaz i kopira javne resurse. **`pnpm start` automatski pokreće migracije ako je `DATABASE_URL` postavljen.** Provjeri cilj prije pokretanja.
 
-CI dodatno pokreće testove u izoliranom PostgreSQL-u 17, Docker build, pregled ranjivosti stvarne slike te startup/ingress smoke testove. Lokalni prolaz tipova nije potvrda tih provjera. Status ovog zadatka je u [PROVJERA.md](docs/handover/PROVJERA.md).
+CI dodatno pokreće testove u izoliranom PostgreSQL-u 17, Docker build, pregled ranjivosti stvarne slike te startup/ingress smoke testove. Lokalni prolaz tipova nije potvrda tih provjera. Šta je provjereno za pojedinu promjenu piše u njenom PR-u.
 
 ## Izdavanje verzije
 
-Put je `integration/ahibizz` → privatni mirror `murebure1-cell/ahibizz-deploy` → **OctaDeploy app 213**. Prije izričito odobrene objave odredi jednog objavljivača, potvrdi pregledanu reviziju i zabilježi svjež backup. Nakon objave provjeri reviziju, health, browser i potrebne poslovne tokove. Ovaj zadatak nije pushao niti objavio promjene.
+Put je `integration/ahibizz` → privatni mirror `murebure1-cell/ahibizz-deploy` → **OctaDeploy app 213**. Prije izričito odobrene objave odredi jednog objavljivača, potvrdi pregledanu reviziju i zabilježi svjež backup. Nakon objave provjeri reviziju, health, browser i potrebne poslovne tokove.
 
 Google Play koristi zaseban build `AHIBIZZ_DISTRIBUTION=google-play`; runtime promjena varijable ne pretvara postojeći web build u Play izdanje. APK/AAB, potpisivanje, assetlinks i provjere izdanja ostaju dio postupka iz [GOOGLE-PLAY.md](docs/handover/GOOGLE-PLAY.md).

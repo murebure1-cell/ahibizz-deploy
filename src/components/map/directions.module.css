@@ -57,7 +57,7 @@
   position: absolute;
   display: block;
   transform-origin: 0 0;
-  transition: scale 250ms var(--ease-out);
+  transition: scale var(--motion-sheet-out) var(--ease-out);
 }
 .destination[data-arrived] {
   scale: 1.12;
@@ -100,7 +100,7 @@
   border: 1px solid var(--hairline-strong);
   border-radius: 50%;
   color: var(--ui-text);
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .round:active {
   scale: 0.94;
@@ -160,8 +160,8 @@
   color: var(--ui-text);
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .modes button[aria-pressed="true"] {
   background: var(--ui-accent);
@@ -206,7 +206,7 @@
 }
 /* A new turn: its sign and words fade in over the last ones (keyed by the step). */
 .turn > :is(.sign, .turnText) {
-  animation: directions-swap var(--motion-swap) ease backwards;
+  animation: directions-swap var(--motion-swap) var(--ease-out) backwards;
 }
 @keyframes directions-swap {
   from {
@@ -275,8 +275,8 @@
   backdrop-filter: blur(20px);
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
-  animation: directions-centre-in 200ms var(--ease-out) backwards;
+  transition: scale var(--motion-press) var(--ease-out);
+  animation: directions-centre-in var(--motion-crossfade) var(--ease-out) backwards;
 }
 .centre:active {
   scale: 0.94;
@@ -300,9 +300,9 @@
   box-sizing: border-box;
   border-radius: 28px;
   background: var(--ui-glass);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-  animation: directions-sheet-in 500ms var(--ease-drawer) backwards;
+  -webkit-backdrop-filter: var(--blur-bar);
+  backdrop-filter: var(--blur-bar);
+  animation: directions-sheet-in var(--motion-sheet) var(--ease-drawer) backwards;
 }
 @keyframes directions-sheet-in {
   from {
@@ -381,7 +381,7 @@
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .go:active,
 .stop:active {
@@ -404,7 +404,7 @@
 .goStop > * {
   grid-area: 1 / 1;
   transition:
-    opacity var(--motion-swap) ease,
+    opacity var(--motion-swap) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 .goStop[data-going] > .go,

@@ -69,7 +69,9 @@ export function CommunityRulesPrompt({ actor }: { actor: string }) {
         <p>
           {state === "stale"
             ? t("Pravila su ažurirana.")
-            : t("Provjera pravila trenutno nije dostupna.")}
+            : t(
+                "Provjera pravila trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+              )}
         </p>
         <button
           type="button"

@@ -76,8 +76,8 @@ test("Reel cards show the counted views with a spoken label", () => {
   const source = read("../src/components/reels/ReelShelf.tsx");
   assert.match(source, /compactCount\(locale, reel\.views\)/);
   assert.match(source, /className=\{styles\.viewsChip\}/);
-  // "Pregledi: 21", never "21 pregleda" with a count that needs another ending.
-  assert.match(source, /t\("Pregledi: \{views\}", \{ views \}\)/);
+  // Spoken as "Pregledi: 21", never "21 pregleda" with a count that needs another ending.
+  assert.match(source, /t\("Pregledi:"\)/);
   assert.doesNotMatch(source, /t\("pregleda"\)/);
 });
 

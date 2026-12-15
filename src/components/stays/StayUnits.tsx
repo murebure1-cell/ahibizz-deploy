@@ -22,6 +22,7 @@ import { appointmentAction, CancelAppointment, OwnerAgenda } from "../booking/Ap
 import { BusinessMediaManager } from "../directory/BusinessMediaManager";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import common from "../rentals/rentals.module.css";
 import { Switch } from "../ui/Switch";
 import { StayCalendar } from "./StayCalendar";
@@ -187,7 +188,7 @@ function UnitForm({
         </label>
         <div className={common.actions}>
           <button className={common.primary} type="submit">
-            {saving ? t("Spremanje…") : t("Sačuvaj jedinicu")}
+            {saving ? t("Čuvam…") : t("Sačuvaj jedinicu")}
           </button>
           <button className={common.secondary} type="button" onClick={cancel}>
             {t("Odustani")}
@@ -295,7 +296,7 @@ export function StayUnits({
         </button>
       </p>
     );
-  if (!data) return actor ? <p role="status">{t("Dohvaćanje smještaja…")}</p> : null;
+  if (!data) return actor ? <LoadingSkeleton label={t("Dohvaćanje smještaja…")} rows={2} /> : null;
   if (!data.units.length && (!actor || !data.eligible)) return null;
   // A visitor books on the screen drawn for that; what follows is the owner's side.
   if (!actor)
@@ -419,7 +420,7 @@ export function StayUnits({
                       <Switch
                         checked={unit.enabled}
                         disabled={busy || !data.eligible}
-                        label={t("Online booking za {name}", { name: unit.name })}
+                        label={t("Online termini za {name}", { name: unit.name })}
                         onChange={(next) => void toggle(unit, next)}
                       />
                       {data.eligible && (

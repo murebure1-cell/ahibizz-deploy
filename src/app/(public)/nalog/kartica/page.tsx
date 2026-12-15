@@ -14,7 +14,7 @@ export const generateMetadata = titled(memberCardTexts.title, {
   robots: { index: false, follow: false },
 });
 
-/** "Moja članska kartica", opened from "Moj nalog". */
+/** "Moja članska kartica", opened from "Moj profil". */
 export default async function MemberCardPage() {
   await requireOpen();
   const auth = getAuthService();
@@ -33,7 +33,7 @@ export default async function MemberCardPage() {
       <main id="glavni-sadrzaj" className="container" style={{ paddingBlock: 70 }}>
         <h1>{t(card === null ? memberCardTexts.noCard : memberCardTexts.unavailable)}</h1>
         <p style={{ marginBlock: 18 }}>
-          <Link href="/nalog">{t("Moj nalog")}</Link>
+          <Link href="/nalog">{t("Moj profil")}</Link>
         </p>
       </main>
     );

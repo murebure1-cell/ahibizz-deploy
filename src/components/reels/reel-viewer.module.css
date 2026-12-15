@@ -146,21 +146,6 @@
   fill: currentcolor;
 }
 
-.header {
-  position: absolute;
-  z-index: 3;
-  inset: var(--reel-top) 0 auto;
-  display: flex;
-  inline-size: min(100%, var(--reel-stage));
-  min-inline-size: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.25rem var(--reel-right) 0.25rem var(--reel-left);
-  margin-inline: auto;
-  pointer-events: none;
-}
-
 :where(.reel) > .caption {
   position: absolute;
   z-index: 3;
@@ -353,12 +338,6 @@
   }
 }
 
-@media (min-width: 64rem) {
-  .header {
-    padding-block-start: 0.65rem;
-  }
-}
-
 @media (max-height: 31rem) {
   .viewer {
     --reel-controls-bottom: calc(1.875rem + var(--reel-bottom));
@@ -412,11 +391,11 @@
   block-size: 44px;
   padding: 0;
   pointer-events: auto;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .circleButton:active,
 .railButton:active .railCircle {
-  transform: scale(0.94);
+  scale: 0.94;
 }
 .circleButton svg {
   inline-size: 20px;
@@ -459,7 +438,7 @@
 .railCircle {
   inline-size: 48px;
   block-size: 48px;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .railCircle svg {
   inline-size: 22px;
@@ -570,10 +549,10 @@
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .open:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .open svg {
   inline-size: 16px;

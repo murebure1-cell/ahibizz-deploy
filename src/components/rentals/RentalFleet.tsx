@@ -23,6 +23,7 @@ import {
 import { OwnerAgenda } from "../booking/AppointmentCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { RentalCalendar } from "./RentalCalendar";
 import { RentalEntry } from "./RentalEntries";
 import { RentalRecovery } from "./RentalRecovery";
@@ -118,7 +119,7 @@ function VehicleForm({
           {t("Marka")}
           <select aria-label={t("Marka")} name="brand" required defaultValue={car?.brand ?? ""}>
             <option disabled value="">
-              {t("Odaberi marku")}
+              {t("Izaberi marku")}
             </option>
             {RENTAL_BRANDS.map((brand) => (
               <option key={brand}>{brand}</option>
@@ -133,7 +134,7 @@ function VehicleForm({
           {t("Gorivo")}
           <select aria-label={t("Gorivo")} name="fuel" required defaultValue={car?.fuel ?? ""}>
             <option disabled value="">
-              {t("Odaberi gorivo")}
+              {t("Izaberi gorivo")}
             </option>
             {Object.entries(fuels).map(([v, label]) => (
               <option key={v} value={v}>
@@ -151,7 +152,7 @@ function VehicleForm({
             defaultValue={car?.transmission ?? ""}
           >
             <option disabled value="">
-              {t("Odaberi mjenjač")}
+              {t("Izaberi mjenjač")}
             </option>
             {Object.entries(gears).map(([v, label]) => (
               <option key={v} value={v}>
@@ -192,7 +193,7 @@ function VehicleForm({
             defaultValue={car?.priceUnit ?? ""}
           >
             <option disabled value="">
-              {t("Odaberi obračun")}
+              {t("Izaberi obračun")}
             </option>
             {Object.entries(paymentLabels).map(([v, label]) => (
               <option key={v} value={v}>
@@ -255,7 +256,7 @@ function VehicleForm({
         </label>
         <div className={styles.actions}>
           <button type="submit" className={styles.primary}>
-            {saving ? t("Spremanje…") : t("Sačuvaj automobil")}
+            {saving ? t("Čuvam…") : t("Sačuvaj automobil")}
           </button>
           <button type="button" className={styles.secondary} onClick={cancel}>
             {t("Odustani")}
@@ -345,11 +346,7 @@ function FleetContent({
     }
   }
   if (!state && !data)
-    return actor ? (
-      <p className={styles.muted} role="status">
-        {t("Dohvaćanje automobila…")}
-      </p>
-    ) : null;
+    return actor ? <LoadingSkeleton label={t("Dohvaćanje automobila…")} rows={2} /> : null;
   if (!data)
     return (
       <p role="alert" className={styles.error}>

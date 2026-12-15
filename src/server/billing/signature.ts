@@ -8,7 +8,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const webhookBodyLimit = 131072;
 export const webhookTolerance = 300;
 
-export type WebhookHeaders = { id: string; timestamp: string; signature: string };
 export type SignatureResult =
   | { ok: true; id: string }
   | { ok: false; status: 400; code: "WEBHOOK_INVALID" }

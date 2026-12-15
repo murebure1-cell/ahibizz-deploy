@@ -398,13 +398,13 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             </Suspense>
           ),
           nearby: (
-            <Suspense fallback={<HomeNearbySection title={nearbyTitle} mapLabel={t("Karta")} />}>
+            <Suspense fallback={<HomeNearbySection title={nearbyTitle} mapLabel={t("Mapa")} />}>
               <HomeLocalDirectory
                 data={local}
                 classification={classification}
                 place={place}
                 title={nearbyTitle}
-                mapLabel={t("Karta")}
+                mapLabel={t("Mapa")}
               />
             </Suspense>
           ),

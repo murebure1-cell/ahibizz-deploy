@@ -26,7 +26,9 @@ export async function ModerationUnavailable({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t(title)} backHref={backHref} backLabel={t(backLabel)} />
       <p className={investor.notice} data-bad="" role="alert">
-        {status === 404 ? t(missing) : t("Podaci trenutno nisu dostupni.")}
+        {status === 404
+          ? t(missing)
+          : t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
       </p>
     </main>
   );

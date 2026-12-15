@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotFoundTitle } from "../components/NotFoundTitle";
 import { CompassIcon, StatusScreen, statusActionClass } from "../components/StatusScreen";
 import { homePath } from "../lib/front-page";
 import { getTranslator, titled } from "../server/i18n";
@@ -21,6 +22,7 @@ export default async function NotFound() {
       home={home}
       homeLabel={t("Početna")}
     >
+      <NotFoundTitle title={t("Stranica ne postoji")} />
       <Link className={statusActionClass.primary} href={home}>
         {t("Na početnu")}
       </Link>

@@ -88,13 +88,18 @@ export async function verifyContentHub({ auth, pool, owner, member }) {
   await Promise.all(
     [1, 2].map(() => support.submit(member.headers, "help", ticket, "Pomoć sa prijavom")),
   );
+  // Other cases of the directory suite leave their own help requests open; only this ticket counts.
   const help = (await support.pending(owner.headers, 0)).requests.filter(
-    (r) => r.subject === "help",
+    (r) => r.subject === "help" && r.reference === ticket,
   );
   assert.equal(help.length, 1);
   assert.equal(help[0].email, member.user.email);
   assert.equal(help[0].details, "Pomoć sa prijavom");
   await support.resolve(owner.headers, help[0].id);
   await support.submit(member.headers, "help", ticket, "Pomoć sa prijavom");
-  assert.ok(!(await support.pending(owner.headers, 0)).requests.some((r) => r.subject === "help"));
+  assert.ok(
+    !(await support.pending(owner.headers, 0)).requests.some(
+      (r) => r.subject === "help" && r.reference === ticket,
+    ),
+  );
 }

@@ -265,16 +265,13 @@ test("navigation confirms the kind, founder and inspector mark from the authenti
     navigationRow = { ...profile, account_kind: kind, founder, inspector };
     const navigation = await service.readNavigation(new Headers());
     assert.deepEqual(navigation, { profile, kind, founder, inspector });
-    const menu = appMenuGroups(navigation.profile.role, {
+    // No menu offers deleting; a personal account finds it in Postavke.
+    const menu = appMenuGroups(navigation.kind === "administration" ? "administration" : "guest", {
       installed: false,
       playEdition: false,
       supportAvailable: false,
-      administration: navigation.kind === "administration",
     });
-    assert.equal(
-      menu.some((group) => group.id === "delete"),
-      kind === "personal",
-    );
+    assert.ok(!menu.flatMap((group) => group.rows).some((row) => row.href === "/brisanje-naloga"));
   }
   // Anything but the database's own true is no mark.
   navigationRow = { ...account, account_kind: "personal", founder: false, inspector: "t" };

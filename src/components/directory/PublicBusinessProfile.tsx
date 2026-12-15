@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { previousIs } from "../../lib/back-navigation";
 import { messageLink } from "../../lib/messaging";
 import {
   businessContactLinks,
@@ -78,7 +79,7 @@ export function PublicBusinessProfile({
   const location = hasAddress
     ? businessLocationLabel(business, locale, t)
     : point
-      ? t("Lokacija je označena na karti.")
+      ? t("Lokacija je označena na mapi.")
       : businessLocationLabel(business, locale, t);
   // The kind where the owner chose one ("Pekara", owner 2026-12-06), as on the cards, else the
   // main category; then the street and the city. The full address stays in the location section.
@@ -169,17 +170,24 @@ export function PublicBusinessProfile({
               onClick={(event) => {
                 // Back to the list: the cover shrinks into its card there (AnimKartica).
                 if (!isPlainClick(event, event.currentTarget.getAttribute("target"))) return;
+                // Where the list is the page shown just before, step back instead of pushing it.
+                const back = previousIs(backHref) && window.history.length > 1;
+                const go = () => (back ? window.history.back() : router.push(backHref));
                 const cover = event.currentTarget.closest<HTMLElement>("[data-vt-cover]");
-                if (!cover) return;
-                const started = returnToCard({
-                  businessId: business.id,
-                  cover,
-                  update: () => router.push(backHref),
-                });
+                const started =
+                  cover !== null && returnToCard({ businessId: business.id, cover, update: go });
                 if (started) event.preventDefault();
+                else if (back) {
+                  event.preventDefault();
+                  go();
+                }
               }}
               aria-label={
-                backHref.startsWith("/pretraga?") ? t("Nazad na rezultate") : t("Sve djelatnosti")
+                backHref.startsWith("/pretraga?")
+                  ? t("Nazad na rezultate")
+                  : backHref === "/pretraga"
+                    ? t("Sve djelatnosti")
+                    : t("Nazad")
               }
             >
               <Icon name="chevron" />
@@ -228,7 +236,7 @@ export function PublicBusinessProfile({
             <Link
               href={storyHref}
               className={styles.storyRing}
-              aria-label={t("Pogledaj reels")}
+              aria-label={t("Pogledaj Reels")}
               prefetch={false}
             >
               <span className={styles.logo}>

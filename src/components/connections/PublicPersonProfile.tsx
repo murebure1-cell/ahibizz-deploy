@@ -35,6 +35,7 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
 import { personalProfileImage } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
+import { Row, RowGroup } from "../ui/Rows";
 import { VerificationBadge } from "../VerificationBadge";
 import { ViewBeacon } from "../ViewBeacon";
 import styles from "./connections.module.css";
@@ -137,7 +138,11 @@ function PersonProfile({
       current = ++revision.current;
     controller.current = nextController;
     if (preview && api.current === connectionRequest) {
-      setError(t("Pregled profila trenutno nije dostupan."));
+      setError(
+        t(
+          "Pregled profila trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.",
+        ),
+      );
       return;
     }
     setLoading(true);
@@ -305,6 +310,8 @@ function PersonProfile({
 
   return (
     <section className={styles.workspace} aria-label={t("Javni lični profil")}>
+      {/* The page's heading until the profile, with the name as its heading, has loaded. */}
+      {!currentPerson && <h1 className={styles.visuallyHidden}>{t("Lični profil")}</h1>}
       {!currentPerson && error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
@@ -368,7 +375,7 @@ function PersonProfile({
                 href={`/story/${story}?osoba=${encodeURIComponent(person.id)}`}
                 className={look.portrait}
                 data-story=""
-                aria-label={t("Pogledaj reels")}
+                aria-label={t("Pogledaj Reels")}
                 prefetch={false}
               >
                 <span className={look.storyRing} aria-hidden="true" />
@@ -554,7 +561,7 @@ function PersonProfile({
           )}
           {(medals.length > 0 || Boolean(stats?.badges.length)) && (
             <section className={look.section} aria-labelledby={`${tabId}-medals`}>
-              <h2 id={`${tabId}-medals`}>{t("Značke")}</h2>
+              <h2 id={`${tabId}-medals`}>{t("Bedževi")}</h2>
               {medals.length > 0 && (
                 <ul className={look.medals}>
                   {medals.map((medal) => (
@@ -601,16 +608,22 @@ function PersonProfile({
           )}
           {!preview && viewerId !== person.id && (
             <div className={styles.profileSafety}>
-              {viewerId && request === connectionRequest && (
-                <ProfileBlockAction
-                  key={viewerId}
-                  accountId={viewerId}
-                  personId={person.id}
-                  disabled={busy}
-                  onContact={setContact}
+              <RowGroup>
+                {viewerId && request === connectionRequest && (
+                  <ProfileBlockAction
+                    key={viewerId}
+                    accountId={viewerId}
+                    personId={person.id}
+                    disabled={busy}
+                    onContact={setContact}
+                  />
+                )}
+                <Row
+                  icon="shield"
+                  title={t("Prijavi profil")}
+                  href={reportUrl("person", person.id)}
                 />
-              )}
-              <Link href={reportUrl("person", person.id)}>{t("Prijavi profil")}</Link>
+              </RowGroup>
             </div>
           )}
         </article>

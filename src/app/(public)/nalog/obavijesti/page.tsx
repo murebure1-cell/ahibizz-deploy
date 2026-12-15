@@ -112,7 +112,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       )}
       {!result ? (
         <p role="status" className={styles.notice}>
-          {t("Obavijesti trenutno nisu dostupne.")}
+          {t("Obavijesti trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       ) : (
         <>

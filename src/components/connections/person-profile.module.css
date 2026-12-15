@@ -54,10 +54,10 @@
   color: var(--ui-text);
   cursor: pointer;
   backdrop-filter: blur(12px);
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .circle:active {
-  transform: scale(0.95);
+  scale: 0.95;
 }
 .circle svg {
   width: 20px;
@@ -315,7 +315,7 @@ article.page {
   );
 }
 a.portrait {
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 a.portrait:active {
   scale: 0.97;

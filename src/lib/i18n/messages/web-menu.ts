@@ -15,4 +15,32 @@ export const webMenu: Messages = {
   Sadržaj: ["Content", "Inhalte", "المحتوى", "İçerik"],
   // The administration menu's tools item, named on the way back from the screens it opens.
   Alati: ["Tools", "Werkzeuge", "الأدوات", "Araçlar"],
+  // The navigation of 2026-12-15 (drawing "Meni prijedlog"): "Moj profil", the menu, the admin.
+  "Moj AhiBizz": ["My AhiBizz", "Mein AhiBizz", "AhiBizz الخاص بي", "AhiBizz'im"],
+  "Moji reels": ["My reels", "Meine Reels", "ريلز الخاصة بي", "Reels'lerim"],
+  Uloge: ["Roles", "Rollen", "الأدوار", "Roller"],
+  "Besplatno 12 mjeseci uz Basic": [
+    "Free for 12 months with Basic",
+    "12 Monate kostenlos mit Basic",
+    "مجانًا لمدة 12 شهرًا مع Basic",
+    "Basic ile 12 ay ücretsiz",
+  ],
+  "Pomoć i kontakt": [
+    "Help and contact",
+    "Hilfe und Kontakt",
+    "المساعدة والتواصل",
+    "Yardım ve iletişim",
+  ],
+  "ili napravi nalog": [
+    "or create an account",
+    "oder ein Konto erstellen",
+    "أو أنشئ حسابًا",
+    "ya da hesap oluştur",
+  ],
+  "Prijave i pravila": [
+    "Reports and rules",
+    "Meldungen und Regeln",
+    "البلاغات والقواعد",
+    "Bildirimler ve kurallar",
+  ],
 };

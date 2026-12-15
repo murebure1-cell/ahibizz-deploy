@@ -50,9 +50,14 @@ export function PublicShell({
   return (
     <>
       {pathname !== contentPaths.design && stylesheet}
-      {header}
-      <FavoritesProvider>{children}</FavoritesProvider>
-      {footer}
+      {/* The frame fills the screen, so on a short page the footer stands at the bottom. */}
+      <div className="app-frame">
+        {header}
+        <div className="app-frame-main">
+          <FavoritesProvider>{children}</FavoritesProvider>
+        </div>
+        {footer}
+      </div>
       <Suspense>
         <PullToRefresh />
       </Suspense>
