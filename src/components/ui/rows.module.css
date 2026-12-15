@@ -100,6 +100,13 @@
   .small {
     visibility: hidden;
   }
+  /* On a computer the small title is not shown, so the way back gets its whole name. */
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .back {
+    max-width: none;
+  }
 }
 .large {
   min-width: 0;

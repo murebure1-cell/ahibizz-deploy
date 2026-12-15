@@ -6,6 +6,9 @@ import { localNumber } from "../../lib/number-format";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./count-up.module.css";
 
+/** Counting up is switched off; kept as one switch so it can return on the owner's word. */
+const countingUp = false;
+
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
@@ -22,7 +25,8 @@ export function useCountUp(
   const onScreen = useRef(value);
   const started = useRef(false);
   useBeforePaint(() => {
-    if (!Number.isFinite(value) || prefersReducedMotion()) {
+    // Owner, 2026-12-15: numbers no longer count up; they show their value at once.
+    if (!countingUp || !Number.isFinite(value) || prefersReducedMotion()) {
       onScreen.current = value;
       setShown(value);
       return;
