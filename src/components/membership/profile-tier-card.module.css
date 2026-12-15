@@ -167,10 +167,10 @@
   border-radius: var(--ui-radius-member);
 }
 .main {
-  transition: transform var(--motion-press) var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .main:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 
 .ring {

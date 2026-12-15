@@ -146,6 +146,15 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* On the phone the row fades out at its end, so a cut chip reads as "more this way". */
+@media (max-width: 760px) {
+  .chips {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  :global([dir="rtl"]) .chips {
+    mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+  }
+}
 .chips::-webkit-scrollbar {
   display: none;
 }
@@ -167,8 +176,8 @@
   font-weight: var(--fw-bold);
   white-space: nowrap;
   transition:
-    background-color var(--motion-fast) ease,
-    color var(--motion-fast) ease,
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 .chip:active {

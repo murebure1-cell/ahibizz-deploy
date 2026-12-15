@@ -60,6 +60,7 @@ import { BusinessBookingManager } from "../booking/BusinessBookingManager";
 import { LogoHop } from "../brand/LogoHop";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
 import { RentalFleet } from "../rentals/RentalFleet";
 import { StayUnits } from "../stays/StayUnits";
@@ -1822,7 +1823,9 @@ export function BusinessManager({
               </button>
             </div>
           </div>
-          {!items && !error && !readError && <p role="status">{t("Dohvaćanje djelatnosti…")}</p>}
+          {!items && !error && !readError && (
+            <LoadingSkeleton label={t("Dohvaćanje djelatnosti…")} rows={2} />
+          )}
           {!items && readError && !loading && (
             <button
               type="button"
@@ -1875,7 +1878,7 @@ export function BusinessManager({
               )}
             </div>
           )}
-          <div className={styles.list}>
+          <div className={styles.list} data-stagger="">
             {items?.map((item) => {
               const stays =
                 item.hasStayUnits ||

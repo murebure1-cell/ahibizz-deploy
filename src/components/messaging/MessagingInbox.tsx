@@ -55,10 +55,12 @@ import { riseMs } from "../../lib/motion";
 import { type PullRefreshDetail, pullRefreshEvent, pullSettleMs } from "../../lib/pull-to-refresh";
 import { reportUrl } from "../../lib/support-requests";
 import { timeoutSignal } from "../../lib/timeout-signal";
+import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptySwap } from "../ui/EmptySwap";
+import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
@@ -1542,7 +1544,7 @@ export function MessagingInbox({
                 </button>
               </div>
             </div>
-            <fieldset className={styles.pills}>
+            <fieldset className={`${rowStyles.segment} ${styles.pills}`}>
               <legend className={styles.srOnly}>{t("Sandučić")}</legend>
               <button
                 type="button"
@@ -1624,24 +1626,23 @@ export function MessagingInbox({
               <EmptySwap
                 empty={threads.length === 0 && !listFailed}
                 emptyView={
-                  <div className={styles.listEmpty} role="status">
-                    <Icon name={filters.query ? "search" : "message"} />
-                    <strong>
-                      {filters.query
-                        ? t("Nema rezultata")
-                        : filters.unreadOnly
-                          ? t("Nema nepročitanih razgovora")
-                          : t("Još nemaš poruka")}
-                    </strong>
+                  <div role="status">
                     {/* As drawn (board Nema poruka): the way to a first conversation. */}
-                    {!filters.query && !filters.unreadOnly && (
-                      <>
-                        <span>{t("Piši djelatnosti s njene stranice. Odgovori stižu ovdje.")}</span>
-                        <Link className="button button-primary" href="/pretraga" prefetch={false}>
-                          {t("Pronađi djelatnost")}
-                        </Link>
-                      </>
-                    )}
+                    <EmptyState
+                      icon={filters.query ? "search" : "message"}
+                      title={
+                        filters.query
+                          ? t("Nema rezultata")
+                          : filters.unreadOnly
+                            ? t("Nema nepročitanih razgovora")
+                            : t("Još nemaš poruka")
+                      }
+                      {...(!filters.query &&
+                        !filters.unreadOnly && {
+                          text: t("Piši djelatnosti s njene stranice. Odgovori stižu ovdje."),
+                          action: { href: "/pretraga", label: t("Pronađi djelatnost") },
+                        })}
+                    />
                   </div>
                 }
               >

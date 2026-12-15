@@ -29,6 +29,7 @@ import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { SuccessMark } from "../ui/SuccessMark";
 import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
@@ -342,10 +343,13 @@ function SettingsWorkspace({
         />
         <div className={styles.theme}>
           <span className={styles.themeName} aria-hidden="true">
-            <Icon name="moon" />
+            <Icon name="moon" className={rowStyles.icon} />
             {t("Tema aplikacije")}
           </span>
-          <fieldset className={styles.segments} disabled={loading || saving || !loaded || blocked}>
+          <fieldset
+            className={`${rowStyles.segment} ${styles.segments}`}
+            disabled={loading || saving || !loaded || blocked}
+          >
             <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
             {choices.map((choice) => (
               <label key={choice.value} data-selected={draft === choice.value}>
@@ -372,11 +376,7 @@ function SettingsWorkspace({
             {error}
           </p>
         )}
-        {notice && (
-          <p role="status" className={styles.notice}>
-            {notice}
-          </p>
-        )}
+        {notice && <SuccessMark compact status as="h3" title={notice} />}
         {blocked && !accessLost && (
           <div className={styles.actions}>
             <button

@@ -142,7 +142,7 @@
   background: var(--ui-border-strong);
   transition:
     width var(--motion-slow) var(--ease-out),
-    background-color var(--motion-base) ease;
+    background-color var(--motion-base) var(--ease-out);
 }
 .page[aria-current="step"]::after {
   width: 26px;
@@ -197,7 +197,7 @@
 @media (prefers-reduced-motion: reduce) {
   .slide,
   .icon {
-    animation: fade var(--motion-crossfade) ease;
+    animation: fade var(--motion-crossfade) var(--ease-out);
   }
   .dots,
   .page::after,

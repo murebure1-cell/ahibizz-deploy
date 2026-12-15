@@ -391,11 +391,11 @@
   block-size: 44px;
   padding: 0;
   pointer-events: auto;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .circleButton:active,
 .railButton:active .railCircle {
-  transform: scale(0.94);
+  scale: 0.94;
 }
 .circleButton svg {
   inline-size: 20px;
@@ -438,7 +438,7 @@
 .railCircle {
   inline-size: 48px;
   block-size: 48px;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .railCircle svg {
   inline-size: 22px;
@@ -549,10 +549,10 @@
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .open:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 .open svg {
   inline-size: 16px;

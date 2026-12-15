@@ -19,6 +19,7 @@ import {
 } from "../../lib/people-client";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { SuccessMark } from "../ui/SuccessMark";
 import { PersonalProfileCard } from "./PersonalProfileCard";
 import { PersonalProfileEditor } from "./PersonalProfileEditor";
 import styles from "./workspace.module.css";
@@ -356,11 +357,7 @@ function ProfileWorkspace({
           </button>
         </div>
       )}
-      {notice && (
-        <p className={styles.notice} role="status">
-          {notice}
-        </p>
-      )}
+      {notice && <SuccessMark compact status as="h3" title={notice} className={styles.notice} />}
       {loading && !profile && (
         <p role="status" className={styles.loading}>
           {t("Otvaram profil…")}

@@ -22,8 +22,8 @@
   cursor: pointer;
   text-decoration: none;
   transition:
-    background var(--motion-swap) ease,
-    color var(--motion-swap) ease;
+    background var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .button svg {
   width: 19px;
@@ -266,7 +266,7 @@
 }
 .icon > [data-fill] {
   opacity: 0;
-  transition: opacity var(--motion-swap) ease;
+  transition: opacity var(--motion-swap) var(--ease-out);
 }
 .icon[data-filled="true"] > [data-fill] {
   opacity: 1;

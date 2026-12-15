@@ -11,6 +11,7 @@ import {
 } from "../../lib/moderation";
 import { useT } from "../i18n/LocaleProvider";
 import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { SuccessMark } from "../ui/SuccessMark";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
 
@@ -55,9 +56,12 @@ export function ReportBusiness({ businessId, title }: { businessId: string; titl
         <Row icon="shop" title={<span dir="auto">{title}</span>} sub={t("Djelatnost")} />
       </RowGroup>
       {sent ? (
-        <p className={rowStyles.infoCard} role="status">
-          {t("Prijava je poslana. Administracija šalje nenajavljenu provjeru.")}
-        </p>
+        <SuccessMark
+          compact
+          status
+          className={rowStyles.infoCard}
+          title={t("Prijava je poslana. Administracija šalje nenajavljenu provjeru.")}
+        />
       ) : (
         <form
           onSubmit={(event) => {

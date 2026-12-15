@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { crossfadeMs, prefersReducedMotion } from "../../lib/motion";
+import { crossfadeMs } from "../../lib/motion";
 import styles from "./skeleton-swap.module.css";
 
 /**
@@ -24,7 +24,8 @@ export function SkeletonSwap({
   const [leaving, setLeaving] = useState(false);
   if (previous !== loading) {
     setPrevious(loading);
-    setLeaving(previous && !loading && !prefersReducedMotion());
+    // Reduced motion still crossfades (motion.css): only the rise is left out.
+    setLeaving(previous && !loading);
   }
   useEffect(() => {
     if (!leaving) return;

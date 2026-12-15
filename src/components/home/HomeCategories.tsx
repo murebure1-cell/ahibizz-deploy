@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { CategoryMark } from "../directory/CategoryMark";
+import { Icon } from "../Icon";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
@@ -44,7 +45,10 @@ export function HomeCategories({
           </Link>
         ))}
         <Link href={allHref} className={`${styles.tile} ${styles.tileAll}`}>
-          {t("Sve kategorije")}
+          <span className={styles.allMark} aria-hidden="true">
+            <Icon name="grid" />
+          </span>
+          <span>{t("Sve kategorije")}</span>
         </Link>
       </div>
     </nav>

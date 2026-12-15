@@ -26,8 +26,8 @@
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .dock {
       background: var(--ui-bar);
-      -webkit-backdrop-filter: saturate(180%) blur(24px);
-      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: var(--blur-bar);
+      backdrop-filter: var(--blur-bar);
     }
   }
   .link {
@@ -38,7 +38,7 @@
     min-width: 0;
     border-radius: var(--ui-radius-md);
     color: inherit;
-    transition: color var(--motion-fast) ease;
+    transition: color var(--motion-fast) var(--ease-out);
   }
   /* The name stays for screen readers and voice control; the bar itself shows icons only. */
   .link > span:last-child {
@@ -99,7 +99,7 @@
     translate: calc(var(--dock-index, 0) * 100%) 0;
     transition:
       translate var(--motion-dock) var(--ease-in-out),
-      opacity var(--motion-fast) ease;
+      opacity var(--motion-fast) var(--ease-out);
   }
   [dir="rtl"] .dot {
     translate: calc(var(--dock-index, 0) * -100%) 0;

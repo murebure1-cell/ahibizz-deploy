@@ -27,6 +27,7 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { ProfileTierCard } from "../membership/ProfileTierCard";
 import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
+import { CountUp } from "../ui/CountUp";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { AccountSwitch } from "./AccountSwitch";
@@ -341,7 +342,11 @@ export function AccountSummary({
           <Row
             icon="people"
             title={t("Prijatelji")}
-            value={typeof facts?.friends === "number" ? numbers.format(facts.friends) : undefined}
+            value={
+              typeof facts?.friends === "number" ? (
+                <CountUp value={facts.friends} format={(n) => numbers.format(n)} />
+              ) : undefined
+            }
             onClick={() => onSection("connections")}
           />
           <Row icon="heart" title={t("Sačuvano")} onClick={() => onSection("saved")} />
@@ -372,7 +377,7 @@ export function AccountSummary({
               icon="chart"
               title={t("Analitika")}
               sub={t("Pregledi profila · 30 dana")}
-              value={numbers.format(facts.profileViews ?? 0)}
+              value={<CountUp value={facts.profileViews ?? 0} format={(n) => numbers.format(n)} />}
               href="/nalog/analitika"
             />
           )}

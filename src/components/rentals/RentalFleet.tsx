@@ -23,6 +23,7 @@ import {
 import { OwnerAgenda } from "../booking/AppointmentCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
 import { RentalCalendar } from "./RentalCalendar";
 import { RentalEntry } from "./RentalEntries";
 import { RentalRecovery } from "./RentalRecovery";
@@ -345,11 +346,7 @@ function FleetContent({
     }
   }
   if (!state && !data)
-    return actor ? (
-      <p className={styles.muted} role="status">
-        {t("Dohvaćanje automobila…")}
-      </p>
-    ) : null;
+    return actor ? <LoadingSkeleton label={t("Dohvaćanje automobila…")} rows={2} /> : null;
   if (!data)
     return (
       <p role="alert" className={styles.error}>

@@ -75,44 +75,19 @@
 .themeName {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  gap: var(--space-3);
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
 }
-.themeName svg {
-  width: 20px;
-  height: 20px;
-  color: var(--ui-muted);
-}
-.segments {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  min-width: 0;
+/* The look is the shared segmented control (rows.module.css .segment); here only the radios. */
+.theme .segments {
   margin: 0;
-  padding: 3px;
-  border: 1px solid var(--ui-border);
-  border-radius: 14px;
 }
 .segments label {
   position: relative;
   display: grid;
   place-items: center;
-  height: 38px;
-  border-radius: 11px;
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-.segments label[data-selected="true"] {
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-weight: 800;
 }
 .segments label:has(input:focus-visible) {
   outline: 2px solid var(--ui-focus);
@@ -126,10 +101,6 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
-}
-.segments:disabled label {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* The device's own notification control brings its layout; here it only needs room. */

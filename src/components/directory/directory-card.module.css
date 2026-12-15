@@ -11,7 +11,7 @@
   background: var(--ui-surface);
   color: var(--ui-text);
   transition:
-    border-color 150ms ease,
+    border-color var(--motion-swap) var(--ease-out),
     scale var(--motion-press) var(--ease-out),
     translate var(--motion-lift) var(--ease-out);
 }
@@ -317,8 +317,8 @@
   border-radius: 50%;
   color: var(--ui-muted);
   transition:
-    color 150ms ease,
-    scale 160ms var(--ease-out);
+    color var(--motion-swap) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 .actions a:active {
   scale: 0.9;

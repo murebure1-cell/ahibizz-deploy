@@ -252,7 +252,7 @@
   background: var(--ui-surface);
   color: var(--ui-text);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .editorBack:active {
   scale: 0.94;
@@ -422,7 +422,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .editorMinor:active {
   scale: 0.98;
@@ -479,7 +479,7 @@
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .editorSave:active {
   scale: 0.98;

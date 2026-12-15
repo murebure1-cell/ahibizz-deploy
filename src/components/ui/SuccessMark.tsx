@@ -18,6 +18,7 @@ export function SuccessMark({
   as: Heading = "h2",
   focusTitle = false,
   status = false,
+  compact = false,
   className,
 }: {
   title: ReactNode;
@@ -28,6 +29,8 @@ export function SuccessMark({
   focusTitle?: boolean;
   /** Announce the result as a polite status (the generic notice motion stays off it). */
   status?: boolean;
+  /** A saved form that stays on screen: a small ring beside the words, in the flow of the form. */
+  compact?: boolean;
   className?: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -43,6 +46,7 @@ export function SuccessMark({
     <div
       className={[styles.success, className].filter(Boolean).join(" ")}
       data-success=""
+      data-compact={compact || undefined}
       role={status ? "status" : undefined}
     >
       <span className={styles.ring} data-success-ring="" aria-hidden="true">

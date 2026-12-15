@@ -576,7 +576,7 @@ a {
   color: var(--ui-text);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .header-action:active {
   scale: 0.94;
@@ -1042,7 +1042,8 @@ body:has([data-design="home-hero"]) .site-header {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
+  /* One main button height across the app (as drawn, ".btn pri wide"). */
+  min-height: 50px;
   padding: 12px 21px;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-md);
@@ -1050,8 +1051,8 @@ body:has([data-design="home-hero"]) .site-header {
   font-weight: 700;
   line-height: 1.5;
   transition:
-    background-color 150ms ease,
-    scale 160ms var(--ease-out);
+    background-color var(--motion-swap) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 .button:active {
   scale: 0.97;
@@ -1081,7 +1082,7 @@ body:has([data-design="home-hero"]) .site-header {
 .text-link svg {
   width: 17px;
   height: 17px;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-swap) var(--ease-out);
 }
 .text-link:hover {
   text-decoration: underline;

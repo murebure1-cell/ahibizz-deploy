@@ -9,7 +9,7 @@
   border-radius: 22px;
   background: var(--ui-surface);
   color: var(--ui-text);
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-swap) var(--ease-out);
 }
 .who:active {
   background: var(--ui-surface-hover);

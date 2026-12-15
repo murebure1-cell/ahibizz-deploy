@@ -107,7 +107,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--motion-swap) ease;
+  transition: background-color var(--motion-swap) var(--ease-out);
 }
 .choice + .choice {
   border-top: 1px solid var(--ui-border);
@@ -145,8 +145,8 @@
   border-radius: 50%;
   color: transparent;
   transition:
-    background-color var(--motion-swap) ease,
-    border-color var(--motion-swap) ease;
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out);
 }
 .choice[aria-checked="true"] .choiceMark {
   border-color: var(--ui-accent);
@@ -261,9 +261,9 @@
   font: inherit;
   cursor: pointer;
   transition:
-    background-color var(--motion-swap) ease,
-    border-color var(--motion-swap) ease,
-    color var(--motion-swap) ease,
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 .day > * {
@@ -325,8 +325,8 @@
 }
 .days[data-slide] .day {
   transition:
-    background-color var(--motion-swap) ease,
-    border-color var(--motion-swap) ease,
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
     color var(--motion-base) var(--ease-in-out),
     scale var(--motion-press) var(--ease-out);
 }
@@ -363,9 +363,9 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition:
-    background-color var(--motion-swap) ease,
-    border-color var(--motion-swap) ease,
-    color var(--motion-swap) ease,
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 /* The old day's times leave over --motion-fast before the new ones rise (AnimKalendar ka-old). */
@@ -375,7 +375,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .dayLeaving {
-    animation: day-leave var(--motion-fast) ease forwards;
+    animation: day-leave var(--motion-fast) var(--ease-out) forwards;
   }
 }
 @keyframes day-leave {
