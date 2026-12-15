@@ -27,6 +27,12 @@ export const sharedWaitMs = 300;
 export const pageWaitMs = 100;
 
 /**
+ * The same freeze before a slide: the new screen must be drawn before its picture is taken, and a
+ * row prefetches nothing, so a first visit (its code still loading) needs longer than a card.
+ */
+export const slideWaitMs = 500;
+
+/**
  * Set on the business page's main element once its cover took over the card's photo. It keeps
  * the ordinary page entry off for that element after html[data-vt] is cleared, so the page that
  * has just landed does not fade in a second time (motion.css).
@@ -90,7 +96,13 @@ export function waitForElement(ready: () => boolean, timeout: number): Promise<b
       window.clearTimeout(timer);
       resolve(found);
     }
-    observer.observe(document.body, { childList: true, subtree: true });
+    // A pane shown again (hidden taken off) is a change of screen too.
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
   });
 }
 
@@ -323,8 +335,8 @@ function isTabJump(link: HTMLAnchorElement): boolean {
 
 /**
  * Runs `update` inside a slide (klizanje): `flag` is push or back. The new screen must be on the
- * page before the picture is taken, so the wait is the card's; a slower page is let go with the
- * ordinary fade and arrives with its own entry under the navigation bar.
+ * page before the picture is taken (slideWaitMs); a slower page is let go with the ordinary fade
+ * and arrives with its own entry under the navigation bar.
  */
 function slidePage(flag: string, update: () => boolean, arrived: () => boolean) {
   const root = document.documentElement;
@@ -336,9 +348,10 @@ function slidePage(flag: string, update: () => boolean, arrived: () => boolean) 
       doc.startViewTransition as NonNullable<TransitionDocument["startViewTransition"]>
     ).call(doc, async () => {
       if (!update()) return;
-      if (await waitForElement(arrived, sharedWaitMs))
-        // Clearing html[data-vt] afterwards must not start the page's entry again.
-        document.getElementById("glavni-sadrzaj")?.setAttribute(sharedArrivedAttribute, "");
+      if (await waitForElement(arrived, slideWaitMs))
+        // Clearing html[data-vt] afterwards must not start the page's entry again; "slide" tells
+        // the step back that this screen came in sliding, not from a card.
+        document.getElementById("glavni-sadrzaj")?.setAttribute(sharedArrivedAttribute, "slide");
       else root.dataset.vt = pageFlag;
     });
   } catch {
@@ -383,14 +396,29 @@ function fadePage(update: () => boolean, arrived: () => boolean) {
     });
 }
 
-/** Says, once called, whether another screen has been drawn: a new main element, or new content in it. */
+/**
+ * Says, once called, whether another screen has been drawn: a new main element, or other
+ * visible text in it (innerText leaves hidden panes out, as /nalog keeps its sections mounted).
+ */
 function screenChanged(): () => boolean {
   const leaving = document.getElementById("glavni-sadrzaj");
-  const before = leaving?.textContent;
+  const before = leaving?.innerText;
   return () => {
     const main = document.getElementById("glavni-sadrzaj");
-    return main !== null && (main !== leaving || main.textContent !== before);
+    return main !== null && (main !== leaving || main.innerText !== before);
   };
+}
+
+/** Slides a change of screen that is no link (a row that shows another pane of /nalog). */
+export function stepScreen(flag: typeof pushFlag | typeof backFlag, update: () => void) {
+  if (document.documentElement.dataset.vt || !canFadePage()) {
+    update();
+    return;
+  }
+  (prefersReducedMotion() ? fadePage : slidePage.bind(null, flag))(() => {
+    update();
+    return true;
+  }, screenChanged());
 }
 
 type PopState = PopStateEvent & { hasUAVisualTransition?: boolean };
@@ -489,6 +517,7 @@ export function installPageTransitions(): () => void {
       cover &&
       businessId &&
       window.location.pathname !== cover.dataset.vtPath &&
+      cover.closest("#glavni-sadrzaj")?.getAttribute(sharedArrivedAttribute) !== "slide" &&
       returnToCard({ businessId, cover, update })
     ) {
       event.stopImmediatePropagation();
