@@ -2085,12 +2085,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
       // Before the administration is separated: `owner` still holds the administrator's role.
       // These three ran in the auth suite until 2026-11-22 and were left unconnected since.
-      // shortcut: the support/blog group still expects a 403 where the member now gets the
-      // generic refusal (content-hub saveArticle); skipped until it is brought up to date.
-      await t.test(
-        "support requests, the blog and help: an owner-only inbox",
-        { skip: "fixtures out of date since 2026-11-22" },
-        () => verifySupportRequests({ auth, pool, owner, member, other }),
+      // Like the app's pages, this group binds every request to the account that saw it.
+      const bound = (actor) => {
+        const headers = new Headers(actor.headers);
+        headers.set("X-AhiBizz-Account-ID", actor.user.id);
+        return { ...actor, headers };
+      };
+      await t.test("support requests, the blog and help: an owner-only inbox", () =>
+        verifySupportRequests({
+          auth,
+          pool,
+          owner: bound(owner),
+          member: bound(member),
+          other: bound(other),
+        }),
       );
       await t.test("appearance drafts are owner-only, revision-fenced and publish atomically", () =>
         verifyDesignStore({ auth, pool, owner, member }),
