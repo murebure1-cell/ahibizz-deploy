@@ -20,6 +20,12 @@ export type SocialPost = {
 export const marketingPath = "/nalog/marketing";
 export const socialPostsAdminPath = "/administracija/objave";
 
+/**
+ * Whether AhiBizz prepares Facebook/Instagram posts for members (owner, 2026-12-15: taken off as a
+ * membership benefit while Facebook stays deferred). Past posts stay readable.
+ */
+export const socialPostsOffered = false;
+
 export function socialPostLimit(packageId: string | undefined): number {
   return packageId === "business" ? 4 : packageId === "startup" ? 1 : 0;
 }
