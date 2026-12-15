@@ -241,6 +241,17 @@
   translate: 0 calc(var(--digit, 0) * -1 * var(--roll-digit));
 }
 
+/*
+ * A theme change (AppAppearance): the old picture crossfades into the new one in
+ * --motion-crossfade. Opacity only, so it stays under reduced motion as well.
+ */
+html[data-vt="theme"]::view-transition-group(*),
+html[data-vt="theme"]::view-transition-old(*),
+html[data-vt="theme"]::view-transition-new(*) {
+  animation-duration: var(--motion-crossfade);
+  animation-timing-function: var(--ease-out);
+}
+
 /* Count-up digits keep their width while they change. */
 [data-count-up] {
   font-variant-numeric: tabular-nums;

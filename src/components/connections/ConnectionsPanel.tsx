@@ -20,6 +20,7 @@ import { msg } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { VerificationBadge } from "../VerificationBadge";
 import styles from "./connections.module.css";
@@ -428,7 +429,7 @@ export function ConnectionsPanel({
           </Link>
         </div>
       )}
-      <fieldset className={styles.tabs}>
+      <fieldset className={inAccount ? `${rowStyles.segment} ${styles.accountTabs}` : styles.tabs}>
         <legend className={styles.visuallyHidden}>{t("Pregled prijateljstava")}</legend>
         {views.map(([key, label]) => (
           <button

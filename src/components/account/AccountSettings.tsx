@@ -342,10 +342,13 @@ function SettingsWorkspace({
         />
         <div className={styles.theme}>
           <span className={styles.themeName} aria-hidden="true">
-            <Icon name="moon" />
+            <Icon name="moon" className={rowStyles.icon} />
             {t("Tema aplikacije")}
           </span>
-          <fieldset className={styles.segments} disabled={loading || saving || !loaded || blocked}>
+          <fieldset
+            className={`${rowStyles.segment} ${styles.segments}`}
+            disabled={loading || saving || !loaded || blocked}
+          >
             <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
             {choices.map((choice) => (
               <label key={choice.value} data-selected={draft === choice.value}>

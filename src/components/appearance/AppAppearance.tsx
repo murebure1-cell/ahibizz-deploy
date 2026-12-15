@@ -55,7 +55,7 @@ export function AppAppearance({ children }: { children: ReactNode }) {
       } catch {
         // Theme changes still work when browser storage is unavailable.
       }
-      apply(value);
+      crossfadeTheme(() => apply(value));
     },
     [apply],
   );
@@ -119,4 +119,33 @@ export function useAppAppearance(): AppearanceContextValue {
  */
 export function useOptionalAppAppearance(): AppearanceContextValue | null {
   return useContext(AppearanceContext);
+}
+
+type ThemeTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+};
+
+/** A chosen theme crossfades in --motion-crossfade (motion.css html[data-vt="theme"]); nothing moves. */
+function crossfadeTheme(update: () => void) {
+  const doc = document as ThemeTransitionDocument;
+  const root = document.documentElement;
+  // Another transition (a page change) owns the screen: the theme then simply changes.
+  if (typeof doc.startViewTransition !== "function" || root.dataset.vt) {
+    update();
+    return;
+  }
+  root.dataset.vt = "theme";
+  let transition: { finished: Promise<void> };
+  try {
+    transition = doc.startViewTransition.call(doc, update);
+  } catch {
+    delete root.dataset.vt;
+    update();
+    return;
+  }
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      if (root.dataset.vt === "theme") delete root.dataset.vt;
+    });
 }

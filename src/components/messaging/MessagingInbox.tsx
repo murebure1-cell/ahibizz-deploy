@@ -59,6 +59,7 @@ import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptySwap } from "../ui/EmptySwap";
+import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
@@ -1538,7 +1539,7 @@ export function MessagingInbox({
                 </button>
               </div>
             </div>
-            <fieldset className={styles.pills}>
+            <fieldset className={`${rowStyles.segment} ${styles.pills}`}>
               <legend className={styles.srOnly}>{t("Sandučić")}</legend>
               <button
                 type="button"

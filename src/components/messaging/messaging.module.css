@@ -199,38 +199,9 @@
   background: transparent;
   color: var(--muted);
 }
-/* Whose conversations: the segmented control of the drawing. */
-.pills {
-  display: flex;
-  gap: 2px;
-  min-inline-size: 0;
+/* Whose conversations: the shared segmented control (ui/rows.module.css .segment). */
+.pills.pills {
   margin: 0;
-  padding: 3px;
-  border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-meko);
-}
-.pills button {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
-}
-.pills button[aria-pressed="true"] {
-  background: var(--ui-surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
 /* Unread customer messages wait under "Moje djelatnosti". */
 .waitingDot {

@@ -233,7 +233,11 @@ export function MembershipScreen({
           const own = id === held;
           const body = (
             <>
-              <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
+              <Icon
+                name="layers"
+                aria-hidden="true"
+                className={`${styles.tile} ${styles.phoneOnly}`}
+              />
               <span className={styles.choiceText}>
                 <strong className={id === "business" ? styles.gold : undefined}>
                   {packageName(id)}
@@ -279,7 +283,7 @@ export function MembershipScreen({
           );
         })}
         <Link className={styles.choice} href={enterpriseOffer.contactHref}>
-          <Icon name="layers" aria-hidden="true" className={styles.phoneOnly} />
+          <Icon name="layers" aria-hidden="true" className={`${styles.tile} ${styles.phoneOnly}`} />
           <span className={styles.choiceText}>
             <strong>{enterpriseOffer.name}</strong>
             <span className={styles.phoneOnly}>{t("Po dogovoru · piši nam")}</span>
@@ -334,16 +338,18 @@ export function MembershipScreen({
           {credits !== undefined && (
             <div className={styles.choices}>
               <Link className={styles.choice} href="/naplata/krediti">
+                <Icon name="card" aria-hidden="true" className={styles.tile} />
                 <span className={styles.choiceText}>
-                  <strong>
+                  <strong className={styles.plain}>
                     {t("Ahi krediti")} · {credits}
                   </strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>
               <Link className={styles.choice} href={sponsoredPath}>
+                <Icon name="layers" aria-hidden="true" className={styles.tile} />
                 <span className={styles.choiceText}>
-                  <strong>{t("Sponzorisano")}</strong>
+                  <strong className={styles.plain}>{t("Sponzorisano")}</strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>
