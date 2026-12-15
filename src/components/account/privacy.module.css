@@ -33,7 +33,7 @@
   height: 22px;
   border: 2px solid var(--ui-border-strong, var(--ui-border));
   border-radius: 50%;
-  transition: border-color 150ms ease;
+  transition: border-color var(--motion-swap) var(--ease-out);
 }
 .choice input:checked + .radio {
   border-color: var(--ui-accent);
@@ -124,7 +124,7 @@ label:has(> .check:checked)::before {
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .primary:active {
   scale: 0.98;
@@ -203,7 +203,7 @@ label:has(> .check:checked)::before {
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .outline {
   border: 1px solid var(--ui-border-strong, var(--ui-border));

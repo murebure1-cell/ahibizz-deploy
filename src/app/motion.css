@@ -483,7 +483,7 @@
 
   /* Images that arrive after the page is ready fade in over their reserved placeholder. */
   img[data-arrived="true"] {
-    animation: ahibizz-fade 280ms ease-out backwards;
+    animation: ahibizz-fade var(--motion-rise) var(--ease-out) backwards;
   }
 
   /* Slow loads breathe gently; quick loads finish before the pulse starts. */

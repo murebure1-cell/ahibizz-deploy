@@ -20,7 +20,7 @@
   text-align: start;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
+    background-color var(--motion-swap) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 .account[aria-current="true"] {
@@ -166,7 +166,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .account {
-    transition: background-color 150ms ease;
+    transition: background-color var(--motion-swap) var(--ease-out);
   }
   .account:active:not(:disabled) {
     transform: none;

@@ -24,7 +24,7 @@
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
-    border-color 150ms ease;
+    border-color var(--motion-swap) var(--ease-out);
 }
 .vehicle[aria-checked="true"] {
   padding: 14px;
@@ -117,8 +117,8 @@
   border-radius: 50%;
   color: transparent;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out);
 }
 .vehicle[aria-checked="true"] .mark {
   border-color: var(--ui-accent);

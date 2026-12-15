@@ -315,7 +315,7 @@ article.page {
   );
 }
 a.portrait {
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 a.portrait:active {
   scale: 0.97;

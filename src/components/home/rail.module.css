@@ -86,6 +86,6 @@
   }
   .viewport::before,
   .viewport::after {
-    transition: opacity 160ms ease-out;
+    transition: opacity var(--motion-press) var(--ease-out);
   }
 }

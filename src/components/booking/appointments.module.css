@@ -40,7 +40,7 @@
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
-    opacity 150ms ease;
+    opacity var(--motion-swap) var(--ease-out);
 }
 .refresh svg {
   width: 16px;
@@ -82,9 +82,9 @@
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .views button[aria-pressed="true"] {
   padding: 0 16px;
@@ -277,9 +277,9 @@
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .action svg {
   flex: none;

@@ -91,7 +91,7 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .button:active:not(:disabled) {
   scale: 0.97;

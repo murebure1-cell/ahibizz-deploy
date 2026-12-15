@@ -141,9 +141,9 @@
   font-weight: 550;
   min-height: 46px;
   transition:
-    background 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    background var(--motion-press) var(--ease-out),
+    color var(--motion-press) var(--ease-out),
+    box-shadow var(--motion-press) var(--ease-out);
 }
 .sidebar svg {
   flex-shrink: 0;

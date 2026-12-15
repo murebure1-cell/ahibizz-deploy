@@ -26,7 +26,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-text) 18%, transparent);
   pointer-events: none;
-  transition: background-color var(--motion-press) ease;
+  transition: background-color var(--motion-press) var(--ease-out);
 }
 .switch span::after {
   position: absolute;
@@ -39,7 +39,7 @@
   content: "";
   transition:
     translate var(--motion-press) var(--ease-out),
-    background-color var(--motion-press) ease;
+    background-color var(--motion-press) var(--ease-out);
 }
 .switch input:checked + span {
   background: var(--ui-accent);

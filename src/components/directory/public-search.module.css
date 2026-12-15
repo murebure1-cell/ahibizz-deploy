@@ -167,8 +167,8 @@
   font-weight: var(--fw-bold);
   white-space: nowrap;
   transition:
-    background-color var(--motion-fast) ease,
-    color var(--motion-fast) ease,
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
 .chip:active {

@@ -109,8 +109,8 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
 }
 .segments label[data-selected="true"] {
   background: var(--ui-inverse);

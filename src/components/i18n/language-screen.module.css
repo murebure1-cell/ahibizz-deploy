@@ -27,7 +27,7 @@
   min-height: 66px;
   padding: 0 14px;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-swap) var(--ease-out);
 }
 .option + .option {
   border-top: 1px solid var(--ui-border);
@@ -92,8 +92,8 @@
   border-radius: 50%;
   color: transparent;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out);
 }
 .mark svg {
   width: 14px;

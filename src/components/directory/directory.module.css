@@ -41,7 +41,7 @@
   color: var(--ui-on-accent);
   border: 1px solid var(--ui-accent-border);
   transition:
-    box-shadow 160ms ease,
+    box-shadow var(--motion-press) var(--ease-out),
     translate var(--motion-press) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }

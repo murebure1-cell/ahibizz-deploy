@@ -117,9 +117,9 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    background var(--motion-swap) var(--ease-out),
+    border-color var(--motion-swap) var(--ease-out),
+    box-shadow var(--motion-swap) var(--ease-out);
 }
 
 .primary {
@@ -200,8 +200,8 @@
   text-decoration: none;
   border-radius: inherit;
   transition:
-    background 150ms ease,
-    box-shadow 150ms ease;
+    background var(--motion-swap) var(--ease-out),
+    box-shadow var(--motion-swap) var(--ease-out);
 }
 
 .personLink:hover {
@@ -868,7 +868,7 @@
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   cursor: pointer;
-  transition: scale 160ms var(--ease-out);
+  transition: scale var(--motion-press) var(--ease-out);
 }
 .rowAdd:active {
   scale: 0.97;

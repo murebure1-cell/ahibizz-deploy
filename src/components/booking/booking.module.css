@@ -264,7 +264,7 @@
   border-radius: var(--ui-radius-xl);
   background: var(--ui-switch-track);
   position: relative;
-  transition: background 150ms;
+  transition: background var(--motion-swap) var(--ease-out);
 }
 .switch > span::after {
   content: "";

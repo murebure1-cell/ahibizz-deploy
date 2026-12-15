@@ -270,7 +270,7 @@
 }
 /* Each second the next number slides up into place. */
 .number > span[data-tick] {
-  animation: opening-tick 200ms var(--ease-out) backwards;
+  animation: opening-tick var(--motion-crossfade) var(--ease-out) backwards;
 }
 @keyframes opening-tick {
   from {

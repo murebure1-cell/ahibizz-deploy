@@ -145,7 +145,7 @@
   cursor: pointer;
   transition:
     scale var(--motion-press) var(--ease-out),
-    border-color 150ms ease;
+    border-color var(--motion-swap) var(--ease-out);
 }
 .topics button[aria-pressed="true"] {
   border-color: var(--ui-accent-border);

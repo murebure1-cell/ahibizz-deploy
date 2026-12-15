@@ -7,7 +7,7 @@
 .label,
 .ring {
   grid-area: 1 / 1;
-  transition: opacity var(--motion-swap) ease;
+  transition: opacity var(--motion-swap) var(--ease-out);
 }
 .label {
   min-width: 0;
