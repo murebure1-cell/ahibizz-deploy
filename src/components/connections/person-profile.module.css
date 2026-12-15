@@ -208,6 +208,13 @@
 .memberCard {
   margin-block: 4px 8px;
 }
+/* On a wider screen it stands in the middle, under the centred name and numbers. */
+@media (min-width: 761px) {
+  .memberCard {
+    align-self: center;
+    margin-inline: auto;
+  }
+}
 .medals {
   display: flex;
   flex-wrap: wrap;
