@@ -161,10 +161,12 @@ export function openBeforeOpening(
 export const appSections = [
   "administracija",
   "ahi-investment",
+  "akcije",
   "blog",
   "blokirani-korisnici",
   "djelatnosti",
   "inspekcija",
+  "k",
   "kategorije",
   "ljudi",
   "mapa",

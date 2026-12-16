@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Fragment, type ReactNode, Suspense } from "react";
+import { BusinessAkcijeBlock } from "../../../../components/akcije/AkcijaList";
 import { PublicBooking } from "../../../../components/booking/PublicBooking";
 import { PublicBusinessProfile } from "../../../../components/directory/PublicBusinessProfile";
 import profileStyles from "../../../../components/directory/public-profile.module.css";
@@ -233,6 +234,9 @@ export default async function PublicBusinessPage({
               </Suspense>
             ))}
             offerSections={[
+              <Suspense key="business-offers" fallback={null}>
+                <BusinessAkcijeBlock businessId={id} />
+              </Suspense>,
               <Suspense key="business-menu" fallback={null}>
                 <BusinessMenuBlock businessId={id} />
               </Suspense>,

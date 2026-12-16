@@ -1,0 +1,388 @@
+import { randomUUID } from "node:crypto";
+import type { Pool, PoolClient } from "pg";
+import {
+  type OfferInput,
+  OfferInputError,
+  type OfferUse,
+  type OwnOffer,
+  offerLimit,
+  type PublicOffer,
+  readOfferInput,
+} from "../../lib/offers";
+import { isPackageId, unitAllowance } from "../../lib/packages";
+import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
+import type { AuthService } from "../auth/service";
+import { publicBusinessWhere } from "../directory/read-service";
+import { counterToken, newCheckCode, newCodeKey, tokenFresh, tokenOffer } from "./code";
+
+/**
+ * "Akcije s QR kodom" (docs/RAST.md, section 3). A published business announces an offer; the
+ * counter screen shows a code that changes every 30 seconds; a signed-in, approved customer who
+ * scans it gets one use per period and a confirmation with a check code the cashier sees too.
+ * AhiBizz never handles money here.
+ */
+
+const fail = (status: number, code: string): never => {
+  throw new AccountAccessError(status, code);
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+type Query = Pick<PoolClient, "query">;
+
+// Sarajevo's calendar: the offer's days, the daily period and the Monday of the weekly one.
+const today = "(now() AT TIME ZONE 'Europe/Sarajevo')::date";
+const periodSql = `CASE o.repeat WHEN 'once' THEN 'once'
+  WHEN 'daily' THEN to_char(${today},'YYYY-MM-DD')
+  ELSE to_char(date_trunc('week',${today}),'YYYY-MM-DD') END`;
+const liveSql = `o.ended_at IS NULL AND o.starts_on <= ${today} AND o.ends_on >= ${today}`;
+/** Three uses not honoured in 30 days take the business's offers down until they age out. */
+const businessClearSql = `(SELECT count(*) FROM business_offer_redemption dr JOIN business_offer do2 ON do2.id=dr.offer_id
+  WHERE do2.business_id=b.id AND dr.disputed_at > now() - interval '30 days') < 3`;
+/** Most uses one account makes in a day, over all businesses. */
+const dailyCap = 30;
+
+const publicColumns = `o.id,o.business_id AS "businessId",b.title AS "businessTitle",b.city,o.title,o.kind,o.value,
+  o.gift,o.terms,o.repeat,o.starts_on::text AS "startsOn",o.ends_on::text AS "endsOn"`;
+
+/** Live offers of businesses the public sees: on one business's page, or all, newest first. */
+export async function readPublicOffers(
+  database: Query,
+  options: { businessId?: string; limit?: number } = {},
+): Promise<PublicOffer[]> {
+  if (options.businessId !== undefined && !uuid.test(options.businessId)) return [];
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
+  const { rows } = await database.query<PublicOffer>(
+    `SELECT ${publicColumns} FROM business_offer o
+     JOIN directory_business b ON b.id=o.business_id JOIN auth_user u ON u.id=b.owner_user_id
+     WHERE ${liveSql} AND ${publicBusinessWhere} AND ${businessClearSql}
+       AND (o.max_total IS NULL OR (SELECT COALESCE(sum(uses),0) FROM business_offer_daily d WHERE d.offer_id=o.id) < o.max_total)
+       ${options.businessId ? "AND o.business_id=$2" : ""}
+     ORDER BY o.created_at DESC, o.id LIMIT $1`,
+    options.businessId ? [limit, options.businessId] : [limit],
+  );
+  return rows;
+}
+
+type OwnedBusiness = { id: string; title: string; ownerId: string; published: boolean };
+async function ownedBusiness(
+  client: Query,
+  user: { id: string; role: string },
+  businessId: string,
+  lock: boolean,
+): Promise<OwnedBusiness> {
+  if (!uuid.test(businessId)) fail(404, "BUSINESS_NOT_FOUND");
+  const { rows } = await client.query<OwnedBusiness>(
+    `SELECT id,title,owner_user_id AS "ownerId",(status='published') AS published FROM directory_business
+     WHERE id=$1 AND deleted_at IS NULL AND status<>'archived' ${lock ? "FOR UPDATE" : ""}`,
+    [businessId],
+  );
+  const business = rows[0];
+  // The administration manages any business, as with rentals and stays.
+  if (!business || (business.ownerId !== user.id && user.role !== "owner"))
+    fail(404, "BUSINESS_NOT_FOUND");
+  return business as OwnedBusiness;
+}
+
+const ownColumns = `${publicColumns},o.max_total AS "maxTotal",
+  CASE WHEN o.ended_at IS NOT NULL OR o.ends_on < ${today} THEN 'ended'
+       WHEN o.starts_on > ${today} THEN 'upcoming' ELSE 'live' END AS state,
+  COALESCE((SELECT sum(uses) FROM business_offer_daily d WHERE d.offer_id=o.id),0)::integer AS uses,
+  COALESCE((SELECT uses FROM business_offer_daily d WHERE d.offer_id=o.id AND d.day=${today}),0)::integer AS "usesToday"`;
+
+async function ownOfferList(client: Query, businessId: string): Promise<OwnOffer[]> {
+  const { rows } = await client.query<OwnOffer>(
+    `SELECT ${ownColumns} FROM business_offer o JOIN directory_business b ON b.id=o.business_id
+     WHERE o.business_id=$1 ORDER BY (o.ended_at IS NULL AND o.ends_on >= ${today}) DESC, o.created_at DESC LIMIT 50`,
+    [businessId],
+  );
+  return rows;
+}
+
+async function liveLimit(client: Query, ownerId: string): Promise<number> {
+  const row = (
+    await client.query<{ package: string; role: string; founder: boolean }>(
+      `SELECT COALESCE((SELECT package FROM account_package WHERE user_id=u.id),'basic') AS package,
+         u.role, COALESCE(u.founder,false) AS founder FROM auth_user u WHERE u.id=$1`,
+      [ownerId],
+    )
+  ).rows[0];
+  if (!row || !isPackageId(row.package)) throw new Error("Account package unavailable");
+  return offerLimit(
+    unitAllowance({ package: row.package, role: row.role, founder: row.founder }).package,
+  );
+}
+
+export function createOfferService(auth: AuthService, pool: Pool) {
+  const access = createAccountAccess(auth);
+  async function signedIn<T>(
+    headers: Headers,
+    lock: "read" | "write",
+    body: (client: PoolClient, user: { id: string; name: string; role: string }) => Promise<T>,
+  ) {
+    const session = await access.session(headers);
+    return accountTransaction(pool, async (client) =>
+      body(client, await access.authority(client, session, false, lock)),
+    );
+  }
+
+  return {
+    /** The owner's offers of one business, with how many more may run. */
+    own(headers: Headers, businessId: string) {
+      return signedIn(headers, "read", async (client, user) => {
+        const business = await ownedBusiness(client, user, businessId, false);
+        const offers = await ownOfferList(client, business.id);
+        return {
+          business: { id: business.id, title: business.title, published: business.published },
+          offers,
+          limit: await liveLimit(client, business.ownerId),
+        };
+      });
+    },
+
+    create(headers: Headers, businessId: string, input: unknown) {
+      return signedIn(headers, "write", async (client, user) => {
+        const business = await ownedBusiness(client, user, businessId, true);
+        if (!business.published) fail(409, "OFFER_BUSINESS_NOT_PUBLISHED");
+        const day = (await client.query<{ day: string }>(`SELECT ${today}::text AS day`)).rows[0]
+          ?.day as string;
+        let offer: OfferInput;
+        try {
+          offer = readOfferInput(input, day);
+        } catch (error) {
+          if (error instanceof OfferInputError) fail(400, error.code);
+          throw error;
+        }
+        // The business row is locked, so two new offers cannot both pass the count.
+        const running = (
+          await client.query<{ n: number }>(
+            `SELECT count(*)::integer AS n FROM business_offer o WHERE o.business_id=$1
+             AND o.ended_at IS NULL AND o.ends_on >= ${today}`,
+            [business.id],
+          )
+        ).rows[0]?.n as number;
+        if (running >= (await liveLimit(client, business.ownerId)))
+          fail(409, "OFFER_LIMIT_REACHED");
+        const id = randomUUID();
+        await client.query(
+          `INSERT INTO business_offer (id,business_id,title,kind,value,gift,terms,repeat,starts_on,ends_on,max_total,code_key,created_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          [
+            id,
+            business.id,
+            offer.title,
+            offer.kind,
+            offer.value,
+            offer.gift,
+            offer.terms,
+            offer.repeat,
+            offer.startsOn,
+            offer.endsOn,
+            offer.maxTotal,
+            newCodeKey(),
+            user.id,
+          ],
+        );
+        return { id };
+      });
+    },
+
+    /** Ends an offer for good; an offer is never edited (no bait and switch after first use). */
+    end(headers: Headers, offerId: string) {
+      return signedIn(headers, "write", async (client, user) => {
+        if (!uuid.test(offerId)) fail(404, "OFFER_NOT_FOUND");
+        const row = (
+          await client.query<{ businessId: string }>(
+            `SELECT business_id AS "businessId" FROM business_offer WHERE id=$1`,
+            [offerId],
+          )
+        ).rows[0];
+        if (!row) fail(404, "OFFER_NOT_FOUND");
+        await ownedBusiness(client, user, (row as { businessId: string }).businessId, true);
+        await client.query(
+          "UPDATE business_offer SET ended_at=now() WHERE id=$1 AND ended_at IS NULL",
+          [offerId],
+        );
+        return { ended: true };
+      });
+    },
+
+    /**
+     * The counter screen: the current code and today's uses, newest first. The business sees a
+     * person's first name and initial only while the offer runs and seven days after.
+     */
+    counter(headers: Headers, offerId: string) {
+      return signedIn(headers, "read", async (client, user) => {
+        if (!uuid.test(offerId)) fail(404, "OFFER_NOT_FOUND");
+        const row = (
+          await client.query<OwnOffer & { key: Buffer }>(
+            `SELECT ${ownColumns},o.code_key AS key FROM business_offer o
+             JOIN directory_business b ON b.id=o.business_id WHERE o.id=$1`,
+            [offerId],
+          )
+        ).rows[0];
+        if (!row) fail(404, "OFFER_NOT_FOUND");
+        const { key, ...offer } = row as OwnOffer & { key: Buffer };
+        await ownedBusiness(client, user, offer.businessId, false);
+        const uses = (
+          await client.query<{ name: string; at: Date; checkCode: string }>(
+            `SELECT u.name, r.created_at AS at, r.check_code AS "checkCode"
+             FROM business_offer_redemption r JOIN auth_user u ON u.id=r.user_id
+             WHERE r.offer_id=$1 AND (r.created_at AT TIME ZONE 'Europe/Sarajevo')::date=${today}
+             ORDER BY r.created_at DESC LIMIT 100`,
+            [offerId],
+          )
+        ).rows;
+        const list: OfferUse[] = uses.map((use) => ({
+          name: shortName(use.name),
+          at: use.at.toISOString(),
+          checkCode: use.checkCode,
+        }));
+        return {
+          offer,
+          code: offer.state === "live" ? counterToken(offer.id, key) : null,
+          uses: list,
+        };
+      });
+    },
+
+    /** A scanned code. Every refusal has its own code; the use is one row or nothing. */
+    redeem(headers: Headers, token: string) {
+      return signedIn(headers, "write", async (client, user) => {
+        const offerId = tokenOffer(token);
+        if (!offerId) fail(404, "OFFER_CODE_INVALID");
+        const row = (
+          await client.query<
+            PublicOffer & {
+              key: Buffer;
+              ownerId: string;
+              live: boolean;
+              visible: boolean;
+              clear: boolean;
+              period: string;
+              maxTotal: number | null;
+            }
+          >(
+            `SELECT ${publicColumns},o.code_key AS key,b.owner_user_id AS "ownerId",(${liveSql}) AS live,
+               (${publicBusinessWhere}) AS visible,(${businessClearSql}) AS clear,${periodSql} AS period,
+               o.max_total AS "maxTotal"
+             FROM business_offer o JOIN directory_business b ON b.id=o.business_id
+             JOIN auth_user u ON u.id=b.owner_user_id WHERE o.id=$1 FOR UPDATE OF o`,
+            [offerId],
+          )
+        ).rows[0];
+        if (!row?.visible) fail(404, "OFFER_CODE_INVALID");
+        const offer = row as NonNullable<typeof row>;
+        if (!tokenFresh(token, offer.key)) fail(410, "OFFER_CODE_EXPIRED");
+        if (!offer.live || !offer.clear) fail(409, "OFFER_NOT_LIVE");
+        if (offer.ownerId === user.id) fail(403, "OFFER_OWN_BUSINESS");
+        // The offer row is locked above, so the total cannot be passed by two scans at once.
+        if (offer.maxTotal !== null) {
+          const used = (
+            await client.query<{ n: number }>(
+              "SELECT COALESCE(sum(uses),0)::integer AS n FROM business_offer_daily WHERE offer_id=$1",
+              [offer.id],
+            )
+          ).rows[0]?.n as number;
+          if (used >= offer.maxTotal) fail(409, "OFFER_SOLD_OUT");
+        }
+        const todayUses = (
+          await client.query<{ n: number }>(
+            `SELECT count(*)::integer AS n FROM business_offer_redemption
+             WHERE user_id=$1 AND created_at > now() - interval '1 day'`,
+            [user.id],
+          )
+        ).rows[0]?.n as number;
+        if (todayUses >= dailyCap) fail(429, "OFFER_DAILY_CAP");
+        const checkCode = newCheckCode();
+        const inserted = await client.query<{ id: string; at: Date }>(
+          `INSERT INTO business_offer_redemption (id,offer_id,user_id,period,check_code)
+           VALUES ($1,$2,$3,$4,$5) ON CONFLICT (offer_id,user_id,period) DO NOTHING
+           RETURNING id, created_at AS at`,
+          [randomUUID(), offer.id, user.id, offer.period, checkCode],
+        );
+        const use = inserted.rows[0];
+        if (!use)
+          fail(409, offer.repeat === "once" ? "OFFER_ALREADY_USED" : "OFFER_USED_THIS_PERIOD");
+        await client.query(
+          `INSERT INTO business_offer_daily (offer_id,day,uses) VALUES ($1,${today},1)
+           ON CONFLICT (offer_id,day) DO UPDATE SET uses=business_offer_daily.uses+1`,
+          [offer.id],
+        );
+        const {
+          key: _key,
+          ownerId: _o,
+          live: _l,
+          visible: _v,
+          clear: _c,
+          period: _p,
+          maxTotal: _m,
+          ...shown
+        } = offer;
+        return {
+          redemptionId: (use as { id: string }).id,
+          offer: shown as PublicOffer,
+          name: shortName(user.name),
+          checkCode,
+          at: (use as { at: Date }).at.toISOString(),
+        };
+      });
+    },
+
+    /**
+     * "Popust nije priznat": marks the use and opens a report on the business (one open report a
+     * member and business, as everywhere else). Only the person who used it, within a day.
+     */
+    dispute(headers: Headers, redemptionId: string) {
+      return signedIn(headers, "write", async (client, user) => {
+        if (!uuid.test(redemptionId)) fail(404, "OFFER_USE_NOT_FOUND");
+        const row = (
+          await client.query<{ businessId: string; title: string; checkCode: string; at: Date }>(
+            `UPDATE business_offer_redemption r SET disputed_at=now() FROM business_offer o
+             WHERE r.id=$1 AND r.user_id=$2 AND o.id=r.offer_id AND r.disputed_at IS NULL
+               AND r.created_at > now() - interval '1 day'
+             RETURNING o.business_id AS "businessId", o.title, r.check_code AS "checkCode", r.created_at AS at`,
+            [redemptionId, user.id],
+          )
+        ).rows[0];
+        if (!row) fail(404, "OFFER_USE_NOT_FOUND");
+        const use = row as NonNullable<typeof row>;
+        await client.query(
+          `INSERT INTO business_report (id,business_id,rule,details,reporter_user_id,from_guest)
+           VALUES ($1,$2,'other',$3,$4,false)
+           ON CONFLICT (business_id,reporter_user_id) WHERE reporter_user_id IS NOT NULL AND status IN ('open','inspecting')
+           DO NOTHING`,
+          [
+            randomUUID(),
+            use.businessId,
+            `Akcija „${use.title}”: popust nije priznat (kontrolni kod ${use.checkCode}, ${use.at.toISOString()}).`,
+            user.id,
+          ],
+        );
+        return { disputed: true };
+      });
+    },
+  };
+}
+export type OfferService = ReturnType<typeof createOfferService>;
+
+/** "Amra Hodžić" → "Amra H.": all the business ever sees of a customer. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "—";
+  const first = parts[0] as string;
+  const last = parts.length > 1 ? parts[parts.length - 1] : "";
+  return last ? `${first} ${Array.from(last)[0]?.toUpperCase()}.` : first;
+}
+
+/**
+ * Deletes uses 90 days after their offer's last day (docs/RAST.md, privacy); the daily counts
+ * stay. Run by the reel expiry worker once a minute; cheap when there is nothing to delete.
+ */
+export async function purgeOfferRedemptions(database: {
+  query(text: string, values?: unknown[]): Promise<unknown>;
+}) {
+  await database.query(
+    `DELETE FROM business_offer_redemption r USING business_offer o
+     WHERE o.id=r.offer_id AND LEAST(o.ends_on, COALESCE((o.ended_at AT TIME ZONE 'Europe/Sarajevo')::date, o.ends_on))
+       < ${today} - 90`,
+  );
+}

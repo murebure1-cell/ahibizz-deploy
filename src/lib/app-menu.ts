@@ -44,6 +44,7 @@ export function placeGroups(options: AppMenuOptions): AppMenuGroup[] {
       title: "AhiBizz",
       rows: [
         { label: msg("Mapa svijeta"), icon: "pin", href: "/mapa" },
+        { label: msg("Akcije"), icon: "qr", href: "/akcije" },
         { label: msg("Reels"), icon: "play", href: "/reels" },
         { label: msg("Blog"), icon: "doc", href: "/blog" },
         // The page beside the landing page and the screen before the investors' web page: the

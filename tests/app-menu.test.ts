@@ -20,6 +20,7 @@ test("the places outside the account stand in the drawn order", () => {
   );
   assert.deepEqual(labels(groups, "ahibizz"), [
     "Mapa svijeta",
+    "Akcije",
     "Reels",
     "Blog",
     "AHI zajednica",
