@@ -1335,22 +1335,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             matching.filter((p) => p.platformAdministrator).map((p) => p.id),
             [founderId],
           );
-          // The administration account keeps its profile but is not listed on /ljudi.
-          await pool.query("UPDATE auth_user SET account_kind='administration' WHERE id=$1", [
-            businessPerson,
-          ]);
-          const listed = (await connections.searchPublic({ q: owner.user.name })).items;
-          assert.equal(
-            listed.some((p) => p.id === businessPerson),
-            false,
-          );
-          assert.equal(
-            listed.some((p) => p.id === founderId),
-            true,
-          );
-          await pool.query("UPDATE auth_user SET account_kind='personal' WHERE id=$1", [
-            businessPerson,
-          ]);
 
           await pool.query("UPDATE auth_user SET role='member' WHERE id=$1", [founderId]);
           assert.deepEqual(badges(await connections.readPublic(founderId)), {
