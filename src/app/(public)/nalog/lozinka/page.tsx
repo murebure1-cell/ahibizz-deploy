@@ -7,7 +7,7 @@ import { getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Promijeni lozinku", {
+export const generateMetadata = titled("Lozinka", {
   robots: { index: false, follow: false },
 });
 
@@ -21,7 +21,7 @@ export default async function PasswordPage() {
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
-        title={t("Promijeni lozinku")}
+        title={t("Lozinka")}
         backHref="/nalog?odjeljak=postavke"
         backLabel={t("Postavke")}
       />

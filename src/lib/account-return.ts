@@ -92,6 +92,17 @@ export function accountReturnPath(value: unknown): string {
     value === deviceNotificationSettingsPath ||
     /^\/nalog\/obavijesti\?stavka=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ||
     value === "/sacuvane-pretrage" ||
+    // The offer screens of rentals and lodging (2026-12-16).
+    value === "/nalog/moji-zahtjevi" ||
+    /^\/nalog\/zahtjevi-ponude\?djelatnost=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+      value,
+    ) ||
+    /^\/nalog\/ponuda\?djelatnost=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&vrsta=(?:vozila|smjestaj)$/i.test(
+      value,
+    ) ||
+    /^\/djelatnosti\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/ponuda\?vrsta=(?:vozila|smjestaj)&stavka=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+      value,
+    ) ||
     value === "/nalog?odjeljak=djelatnosti&novo=1" ||
     value === "/nalog?odjeljak=termini&prikaz=historija" ||
     /^\/nalog\/reels(?:\?djelatnost=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i.test(value) ||

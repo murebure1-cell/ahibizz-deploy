@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { CSSProperties } from "react";
 import admin from "../../../../components/admin/admin-screens.module.css";
+import table from "../../../../components/admin/admin-table.module.css";
 import { ArticleEditor } from "../../../../components/content-hub/ArticleEditor";
 import styles from "../../../../components/content-hub/content-hub.module.css";
 import { ScreenBar } from "../../../../components/ui/Rows";
@@ -13,7 +15,7 @@ import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Uređivanje bloga" };
+export const metadata = { title: "Članci" };
 const route = contentPaths.articles;
 
 export default async function ContentArticles({
@@ -24,6 +26,8 @@ export default async function ContentArticles({
   await requireOpen();
   const query = await searchParams;
   const slug = articleSlug(query.uredi) ? query.uredi : null;
+  // As drawn: the table first; the editor opens under it for one article or a new one.
+  const writing = slug !== null || query.novi === "1";
   const page =
     typeof query.strana === "string" && /^[1-9]\d{0,3}$/.test(query.strana)
       ? Number(query.strana)
@@ -41,60 +45,93 @@ export default async function ContentArticles({
   const t = await getTranslator();
   return (
     <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar
-        title="Uređivanje bloga"
-        backHref={adminSectionPath("content")}
-        backLabel={t("Sadržaj")}
-      />
+      <ScreenBar title="Članci" backHref={adminSectionPath("content")} backLabel={t("Sadržaj")} />
       <div className={`${styles.page} ${admin.flush}`}>
         {query.sacuvano === "1" && data?.editing && <p role="status">Članak je sačuvan.</p>}
         {data ? (
-          <div className={styles.adminGrid}>
-            <div>
-              <Link href={`${route}#uredi`} className={styles.secondary}>
+          <>
+            <div className={table.tableHead}>
+              <p className={styles.caption}>
+                Blog za članove i goste. Tekst se piše na bosanskom; prijevod se pravi pri objavi.
+              </p>
+              <Link href={`${route}?novi=1#uredi`} className={styles.accent}>
                 Novi članak
               </Link>
-              {data.articles.map((article) => (
-                <Link
-                  key={article.slug}
-                  className={styles.editItem}
-                  href={`${route}?uredi=${article.slug}&strana=${page}#uredi`}
-                  aria-current={slug === article.slug ? "page" : undefined}
-                >
-                  <strong>{article.title}</strong>
-                  <span className={styles.caption}>
-                    {articleCategories[article.category]} ·{" "}
-                    {article.featured ? "Izdvojeno" : article.publishedAt ? "Objavljeno" : "Nacrt"}
-                  </span>
-                </Link>
-              ))}
-              {(page > 1 || data.more) && (
-                <nav className={styles.pageFooter} aria-label="Stranice članaka">
-                  {page > 1 && (
-                    <Link href={`${route}?strana=${page - 1}`} className={styles.secondary}>
-                      Prethodna
-                    </Link>
-                  )}
-                  {data.more && (
-                    <Link href={`${route}?strana=${page + 1}`} className={styles.secondary}>
-                      Sljedeća
-                    </Link>
-                  )}
-                </nav>
-              )}
             </div>
-            {slug && !data.editing ? (
-              <p role="status">Odabrani članak nije pronađen.</p>
-            ) : (
-              <ArticleEditor
-                key={data.editing ? `${data.editing.slug}-${data.editing.revision}` : "new"}
-                actor={data.actor}
-                article={data.editing}
-              />
+            <ul className={table.box}>
+              <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+                <span className={table.c}>Naslov</span>
+                <span className={table.fix} style={{ "--w": "160px" } as CSSProperties}>
+                  Kategorija
+                </span>
+                <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
+                  Stanje
+                </span>
+                <span className={table.fix} style={{ "--w": "80px" } as CSSProperties} />
+              </li>
+              {!data.articles.length && <li className={table.empty}>Još nema članaka.</li>}
+              {data.articles.map((article) => (
+                <li
+                  key={article.slug}
+                  className={table.tr}
+                  aria-current={slug === article.slug ? "true" : undefined}
+                >
+                  <span className={table.c}>
+                    <b>{article.title}</b>
+                  </span>
+                  <span className={table.fix} style={{ "--w": "160px" } as CSSProperties}>
+                    {articleCategories[article.category]}
+                  </span>
+                  <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
+                    <span
+                      className={table.chip}
+                      data-tone={article.publishedAt ? undefined : "quiet"}
+                    >
+                      {article.featured ? "Izdvojeno" : article.publishedAt ? "Objavljen" : "Nacrt"}
+                    </span>
+                  </span>
+                  <span
+                    className={`${table.end} ${table.fix}`}
+                    style={{ "--w": "80px" } as CSSProperties}
+                  >
+                    <Link
+                      className={styles.secondary}
+                      href={`${route}?uredi=${article.slug}&strana=${page}#uredi`}
+                      aria-label={`Uredi: ${article.title}`}
+                    >
+                      Uredi
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {(page > 1 || data.more) && (
+              <nav className={styles.pageFooter} aria-label="Stranice članaka">
+                {page > 1 && (
+                  <Link href={`${route}?strana=${page - 1}`} className={styles.secondary}>
+                    Prethodna
+                  </Link>
+                )}
+                {data.more && (
+                  <Link href={`${route}?strana=${page + 1}`} className={styles.secondary}>
+                    Sljedeća
+                  </Link>
+                )}
+              </nav>
             )}
-          </div>
+            {writing &&
+              (slug && !data.editing ? (
+                <p role="status">Odabrani članak nije pronađen.</p>
+              ) : (
+                <ArticleEditor
+                  key={data.editing ? `${data.editing.slug}-${data.editing.revision}` : "new"}
+                  actor={data.actor}
+                  article={data.editing}
+                />
+              ))}
+          </>
         ) : (
-          <p role="status">Uređivanje bloga trenutno nije dostupno.</p>
+          <p role="status">Članci trenutno nisu dostupni.</p>
         )}
       </div>
     </main>

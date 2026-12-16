@@ -16,6 +16,7 @@ import {
   reviewReportLimits,
   reviewReportReasons,
 } from "../../lib/reviews";
+import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
 import { moderationErrorText } from "../moderation/errors";
@@ -132,70 +133,79 @@ export function ReviewReports({
           {t(notice)}
         </p>
       )}
-      <div className={styles.list} aria-busy={loading}>
+      {/* As drawn on "Računar": one table, the decision at the end of each row. */}
+      <ul className={`${table.box} ${table.inset}`} aria-busy={loading}>
+        <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+          <span className={table.c}>{t("Recenzija")}</span>
+          <span className={`${table.c} ${table.wide}`}>{t("Djelatnost")}</span>
+          <span className={`${table.c} ${table.wide}`}>{t("Razlog")}</span>
+          <span className={table.end} />
+        </li>
         {data.items.map((item) => (
-          <article key={item.id} className={styles.card}>
-            <div className={styles.cardTop}>
-              <h3 dir="auto">
-                <Link href={`/djelatnosti/${item.businessId}`} prefetch={false}>
-                  {item.businessTitle}
-                </Link>
-              </h3>
-              <span
-                className={styles.stars}
-                role="img"
-                aria-label={t("{value} od 5", { value: item.rating })}
-              >
-                {"★".repeat(item.rating)}
-                <span aria-hidden="true">{"☆".repeat(5 - item.rating)}</span>
-              </span>
-            </div>
-            <p dir="auto">
-              „<bdi>{item.text}</bdi>” · <bdi>{item.authorName}</bdi> ·{" "}
-              {t(authorKinds[item.authorKind])}
-              {item.withProof && ` · ${t("uz dokaz")}`}
-            </p>
-            <div className={styles.quote}>
-              <small>
-                {t("Vlasnik: {reason}", { reason: t(reviewReportReasons[item.reason]) })}
+          <li key={item.id} className={table.tr}>
+            <span className={table.c}>
+              <b dir="auto">
+                „<bdi>{item.text}</bdi>”
+              </b>
+              <small dir="auto">
+                <bdi>{item.authorName}</bdi> · {t(authorKinds[item.authorKind])}
+                {item.withProof && ` · ${t("uz dokaz")}`} ·{" "}
+                <span role="img" aria-label={t("{value} od 5", { value: item.rating })}>
+                  {"★".repeat(item.rating)}
+                  <span aria-hidden="true">{"☆".repeat(5 - item.rating)}</span>
+                </span>
               </small>
-              <p dir="auto">
+            </span>
+            <span className={`${table.c} ${table.wide}`}>
+              <Link href={`/djelatnosti/${item.businessId}`} prefetch={false} dir="auto">
+                {item.businessTitle}
+              </Link>
+              <small>
+                {date(item.createdAt)}
+                {item.city && (
+                  <>
+                    {" · "}
+                    <bdi>{item.city}</bdi>
+                  </>
+                )}
+                {item.inspection && (
+                  <>
+                    {" · "}
+                    {t(inspectionLabels[item.inspection.status])}
+                    {item.inspection.finding && ` · ${t(findingKinds[item.inspection.finding])}`}
+                    {item.inspection.visitedOn && ` · ${date(item.inspection.visitedOn)}`}
+                  </>
+                )}
+              </small>
+            </span>
+            <span className={`${table.c} ${table.wide}`}>
+              <span>
+                <span className={table.chip} data-tone="danger">
+                  {t(reviewReportReasons[item.reason])}
+                </span>
+              </span>
+              <small dir="auto">
                 <bdi>{item.explanation}</bdi>
                 {item.images > 0 && ` · ${t("{count} prilog", { count: item.images })}`}
-              </p>
-            </div>
-            <p className={styles.meta}>
-              {date(item.createdAt)}
-              {item.city && (
-                <>
-                  {" · "}
-                  <bdi>{item.city}</bdi>
-                </>
+              </small>
+              {(item.status === "removed" || item.status === "kept") && (
+                <small dir="auto">
+                  <span
+                    className={styles.pill}
+                    data-kind={item.status === "removed" ? "bad" : "ok"}
+                  >
+                    {t(resolvedLabels[item.status])}
+                  </span>
+                  {item.decisionNote &&
+                    ` ${
+                      item.status === "removed"
+                        ? t("Razlog: {reason}", { reason: item.decisionNote })
+                        : item.decisionNote
+                    }`}
+                </small>
               )}
-              {item.inspection && (
-                <>
-                  {" · "}
-                  {t(inspectionLabels[item.inspection.status])}
-                  {item.inspection.finding && ` · ${t(findingKinds[item.inspection.finding])}`}
-                  {item.inspection.visitedOn && ` · ${date(item.inspection.visitedOn)}`}
-                </>
-              )}
-            </p>
-            {(item.status === "removed" || item.status === "kept") && (
-              <>
-                <span className={styles.pill} data-kind={item.status === "removed" ? "bad" : "ok"}>
-                  {t(resolvedLabels[item.status])}
-                </span>
-                {item.decisionNote && (
-                  <p dir="auto" className={styles.meta}>
-                    {item.status === "removed"
-                      ? t("Razlog: {reason}", { reason: item.decisionNote })
-                      : item.decisionNote}
-                  </p>
-                )}
-              </>
-            )}
-            <div className={styles.actions}>
+            </span>
+            <span className={`${styles.actions} ${table.end}`}>
               {(item.hasProof || item.images > 0) && (
                 <button type="button" className={styles.button} onClick={() => setEvidence(item)}>
                   {t("Dokazi")}
@@ -206,19 +216,19 @@ export function ReviewReports({
                   <button
                     type="button"
                     className={styles.button}
+                    disabled={loading}
+                    onClick={() => setDeciding({ item, kind: "keep" })}
+                  >
+                    {t("Ostavi")}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
                     data-kind="danger"
                     disabled={loading}
                     onClick={() => setDeciding({ item, kind: "remove" })}
                   >
                     {t("Ukloni")}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    disabled={loading}
-                    onClick={() => setDeciding({ item, kind: "keep" })}
-                  >
-                    {t("Ostavi")}
                   </button>
                 </>
               )}
@@ -233,15 +243,15 @@ export function ReviewReports({
                   {t("Pošalji inspektora")}
                 </button>
               )}
-            </div>
-          </article>
+            </span>
+          </li>
         ))}
-      </div>
-      {!data.items.length && !loading && (
-        <p className={styles.empty}>
-          {state === "open" ? t("Nema prijavljenih recenzija.") : t("Još ništa nije riješeno.")}
-        </p>
-      )}
+        {!data.items.length && !loading && (
+          <li className={table.empty}>
+            {state === "open" ? t("Nema prijavljenih recenzija.") : t("Još ništa nije riješeno.")}
+          </li>
+        )}
+      </ul>
       {(page > 0 || data.hasMore) && (
         <nav className={investor.pages} aria-label={t("Stranice")}>
           {page > 0 && (

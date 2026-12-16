@@ -4,13 +4,12 @@ import {
   adminMailPath,
   contentPaths,
   homeBannerPath,
-  homeFeaturedPath,
   inspectorsPath,
   investorApplicationsPath,
   moderationQueuePath,
   openingMailPath,
+  preregistrationsPath,
   reviewReportsPath,
-  sponsoredBannersPath,
 } from "../../lib/admin-navigation";
 import { landingEditorPath } from "../../lib/landing-editor";
 import { socialPostsAdminPath } from "../../lib/social-posts";
@@ -44,18 +43,6 @@ export function AdminContent({ accountId, active }: { accountId: string; active:
             title="Reklamni baner"
             sub="Postavlja samo administracija, bez naplate"
             href={homeBannerPath}
-          />
-          <Row
-            icon="star"
-            title="Istaknute na početnoj"
-            sub="Bira samo administracija, najviše tri"
-            href={homeFeaturedPath}
-          />
-          <Row
-            icon="layers"
-            title="Sponzorisani baneri"
-            sub="Plaćeni Ahi kreditima, čekaju odobrenje"
-            href={sponsoredBannersPath}
           />
           <Row
             icon="share"
@@ -118,6 +105,12 @@ export function AdminSystem() {
           href={investorApplicationsPath}
         />
         <Row icon="swap" title="Odvojena administracija" href="/administracija/odvojena" />
+        <Row
+          icon="people"
+          title="Pretprijave"
+          sub="Uvoz pretprijava i email osobama"
+          href={preregistrationsPath}
+        />
       </RowGroup>
     </div>
   );

@@ -143,7 +143,7 @@ export function WorldMap({
             <span>{t("Početna")}</span>
           </Link>
         </header>
-        <p className={styles.title}>{t("Naša mreža, naša snaga")}</p>
+        <p className={styles.title}>{t("Naša mreža")}</p>
         <p className={styles.hint}>
           {totals.businesses > 0
             ? t("Prevuci Zemlju da je okreneš.")

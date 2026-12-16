@@ -305,6 +305,7 @@ test("the administration's menu follows the drawing and each screen goes back to
     "Email o otvaranju",
     "Prijave investitora",
     "Odvojena administracija",
+    "Pretprijave",
   ]);
   const content = titles("AdminContent");
   assert.ok(!content.includes("Sav sadržaj"));
@@ -326,11 +327,22 @@ test("the administration's menu follows the drawing and each screen goes back to
     "components/admin/MapPoints.tsx",
   ])
     assert.match(read(file), /adminSectionPath\("businesses"\)/, file);
-  for (const file of ["lokacije", "uvoz-prijava", "pretprijave"])
+  for (const file of ["lokacije", "uvoz-prijava"])
     assert.match(
       read(`app/(public)/administracija/${file}/page.tsx`),
       /const back = businessesBack;/,
     );
+  // As drawn on "Računar": Pretprijave under Alati, Istaknute under Djelatnosti, Sponzorisano
+  // under Članarine i brojke, and each page goes back to that group.
+  assert.match(
+    read("app/(public)/administracija/pretprijave/page.tsx"),
+    /const back = systemBack;/,
+  );
+  assert.match(read("components/admin/HomeFeaturedAdmin.tsx"), /adminSectionPath\("businesses"\)/);
+  assert.match(
+    read("components/admin/SponsoredBannersAdmin.tsx"),
+    /adminSectionPath\("memberships"\)/,
+  );
 });
 
 test("tool pages light up their administration menu item; home and editors draw their own", () => {
@@ -343,6 +355,9 @@ test("tool pages light up their administration menu item; home and editors draw 
   assert.equal(adminToolMenuItem("/administracija/uvoz-prijava"), "businesses");
   assert.equal(adminToolMenuItem("/administracija/otvaranje"), "system");
   assert.equal(adminToolMenuItem("/administracija/baner"), "content");
+  assert.equal(adminToolMenuItem("/administracija/istaknute"), "businesses");
+  assert.equal(adminToolMenuItem("/administracija/sponzorisano"), "numbers");
+  assert.equal(adminToolMenuItem("/administracija/pretprijave"), "system");
   assert.equal(adminToolMenuItem("/sadrzaj"), "content");
   assert.equal(adminToolMenuItem("/sadrzaj/clanci"), "content");
   assert.equal(adminToolMenuItem("/administracija/nesto-novo"), "today");

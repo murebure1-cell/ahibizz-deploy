@@ -343,7 +343,7 @@ export function ReelManager({
         </p>
       )}
       <section
-        className={styles.manageList}
+        className={admin ? `${styles.manageList} ${styles.adminGrid}` : styles.manageList}
         aria-label={admin ? t("Reelovi za pregled") : t("Moji reelovi")}
       >
         <h2>{admin ? t("Čekaju pregled") : t("Moje objave")}</h2>
@@ -354,6 +354,7 @@ export function ReelManager({
         )}
         {visible.map((reel) => (
           <article key={reel.id} id={`reel-${reel.id}`} className={styles.managed}>
+            {admin && <ReelThumb reel={reel} />}
             <div className={styles.entry}>
               <div>
                 <h3 dir="auto">{reel.title}</h3>
@@ -458,13 +459,17 @@ export function ReelManager({
         ))}
       </section>
       {admin && (
-        <section className={styles.manageList} aria-label={t("Objavljeni reelovi")}>
+        <section
+          className={`${styles.manageList} ${styles.adminGrid}`}
+          aria-label={t("Objavljeni reelovi")}
+        >
           <h2>{t("Objavljeno sada")}</h2>
           {!published.length && (
             <p className={styles.empty}>{t("Trenutno nema objavljenih reelova.")}</p>
           )}
           {published.map((reel) => (
             <article key={reel.id} id={`uzivo-${reel.id}`} className={styles.managed}>
+              <ReelThumb reel={reel} />
               <div className={styles.entry}>
                 <div>
                   <h3 dir="auto">{reel.title}</h3>
@@ -499,6 +504,18 @@ export function ReelManager({
         </section>
       )}
     </>
+  );
+}
+
+/** The administration's cards start with the reel's cover, as drawn on "Računar" (2026-12-16). */
+function ReelThumb({ reel }: { reel: { id: string; hasPoster: boolean } }) {
+  return (
+    <div className={styles.thumb} aria-hidden="true">
+      {reel.hasPoster && (
+        // biome-ignore lint/performance/noImgElement: the private cover, read with the owner's session.
+        <img src={reelMedia(reel.id, "poster", true)} alt="" loading="lazy" />
+      )}
+    </div>
   );
 }
 

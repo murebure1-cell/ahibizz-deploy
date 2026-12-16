@@ -655,3 +655,30 @@
     transition: none;
   }
 }
+
+/* The administration's review as a grid of cards (drawing "Računar", 2026-12-16). */
+.adminGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.adminGrid > :is(h2, p) {
+  grid-column: 1 / -1;
+}
+.adminGrid > article {
+  margin: 0;
+}
+.thumb {
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--ui-accent-soft), var(--ui-surface-soft));
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

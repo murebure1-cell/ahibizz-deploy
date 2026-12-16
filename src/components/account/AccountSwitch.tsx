@@ -38,8 +38,11 @@ export function AccountSwitch({
   currentId,
   circleClassName,
   buttonClassName,
+  pillClassName,
 }: {
   currentId: string;
+  /** Open from a text pill "Moj profil" (the administration's top bar on a computer). */
+  pillClassName?: string;
   /** Open from a plain labelled button, for example in the administration's sidebar. */
   buttonClassName?: string;
   /** Open from a round icon button (the administration's header) instead of a menu row. */
@@ -91,7 +94,11 @@ export function AccountSwitch({
   }
   return (
     <>
-      {buttonClassName ? (
+      {pillClassName ? (
+        <button type="button" className={pillClassName} onClick={() => void show()}>
+          {t("Moj profil")}
+        </button>
+      ) : buttonClassName ? (
         <button type="button" className={buttonClassName} onClick={() => void show()}>
           <Icon name="swap" />
           {t("Prebaci nalog")}
