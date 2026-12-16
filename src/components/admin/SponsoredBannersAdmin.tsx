@@ -36,8 +36,8 @@ export async function SponsoredBannersAdmin({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
         title={t("Sponzorisani baneri")}
-        backHref={adminSectionPath("content")}
-        backLabel={t("Sadržaj")}
+        backHref={adminSectionPath("memberships")}
+        backLabel={t("Članarine i brojke")}
       />
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { PreregistrationImport } from "../../../../components/admin/PreregistrationImport";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { businessesBack, preregistrationsPath } from "../../../../lib/admin-navigation";
+import { preregistrationsPath, systemBack } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -23,7 +23,7 @@ export const generateMetadata = titled("Pretprijave");
  */
 export default async function PreregistrationsPage() {
   await requireOpen();
-  const back = businessesBack;
+  const back = systemBack;
   const login = `/prijava?nastavi=${encodeURIComponent(preregistrationsPath)}`;
   const requestHeaders = await headers();
   let profile: SafeAccountProfile | undefined;

@@ -265,9 +265,9 @@ test("the page, the menu and the home are wired to the administration's list", (
   }
   assert.match(page, /revalidatePath\("\/pocetna"\)/);
   assert.match(page, /revalidatePath\("\/"\)/);
-  const system = readFileSync("src/components/admin/AdminSystem.tsx", "utf8");
-  assert.match(system, /title="Istaknute na početnoj"[\s\S]*?href=\{homeFeaturedPath\}/);
-  assert.ok(system.indexOf("Reklamni baner") < system.indexOf("Istaknute na početnoj"));
+  // Under Djelatnosti since the drawing "Računar" (2026-12-16).
+  const dashboard = readFileSync("src/components/admin/AdminDashboard.tsx", "utf8");
+  assert.match(dashboard, /<Link href=\{homeFeaturedPath\}>Istaknute na početnoj<\/Link>/);
   const home = readFileSync("src/components/home/DirectoryHome.tsx", "utf8");
   assert.doesNotMatch(home, /homeAllPromotions|istaknute=sve/);
   assert.match(home, /readHomeFeatured\(viewer\)/);
