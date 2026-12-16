@@ -1,4 +1,5 @@
 import { getDatabase } from "../db";
+import { purgeOfferRedemptions } from "../offers/service";
 import { expireReels } from "./service";
 
 const runtime = globalThis as typeof globalThis & {
@@ -23,6 +24,8 @@ export function startReelExpiryWorker(intervalMs = 60_000) {
         const result = await expireReels(database);
         if (result.expired < 200 && result.abandoned < 200) break;
       }
+      // Offer uses are kept 90 days after the offer's last day (docs/RAST.md, privacy).
+      await purgeOfferRedemptions(database);
     } catch {
       console.error("Reel expiry sweep unavailable.");
     } finally {

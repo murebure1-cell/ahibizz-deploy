@@ -1,5 +1,6 @@
 import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
+import { akcije } from "./messages/akcije";
 import { billing } from "./messages/billing";
 import { booking } from "./messages/booking";
 import { business } from "./messages/business";
@@ -1101,6 +1102,7 @@ export const catalogAreas: Record<string, Messages> = {
   marketing,
   preregistration,
   mapPoints,
+  akcije,
   opening,
   moderation,
   membership,
