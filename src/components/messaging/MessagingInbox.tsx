@@ -1997,7 +1997,7 @@ export function MessagingInbox({
                 )}
                 <ContactNotice
                   state={gate.state}
-                  name={gate.name?.split(/s+/u)[0]}
+                  name={gate.name?.split(/\s+/u)[0]}
                   busy={asking || interactionLocked}
                   onAsk={() => void ask(gate.personId, null)}
                 />
