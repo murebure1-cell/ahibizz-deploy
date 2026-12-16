@@ -23,6 +23,7 @@ import { offers } from "./messages/offers";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
 import type { Messages } from "./messages/types";
+import { unitChoices } from "./messages/unit-choices";
 import { webHome } from "./messages/web-home";
 import { webMenu } from "./messages/web-menu";
 
@@ -1113,6 +1114,7 @@ export const catalogAreas: Record<string, Messages> = {
   homeCards,
   categories,
   offers,
+  unitChoices,
 };
 
 export const catalog: Record<string, CatalogEntry> = { ...shell };

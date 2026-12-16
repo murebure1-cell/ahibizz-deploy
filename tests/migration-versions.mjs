@@ -106,4 +106,5 @@ export const migrationVersions = [
   "0103_offer_notifications.sql",
   "0104_changes_rejected_mail.sql",
   "0105_counter_discounts.sql",
+  "0106_unit_choices.sql",
 ];

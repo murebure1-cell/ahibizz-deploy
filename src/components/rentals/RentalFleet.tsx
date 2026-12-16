@@ -20,11 +20,23 @@ import {
   type RentalVehicle,
   type RentalVehicleInput,
 } from "../../lib/rentals";
+import {
+  doorsLabel,
+  VEHICLE_BODIES,
+  VEHICLE_DOORS,
+  VEHICLE_EXTRAS,
+  type VehicleBody,
+  type VehicleExtra,
+  vehicleBodyLabels,
+  vehicleExtraLabels,
+} from "../../lib/unit-choices";
 import { OwnerAgenda } from "../booking/AppointmentCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { OfferList } from "../offers/OfferList";
+import { vehicleFacts } from "../offers/offer-facts";
+import { ChoiceChips } from "../ui/ChoiceChips";
 import { RentalCalendar } from "./RentalCalendar";
 import { RentalEntry } from "./RentalEntries";
 import { RentalRecovery } from "./RentalRecovery";
@@ -80,6 +92,9 @@ function VehicleForm({
       seats: Number(field("seats")),
       fuel: field("fuel") as RentalVehicle["fuel"],
       transmission: field("transmission") as RentalVehicle["transmission"],
+      body: (field("body") || null) as VehicleBody | null,
+      doors: field("doors") ? Number(field("doors")) : null,
+      extras: data.getAll("extras") as VehicleExtra[],
       description: field("description") || null,
       priceMinor: Number(marke) * 100 + Number(feninga.padEnd(2, "0")),
       priceUnit: field("unit") as RentalVehicle["priceUnit"],
@@ -161,6 +176,36 @@ function VehicleForm({
             ))}
           </select>
         </label>
+        <label>
+          {t("Vrsta vozila")}
+          <select aria-label={t("Vrsta vozila")} name="body" defaultValue={car?.body ?? ""}>
+            <option value="">{t("Nije navedeno")}</option>
+            {VEHICLE_BODIES.map((v) => (
+              <option key={v} value={v}>
+                {t(vehicleBodyLabels[v])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Broj vrata")}
+          <select aria-label={t("Broj vrata")} name="doors" defaultValue={car?.doors ?? ""}>
+            <option value="">{t("Nije navedeno")}</option>
+            {VEHICLE_DOORS.map((count) => (
+              <option key={count} value={count}>
+                {t(doorsLabel, { count })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ChoiceChips
+          className={styles.full}
+          legend={t("Oprema")}
+          name="extras"
+          options={VEHICLE_EXTRAS}
+          labels={vehicleExtraLabels}
+          chosen={car?.extras ?? []}
+        />
         <label>
           {t("Broj sjedišta")}
           <input type="number" name="seats" required min={1} max={99} defaultValue={car?.seats} />
@@ -477,10 +522,7 @@ function FleetContent({
                   <span className={styles.badge}>{t("Najam isključen")}</span>
                 )}
               </div>
-              <p className={styles.specs}>
-                {t(fuels[car.fuel])} · {t(gears[car.transmission])} ·{" "}
-                {t("{count} sjedišta", { count: car.seats })}
-              </p>
+              <p className={styles.specs}>{vehicleFacts(car, t, true)}</p>
               {car.description && <p dir="auto">{car.description}</p>}
               <div className={styles.topline}>
                 <span className={styles.rate}>

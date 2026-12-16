@@ -1,20 +1,27 @@
 import type { UnitAllowance } from "./packages";
+import type { StayAmenity, StayUnitType } from "./unit-choices";
 export type StayUnit = {
   id: string;
   businessId: string;
   name: string;
-  type: "room" | "apartment";
+  type: StayUnitType;
   beds: number;
+  amenities: StayAmenity[];
   description: string | null;
   photoSlots: number[];
   priceMinor: number;
   enabled: boolean;
   version: number;
 };
-export type StayUnitInput = Omit<StayUnit, "id" | "businessId" | "version" | "photoSlots"> & {
+/** Amenities are optional: a client that does not send them keeps what is stored. */
+export type StayUnitInput = Omit<
+  StayUnit,
+  "id" | "businessId" | "version" | "photoSlots" | "amenities"
+> & {
   id?: string;
   expectedVersion: number;
   photoSlots?: number[];
+  amenities?: StayAmenity[];
 };
 export type StayInterval = { checkIn: string; checkOut: string };
 export type StayBooking = StayInterval & {
