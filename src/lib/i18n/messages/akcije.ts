@@ -318,6 +318,12 @@ export const akcije: Messages = {
     "امسح الرمز على طاولة النشاط بكاميرا هاتفك. لا نطلب موقعك.",
     "İşletmenin tezgâhındaki kodu telefon kamerasıyla okut. Konumunu istemiyoruz.",
   ],
+  "Nova akcija djelatnosti koju pratiš ili u tvom gradu": [
+    "A new offer from a business you follow or in your city",
+    "Eine neue Aktion eines Betriebs, dem du folgst, oder in deiner Stadt",
+    "عرض جديد من نشاط تتابعه أو في مدينتك",
+    "Takip ettiğin ya da şehrindeki bir işletmeden yeni kampanya",
+  ],
   "Popust uz AhiBizz i kod na pultu": [
     "Discount with AhiBizz and a counter code",
     "Rabatt mit AhiBizz und Code an der Theke",

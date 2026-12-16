@@ -470,6 +470,12 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
       email: null,
     },
     {
+      title: t("Akcije"),
+      sub: t("Nova akcija djelatnosti koju pratiš ili u tvom gradu"),
+      phone: "pushOffers",
+      email: null,
+    },
+    {
       title: t("Recenzije"),
       sub: t("Nova recenzija tvoje djelatnosti"),
       phone: null,

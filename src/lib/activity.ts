@@ -13,7 +13,8 @@ export type ActivityKind =
   | "stay"
   | "reel"
   | "connection"
-  | "social_post";
+  | "social_post"
+  | "offer";
 export type ActivityAction =
   | "message"
   | "request"
@@ -73,6 +74,7 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
       ? msg("Zahtjev za prijateljstvo je prihvaćen")
       : msg("Novi zahtjev za prijateljstvo");
   if (kind === "social_post") return msg("Objava za mreže čeka tvoje odobrenje");
+  if (kind === "offer") return msg("Nova akcija");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -97,6 +99,8 @@ function calendarDay(startsAt: string | null, timezone: string | null) {
 export function activityTarget(row: ActivityRow) {
   if (row.kind === "connection") return friendsPath;
   if (row.kind === "social_post") return marketingPath;
+  if (row.kind === "offer")
+    return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : "/akcije";
   if (!businessUuid(row.subjectId)) return activityInboxPath;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))

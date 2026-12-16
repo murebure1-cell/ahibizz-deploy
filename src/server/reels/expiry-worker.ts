@@ -1,4 +1,5 @@
 import { getDatabase } from "../db";
+import { announceOffers } from "../offers/notify";
 import { purgeOfferRedemptions } from "../offers/service";
 import { expireReels } from "./service";
 
@@ -26,6 +27,8 @@ export function startReelExpiryWorker(intervalMs = 60_000) {
       }
       // Offer uses are kept 90 days after the offer's last day (docs/RAST.md, privacy).
       await purgeOfferRedemptions(database);
+      // New offers go to the people who follow the business or live in its city (0103).
+      await announceOffers(database);
     } catch {
       console.error("Reel expiry sweep unavailable.");
     } finally {
