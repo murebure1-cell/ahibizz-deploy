@@ -54,6 +54,8 @@ const pageSize = 20;
 const publicColumns = `u.id,u.name,${platformBadgeColumns},CASE WHEN COALESCE(pref.show_city,true) THEN p.city END AS city,p.country_code AS "countryCode",p.bio,p.skills,p.work_status AS "workStatus",photo.version AS "photoVersion",CASE WHEN cover.version IS NOT NULL THEN CASE WHEN ${canCustomizeCoverSql} THEN cover.version END END AS "coverVersion"`;
 const publicJoins = `JOIN personal_profile p ON p.user_id=u.id AND p.is_public=true LEFT JOIN auth_account_preferences pref ON pref.user_id=u.id ${platformFounderJoin} LEFT JOIN personal_profile_image photo ON photo.user_id=u.id AND photo.kind='photo' LEFT JOIN personal_profile_image cover ON cover.user_id=u.id AND cover.kind='cover'`;
 const publicEligibility = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
+// The administration account is no person: its profile stays reachable, but /ljudi does not list it.
+const listedInDirectory = `u.account_kind<>'administration'`;
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
@@ -385,7 +387,7 @@ export function createConnectionsService({
       return transaction(pool, async (client) => {
         const rows = (
           await client.query<PublicPerson>(
-            `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($4::text IS NULL OR p.work_status=$4) AND ($5::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($5))) ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $2 OFFSET $3`,
+            `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($4::text IS NULL OR p.work_status=$4) AND ($5::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($5))) ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $2 OFFSET $3`,
             [pattern, pageSize + 1, (value.page - 1) * pageSize, value.status, value.city],
           )
         ).rows;
