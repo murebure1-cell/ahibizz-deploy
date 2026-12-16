@@ -932,6 +932,12 @@ export function createDirectoryService({
             if (before.pendingMedia) await applyBusinessImageProposals(client, key);
           } else if (before.pendingMedia) await clearBusinessImageProposals(client, key);
           await audit(client, currentActor.id, before, after, value.status, reason);
+          // Rejected changes are told to the owner with the reason, as a return is below.
+          if (!approving && after.ownerId !== currentActor.id)
+            await queueNotice(client, "business-changes-rejected", after.ownerId, {
+              businessId: after.id,
+              businessVersion: after.version,
+            });
           return business(client, key);
         }
         if (value.status === "published") {

@@ -173,6 +173,7 @@ const noticeExamples: readonly MailExample[] = (
     ["business-submitted", "Vlasnik · Djelatnost je poslana na pregled", "Djelatnosti"],
     ["business-published", "Vlasnik · Djelatnost je objavljena", "Djelatnosti"],
     ["business-returned", "Vlasnik · Djelatnost je vraćena na doradu", "Djelatnosti"],
+    ["business-changes-rejected", "Vlasnik · Izmjene nisu prihvaćene", "Djelatnosti"],
     ["person-verified", "Profil je verifikovan", "Verifikacija"],
     ["business-verified", "Vlasnik · Djelatnost je verifikovana", "Verifikacija"],
     ["badge-removed", "Oznaka provjere je povučena", "Verifikacija"],
@@ -219,6 +220,14 @@ const noticeExamples: readonly MailExample[] = (
             url: businesses,
             business: "Apartmani Primjer",
             reason: "Dodaj bar tri fotografije prostora i tačnu adresu.",
+          });
+        case "business-changes-rejected":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: businesses,
+            business: "Apartmani Primjer",
+            reason: "Nova fotografija ne prikazuje prostor djelatnosti.",
           });
         case "person-verified":
         case "business-verified":

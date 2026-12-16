@@ -387,6 +387,7 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
     case "business-submitted":
     case "business-published":
     case "business-returned":
+    case "business-changes-rejected":
     case "verification-result":
     case "account-rejected":
     case "support-received":
@@ -427,6 +428,7 @@ export function emailContent(message: Outgoing) {
     case "business-submitted":
     case "business-published":
     case "business-returned":
+    case "business-changes-rejected":
     case "verification-result":
     case "account-rejected":
     case "support-received":
