@@ -35,6 +35,7 @@ const publicPages = [
   "/investment",
   "/pretraga",
   "/mapa",
+  "/akcije",
   "/reels",
   "/ljudi",
   "/blog",
