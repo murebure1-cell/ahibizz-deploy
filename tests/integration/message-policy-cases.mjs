@@ -454,6 +454,34 @@ export async function testMessagePolicy(
         assert.deepEqual(await permissions(), before);
       },
     );
+
+    await t.test(
+      "leaving Svi puts among the allowed whoever she wrote to first before, and only on leaving Svi",
+      async () => {
+        // `member` wrote the first message of `personal` long before she limits anything.
+        let listed = await choose("allowed", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), true);
+        assert.equal(ids(listed.allowed).includes(owner.user.id), false);
+        let view = await thread(she, personal.threadId);
+        assert.deepEqual([view.canSend, "contact" in view], [true, false]);
+        await send(she, personal.threadId, "Pisala si mi prva.");
+        // Her answer to a conversation she did not start allows nobody into her own list.
+        assert.equal(
+          (await permissions()).some(
+            (row) => row.owner_id === she.user.id && row.sender_id === member.user.id,
+          ),
+          false,
+        );
+        // Ukloni holds: moving between the two limits does not bring the person back.
+        listed = await answer(she, "remove", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), false);
+        listed = await choose("nobody", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), false);
+        view = await thread(she, personal.threadId);
+        assert.equal(view.contact, "closed");
+        await choose("everyone", member);
+      },
+    );
   } finally {
     await pool.query("DELETE FROM message_permission");
     await pool.query(
