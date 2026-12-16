@@ -4,6 +4,7 @@ import {
   type StayUnitInput,
   stayNights,
 } from "../../lib/stays";
+import { choiceList, STAY_AMENITIES, STAY_UNIT_TYPES } from "../../lib/unit-choices";
 import { AccountAccessError } from "../auth/accounts";
 
 export function fail(status: number, code: string): never {
@@ -52,6 +53,7 @@ export function unitInput(input: unknown): StayUnitInput {
     "name",
     "type",
     "beds",
+    "amenities",
     "description",
     "photoSlots",
     "priceMinor",
@@ -60,7 +62,8 @@ export function unitInput(input: unknown): StayUnitInput {
   const expectedVersion = integer(v.expectedVersion, 0, 2147483646);
   if (
     (expectedVersion > 0 && !v.id) ||
-    (v.type !== "room" && v.type !== "apartment") ||
+    typeof v.type !== "string" ||
+    !(STAY_UNIT_TYPES as readonly string[]).includes(v.type) ||
     typeof v.enabled !== "boolean"
   )
     invalid();
@@ -75,12 +78,16 @@ export function unitInput(input: unknown): StayUnitInput {
       fail(400, "INVALID_STAY_PHOTO");
     photos = v.photoSlots;
   }
+  // Left out by a client that does not know them: the stored amenities stay.
+  const amenities = v.amenities === undefined ? undefined : choiceList(v.amenities, STAY_AMENITIES);
+  if (amenities === null) invalid();
   return {
     ...(v.id === undefined ? {} : { id: uuid(v.id) }),
     expectedVersion,
     name: text(v.name, 100),
-    type: v.type,
+    type: v.type as StayUnitInput["type"],
     beds: integer(v.beds, 1, 99),
+    ...(amenities === undefined ? {} : { amenities }),
     description: v.description == null || v.description === "" ? null : text(v.description, 1000),
     ...(photos === undefined ? {} : { photoSlots: photos }),
     priceMinor: integer(v.priceMinor, 0, 10000000),

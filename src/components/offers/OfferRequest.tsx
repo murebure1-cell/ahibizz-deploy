@@ -18,12 +18,11 @@ import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { RentalRecovery } from "../rentals/RentalRecovery";
 import { rentalError, useRentalRead, writeRental } from "../rentals/rental-client";
-import { rentalFuels, rentalGears } from "../rentals/rental-labels";
 import { stayError, useStayRead, writeStay } from "../stays/stay-client";
-import { bedsText, unitKinds } from "../stays/stay-labels";
 import { rowStyles } from "../ui/Rows";
 import { SendLabel } from "../ui/SendLabel";
 import { SuccessMark } from "../ui/SuccessMark";
+import { unitFacts, vehicleFacts } from "./offer-facts";
 import styles from "./offers.module.css";
 
 type Photo = Pick<BusinessMediaAsset, "slot" | "kind" | "version" | "width" | "height">;
@@ -84,7 +83,7 @@ function Request({
     ? (stay?.units ?? []).map((unit) => ({
         id: unit.id,
         title: unit.name,
-        facts: `${t(unitKinds[unit.type])} · ${t(bedsText(unit.beds), { count: unit.beds })}`,
+        facts: unitFacts(unit, t, true),
         priceMinor: unit.priceMinor,
         unit: "night",
         version: unit.version,
@@ -93,7 +92,7 @@ function Request({
     : (rental?.vehicles ?? []).map((car) => ({
         id: car.id,
         title: car.year ? `${car.name} · ${car.year}` : car.name,
-        facts: `${t(rentalFuels[car.fuel])} · ${t(rentalGears[car.transmission])} · ${t("{count} sjedišta", { count: car.seats })}`,
+        facts: vehicleFacts(car, t, true),
         priceMinor: car.priceMinor,
         unit: car.priceUnit,
         version: car.version,

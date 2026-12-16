@@ -18,6 +18,12 @@ import {
   unitLimitShown,
 } from "../../lib/packages";
 import type { StayCatalog, StayUnit, StayUnitInput } from "../../lib/stays";
+import {
+  STAY_AMENITIES,
+  STAY_UNIT_TYPES,
+  type StayAmenity,
+  stayAmenityLabels,
+} from "../../lib/unit-choices";
 import { appointmentAction, CancelAppointment, OwnerAgenda } from "../booking/AppointmentCard";
 import { BusinessMediaManager } from "../directory/BusinessMediaManager";
 import { Icon } from "../Icon";
@@ -25,6 +31,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { OfferList } from "../offers/OfferList";
 import common from "../rentals/rentals.module.css";
+import { ChoiceChips } from "../ui/ChoiceChips";
 import { Switch } from "../ui/Switch";
 import { StayCalendar } from "./StayCalendar";
 import { StayEntry } from "./StayEntries";
@@ -80,6 +87,7 @@ function UnitForm({
       name: field("name"),
       type: field("type") as StayUnit["type"],
       beds: Number(field("beds")),
+      amenities: data.getAll("amenities") as StayAmenity[],
       priceMinor: Number(whole) * 100 + Number(fraction.padEnd(2, "0")),
       description: field("description") || null,
       enabled: data.has("enabled"),
@@ -119,8 +127,11 @@ function UnitForm({
         <label>
           {t("Vrsta smještaja")}
           <select name="type" defaultValue={unit?.type ?? "room"}>
-            <option value="room">{t("Soba")}</option>
-            <option value="apartment">{t("Apartman")}</option>
+            {STAY_UNIT_TYPES.map((v) => (
+              <option key={v} value={v}>
+                {t(unitKinds[v])}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -143,6 +154,14 @@ function UnitForm({
             defaultValue={unit ? (unit.priceMinor / 100).toFixed(2) : ""}
           />
         </label>
+        <ChoiceChips
+          className={common.full}
+          legend={t("Sadržaji")}
+          name="amenities"
+          options={STAY_AMENITIES}
+          labels={stayAmenityLabels}
+          chosen={unit?.amenities ?? []}
+        />
         <label className={common.full}>
           {t("Opis")} <small>(opcionalno)</small>
           <textarea

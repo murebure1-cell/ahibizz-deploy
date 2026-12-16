@@ -391,5 +391,54 @@ export async function testAccommodation(
       assert.equal((await request(room, customer, ask(room, arrival, departure))).status, 400);
     },
   );
+  await t.test(
+    "unit types and amenities come from the fixed lists; a client without amenities keeps them",
+    async () => {
+      const stored = (await http(ownerPath, owner)).data.units.find((u) => u.id === room.id);
+      assert.deepEqual(stored.amenities, []);
+      const {
+        businessId: _business,
+        version,
+        photoSlots: _photos,
+        amenities: _a,
+        ...rest
+      } = stored;
+      const input = { ...rest, expectedVersion: version };
+      for (const wrong of [
+        { type: "villa" },
+        { amenities: ["sauna"] },
+        { amenities: ["wifi", "wifi"] },
+        { amenities: "wifi" },
+      ]) {
+        const refused = await http(ownerPath, owner, { ...input, ...wrong });
+        assert.equal(refused.status, 400, JSON.stringify(wrong));
+        assert.equal(refused.data.code, "INVALID_STAY_INPUT");
+      }
+      const chosen = await http(ownerPath, owner, {
+        ...input,
+        type: "penthouse",
+        amenities: ["wifi", "jacuzzi"],
+      });
+      assert.equal(chosen.status, 200, JSON.stringify(chosen.data));
+      assert.equal(chosen.data.unit.type, "penthouse");
+      assert.deepEqual(chosen.data.unit.amenities, ["jacuzzi", "wifi"]);
+      // An older client sends no amenities and changes only the price: they stay.
+      const older = await http(ownerPath, owner, {
+        ...input,
+        type: "penthouse",
+        expectedVersion: chosen.data.unit.version,
+        priceMinor: input.priceMinor + 100,
+      });
+      assert.equal(older.status, 200, JSON.stringify(older.data));
+      assert.deepEqual(older.data.unit.amenities, ["jacuzzi", "wifi"]);
+      const shown = (await http(publicPath)).data.units.find((u) => u.id === room.id);
+      assert.deepEqual([shown.type, shown.amenities], ["penthouse", ["jacuzzi", "wifi"]]);
+      for (const sql of [
+        "UPDATE stay_unit SET type='villa' WHERE id=$1",
+        "UPDATE stay_unit SET amenities='{sauna}' WHERE id=$1",
+      ])
+        await assert.rejects(pool.query(sql, [room.id]), { code: "23514" });
+    },
+  );
   await directory.archive(owner.headers, business.id, { expectedVersion: business.version });
 }

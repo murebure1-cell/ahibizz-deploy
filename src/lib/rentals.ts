@@ -1,4 +1,5 @@
 import type { UnitAllowance } from "./packages";
+import type { VehicleBody, VehicleExtra } from "./unit-choices";
 export const RENTAL_BRANDS = [
   "Audi",
   "BMW",
@@ -41,6 +42,9 @@ export type RentalVehicle = {
   seats: number;
   fuel: "petrol" | "diesel" | "hybrid" | "electric";
   transmission: "manual" | "automatic";
+  body: VehicleBody | null;
+  doors: number | null;
+  extras: VehicleExtra[];
   description: string | null;
   photoSlot: number | null;
   priceMinor: number;
@@ -48,13 +52,17 @@ export type RentalVehicle = {
   enabled: boolean;
   version: number;
 };
+/** Body, doors and extras are optional: a client that does not send them keeps what is stored. */
 export type RentalVehicleInput = Omit<
   RentalVehicle,
-  "id" | "businessId" | "version" | "photoSlot"
+  "id" | "businessId" | "version" | "photoSlot" | "body" | "doors" | "extras"
 > & {
   id?: string;
   expectedVersion: number;
   photoSlot?: number | null;
+  body?: VehicleBody | null;
+  doors?: number | null;
+  extras?: VehicleExtra[];
 };
 export type RentalCatalog = {
   eligible: boolean;

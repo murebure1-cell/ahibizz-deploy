@@ -49,7 +49,7 @@ type BookingRow = Omit<StayBooking, "totalMinor"> & {
   customerId: string | null;
   fingerprint: string;
 };
-const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.description,
+const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.amenities,u.description,
   ARRAY(SELECT p.slot FROM stay_unit_photo p WHERE p.unit_id=u.id ORDER BY p.position) AS "photoSlots",
   u.price_minor AS "priceMinor",u.enabled,u.version,u.unit_key AS key,(u.archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",unit_id AS "unitId",
@@ -283,6 +283,8 @@ export function createStayService({
           )
         ).rows[0];
         const photoSlots = data.photoSlots ?? old?.photoSlots ?? [];
+        // A client that does not send amenities keeps what is stored.
+        const amenities = data.amenities ?? old?.amenities ?? [];
         const samePhotos =
           old?.photoSlots.length === photoSlots.length &&
           photoSlots.every((slot, i) => slot === old?.photoSlots[i]);
@@ -295,6 +297,7 @@ export function createStayService({
           old.name === data.name &&
           old.type === data.type &&
           old.beds === data.beds &&
+          old.amenities.join() === amenities.join() &&
           old.description === data.description &&
           old.priceMinor === data.priceMinor &&
           old.enabled === data.enabled
@@ -311,10 +314,11 @@ export function createStayService({
           data.description,
           data.priceMinor,
           data.enabled,
+          amenities,
         ];
         if (old) {
           await client.query(
-            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,version=version+1 WHERE id=$1 AND business_id=$2`,
+            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,amenities=$9,version=version+1 WHERE id=$1 AND business_id=$2`,
             values,
           );
         } else {
@@ -333,8 +337,8 @@ export function createStayService({
           if (!free) fail(409, "STAY_LIMIT");
           await client
             .query(
-              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,free_slot)
-             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,amenities,free_slot)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
               [...values, free.slot],
             )
             .catch((error: unknown) => {
