@@ -4,7 +4,7 @@ import test from "node:test";
 
 test("the people directory does not list the administration account", () => {
   const source = readFileSync("src/server/connections/service.ts", "utf8");
-  assert.match(source, /const listedInDirectory = `\(u\.role<>'owner' OR u\.founder\)`;/);
+  assert.match(source, /const listedInDirectory = `u\.account_kind<>'administration'`;/);
   const search = source.slice(
     source.indexOf("async searchPublic("),
     source.indexOf("ORDER BY lower(u.name)"),
