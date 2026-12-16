@@ -2041,6 +2041,19 @@ export function BusinessManager({
                             <Icon name="chevron" aria-hidden="true" />
                           </Link>
                         )}
+                        {item.status === "published" && (
+                          <Link
+                            className={hub.row}
+                            href={`/nalog/akcije/kasa?djelatnost=${item.id}`}
+                          >
+                            <Icon name="card" aria-hidden="true" />
+                            <span>
+                              {t("Popust na kasi")}
+                              <small>{t("Jednokratni kod za popust, 5 do 50%")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   )}

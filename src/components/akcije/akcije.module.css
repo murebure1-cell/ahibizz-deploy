@@ -446,3 +446,9 @@
 .actions > p {
   flex-basis: 100%;
 }
+.wide {
+  align-self: stretch;
+}
+.kasa {
+  margin-top: var(--space-4);
+}

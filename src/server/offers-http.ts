@@ -13,6 +13,8 @@ import { createOfferService, type OfferService, readPublicOffers } from "./offer
  * GET  /api/offers/<offer id>/counter               → { offer, code, uses }
  * POST /api/offers/redeem {"token": "…"}            → { redemptionId, offer, name, checkCode, at }
  * POST /api/offers/uses/<use id>/dispute            → { disputed: true }
+ * POST /api/offers/businesses/<id>/counter {"percent": 10} → { id, token, percent, expiresAt }
+ * GET  /api/offers/counter/<counter discount id>    → { state, name, checkCode, … }
  *
  * A change comes from this site, as JSON, and names the account its screen was showing.
  */
@@ -64,6 +66,13 @@ export function createOffersHandler(options: Options) {
         return get
           ? reply(await service.own(request.headers, b))
           : reply(await service.create(request.headers, b, await readBody(request)), 201);
+      if (a === "businesses" && b && c === "counter" && path.length === 3 && !get)
+        return reply(
+          await service.createCounterDiscount(request.headers, b, await readBody(request)),
+          201,
+        );
+      if (a === "counter" && b && path.length === 2 && get)
+        return reply(await service.counterDiscountState(request.headers, b));
       if (a === "redeem" && path.length === 1 && !get) {
         const body = (await readBody(request)) as { token?: unknown } | null;
         if (typeof body?.token !== "string" || body.token.length > 80)

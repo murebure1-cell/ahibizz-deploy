@@ -6,6 +6,7 @@ import {
   type OfferUse,
   type OwnOffer,
   offerLimit,
+  offerLimits,
   type PublicOffer,
   readOfferInput,
 } from "../../lib/offers";
@@ -13,7 +14,15 @@ import { isPackageId, unitAllowance } from "../../lib/packages";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import type { AuthService } from "../auth/service";
 import { publicBusinessWhere } from "../directory/read-service";
-import { counterToken, newCheckCode, newCodeKey, tokenFresh, tokenOffer } from "./code";
+import {
+  counterToken,
+  discountTokenHash,
+  newCheckCode,
+  newCodeKey,
+  newDiscountToken,
+  tokenFresh,
+  tokenOffer,
+} from "./code";
 
 /**
  * "Akcije s QR kodom" (docs/RAST.md, section 3). A published business announces an offer; the
@@ -110,6 +119,99 @@ async function liveLimit(client: Query, ownerId: string): Promise<number> {
     unitAllowance({ package: row.package, role: row.role, founder: row.founder }).package,
   );
 }
+
+/** At most `dailyCap` uses a day for one account, offers and counter discounts together. */
+async function underDailyCap(client: Query, userId: string) {
+  const used = (
+    await client.query<{ n: number }>(
+      `SELECT (SELECT count(*) FROM business_offer_redemption
+                WHERE user_id=$1 AND created_at > now() - interval '1 day')
+            + (SELECT count(*) FROM business_counter_discount
+                WHERE redeemed_by=$1 AND redeemed_at > now() - interval '1 day') AS n`,
+      [userId],
+    )
+  ).rows[0]?.n;
+  if (Number(used) >= dailyCap) fail(429, "OFFER_DAILY_CAP");
+}
+
+/**
+ * "Popust na kasi" scanned: the code is used once, within two minutes, never by the business's
+ * owner. The answer has the shape of an offer's, so the customer sees the same confirmation.
+ */
+async function redeemCounterDiscount(
+  client: PoolClient,
+  user: { id: string; name: string },
+  hash: Buffer,
+) {
+  const row = (
+    await client.query<{
+      id: string;
+      businessId: string;
+      businessTitle: string;
+      city: string | null;
+      percent: number;
+      ownerId: string;
+      visible: boolean;
+      fresh: boolean;
+      used: boolean;
+      day: string;
+    }>(
+      `SELECT d.id,d.business_id AS "businessId",b.title AS "businessTitle",b.city,d.percent,
+         b.owner_user_id AS "ownerId",(${publicBusinessWhere}) AS visible,
+         (d.expires_at > now()) AS fresh,(d.redeemed_at IS NOT NULL) AS used,${today}::text AS day
+       FROM business_counter_discount d JOIN directory_business b ON b.id=d.business_id
+       JOIN auth_user u ON u.id=b.owner_user_id WHERE d.token_hash=$1 FOR UPDATE OF d`,
+      [hash],
+    )
+  ).rows[0];
+  if (!row?.visible) fail(404, "OFFER_CODE_INVALID");
+  const discount = row as NonNullable<typeof row>;
+  if (discount.used) fail(409, "COUNTER_CODE_USED");
+  if (!discount.fresh) fail(410, "OFFER_CODE_EXPIRED");
+  if (discount.ownerId === user.id) fail(403, "OFFER_OWN_BUSINESS");
+  await underDailyCap(client, user.id);
+  const checkCode = newCheckCode();
+  const at = (
+    await client.query<{ at: Date }>(
+      `UPDATE business_counter_discount SET redeemed_by=$2,redeemed_at=now(),check_code=$3
+       WHERE id=$1 AND redeemed_at IS NULL RETURNING redeemed_at AS at`,
+      [discount.id, user.id, checkCode],
+    )
+  ).rows[0]?.at;
+  if (!at) fail(409, "COUNTER_CODE_USED");
+  const offer: PublicOffer = {
+    id: discount.id,
+    businessId: discount.businessId,
+    businessTitle: discount.businessTitle,
+    city: discount.city,
+    title: "Popust na kasi",
+    kind: "percent",
+    value: discount.percent,
+    gift: null,
+    terms: null,
+    repeat: "once",
+    startsOn: discount.day,
+    endsOn: discount.day,
+  };
+  return {
+    redemptionId: discount.id,
+    offer,
+    counter: true,
+    name: shortName(user.name),
+    checkCode,
+    at: (at as Date).toISOString(),
+  };
+}
+
+export type CounterDiscountState = {
+  id: string;
+  percent: number;
+  expiresAt: string;
+  state: "waiting" | "used" | "expired";
+  name: string | null;
+  checkCode: string | null;
+  usedAt: string | null;
+};
 
 export function createOfferService(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -247,6 +349,8 @@ export function createOfferService(auth: AuthService, pool: Pool) {
     /** A scanned code. Every refusal has its own code; the use is one row or nothing. */
     redeem(headers: Headers, token: string) {
       return signedIn(headers, "write", async (client, user) => {
+        const discount = discountTokenHash(token);
+        if (discount) return redeemCounterDiscount(client, user, discount);
         const offerId = tokenOffer(token);
         if (!offerId) fail(404, "OFFER_CODE_INVALID");
         const row = (
@@ -284,14 +388,7 @@ export function createOfferService(auth: AuthService, pool: Pool) {
           ).rows[0]?.n as number;
           if (used >= offer.maxTotal) fail(409, "OFFER_SOLD_OUT");
         }
-        const todayUses = (
-          await client.query<{ n: number }>(
-            `SELECT count(*)::integer AS n FROM business_offer_redemption
-             WHERE user_id=$1 AND created_at > now() - interval '1 day'`,
-            [user.id],
-          )
-        ).rows[0]?.n as number;
-        if (todayUses >= dailyCap) fail(429, "OFFER_DAILY_CAP");
+        await underDailyCap(client, user.id);
         const checkCode = newCheckCode();
         const inserted = await client.query<{ id: string; at: Date }>(
           `INSERT INTO business_offer_redemption (id,offer_id,user_id,period,check_code)
@@ -328,21 +425,110 @@ export function createOfferService(auth: AuthService, pool: Pool) {
     },
 
     /**
+     * "Popust na kasi": the business picks 5 to 50% and gets a code to show, valid two minutes
+     * and once. Only a published business; the owner or the administration.
+     */
+    async createCounterDiscount(headers: Headers, businessId: string, input: unknown) {
+      const percent = (input as { percent?: unknown } | null)?.percent;
+      if (
+        typeof percent !== "number" ||
+        !Number.isInteger(percent) ||
+        percent < offerLimits.percentMin ||
+        percent > offerLimits.percentMax ||
+        Object.keys(input as object).length !== 1
+      )
+        fail(400, "INVALID_COUNTER_DISCOUNT");
+      return signedIn(headers, "write", async (client, user) => {
+        const business = await ownedBusiness(client, user, businessId, true);
+        if (!business.published) fail(409, "OFFER_BUSINESS_NOT_PUBLISHED");
+        // A till makes a few codes an hour; a hundred in an hour is a script.
+        const recent = (
+          await client.query<{ n: number }>(
+            `SELECT count(*)::integer AS n FROM business_counter_discount
+             WHERE business_id=$1 AND created_at > now() - interval '1 hour'`,
+            [business.id],
+          )
+        ).rows[0]?.n as number;
+        if (recent >= 100) fail(429, "COUNTER_DISCOUNT_RATE");
+        const { token, hash } = newDiscountToken();
+        const id = randomUUID();
+        const expires = (
+          await client.query<{ expiresAt: Date }>(
+            `INSERT INTO business_counter_discount (id,business_id,percent,token_hash,created_by,expires_at)
+             VALUES ($1,$2,$3,$4,$5,now() + interval '2 minutes') RETURNING expires_at AS "expiresAt"`,
+            [id, business.id, percent, hash, user.id],
+          )
+        ).rows[0]?.expiresAt as Date;
+        return { id, token, percent, expiresAt: expires.toISOString() };
+      });
+    },
+
+    /** Whether the counter code was scanned: the business's screen asks every few seconds. */
+    counterDiscountState(headers: Headers, discountId: string) {
+      return signedIn(headers, "read", async (client, user) => {
+        if (!uuid.test(discountId)) fail(404, "COUNTER_DISCOUNT_NOT_FOUND");
+        const row = (
+          await client.query<{
+            businessId: string;
+            percent: number;
+            expiresAt: Date;
+            fresh: boolean;
+            usedAt: Date | null;
+            checkCode: string | null;
+            name: string | null;
+          }>(
+            `SELECT d.business_id AS "businessId",d.percent,d.expires_at AS "expiresAt",
+               (d.expires_at > now()) AS fresh,d.redeemed_at AS "usedAt",d.check_code AS "checkCode",
+               u.name
+             FROM business_counter_discount d LEFT JOIN auth_user u ON u.id=d.redeemed_by
+             WHERE d.id=$1`,
+            [discountId],
+          )
+        ).rows[0];
+        if (!row) fail(404, "COUNTER_DISCOUNT_NOT_FOUND");
+        const found = row as NonNullable<typeof row>;
+        await ownedBusiness(client, user, found.businessId, false);
+        const state: CounterDiscountState = {
+          id: discountId,
+          percent: found.percent,
+          expiresAt: found.expiresAt.toISOString(),
+          state: found.usedAt ? "used" : found.fresh ? "waiting" : "expired",
+          name: found.usedAt && found.name ? shortName(found.name) : null,
+          checkCode: found.checkCode,
+          usedAt: found.usedAt?.toISOString() ?? null,
+        };
+        return state;
+      });
+    },
+
+    /**
      * "Popust nije priznat": marks the use and opens a report on the business (one open report a
      * member and business, as everywhere else). Only the person who used it, within a day.
      */
     dispute(headers: Headers, redemptionId: string) {
       return signedIn(headers, "write", async (client, user) => {
         if (!uuid.test(redemptionId)) fail(404, "OFFER_USE_NOT_FOUND");
-        const row = (
+        const counter = (
           await client.query<{ businessId: string; title: string; checkCode: string; at: Date }>(
-            `UPDATE business_offer_redemption r SET disputed_at=now() FROM business_offer o
-             WHERE r.id=$1 AND r.user_id=$2 AND o.id=r.offer_id AND r.disputed_at IS NULL
-               AND r.created_at > now() - interval '1 day'
-             RETURNING o.business_id AS "businessId", o.title, r.check_code AS "checkCode", r.created_at AS at`,
+            `UPDATE business_counter_discount d SET disputed_at=now()
+             WHERE d.id=$1 AND d.redeemed_by=$2 AND d.disputed_at IS NULL
+               AND d.redeemed_at > now() - interval '1 day'
+             RETURNING d.business_id AS "businessId", 'Popust na kasi ' || d.percent || '%' AS title,
+               d.check_code AS "checkCode", d.redeemed_at AS at`,
             [redemptionId, user.id],
           )
         ).rows[0];
+        const row =
+          counter ??
+          (
+            await client.query<{ businessId: string; title: string; checkCode: string; at: Date }>(
+              `UPDATE business_offer_redemption r SET disputed_at=now() FROM business_offer o
+             WHERE r.id=$1 AND r.user_id=$2 AND o.id=r.offer_id AND r.disputed_at IS NULL
+               AND r.created_at > now() - interval '1 day'
+             RETURNING o.business_id AS "businessId", o.title, r.check_code AS "checkCode", r.created_at AS at`,
+              [redemptionId, user.id],
+            )
+          ).rows[0];
         if (!row) fail(404, "OFFER_USE_NOT_FOUND");
         const use = row as NonNullable<typeof row>;
         await client.query(
@@ -380,6 +566,12 @@ export function shortName(name: string): string {
 export async function purgeOfferRedemptions(database: {
   query(text: string, values?: unknown[]): Promise<unknown>;
 }) {
+  // Counter codes: a used one is kept 90 days, an unused one a day.
+  await database.query(
+    `DELETE FROM business_counter_discount
+     WHERE (redeemed_at IS NOT NULL AND redeemed_at < now() - interval '90 days')
+        OR (redeemed_at IS NULL AND expires_at < now() - interval '1 day')`,
+  );
   await database.query(
     `DELETE FROM business_offer_redemption r USING business_offer o
      WHERE o.id=r.offer_id AND LEAST(o.ends_on, COALESCE((o.ended_at AT TIME ZONE 'Europe/Sarajevo')::date, o.ends_on))
