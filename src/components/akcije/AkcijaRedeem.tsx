@@ -10,6 +10,8 @@ import styles from "./akcije.module.css";
 
 type Done = {
   redemptionId: string;
+  /** "Popust na kasi": one code, one use, no terms of an offer. */
+  counter?: boolean;
   offer: PublicOffer;
   name: string;
   checkCode: string;
@@ -18,6 +20,7 @@ type Done = {
 
 const refusal: Record<string, string> = {
   OFFER_CODE_EXPIRED: msg("Kod je istekao. Skeniraj kod koji je sad na pultu."),
+  COUNTER_CODE_USED: msg("Ovaj kod je već iskorišten. Zamoli prodavca za novi."),
   OFFER_CODE_INVALID: msg("Ovaj kod nije kod akcije na AhiBizzu."),
   OFFER_NOT_LIVE: msg("Ova akcija trenutno ne traje."),
   OFFER_OWN_BUSINESS: msg("Ne možeš iskoristiti akciju svoje djelatnosti."),
@@ -129,14 +132,16 @@ export function AkcijaRedeem({ accountId, token }: { accountId: string; token: s
           <p className={styles.meta}>{t("Sat teče uživo. Snimak ekrana stoji.")}</p>
         </div>
       </div>
-      <section className={styles.block}>
-        <h2>{t("Uslovi")}</h2>
-        <div className={styles.card}>
-          <p className={styles.offer}>
-            {[done.offer.terms, t(offerRepeatLabel[done.offer.repeat])].filter(Boolean).join(" ")}
-          </p>
-        </div>
-      </section>
+      {!done.counter && (
+        <section className={styles.block}>
+          <h2>{t("Uslovi")}</h2>
+          <div className={styles.card}>
+            <p className={styles.offer}>
+              {[done.offer.terms, t(offerRepeatLabel[done.offer.repeat])].filter(Boolean).join(" ")}
+            </p>
+          </div>
+        </section>
+      )}
       {disputed === "sent" ? (
         <p className={styles.ok} role="status">
           {t("Hvala. Administracija će pogledati prijavu.")}

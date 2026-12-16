@@ -132,6 +132,15 @@ export function AkcijaEditor({
 
   return (
     <div className={styles.screen}>
+      {published && (
+        <Link
+          className={`${styles.secondary} ${styles.kasa}`}
+          href={`/nalog/akcije/kasa?djelatnost=${businessId}`}
+          prefetch={false}
+        >
+          <Icon name="qr" /> {t("Popust na kasi")}
+        </Link>
+      )}
       <section className={styles.block} aria-label={t("Akcije")}>
         <h2>{businessTitle}</h2>
         {offers.length === 0 ? (

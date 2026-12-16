@@ -101,7 +101,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     ).rows;
   },
   async bookings(client, user) {
-    const [services, rentals, stays, offers] = await Promise.all([
+    const [services, rentals, stays, offers, counter] = await Promise.all([
       client.query(
         `SELECT business_title AS "business",service_name AS "service",starts_at AS "startsAt",ends_at AS "endsAt",
           status,price_minor AS "priceMinor",currency,staff_name AS "staff",women_only AS "womenOnly",
@@ -129,12 +129,20 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
          WHERE r.user_id=$1 ORDER BY r.created_at LIMIT ${limit}`,
         [user],
       ),
+      client.query(
+        `SELECT b.title AS "business",d.percent,d.check_code AS "checkCode",
+          d.disputed_at AS "disputedAt",d.redeemed_at AS "usedAt"
+         FROM business_counter_discount d JOIN directory_business b ON b.id=d.business_id
+         WHERE d.redeemed_by=$1 ORDER BY d.redeemed_at LIMIT ${limit}`,
+        [user],
+      ),
     ]);
     return {
       services: services.rows,
       rentals: rentals.rows,
       stays: stays.rows,
       offers: offers.rows,
+      counterDiscounts: counter.rows,
     };
   },
   async reviews(client, user) {
