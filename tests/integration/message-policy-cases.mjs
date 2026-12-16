@@ -340,10 +340,14 @@ export async function testMessagePolicy(
         view = await thread(member, inquiry.threadId);
         assert.deepEqual([view.canSend, "contact" in view], [true, false]);
         await send(member, inquiry.threadId, "Upit za djelatnost.");
+        const ownRows = async () =>
+          (await permissions()).filter((row) => row.owner_id === owner.user.id);
+        // Leaving Svi already allowed those he wrote to first personally, so only the reply's effect is compared.
+        const kept = await ownRows();
         await send(owner, inquiry.threadId, "Odgovor djelatnosti.");
         assert.deepEqual(
-          (await permissions()).filter((row) => row.owner_id === owner.user.id),
-          [],
+          await ownRows(),
+          kept,
           "A reply as the business allows nobody into personal messages.",
         );
         await choose("everyone", owner);
@@ -452,6 +456,34 @@ export async function testMessagePolicy(
         const before = await permissions();
         await send(she, personal.threadId, "Pod Svi se niko ne dodaje.");
         assert.deepEqual(await permissions(), before);
+      },
+    );
+
+    await t.test(
+      "leaving Svi puts among the allowed whoever she wrote to first before, and only on leaving Svi",
+      async () => {
+        // `member` wrote the first message of `personal` long before she limits anything.
+        let listed = await choose("allowed", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), true);
+        assert.equal(ids(listed.allowed).includes(owner.user.id), false);
+        let view = await thread(she, personal.threadId);
+        assert.deepEqual([view.canSend, "contact" in view], [true, false]);
+        await send(she, personal.threadId, "Pisala si mi prva.");
+        // Her answer to a conversation she did not start allows nobody into her own list.
+        assert.equal(
+          (await permissions()).some(
+            (row) => row.owner_id === she.user.id && row.sender_id === member.user.id,
+          ),
+          false,
+        );
+        // Ukloni holds: moving between the two limits does not bring the person back.
+        listed = await answer(she, "remove", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), false);
+        listed = await choose("nobody", member);
+        assert.equal(ids(listed.allowed).includes(she.user.id), false);
+        view = await thread(she, personal.threadId);
+        assert.equal(view.contact, "closed");
+        await choose("everyone", member);
       },
     );
   } finally {

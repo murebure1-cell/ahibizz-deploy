@@ -7,6 +7,7 @@ import {
   isLocationPoint,
   mapPointRefused,
   parsePhotonResults,
+  restoredStatus,
 } from "../src/lib/business-location";
 
 function feature(coordinates: unknown = [18.6671, 44.5384], properties: unknown = {}) {
@@ -338,4 +339,13 @@ test("using the device's position never overwrites a typed address", () => {
     address: "Ferhadija 10",
     offer: null,
   });
+});
+
+test("an archived business published before archiving comes back published; others as drafts", () => {
+  const point = { latitude: 43.85, longitude: 18.41 };
+  const at = "2026-12-01T10:00:00.000Z";
+  assert.equal(restoredStatus({ ...point, publishedAt: at }), "published");
+  assert.equal(restoredStatus({ ...point, publishedAt: null }), "draft");
+  assert.equal(restoredStatus({ ...point, publishedAt: at, suspended: true }), "draft");
+  assert.equal(restoredStatus({ latitude: null, longitude: null, publishedAt: at }), "draft");
 });

@@ -719,6 +719,12 @@ export const business: Messages = {
     "أُعيد النشاط التجاري إلى المسودات.",
     "İşletme taslaklara geri alındı.",
   ],
+  "Djelatnost je ponovo objavljena.": [
+    "The business is published again.",
+    "Der Betrieb ist wieder veröffentlicht.",
+    "أُعيد نشر النشاط التجاري.",
+    "İşletme yeniden yayınlandı.",
+  ],
   "Djelatnost je objavljena.": [
     "The business was published.",
     "Der Betrieb wurde veröffentlicht.",
@@ -922,6 +928,12 @@ export const business: Messages = {
     "Änderungen freigeben",
     "الموافقة على التغييرات",
     "Değişiklikleri onayla",
+  ],
+  "Vrati i objavi": [
+    "Restore and publish",
+    "Wiederherstellen und veröffentlichen",
+    "استعادة ونشر",
+    "Geri al ve yayınla",
   ],
   "Vrati u nacrte": [
     "Move back to drafts",

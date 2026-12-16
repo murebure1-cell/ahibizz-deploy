@@ -91,6 +91,12 @@ test("each notice renders with its link, the support address and no message text
       reason: "Dodaj adresu.",
     },
     {
+      kind: "business-changes-rejected",
+      url: `${origin}/nalog?odjeljak=djelatnosti`,
+      business: "Pekara Jutro",
+      reason: "Fotografija nije s ove djelatnosti.",
+    },
+    {
       kind: "verification-result",
       url: `${origin}/nalog?odjeljak=profil`,
       subject: "person",
@@ -149,12 +155,15 @@ test("each notice renders with its link, the support address and no message text
     });
     assert.ok(JSON.parse(String(info.message)).subject.includes("AhiBizz"));
   }
-  const reset = emailContent({ ...common, ...messages[8] });
+  const reset = emailContent({ ...common, ...messages[9] });
   assert.ok(reset.text.includes("Android · Chrome"));
   assert.ok(reset.text.includes("3. 12. 2026. 10:42"));
   const returned = emailContent({ ...common, ...messages[2] });
   assert.ok(returned.text.includes("Dodaj adresu."));
-  const removed = emailContent({ ...common, ...messages[4] });
+  const rejected = emailContent({ ...common, ...messages[3] });
+  assert.equal(rejected.subject, "Izmjene za Pekara Jutro nisu prihvaćene — AhiBizz");
+  assert.ok(rejected.text.includes("Fotografija nije s ove djelatnosti."));
+  const removed = emailContent({ ...common, ...messages[5] });
   assert.ok(removed.text.includes("Nije potvrđeno."));
 });
 
@@ -222,6 +231,7 @@ test("every event is wired to the queue in the transaction that makes it", () =>
     ["../src/server/directory/service.ts", '"business-submitted"'],
     ["../src/server/directory/service.ts", '"business-published"'],
     ["../src/server/directory/service.ts", '"business-returned"'],
+    ["../src/server/directory/service.ts", '"business-changes-rejected"'],
     ["../src/server/verification.ts", '"verification-result"'],
     ["../src/server/auth/accounts.ts", '"account-rejected"'],
     ["../src/server/auth/accounts.ts", '"password-changed"'],

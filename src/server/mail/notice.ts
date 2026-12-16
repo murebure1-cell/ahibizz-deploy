@@ -15,6 +15,8 @@ export type BusinessPublishedEmail = Common &
   Readonly<{ kind: "business-published"; business: string; at: string }>;
 export type BusinessReturnedEmail = Common &
   Readonly<{ kind: "business-returned"; business: string; reason: string | null }>;
+export type BusinessChangesRejectedEmail = Common &
+  Readonly<{ kind: "business-changes-rejected"; business: string; reason: string }>;
 export type VerificationResultEmail = Common &
   Readonly<{
     kind: "verification-result";
@@ -57,6 +59,7 @@ export type NoticeEmail =
   | BusinessSubmittedEmail
   | BusinessPublishedEmail
   | BusinessReturnedEmail
+  | BusinessChangesRejectedEmail
   | VerificationResultEmail
   | AccountRejectedEmail
   | SupportReceivedEmail
@@ -71,6 +74,7 @@ export const noticeEmailKinds = [
   "business-submitted",
   "business-published",
   "business-returned",
+  "business-changes-rejected",
   "verification-result",
   "account-rejected",
   "support-received",
@@ -126,6 +130,19 @@ export function noticeMailContent(message: NoticeEmail) {
         intro: `Pregledali smo „${message.business}“. Prije objave treba nešto dopuniti.`,
         details: message.reason ? [{ label: "Poruka administracije", value: message.reason }] : [],
         actionLabel: "Dopuni djelatnost",
+        url: message.url,
+      });
+    case "business-changes-rejected":
+      return renderAhiEmail({
+        subject: `Izmjene za ${message.business} nisu prihvaćene — AhiBizz`,
+        title: "Izmjene nisu prihvaćene",
+        intro: `Pregledali smo izmjene za „${message.business}“ i ovaj put ih nismo prihvatili. Djelatnost ostaje objavljena kakva je bila.`,
+        details: [
+          { label: "Djelatnost", value: message.business },
+          { label: "Razlog", value: message.reason },
+        ],
+        paragraphs: ["Izmjene možeš ispraviti i ponovo poslati na pregled."],
+        actionLabel: "Moje djelatnosti",
         url: message.url,
       });
     case "verification-result": {

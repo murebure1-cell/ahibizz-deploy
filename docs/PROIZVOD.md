@@ -141,7 +141,8 @@ server provodi bez obzira na njega. Uz njega idu tri stvari:
   poslati zahtjev bez teksta. Zahtjev ne šalje obavijest i ne pravi poruku; vidi se samo kao broj
   uz red u postavkama. „Dopusti” stavlja osobu na listu, „Odbij” briše zahtjev (osoba može pitati
   ponovo kasnije), „Ukloni” briše dozvolu. Prijatelji nisu dopušteni sami od sebe, ali ih može
-  dodati jednim dodirom. Kome ona prva napiše, dodaje se među dopuštene. Pod „Niko” se zahtjev
+  dodati jednim dodirom. Kome ona prva napiše, dodaje se među dopuštene, i oni kojima je prva
+  pisala prije nego što je izašla iz „Svi”. Pod „Niko” se zahtjev
   ne prima. Lista dopuštenih je cijela istina o tome ko joj smije pisati; blokada i dalje vrijedi
   iznad svega.
 
