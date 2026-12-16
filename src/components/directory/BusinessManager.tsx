@@ -15,7 +15,7 @@ import {
   type BusinessDetailsRequest,
   businessDetailsRequest,
 } from "../../lib/business-details-client";
-import { hasMapPoint, hasTypedAddress } from "../../lib/business-location";
+import { hasMapPoint, hasTypedAddress, restoredStatus } from "../../lib/business-location";
 import {
   type BusinessMediaAsset,
   type BusinessMediaManifest,
@@ -680,7 +680,9 @@ export function BusinessManager({
       : intent.action === "archive"
         ? t("Djelatnost je arhivirana.")
         : intent.action === "recover"
-          ? t("Djelatnost je vraćena u nacrte.")
+          ? intent.desiredStatus === "published"
+            ? t("Djelatnost je ponovo objavljena.")
+            : t("Djelatnost je vraćena u nacrte.")
           : intent.desiredStatus === "published"
             ? t("Djelatnost je objavljena.")
             : intent.desiredStatus === "pending"
@@ -1081,11 +1083,13 @@ export function BusinessManager({
       desiredStatus:
         action === "archive"
           ? "archived"
-          : action === "recover" || returningToDraft
-            ? "draft"
-            : isOwner
-              ? "published"
-              : "pending",
+          : action === "recover"
+            ? restoredStatus(item)
+            : returningToDraft
+              ? "draft"
+              : isOwner
+                ? "published"
+                : "pending",
     };
     mutation.current = intent;
     try {
@@ -2212,7 +2216,11 @@ export function BusinessManager({
                           onClick={() => move(item, "recover")}
                         >
                           <Icon name="refresh" aria-hidden="true" />
-                          <span>{t("Vrati u nacrte")}</span>
+                          <span>
+                            {restoredStatus(item) === "published"
+                              ? t("Vrati i objavi")
+                              : t("Vrati u nacrte")}
+                          </span>
                         </button>
                       )}
                     </div>

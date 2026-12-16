@@ -1149,7 +1149,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           memberBusiness = await directory.recover(member.headers, memberBusiness.id, {
             expectedVersion: memberBusiness.version,
           });
-          assert.equal(memberBusiness.status, "draft");
+          // It was published when archived, so it is published again without a new review.
+          assert.equal(memberBusiness.status, "published");
+          assert.equal((await directory.readPublic(memberBusiness.id)).id, memberBusiness.id);
+          // The city-proof case below sends it to review from a draft.
+          await pool.query(
+            "UPDATE directory_business SET status='draft',published_at=NULL WHERE id=$1",
+            [memberBusiness.id],
+          );
+          memberBusiness = await directory.readOwn(member.headers, memberBusiness.id);
           await denied(() => directory.readPublic(memberBusiness.id), 404, "BUSINESS_NOT_FOUND");
         },
       );
