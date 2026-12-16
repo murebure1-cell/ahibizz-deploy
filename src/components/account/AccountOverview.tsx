@@ -340,6 +340,7 @@ export function AccountSummary({
       <nav aria-label={t("Moj profil")}>
         <RowGroup title={t("Moj AhiBizz")}>
           <Row icon="calendar" title={t("Termini")} onClick={() => onSection("appointments")} />
+          <Row icon="car" title={t("Najam i smještaj")} href="/nalog/moji-zahtjevi" />
           <Row icon="heart" title={t("Sačuvano")} onClick={() => onSection("saved")} />
           <Row
             icon="people"

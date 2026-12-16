@@ -2071,6 +2071,19 @@ export function BusinessManager({
                             <Icon name="chevron" aria-hidden="true" />
                           </button>
                         )}
+                        {item.status !== "archived" && (stays || cars) && (
+                          <Link
+                            className={hub.row}
+                            href={`/nalog/zahtjevi-ponude?djelatnost=${item.id}`}
+                          >
+                            <Icon name="message" aria-hidden="true" />
+                            <span>
+                              {t("Zahtjevi za ponudu")}
+                              <small>{t("Novi zahtjevi i ono što nudiš")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </Link>
+                        )}
                         {item.status !== "archived" && !stays && !cars && (
                           <button
                             type="button"
