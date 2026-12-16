@@ -127,6 +127,21 @@ export function createMessagePolicyService(auth: AuthService, pool: Pool) {
         current = await writer(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current);
+        // Leaving "Svi", everyone she wrote to first in an earlier conversation joins the list,
+        // as writing first does from now on; the list stays the whole truth, so "Ukloni" holds.
+        if (policy !== "everyone")
+          await client.query(
+            `INSERT INTO message_permission(owner_id,sender_id,status)
+             SELECT $1::text,CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END,'allowed'
+             FROM message_thread t
+             WHERE t.kind='person' AND $1 IN (t.left_user_id,t.right_user_id)
+               AND (SELECT m.sender_user_id FROM message_message m WHERE m.thread_id=t.id
+                    ORDER BY m.sequence LIMIT 1)=$1
+               AND COALESCE((SELECT message_policy FROM auth_account_preferences WHERE user_id=$1),'everyone')='everyone'
+             ON CONFLICT (owner_id,sender_id) DO UPDATE SET status='allowed',updated_at=clock_timestamp()
+             WHERE message_permission.status<>'allowed'`,
+            [actor.id],
+          );
         await client.query(
           `INSERT INTO auth_account_preferences(user_id,appearance,message_policy) VALUES ($1,'dark',$2)
            ON CONFLICT (user_id) DO UPDATE SET message_policy=excluded.message_policy,updated_at=clock_timestamp()`,
