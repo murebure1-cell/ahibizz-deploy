@@ -853,6 +853,7 @@ const shell: Record<string, CatalogEntry> = {
     "شبكتنا قوتنا",
     "Ağımız, gücümüz",
   ),
+  "Naša mreža": e("Our network", "Unser Netzwerk", "شبكتنا", "Ağımız"),
   "AhiBizz mapa svijeta": e(
     "AhiBizz world map",
     "AhiBizz-Weltkarte",

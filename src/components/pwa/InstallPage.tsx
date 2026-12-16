@@ -36,7 +36,7 @@ export function InstallPage({ backHref, backLabel }: { backHref: string; backLab
 
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Instaliraj aplikaciju")} backHref={backHref} backLabel={backLabel} />
+      <ScreenBar title={t("Instaliraj AhiBizz")} backHref={backHref} backLabel={backLabel} />
       <section className={`${rowStyles.infoCard} ${styles.card}`} aria-labelledby="install-title">
         <Image
           className={styles.icon}
