@@ -2027,6 +2027,16 @@ export function BusinessManager({
                               <Icon name="chevron" aria-hidden="true" />
                             </Link>
                           )}
+                        {item.status === "published" && (
+                          <Link className={hub.row} href={`/nalog/akcije?djelatnost=${item.id}`}>
+                            <Icon name="qr" aria-hidden="true" />
+                            <span>
+                              {t("Akcije")}
+                              <small>{t("Popust uz AhiBizz i kod na pultu")}</small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   )}

@@ -18,6 +18,7 @@ import { mapPoints } from "./messages/map-points";
 import { marketing } from "./messages/marketing";
 import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
+import { offers } from "./messages/offers";
 import { opening } from "./messages/opening";
 import { preregistration } from "./messages/preregistration";
 import type { Messages } from "./messages/types";
@@ -1021,6 +1022,7 @@ export const catalogAreas: Record<string, Messages> = {
   marketing,
   preregistration,
   mapPoints,
+  offers,
   opening,
   moderation,
   membership,

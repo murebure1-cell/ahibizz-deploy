@@ -100,6 +100,11 @@ export function accountReturnPath(value: unknown): string {
     ) ||
     value === blockedPeoplePath ||
     value === "/pomoc" ||
+    // Offers: the list (where a guest who scanned a counter code comes back to scan again,
+    // the code having lived 60 seconds) and the owner's screens.
+    value === "/akcije" ||
+    /^\/nalog\/akcije\?djelatnost=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ||
+    /^\/nalog\/akcije\/pult\?akcija=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ||
     // The inspector's tasks (docs/OPOMENE-I-RECENZIJE.md, screen 5).
     value === "/inspekcija" ||
     /^\/inspekcija\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value) ||
