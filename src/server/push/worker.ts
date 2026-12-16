@@ -39,6 +39,7 @@ export async function dispatchDuePush(
           `SELECT d.endpoint,d.auth_key,d.p256dh,d.token,d.id AS native_id,queued_message.thread_id,
         COALESCE(activity.id,thread_activity.id) AS activity_id,
         CASE WHEN activity.kind='connection' THEN activity.action END AS connection_action,
+        activity.kind='offer' AS offer_activity,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
@@ -89,7 +90,9 @@ export async function dispatchDuePush(
           ? ({ about: "friend-request" } as const)
           : device.connection_action === "accept"
             ? ({ about: "friend-accepted" } as const)
-            : {};
+            : device.offer_activity === true
+              ? ({ about: "offer" } as const)
+              : {};
       let outcome: "accepted" | "failed" = "failed";
       if (typeof device.token === "string") {
         // The app opens the conversation itself, so it is told which one for every message.
