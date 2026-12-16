@@ -10,20 +10,28 @@ import { requireOpen } from "../../../server/opening-gate";
 import styles from "./kategorije.module.css";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Sve kategorije");
+export const generateMetadata = titled("Kategorije");
+
+const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 /**
- * "Sve kategorije" of the home, as drawn (OstaloNovoApp, 2026-12-14): every main category as a
- * card, its row a search in that category and its subcategories chips under it, each a search.
+ * "Kategorije" as drawn (DodatnoApp, 2026-12-16): a search over the categories and the main
+ * categories as tiles, two to a row. A tile with subcategories opens them on its own screen
+ * (?kategorija=), first "Sve u kategoriji", then each subcategory, each a search; a tile without
+ * subcategories is the search at once.
  */
 export default async function CategoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mjesto?: string | string[] }>;
+  searchParams: Promise<{
+    mjesto?: string | string[];
+    kategorija?: string | string[];
+    trazi?: string | string[];
+  }>;
 }) {
   await requireOpen();
-  const [{ mjesto }, t] = await Promise.all([searchParams, getTranslator()]);
-  const place = homePlace(mjesto);
+  const [query, t] = await Promise.all([searchParams, getTranslator()]);
+  const place = homePlace(query.mjesto);
   const categories =
     (await getPublicDirectoryService()
       ?.categories()
@@ -33,44 +41,93 @@ export default async function CategoriesPage({
       )) ?? [];
   const search = (filter: Record<string, string>) =>
     `/pretraga?${new URLSearchParams({ ...filter, ...(place ? { mjesto: place } : {}) })}`;
+  const here = (filter: Record<string, string>) => {
+    const params = new URLSearchParams({ ...filter, ...(place ? { mjesto: place } : {}) });
+    return `/kategorije${params.size ? `?${params}` : ""}`;
+  };
+  const subsOf = (id: string) => categories.filter((sub) => sub.parentId === id);
+  const chosen = categories.find(
+    (category) => category.parentId === null && category.id === one(query.kategorija),
+  );
+  if (chosen) {
+    return (
+      <main id="glavni-sadrzaj" className={styles.page}>
+        <ScreenBar title={t(chosen.name)} backHref={here({})} backLabel={t("Kategorije")} />
+        <div className={rowStyles.group}>
+          <div className={rowStyles.card}>
+            <Link className={rowStyles.row} href={search({ categoryId: chosen.id })}>
+              <Icon name="grid" className={rowStyles.icon} />
+              <span className={rowStyles.text}>
+                <span className={rowStyles.title}>{t("Sve u kategoriji")}</span>
+              </span>
+              <Icon name="chevron" className={rowStyles.chevron} />
+            </Link>
+            {subsOf(chosen.id).map((sub) => (
+              <Link
+                key={sub.id}
+                className={rowStyles.row}
+                href={search({ categoryId: chosen.id, subcategoryId: sub.id })}
+                prefetch={false}
+              >
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t(sub.name)}</span>
+                </span>
+                <Icon name="chevron" className={rowStyles.chevron} />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </main>
+    );
+  }
+  const needle = one(query.trazi).trim().slice(0, 60).toLocaleLowerCase("bs");
+  const matches = (name: string) => t(name).toLocaleLowerCase("bs").includes(needle);
+  const mains = categories.filter(
+    (category) =>
+      category.parentId === null &&
+      (!needle || matches(category.name) || subsOf(category.id).some((sub) => matches(sub.name))),
+  );
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
-      <ScreenBar
-        title={t("Sve kategorije")}
-        backHref={homePlacePath(place)}
-        backLabel={t("Početna")}
-      />
+      <ScreenBar title={t("Kategorije")} backHref={homePlacePath(place)} backLabel={t("Početna")} />
+      <form action="/kategorije" method="get" className={styles.search} role="search">
+        {place && <input type="hidden" name="mjesto" value={place} />}
+        <Icon name="search" aria-hidden="true" />
+        <input
+          type="search"
+          name="trazi"
+          defaultValue={one(query.trazi)}
+          maxLength={60}
+          placeholder={t("Traži kategoriju")}
+          aria-label={t("Traži kategoriju")}
+        />
+      </form>
       {!categories.length && (
         <p className={styles.empty}>
           {t("Imenik trenutno nije dostupan. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       )}
-      <ul className={styles.list}>
-        {categories
-          .filter((category) => category.parentId === null)
-          .map((category) => (
-            <li key={category.id}>
-              <Link className={styles.main} href={search({ categoryId: category.id })}>
+      {categories.length > 0 && !mains.length && (
+        <p className={styles.empty}>{t("Nema rezultata.")}</p>
+      )}
+      <ul className={styles.tiles}>
+        {mains.map((category) => (
+          <li key={category.id}>
+            <Link
+              className={styles.tile}
+              href={
+                subsOf(category.id).length
+                  ? here({ kategorija: category.id })
+                  : search({ categoryId: category.id })
+              }
+            >
+              <span className={styles.mark} aria-hidden="true">
                 <CategoryMark name={category.accommodation ? "Smještaj" : category.name} />
-                <span>{t(category.name)}</span>
-                <Icon name="chevron" className={rowStyles.chevron} />
-              </Link>
-              <div className={styles.subs}>
-                {categories
-                  .filter((sub) => sub.parentId === category.id)
-                  .map((sub) => (
-                    <Link
-                      key={sub.id}
-                      className={styles.sub}
-                      href={search({ categoryId: category.id, subcategoryId: sub.id })}
-                      prefetch={false}
-                    >
-                      {t(sub.name)}
-                    </Link>
-                  ))}
-              </div>
-            </li>
-          ))}
+              </span>
+              <span className={styles.name}>{t(category.name)}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
     </main>
   );
