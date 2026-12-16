@@ -206,3 +206,19 @@ export function parsePhotonResults(input: unknown): BusinessLocationResult[] {
   }
   return results;
 }
+
+/**
+ * Where an archived business goes back to (the owner's decision of 2026-12-16): one that was
+ * published when it was archived (archiving keeps its publication date) is published again at
+ * once; any other, a suspended one and one without a point on the map go back to the drafts.
+ */
+export function restoredStatus(business: {
+  publishedAt: string | null;
+  suspended?: true;
+  latitude: unknown;
+  longitude: unknown;
+}): "published" | "draft" {
+  return business.publishedAt !== null && !business.suspended && hasMapPoint(business)
+    ? "published"
+    : "draft";
+}

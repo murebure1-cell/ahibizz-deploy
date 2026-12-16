@@ -5,7 +5,7 @@ import {
   emptyBusinessDetails,
   readBusinessDetails,
 } from "../../lib/business-details";
-import { hasTypedAddress, mapPointRefused } from "../../lib/business-location";
+import { hasTypedAddress, mapPointRefused, restoredStatus } from "../../lib/business-location";
 import type { MapPointBusiness, MapPointWrite } from "../../lib/map-points";
 import { readBusinessAllowance } from "../account-package";
 import { type AuthService, getAuthService } from "../auth";
@@ -876,7 +876,7 @@ export function createDirectoryService({
         if (before.status !== "archived") fail(409, "BUSINESS_NOT_ARCHIVED");
         await quota(client, businessOwner);
         await classify(client, fields(before));
-        return save(client, before, fields(before), "draft");
+        return save(client, before, fields(before), restoredStatus(before));
       });
     },
     async moderate(headers: Headers, id: string, input: unknown) {

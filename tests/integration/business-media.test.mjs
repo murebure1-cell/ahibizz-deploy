@@ -1065,7 +1065,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           memberBusiness = await directory.recover(owner.headers, memberBusiness.id, {
             expectedVersion: memberBusiness.version,
           });
-          assert.equal(memberBusiness.status, "draft");
+          assert.equal(memberBusiness.status, "published");
           assert.equal((await media.readOwn(owner.headers, memberBusiness.id)).gallery.length, 8);
         },
       );
