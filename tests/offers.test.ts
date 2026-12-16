@@ -105,6 +105,7 @@ test("the business sees a first name and an initial only", () => {
 });
 
 const baseURL = "https://fixture.invalid";
+const baseOffer = "0b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a10";
 function handler(calls: string[] = []) {
   const service = {
     own: async (_h: Headers, id: string) => (calls.push(`own ${id}`), { ok: true }),
@@ -234,4 +235,56 @@ test("new offers are announced from 7 to 22 o'clock in Sarajevo, and lead to the
   assert.equal(sent.body.message.data.message, "Nova akcija na AhiBizzu.");
   const worker = readFileSync("public/sw.js", "utf8");
   assert.match(worker, /offer:"Nova akcija na AhiBizzu\."/);
+});
+
+test("a counter code is random, stored only as its hash, and never mistaken for an offer code", async () => {
+  const { newDiscountToken, discountTokenHash } = await import("../src/server/offers/code");
+  const a = newDiscountToken();
+  const b = newDiscountToken();
+  assert.match(a.token, /^d\.[A-Za-z0-9_-]{22}$/);
+  assert.notEqual(a.token, b.token);
+  assert.deepEqual(discountTokenHash(a.token), a.hash);
+  assert.equal(a.hash.length, 32);
+  assert.equal(discountTokenHash("d.short"), null);
+  assert.equal(tokenOffer(a.token), null, "the offer path never reads a counter code");
+  assert.equal(discountTokenHash(counterToken(baseOffer, newCodeKey()).token), null);
+  const migration = readFileSync("db/migrations/0105_counter_discounts.sql", "utf8");
+  assert.match(migration, /percent integer NOT NULL CHECK \(percent BETWEEN 5 AND 50\)/);
+  assert.match(migration, /expires_at <= created_at \+ interval '2 minutes'/);
+  const { accountReturnPath } = await import("../src/lib/account-return");
+  const path = `/nalog/akcije/kasa?djelatnost=${baseOffer}`;
+  assert.equal(accountReturnPath(path), path);
+});
+
+test("the counter discount addresses reach the service and nothing else", async () => {
+  const calls: string[] = [];
+  const service = {
+    createCounterDiscount: async (_h: Headers, id: string, body: unknown) => (
+      calls.push(`create ${id} ${JSON.stringify(body)}`), {}
+    ),
+    counterDiscountState: async (_h: Headers, id: string) => (calls.push(`state ${id}`), {}),
+  } as unknown as OfferService;
+  const http = createOffersHandler({
+    service: () => service,
+    publicOffers: async () => [],
+    baseURL: () => baseURL,
+  });
+  const post = (path: string, body: unknown, origin = baseURL) =>
+    http(
+      new Request(`${baseURL}/api/offers/${path}`, {
+        method: "POST",
+        headers: { Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  assert.equal((await post(`businesses/${baseOffer}/counter`, { percent: 10 })).status, 201);
+  const state = await http(
+    new Request(`${baseURL}/api/offers/counter/${baseOffer}`, { headers: { Origin: baseURL } }),
+  );
+  assert.equal(state.status, 200);
+  assert.equal(
+    (await post(`businesses/${baseOffer}/counter`, { percent: 10 }, "https://evil.invalid")).status,
+    403,
+  );
+  assert.deepEqual(calls, [`create ${baseOffer} {"percent":10}`, `state ${baseOffer}`]);
 });

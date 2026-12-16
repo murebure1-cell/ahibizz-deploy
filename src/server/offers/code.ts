@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 /**
  * The code on the counter screen (docs/RAST.md, section 3): it changes every 30 seconds and is
@@ -62,4 +62,18 @@ export function newCheckCode(): string {
   let code = "";
   for (let i = 0; i < 4; i++) code += checkAlphabet[randomInt(checkAlphabet.length)];
   return code;
+}
+
+/**
+ * The one-time code of "Popust na kasi": random, valid two minutes and once. Only its SHA-256 is
+ * stored, so the database alone cannot make a valid code.
+ */
+const discountShape = /^d\.[A-Za-z0-9_-]{22}$/;
+export function newDiscountToken(): { token: string; hash: Buffer } {
+  const token = `d.${randomBytes(16).toString("base64url")}`;
+  return { token, hash: createHash("sha256").update(token).digest() };
+}
+/** The stored hash a scanned counter code would have; null for anything that is not one. */
+export function discountTokenHash(token: string): Buffer | null {
+  return discountShape.test(token) ? createHash("sha256").update(token).digest() : null;
 }
