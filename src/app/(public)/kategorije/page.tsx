@@ -90,7 +90,7 @@ export default async function CategoriesPage({
   return (
     <main id="glavni-sadrzaj" className={styles.page}>
       <ScreenBar title={t("Kategorije")} backHref={homePlacePath(place)} backLabel={t("Početna")} />
-      <form action="/kategorije" method="get" className={styles.search} role="search">
+      <form action="/kategorije" method="get" className={styles.search}>
         {place && <input type="hidden" name="mjesto" value={place} />}
         <Icon name="search" aria-hidden="true" />
         <input

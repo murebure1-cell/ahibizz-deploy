@@ -3,7 +3,7 @@ import { bosnianDateTime } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { getTranslator } from "../../server/i18n";
 import type { PendingBanner } from "../../server/promotions/sponsored";
-import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./home-banner-admin.module.css";
 import own from "./sponsored-admin.module.css";
 
@@ -64,9 +64,10 @@ export async function SponsoredBannersAdmin({
           {data.banners.length === 0 ? (
             <p className={rowStyles.lead}>{t("Nijedan baner ne čeka odobrenje.")}</p>
           ) : (
-            <RowGroup title={t("Čekaju odobrenje")}>
+            /* As drawn on "Računar": the banners as cards, picture first, the decision under it. */
+            <ul className={own.grid} aria-label={t("Čekaju odobrenje")}>
               {data.banners.map((banner) => (
-                <div key={banner.id} className={styles.form}>
+                <li key={banner.id} className={own.card}>
                   {/* biome-ignore lint/performance/noImgElement: the administration's own preview, never cached. */}
                   <img
                     src={`/api/sponzorisano/${banner.id}/slika?pregled=1`}
@@ -75,29 +76,36 @@ export async function SponsoredBannersAdmin({
                     height={banner.height}
                     className={own.preview}
                   />
-                  <p dir="auto">
-                    <strong>{banner.businessTitle}</strong> · {banner.ownerName} · {banner.city} ·{" "}
-                    {t("{count} dana", { count: banner.days })} ·{" "}
-                    {t("{count} kredita", { count: banner.credits })} ·{" "}
-                    {bosnianDateTime(banner.createdAt)}
-                  </p>
-                  <form action={approve} className={styles.inline}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="id" value={banner.id} />
-                    <button className="button button-primary" type="submit">
-                      {t("Odobri")}
-                    </button>
-                  </form>
-                  <form action={reject} className={styles.inline}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="id" value={banner.id} />
-                    <button className="button" type="submit">
-                      {t("Odbij i vrati kredite")}
-                    </button>
-                  </form>
-                </div>
+                  <div className={own.head}>
+                    <span className={own.text}>
+                      <strong dir="auto">{banner.businessTitle}</strong>
+                      <small dir="auto">
+                        {t("{count} dana", { count: banner.days })} ·{" "}
+                        {t("{count} kredita", { count: banner.credits })} · {banner.ownerName} ·{" "}
+                        {banner.city} · {bosnianDateTime(banner.createdAt)}
+                      </small>
+                    </span>
+                    <span className={own.chip}>{t("Sponzorisano")}</span>
+                  </div>
+                  <div className={own.actions}>
+                    <form action={reject}>
+                      <input type="hidden" name="operator" value={data.operatorId} />
+                      <input type="hidden" name="id" value={banner.id} />
+                      <button className={`button ${own.reject}`} type="submit">
+                        {t("Odbij i vrati kredite")}
+                      </button>
+                    </form>
+                    <form action={approve}>
+                      <input type="hidden" name="operator" value={data.operatorId} />
+                      <input type="hidden" name="id" value={banner.id} />
+                      <button className="button button-primary" type="submit">
+                        {t("Odobri")}
+                      </button>
+                    </form>
+                  </div>
+                </li>
               ))}
-            </RowGroup>
+            </ul>
           )}
         </>
       )}

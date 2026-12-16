@@ -179,3 +179,63 @@
 .tableHead > p {
   margin: 0;
 }
+
+/*
+ * A list of cards drawn as a table on a computer (Opomene, Objave, Kategorije djelatnosti): each
+ * card becomes one row, its heading in the first column, its text in the second and its actions
+ * at the end. The cards keep their own markup; on a phone they stay cards.
+ */
+@media (min-width: 761px) {
+  .cards.cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    background: var(--ui-surface);
+  }
+  .cards.cards > :not(.th) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    align-items: center;
+    column-gap: 18px;
+    row-gap: 2px;
+    margin: 0;
+    padding: 12px 18px;
+    border: 0;
+    border-top: 1px solid var(--ui-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cards.cards > :first-child {
+    border-top: 0;
+  }
+  .cards.cards:empty {
+    display: none;
+  }
+  .cards.cards > :not(.th) > * {
+    grid-column: 2;
+    margin: 0;
+  }
+  .cards.cards > :not(.th) > :first-child {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .cards.cards > :not(.th) > :last-child:not(:first-child):is(div, form, nav) {
+    grid-column: 3;
+    grid-row: 1 / span 4;
+    justify-self: end;
+  }
+  .cards.cards > .th {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    column-gap: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .cards > .th {
+    display: none;
+  }
+}

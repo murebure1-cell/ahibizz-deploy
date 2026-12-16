@@ -860,6 +860,13 @@ const shell: Record<string, CatalogEntry> = {
     "İşletmeyi ada göre ara…",
   ),
   Razlog: e("Reason", "Grund", "السبب", "Neden"),
+  Objava: e("Post", "Beitrag", "منشور", "Gönderi"),
+  "Nalog ili djelatnost": e(
+    "Account or business",
+    "Konto oder Betrieb",
+    "الحساب أو النشاط",
+    "Hesap veya işletme",
+  ),
   "Nema rezultata.": e("No results.", "Keine Ergebnisse.", "لا توجد نتائج.", "Sonuç yok."),
   "Članarine i brojke": e(
     "Memberships and figures",

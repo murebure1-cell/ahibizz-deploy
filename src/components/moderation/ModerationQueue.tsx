@@ -17,6 +17,7 @@ import {
   type QueueState,
 } from "../../lib/moderation";
 import { reviewReportReasons } from "../../lib/reviews";
+import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
 import { rowStyles, ScreenBar } from "../ui/Rows";
@@ -130,7 +131,15 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
           {t(notice)}
         </p>
       )}
-      <div className={styles.list} aria-busy={loading}>
+      {/* As drawn on "Računar": one table, the case, what was found and the step at the end. */}
+      <div className={`${styles.list} ${table.cards} ${table.inset}`} aria-busy={loading}>
+        {items.length > 0 && (
+          <div className={`${table.tr} ${table.th}`} aria-hidden="true">
+            <span>{t("Nalog ili djelatnost")}</span>
+            <span>{t("Nalaz")}</span>
+            <span />
+          </div>
+        )}
         {items.map((item) => (
           <QueueCard
             key={`${item.type}-${item.id}`}

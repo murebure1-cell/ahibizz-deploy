@@ -1,8 +1,10 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { adminSectionPath } from "../../lib/admin-navigation";
 import { rowStyles, ScreenBar } from "../ui/Rows";
+import table from "./admin-table.module.css";
 import styles from "./business-category.module.css";
 import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
@@ -170,12 +172,22 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
       {businesses !== null && shown.length === 0 && (
         <p className={rowStyles.lead}>Nema djelatnosti za prikaz.</p>
       )}
-      <ul className={styles.list}>
+      {/* As drawn on "Računar": one table, the category and subcategory chosen in the row. */}
+      <ul className={`${table.box} ${table.inset}`}>
+        {shown.length > 0 && (
+          <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+            <span className={table.c}>Djelatnost</span>
+            <span className={`${table.c} ${styles.selectsHead}`}>Kategorija · potkategorija</span>
+            <span className={table.fix} style={{ "--w": "90px" } as CSSProperties} />
+          </li>
+        )}
         {shown.map((business) => (
-          <li key={business.id}>
-            <strong>{business.title}</strong>
-            {business.city && <span className={styles.city}>{business.city}</span>}
-            <div className={styles.selects}>
+          <li key={business.id} className={table.tr}>
+            <span className={table.c}>
+              <b>{business.title}</b>
+              {business.city && <small>{business.city}</small>}
+            </span>
+            <div className={`${styles.selects} ${table.c}`}>
               <select
                 aria-label={`Kategorija: ${business.title}`}
                 value={business.categoryId}
@@ -206,7 +218,11 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
                   ))}
               </select>
             </div>
-            <span className={styles.state} role="status">
+            <span
+              className={`${styles.state} ${table.fix}`}
+              style={{ "--w": "90px" } as CSSProperties}
+              role="status"
+            >
               {busy === business.id ? "Čuvam…" : saved === business.id ? "Sačuvano ✓" : ""}
             </span>
           </li>

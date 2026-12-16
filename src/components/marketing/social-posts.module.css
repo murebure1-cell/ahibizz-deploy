@@ -118,3 +118,36 @@
   color: var(--ui-accent-text);
   font-weight: 700;
 }
+
+/* A post as a row of the administration's table (drawing "Računar", 2026-12-16). */
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.rowForm input[type="url"] {
+  width: 180px;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+}
+.rowForm :is(.button, button) {
+  min-height: 36px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .rowForm {
+    width: 100%;
+  }
+  .rowForm input[type="url"] {
+    flex: 1;
+    width: auto;
+  }
+}
