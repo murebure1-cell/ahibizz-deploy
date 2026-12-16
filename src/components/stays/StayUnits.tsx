@@ -23,11 +23,11 @@ import { BusinessMediaManager } from "../directory/BusinessMediaManager";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
+import { OfferList } from "../offers/OfferList";
 import common from "../rentals/rentals.module.css";
 import { Switch } from "../ui/Switch";
 import { StayCalendar } from "./StayCalendar";
 import { StayEntry } from "./StayEntries";
-import { StayRequest } from "./StayRequest";
 import { stayError, useStayRead, writeStay } from "./stay-client";
 import { bedsText, unitKinds } from "./stay-labels";
 import owner from "./stay-owner.module.css";
@@ -298,17 +298,8 @@ export function StayUnits({
     );
   if (!data) return actor ? <LoadingSkeleton label={t("Dohvaćanje smještaja…")} rows={2} /> : null;
   if (!data.units.length && (!actor || !data.eligible)) return null;
-  // A visitor books on the screen drawn for that; what follows is the owner's side.
-  if (!actor)
-    return (
-      <StayRequest
-        businessId={businessId}
-        catalog={data}
-        photos={assets}
-        catalogRevision={revision}
-        onChangedOffer={refresh}
-      />
-    );
+  // A visitor picks a room here and asks for it on "Zatraži ponudu"; what follows is the owner's side.
+  if (!actor) return <OfferList businessId={businessId} units={data.units} photos={assets} />;
   const shown = data.units.find((unit) => unit.id === selected) ?? data.units[0];
   // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
   const allowance = data.allowance;
