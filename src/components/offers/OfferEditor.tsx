@@ -66,6 +66,8 @@ export function OfferEditor({
   const [maxTotal, setMaxTotal] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Ending is asked on the screen itself, never in a browser dialog.
+  const [ending, setEnding] = useState<string | null>(null);
 
   async function send(path: string, body: unknown) {
     const response = await fetch(path, {
@@ -120,12 +122,7 @@ export function OfferEditor({
   }
 
   async function end(offer: OwnOffer) {
-    if (
-      !window.confirm(
-        t("Završiti akciju „{title}”? Ne može se ponovo pokrenuti.", { title: offer.title }),
-      )
-    )
-      return;
+    setEnding(null);
     const result = await send(`/api/offers/${offer.id}/end`, {}).catch(() => ({ ok: false }));
     if (!result.ok) setMessage({ ok: false, text: t("Nije sačuvano. Pokušaj ponovo.") });
     router.refresh();
@@ -164,21 +161,45 @@ export function OfferEditor({
                     today: offer.usesToday,
                   })}
                 </p>
-                {offer.state !== "ended" && (
-                  <div className={styles.actions}>
-                    {offer.state === "live" && (
-                      <Link
-                        className={styles.secondary}
-                        href={`/nalog/akcije/pult?akcija=${offer.id}`}
-                        prefetch={false}
-                      >
-                        <Icon name="qr" /> {t("Kod na pultu")}
-                      </Link>
-                    )}
+                {offer.state !== "ended" && ending === offer.id ? (
+                  <div className={styles.actions} role="group" aria-label={t("Završi akciju")}>
+                    <p className={styles.meta}>
+                      {t("Završiti akciju „{title}”? Ne može se ponovo pokrenuti.", {
+                        title: offer.title,
+                      })}
+                    </p>
                     <button type="button" className={styles.danger} onClick={() => void end(offer)}>
                       {t("Završi akciju")}
                     </button>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      onClick={() => setEnding(null)}
+                    >
+                      {t("Odustani")}
+                    </button>
                   </div>
+                ) : (
+                  offer.state !== "ended" && (
+                    <div className={styles.actions}>
+                      {offer.state === "live" && (
+                        <Link
+                          className={styles.secondary}
+                          href={`/nalog/akcije/pult?akcija=${offer.id}`}
+                          prefetch={false}
+                        >
+                          <Icon name="qr" /> {t("Kod na pultu")}
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.danger}
+                        onClick={() => setEnding(offer.id)}
+                      >
+                        {t("Završi akciju")}
+                      </button>
+                    </div>
+                  )
                 )}
               </article>
             ))}

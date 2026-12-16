@@ -43,6 +43,8 @@ export function OfferRedeem({ accountId, token }: { accountId: string; token: st
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => new Date());
   const [disputed, setDisputed] = useState<"" | "sent" | "failed">("");
+  // Asked on the screen itself, never in a browser dialog.
+  const [asking, setAsking] = useState(false);
   const sent = useRef(false);
 
   useEffect(() => {
@@ -70,7 +72,8 @@ export function OfferRedeem({ accountId, token }: { accountId: string; token: st
   }, []);
 
   async function dispute() {
-    if (!done || !window.confirm(t("Prijaviti da djelatnost nije priznala popust?"))) return;
+    if (!done) return;
+    setAsking(false);
     const response = await fetch(`/api/offers/uses/${done.redemptionId}/dispute`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-AhiBizz-Account-ID": accountId },
@@ -138,8 +141,18 @@ export function OfferRedeem({ accountId, token }: { accountId: string; token: st
         <p className={styles.ok} role="status">
           {t("Hvala. Administracija će pogledati prijavu.")}
         </p>
+      ) : asking ? (
+        <div className={styles.actions} role="group" aria-label={t("Popust nije priznat")}>
+          <p className={styles.meta}>{t("Prijaviti da djelatnost nije priznala popust?")}</p>
+          <button type="button" className={styles.danger} onClick={() => void dispute()}>
+            {t("Popust nije priznat")}
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => setAsking(false)}>
+            {t("Odustani")}
+          </button>
+        </div>
       ) : (
-        <button type="button" className={styles.danger} onClick={() => void dispute()}>
+        <button type="button" className={styles.danger} onClick={() => setAsking(true)}>
           {t("Popust nije priznat")}
         </button>
       )}
