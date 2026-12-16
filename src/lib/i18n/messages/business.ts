@@ -104,12 +104,6 @@ export const business: Messages = {
     "Henüz görsel yok. Fotoğraflı kart daha çok ilgi çeker.",
   ],
   "ODABRANI DAN": ["SELECTED DAY", "AUSGEWÄHLTER TAG", "اليوم المحدد", "SEÇİLEN GÜN"],
-  "Termin telefonom / ručni unos": [
-    "Phone booking / manual entry",
-    "Telefonischer Termin / manueller Eintrag",
-    "موعد بالهاتف / إدخال يدوي",
-    "Telefonla randevu / manuel kayıt",
-  ],
   "Do 8 fotografija · JPG, PNG ili WebP · do 4 MB": [
     "Up to 8 photos · JPG, PNG or WebP · up to 4 MB",
     "Bis zu 8 Fotos · JPG, PNG oder WebP · bis 4 MB",
@@ -306,7 +300,6 @@ export const business: Messages = {
     "يوم فيه موعد",
     "Kaydı olan gün",
   ],
-  "Novi unos": ["New entry", "Neuer Eintrag", "إدخال جديد", "Yeni kayıt"],
   Zatvori: ["Close", "Schließen", "إغلاق", "Kapat"],
   Vrsta: ["Type", "Art", "النوع", "Tür"],
   "Zauzeto vrijeme": ["Blocked time", "Belegte Zeit", "وقت محجوز", "Dolu zaman"],
@@ -319,18 +312,6 @@ export const business: Messages = {
     "أضف أولًا خدمة متاحة في الإعدادات.",
     "Önce ayarlarda uygun bir hizmet ekle.",
   ],
-  "Ime klijenta · opcionalno": [
-    "Client name · optional",
-    "Name des Kunden · optional",
-    "اسم العميل · اختياري",
-    "Müşteri adı · isteğe bağlı",
-  ],
-  "Telefon · opcionalno": [
-    "Phone · optional",
-    "Telefon · optional",
-    "الهاتف · اختياري",
-    "Telefon · isteğe bağlı",
-  ],
   "Datum završetka": ["End date", "Enddatum", "تاريخ الانتهاء", "Bitiş tarihi"],
   Kraj: ["End", "Ende", "النهاية", "Bitiş"],
   "Označi kao zauzeto": [
@@ -338,12 +319,6 @@ export const business: Messages = {
     "Als belegt markieren",
     "تحديد كمحجوز",
     "Dolu olarak işaretle",
-  ],
-  "Sačuvaj ručni termin": [
-    "Save manual appointment",
-    "Manuellen Termin speichern",
-    "احفظ الموعد اليدوي",
-    "Manuel randevuyu kaydet",
   ],
   "Osvježi usluge": [
     "Refresh services",

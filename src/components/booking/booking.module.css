@@ -671,33 +671,84 @@
   padding-inline: 14px;
   font-size: var(--fs-meta);
 }
-.createForm {
+/* Ručni unos, its own screen as drawn (DodatnoApp-rucniunos); the pieces come from ui/Rows. */
+.manualScreen {
+  --rows-inset: 0px;
+  width: min(560px, 100%);
+  min-width: 0;
+  margin: 0 auto;
+  padding-bottom: var(--space-8);
+}
+.manualScreen > header {
+  margin-inline: calc(-1 * var(--space-2));
+}
+.manualFields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
-  background: var(--ui-surface-raised);
-  padding: 18px;
-  border-radius: var(--ui-radius-md);
-  margin-bottom: 20px;
 }
-.createForm > .cardHeading {
-  margin-bottom: 18px;
+.manualService {
+  margin: 14px var(--rows-inset) 0;
 }
-.createForm fieldset {
-  display: grid;
-  gap: 16px;
+.manualService select {
+  min-width: 0;
+  max-width: 55%;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--fs-card);
+  text-align: end;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
-.createForm fieldset > .primary {
-  justify-self: start;
+.manualService label:focus-within {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
 }
-.createForm > .help {
-  margin-top: 14px;
+.dayChips {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 0 var(--rows-inset) 2px;
+  scrollbar-width: none;
 }
-.createForm > .error {
-  margin-top: 14px;
+.dayChips::-webkit-scrollbar {
+  display: none;
 }
-.twoColumns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+.dayChips > button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.dayChips > button:active {
+  scale: 0.96;
+}
+.dayChips > button[aria-pressed="true"] {
+  background: var(--ui-inverse);
+  color: var(--ui-on-inverse);
+}
+.manualNote {
+  margin: var(--space-4) var(--rows-inset) 0;
 }
 .empty {
   text-align: center;
@@ -900,9 +951,6 @@
   .dayPanel > .cardHeading {
     align-items: flex-start;
   }
-  .createForm {
-    padding: 14px;
-  }
 }
 
 @media (max-width: 390px) {
@@ -912,9 +960,6 @@
   .settings,
   .dayPanel {
     padding: 14px;
-  }
-  .twoColumns {
-    grid-template-columns: minmax(0, 1fr);
   }
   .calendar {
     padding-inline: 12px;

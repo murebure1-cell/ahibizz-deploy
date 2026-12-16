@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { OfferCounter } from "../../../../../components/offers/OfferCounter";
+import { AkcijaCounter } from "../../../../../components/akcije/AkcijaCounter";
 import { rowStyles, ScreenBar } from "../../../../../components/ui/Rows";
 import { AccountAccessError } from "../../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../../server/auth/config";
@@ -50,7 +50,7 @@ export default async function OfferCounterPage({
         largeTitle={false}
       />
       {data && accountId && origin ? (
-        <OfferCounter
+        <AkcijaCounter
           accountId={accountId}
           offerId={id}
           origin={new URL(origin).origin}

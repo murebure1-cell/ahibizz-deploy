@@ -24,10 +24,10 @@ import { OwnerAgenda } from "../booking/AppointmentCard";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
+import { OfferList } from "../offers/OfferList";
 import { RentalCalendar } from "./RentalCalendar";
 import { RentalEntry } from "./RentalEntries";
 import { RentalRecovery } from "./RentalRecovery";
-import { RentalRequest } from "./RentalRequest";
 import { rentalError, useRentalRead, writeRental } from "./rental-client";
 import { rentalFuels as fuels, rentalGears as gears } from "./rental-labels";
 import styles from "./rentals.module.css";
@@ -358,18 +358,8 @@ function FleetContent({
     );
   if (!actor && !data.vehicles.length) return null;
   if (actor && !data.eligible && !data.vehicles.length) return null;
-  // A visitor asks for a vehicle on the screen drawn for that; what follows is the owner's side.
-  if (!actor)
-    return (
-      <RentalRequest
-        businessId={businessId}
-        catalog={data}
-        photos={photos}
-        catalogRevision={revision}
-        onChangedOffer={refresh}
-        onUncertain={onUncertain}
-      />
-    );
+  // A visitor picks a vehicle here and asks for it on "Zatraži ponudu"; what follows is the owner's side.
+  if (!actor) return <OfferList businessId={businessId} vehicles={data.vehicles} photos={photos} />;
   // The owner's package sets the ceiling (2026-11-30); Business shows the count alone.
   const allowance = data.allowance;
   const full = allowance ? unitLimitReached(data.vehicles.length, allowance) : false;

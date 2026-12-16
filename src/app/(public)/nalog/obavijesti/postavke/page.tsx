@@ -7,7 +7,9 @@ import { getTranslator, titled } from "../../../../../server/i18n";
 import { requireOpen } from "../../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Obavijesti", { robots: { index: false, follow: false } });
+export const generateMetadata = titled("Vrste obavijesti", {
+  robots: { index: false, follow: false },
+});
 
 /** Obavijesti, reached from Postavke. */
 export default async function Page() {
@@ -20,7 +22,7 @@ export default async function Page() {
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar
-        title={t("Obavijesti")}
+        title={t("Vrste obavijesti")}
         backHref="/nalog?odjeljak=postavke"
         backLabel={t("Postavke")}
       />

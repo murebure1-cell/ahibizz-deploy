@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { OfferEditor } from "../../../../components/offers/OfferEditor";
+import { AkcijaEditor } from "../../../../components/akcije/AkcijaEditor";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
@@ -50,7 +50,7 @@ export default async function OffersPage({
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Akcije")} backHref={back} backLabel={t("Moje djelatnosti")} />
       {data && accountId ? (
-        <OfferEditor
+        <AkcijaEditor
           accountId={accountId}
           businessId={data.business.id}
           businessTitle={data.business.title}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type AdminToolBack, adminMailPath, businessesBack } from "../../lib/admin-navigation";
+import { type AdminToolBack, adminMailPath, systemBack } from "../../lib/admin-navigation";
 import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
@@ -119,7 +119,7 @@ function MailPreview({ mail, label }: { mail: NoticePreview; label: string }) {
 export function PreregistrationImport({
   operatorId,
   notices: initialNotices,
-  back = businessesBack,
+  back = systemBack,
   fixture,
 }: {
   operatorId: string;

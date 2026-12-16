@@ -12,6 +12,7 @@ import {
   bookingDate,
   bookingMoney,
   bookingMonth,
+  bookingShortDay,
   bookingStaffLimit,
   bookingStatusLabels,
   bookingWeekdays,
@@ -29,6 +30,7 @@ import { bosnianForm, msg } from "../../lib/i18n/translate";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
+import { rowStyles } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import { initials } from "./AppointmentCard";
 import styles from "./booking.module.css";
@@ -454,6 +456,19 @@ function BookingWorkspace({
   settingsValue.current = settings;
   const path = `mine/businesses/${encodeURIComponent(businessId)}`;
   const timezone = settings?.timezone ?? "Europe/Sarajevo";
+  const dayChips = useRef<HTMLDivElement>(null);
+  // Ručni unos is its own screen: it opens at the top, with the chosen day in view in the strip.
+  useEffect(() => {
+    if (creating) window.scrollTo(0, 0);
+  }, [creating]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the strip follows the chosen day.
+  useEffect(() => {
+    const box = dayChips.current,
+      chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    // shortcut: centres by scrollLeft, which RTL counts the other way; fine while chips start at today.
+    if (creating && box && chip)
+      box.scrollLeft = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+  }, [creating, createDate]);
 
   const clearPrivate = useCallback((failure?: unknown, preserveRecovery = true) => {
     const command = intent.current;
@@ -917,6 +932,220 @@ function BookingWorkspace({
     : [];
   const allZones = draft && !zones.includes(draft.timezone) ? [draft.timezone, ...zones] : zones;
   const staffWomen = draft?.staff.filter((person) => person.woman).length ?? 0;
+
+  if (creating && settings) {
+    const startMinute = minuteValue(start),
+      duration = activeServices.find((service) => service.id === serviceId)?.durationMinutes,
+      endMinute = startMinute !== null && duration ? (startMinute + duration) % 1440 : null,
+      manualEnd =
+        endMinute === null
+          ? ""
+          : `${String(Math.floor(endMinute / 60)).padStart(2, "0")}:${String(endMinute % 60).padStart(2, "0")}`,
+      chipDays = Array.from({ length: 91 }, (_, index) => addDays(today, index));
+    // Ručni unos as drawn (DodatnoApp-rucniunos): a guest agreed by phone, or a stretch of time blocked.
+    return (
+      <section
+        className={styles.manualScreen}
+        aria-labelledby="manual-entry-title"
+        data-manual-entry=""
+      >
+        <header className={rowStyles.bar}>
+          <button
+            type="button"
+            className={rowStyles.back}
+            disabled={busy !== null || uncertain}
+            onClick={() => setCreating(false)}
+          >
+            <Icon name="chevron" />
+            <span className={rowStyles.backText}>{t("Kalendar")}</span>
+          </button>
+          <span className={rowStyles.small} aria-hidden="true">
+            {t("Ručni unos")}
+          </span>
+        </header>
+        <h1 id="manual-entry-title" className={rowStyles.large}>
+          {t("Ručni unos")}
+        </h1>
+        <form onSubmit={submitCreate}>
+          <fieldset
+            className={styles.manualFields}
+            disabled={busy !== null || uncertain || settingsLoading || createSettingsBlocked}
+          >
+            <div className={rowStyles.segment}>
+              <button
+                type="button"
+                aria-pressed={kind === "manual"}
+                onClick={() => setKind("manual")}
+              >
+                {t("Gost telefonom")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={kind === "block"}
+                onClick={() => setKind("block")}
+              >
+                {t("Blokada vremena")}
+              </button>
+            </div>
+            {kind === "manual" && (
+              <div className={`${rowStyles.card} ${styles.manualService}`}>
+                <label className={rowStyles.row}>
+                  <span className={rowStyles.icon}>
+                    <Icon name="star" />
+                  </span>
+                  <span className={rowStyles.title}>{t("Usluga")}</span>
+                  <select
+                    required
+                    value={serviceId}
+                    onChange={(event) => setServiceId(event.target.value)}
+                  >
+                    <option value="">{t("Izaberi uslugu")}</option>
+                    {activeServices.map((service) => (
+                      <option key={service.id} value={service.id}>
+                        {service.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name="chevron" className={rowStyles.chevron} />
+                </label>
+              </div>
+            )}
+            {kind === "manual" && activeServices.length === 0 && (
+              <p className={rowStyles.footnote}>{t("Prvo dodaj dostupnu uslugu u postavkama.")}</p>
+            )}
+            <section className={rowStyles.group}>
+              <h2>{t("Dan")}</h2>
+            </section>
+            <div className={styles.dayChips} ref={dayChips}>
+              {chipDays.map((date) => (
+                <button
+                  key={date}
+                  type="button"
+                  aria-pressed={createDate === date}
+                  aria-label={bookingDate(`${date}T12:00:00Z`, "UTC", { locale })}
+                  onClick={() => {
+                    setCreateDate(date);
+                    if (endDate < date) setEndDate(date);
+                  }}
+                >
+                  {bookingShortDay(date, locale)} {Number(date.slice(8))}.
+                </button>
+              ))}
+            </div>
+            <section className={rowStyles.group}>
+              <h2>{t("Vrijeme")}</h2>
+              <div className={rowStyles.card}>
+                <label className={rowStyles.field}>
+                  <span>{t("Od")}</span>
+                  <input
+                    type="time"
+                    step={60}
+                    required
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                  />
+                </label>
+                {kind === "block" && (
+                  <label className={rowStyles.field}>
+                    <span>{t("Datum završetka")}</span>
+                    <input
+                      type="date"
+                      required
+                      min={createDate || today}
+                      max={addDays(today, 90)}
+                      value={endDate}
+                      onChange={(event) => setEndDate(event.target.value)}
+                    />
+                  </label>
+                )}
+                <label className={rowStyles.field}>
+                  <span>{t("Do")}</span>
+                  {/* The end of a phone booking follows from the service; the server sets it. */}
+                  <input
+                    type="time"
+                    step={60}
+                    required={kind === "block"}
+                    readOnly={kind === "manual"}
+                    tabIndex={kind === "manual" ? -1 : undefined}
+                    value={kind === "block" ? end : manualEnd}
+                    onChange={(event) => setEnd(event.target.value)}
+                  />
+                </label>
+              </div>
+            </section>
+            {kind === "manual" && (
+              <section className={rowStyles.group}>
+                <h2>{t("Gost")}</h2>
+                <div className={rowStyles.card}>
+                  <label className={rowStyles.field}>
+                    <span>{t("Ime gosta")}</span>
+                    <input
+                      maxLength={120}
+                      value={clientName}
+                      onChange={(event) => setClientName(event.target.value)}
+                    />
+                  </label>
+                  <label className={rowStyles.field}>
+                    <span>{t("Telefon (nije obavezno)")}</span>
+                    <input
+                      type="tel"
+                      maxLength={40}
+                      placeholder="061 …"
+                      value={clientPhone}
+                      onChange={(event) => setClientPhone(event.target.value)}
+                    />
+                  </label>
+                </div>
+              </section>
+            )}
+            <div className={rowStyles.actions}>
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={kind === "manual" && activeServices.length === 0}
+              >
+                {busy === "create"
+                  ? t("Čuvam…")
+                  : kind === "block"
+                    ? t("Označi kao zauzeto")
+                    : t("Zauzmi termin")}
+              </button>
+            </div>
+          </fieldset>
+          {createError && (
+            <p className={`${styles.error} ${styles.manualNote}`} role="alert">
+              {createError}
+            </p>
+          )}
+          {(createSettingsBlocked && !settingsLoading) || uncertain ? (
+            <div className={rowStyles.actions}>
+              {createSettingsBlocked && !settingsLoading && (
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void loadSettings(false)}
+                >
+                  {t("Osvježi usluge")}
+                </button>
+              )}
+              {uncertain && (
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => intent.current && void sendCreate(intent.current)}
+                >
+                  {t("Ponovi isti unos")}
+                </button>
+              )}
+            </div>
+          ) : null}
+          <p className={rowStyles.footnote}>Vrijeme: {timezone}.</p>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.workspace} aria-labelledby="business-booking-title">
@@ -1493,168 +1722,6 @@ function BookingWorkspace({
               <p className={styles.error} role="alert">
                 {calendarError}
               </p>
-            )}
-
-            {creating && (
-              <form className={styles.createForm} onSubmit={submitCreate}>
-                <div className={styles.cardHeading}>
-                  <h3>{t("Novi unos")}</h3>
-                  {!uncertain && (
-                    <button
-                      type="button"
-                      className={styles.textButton}
-                      disabled={busy !== null}
-                      onClick={() => setCreating(false)}
-                    >
-                      {t("Zatvori")}
-                    </button>
-                  )}
-                </div>
-                <fieldset
-                  disabled={busy !== null || uncertain || settingsLoading || createSettingsBlocked}
-                >
-                  <label className={styles.field}>
-                    {t("Vrsta")}
-                    <select
-                      value={kind}
-                      onChange={(event) =>
-                        setKind(event.target.value === "block" ? "block" : "manual")
-                      }
-                    >
-                      <option value="manual">{t("Termin telefonom / ručni unos")}</option>
-                      <option value="block">{t("Zauzeto vrijeme")}</option>
-                    </select>
-                  </label>
-                  <div className={styles.twoColumns}>
-                    <label className={styles.field}>
-                      {t("Datum")}
-                      <input
-                        type="date"
-                        required
-                        value={createDate}
-                        min={today}
-                        max={addDays(today, 90)}
-                        onChange={(event) => setCreateDate(event.target.value)}
-                      />
-                    </label>
-                    <label className={styles.field}>
-                      {t("Početak")}
-                      <input
-                        type="time"
-                        step={60}
-                        required
-                        value={start}
-                        onChange={(event) => setStart(event.target.value)}
-                      />
-                    </label>
-                  </div>
-                  {kind === "manual" ? (
-                    <>
-                      <label className={styles.field}>
-                        {t("Usluga")}
-                        <select
-                          required
-                          value={serviceId}
-                          onChange={(event) => setServiceId(event.target.value)}
-                        >
-                          <option value="">{t("Izaberi uslugu")}</option>
-                          {activeServices.map((service) => (
-                            <option key={service.id} value={service.id}>
-                              {service.name} · {service.durationMinutes} min ·{" "}
-                              {bookingMoney(service.priceMinor)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {activeServices.length === 0 && (
-                        <p className={styles.help}>
-                          {t("Prvo dodaj dostupnu uslugu u postavkama.")}
-                        </p>
-                      )}
-                      <div className={styles.twoColumns}>
-                        <label className={styles.field}>
-                          {t("Ime klijenta · opcionalno")}
-                          <input
-                            maxLength={120}
-                            value={clientName}
-                            onChange={(event) => setClientName(event.target.value)}
-                          />
-                        </label>
-                        <label className={styles.field}>
-                          {t("Telefon · opcionalno")}
-                          <input
-                            type="tel"
-                            maxLength={40}
-                            value={clientPhone}
-                            onChange={(event) => setClientPhone(event.target.value)}
-                          />
-                        </label>
-                      </div>
-                    </>
-                  ) : (
-                    <div className={styles.twoColumns}>
-                      <label className={styles.field}>
-                        {t("Datum završetka")}
-                        <input
-                          type="date"
-                          required
-                          min={createDate || today}
-                          max={addDays(today, 90)}
-                          value={endDate}
-                          onChange={(event) => setEndDate(event.target.value)}
-                        />
-                      </label>
-                      <label className={styles.field}>
-                        {t("Kraj")}
-                        <input
-                          type="time"
-                          step={60}
-                          required
-                          value={end}
-                          onChange={(event) => setEnd(event.target.value)}
-                        />
-                      </label>
-                    </div>
-                  )}
-                  <button
-                    className={styles.primary}
-                    type="submit"
-                    disabled={kind === "manual" && activeServices.length === 0}
-                  >
-                    {busy === "create"
-                      ? t("Čuvam…")
-                      : kind === "block"
-                        ? t("Označi kao zauzeto")
-                        : t("Sačuvaj ručni termin")}
-                  </button>
-                </fieldset>
-                {createError && (
-                  <p className={styles.error} role="alert">
-                    {createError}
-                  </p>
-                )}
-                {createSettingsBlocked && !settingsLoading && (
-                  <button
-                    className={styles.secondary}
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void loadSettings(false)}
-                  >
-                    {t("Osvježi usluge")}
-                  </button>
-                )}
-                {uncertain && (
-                  <button
-                    className={styles.secondary}
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => intent.current && void sendCreate(intent.current)}
-                  >
-                    {t("Ponovi isti unos")}
-                  </button>
-                )}
-                <p className={styles.help}>Vrijeme: {timezone}.</p>
-              </form>
             )}
 
             {calendarLoading && <LoadingSkeleton label={t("Dohvaćanje termina…")} />}

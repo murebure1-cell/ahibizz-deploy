@@ -1,448 +1,308 @@
-/* "Akcije s QR kodom", as drawn on the canvas "AhiBizz rast: nacrti" (Akcija-nova, Akcija-pult,
-   Akcija-potvrda): grouped cards under quiet names, the wide accent button, the code large. */
+/*
+ * The four offer screens of vehicle rental and lodging, as drawn (canvas DodatnoApp "Zatraži
+ * ponudu", "Uredi ponudu", "Moji zahtjevi"; VlasnikDetaljiApp "Zahtjevi za ponudu", 2026-12-16).
+ * They are built from the shared iPhone pieces (rowStyles); this file holds only what those lack:
+ * the offer card, the day chips, the grid of hours, the person's initials and the unread dot.
+ */
 .screen {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0 var(--rows-inset, var(--space-4)) var(--space-8);
-  box-sizing: border-box;
+  padding-bottom: var(--space-8);
 }
-.block {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding-top: 24px;
-}
-.block > h2 {
-  margin: 0 0 var(--space-2);
-  padding: 0 var(--space-4);
+/* The group's name above chips or hours (".gh"). */
+.heading {
+  margin: 28px var(--rows-inset, var(--space-4)) var(--space-2);
+  padding-inline: var(--space-4);
   color: var(--ui-muted);
   font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
+  line-height: 18px;
   font-weight: var(--fw-bold);
 }
-.card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
+.cards {
+  margin: var(--space-1) var(--rows-inset, var(--space-4)) 0;
 }
-.card > * + * {
-  border-top: 1px solid var(--ui-line);
-}
-.field {
+/* The offer itself (".res"): a tile, the name with its facts, the price at the end. */
+.offer {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: 4px var(--space-4);
-}
-.field > label,
-.field > span {
-  flex: none;
-  color: var(--ui-text);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-semibold);
-}
-.field input,
-.field textarea {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-  height: 44px;
-  padding: 0;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
   border: 0;
-  outline: 0;
   background: none;
   color: var(--ui-text);
   font: inherit;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-medium);
-  text-align: end;
-}
-.field textarea {
-  height: 66px;
-  padding-top: 12px;
-  resize: none;
   text-align: start;
+  text-decoration: none;
 }
-.field input::placeholder,
-.field textarea::placeholder {
-  color: var(--ui-muted);
+:is(button, a).offer {
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-.field:focus-within {
+:is(button, a).offer:active {
+  background: var(--ui-surface-hover);
+}
+.offer[aria-checked="true"] {
   box-shadow: inset 3px 0 0 var(--ui-accent);
 }
-.field input[type="date"] {
-  text-align: end;
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
 }
-.hint {
-  margin: var(--space-2) var(--space-4) 0;
+.thumb svg {
+  width: 20px;
+  height: 20px;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-card);
+  line-height: 22px;
+}
+.name strong {
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.name span {
+  margin-top: 2px;
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.price {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The days (".chips"): one row that scrolls sideways, the chosen day in ink. */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px var(--rows-inset, var(--space-4)) 6px;
+  border: 0;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: 16px;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
+}
+.chip:active {
+  scale: 0.97;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The hours (".btn sm" three in a row), the chosen one in the accent. */
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0 var(--rows-inset, var(--space-4));
+  padding: 0;
+  border: 0;
+}
+.time {
+  height: 36px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
+}
+.time:active {
+  scale: 0.97;
+}
+.time[aria-pressed="true"] {
+  background: var(--ui-accent);
+  box-shadow: none;
+  color: var(--ui-on-accent);
+}
+.time:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* What the request comes to, or why it cannot go: one line under the choices. */
+.state {
+  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: 22px;
   font-weight: var(--fw-semibold);
 }
-/* Percent / KM / gift and once / daily / weekly: one row of equal choices. */
-.segments {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 2px;
-  margin: 0;
-  padding: 3px;
-  border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface-soft);
-}
-.segments label {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  border-radius: calc(var(--ui-radius-sm) - 2px);
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
-  text-align: center;
-  cursor: pointer;
-}
-.segments input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.segments label:has(input:checked) {
-  background: var(--ui-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--ui-accent-border);
-  color: var(--ui-accent-text);
-}
-.segments label:has(input:focus-visible) {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 1px;
-}
-.segmentsWrap {
-  padding: var(--space-3) var(--space-4);
-}
-.primary,
-.secondary,
+.state[data-tone="danger"],
 .danger {
+  color: var(--ui-danger);
+}
+/* A request in the owner's list (".row" with ".av"): initials, the person, what and when. */
+.request {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 50px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: 14px;
-  font: inherit;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 12px 14px;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: 1;
+  font-weight: var(--fw-heavy);
+}
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.who strong {
   font-size: var(--fs-card);
+  line-height: 22px;
   font-weight: var(--fw-bold);
-  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.who > span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.who small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.unread {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.decide {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.decide button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
   cursor: pointer;
   transition: scale var(--motion-press) var(--ease-out);
 }
-.primary {
-  margin-top: 22px;
+.decide button:active {
+  scale: 0.97;
+}
+.decide button[data-primary] {
   background: var(--ui-accent);
   color: var(--ui-on-accent);
 }
-.secondary {
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-  color: var(--ui-accent-text);
-}
-.danger {
-  background: transparent;
+.decide button[data-tone="danger"] {
   color: var(--ui-danger);
 }
-.primary:active:not(:disabled),
-.secondary:active,
-.danger:active {
-  scale: 0.98;
+.decide button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
-.primary:disabled {
-  opacity: 0.6;
-}
-.primary svg,
-.secondary svg {
-  width: 18px;
-  height: 18px;
-}
-.ok,
-.error {
-  margin: var(--space-4) var(--space-4) 0;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: var(--fw-semibold);
-}
-.ok {
-  color: var(--ui-accent-text);
-}
-.error {
-  color: var(--ui-danger);
-}
-
-/* One offer in the owner's list. */
-.offer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-}
-.offerHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.offerHead strong {
-  min-width: 0;
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-heavy);
-  overflow-wrap: anywhere;
-}
-.meta {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-.actions > * {
-  flex: 1 1 140px;
-  min-height: 44px;
-}
-.state {
+/* "Otkaži" at the end of the customer's row: a word in red, as drawn. */
+.cancel {
   flex: none;
-  padding: 3px 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface-soft);
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: var(--fw-bold);
-}
-.state[data-state="live"] {
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-
-/* Kod na pultu: the business's name, the offer, the code on white so any camera reads it. */
-.counter {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: var(--space-4);
-  text-align: center;
-}
-.counter > p {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-}
-.counter > h1 {
-  margin: 2px 0 var(--space-4);
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.01em;
-}
-.qr {
-  padding: 16px;
-  border-radius: 22px;
-  background: #ffffff; /* A QR code needs a white quiet zone in both themes. */
-  box-shadow: 0 0 0 1px var(--ui-border);
-}
-.qr svg {
-  display: block;
-  width: min(260px, 70vw);
-  height: auto;
-}
-.progress {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  width: 140px;
-  margin-top: var(--space-4);
-}
-.progress span {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--ui-line);
-}
-.progress span[data-on] {
-  background: var(--ui-accent);
-}
-.uses {
-  align-self: stretch;
-  text-align: start;
-}
-.use {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 52px;
-  padding: 0 var(--space-4);
-}
-.use span {
-  display: flex;
-  flex-direction: column;
-  font-weight: var(--fw-semibold);
-}
-.use small {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-}
-.code {
-  font-weight: var(--fw-heavy);
-  letter-spacing: 2px;
-}
-
-/* Popust potvrđen: the benefit large, the check code and a clock that runs. */
-.confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-6, 24px);
-  text-align: center;
-}
-.tick {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  animation: offer-pop 420ms var(--ease-emphasis) both;
-}
-.tick svg {
-  width: 36px;
-  height: 36px;
-}
-@keyframes offer-pop {
-  from {
-    scale: 0.4;
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tick {
-    animation: none;
-  }
-}
-.confirm h1 {
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
-  font-weight: var(--fw-bold);
-  color: var(--ui-muted);
-}
-.benefit {
-  margin: 0;
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.show {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  align-self: stretch;
-  margin-top: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-}
-.show .code {
-  font-size: 40px;
-  line-height: 48px;
-}
-.clock {
-  font-size: var(--fs-section);
-  font-weight: var(--fw-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The public list: one card an offer. */
-.list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.listItem {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--space-4);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-  color: inherit;
-  text-decoration: none;
-}
-.listItem small {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-semibold);
-}
-.listItem strong {
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ui-danger);
+  font: inherit;
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-heavy);
-}
-.listItem em {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 3px 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-meta);
-  font-style: normal;
+  line-height: 22px;
   font-weight: var(--fw-bold);
+  cursor: pointer;
 }
-.empty {
-  margin: var(--space-4);
-  color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
+.cancel:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The red button under the editor ("btn wide dz"): a white card with red words. The class is
+   repeated to outweigh the accent words rowStyles.actions gives every plain button. */
+.remove.remove.remove:global(.button) {
+  color: var(--ui-danger);
 }
-.sectionTitle {
-  margin: 0 0 var(--space-3);
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: var(--fw-heavy);
-  letter-spacing: -0.01em;
-}
-.actions > p {
-  flex-basis: 100%;
+.select {
+  appearance: none;
+  cursor: pointer;
 }

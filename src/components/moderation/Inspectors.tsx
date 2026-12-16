@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import {
@@ -19,6 +20,7 @@ import {
   moderationPaths,
 } from "../../lib/moderation";
 import { withRequestTimeout } from "../../lib/timeout-signal";
+import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { adminActorRequest, responseData } from "../admin/responses";
 import { ConfirmButton } from "../ConfirmButton";
@@ -80,30 +82,43 @@ export function InspectorList({
         backHref={adminSectionPath("rules")}
         backLabel={t("Prijave i pravila")}
       />
-      <RowGroup title={t("Inspektori")}>
+      {/* As drawn on "Računar": the inspectors in one table, each opening its own screen. */}
+      <ul className={`${table.box} ${table.inset}`} aria-label={t("Inspektori")}>
+        <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+          <span className={table.c}>{t("Inspektor")}</span>
+          <span className={table.c}>{t("Područje")}</span>
+          <span className={table.end} />
+        </li>
         {inspectors.length ? (
           inspectors.map((inspector) => (
-            <Row
-              key={inspector.id}
-              icon="shield"
-              title={<span dir="auto">{inspector.name}</span>}
-              sub={
-                inspector.areas.length ? (
-                  <>
-                    {t("Volonter")} · <bdi>{inspector.areas.join(", ")}</bdi>
-                  </>
-                ) : (
-                  t("Volonter")
-                )
-              }
-              value={inspector.active ? undefined : t("Ne prima zadatke")}
-              href={inspectorPath(inspector.id)}
-            />
+            <li key={inspector.id} className={table.tr}>
+              <span className={table.c}>
+                <b dir="auto">{inspector.name}</b>
+                <small>{t("Volonter")}</small>
+              </span>
+              <span className={table.c} dir="auto">
+                {inspector.areas.join(", ")}
+              </span>
+              <span className={table.end}>
+                {!inspector.active && (
+                  <span className={table.chip} data-tone="quiet">
+                    {t("Ne prima zadatke")}
+                  </span>
+                )}
+                <Link
+                  className={styles.button}
+                  href={inspectorPath(inspector.id)}
+                  aria-label={`${t("Otvori")}: ${inspector.name}`}
+                >
+                  {t("Otvori")}
+                </Link>
+              </span>
+            </li>
           ))
         ) : (
-          <Row title={t("Još nema inspektora.")} />
+          <li className={table.empty}>{t("Još nema inspektora.")}</li>
         )}
-      </RowGroup>
+      </ul>
       <form className={styles.form} onSubmit={(event) => void find(event)}>
         <div className={styles.field}>
           <label htmlFor="inspector-search">{t("Dodaj inspektora")}</label>

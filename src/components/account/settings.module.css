@@ -58,8 +58,13 @@
   font-size: 12px;
   line-height: 16px;
 }
+/* As drawn (PostavkeApp "Lozinka"): one wide button, the way to a new link centred under it. */
+.password .actions button {
+  flex: 1;
+  min-height: 50px;
+}
 .forgot {
-  justify-self: start;
+  justify-self: center;
   color: var(--ui-accent-text);
   font-size: 14px;
   font-weight: 700;

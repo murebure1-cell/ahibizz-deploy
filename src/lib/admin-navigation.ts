@@ -188,11 +188,13 @@ export function adminReturnPath(value: unknown): string | null {
 }
 
 /** The way back of a tool under Djelatnosti (labels are `t()` sources). */
-export type AdminToolBack = { href: string; label: "Djelatnosti" };
+export type AdminToolBack = { href: string; label: "Djelatnosti" | "Alati" };
 export const businessesBack: AdminToolBack = {
   href: adminSectionPath("businesses"),
   label: "Djelatnosti",
 };
+/** Pretprijave stand under Alati, as drawn on "Računar" (2026-12-16). */
+export const systemBack = { href: adminSectionPath("system"), label: "Alati" } as const;
 
 /**
  * The tool pages around the administration (its own address and the content editing) stand in
@@ -203,11 +205,12 @@ export const businessesBack: AdminToolBack = {
 const toolMenu: [RegExp, AdminMenuItem][] = [
   [/^\/administracija\/(?:inspektori|opomene|prijavljene-recenzije|zahtjevi)(?:\/|$)/, "rules"],
   [
-    /^\/administracija\/(?:kategorije-djelatnosti|lokacije|pretprijave|tacke-na-mapi|uvoz-prijava)(?:\/|$)/,
+    /^\/administracija\/(?:istaknute|kategorije-djelatnosti|lokacije|tacke-na-mapi|uvoz-prijava)(?:\/|$)/,
     "businesses",
   ],
-  [/^\/administracija\/(?:investitori|odvojena|otvaranje|emailovi)(?:\/|$)/, "system"],
-  [/^\/administracija\/(?:baner|istaknute|objave|reels|sponzorisano)(?:\/|$)/, "content"],
+  [/^\/administracija\/(?:investitori|odvojena|otvaranje|emailovi|pretprijave)(?:\/|$)/, "system"],
+  [/^\/administracija\/sponzorisano(?:\/|$)/, "numbers"],
+  [/^\/administracija\/(?:baner|objave|reels)(?:\/|$)/, "content"],
   [/^\/sadrzaj(?:\/(?:clanci|kategorije))?(?:\/|$)/, "content"],
 ];
 export function adminToolMenuItem(path: string): AdminMenuItem | null {

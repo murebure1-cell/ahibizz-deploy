@@ -1,5 +1,5 @@
-import { OfferList } from "../../../components/offers/OfferList";
-import offerStyles from "../../../components/offers/offers.module.css";
+import { AkcijaList } from "../../../components/akcije/AkcijaList";
+import offerStyles from "../../../components/akcije/akcije.module.css";
 import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { getAuthDatabasePool } from "../../../server/auth/service";
 import { getLocale, getTranslator, titled } from "../../../server/i18n";
@@ -20,7 +20,7 @@ export default async function OffersListPage() {
       <ScreenBar title={t("Akcije")} backHref="/pocetna" backLabel={t("Početna")} />
       <div className={offerStyles.screen}>
         {offers.length > 0 ? (
-          <OfferList offers={offers} t={t} locale={locale} />
+          <AkcijaList offers={offers} t={t} locale={locale} />
         ) : (
           <p className={offerStyles.empty}>
             {t("Trenutno nema akcija. Djelatnosti ih uskoro objavljuju.")}

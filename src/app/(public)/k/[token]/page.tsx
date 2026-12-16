@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { OfferRedeem } from "../../../../components/offers/OfferRedeem";
+import { AkcijaRedeem } from "../../../../components/akcije/AkcijaRedeem";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { getAuthService } from "../../../../server/auth/service";
 import { getTranslator, titled } from "../../../../server/i18n";
@@ -31,7 +31,7 @@ export default async function OfferScanPage({ params }: { params: Promise<{ toke
         backLabel={t("Akcije")}
         largeTitle={false}
       />
-      <OfferRedeem accountId={session.user.id} token={token} />
+      <AkcijaRedeem accountId={session.user.id} token={token} />
     </main>
   );
 }

@@ -1,410 +1,371 @@
 "use client";
-
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { localDate } from "../../lib/display-date";
-import { msg } from "../../lib/i18n/translate";
+import { type FormEvent, useRef, useState } from "react";
 import {
-  type OfferKind,
-  type OfferRepeat,
-  type OwnOffer,
-  offerBenefit,
-  offerLimits,
-  offerRepeatLabel,
-} from "../../lib/offers";
-import { Icon } from "../Icon";
-import { useI18n } from "../i18n/LocaleProvider";
+  lapsedUnitAllowance,
+  membershipLapsedText,
+  membershipPath,
+  rentalPackageFullText,
+  stayPackageFullText,
+  unitLimitReached,
+} from "../../lib/packages";
+import { RENTAL_BRANDS, type RentalCatalog, type RentalVehicle } from "../../lib/rentals";
+import type { StayCatalog, StayUnit } from "../../lib/stays";
+import { useT } from "../i18n/LocaleProvider";
+import { LoadingSkeleton } from "../LoadingSkeleton";
+import { rentalError, useRentalRead, writeRental } from "../rentals/rental-client";
+import { rentalFuels } from "../rentals/rental-labels";
+import { stayError, useStayRead, writeStay } from "../stays/stay-client";
+import { rowStyles } from "../ui/Rows";
+import { SendLabel } from "../ui/SendLabel";
+import type { OfferKind } from "./OfferRequest";
 import styles from "./offers.module.css";
 
-const errorText: Record<string, string> = {
-  OFFER_LIMIT_REACHED: msg(
-    "Tvoja članarina dozvoljava još jednu aktivnu akciju tek kad neka završi.",
-  ),
-  OFFER_BUSINESS_NOT_PUBLISHED: msg("Akciju može objaviti samo objavljena djelatnost."),
-  OFFER_STARTS_IN_PAST: msg("Akcija ne može početi u prošlosti."),
-  OFFER_TOO_LONG: msg("Akcija traje najviše 30 dana."),
-};
-const fieldsText = msg("Provjeri polja: naslov, popust i datume.");
+/** "80" or "45,50" as minor units, or null. */
+function cents(text: string): number | null {
+  const cleaned = text.replace(/km/i, "").trim().replace(",", ".");
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(cleaned)) return null;
+  const [whole, part = ""] = cleaned.split(".");
+  return Number(whole) * 100 + Number(part.padEnd(2, "0"));
+}
+const shown = (minor: number) => (minor / 100).toFixed(2).replace(".", ",").replace(/,00$/, "");
 
-function addDays(day: string, days: number) {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+/**
+ * "Uredi ponudu" as drawn (DodatnoApp, 2026-12-16): one vehicle, room or apartment the business
+ * offers, with its price; saved, or taken out of the offer. Photos and the calendar stay in the
+ * business's own manager (Automobili, Sobe i apartmani).
+ */
+export function OfferEditor({
+  actor,
+  businessId,
+  kind,
+  item,
+}: {
+  actor: string;
+  businessId: string;
+  kind: OfferKind;
+  item?: string;
+}) {
+  const t = useT();
+  const stays = kind === "stay";
+  const rentals = useRentalRead<RentalCatalog>(stays ? null : `owner/${businessId}`, actor);
+  const units = useStayRead<StayCatalog>(stays ? `owner/${businessId}` : null, actor);
+  const state = stays ? units : rentals;
+  if (!state) return <LoadingSkeleton label={t("Učitavanje…")} rows={3} />;
+  if (!state.data)
+    return (
+      <p role="alert" className={`${rowStyles.footnote} ${styles.danger}`}>
+        {state.error}
+      </p>
+    );
+  const list: (RentalVehicle | StayUnit)[] = stays
+    ? (units?.data?.units ?? [])
+    : (rentals?.data?.vehicles ?? []);
+  const current = item ? list.find((entry) => entry.id === item) : undefined;
+  if (item && !current)
+    return <p className={rowStyles.footnote}>{t("Automobil ili termin više nije dostupan.")}</p>;
+  if (!state.data.eligible)
+    return (
+      <p className={rowStyles.footnote}>
+        {stays
+          ? t("Smještaj mogu nuditi djelatnosti u kategoriji smještaja.")
+          : t("Najam vozila mogu nuditi djelatnosti u kategoriji „Rent a car“.")}
+      </p>
+    );
+  const allowance = state.data.allowance;
+  if (!current && allowance && unitLimitReached(list.length, allowance))
+    return (
+      <p className={rowStyles.footnote}>
+        {t(
+          lapsedUnitAllowance(allowance)
+            ? membershipLapsedText
+            : stays
+              ? stayPackageFullText
+              : rentalPackageFullText,
+        )}{" "}
+        <a href={membershipPath}>{t("Moja članarina")}</a>
+      </p>
+    );
+  return (
+    <Form
+      actor={actor}
+      businessId={businessId}
+      stays={stays}
+      vehicle={stays ? undefined : (current as RentalVehicle | undefined)}
+      unit={stays ? (current as StayUnit | undefined) : undefined}
+    />
+  );
 }
 
-/** The owner's offers of one business and a new one (canvas: Akcija-nova). */
-export function OfferEditor({
-  accountId,
+function Form({
+  actor,
   businessId,
-  businessTitle,
-  published,
-  offers,
-  limit,
-  today,
+  stays,
+  vehicle,
+  unit,
 }: {
-  accountId: string;
+  actor: string;
   businessId: string;
-  businessTitle: string;
-  published: boolean;
-  offers: OwnOffer[];
-  limit: number;
-  today: string;
+  stays: boolean;
+  vehicle?: RentalVehicle;
+  unit?: StayUnit;
 }) {
-  const { t, locale } = useI18n();
+  const t = useT();
   const router = useRouter();
-  const running = offers.filter((offer) => offer.state !== "ended").length;
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<OfferKind>("percent");
-  const [amount, setAmount] = useState("10");
-  const [gift, setGift] = useState("");
-  const [terms, setTerms] = useState("");
-  const [repeat, setRepeat] = useState<OfferRepeat>("once");
-  const [startsOn, setStartsOn] = useState(today);
-  const [endsOn, setEndsOn] = useState(addDays(today, 14));
-  const [maxTotal, setMaxTotal] = useState("");
+  const existing = vehicle ?? unit;
+  const [type, setType] = useState<StayUnit["type"]>(unit?.type ?? "room");
+  const [gear, setGear] = useState<RentalVehicle["transmission"]>(
+    vehicle?.transmission ?? "manual",
+  );
+  const [per, setPer] = useState<RentalVehicle["priceUnit"]>(vehicle?.priceUnit ?? "day");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  // Ending is asked on the screen itself, never in a browser dialog.
-  const [ending, setEnding] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState("");
+  const newId = useRef<string | null>(null);
+  const list = `/nalog/zahtjevi-ponude?djelatnost=${businessId}`;
 
-  async function send(path: string, body: unknown) {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-AhiBizz-Account-ID": accountId },
-      body: JSON.stringify(body),
-    });
-    const result = await response.json().catch(() => ({}));
-    return { ok: response.ok, code: String(result.code ?? "") };
-  }
-
-  async function publish() {
-    const number = Number(amount.replace(",", "."));
-    const value =
-      kind === "percent" ? Math.round(number) : kind === "amount" ? Math.round(number * 100) : null;
-    if (kind !== "gift" && !Number.isFinite(number)) {
-      setMessage({ ok: false, text: t("Upiši popust kao broj.") });
-      return;
-    }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const field = (key: string) => String(data.get(key) ?? "").trim();
+    const priceMinor = cents(field("price"));
+    const count = Number(field("count"));
+    const year = field("year") ? Number(field("year")) : null;
+    if (priceMinor === null) return setError(t("Unesi cijenu u KM, s najviše dvije decimale."));
+    if (!Number.isInteger(count) || count < 1 || count > 99)
+      return setError(t("Provjeri unesene podatke."));
+    if (year !== null && (!Number.isInteger(year) || year < 1886))
+      return setError(t("Upiši godinu kao 2021 ili je ostavi praznu."));
+    newId.current ??= crypto.randomUUID();
+    const common = {
+      id: existing?.id ?? newId.current,
+      expectedVersion: existing?.version ?? 0,
+      name: field("name"),
+      description: existing?.description ?? null,
+      priceMinor,
+      enabled: existing?.enabled ?? true,
+    };
     setBusy(true);
-    setMessage(null);
+    setError("");
     try {
-      const result = await send(`/api/offers/businesses/${businessId}`, {
-        title,
-        kind,
-        value,
-        gift: kind === "gift" ? gift : null,
-        terms: terms || null,
-        repeat,
-        startsOn,
-        endsOn,
-        maxTotal: maxTotal ? Number(maxTotal) : null,
-      });
-      if (!result.ok) {
-        setMessage({
-          ok: false,
-          text: t(errorText[result.code] ?? fieldsText),
+      if (stays) await writeStay(`owner/${businessId}`, actor, { ...common, type, beds: count });
+      else
+        await writeRental(`owner/${businessId}`, actor, {
+          ...common,
+          brand: field("brand"),
+          model: field("model"),
+          year,
+          seats: count,
+          fuel: field("fuel"),
+          transmission: gear,
+          priceUnit: per,
         });
-        return;
-      }
-      setOpen(false);
-      setTitle("");
-      setTerms("");
-      setGift("");
-      setMessage({ ok: true, text: t("Akcija je objavljena.") });
-      router.refresh();
-    } catch {
-      setMessage({ ok: false, text: t("Nije sačuvano. Pokušaj ponovo.") });
-    } finally {
+      router.push(list);
+    } catch (failure) {
+      setError(t(stays ? stayError(failure) : rentalError(failure)));
       setBusy(false);
     }
   }
 
-  async function end(offer: OwnOffer) {
-    setEnding(null);
-    const result = await send(`/api/offers/${offer.id}/end`, {}).catch(() => ({ ok: false }));
-    if (!result.ok) setMessage({ ok: false, text: t("Nije sačuvano. Pokušaj ponovo.") });
-    router.refresh();
+  async function remove() {
+    if (!existing || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const path = `archive/${businessId}/${existing.id}`;
+      const body = { expectedVersion: existing.version };
+      if (stays) await writeStay(path, actor, body);
+      else await writeRental(path, actor, body);
+      router.push(list);
+    } catch (failure) {
+      setError(t(stays ? stayError(failure) : rentalError(failure)));
+      setAsking(false);
+      setBusy(false);
+    }
   }
 
-  const stateLabel = { live: t("Traje"), upcoming: t("Uskoro"), ended: t("Završena") };
-
   return (
-    <div className={styles.screen}>
-      <section className={styles.block} aria-label={t("Akcije")}>
-        <h2>{businessTitle}</h2>
-        {offers.length === 0 ? (
-          <div className={styles.card}>
-            <p className={styles.empty}>
-              {t("Još nemaš akcija. Kupci ih vide na tvojoj stranici i u listi Akcije.")}
-            </p>
+    <form onSubmit={save} data-design="offer-editor">
+      <fieldset disabled={busy} style={{ display: "contents" }}>
+        <fieldset className={rowStyles.segment} aria-label={t("Vrsta")}>
+          <button type="button" aria-pressed={!stays} disabled={stays}>
+            {t("Vozilo")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={stays && type === "room"}
+            disabled={!stays}
+            onClick={() => setType("room")}
+          >
+            {t("Soba")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={stays && type === "apartment"}
+            disabled={!stays}
+            onClick={() => setType("apartment")}
+          >
+            {t("Apartman")}
+          </button>
+        </fieldset>
+        <div className={rowStyles.group} style={{ paddingTop: 14 }}>
+          <div className={rowStyles.card}>
+            <label className={rowStyles.field}>
+              <span>{t("Naziv")}</span>
+              <input name="name" required maxLength={100} defaultValue={existing?.name} />
+            </label>
+            {!stays && (
+              <>
+                <label className={rowStyles.field}>
+                  <span>{t("Marka")}</span>
+                  <select
+                    name="brand"
+                    required
+                    className={styles.select}
+                    defaultValue={vehicle?.brand ?? ""}
+                  >
+                    <option disabled value="">
+                      {t("Izaberi marku")}
+                    </option>
+                    {RENTAL_BRANDS.map((brand) => (
+                      <option key={brand}>{brand}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={rowStyles.field}>
+                  <span>{t("Model")}</span>
+                  <input name="model" required maxLength={80} defaultValue={vehicle?.model} />
+                </label>
+                <label className={rowStyles.field}>
+                  <span>{t("Godina")}</span>
+                  <input
+                    name="year"
+                    inputMode="numeric"
+                    maxLength={4}
+                    defaultValue={vehicle?.year ?? ""}
+                  />
+                </label>
+              </>
+            )}
+            <label className={rowStyles.field}>
+              <span>{stays ? t("Kreveta") : t("Sjedišta")}</span>
+              <input
+                name="count"
+                required
+                inputMode="numeric"
+                maxLength={2}
+                defaultValue={stays ? (unit?.beds ?? "") : (vehicle?.seats ?? 5)}
+              />
+            </label>
           </div>
-        ) : (
-          <div className={styles.card}>
-            {offers.map((offer) => (
-              <article key={offer.id} className={styles.offer}>
-                <div className={styles.offerHead}>
-                  <strong>{offer.title}</strong>
-                  <span className={styles.state} data-state={offer.state}>
-                    {stateLabel[offer.state]}
-                  </span>
-                </div>
-                <p className={styles.meta}>
-                  {offerBenefit(offer, t, locale)} · {t(offerRepeatLabel[offer.repeat])}
-                </p>
-                <p className={styles.meta}>
-                  {localDate(`${offer.startsOn}T12:00:00Z`, locale)} –{" "}
-                  {localDate(`${offer.endsOn}T12:00:00Z`, locale)} ·{" "}
-                  {t("Iskorišteno {uses}, danas {today}", {
-                    uses: offer.uses,
-                    today: offer.usesToday,
-                  })}
-                </p>
-                {offer.state !== "ended" && ending === offer.id ? (
-                  <div className={styles.actions} role="group" aria-label={t("Završi akciju")}>
-                    <p className={styles.meta}>
-                      {t("Završiti akciju „{title}”? Ne može se ponovo pokrenuti.", {
-                        title: offer.title,
-                      })}
-                    </p>
-                    <button type="button" className={styles.danger} onClick={() => void end(offer)}>
-                      {t("Završi akciju")}
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.secondary}
-                      onClick={() => setEnding(null)}
-                    >
-                      {t("Odustani")}
-                    </button>
-                  </div>
-                ) : (
-                  offer.state !== "ended" && (
-                    <div className={styles.actions}>
-                      {offer.state === "live" && (
-                        <Link
-                          className={styles.secondary}
-                          href={`/nalog/akcije/pult?akcija=${offer.id}`}
-                          prefetch={false}
-                        >
-                          <Icon name="qr" /> {t("Kod na pultu")}
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        className={styles.danger}
-                        onClick={() => setEnding(offer.id)}
-                      >
-                        {t("Završi akciju")}
-                      </button>
-                    </div>
-                  )
-                )}
-              </article>
-            ))}
-          </div>
+        </div>
+        {!stays && (
+          <>
+            <h2 className={styles.heading}>{t("Gorivo i mjenjač")}</h2>
+            <div className={`${rowStyles.card} ${styles.cards}`}>
+              <label className={rowStyles.row}>
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t("Gorivo")}</span>
+                </span>
+                <select
+                  name="fuel"
+                  required
+                  className={`${rowStyles.value} ${styles.select}`}
+                  style={{ border: 0, background: "none", textAlign: "end" }}
+                  defaultValue={vehicle?.fuel ?? "diesel"}
+                >
+                  {Object.entries(rentalFuels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <fieldset
+              className={rowStyles.segment}
+              aria-label={t("Mjenjač")}
+              style={{ marginTop: 8 }}
+            >
+              <button
+                type="button"
+                aria-pressed={gear === "manual"}
+                onClick={() => setGear("manual")}
+              >
+                {t("Ručni")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={gear === "automatic"}
+                onClick={() => setGear("automatic")}
+              >
+                {t("Automatik")}
+              </button>
+            </fieldset>
+          </>
         )}
-        <p className={styles.hint}>
-          {t("Aktivne akcije: {running} od {limit}.", { running, limit })}
-        </p>
-      </section>
-
-      {!published ? (
-        <p className={styles.hint}>{t("Akciju može objaviti samo objavljena djelatnost.")}</p>
-      ) : running >= limit ? (
-        <p className={styles.hint}>
-          {t("Tvoja članarina dozvoljava još jednu aktivnu akciju tek kad neka završi.")}
-        </p>
-      ) : !open ? (
-        <button type="button" className={styles.primary} onClick={() => setOpen(true)}>
-          <Icon name="plus" /> {t("Nova akcija")}
-        </button>
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void publish();
-          }}
-        >
-          <section className={styles.block}>
-            <h2>{t("Nova akcija")}</h2>
-            <div className={styles.card}>
-              <div className={styles.field}>
-                <label htmlFor="offer-title">{t("Naslov")}</label>
-                <input
-                  id="offer-title"
-                  required
-                  minLength={2}
-                  maxLength={offerLimits.title}
-                  placeholder={t("npr. Popust uz AhiBizz")}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className={styles.block}>
-            <h2>{t("Popust")}</h2>
-            <div className={styles.card}>
-              <div className={styles.segmentsWrap}>
-                <fieldset className={styles.segments}>
-                  <legend className={styles.hidden}>{t("Vrsta popusta")}</legend>
-                  {(
-                    [
-                      ["percent", t("Postotak")],
-                      ["amount", t("Iznos u KM")],
-                      ["gift", t("Poklon")],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label key={value}>
-                      <input
-                        type="radio"
-                        name="offer-kind"
-                        value={value}
-                        checked={kind === value}
-                        onChange={() => {
-                          setKind(value);
-                          setAmount(value === "percent" ? "10" : value === "amount" ? "5" : "");
-                        }}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </fieldset>
-              </div>
-              {kind === "gift" ? (
-                <div className={styles.field}>
-                  <label htmlFor="offer-gift">{t("Poklon")}</label>
-                  <input
-                    id="offer-gift"
-                    required
-                    minLength={2}
-                    maxLength={offerLimits.gift}
-                    placeholder={t("npr. kafa uz doručak")}
-                    value={gift}
-                    onChange={(event) => setGift(event.target.value)}
-                  />
-                </div>
-              ) : (
-                <div className={styles.field}>
-                  <label htmlFor="offer-value">
-                    {kind === "percent" ? t("Popust 5 do 50%") : t("Popust u KM")}
-                  </label>
-                  <input
-                    id="offer-value"
-                    required
-                    inputMode="decimal"
-                    value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
-                  />
-                </div>
-              )}
-              <div className={styles.field}>
-                <label htmlFor="offer-terms">{t("Uslovi")}</label>
-                <textarea
-                  id="offer-terms"
-                  maxLength={offerLimits.terms}
-                  placeholder={t("npr. Ne važi uz dnevni meni.")}
-                  value={terms}
-                  onChange={(event) => setTerms(event.target.value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className={styles.block}>
-            <h2>{t("Koliko puta")}</h2>
-            <div className={styles.card}>
-              <div className={styles.segmentsWrap}>
-                <fieldset className={styles.segments}>
-                  <legend className={styles.hidden}>{t("Koliko puta")}</legend>
-                  {(
-                    [
-                      ["once", t("Jednom po osobi")],
-                      ["daily", t("Dnevno")],
-                      ["weekly", t("Sedmično")],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label key={value}>
-                      <input
-                        type="radio"
-                        name="offer-repeat"
-                        value={value}
-                        checked={repeat === value}
-                        onChange={() => setRepeat(value)}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </fieldset>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="offer-max">{t("Ukupno najviše")}</label>
-                <input
-                  id="offer-max"
-                  inputMode="numeric"
-                  placeholder={t("bez ograničenja")}
-                  value={maxTotal}
-                  onChange={(event) => setMaxTotal(event.target.value.replace(/\D/g, ""))}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className={styles.block}>
-            <h2>{t("Traje")}</h2>
-            <div className={styles.card}>
-              <div className={styles.field}>
-                <label htmlFor="offer-from">{t("Od")}</label>
-                <input
-                  id="offer-from"
-                  type="date"
-                  required
-                  min={today}
-                  value={startsOn}
-                  onChange={(event) => setStartsOn(event.target.value)}
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="offer-to">{t("Do")}</label>
-                <input
-                  id="offer-to"
-                  type="date"
-                  required
-                  min={startsOn}
-                  max={addDays(startsOn || today, offerLimits.days)}
-                  value={endsOn}
-                  onChange={(event) => setEndsOn(event.target.value)}
-                />
-              </div>
-            </div>
-            <p className={styles.hint}>
-              {t(
-                "Najviše 30 dana. Poslije prvog iskorištenja akcija se ne mijenja, samo završava.",
-              )}
-            </p>
-          </section>
-
-          {message && !message.ok && (
-            <p className={styles.error} role="alert">
-              {message.text}
-            </p>
-          )}
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {busy ? t("Trenutak…") : t("Objavi")}
+        <h2 className={styles.heading}>{t("Cijena")}</h2>
+        <div className={`${rowStyles.card} ${styles.cards}`}>
+          <label className={rowStyles.field}>
+            <span>{stays ? t("Cijena za noć (KM)") : t("Cijena (KM)")}</span>
+            <input
+              name="price"
+              required
+              inputMode="decimal"
+              maxLength={9}
+              defaultValue={existing ? shown(existing.priceMinor) : ""}
+            />
+          </label>
+        </div>
+        {!stays && (
+          <fieldset
+            className={rowStyles.segment}
+            aria-label={t("Cijena vrijedi za")}
+            style={{ marginTop: 8 }}
+          >
+            <button type="button" aria-pressed={per === "day"} onClick={() => setPer("day")}>
+              {t("Dan")}
+            </button>
+            <button type="button" aria-pressed={per === "hour"} onClick={() => setPer("hour")}>
+              {t("Sat")}
+            </button>
+          </fieldset>
+        )}
+        {error && (
+          <p role="alert" className={`${rowStyles.footnote} ${styles.danger}`}>
+            {error}
+          </p>
+        )}
+        <div className={rowStyles.actions}>
+          <button type="submit" className="button button-primary">
+            <SendLabel busy={busy && !asking} label={t("Sačuvaj")} busyLabel={t("Čuvam…")} />
           </button>
-          <button type="button" className={styles.danger} onClick={() => setOpen(false)}>
-            {t("Odustani")}
-          </button>
-        </form>
-      )}
-      {message && (message.ok || !open) && (
-        <p className={message.ok ? styles.ok : styles.error} role={message.ok ? "status" : "alert"}>
-          {message.text}
-        </p>
-      )}
-    </div>
+          {existing &&
+            (asking ? (
+              <>
+                <button
+                  type="button"
+                  className={`button ${styles.remove}`}
+                  onClick={() => void remove()}
+                >
+                  {t("Potvrdi uklanjanje")}
+                </button>
+                <button type="button" className="button" onClick={() => setAsking(false)}>
+                  {t("Odustani")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className={`button ${styles.remove}`}
+                onClick={() => setAsking(true)}
+              >
+                {t("Ukloni iz ponude")}
+              </button>
+            ))}
+        </div>
+      </fieldset>
+    </form>
   );
 }

@@ -1,9 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { CSSProperties } from "react";
+import table from "../../../../components/admin/admin-table.module.css";
 import { CopyPostText } from "../../../../components/marketing/CopyPostText";
-import { PostHead, PostPicture } from "../../../../components/marketing/SocialPost";
 import styles from "../../../../components/marketing/social-posts.module.css";
-import { RowGroup, rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
@@ -94,20 +95,32 @@ export default async function SocialPostsAdminPage({
               {t(shown.text)}
             </p>
           )}
-          {data.ready.length === 0 && (
-            <p className={rowStyles.lead}>{t("Nijedna objava ne čeka objavljivanje.")}</p>
-          )}
-          {data.ready.map((post) => (
-            <article key={post.id} className={styles.post}>
-              <PostHead post={post} state={post.owner} />
-              <PostPicture post={post} empty={t("Djelatnost još nema fotografiju.")} />
-              <form action={publish} className={styles.body}>
-                <input type="hidden" name="operator" value={data.operatorId} />
-                <input type="hidden" name="id" value={post.id} />
-                <p className={styles.text} dir="auto">
-                  {post.body}
-                </p>
-                <div className={styles.actions}>
+          {/* As drawn on "Računar": the posts in one table, copy and mark published in the row. */}
+          <ul className={`${table.box} ${table.inset}`}>
+            <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+              <span className={table.c}>{t("Objava")}</span>
+              <span className={table.fix} style={{ "--w": "130px" } as CSSProperties}>
+                {t("Stanje")}
+              </span>
+              <span className={table.end} />
+            </li>
+            {data.ready.length === 0 && data.published.length === 0 && (
+              <li className={table.empty}>{t("Nijedna objava ne čeka objavljivanje.")}</li>
+            )}
+            {data.ready.map((post) => (
+              <li key={post.id} className={table.tr}>
+                <span className={table.c}>
+                  <b dir="auto">{post.business}</b>
+                  <small dir="auto" className={styles.excerpt}>
+                    {post.body}
+                  </small>
+                </span>
+                <span className={table.fix} style={{ "--w": "130px" } as CSSProperties}>
+                  <span className={table.chip}>{post.owner}</span>
+                </span>
+                <form action={publish} className={`${table.end} ${styles.rowForm}`}>
+                  <input type="hidden" name="operator" value={data.operatorId} />
+                  <input type="hidden" name="id" value={post.id} />
                   <CopyPostText text={post.body} className={`button ${styles.secondary}`} />
                   {post.image && (
                     <a
@@ -120,35 +133,45 @@ export default async function SocialPostsAdminPage({
                       {t("Preuzmi sliku")}
                     </a>
                   )}
-                </div>
-                <label className={styles.label}>
-                  {t("Link objave (nije obavezan)")}
-                  <input name="link" type="url" inputMode="url" placeholder="https://" />
-                </label>
-                <button className="button button-primary" type="submit">
-                  {t("Označi kao objavljeno")}
-                </button>
-              </form>
-            </article>
-          ))}
-          {data.published.length > 0 && (
-            <RowGroup title={t("Objavljeno")}>
-              {data.published.map((post) => (
-                <p key={post.id} className={styles.meta} style={{ padding: "12px 16px" }}>
-                  <strong>{post.business}</strong> ·{" "}
-                  {post.publishedAt ? bosnianDateTime(post.publishedAt) : ""}
+                  <input
+                    name="link"
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://"
+                    aria-label={t("Link objave (nije obavezan)")}
+                  />
+                  <button className="button button-primary" type="submit">
+                    {t("Označi kao objavljeno")}
+                  </button>
+                </form>
+              </li>
+            ))}
+            {data.published.map((post) => (
+              <li key={post.id} className={table.tr}>
+                <span className={table.c}>
+                  <b dir="auto">{post.business}</b>
+                  <small>{post.publishedAt ? bosnianDateTime(post.publishedAt) : ""}</small>
+                </span>
+                <span className={table.fix} style={{ "--w": "130px" } as CSSProperties}>
+                  <span className={table.chip} data-tone="quiet">
+                    {t("Objavljeno")}
+                  </span>
+                </span>
+                <span className={table.end}>
                   {post.link && (
-                    <>
-                      {" · "}
-                      <a href={post.link} target="_blank" rel="noopener noreferrer">
-                        {t("Pogledaj objavu")}
-                      </a>
-                    </>
+                    <a
+                      className={`button ${styles.secondary}`}
+                      href={post.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Pogledaj objavu")}
+                    </a>
                   )}
-                </p>
-              ))}
-            </RowGroup>
-          )}
+                </span>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </main>

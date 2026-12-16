@@ -6,7 +6,7 @@ import { msg } from "../../lib/i18n/translate";
 import { offerBenefit, offerRepeatLabel, type PublicOffer } from "../../lib/offers";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import styles from "./offers.module.css";
+import styles from "./akcije.module.css";
 
 type Done = {
   redemptionId: string;
@@ -37,7 +37,7 @@ const unknownRefusal = msg("Popust nije potvrđen. Pokušaj ponovo.");
  * is a check code the cashier also sees, the customer's name and a clock that runs, so a
  * screenshot shows itself (the clock stands still).
  */
-export function OfferRedeem({ accountId, token }: { accountId: string; token: string }) {
+export function AkcijaRedeem({ accountId, token }: { accountId: string; token: string }) {
   const { t, locale } = useI18n();
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState("");
@@ -142,7 +142,7 @@ export function OfferRedeem({ accountId, token }: { accountId: string; token: st
           {t("Hvala. Administracija će pogledati prijavu.")}
         </p>
       ) : asking ? (
-        <div className={styles.actions} role="group" aria-label={t("Popust nije priznat")}>
+        <div className={styles.actions}>
           <p className={styles.meta}>{t("Prijaviti da djelatnost nije priznala popust?")}</p>
           <button type="button" className={styles.danger} onClick={() => void dispute()}>
             {t("Popust nije priznat")}

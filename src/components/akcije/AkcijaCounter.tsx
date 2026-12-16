@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type OfferUse, type OwnOffer, offerBenefit, offerScanPath } from "../../lib/offers";
 import { qrMatrix, qrPath } from "../../lib/qr";
 import { useI18n } from "../i18n/LocaleProvider";
-import styles from "./offers.module.css";
+import styles from "./akcije.module.css";
 
 type Counter = {
   offer: OwnOffer;
@@ -17,7 +17,7 @@ type Counter = {
  * today's uses with the check code the customer shows. It asks again every few seconds, so the
  * cashier sees a new use at once; the server alone makes the code.
  */
-export function OfferCounter({
+export function AkcijaCounter({
   accountId,
   offerId,
   origin,

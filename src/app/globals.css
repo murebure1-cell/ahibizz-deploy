@@ -618,6 +618,12 @@ a {
     display: none;
   }
 }
+/* On a computer the administration draws its own top bar (AdminShell) in place of the site's. */
+@media (min-width: 901px) {
+  body:has([data-admin-shell]) :is(.site-header, .site-footer) {
+    display: none;
+  }
+}
 /* The world map covers the whole screen with its own close button: the page's header and footer
    under it are out of sight, so they leave the Tab order too. */
 body:has([data-map-stage]) :is(.site-header, .site-footer) {

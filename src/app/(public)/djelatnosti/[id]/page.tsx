@@ -3,12 +3,12 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Fragment, type ReactNode, Suspense } from "react";
+import { BusinessAkcijeBlock } from "../../../../components/akcije/AkcijaList";
 import { PublicBooking } from "../../../../components/booking/PublicBooking";
 import { PublicBusinessProfile } from "../../../../components/directory/PublicBusinessProfile";
 import profileStyles from "../../../../components/directory/public-profile.module.css";
 import styles from "../../../../components/directory/public-search.module.css";
 import { BusinessMenuBlock } from "../../../../components/menu-offer/BusinessMenuSections";
-import { BusinessOfferBlock } from "../../../../components/offers/OfferList";
 import { RentalFleet } from "../../../../components/rentals/RentalFleet";
 import { StayUnits } from "../../../../components/stays/StayUnits";
 import { ViewBeacon } from "../../../../components/ViewBeacon";
@@ -235,7 +235,7 @@ export default async function PublicBusinessPage({
             ))}
             offerSections={[
               <Suspense key="business-offers" fallback={null}>
-                <BusinessOfferBlock businessId={id} />
+                <BusinessAkcijeBlock businessId={id} />
               </Suspense>,
               <Suspense key="business-menu" fallback={null}>
                 <BusinessMenuBlock businessId={id} />

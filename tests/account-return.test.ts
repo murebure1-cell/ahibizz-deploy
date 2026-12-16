@@ -217,3 +217,21 @@ test("an inspector comes back to his tasks after signing in", () => {
   for (const value of ["/inspekcija/", "/inspekcija/x", `${task}#a`, `${task}?a=1`])
     assert.equal(accountReturnPath(value), "/nalog", value);
 });
+
+test("the offer screens of rentals and stays survive sign-in, and nothing beside them", () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  for (const path of [
+    "/nalog/moji-zahtjevi",
+    `/nalog/zahtjevi-ponude?djelatnost=${id}`,
+    `/nalog/ponuda?djelatnost=${id}&vrsta=vozila`,
+    `/nalog/ponuda?djelatnost=${id}&vrsta=smjestaj`,
+    `/djelatnosti/${id}/ponuda?vrsta=vozila&stavka=${id}`,
+  ])
+    assert.equal(accountReturnPath(path), path);
+  for (const path of [
+    `/nalog/ponuda?djelatnost=${id}&vrsta=kuca`,
+    `/djelatnosti/${id}/ponuda?vrsta=vozila&stavka=x`,
+    "/nalog/zahtjevi-ponude?djelatnost=//evil.example",
+  ])
+    assert.equal(accountReturnPath(path), "/nalog");
+});
