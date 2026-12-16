@@ -16,6 +16,11 @@
   line-height: 18px;
   font-weight: var(--fw-bold);
 }
+/* Extras and amenities under the form's cards, inset like the headings. */
+.choices.choices {
+  margin: 20px var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+}
 .cards {
   margin: var(--space-1) var(--rows-inset, var(--space-4)) 0;
 }

@@ -11,11 +11,24 @@ import {
 } from "../../lib/packages";
 import { RENTAL_BRANDS, type RentalCatalog, type RentalVehicle } from "../../lib/rentals";
 import type { StayCatalog, StayUnit } from "../../lib/stays";
+import {
+  doorsLabel,
+  STAY_AMENITIES,
+  STAY_UNIT_TYPES,
+  stayAmenityLabels,
+  stayUnitTypeLabels,
+  VEHICLE_BODIES,
+  VEHICLE_DOORS,
+  VEHICLE_EXTRAS,
+  vehicleBodyLabels,
+  vehicleExtraLabels,
+} from "../../lib/unit-choices";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { rentalError, useRentalRead, writeRental } from "../rentals/rental-client";
 import { rentalFuels } from "../rentals/rental-labels";
 import { stayError, useStayRead, writeStay } from "../stays/stay-client";
+import { ChoiceChips } from "../ui/ChoiceChips";
 import { rowStyles } from "../ui/Rows";
 import { SendLabel } from "../ui/SendLabel";
 import type { OfferKind } from "./OfferRequest";
@@ -113,7 +126,6 @@ function Form({
   const t = useT();
   const router = useRouter();
   const existing = vehicle ?? unit;
-  const [type, setType] = useState<StayUnit["type"]>(unit?.type ?? "room");
   const [gear, setGear] = useState<RentalVehicle["transmission"]>(
     vehicle?.transmission ?? "manual",
   );
@@ -149,7 +161,13 @@ function Form({
     setBusy(true);
     setError("");
     try {
-      if (stays) await writeStay(`owner/${businessId}`, actor, { ...common, type, beds: count });
+      if (stays)
+        await writeStay(`owner/${businessId}`, actor, {
+          ...common,
+          type: field("type"),
+          beds: count,
+          amenities: data.getAll("amenities"),
+        });
       else
         await writeRental(`owner/${businessId}`, actor, {
           ...common,
@@ -159,6 +177,9 @@ function Form({
           seats: count,
           fuel: field("fuel"),
           transmission: gear,
+          body: field("body") || null,
+          doors: field("doors") ? Number(field("doors")) : null,
+          extras: data.getAll("extras"),
           priceUnit: per,
         });
       router.push(list);
@@ -192,21 +213,8 @@ function Form({
           <button type="button" aria-pressed={!stays} disabled={stays}>
             {t("Vozilo")}
           </button>
-          <button
-            type="button"
-            aria-pressed={stays && type === "room"}
-            disabled={!stays}
-            onClick={() => setType("room")}
-          >
-            {t("Soba")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={stays && type === "apartment"}
-            disabled={!stays}
-            onClick={() => setType("apartment")}
-          >
-            {t("Apartman")}
+          <button type="button" aria-pressed={stays} disabled={!stays}>
+            {t("Smještaj")}
           </button>
         </fieldset>
         <div className={rowStyles.group} style={{ paddingTop: 14 }}>
@@ -215,6 +223,18 @@ function Form({
               <span>{t("Naziv")}</span>
               <input name="name" required maxLength={100} defaultValue={existing?.name} />
             </label>
+            {stays && (
+              <label className={rowStyles.field}>
+                <span>{t("Vrsta smještaja")}</span>
+                <select name="type" className={styles.select} defaultValue={unit?.type ?? "room"}>
+                  {STAY_UNIT_TYPES.map((value) => (
+                    <option key={value} value={value}>
+                      {t(stayUnitTypeLabels[value])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {!stays && (
               <>
                 <label className={rowStyles.field}>
@@ -282,6 +302,42 @@ function Form({
                   ))}
                 </select>
               </label>
+              <label className={rowStyles.row}>
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t("Vrsta vozila")}</span>
+                </span>
+                <select
+                  name="body"
+                  className={`${rowStyles.value} ${styles.select}`}
+                  style={{ border: 0, background: "none", textAlign: "end" }}
+                  defaultValue={vehicle?.body ?? ""}
+                >
+                  <option value="">{t("Nije navedeno")}</option>
+                  {VEHICLE_BODIES.map((value) => (
+                    <option key={value} value={value}>
+                      {t(vehicleBodyLabels[value])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={rowStyles.row}>
+                <span className={rowStyles.text}>
+                  <span className={rowStyles.title}>{t("Broj vrata")}</span>
+                </span>
+                <select
+                  name="doors"
+                  className={`${rowStyles.value} ${styles.select}`}
+                  style={{ border: 0, background: "none", textAlign: "end" }}
+                  defaultValue={vehicle?.doors ?? ""}
+                >
+                  <option value="">{t("Nije navedeno")}</option>
+                  {VEHICLE_DOORS.map((count) => (
+                    <option key={count} value={count}>
+                      {t(doorsLabel, { count })}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
             <fieldset
               className={rowStyles.segment}
@@ -303,7 +359,25 @@ function Form({
                 {t("Automatik")}
               </button>
             </fieldset>
+            <ChoiceChips
+              className={styles.choices}
+              legend={t("Oprema")}
+              name="extras"
+              options={VEHICLE_EXTRAS}
+              labels={vehicleExtraLabels}
+              chosen={vehicle?.extras ?? []}
+            />
           </>
+        )}
+        {stays && (
+          <ChoiceChips
+            className={styles.choices}
+            legend={t("Sadržaji")}
+            name="amenities"
+            options={STAY_AMENITIES}
+            labels={stayAmenityLabels}
+            chosen={unit?.amenities ?? []}
+          />
         )}
         <h2 className={styles.heading}>{t("Cijena")}</h2>
         <div className={`${rowStyles.card} ${styles.cards}`}>

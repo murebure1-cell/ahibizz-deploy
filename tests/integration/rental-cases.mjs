@@ -429,6 +429,84 @@ export async function testVehicleRentals(
     },
   );
   await t.test(
+    "body, doors and extras come from the fixed lists; a client without them keeps them",
+    async () => {
+      const stored = (await http(ownerPath, owner)).data.vehicles.find((v) => v.id === first.id);
+      assert.equal(stored.body, null);
+      assert.equal(stored.doors, null);
+      assert.deepEqual(stored.extras, []);
+      const {
+        businessId: _business,
+        version,
+        photoSlot: _photo,
+        body: _body,
+        doors: _doors,
+        extras: _extras,
+        ...rest
+      } = stored;
+      const input = { ...rest, expectedVersion: version };
+      for (const wrong of [
+        { body: "limuzina" },
+        { doors: 6 },
+        { doors: 1 },
+        { extras: ["sauna"] },
+        { extras: ["gps", "gps"] },
+        { extras: "gps" },
+      ]) {
+        const refused = await http(ownerPath, owner, { ...input, ...wrong });
+        assert.equal(refused.status, 400, JSON.stringify(wrong));
+        assert.equal(refused.data.code, "INVALID_RENTAL_INPUT");
+      }
+      const chosen = await http(ownerPath, owner, {
+        ...input,
+        body: "suv",
+        doors: 5,
+        extras: ["neograniceni_km", "klima"],
+      });
+      assert.equal(chosen.status, 200, JSON.stringify(chosen.data));
+      assert.equal(chosen.data.vehicle.body, "suv");
+      assert.equal(chosen.data.vehicle.doors, 5);
+      // Stored in the list's own order, whatever order they were sent in.
+      assert.deepEqual(chosen.data.vehicle.extras, ["klima", "neograniceni_km"]);
+      // An older client sends none of them and changes only the price: the choices stay.
+      const older = await http(ownerPath, owner, {
+        ...input,
+        expectedVersion: chosen.data.vehicle.version,
+        priceMinor: input.priceMinor + 100,
+      });
+      assert.equal(older.status, 200, JSON.stringify(older.data));
+      assert.equal(older.data.vehicle.body, "suv");
+      assert.equal(older.data.vehicle.doors, 5);
+      assert.deepEqual(older.data.vehicle.extras, ["klima", "neograniceni_km"]);
+      const shown = (await http(publicPath)).data.vehicles.find((v) => v.id === first.id);
+      assert.deepEqual(
+        [shown.body, shown.doors, shown.extras],
+        ["suv", 5, ["klima", "neograniceni_km"]],
+      );
+      // Null clears what was chosen.
+      const cleared = await http(ownerPath, owner, {
+        ...input,
+        expectedVersion: older.data.vehicle.version,
+        priceMinor: input.priceMinor + 100,
+        body: null,
+        doors: null,
+        extras: [],
+      });
+      assert.deepEqual(
+        [cleared.data.vehicle.body, cleared.data.vehicle.doors, cleared.data.vehicle.extras],
+        [null, null, []],
+      );
+      first = cleared.data.vehicle;
+      // The database holds the same lists.
+      for (const sql of [
+        "UPDATE rental_vehicle SET body='limuzina' WHERE id=$1",
+        "UPDATE rental_vehicle SET doors=7 WHERE id=$1",
+        "UPDATE rental_vehicle SET extras='{sauna}' WHERE id=$1",
+      ])
+        await assert.rejects(pool.query(sql, [first.id]), { code: "23514" });
+    },
+  );
+  await t.test(
     "a revoked session or a listing returned to draft cannot create a rental",
     async () => {
       await auth.api.signOut({ headers: other.headers });

@@ -4,6 +4,7 @@ import {
   type RentalRequestInput,
   type RentalVehicleInput,
 } from "../../lib/rentals";
+import { choiceList, VEHICLE_BODIES, VEHICLE_EXTRAS } from "../../lib/unit-choices";
 import { AccountAccessError } from "../auth/accounts";
 
 export function fail(status: number, code: string): never {
@@ -52,6 +53,9 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
     "seats",
     "fuel",
     "transmission",
+    "body",
+    "doors",
+    "extras",
     "description",
     "photoSlot",
     "priceMinor",
@@ -61,6 +65,8 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
   if (typeof a.enabled !== "boolean") fail(400, "INVALID_RENTAL_INPUT");
   const expectedVersion = integer(a.expectedVersion, 0, 2147483646);
   if (expectedVersion > 0 && !a.id) fail(400, "INVALID_RENTAL_INPUT");
+  const extras = a.extras === undefined ? undefined : choiceList(a.extras, VEHICLE_EXTRAS);
+  if (extras === null) fail(400, "INVALID_RENTAL_INPUT");
   return {
     ...(a.id !== undefined ? { id: uuid(a.id) } : {}),
     expectedVersion,
@@ -71,6 +77,12 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
     seats: integer(a.seats, 1, 99),
     fuel: option(a.fuel, ["petrol", "diesel", "hybrid", "electric"]),
     transmission: option(a.transmission, ["manual", "automatic"]),
+    // Left out by a client that does not know them: the stored values stay.
+    ...(a.body === undefined
+      ? {}
+      : { body: a.body === null ? null : option(a.body, VEHICLE_BODIES) }),
+    ...(a.doors === undefined ? {} : { doors: a.doors === null ? null : integer(a.doors, 2, 5) }),
+    ...(extras === undefined ? {} : { extras }),
     description: a.description == null || a.description === "" ? null : text(a.description, 1000),
     ...(a.photoSlot === undefined
       ? {}
