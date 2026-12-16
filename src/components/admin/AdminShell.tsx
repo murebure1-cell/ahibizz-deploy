@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 import {
   type AdminMenuItem,
   type AdminSection,
   adminSectionPath,
+  contentPaths,
 } from "../../lib/admin-navigation";
 import { AccountSwitch } from "../account/AccountSwitch";
 import { Icon, type IconName } from "../Icon";
@@ -52,6 +54,14 @@ const items: Item[] = [
   },
 ];
 
+/** The content editing (CMS) has its own short sidebar, as drawn on "Računar" (2026-12-16). */
+const contentItems = [
+  { href: contentPaths.home, name: "Pregled" },
+  { href: contentPaths.articles, name: "Članci" },
+  { href: contentPaths.categories, name: "Kategorije" },
+  { href: contentPaths.design, name: "Izgled naslovne" },
+];
+
 /**
  * The wide web administration: one sidebar with seven items in the drawn order, the open count and the alerts on
  * Danas, and the switch back to the personal profile. On a phone the menu folds
@@ -65,6 +75,7 @@ export function AdminShell({
   alerts,
   onNavigate,
   tools,
+  contentPath,
   children,
 }: {
   accountId: string;
@@ -75,6 +86,8 @@ export function AdminShell({
   onNavigate: (section: AdminSection) => void;
   /** Around a tool page: the sidebar is only for a computer, the phone keeps the page as it is. */
   tools?: boolean;
+  /** Under /sadrzaj: the content's own top bar and sidebar, this path lit. */
+  contentPath?: string;
   children: ReactNode;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
@@ -87,6 +100,27 @@ export function AdminShell({
   }
   return (
     <div className={styles.layout} data-admin-shell="" data-admin-tools={tools || undefined}>
+      {/* On a computer the administration has its own top bar in place of the site's header. */}
+      <header className={styles.topbar}>
+        <span className={styles.brand}>
+          <Link href="/" className={styles.logo} aria-label="AhiBizz">
+            <b>ahi</b>bizz<b>.</b>
+          </Link>
+          <span className={styles.area}>{contentPath ? "Sadržaj" : "Administracija"}</span>
+        </span>
+        <span className={styles.topEnd}>
+          {contentPath ? (
+            <Link href="/administracija" className={styles.pill}>
+              Administracija
+            </Link>
+          ) : (
+            <>
+              <span className={styles.topName}>{name}</span>
+              <AccountSwitch currentId={accountId} pillClassName={styles.pill} />
+            </>
+          )}
+        </span>
+      </header>
       <aside className={styles.sidebar}>
         <div className={styles.identity}>
           <span aria-hidden="true">
@@ -108,37 +142,55 @@ export function AdminShell({
           <Icon name="menu" /> Meni
           {alerts ? <span className={styles.toggleCount}>{alerts}</span> : null}
         </button>
-        <nav id="admin-menu" aria-label="Administracija" data-open={open} className={styles.nav}>
-          {items.map((item) => (
-            <a
-              key={item.id}
-              href={adminSectionPath(item.target)}
-              aria-current={current === item.id ? "page" : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-                event.preventDefault();
-                go(item.target);
-              }}
-            >
-              <Icon name={item.icon} />
-              <span className={styles.itemText}>
-                <span>{item.label}</span>
-                <small>{item.sub}</small>
-              </span>
-              {item.id === "today" && decisions ? (
-                <span className={styles.count}>
-                  {decisions}
-                  <span className={styles.srOnly}> čeka</span>
+        {contentPath ? (
+          <nav id="admin-menu" aria-label="Sadržaj" data-open={open} className={styles.nav}>
+            {contentItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={contentPath === item.href ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                <span className={styles.itemText}>
+                  <span>{item.name}</span>
                 </span>
-              ) : null}
-              {item.id === "today" && alerts ? (
-                <span className={styles.alertCount}>
-                  <Pulse tone="danger" label={`${alerts}`} />
+              </Link>
+            ))}
+          </nav>
+        ) : (
+          <nav id="admin-menu" aria-label="Administracija" data-open={open} className={styles.nav}>
+            {items.map((item) => (
+              <a
+                key={item.id}
+                href={adminSectionPath(item.target)}
+                aria-current={current === item.id ? "page" : undefined}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+                    return;
+                  event.preventDefault();
+                  go(item.target);
+                }}
+              >
+                <Icon name={item.icon} />
+                <span className={styles.itemText}>
+                  <span>{item.label}</span>
+                  <small>{item.sub}</small>
                 </span>
-              ) : null}
-            </a>
-          ))}
-        </nav>
+                {item.id === "today" && decisions ? (
+                  <span className={styles.count}>
+                    {decisions}
+                    <span className={styles.srOnly}> čeka</span>
+                  </span>
+                ) : null}
+                {item.id === "today" && alerts ? (
+                  <span className={styles.alertCount}>
+                    <Pulse tone="danger" label={`${alerts}`} />
+                  </span>
+                ) : null}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className={styles.foot}>
           <AccountSwitch currentId={accountId} buttonClassName={styles.switch} />
         </div>

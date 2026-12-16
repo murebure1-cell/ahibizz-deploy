@@ -143,3 +143,39 @@
     width: 100%;
   }
 }
+
+/*
+ * As drawn on "Računar" (2026-12-16): the file is chosen in one centred, dashed field, and the
+ * rows stand in the administration's table, its header raised in small capitals.
+ */
+.layout {
+  margin-top: 12px;
+}
+.layout > .panel:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px;
+  border-style: dashed;
+  border-width: 1.5px;
+  text-align: center;
+}
+.panel:has(> .tableWrap) {
+  padding: 0;
+  overflow: hidden;
+}
+.tableWrap thead th {
+  padding-block: 12px;
+  background: var(--ui-surface-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tableWrap th:first-child,
+.tableWrap td:first-child {
+  padding-inline-start: 18px;
+}
+.tableWrap tbody tr:last-child > * {
+  border-bottom: 0;
+}

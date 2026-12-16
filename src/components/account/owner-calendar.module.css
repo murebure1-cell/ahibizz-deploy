@@ -36,6 +36,10 @@
 :global([dir="rtl"]) .back svg {
   transform: none;
 }
+/* Ručni unos brings its own way back, to the calendar. */
+.panel:has([data-manual-entry]) > .back {
+  display: none;
+}
 .title {
   margin: 0;
   padding: 0 var(--space-1);

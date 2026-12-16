@@ -70,3 +70,13 @@
 .list {
   margin-inline: 16px;
 }
+
+/* In the table (drawing "Računar"): the two choices share the wider middle column. */
+.selects,
+.selectsHead {
+  flex: 1.6;
+  flex-direction: row;
+}
+ul .state:empty {
+  display: block;
+}

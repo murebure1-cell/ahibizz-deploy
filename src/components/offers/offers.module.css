@@ -1,0 +1,308 @@
+/*
+ * The four offer screens of vehicle rental and lodging, as drawn (canvas DodatnoApp "Zatraži
+ * ponudu", "Uredi ponudu", "Moji zahtjevi"; VlasnikDetaljiApp "Zahtjevi za ponudu", 2026-12-16).
+ * They are built from the shared iPhone pieces (rowStyles); this file holds only what those lack:
+ * the offer card, the day chips, the grid of hours, the person's initials and the unread dot.
+ */
+.screen {
+  padding-bottom: var(--space-8);
+}
+/* The group's name above chips or hours (".gh"). */
+.heading {
+  margin: 28px var(--rows-inset, var(--space-4)) var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+}
+.cards {
+  margin: var(--space-1) var(--rows-inset, var(--space-4)) 0;
+}
+/* The offer itself (".res"): a tile, the name with its facts, the price at the end. */
+.offer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+:is(button, a).offer {
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+:is(button, a).offer:active {
+  background: var(--ui-surface-hover);
+}
+.offer[aria-checked="true"] {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+}
+.thumb svg {
+  width: 20px;
+  height: 20px;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-card);
+  line-height: 22px;
+}
+.name strong {
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.name span {
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.price {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The days (".chips"): one row that scrolls sideways, the chosen day in ink. */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px var(--rows-inset, var(--space-4)) 6px;
+  border: 0;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: 16px;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
+}
+.chip:active {
+  scale: 0.97;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ui-text);
+  box-shadow: none;
+  color: var(--ui-page);
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The hours (".btn sm" three in a row), the chosen one in the accent. */
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0 var(--rows-inset, var(--space-4));
+  padding: 0;
+  border: 0;
+}
+.time {
+  height: 36px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    background-color var(--motion-swap) var(--ease-out),
+    color var(--motion-swap) var(--ease-out);
+}
+.time:active {
+  scale: 0.97;
+}
+.time[aria-pressed="true"] {
+  background: var(--ui-accent);
+  box-shadow: none;
+  color: var(--ui-on-accent);
+}
+.time:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* What the request comes to, or why it cannot go: one line under the choices. */
+.state {
+  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding-inline: var(--space-4);
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
+}
+.state[data-tone="danger"],
+.danger {
+  color: var(--ui-danger);
+}
+/* A request in the owner's list (".row" with ".av"): initials, the person, what and when. */
+.request {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 12px 14px;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: 1;
+  font-weight: var(--fw-heavy);
+}
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.who strong {
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.who > span {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.who small {
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-medium);
+}
+.unread {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+.decide {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.decide button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.decide button:active {
+  scale: 0.97;
+}
+.decide button[data-primary] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.decide button[data-tone="danger"] {
+  color: var(--ui-danger);
+}
+.decide button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* "Otkaži" at the end of the customer's row: a word in red, as drawn. */
+.cancel {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ui-danger);
+  font: inherit;
+  font-size: var(--fs-card);
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.cancel:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The red button under the editor ("btn wide dz"): a white card with red words. The class is
+   repeated to outweigh the accent words rowStyles.actions gives every plain button. */
+.remove.remove.remove:global(.button) {
+  color: var(--ui-danger);
+}
+.select {
+  appearance: none;
+  cursor: pointer;
+}

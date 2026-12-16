@@ -114,6 +114,17 @@
   margin-bottom: 8px;
 }
 
+/* The title over a table (Danas, "Čeka tebe"), its action at the end. */
+.tableHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tableHead .cardTitle {
+  font-size: 18px;
+}
+
 /* Count-up tiles. */
 .tiles {
   display: grid;

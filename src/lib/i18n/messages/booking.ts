@@ -919,4 +919,14 @@ export const booking: Messages = {
     "اطلب الموعد في {time}",
     "{time} için randevu iste",
   ],
+  "Gost telefonom": ["Guest by phone", "Gast per Telefon", "ضيف عبر الهاتف", "Telefonla misafir"],
+  "Blokada vremena": ["Block time", "Zeit blockieren", "حجز وقت", "Zaman engelle"],
+  "Ime gosta": ["Guest name", "Name des Gastes", "اسم الضيف", "Misafirin adı"],
+  "Telefon (nije obavezno)": [
+    "Phone (optional)",
+    "Telefon (optional)",
+    "الهاتف (اختياري)",
+    "Telefon (isteğe bağlı)",
+  ],
+  "Zauzmi termin": ["Book the slot", "Termin belegen", "احجز الموعد", "Randevuyu ayır"],
 };

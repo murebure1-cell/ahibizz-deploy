@@ -11,10 +11,11 @@ import {
   businessCategoryPath,
   businessImportPath,
   businessLocationBatchPath,
+  homeFeaturedPath,
   mapPointsPath,
-  preregistrationsPath,
   readAdminBusiness,
   readAdminNavigation,
+  sponsoredBannersPath,
 } from "../../lib/admin-navigation";
 import { readAdminDecisions } from "../../lib/admin-overview";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
@@ -36,7 +37,7 @@ const titles: Record<AdminSection, string> = {
   alerts: "Danas",
   approvalQueue: "Članovi",
   accounts: "Članovi",
-  businessQueue: "Djelatnosti",
+  businessQueue: "Zahtjevi za objavu",
   businesses: "Djelatnosti",
   content: "Sadržaj",
   reviews: "Sadržaj",
@@ -218,11 +219,11 @@ export function AdminDashboard({
           <div hidden={!businessesActive}>
             <nav className={styles.tabs} aria-label="Alati za djelatnosti">
               <span className={styles.tabLinks}>
+                <Link href={homeFeaturedPath}>Istaknute na početnoj</Link>
                 <Link href={businessCategoryPath}>Kategorije djelatnosti</Link>
                 <Link href={mapPointsPath}>Tačke na mapi</Link>
                 <Link href={businessLocationBatchPath}>Lokacije</Link>
                 <Link href={businessImportPath}>Uvoz djelatnosti</Link>
-                <Link href={preregistrationsPath}>Pretprijave</Link>
               </span>
             </nav>
             <AdminBusinesses
@@ -247,6 +248,13 @@ export function AdminDashboard({
             section={section}
             onNavigate={navigate}
           />
+        )}
+        {menu === "numbers" && (
+          <nav className={styles.tabs} aria-label="Alati za članarine">
+            <span className={styles.tabLinks}>
+              <Link href={sponsoredBannersPath}>Sponzorisani baneri</Link>
+            </span>
+          </nav>
         )}
         {section === "memberships" && <Memberships accountId={initial.id} billing={billing} />}
         {section === "statistics" && <AdminStatistics accountId={initial.id} />}
