@@ -61,7 +61,7 @@ export type BusinessFields = {
 
 /**
  * The data of a business. An existing business is edited in one form. A new one is entered in
- * three steps (its basic data, what it does, where it is) that save a draft; the photographs and
+ * three steps (what it does, its basic data, where it is) that save a draft; the photographs and
  * the preview follow in the manager once that draft exists. From the name and description the
  * form proposes a category ("Predložena kategorija"); it becomes the choice only when the owner
  * presses "Izaberi" (owner decision 2026-12-02).
@@ -221,16 +221,16 @@ export function BusinessEditor({
   }
   function forward() {
     setProblem("");
-    if (step === 1) {
+    if (step === 1 && !category) {
+      setProblem(t("Izaberi kategoriju."));
+      return;
+    }
+    if (step === 2) {
       const fields = form.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        '[data-step="1"] :is(input, textarea)',
+        '[data-step="2"] :is(input, textarea)',
       );
       for (const field of fields ?? []) if (!field.reportValidity()) return;
       setText(readText());
-    }
-    if (step === 2 && !category) {
-      setProblem(t("Izaberi kategoriju."));
-      return;
     }
     setStep(step + 1);
   }
@@ -553,24 +553,7 @@ export function BusinessEditor({
       >
         <fieldset disabled={busy}>
           <PublishHead step={step} onClose={onCancel} />
-          <div
-            className={publishStyles.step}
-            hidden={step !== 1}
-            data-step="1"
-            data-publish-step="1"
-          >
-            <PublishIntro
-              title={t("Osnovni podaci")}
-              text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
-            />
-            <div className={publishStyles.fields}>
-              {titleField}
-              {descriptionField}
-              {contactFields}
-              {websiteField}
-            </div>
-          </div>
-          <div className={publishStyles.step} hidden={step !== 2} data-publish-step="2">
+          <div className={publishStyles.step} hidden={step !== 1} data-publish-step="1">
             <PublishIntro
               title={t("Čime se baviš?")}
               text={t("Po kategoriji te ljudi nalaze u pretrazi.")}
@@ -605,6 +588,23 @@ export function BusinessEditor({
                 {kindChips}
               </fieldset>
             )}
+          </div>
+          <div
+            className={publishStyles.step}
+            hidden={step !== 2}
+            data-step="2"
+            data-publish-step="2"
+          >
+            <PublishIntro
+              title={t("Osnovni podaci")}
+              text={t("Ovo ljudi prvo vide na tvojoj kartici.")}
+            />
+            <div className={publishStyles.fields}>
+              {titleField}
+              {descriptionField}
+              {contactFields}
+              {websiteField}
+            </div>
           </div>
           <div className={publishStyles.step} hidden={step !== 3} data-publish-step="3">
             <PublishIntro
