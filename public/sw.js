@@ -60,6 +60,7 @@ const activityInbox = "/nalog/obavijesti";
 const friends = "/nalog?odjeljak=prijatelji";
 const friendWords = { "friend-request":"Imaš novi zahtjev za prijateljstvo.",
   "friend-accepted":"Tvoj zahtjev za prijateljstvo je prihvaćen." };
+const aboutWords = { ...friendWords, offer:"Nova akcija na AhiBizzu." };
 const pushId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function reportPush(id, event) {
   if (!pushId.test(id)) return;
@@ -76,11 +77,11 @@ self.addEventListener("push", event => {
   const activity = data?.kind === "activity";
   const activityId = !test && pushId.test(data?.activityId) ? data.activityId : "";
   const threadId = !test && pushId.test(data?.threadId) ? data.threadId : "";
-  const about = activity && Object.hasOwn(friendWords, data?.about) ? data.about : "";
+  const about = activity && Object.hasOwn(aboutWords, data?.about) ? data.about : "";
   event.waitUntil((async () => {
     await self.registration.showNotification("AhiBizz", {
       body:test ? "Probna obavijest je stigla. Dodirni za povratak u postavke." :
-        about ? friendWords[about] :
+        about ? aboutWords[about] :
         activity ? "Imaš novu obavijest." : "Imaš novu poruku.",
       icon:"/app-icons/icon-192.png", tag:id ? "ahibizz-"+id : "ahibizz-message",
       data:{kind:test?"test":activity?"activity":"message",id,activityId,threadId,about}

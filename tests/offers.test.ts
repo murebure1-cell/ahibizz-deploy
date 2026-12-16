@@ -199,3 +199,39 @@ test("signing in comes back to the offers, never to an expired counter code", as
   assert.equal(accountReturnPath("/nalog/akcije?djelatnost=x"), "/nalog");
   assert.equal(accountReturnPath("/k/abc"), "/nalog");
 });
+
+test("new offers are announced from 7 to 22 o'clock in Sarajevo, and lead to the business", async () => {
+  const { announcingHour, offersPerDay } = await import("../src/server/offers/notify");
+  assert.equal(announcingHour(new Date("2026-12-16T05:59:00Z")), false, "06:59 waits");
+  assert.equal(announcingHour(new Date("2026-12-16T06:00:00Z")), true, "07:00 goes");
+  assert.equal(announcingHour(new Date("2026-12-16T20:59:00Z")), true, "21:59 goes");
+  assert.equal(announcingHour(new Date("2026-12-16T21:00:00Z")), false, "22:00 waits");
+  assert.equal(announcingHour(new Date("2026-07-16T19:59:00Z")), true, "21:59 in summer time");
+  assert.equal(announcingHour(new Date("2026-07-16T20:00:00Z")), false, "22:00 in summer time");
+  assert.equal(offersPerDay, 2);
+  const { activityLabel, activityTarget } = await import("../src/lib/activity");
+  assert.equal(activityLabel({ kind: "offer", action: "published" }), "Nova akcija");
+  const row = {
+    id: "0b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a10",
+    version: 1,
+    kind: "offer" as const,
+    action: "published" as const,
+    subjectId: "0b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a10",
+    businessId: "1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11",
+    businessTitle: "Eden",
+    subjectName: "5%",
+    personId: null,
+    startsAt: null,
+    timezone: null,
+    ownerSide: false,
+    happenedAt: "2026-12-16T10:00:00Z",
+    unread: true,
+  };
+  assert.equal(activityTarget(row), "/djelatnosti/1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11");
+  assert.equal(activityTarget({ ...row, businessId: "x" }), "/akcije");
+  const { fcmRequest } = await import("../src/server/push/fcm");
+  const sent = fcmRequest("project-x", "token", { kind: "activity", id: "i", about: "offer" });
+  assert.equal(sent.body.message.data.message, "Nova akcija na AhiBizzu.");
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.match(worker, /offer:"Nova akcija na AhiBizzu\."/);
+});

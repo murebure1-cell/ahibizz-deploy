@@ -42,6 +42,7 @@ test("choices from the server must all be true or false", () => {
     pushBookings: true,
     pushReels: false,
     pushConnections: true,
+    pushOffers: true,
     sistersBenefits: true,
     emailMessages: false,
     emailReviews: true,
@@ -74,6 +75,21 @@ test("push for friend requests is a choice of its own and on until a person turn
   );
 });
 
+test("push for new offers is a choice of its own and on until a person turns it off", () => {
+  assert.deepEqual(readChoiceChange({ pushOffers: false }), { pushOffers: false });
+  const migration = readFileSync(
+    new URL("../db/migrations/0103_offer_notifications.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN push_offers boolean NOT NULL DEFAULT true/);
+  // Both kinds of device ask the same choice, and the earlier choices stay.
+  assert.equal(migration.split("(NEW.kind='offer' AND NOT ap.push_offers)").length - 1, 2);
+  assert.equal(
+    migration.split("(NEW.kind='connection' AND NOT ap.push_connections)").length - 1,
+    2,
+  );
+});
+
 test("the options for sisters read as off for a guest, a refusal and a failure", async () => {
   const choices = {
     showCity: true,
@@ -82,6 +98,7 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     pushBookings: true,
     pushReels: true,
     pushConnections: true,
+    pushOffers: true,
     emailMessages: true,
     emailReviews: true,
   };

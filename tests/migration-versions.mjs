@@ -103,4 +103,5 @@ export const migrationVersions = [
   "0100_membership_prices_50_80_120.sql",
   "0101_drop_v5_tables.sql",
   "0102_business_offers.sql",
+  "0103_offer_notifications.sql",
 ];

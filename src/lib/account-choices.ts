@@ -10,6 +10,8 @@ export type AccountChoices = {
   pushReels: boolean;
   /** Friend requests and their acceptance (migration 0082). */
   pushConnections: boolean;
+  /** New offers of followed businesses and of businesses in the person's city (migration 0103). */
+  pushOffers: boolean;
   sistersBenefits: boolean;
   /** "Nova poruka" by e-mail, when a message stays unread (migration 0077). */
   emailMessages: boolean;
@@ -23,6 +25,7 @@ export const accountChoiceKeys = [
   "pushBookings",
   "pushReels",
   "pushConnections",
+  "pushOffers",
   "sistersBenefits",
   "emailMessages",
   "emailReviews",
@@ -39,6 +42,7 @@ export function readAccountChoices(value: unknown): AccountChoices {
     pushBookings: row.pushBookings as boolean,
     pushReels: row.pushReels as boolean,
     pushConnections: row.pushConnections as boolean,
+    pushOffers: row.pushOffers as boolean,
     sistersBenefits: row.sistersBenefits as boolean,
     emailMessages: row.emailMessages as boolean,
     emailReviews: row.emailReviews as boolean,

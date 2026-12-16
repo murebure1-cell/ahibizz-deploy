@@ -7,7 +7,7 @@ const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.bus
   b.title AS "businessTitle",a.owner_side AS "ownerSide",a.created_at::text AS "happenedAt",
   (a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true)) AS unread,
   CASE WHEN t.kind='person' THEN CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END END AS "personId",
-  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title) AS "subjectName",
+  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title) AS "subjectName",
   COALESCE(service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone`;
 const visible = `FROM account_activity a
   LEFT JOIN message_thread t ON a.kind='message' AND t.id=a.subject_id
@@ -17,6 +17,7 @@ const visible = `FROM account_activity a
   LEFT JOIN rental_booking rental ON a.kind='rental' AND rental.id=a.subject_id
   LEFT JOIN stay_booking stay ON a.kind='stay' AND stay.id=a.subject_id
   LEFT JOIN business_reel reel ON a.kind='reel' AND reel.id=a.subject_id
+  LEFT JOIN business_offer offer ON a.kind='offer' AND offer.id=a.subject_id
   LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
     AND friend.version=a.version
   WHERE a.recipient_id=$1
