@@ -54,8 +54,8 @@ const pageSize = 20;
 const publicColumns = `u.id,u.name,${platformBadgeColumns},CASE WHEN COALESCE(pref.show_city,true) THEN p.city END AS city,p.country_code AS "countryCode",p.bio,p.skills,p.work_status AS "workStatus",photo.version AS "photoVersion",CASE WHEN cover.version IS NOT NULL THEN CASE WHEN ${canCustomizeCoverSql} THEN cover.version END END AS "coverVersion"`;
 const publicJoins = `JOIN personal_profile p ON p.user_id=u.id AND p.is_public=true LEFT JOIN auth_account_preferences pref ON pref.user_id=u.id ${platformFounderJoin} LEFT JOIN personal_profile_image photo ON photo.user_id=u.id AND photo.kind='photo' LEFT JOIN personal_profile_image cover ON cover.user_id=u.id AND cover.kind='cover'`;
 const publicEligibility = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
-// The administration account is no person: its profile stays reachable, but /ljudi lists only the founder among owners.
-const listedInDirectory = `(u.role<>'owner' OR u.founder OR founder.target_user_id IS NOT NULL)`;
+// The administration account is no person: its profile stays reachable, but /ljudi does not list it.
+const listedInDirectory = `u.account_kind<>'administration'`;
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
