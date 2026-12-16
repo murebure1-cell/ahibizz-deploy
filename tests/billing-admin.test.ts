@@ -311,8 +311,8 @@ test("every replacement is chosen by whether billing is offered, so nothing chan
   );
   for (const file of [
     "src/components/booking/PublicBooking.tsx",
-    "src/components/rentals/RentalRequest.tsx",
-    "src/components/stays/StayRequest.tsx",
+    // Vehicles and lodging are asked for on their own screen since step 4 (2026-12-16).
+    "src/components/offers/OfferRequest.tsx",
   ])
     assert.match(read(file), /<PayAtBusiness \/>/, file);
   // The frame tells the screens, from the server's own answer; outside it the answer is "no".
