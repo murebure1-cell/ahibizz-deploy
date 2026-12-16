@@ -780,6 +780,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(memberBusiness.revisionRejection, "Dopuni naziv.");
           assert.equal(memberBusiness.editorialRevision, null);
+          // The owner is told by mail, once, for the version the rejection wrote.
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT count(*)::integer AS n FROM account_notice_mail WHERE kind='business-changes-rejected' AND business_id=$1 AND business_version=$2 AND recipient_user_id=$3",
+                [memberBusiness.id, memberBusiness.version, member.user.id],
+              )
+            ).rows[0].n,
+            1,
+          );
           assert.equal((await directory.readPublic(memberBusiness.id)).title, publicTitle);
           assert.equal(
             "revisionRejection" in (await directory.readPublic(memberBusiness.id)),

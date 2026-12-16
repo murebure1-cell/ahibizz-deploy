@@ -219,7 +219,8 @@ async function compose(
   switch (item.kind) {
     case "business-submitted":
     case "business-published":
-    case "business-returned": {
+    case "business-returned":
+    case "business-changes-rejected": {
       const { rows } = await pool.query<{
         title: string;
         status: string;
@@ -241,6 +242,11 @@ async function compose(
       const row = rows[0];
       if (!row) return null;
       const businesses = href(accountSectionPath("businesses"), baseURL);
+      if (item.kind === "business-changes-rejected")
+        // Taken down since, or no reason recorded: Moje djelatnosti tells the newer state.
+        return row.status === "published" && row.reason
+          ? { kind: item.kind, ...common, url: businesses, business: row.title, reason: row.reason }
+          : null;
       if (item.kind === "business-submitted")
         return { kind: item.kind, ...common, url: businesses, business: row.title, at };
       if (item.kind === "business-published")
