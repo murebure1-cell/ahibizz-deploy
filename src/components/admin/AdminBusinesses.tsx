@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type FormEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   businessGapLabel,
@@ -22,6 +30,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import look from "./account-approvals.module.css";
 import styles from "./admin.module.css";
+import table from "./admin-table.module.css";
 
 /**
  * "Djelatnosti" as the owner approved the drawing on 2026-12-11: one list of every business with
@@ -293,7 +302,16 @@ export function AdminBusinesses({
       )}
       {!!items?.length && (
         <div className={look.workspace}>
-          <ul ref={listRef} className={look.list} aria-busy={loading}>
+          <ul ref={listRef} className={`${look.list} ${table.rows}`} aria-busy={loading}>
+            {/* As drawn ("Zahtjevi za objavu"): a table; the chosen one opens its card beside it. */}
+            <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+              <span className={table.c}>Djelatnost</span>
+              <span className={table.c}>Vlasnik</span>
+              <span className={`${table.c} ${table.wide}`}>Kategorija</span>
+              <span className={table.fix} style={{ "--w": "130px" } as CSSProperties}>
+                Stanje
+              </span>
+            </li>
             {items.map((item) => {
               const state = stateOf(item);
               const owner = list?.owners[item.ownerId];
@@ -314,22 +332,29 @@ export function AdminBusinesses({
                         );
                     }}
                   >
-                    <span className={look.avatar} aria-hidden="true">
-                      {item.title.slice(0, 1).toLocaleUpperCase("bs")}
-                    </span>
-                    <span className={look.whoText}>
+                    <span className={table.c}>
                       <strong dir="auto">{item.title}</strong>
-                      <span dir="auto">
-                        {[categoryName(item.categoryId), item.city].filter(Boolean).join(" · ")}
-                      </span>
+                      <small dir="auto">
+                        {[
+                          item.city,
+                          `profil ${businessGaps.length - gaps}/${businessGaps.length}`,
+                          day(item.updatedAt),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
                     </span>
-                    <span className={look.pills}>
+                    <span className={table.c} dir="auto">
+                      {owner ? owner.name : "Vlasnik nepoznat"}
+                    </span>
+                    <span className={`${table.c} ${table.wide}`} dir="auto">
+                      {categoryName(item.categoryId)}
+                    </span>
+                    <span
+                      className={`${look.pills} ${table.fix}`}
+                      style={{ "--w": "130px" } as CSSProperties}
+                    >
                       <span data-kind={state.kind}>{state.label}</span>
-                    </span>
-                    <span className={look.meta}>
-                      {owner ? owner.name : "Vlasnik nepoznat"} · profil{" "}
-                      {businessGaps.length - gaps}/{businessGaps.length} · izmijenjeno{" "}
-                      {day(item.updatedAt)}
                     </span>
                   </button>
                 </li>

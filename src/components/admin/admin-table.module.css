@@ -1,0 +1,181 @@
+/*
+ * The administration's tables on a computer, as drawn on "Računar" (2026-12-16): one rounded box,
+ * a raised header row in small capitals, rows with a hairline between them, the name in bold
+ * with a second line, chips for the state and the actions at the end. On a phone the header row
+ * is hidden and each row wraps, so nothing scrolls sideways.
+ */
+.box {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  list-style: none;
+}
+.tr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--ui-border);
+  font-size: 14px;
+  line-height: 19px;
+}
+.tr:first-child {
+  border-top: 0;
+}
+.th {
+  min-height: 0;
+  padding-block: 12px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.c {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+.c b,
+.c strong {
+  font-weight: 700;
+}
+.c small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.fix {
+  flex: none;
+  width: var(--w, 140px);
+}
+.end {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.chip {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.chip[data-tone="warn"] {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.chip[data-tone="danger"] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.chip[data-tone="quiet"] {
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
+}
+.num {
+  flex: none;
+  width: 28px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  margin: 0;
+  padding: 18px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .th {
+    display: none;
+  }
+  .tr {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 16px;
+  }
+  .c {
+    flex-basis: 100%;
+  }
+  .fix {
+    width: auto;
+  }
+  .end {
+    margin-inline-start: auto;
+  }
+  .tr:not(.th) {
+    border-top: 1px solid var(--ui-border);
+  }
+}
+/* A list whose rows are buttons (the businesses), drawn as a table on a computer. */
+@media (min-width: 761px) {
+  .rows > li > button {
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding: 10px 18px;
+  }
+  .rows > .th {
+    border-top: 0;
+  }
+}
+.wide {
+  flex: 0.8;
+}
+@media (max-width: 760px) {
+  .rows > li > button > .c {
+    flex-basis: auto;
+  }
+  .rows > li > button > .c:first-child {
+    flex-basis: 100%;
+  }
+}
+/* A table inside a list screen stands on the same inset as its groups. */
+.inset {
+  margin: 20px var(--rows-inset, var(--space-4)) 0;
+}
+/* One search row under a table, as drawn: the field and its button side by side. */
+.searchRow {
+  display: flex;
+  gap: 10px;
+  margin: 14px var(--rows-inset, var(--space-4)) 0;
+}
+.searchRow input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: 13px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+}
+/* A line over a table with its action at the end (Članci: the lead and "Novi članak"). */
+.tableHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tableHead > p {
+  margin: 0;
+}

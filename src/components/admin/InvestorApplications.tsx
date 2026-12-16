@@ -18,6 +18,7 @@ import {
 } from "../../lib/investment";
 import { getLocale, getTranslator } from "../../server/i18n";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import table from "./admin-table.module.css";
 import { InvestorSearch, type InvestorSearchAction } from "./InvestorSearch";
 import styles from "./investor-applications.module.css";
 
@@ -105,24 +106,39 @@ export async function InvestorApplicationList({
             ))}
           </nav>
           {data.applications.length ? (
-            <RowGroup title={t(investorStatusLabel(status))} stagger>
+            <ul
+              className={`${table.box} ${table.inset}`}
+              aria-label={t(investorStatusLabel(status))}
+            >
+              <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+                <span className={table.c}>{t("Investitor")}</span>
+                <span className={table.c}>{t("Okvirni iznos")}</span>
+                <span className={table.fix}>{t("Poslano")}</span>
+                <span className={table.end} />
+              </li>
               {data.applications.map((item) => (
-                <Row
-                  key={item.id}
-                  icon="user"
-                  title={<span dir="auto">{item.name}</span>}
-                  sub={
-                    <>
-                      <span dir="ltr">{item.email}</span>
-                      {" · "}
-                      <span dir="auto">{item.town}</span> · {t(investmentAmountLabel(item.amount))}
-                    </>
-                  }
-                  value={localDate(item.createdAt, locale)}
-                  href={investorDetailPath(item.id)}
-                />
+                <li key={item.id} className={table.tr}>
+                  <span className={table.c}>
+                    <b dir="auto">{item.name}</b>
+                    <small>
+                      <span dir="ltr">{item.email}</span> · <span dir="auto">{item.town}</span>
+                    </small>
+                  </span>
+                  <span className={table.c}>{t(investmentAmountLabel(item.amount))}</span>
+                  <span className={table.fix}>{localDate(item.createdAt, locale)}</span>
+                  <span className={table.end}>
+                    <Link
+                      className={styles.open}
+                      href={investorDetailPath(item.id)}
+                      prefetch={false}
+                      aria-label={`${t("Otvori")}: ${item.name}`}
+                    >
+                      {t("Otvori")}
+                    </Link>
+                  </span>
+                </li>
               ))}
-            </RowGroup>
+            </ul>
           ) : (
             <p className={styles.empty}>{t("Nema prijava u ovom stanju.")}</p>
           )}
