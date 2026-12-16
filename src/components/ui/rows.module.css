@@ -7,8 +7,9 @@
  */
 .screen {
   --hairline: var(--ui-line);
-  width: min(560px, 100%);
-  margin: 0 auto;
+  /* The administration's tool pages widen it on a computer (admin-shell.module.css). */
+  width: min(var(--screen-width, 560px), 100%);
+  margin: 0 var(--screen-inline, auto);
   padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px));
 }
 .bar {
@@ -104,7 +105,7 @@
   .bar {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .back {
+  .bar .back {
     max-width: none;
   }
 }
@@ -360,7 +361,7 @@
 /* On a computer the column widens, so a list screen does not read as a phone under the site header. */
 @media (min-width: 1024px) {
   .screen {
-    width: min(720px, 100%);
+    width: min(var(--screen-width, 720px), 100%);
   }
 }
 /* A round control at the end of the bar, the same size as the way back (search, add). */

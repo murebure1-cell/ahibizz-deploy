@@ -18,7 +18,8 @@ export function AdminToolFrame({
   name: string;
   children: ReactNode;
 }) {
-  const current = adminToolMenuItem(usePathname() ?? "");
+  const path = usePathname() ?? "";
+  const current = adminToolMenuItem(path);
   const router = useRouter();
   if (!current) return children;
   return (
@@ -30,6 +31,7 @@ export function AdminToolFrame({
       alerts={null}
       onNavigate={(section) => router.push(adminSectionPath(section))}
       tools
+      contentPath={path.startsWith("/sadrzaj") ? path : undefined}
     >
       {children}
     </AdminShell>

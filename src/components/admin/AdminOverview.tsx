@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import {
   type AlertItem,
   ageText,
@@ -30,6 +30,7 @@ import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { type Resource, useAdminResource } from "./admin-data";
 import { CountUp, order, Pulse, useReorder } from "./admin-motion";
+import table from "./admin-table.module.css";
 import styles from "./admin-web.module.css";
 import { DecisionCardActions } from "./DecisionBoard";
 import { kindLabels } from "./decision-actions";
@@ -196,13 +197,8 @@ export function AdminOverview({
     <div className={styles.stack}>
       <section className={styles.hello} aria-label="Danas">
         <p>
-          <b>{hello?.hello ?? "Dobar dan."}</b> {hello?.date}
-          {decisions.data && (
-            <>
-              {" · "}
-              {groupDigits(decisions.data.open)} čeka tvoju odluku
-            </>
-          )}
+          {hello?.date}
+          {decisions.data && <> {groupDigits(decisions.data.open)} čeka tebe.</>}
           {overview.data && (
             <>
               {" · "}
@@ -299,165 +295,179 @@ export function AdminOverview({
         )}
       </section>
 
-      <div className={styles.overviewGrid}>
-        <section className={styles.card} aria-labelledby="admin-decide">
-          <div className={styles.cardHead}>
-            <span>
-              <h2 id="admin-decide" className={styles.cardTitle}>
-                Čeka tebe
-              </h2>
-              <small>
-                Članovi, djelatnosti, reels, prijave i investitori u jednoj listi
-                {decisions.data && ` · ${decisions.data.open} · najstarije prvo`}
-              </small>
+      {/* "Čeka tebe" as drawn on "Računar": one table, oldest first, the action at the end. */}
+      <section aria-labelledby="admin-decide" className={styles.stack}>
+        <div className={styles.tableHead}>
+          <h2 id="admin-decide" className={styles.cardTitle}>
+            Čeka tebe
+          </h2>
+          <button type="button" className={styles.ghost} onClick={() => onNavigate("decisions")}>
+            Otvori ploču
+          </button>
+        </div>
+        {decisions.error && (
+          <p role="alert" className={styles.error}>
+            {decisions.error}
+          </p>
+        )}
+        <ul className={table.box} aria-busy={decisions.loading || undefined}>
+          <li className={`${table.tr} ${table.th}`} aria-hidden="true">
+            <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
+              Vrsta
             </span>
-            <button type="button" className={styles.ghost} onClick={() => onNavigate("decisions")}>
-              Otvori ploču
-            </button>
-          </div>
-          {decisions.error && (
-            <p role="alert" className={styles.error}>
-              {decisions.error}
-            </p>
+            <span className={table.c}>Šta</span>
+            <span className={table.fix} style={{ "--w": "90px" } as CSSProperties}>
+              Kada
+            </span>
+            <span className={table.fix} style={{ "--w": "180px" } as CSSProperties} />
+          </li>
+          {decisions.data && !waiting.length && (
+            <li className={table.empty}>Ništa ne čeka tebe.</li>
           )}
-          {decisions.data && !waiting.length && <p className={styles.empty}>Ništa ne čeka tebe.</p>}
-          <ul className={styles.decideList}>
-            {waiting.map((row, index) => (
-              <li key={`${row.kind}:${row.id}`} data-admin-anim="rise" style={order(index)}>
+          {waiting.map((row) => (
+            <li key={`${row.kind}:${row.id}`} className={table.tr}>
+              <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
                 <span className={styles.kind} data-kind={row.kind}>
                   {kindLabels[row.kind]}
                 </span>
-                <span className={styles.decideText}>
-                  <b>{row.title}</b>
-                  <small>{row.detail}</small>
-                </span>
-                <span className={styles.age}>{now ? ageText(row.at, now.getTime()) : ""}</span>
+              </span>
+              <span className={table.c}>
+                <b>{row.title}</b>
+                <small>{row.detail}</small>
+              </span>
+              <span className={table.fix} style={{ "--w": "90px" } as CSSProperties}>
+                {now ? ageText(row.at, now.getTime()) : ""}
+              </span>
+              <span
+                className={`${table.end} ${table.fix}`}
+                style={{ "--w": "180px" } as CSSProperties}
+              >
                 <DecisionCardActions accountId={accountId} row={row} onDecided={onDecided} />
-              </li>
-            ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className={styles.overviewGrid} data-pair="">
+        <section className={styles.card} aria-labelledby="admin-good">
+          <div className={styles.cardHead}>
+            <span>
+              <h2 id="admin-good" className={styles.cardTitle}>
+                Pozitivno
+              </h2>
+              <small>Čestitke su spremne, šalješ ih ti</small>
+            </span>
+          </div>
+          {overview.data && !overview.data.positive.length && (
+            <p className={styles.empty}>
+              Još nema djelatnosti s dovoljno pregleda ili termina za čestitku.
+            </p>
+          )}
+          <ul className={styles.goodList}>
+            {overview.data?.positive.slice(0, 5).map((item, index) => {
+              const prepared = positiveMessage(item);
+              return (
+                <li key={prepared.id} data-admin-anim="rise" style={order(index)}>
+                  <span className={styles.goodMark} aria-hidden="true">
+                    <Icon name="star" />
+                  </span>
+                  <span className={styles.decideText}>
+                    <b>{item.title}</b>
+                    <small>
+                      {item.kind === "najposjeceniji"
+                        ? `Najposjećeniji: ${item.category}${item.city ? `, ${item.city}` : ""}`
+                        : item.kind === "termini"
+                          ? `Najviše termina ove sedmice: ${item.value}`
+                          : `Pregledi +${item.percent} % za 30 dana`}
+                    </small>
+                  </span>
+                  {sent.includes(prepared.id) ? (
+                    <span className={styles.sentMark}>Poslano</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.small}
+                      onClick={() => setMessage(prepared)}
+                    >
+                      Pošalji
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
 
-        <div className={styles.stack}>
-          <section className={styles.card} aria-labelledby="admin-good">
-            <div className={styles.cardHead}>
-              <span>
-                <h2 id="admin-good" className={styles.cardTitle}>
-                  Pozitivno
-                </h2>
-                <small>Čestitke su spremne, šalješ ih ti</small>
+        <section className={styles.card} aria-labelledby="admin-ending">
+          <div className={styles.cardHead}>
+            <span>
+              <h2 id="admin-ending" className={styles.cardTitle}>
+                Ističe uskoro
+              </h2>
+              <small>Sljedećih 30 dana</small>
+            </span>
+            <button type="button" className={styles.ghost} onClick={() => onNavigate("alerts")}>
+              Upozorenja
+            </button>
+          </div>
+          <div className={styles.timeline} aria-hidden="true">
+            {[0, 7, 14, 21, 30].map((day) => (
+              <span key={day} style={{ left: `${(day / 30) * 100}%` }}>
+                {day === 0 ? "danas" : day === 30 ? "30 dana" : day}
               </span>
-            </div>
-            {overview.data && !overview.data.positive.length && (
-              <p className={styles.empty}>
-                Još nema djelatnosti s dovoljno pregleda ili termina za čestitku.
-              </p>
-            )}
-            <ul className={styles.goodList}>
-              {overview.data?.positive.slice(0, 5).map((item, index) => {
-                const prepared = positiveMessage(item);
+            ))}
+            {now &&
+              ending.map((item) => {
+                const left = Math.min(
+                  1,
+                  (Date.parse(item.endsAt) - now.getTime()) / (30 * 86_400_000),
+                );
                 return (
-                  <li key={prepared.id} data-admin-anim="rise" style={order(index)}>
-                    <span className={styles.goodMark} aria-hidden="true">
-                      <Icon name="star" />
+                  <i
+                    key={item.id}
+                    style={{ left: `${left * 100}%` }}
+                    data-urgent={left * 30 <= alertRules.promotionUrgentDays || undefined}
+                  />
+                );
+              })}
+          </div>
+          <ul className={styles.endingList}>
+            {now &&
+              ending.map((item, index) => {
+                const daysLeft = Math.max(
+                  0,
+                  Math.ceil((Date.parse(item.endsAt) - now.getTime()) / 86_400_000),
+                );
+                return (
+                  <li key={item.id} data-admin-anim="rise" style={order(index)}>
+                    <span className={styles.daysLeft}>
+                      {daysLeft === 1 ? "1 dan" : `${daysLeft} dana`}
                     </span>
                     <span className={styles.decideText}>
                       <b>{item.title}</b>
-                      <small>
-                        {item.kind === "najposjeceniji"
-                          ? `Najposjećeniji: ${item.category}${item.city ? `, ${item.city}` : ""}`
-                          : item.kind === "termini"
-                            ? `Najviše termina ove sedmice: ${item.value}`
-                            : `Pregledi +${item.percent} % za 30 dana`}
-                      </small>
+                      <small>Sponzorisano ističe {shortDate(item.endsAt)}</small>
                     </span>
-                    {sent.includes(prepared.id) ? (
-                      <span className={styles.sentMark}>Poslano</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.small}
-                        onClick={() => setMessage(prepared)}
-                      >
-                        Pošalji
-                      </button>
+                    {daysLeft <= alertRules.promotionUrgentDays && (
+                      <Pulse tone="danger" label="Hitno" />
                     )}
                   </li>
                 );
               })}
-            </ul>
-          </section>
-
-          <section className={styles.card} aria-labelledby="admin-ending">
-            <div className={styles.cardHead}>
-              <span>
-                <h2 id="admin-ending" className={styles.cardTitle}>
-                  Ističe uskoro
-                </h2>
-                <small>Sljedećih 30 dana</small>
-              </span>
-              <button type="button" className={styles.ghost} onClick={() => onNavigate("alerts")}>
-                Upozorenja
-              </button>
-            </div>
-            <div className={styles.timeline} aria-hidden="true">
-              {[0, 7, 14, 21, 30].map((day) => (
-                <span key={day} style={{ left: `${(day / 30) * 100}%` }}>
-                  {day === 0 ? "danas" : day === 30 ? "30 dana" : day}
-                </span>
-              ))}
-              {now &&
-                ending.map((item) => {
-                  const left = Math.min(
-                    1,
-                    (Date.parse(item.endsAt) - now.getTime()) / (30 * 86_400_000),
-                  );
-                  return (
-                    <i
-                      key={item.id}
-                      style={{ left: `${left * 100}%` }}
-                      data-urgent={left * 30 <= alertRules.promotionUrgentDays || undefined}
-                    />
-                  );
-                })}
-            </div>
-            <ul className={styles.endingList}>
-              {now &&
-                ending.map((item, index) => {
-                  const daysLeft = Math.max(
-                    0,
-                    Math.ceil((Date.parse(item.endsAt) - now.getTime()) / 86_400_000),
-                  );
-                  return (
-                    <li key={item.id} data-admin-anim="rise" style={order(index)}>
-                      <span className={styles.daysLeft}>
-                        {daysLeft === 1 ? "1 dan" : `${daysLeft} dana`}
-                      </span>
-                      <span className={styles.decideText}>
-                        <b>{item.title}</b>
-                        <small>Sponzorisano ističe {shortDate(item.endsAt)}</small>
-                      </span>
-                      {daysLeft <= alertRules.promotionUrgentDays && (
-                        <Pulse tone="danger" label="Hitno" />
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
-            {overview.data && !ending.length && (
-              <p className={styles.empty}>Nijedno isticanje ne ističe u sljedećih 30 dana.</p>
-            )}
-            {billing ? (
-              <p className={styles.missing}>
-                Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”.
-              </p>
-            ) : (
-              <p className={styles.missing}>
-                Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina.
-              </p>
-            )}
-          </section>
-        </div>
+          </ul>
+          {overview.data && !ending.length && (
+            <p className={styles.empty}>Nijedno isticanje ne ističe u sljedećih 30 dana.</p>
+          )}
+          {billing ? (
+            <p className={styles.missing}>
+              Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”.
+            </p>
+          ) : (
+            <p className={styles.missing}>
+              Rok članarine i besplatne godine: bez podataka. Čeka odluku od kada teče članarina.
+            </p>
+          )}
+        </section>
       </div>
 
       <p className={styles.note}>

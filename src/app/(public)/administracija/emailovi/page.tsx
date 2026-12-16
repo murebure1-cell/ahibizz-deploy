@@ -90,41 +90,67 @@ export default async function AdminMailPage({
           </div>
         </Form>
 
-        <section className={styles.preview} aria-labelledby="email-subject">
-          <header className={styles.subject}>
-            <div>
-              <span className={styles.label}>Predmet</span>
-              <h2 id="email-subject">{email.subject}</h2>
+        {/* As drawn on "Računar": every mail in a list beside the preview (on a computer). */}
+        <div className={styles.split}>
+          <nav className={styles.list} aria-label="Sve poruke">
+            {groups.map((group) => (
+              <section key={group}>
+                <h2>{group}</h2>
+                <ul>
+                  {mailExamples
+                    .filter((item) => item.group === group)
+                    .map((item) => (
+                      <li key={item.id}>
+                        <Link
+                          href={`${adminMailPath}?primjer=${encodeURIComponent(item.id)}`}
+                          scroll={false}
+                          aria-current={item.id === selected.id ? "page" : undefined}
+                        >
+                          <span>{item.label}</span>
+                          <span className={styles.look}>Pregled</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ))}
+          </nav>
+          <section className={styles.preview} aria-labelledby="email-subject">
+            <header className={styles.subject}>
+              <div>
+                <span className={styles.label}>Predmet</span>
+                <h2 id="email-subject">{email.subject}</h2>
+              </div>
+              <span className={selected.active ? styles.active : styles.draft}>
+                {selected.active ? "Aktivno slanje" : "Predložak"}
+              </span>
+            </header>
+            <fieldset className={styles.devices}>
+              <legend className={styles.hidden}>Širina pregleda</legend>
+              <label>
+                <input type="radio" name="device" value="desktop" defaultChecked />
+                <span>Računar</span>
+              </label>
+              <label>
+                <input type="radio" name="device" value="phone" />
+                <span>Telefon</span>
+              </label>
+            </fieldset>
+            <div className={styles.canvas}>
+              <iframe
+                key={selected.id}
+                title={`Pregled emaila · ${email.subject}`}
+                sandbox=""
+                referrerPolicy="no-referrer"
+                srcDoc={emailPreviewDocument(email.html, origin)}
+              />
             </div>
-            <span className={selected.active ? styles.active : styles.draft}>
-              {selected.active ? "Aktivno slanje" : "Predložak"}
-            </span>
-          </header>
-          <fieldset className={styles.devices}>
-            <legend className={styles.hidden}>Širina pregleda</legend>
-            <label>
-              <input type="radio" name="device" value="desktop" defaultChecked />
-              <span>Računar</span>
-            </label>
-            <label>
-              <input type="radio" name="device" value="phone" />
-              <span>Telefon</span>
-            </label>
-          </fieldset>
-          <div className={styles.canvas}>
-            <iframe
-              key={selected.id}
-              title={`Pregled emaila · ${email.subject}`}
-              sandbox=""
-              referrerPolicy="no-referrer"
-              srcDoc={emailPreviewDocument(email.html, origin)}
-            />
-          </div>
-          <details className={styles.plain}>
-            <summary>Tekstualna verzija</summary>
-            <pre>{email.text}</pre>
-          </details>
-        </section>
+            <details className={styles.plain}>
+              <summary>Tekstualna verzija</summary>
+              <pre>{email.text}</pre>
+            </details>
+          </section>
+        </div>
       </div>
     </main>
   );
