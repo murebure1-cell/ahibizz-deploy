@@ -117,6 +117,8 @@ function BookingWorkspace({
     readController = useRef<AbortController | null>(null),
     appliedOffer = useRef(offer),
     receipt = useRef(done),
+    // A failed request's message must survive the slot reload that follows it.
+    keepError = useRef(false),
     operation = useRef(createBookingSubmission(businessId));
   const api = useRef(request);
   api.current = request;
@@ -221,7 +223,8 @@ function BookingWorkspace({
       return;
     const configurationVersion = config.version;
     setLoading(true);
-    setError("");
+    if (keepError.current) keepError.current = false;
+    else setError("");
     setSelection("");
     setSlots([]);
     async function read() {
@@ -310,6 +313,7 @@ function BookingWorkspace({
     setBusy(true);
     setError("");
     setLogin(false);
+    keepError.current = false;
     try {
       let entry: BookingEntry;
       if (!retry) {
@@ -363,6 +367,7 @@ function BookingWorkspace({
       }
       setUncertain(false);
       submissionRequest.current = null;
+      keepError.current = true;
       if (
         failure instanceof BookingRequestError &&
         [
