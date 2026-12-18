@@ -156,6 +156,8 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
           durationMinutes: 45,
           priceMinor: 4500,
           active: true,
+          description: null,
+          photoSlots: [],
         },
         {
           id: "00100000-0000-4000-8000-000000000102",
@@ -163,6 +165,8 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
           durationMinutes: 60,
           priceMinor: 6000,
           active: true,
+          description: null,
+          photoSlots: [],
         },
         {
           id: "00100000-0000-4000-8000-000000000103",
@@ -170,6 +174,8 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
           durationMinutes: 30,
           priceMinor: 4000,
           active: true,
+          description: null,
+          photoSlots: [],
         },
       ],
       // Made-up people, so "Ko radi uslugu" and "Samo žensko osoblje" can be seen in the preview.
@@ -318,6 +324,8 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
         durationMinutes,
         priceMinor: integer(item.priceMinor, 0, 10_000_000),
         active: item.active,
+        description: null,
+        photoSlots: [],
       };
     });
     // Left out, the people stay; a person who is no longer listed cannot be sent again.

@@ -41,7 +41,18 @@ const config = (enabled = true): PublicBookingConfiguration => ({
   enabled,
   timezone: "Europe/Sarajevo",
   version: 1,
-  services: enabled ? [{ id: serviceId, name: "Šišanje", durationMinutes: 30, priceMinor: 0 }] : [],
+  services: enabled
+    ? [
+        {
+          id: serviceId,
+          name: "Šišanje",
+          durationMinutes: 30,
+          priceMinor: 0,
+          description: null,
+          photoSlots: [],
+        },
+      ]
+    : [],
 });
 const slot = (startsAt: string) => ({
   startsAt,

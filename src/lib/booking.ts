@@ -8,8 +8,20 @@ export type BookingServiceOption = {
   durationMinutes: number;
   priceMinor: number;
   active: boolean;
+  /** Shown on the service in "Ponuda" (2026-12-18). */
+  description: string | null;
+  /** Gallery slots of the business, in order; the first is the cover. */
+  photoSlots: number[];
 };
-export type BookingServiceInput = Omit<BookingServiceOption, "id"> & { id?: string };
+/** Description and photos are optional: a client that does not send them keeps what is stored. */
+export type BookingServiceInput = Omit<
+  BookingServiceOption,
+  "id" | "description" | "photoSlots"
+> & {
+  id?: string;
+  description?: string | null;
+  photoSlots?: number[];
+};
 /**
  * A person who performs services. Everyone performs every service and all share the one calendar
  * of the business. "woman" is the owner's statement, not a verification.

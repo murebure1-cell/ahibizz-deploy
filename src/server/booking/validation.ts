@@ -123,7 +123,15 @@ export function settingsInput(input: unknown): BookingSettingsInput {
   }
   const seen = new Set<string>();
   const services = value.services.map((item) => {
-    const row = object(item, ["id", "name", "durationMinutes", "priceMinor", "active"]);
+    const row = object(item, [
+      "id",
+      "name",
+      "durationMinutes",
+      "priceMinor",
+      "active",
+      "description",
+      "photoSlots",
+    ]);
     const id = row.id === undefined ? undefined : uuid(row.id),
       name = text(row.name, 120) as string;
     if (id && seen.has(id)) fail(400, "INVALID_BOOKING_INPUT");
@@ -132,7 +140,32 @@ export function settingsInput(input: unknown): BookingSettingsInput {
       priceMinor = integer(row.priceMinor, 0, 10000000);
     if (durationMinutes % 5 !== 0 || typeof row.active !== "boolean")
       fail(400, "INVALID_BOOKING_INPUT");
-    return { ...(id ? { id } : {}), name, durationMinutes, priceMinor, active: row.active };
+    // Left out by a client that does not know them: the stored description and photos stay.
+    const photoSlots = row.photoSlots;
+    if (
+      photoSlots !== undefined &&
+      (!Array.isArray(photoSlots) ||
+        photoSlots.length > 8 ||
+        photoSlots.some((s) => typeof s !== "number" || !Number.isInteger(s) || s < 1 || s > 8) ||
+        new Set(photoSlots).size !== photoSlots.length)
+    )
+      fail(400, "INVALID_BOOKING_INPUT");
+    return {
+      ...(id ? { id } : {}),
+      name,
+      durationMinutes,
+      priceMinor,
+      active: row.active,
+      ...(row.description === undefined
+        ? {}
+        : {
+            description:
+              row.description === null || row.description === ""
+                ? null
+                : (text(row.description, 1000) as string),
+          }),
+      ...(photoSlots === undefined ? {} : { photoSlots: photoSlots as number[] }),
+    };
   });
   // An older client (the native app) sends no staff; the saved people then stay as they are.
   let staff: BookingStaffInput[] | undefined;
