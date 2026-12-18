@@ -1,0 +1,29 @@
+import type { PackageId } from "./packages";
+
+/** "Ponuda" of a business (2026-12-18): a product is asked about, an add-on goes with a unit. */
+export type OfferItemKind = "product" | "addon";
+export const OFFER_PRICE_UNITS = ["piece", "day", "hour", "night"] as const;
+export type OfferPriceUnit = (typeof OFFER_PRICE_UNITS)[number];
+export const offerDescriptionMin = 20;
+
+export type OfferItem = {
+  id: string;
+  kind: OfferItemKind;
+  name: string;
+  description: string;
+  /** Gallery slots of the business, in order; the first is the cover. */
+  photoSlots: number[];
+  priceMinor: number;
+  priceUnit: OfferPriceUnit;
+  /** Vehicle, stay unit or booking service ids; empty for a product. */
+  appliesTo: string[];
+  enabled: boolean;
+  version: number;
+};
+export type OfferItemInput = Omit<OfferItem, "id" | "version"> & {
+  id?: string;
+  expectedVersion: number;
+};
+
+/** Products and add-ons together, per business (the owner's limits of 2026-12-16). */
+export const offerItemLimits: Record<PackageId, number> = { basic: 3, startup: 10, business: 20 };
