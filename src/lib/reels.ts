@@ -3,7 +3,9 @@ import type { Locale } from "./i18n/locales";
 import { localNumber } from "./number-format";
 
 export const reelPartBytes = 768 * 1024;
-export const reelMaxBytes = 32 * reelPartBytes;
+/** 100 MB, the owner's decision of 2026-12-18; migration 0107 holds the same limit. */
+export const reelMaxBytes = 100 * 1024 * 1024;
+export const reelMaxParts = Math.ceil(reelMaxBytes / reelPartBytes);
 export const reelMaxDuration = 90;
 export const reelMinDuration = 1;
 export const reelPosterEdge = 720;

@@ -507,6 +507,54 @@ export async function testVehicleRentals(
     },
   );
   await t.test(
+    "a vehicle shows up to eight photos; an older client changes only the first",
+    async () => {
+      await pool.query(
+        `INSERT INTO directory_business_image(business_id,kind,slot,bytes,mime,width,height,version)
+      SELECT $1,'gallery',slot,decode('aabbcc','hex'),'image/webp',20,10,(SELECT version FROM directory_business WHERE id=$1) FROM generate_series(1,3) slot
+      ON CONFLICT DO NOTHING`,
+        [agency.id],
+      );
+      const {
+        businessId: _business,
+        version,
+        photoSlot: _photo,
+        photoSlots: _photos,
+        ...rest
+      } = first;
+      const input = { ...rest, expectedVersion: version };
+      for (const wrong of [[1, 1], [9], [1, 2, 3, 4, 5, 6, 7, 8, 1], "1", [7]]) {
+        const refused = await http(ownerPath, owner, { ...input, photoSlots: wrong });
+        assert.equal(refused.status, 400, JSON.stringify(wrong));
+      }
+      const three = await http(ownerPath, owner, { ...input, photoSlots: [2, 1, 3] });
+      assert.equal(three.status, 200, JSON.stringify(three.data));
+      assert.deepEqual(
+        [three.data.vehicle.photoSlot, three.data.vehicle.photoSlots],
+        [2, [2, 1, 3]],
+      );
+      const older = await http(ownerPath, owner, {
+        ...input,
+        expectedVersion: three.data.vehicle.version,
+        photoSlot: 3,
+      });
+      assert.deepEqual([older.data.vehicle.photoSlot, older.data.vehicle.photoSlots], [3, [3, 1]]);
+      const shown = (await http(publicPath)).data.vehicles.find((v) => v.id === first.id);
+      assert.deepEqual(shown.photoSlots, [3, 1]);
+      const none = await http(ownerPath, owner, {
+        ...input,
+        expectedVersion: older.data.vehicle.version,
+        photoSlot: null,
+      });
+      assert.deepEqual([none.data.vehicle.photoSlot, none.data.vehicle.photoSlots], [null, []]);
+      first = none.data.vehicle;
+      await assert.rejects(
+        pool.query("UPDATE rental_vehicle SET photo_slots='{2}' WHERE id=$1", [first.id]),
+        { code: "23514" },
+      );
+    },
+  );
+  await t.test(
     "a revoked session or a listing returned to draft cannot create a rental",
     async () => {
       await auth.api.signOut({ headers: other.headers });
