@@ -396,6 +396,8 @@ function messageIdentity(message: Outgoing, domain: string): { messageId?: strin
     case "new-sign-in":
     case "new-message":
     case "new-review":
+    case "admin-waiting":
+    case "reel-decided":
       return { messageId: `<notice-${message.mailId}@${domain}>` };
     case "membership-free-30":
     case "membership-free-7":
@@ -437,6 +439,8 @@ export function emailContent(message: Outgoing) {
     case "new-sign-in":
     case "new-message":
     case "new-review":
+    case "admin-waiting":
+    case "reel-decided":
       return noticeMailContent(message);
     case "membership-free-30":
     case "membership-free-7":

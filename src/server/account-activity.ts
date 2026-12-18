@@ -16,7 +16,7 @@ const visible = `FROM account_activity a
   LEFT JOIN booking_entry service ON a.kind='service' AND service.id=a.subject_id
   LEFT JOIN rental_booking rental ON a.kind='rental' AND rental.id=a.subject_id
   LEFT JOIN stay_booking stay ON a.kind='stay' AND stay.id=a.subject_id
-  LEFT JOIN business_reel reel ON a.kind='reel' AND reel.id=a.subject_id
+  LEFT JOIN business_reel reel ON (a.kind='reel' OR (a.kind='admin' AND a.action='reel')) AND reel.id=a.subject_id
   LEFT JOIN business_offer offer ON a.kind='offer' AND offer.id=a.subject_id
   LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
     AND friend.version=a.version

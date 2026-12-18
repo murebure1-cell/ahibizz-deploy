@@ -5,6 +5,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { sendBookingMail } from "../../src/server/booking-mail.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { migrationVersions } from "../migration-versions.mjs";
 import { testBusinessToday } from "./business-today-cases.mjs";
@@ -1875,6 +1876,40 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const unrelated = await pool.query(`SELECT count(*)::int AS n FROM account_activity a
           JOIN booking_entry e ON a.kind='service' AND e.id=a.subject_id WHERE e.kind<>'customer'`);
           assert.equal(unrelated.rows[0].n, 0);
+          // Each kind of request also mails the business owner (booking-mail, owner-requested).
+          for (const kind of ["service", "rental", "stay"]) {
+            const request = (
+              await pool.query(
+                `SELECT a.subject_id,a.version,u.email FROM account_activity a
+                 JOIN auth_user u ON u.id=a.recipient_id
+                 WHERE a.kind=$1 AND a.action='request' AND a.owner_side
+                   AND u.approval='approved' AND u."emailVerified"
+                 ORDER BY a.created_at DESC LIMIT 1`,
+                [kind],
+              )
+            ).rows[0];
+            assert.ok(request, kind);
+            const mails = [];
+            await sendBookingMail(
+              pool,
+              baseURL,
+              async (message) => {
+                mails.push(message);
+              },
+              {
+                category: kind,
+                bookingId: request.subject_id,
+                version: request.version,
+                previousStatus: null,
+              },
+              false,
+            );
+            assert.deepEqual(
+              mails.map((message) => [message.to, message.event]),
+              [[request.email, "owner-requested"]],
+              kind,
+            );
+          }
         },
       );
       await t.test(

@@ -197,3 +197,17 @@
   color: var(--ui-accent-text);
   font-weight: var(--fw-bold);
 }
+
+.pushPrompt {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.pushPrompt a {
+  color: var(--ui-accent-text);
+  font-weight: 600;
+}
