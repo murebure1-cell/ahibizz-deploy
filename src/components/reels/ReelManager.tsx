@@ -310,7 +310,7 @@ export function ReelManager({
                 <label>
                   {t("Video")}
                   <input name="video" type="file" accept="video/mp4,.mp4" required />
-                  <small>{t("MP4 (H.264), 1–90 sekundi, do 24 MB.")}</small>
+                  <small>{t("MP4 (H.264), 1–90 sekundi, do 100 MB.")}</small>
                 </label>
                 <label>
                   {t("Naslovnica")} <span>(opcionalno)</span>

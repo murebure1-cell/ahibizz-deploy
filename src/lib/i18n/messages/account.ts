@@ -1343,11 +1343,11 @@ export const account: Messages = {
   "Novi reel": ["New Reel", "Neues Reel", "Reel جديد", "Yeni Reel"],
   "Naziv snimka": ["Video title", "Titel des Videos", "عنوان الفيديو", "Video başlığı"],
   Video: ["Video", "Video", "فيديو", "Video"],
-  "MP4 (H.264), 1–90 sekundi, do 24 MB.": [
-    "MP4 (H.264), 1–90 seconds, up to 24 MB.",
-    "MP4 (H.264), 1–90 Sekunden, bis 24 MB.",
-    "MP4 (H.264)، من 1 إلى 90 ثانية، حتى 24 ميغابايت.",
-    "MP4 (H.264), 1–90 saniye, en fazla 24 MB.",
+  "MP4 (H.264), 1–90 sekundi, do 100 MB.": [
+    "MP4 (H.264), 1–90 seconds, up to 100 MB.",
+    "MP4 (H.264), 1–90 Sekunden, bis 100 MB.",
+    "MP4 (H.264)، من 1 إلى 90 ثانية، حتى 100 ميغابايت.",
+    "MP4 (H.264), 1–90 saniye, en fazla 100 MB.",
   ],
   "JPG, PNG ili WebP do 768 KB. Može se izdvojiti i kadar iz snimka.": [
     "JPG, PNG or WebP up to 768 KB. A frame from the video can be used too.",

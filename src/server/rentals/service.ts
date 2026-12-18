@@ -51,7 +51,7 @@ type BookingRow = Omit<RentalBooking, "startsAt" | "endsAt" | "totalMinor"> & {
   fingerprint: string;
 };
 const vehicleColumns = `id,business_id AS "businessId",name,brand,model,year,seats,fuel,transmission,body,doors,extras,description,
-  photo_slot AS "photoSlot",price_minor AS "priceMinor",price_unit AS "priceUnit",enabled,version,
+  photo_slot AS "photoSlot",photo_slots::int[] AS "photoSlots",price_minor AS "priceMinor",price_unit AS "priceUnit",enabled,version,
   vehicle_key AS key,(archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",vehicle_id AS "vehicleId",
   vehicle_name AS "vehicleName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
@@ -300,7 +300,16 @@ export function createRentalService({
             [id, b.id],
           )
         ).rows[0];
-        const photoSlot = data.photoSlot === undefined ? (old?.photoSlot ?? null) : data.photoSlot;
+        // photoSlots wins; a client that sends only photoSlot replaces the first photo and keeps the rest.
+        const oldSlots = old?.photoSlots ?? [];
+        const photoSlots =
+          data.photoSlots ??
+          (data.photoSlot === undefined
+            ? oldSlots
+            : data.photoSlot === null
+              ? []
+              : [data.photoSlot, ...oldSlots.slice(1).filter((s) => s !== data.photoSlot)]);
+        const photoSlot = photoSlots[0] ?? null;
         // A client that does not send body, doors or extras keeps what is stored.
         const body = data.body === undefined ? (old?.body ?? null) : data.body;
         const doors = data.doors === undefined ? (old?.doors ?? null) : data.doors;
@@ -323,19 +332,21 @@ export function createRentalService({
           body,
           doors,
           extras,
+          photoSlots,
         ];
         if (old && data.expectedVersion === 0 && old.version === 1 && !old.archived) {
           const {
             id: _id,
             expectedVersion: _version,
             photoSlot: _photo,
+            photoSlots: _photos,
             body: _body,
             doors: _doors,
             extras: _extras,
             ...fields
           } = data;
           if (
-            old.photoSlot === photoSlot &&
+            old.photoSlots.join() === photoSlots.join() &&
             old.body === body &&
             old.doors === doors &&
             old.extras.join() === extras.join() &&
@@ -347,18 +358,19 @@ export function createRentalService({
         }
         if ((old?.version ?? 0) !== data.expectedVersion || old?.archived)
           fail(409, "VERSION_CONFLICT");
-        if (photoSlot !== null && photoSlot !== old?.photoSlot) {
+        const newSlots = photoSlots.filter((s) => !oldSlots.includes(s));
+        if (newSlots.length) {
           const exists = await client.query(
-            "SELECT 1 FROM directory_business_image WHERE business_id=$1 AND kind='gallery' AND slot=$2 FOR SHARE",
-            [b.id, photoSlot],
+            "SELECT 1 FROM directory_business_image WHERE business_id=$1 AND kind='gallery' AND slot=ANY($2::int[]) FOR SHARE",
+            [b.id, newSlots],
           );
-          if (!exists.rowCount) fail(400, "INVALID_RENTAL_PHOTO");
+          if (exists.rowCount !== newSlots.length) fail(400, "INVALID_RENTAL_PHOTO");
         }
         if (old) {
           const updated = await client.query<VehicleRow>(
             `UPDATE rental_vehicle SET name=$3,brand=$4,model=$5,year=$6,seats=$7,
             fuel=$8,transmission=$9,description=$10,photo_slot=$11,price_minor=$12,price_unit=$13,enabled=$14,
-            body=$15,doors=$16,extras=$17,version=version+1
+            body=$15,doors=$16,extras=$17,photo_slots=$18,version=version+1
             WHERE id=$1 AND business_id=$2 RETURNING ${vehicleColumns}`,
             values,
           );
@@ -381,8 +393,8 @@ export function createRentalService({
           const added = await client.query<VehicleRow>(
             `INSERT INTO rental_vehicle
             (id,business_id,name,brand,model,year,seats,fuel,transmission,description,photo_slot,price_minor,price_unit,enabled,
-            body,doors,extras,free_slot)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING ${vehicleColumns}`,
+            body,doors,extras,photo_slots,free_slot)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING ${vehicleColumns}`,
             [...values, free.slot],
           );
           return vehicleDto(added.rows[0] ?? fail(503, "RENTAL_UNAVAILABLE"));
