@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../lib/account-return";
+import { adminActivityPath } from "../lib/activity";
 import { helpTicketLabel } from "../lib/help-center";
 import { messageLink } from "../lib/messaging";
 import { openingState } from "../lib/opening";
@@ -198,6 +199,7 @@ type Claimed = {
   thread_id: string | null;
   message_sequence: number | null;
   review_id: string | null;
+  activity_id: string | null;
   device_label: string | null;
   created_at: Date;
   email: string | null;
@@ -217,6 +219,53 @@ async function compose(
   const common = { to: item.email, mailId: item.id };
   const at = item.created_at.toISOString();
   switch (item.kind) {
+    case "admin-waiting":
+    case "reel-decided": {
+      // The bell row (0110) says what it is about; it is gone if the account was erased.
+      const { rows } = await pool.query<{
+        action: string;
+        title: string | null;
+        reel_title: string | null;
+        review_body: string | null;
+        business_id: string | null;
+        still_waiting: boolean;
+      }>(
+        // A thing decided before the mail goes out is not told any more.
+        `SELECT a.action, b.title, r.title AS reel_title, rv.body AS review_body, a.business_id,
+           CASE a.action WHEN 'business' THEN b.status='pending'
+             WHEN 'changes' THEN b.editorial_revision IS NOT NULL
+             WHEN 'reel' THEN r.status='pending'
+             WHEN 'review' THEN rv.id IS NOT NULL AND NOT rv.hidden AND NOT rv.withdrawn
+             ELSE true END AS still_waiting
+         FROM account_activity a
+         LEFT JOIN directory_business b ON b.id=a.business_id
+         LEFT JOIN business_reel r ON a.action IN ('reel','published','rejected') AND r.id=a.subject_id
+         LEFT JOIN business_review rv ON a.action='review' AND rv.id=a.subject_id
+         WHERE a.id=$1 AND a.recipient_id=$2`,
+        [item.activity_id, item.recipient_user_id],
+      );
+      const row = rows[0];
+      if (!row || (item.kind === "admin-waiting" && !row.still_waiting)) return null;
+      const business = row.title?.replace(/\s+/gu, " ").trim() || "Djelatnost";
+      if (item.kind === "reel-decided")
+        return {
+          kind: item.kind,
+          ...common,
+          url: href(`/nalog/reels?djelatnost=${row.business_id}`, baseURL),
+          published: row.action === "published",
+          title: row.reel_title?.trim() || "Reel",
+          business,
+        };
+      const what = row.action as "business" | "changes" | "reel" | "review";
+      return {
+        kind: item.kind,
+        ...common,
+        url: href(adminActivityPath(what), baseURL),
+        what,
+        business,
+        subject: row.reel_title ?? row.review_body ?? null,
+      };
+    }
     case "business-submitted":
     case "business-published":
     case "business-returned":
@@ -497,7 +546,7 @@ export async function deliverNextNoticeMail(
      FROM candidate WHERE candidate.id = m.id
      RETURNING m.id, m.kind, m.recipient_user_id, m.business_id, m.business_version,
        m.verification_kind, m.verification_version, m.account_audit_id, m.support_request_id,
-       m.thread_id, m.message_sequence, m.review_id, m.device_label, m.created_at,
+       m.thread_id, m.message_sequence, m.review_id, m.activity_id, m.device_label, m.created_at,
        COALESCE(m.recipient_email, (SELECT u.email FROM auth_user u WHERE u.id = m.recipient_user_id
          AND u.erased_at IS NULL)) AS email,
        (SELECT u.approval FROM auth_user u WHERE u.id = m.recipient_user_id) AS approval,

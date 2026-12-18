@@ -14,7 +14,11 @@ export type ActivityKind =
   | "reel"
   | "connection"
   | "social_post"
-  | "offer";
+  | "offer"
+  /** Something waits for the administration (0110). */
+  | "admin"
+  /** The owner's business was published or returned (0110). */
+  | "business";
 export type ActivityAction =
   | "message"
   | "request"
@@ -25,7 +29,12 @@ export type ActivityAction =
   | "complete"
   | "published"
   | "rejected"
-  | "waiting";
+  | "waiting"
+  | "business"
+  | "changes"
+  | "reel"
+  | "review"
+  | "returned";
 export type ActivityRow = {
   id: string;
   version: number;
@@ -75,6 +84,14 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
       : msg("Novi zahtjev za prijateljstvo");
   if (kind === "social_post") return msg("Objava za mreže čeka tvoje odobrenje");
   if (kind === "offer") return msg("Nova akcija");
+  if (kind === "admin") {
+    if (action === "business") return msg("Nova djelatnost čeka pregled");
+    if (action === "changes") return msg("Izmjene djelatnosti čekaju pregled");
+    if (action === "reel") return msg("Reel čeka pregled");
+    return msg("Nova recenzija");
+  }
+  if (kind === "business")
+    return action === "published" ? msg("Djelatnost je objavljena") : msg("Djelatnost je vraćena");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -96,11 +113,20 @@ function calendarDay(startsAt: string | null, timezone: string | null) {
   }
 }
 
+/** Where the administration decides each waiting thing; the e-mail links to the same place. */
+export function adminActivityPath(action: ActivityAction | string): string {
+  if (action === "reel") return "/administracija/reels";
+  if (action === "review") return "/administracija?odjeljak=recenzije";
+  return "/administracija?odjeljak=pregled";
+}
+
 export function activityTarget(row: ActivityRow) {
   if (row.kind === "connection") return friendsPath;
   if (row.kind === "social_post") return marketingPath;
   if (row.kind === "offer")
     return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : "/akcije";
+  if (row.kind === "admin") return adminActivityPath(row.action);
+  if (row.kind === "business") return "/nalog?odjeljak=djelatnosti";
   if (!businessUuid(row.subjectId)) return activityInboxPath;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))

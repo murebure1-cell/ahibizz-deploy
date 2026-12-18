@@ -55,7 +55,21 @@ export type NewReviewEmail = Common &
     rating: number;
     text: string;
   }>;
+/** Something waits for the administration (0110). */
+export type AdminWaitingEmail = Common &
+  Readonly<{
+    kind: "admin-waiting";
+    what: "business" | "changes" | "reel" | "review";
+    business: string;
+    /** The Reel's title or the review's text, when there is one. */
+    subject: string | null;
+  }>;
+/** A Reel the person sent was published or returned (0110). */
+export type ReelDecidedEmail = Common &
+  Readonly<{ kind: "reel-decided"; published: boolean; title: string; business: string }>;
 export type NoticeEmail =
+  | AdminWaitingEmail
+  | ReelDecidedEmail
   | BusinessSubmittedEmail
   | BusinessPublishedEmail
   | BusinessReturnedEmail
@@ -83,7 +97,16 @@ export const noticeEmailKinds = [
   "new-sign-in",
   "new-message",
   "new-review",
+  "admin-waiting",
+  "reel-decided",
 ] as const satisfies readonly NoticeEmailKind[];
+
+const waitingTitles: Record<AdminWaitingEmail["what"], string> = {
+  business: "Nova djelatnost čeka pregled",
+  changes: "Izmjene djelatnosti čekaju pregled",
+  reel: "Reel čeka pregled",
+  review: "Nova recenzija",
+};
 
 const choiceNote = "Ove mailove možeš isključiti u Postavkama, pod Obavijesti.";
 const notMe = `Ako promjena nije tvoja, odmah postavi novu lozinku i piši na ${supportEmail}.`;
@@ -99,6 +122,35 @@ export function shortText(text: string, limit = 280): string {
 
 export function noticeMailContent(message: NoticeEmail) {
   switch (message.kind) {
+    case "admin-waiting":
+      return renderAhiEmail({
+        subject: `${waitingTitles[message.what]}: ${message.business} — AhiBizz`,
+        title: waitingTitles[message.what],
+        intro:
+          message.what === "review"
+            ? `„${message.business}“ ima novu recenziju. Pogledaj je i po potrebi sakrij.`
+            : `„${message.business}“ čeka odluku administracije.`,
+        details: [
+          { label: "Djelatnost", value: message.business },
+          ...(message.subject ? [{ label: "Sadržaj", value: shortText(message.subject) }] : []),
+        ],
+        actionLabel: "Otvori administraciju",
+        url: message.url,
+      });
+    case "reel-decided":
+      return renderAhiEmail({
+        subject: `${message.published ? "Reel je objavljen" : "Reel je vraćen"} — AhiBizz`,
+        title: message.published ? "Reel je objavljen" : "Reel je vraćen",
+        intro: message.published
+          ? `„${message.title}“ je sada vidljiv na AhiBizzu.`
+          : `„${message.title}“ nije objavljen. Pogledaj ga u svojim reelovima.`,
+        details: [
+          { label: "Reel", value: message.title },
+          { label: "Djelatnost", value: message.business },
+        ],
+        actionLabel: "Moji reelovi",
+        url: message.url,
+      });
     case "business-submitted":
       return renderAhiEmail({
         subject: `${message.business} je poslana na pregled — AhiBizz`,
