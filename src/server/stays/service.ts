@@ -24,6 +24,7 @@ import {
   bookingMailNotifier,
 } from "../booking-mail";
 import { type InventorySelection, inventoryAppointments } from "../inventory-appointments";
+import { addonsTotal, chosenAddons } from "../request-addons";
 import {
   decisionInput,
   fail,
@@ -54,7 +55,7 @@ const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.a
   u.price_minor AS "priceMinor",u.enabled,u.version,u.unit_key AS key,(u.archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",unit_id AS "unitId",
   unit_name AS "unitName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
-  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint`;
+  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint,addons`;
 function unitDto({ key: _key, archived: _archived, ...unit }: UnitRow): StayUnit {
   return unit;
 }
@@ -165,6 +166,8 @@ export function createStayService({
           data.checkIn,
           data.checkOut,
           data.expectedUnitVersion,
+          // Only a request with add-ons hashes them, so older requests keep their fingerprint.
+          ...(data.addons ? [data.addons] : []),
         ]),
       )
       .digest("hex");
@@ -203,14 +206,28 @@ export function createStayService({
       if (unit.archived || (kind === "customer" && !unit.enabled)) fail(409, "STAY_NOT_AVAILABLE");
       if (unit.version !== data.expectedUnitVersion) fail(409, "VERSION_CONFLICT");
       if (data.checkIn < dateKey(now(), b.timezone)) fail(400, "INVALID_STAY_INTERVAL");
-      const total = kind === "block" ? 0 : stayQuote(unit.priceMinor, data.checkIn, data.checkOut);
+      if (kind === "block" && data.addons) fail(400, "INVALID_STAY_INPUT");
+      const addons = await chosenAddons(
+        client,
+        b.id,
+        unit.id,
+        data.addons,
+        data.checkIn,
+        data.checkOut,
+      );
+      const addonsMinor = addonsTotal(addons);
+      const total =
+        kind === "block"
+          ? 0
+          : stayQuote(unit.priceMinor, data.checkIn, data.checkOut) + addonsMinor;
       const id = randomUUID();
       const result = await client
         .query<BookingRow>(
           `INSERT INTO stay_booking
         (id,business_id,unit_id,unit_key,actor_user_id,request_id,fingerprint,unit_version,unit_name,
-        business_title,timezone,customer_id,customer_name,kind,status,check_in,check_out,price_minor,total_minor)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING ${bookingColumns}`,
+        business_title,timezone,customer_id,customer_name,kind,status,check_in,check_out,price_minor,total_minor,
+        addons,addons_minor)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING ${bookingColumns}`,
           [
             id,
             b.id,
@@ -231,6 +248,8 @@ export function createStayService({
             data.checkOut,
             unit.priceMinor,
             total,
+            JSON.stringify(addons),
+            addonsMinor,
           ],
         )
         .catch(knownSqlError);

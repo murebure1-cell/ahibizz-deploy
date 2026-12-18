@@ -6,6 +6,7 @@ import {
 } from "../../lib/stays";
 import { choiceList, STAY_AMENITIES, STAY_UNIT_TYPES } from "../../lib/unit-choices";
 import { AccountAccessError } from "../auth/accounts";
+import { addonIdsInput } from "../request-addons";
 
 export function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -113,11 +114,13 @@ export function interval(from: unknown, to: unknown, calendarWindow = false) {
   return { checkIn, checkOut };
 }
 export function requestInput(input: unknown): StayRequestInput {
-  const v = object(input, ["checkIn", "checkOut", "requestId", "expectedUnitVersion"]);
+  const v = object(input, ["checkIn", "checkOut", "requestId", "expectedUnitVersion", "addons"]);
+  const addons = addonIdsInput(v.addons, invalid);
   return {
     ...interval(v.checkIn, v.checkOut),
     requestId: uuid(v.requestId),
     expectedUnitVersion: integer(v.expectedUnitVersion, 1, 2147483647),
+    ...(addons ? { addons } : {}),
   };
 }
 export function decisionInput(input: unknown): StayDecisionInput {

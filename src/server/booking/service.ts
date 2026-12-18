@@ -11,6 +11,7 @@ import type {
   PublicBookingConfiguration,
 } from "../../lib/booking";
 import { addDays, dailySlots, dateKey, dayBounds } from "../../lib/booking-time";
+import type { RequestAddon } from "../../lib/offer-items";
 import {
   AccountAccessError,
   type AccountService,
@@ -25,6 +26,7 @@ import {
   type BookingChangeNotifier,
   bookingMailNotifier,
 } from "../booking-mail";
+import { chosenAddons } from "../request-addons";
 import {
   BookingAccessError,
   fail,
@@ -52,7 +54,7 @@ type EntryRow = Omit<BookingEntry, "startsAt" | "endsAt"> & {
 const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
-  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly"';
+  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons';
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
@@ -375,6 +377,7 @@ type NewEntry = {
   /** The chosen person as named and marked now; the entry keeps this copy. */
   staff?: BookingStaff | null;
   womenOnly?: boolean;
+  addons?: RequestAddon[];
 };
 async function insert(
   client: PoolClient,
@@ -408,9 +411,10 @@ async function insert(
     value.staff?.name ?? null,
     value.staff ? value.staff.woman : null,
     value.womenOnly === true,
+    JSON.stringify(value.addons ?? []),
   ];
   await client.query(
-    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23)",
+    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only,addons) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23,$24)",
     values,
   );
   await event(
@@ -704,6 +708,14 @@ export function createBookingService({
         const selected = slots.find((slot) => slot.startsAt === value.startsAt);
         if (!selected) fail(409, "SLOT_UNAVAILABLE");
         await free(client, id, selected.startsAt, selected.endsAt);
+        const addons = await chosenAddons(
+          client,
+          id,
+          service.id,
+          value.addons,
+          selected.startsAt,
+          selected.endsAt,
+        );
         const result = await insert(
           client,
           ctx.actor,
@@ -719,6 +731,7 @@ export function createBookingService({
             clientPhone: null,
             staff,
             womenOnly: value.womenOnly === true,
+            addons,
           },
           instant,
         );

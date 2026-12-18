@@ -27,3 +27,13 @@ export type OfferItemInput = Omit<OfferItem, "id" | "version"> & {
 
 /** Products and add-ons together, per business (the owner's limits of 2026-12-16). */
 export const offerItemLimits: Record<PackageId, number> = { basic: 3, startup: 10, business: 20 };
+
+/** An add-on as a rental, stay or booking request keeps it: its own copy, priced for that request. */
+export type RequestAddon = {
+  id: string;
+  name: string;
+  priceMinor: number;
+  priceUnit: OfferPriceUnit;
+  quantity: number;
+  totalMinor: number;
+};

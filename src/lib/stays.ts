@@ -1,3 +1,4 @@
+import type { RequestAddon } from "./offer-items";
 import type { UnitAllowance } from "./packages";
 import type { StayAmenity, StayUnitType } from "./unit-choices";
 export type StayUnit = {
@@ -36,6 +37,8 @@ export type StayBooking = StayInterval & {
   version: number;
   customerName: string | null;
   totalMinor: number;
+  /** Add-ons chosen in the request, each as the request keeps it; the total includes them. */
+  addons?: RequestAddon[];
 };
 export type StayCatalog = {
   eligible: boolean;
@@ -48,6 +51,7 @@ export type StayCatalog = {
 export type StayRequestInput = StayInterval & {
   requestId: string;
   expectedUnitVersion: number;
+  addons?: string[];
 };
 export type StayDecisionInput = {
   action: "approve" | "decline" | "cancel";
