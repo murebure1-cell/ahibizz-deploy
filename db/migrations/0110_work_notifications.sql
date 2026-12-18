@@ -20,19 +20,6 @@ UPDATE auth_account_preferences SET
 ALTER TABLE account_activity
   DROP CONSTRAINT account_activity_kind_check,
   DROP CONSTRAINT account_activity_action_check;
--- The business check of 0048 has no name of its own, so it is found by its text.
-DO $$
-DECLARE
-  c record;
-BEGIN
-  FOR c IN
-    SELECT conname FROM pg_constraint
-    WHERE conrelid = 'account_activity'::regclass AND contype = 'c'
-      AND pg_get_constraintdef(oid) LIKE '%business_id IS NOT NULL%'
-  LOOP
-    EXECUTE format('ALTER TABLE account_activity DROP CONSTRAINT %I', c.conname);
-  END LOOP;
-END $$;
 ALTER TABLE account_activity
   ADD CONSTRAINT account_activity_kind_check CHECK (kind IN
     ('message','service','rental','stay','reel','connection','social_post','offer','admin','business')),
@@ -45,8 +32,9 @@ ALTER TABLE account_activity
     OR (kind='offer' AND action='published')
     OR (kind='admin' AND action IN ('business','changes','reel','review'))
     OR (kind='business' AND action IN ('published','returned'))
-  ),
-  ADD CONSTRAINT account_activity_business_check CHECK (kind='message' OR business_id IS NOT NULL);
+  );
+-- 0082 already dropped the business check of 0048 (a friend request has no business), so an
+-- administration row without a business needs no change here.
 
 -- Every member of the administration gets one bell row per waiting thing.
 CREATE FUNCTION queue_admin_activity(p_action text, p_subject uuid, p_version integer, p_business uuid)
