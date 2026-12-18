@@ -109,4 +109,5 @@ export const migrationVersions = [
   "0106_unit_choices.sql",
   "0107_vehicle_photos_reel_size.sql",
   "0108_ponuda.sql",
+  "0109_request_addons.sql",
 ];

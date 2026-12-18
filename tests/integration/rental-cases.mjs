@@ -554,6 +554,50 @@ export async function testVehicleRentals(
       );
     },
   );
+  await t.test("chosen add-ons are kept on the request and added to its total", async () => {
+    const seat = randomUUID();
+    await pool.query(
+      `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit,applies_to)
+       VALUES ($1,$2,'addon','Dječija sjedalica','Sjedalica za djecu od 9 do 18 kg.',500,'hour',ARRAY[$3]::uuid[])`,
+      [seat, agency.id, first.id],
+    );
+    const plain = await request(first, customer, ask(first, at(30, 15), at(32, 45)));
+    assert.equal(plain.status, 201, JSON.stringify(plain.data));
+    assert.deepEqual(plain.data.entry.addons, []);
+    const withSeat = await request(first, customer, {
+      ...ask(first, at(40, 15), at(42, 45)),
+      addons: [seat],
+    });
+    assert.equal(withSeat.status, 201, JSON.stringify(withSeat.data));
+    const [kept] = withSeat.data.entry.addons;
+    // 2 h 30 min at a price per hour counts three started hours.
+    assert.deepEqual(
+      [kept.id, kept.name, kept.quantity, kept.totalMinor],
+      [seat, "Dječija sjedalica", 3, 1500],
+    );
+    assert.equal(withSeat.data.entry.totalMinor - plain.data.entry.totalMinor, 1500);
+    for (const wrong of [[randomUUID()], [seat, seat], "x"]) {
+      const refused = await request(first, customer, {
+        ...ask(first, at(50, 15), at(52, 45)),
+        addons: wrong,
+      });
+      assert.ok([400, 409].includes(refused.status), JSON.stringify(wrong));
+    }
+    await pool.query("UPDATE business_offer_item SET enabled=false WHERE id=$1", [seat]);
+    const off = await request(first, customer, {
+      ...ask(first, at(50, 15), at(52, 45)),
+      addons: [seat],
+    });
+    assert.equal(off.data.code, "ADDON_UNAVAILABLE");
+    await pool.query("DELETE FROM business_offer_item WHERE id=$1", [seat]);
+    // The request keeps its own copy after the add-on is gone.
+    const mine = (await http("mine", customer)).data.entries.find(
+      (e) => e.id === withSeat.data.entry.id,
+    );
+    if (mine?.addons) assert.equal(mine.addons[0].totalMinor, 1500);
+    for (const entry of [plain.data.entry, withSeat.data.entry])
+      assert.equal((await decide(entry, customer, "cancel")).status, 200);
+  });
   await t.test(
     "a revoked session or a listing returned to draft cannot create a rental",
     async () => {

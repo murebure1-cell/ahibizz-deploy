@@ -7,6 +7,7 @@ import {
   bookingStaffLimit,
 } from "../../lib/booking";
 import { isTimeZone } from "../../lib/booking-time";
+import { addonIdsInput } from "../request-addons";
 
 export class BookingAccessError extends Error {
   constructor(
@@ -214,9 +215,11 @@ export function requestInput(input: unknown) {
     "configurationVersion",
     "staffId",
     "womenOnly",
+    "addons",
   ]);
   if (value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
     fail(400, "INVALID_BOOKING_INPUT");
+  const addons = addonIdsInput(value.addons, () => fail(400, "INVALID_BOOKING_INPUT"));
   return {
     serviceId: uuid(value.serviceId),
     startsAt: instant(value.startsAt),
@@ -224,6 +227,7 @@ export function requestInput(input: unknown) {
     // Left out when absent, so a request without them keeps its idempotency fingerprint.
     ...(value.staffId === undefined ? {} : { staffId: uuid(value.staffId) }),
     ...(value.womenOnly === true ? { womenOnly: true as const } : {}),
+    ...(addons ? { addons } : {}),
   };
 }
 export function manualInput(input: unknown) {
