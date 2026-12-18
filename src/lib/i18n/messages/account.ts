@@ -1343,11 +1343,48 @@ export const account: Messages = {
   "Novi reel": ["New Reel", "Neues Reel", "Reel جديد", "Yeni Reel"],
   "Naziv snimka": ["Video title", "Titel des Videos", "عنوان الفيديو", "Video başlığı"],
   Video: ["Video", "Video", "فيديو", "Video"],
-  "MP4 (H.264), 1–90 sekundi, do 100 MB.": [
-    "MP4 (H.264), 1–90 seconds, up to 100 MB.",
-    "MP4 (H.264), 1–90 Sekunden, bis 100 MB.",
-    "MP4 (H.264)، من 1 إلى 90 ثانية، حتى 100 ميغابايت.",
-    "MP4 (H.264), 1–90 saniye, en fazla 100 MB.",
+  "Video s telefona, 1–90 sekundi. Po potrebi se prije slanja pripremi.": [
+    "A video from your phone, 1–90 seconds. It is prepared before sending when needed.",
+    "Ein Video vom Handy, 1–90 Sekunden. Bei Bedarf wird es vor dem Senden vorbereitet.",
+    "فيديو من الهاتف، من 1 إلى 90 ثانية. يُجهَّز قبل الإرسال عند الحاجة.",
+    "Telefondan bir video, 1–90 saniye. Gerekirse göndermeden önce hazırlanır.",
+  ],
+  "Pripremam snimak…": [
+    "Preparing the video…",
+    "Video wird vorbereitet…",
+    "جارٍ تجهيز الفيديو…",
+    "Video hazırlanıyor…",
+  ],
+  "Pripremam snimak": [
+    "Preparing the video",
+    "Video wird vorbereitet",
+    "تجهيز الفيديو",
+    "Video hazırlanıyor",
+  ],
+  "Ovaj snimak se ne može pročitati. Izaberi drugi video.": [
+    "This video cannot be read. Choose another video.",
+    "Dieses Video kann nicht gelesen werden. Wähle ein anderes Video.",
+    "لا يمكن قراءة هذا الفيديو. اختر فيديو آخر.",
+    "Bu video okunamıyor. Başka bir video seç.",
+  ],
+  "Snimak je duži od 90 sekundi. Skrati ga i pošalji ponovo.": [
+    "The video is longer than 90 seconds. Shorten it and send it again.",
+    "Das Video ist länger als 90 Sekunden. Kürze es und sende es erneut.",
+    "الفيديو أطول من 90 ثانية. قم بتقصيره وأرسله مرة أخرى.",
+    "Video 90 saniyeden uzun. Kısaltıp yeniden gönder.",
+  ],
+  "Ovaj preglednik ne može pripremiti snimak. Otvori AhiBizz u Chromeu ili u aplikaciji, ili snimi video u formatu H.264 (1080p).":
+    [
+      "This browser cannot prepare the video. Open AhiBizz in Chrome or in the app, or record the video in H.264 (1080p).",
+      "Dieser Browser kann das Video nicht vorbereiten. Öffne AhiBizz in Chrome oder in der App oder nimm das Video in H.264 (1080p) auf.",
+      "لا يستطيع هذا المتصفح تجهيز الفيديو. افتح AhiBizz في Chrome أو في التطبيق، أو سجّل الفيديو بصيغة H.264 (1080p).",
+      "Bu tarayıcı videoyu hazırlayamıyor. AhiBizz'i Chrome'da veya uygulamada aç ya da videoyu H.264 (1080p) olarak kaydet.",
+    ],
+  "Priprema snimka nije uspjela. Pokušaj ponovo ili izaberi kraći video.": [
+    "Preparing the video failed. Try again or choose a shorter video.",
+    "Die Vorbereitung des Videos ist fehlgeschlagen. Versuche es erneut oder wähle ein kürzeres Video.",
+    "فشل تجهيز الفيديو. حاول مرة أخرى أو اختر فيديو أقصر.",
+    "Video hazırlanamadı. Tekrar dene veya daha kısa bir video seç.",
   ],
   "JPG, PNG ili WebP do 768 KB. Može se izdvojiti i kadar iz snimka.": [
     "JPG, PNG or WebP up to 768 KB. A frame from the video can be used too.",

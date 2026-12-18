@@ -35,6 +35,8 @@ type Upload = {
   businessId: string;
   title: string;
   caption: string;
+  /** The file the person chose; `source` is what is sent (converted when the server needs it). */
+  original: File;
   source: File;
   posterFile: File | null;
   poster: Blob | null;
@@ -63,6 +65,12 @@ const problems: Record<string, string> = {
   REEL_PART_SIZE: msg("Veličina datoteke premašuje dozvoljenu granicu."),
   REEL_BUSINESS_HIDDEN: msg("Djelatnost mora biti javno objavljena prije odobravanja reela."),
   REEL_BUSY: msg("Pregled snimka je trenutno zauzet. Pokušaj ponovo."),
+  REEL_VIDEO_UNREADABLE: msg("Ovaj snimak se ne može pročitati. Izaberi drugi video."),
+  REEL_TOO_LONG: msg("Snimak je duži od 90 sekundi. Skrati ga i pošalji ponovo."),
+  REEL_CONVERT_UNSUPPORTED: msg(
+    "Ovaj preglednik ne može pripremiti snimak. Otvori AhiBizz u Chromeu ili u aplikaciji, ili snimi video u formatu H.264 (1080p).",
+  ),
+  REEL_CONVERT_FAILED: msg("Priprema snimka nije uspjela. Pokušaj ponovo ili izaberi kraći video."),
   AUTHENTICATION_REQUIRED: msg("Prijavi se ponovo i pošalji reel."),
   COMMUNITY_RULES_REQUIRED: msg("Prihvati pravila zajednice za objavu reela."),
   ACCOUNT_IDENTITY_CHANGED: msg("Nalog je promijenjen. Osvježi stranicu."),
@@ -96,6 +104,7 @@ export function ReelManager({
   const attempt = useRef<Upload | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [preview, setPreview] = useState("");
   /** Acted on in the review queue: gone from "Čekaju pregled". */
@@ -136,6 +145,7 @@ export function ReelManager({
     active.current = false;
     setBusy(false);
     setProgress(null);
+    setPreparing(false);
   }
   async function upload(form: HTMLFormElement) {
     if (!start()) return;
@@ -148,7 +158,6 @@ export function ReelManager({
       const businessId = String(fields.get("business") ?? "");
       if (!(source instanceof File) || source.size < 32 || !title || !businessId)
         throw new Error("REEL_INPUT");
-      if (source.size > reelMaxBytes) throw new Error("REEL_PART_SIZE");
       const posterFile = supplied instanceof File && supplied.size ? supplied : null;
       if (posterFile && posterFile.size > reelPartBytes) throw new Error("REEL_POSTER_INVALID");
       const before = attempt.current;
@@ -159,29 +168,43 @@ export function ReelManager({
         );
       const same =
         before &&
-        matches(before.source, source) &&
+        matches(before.original, source) &&
         matches(before.posterFile, posterFile) &&
         before.title === title &&
         before.caption === caption &&
         before.businessId === businessId;
-      const upload = same
-        ? before
-        : {
-            id: crypto.randomUUID(),
-            businessId,
-            title,
-            caption,
-            source,
-            posterFile,
-            poster: posterFile ?? (await previewFrame(source)),
-          };
+      let upload: Upload;
+      if (same) upload = before;
+      else {
+        setPreparing(true);
+        setProgress(0);
+        setFeedback(t("Pripremam snimak…"));
+        // Loaded only when a Reel is sent, so the page does not carry the video library.
+        const { prepareReelVideo } = await import("./prepare-video");
+        const prepared = await prepareReelVideo(source, setProgress);
+        setPreparing(false);
+        setProgress(null);
+        setFeedback("");
+        upload = {
+          id: crypto.randomUUID(),
+          businessId,
+          title,
+          caption,
+          original: source,
+          source: prepared,
+          posterFile,
+          poster: posterFile ?? (await previewFrame(prepared)),
+        };
+      }
+      if (upload.source.size > reelMaxBytes) throw new Error("REEL_PART_SIZE");
       attempt.current = upload;
+      const sent = upload.source;
       const first = await command("mine", upload.id, {
         action: "create",
         businessId,
         title,
         caption,
-        bytes: source.size,
+        bytes: sent.size,
         poster: upload.poster !== null,
       });
       if (first.status === "uploading") {
@@ -194,16 +217,16 @@ export function ReelManager({
             "PUT",
           );
         }
-        for (let start = 0; start < source.size; start += reelPartBytes) {
+        for (let start = 0; start < sent.size; start += reelPartBytes) {
           const index = start / reelPartBytes;
-          const through = Math.min(source.size, start + reelPartBytes);
+          const through = Math.min(sent.size, start + reelPartBytes);
           await request(
             `mine/${upload.id}/part/${index}`,
-            source.slice(start, through),
+            sent.slice(start, through),
             "application/octet-stream",
             "PUT",
           );
-          setProgress(Math.round((through / source.size) * 100));
+          setProgress(Math.round((through / sent.size) * 100));
         }
         await command("mine", upload.id, { action: "submit" });
       }
@@ -309,8 +332,10 @@ export function ReelManager({
                 </label>
                 <label>
                   {t("Video")}
-                  <input name="video" type="file" accept="video/mp4,.mp4" required />
-                  <small>{t("MP4 (H.264), 1–90 sekundi, do 100 MB.")}</small>
+                  <input name="video" type="file" accept="video/*" required />
+                  <small>
+                    {t("Video s telefona, 1–90 sekundi. Po potrebi se prije slanja pripremi.")}
+                  </small>
                 </label>
                 <label>
                   {t("Naslovnica")} <span>(opcionalno)</span>
@@ -333,7 +358,11 @@ export function ReelManager({
         ))}
       {!admin && allowance && <PackageReels current={allowance.package} />}
       {progress !== null && (
-        <progress value={progress} max={100} aria-label={t("Napredak prijenosa")}>
+        <progress
+          value={progress}
+          max={100}
+          aria-label={preparing ? t("Pripremam snimak") : t("Napredak prijenosa")}
+        >
           {progress}%
         </progress>
       )}
