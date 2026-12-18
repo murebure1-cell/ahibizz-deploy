@@ -307,7 +307,15 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
     }
     const seen = new Set<string>();
     const services = value.services.map((input): BookingServiceOption => {
-      const item = record(input, ["id", "name", "durationMinutes", "priceMinor", "active"]),
+      const item = record(input, [
+          "id",
+          "name",
+          "durationMinutes",
+          "priceMinor",
+          "active",
+          "description",
+          "photoSlots",
+        ]),
         id = item.id === undefined ? crypto.randomUUID() : uuid(item.id);
       if (
         (item.id !== undefined && !row.serviceIds.has(id)) ||
@@ -324,8 +332,9 @@ export function createBookingPreviewApi({ now = () => new Date() }: { now?: () =
         durationMinutes,
         priceMinor: integer(item.priceMinor, 0, 10_000_000),
         active: item.active,
-        description: null,
-        photoSlots: [],
+        // shortcut: the preview keeps what it is sent without checking it, like the rest of its fields' shape.
+        description: typeof item.description === "string" ? item.description : null,
+        photoSlots: Array.isArray(item.photoSlots) ? (item.photoSlots as number[]) : [],
       };
     });
     // Left out, the people stay; a person who is no longer listed cannot be sent again.
