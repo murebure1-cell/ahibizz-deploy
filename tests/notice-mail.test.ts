@@ -133,6 +133,20 @@ test("each notice renders with its link, the support address and no message text
       rating: 4,
       text: "Dobro.",
     },
+    {
+      kind: "admin-waiting",
+      url: `${origin}/administracija/reels`,
+      what: "reel",
+      business: "Pekara Jutro",
+      subject: "Zimski meni",
+    },
+    {
+      kind: "reel-decided",
+      url: `${origin}/nalog/reels?djelatnost=x`,
+      published: true,
+      title: "Zimski meni",
+      business: "Pekara Jutro",
+    },
   ] as const;
   assert.deepEqual(
     [...new Set(messages.map((message) => message.kind))].sort(),

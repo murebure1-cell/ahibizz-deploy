@@ -111,10 +111,37 @@ export async function testNoticeMail(
       });
       assert.equal(business.status, "published");
       delivered.push(...(await drain()));
-      const mails = delivered.filter((message) => message.to === holder.user.email);
+      // The holder is a founder here, so she is also told as the administration (0110).
+      const mails = delivered.filter(
+        (message) => message.to === holder.user.email && message.kind !== "admin-waiting",
+      );
       assert.deepEqual(
         mails.map((message) => message.kind),
         ["business-submitted", "business-returned", "business-submitted", "business-published"],
+      );
+      // The administration got a bell row and a mail each time the business waited (0110).
+      const waitingMails = delivered.filter(
+        (message) => message.to === owner.user.email && message.kind === "admin-waiting",
+      );
+      assert.equal(waitingMails.length, 2);
+      assert.equal(waitingMails[0].what, "business");
+      assert.equal(waitingMails[0].url, `${baseURL}/administracija?odjeljak=pregled`);
+      const bell = await pool.query(
+        "SELECT kind,action FROM account_activity WHERE recipient_id=$1 AND subject_id=$2 ORDER BY created_at",
+        [owner.user.id, draft.id],
+      );
+      assert.deepEqual(
+        bell.rows.map((row) => `${row.kind}:${row.action}`),
+        ["admin:business", "admin:business"],
+      );
+      // The owner's bell says the business was returned and then published.
+      const told = await pool.query(
+        "SELECT action FROM account_activity WHERE recipient_id=$1 AND kind='business' AND subject_id=$2 ORDER BY created_at",
+        [holder.user.id, draft.id],
+      );
+      assert.deepEqual(
+        told.rows.map((row) => row.action),
+        ["returned", "published"],
       );
       const back = mails.find((message) => message.kind === "business-returned");
       assert.equal(back.reason, "Dodaj tačnu adresu djelatnosti.");
@@ -123,6 +150,41 @@ export async function testNoticeMail(
       // The administration's own decision about its own business makes no mail.
       assert.equal((await rows("business-published", owner.user.id)).length, 0);
     });
+
+    await t.test(
+      "a Reel waiting and then decided tells the administration and its sender",
+      async () => {
+        const reel = randomUUID();
+        await pool.query(
+          `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,has_poster)
+         VALUES($1,$2,$3,'Zimski meni','uploading',32,false)`,
+          [reel, business.id, holder.user.id],
+        );
+        await pool.query("UPDATE business_reel SET status='pending',duration_ms=3000 WHERE id=$1", [
+          reel,
+        ]);
+        const waiting = (await drain()).filter(
+          (message) => message.kind === "admin-waiting" && message.what === "reel",
+        );
+        assert.ok(waiting.some((message) => message.to === owner.user.email));
+        assert.equal(waiting[0].subject, "Zimski meni");
+        assert.equal(waiting[0].url, `${baseURL}/administracija/reels`);
+        await pool.query(
+          "UPDATE business_reel SET status='published',reviewed_at=clock_timestamp(),published_at=clock_timestamp() WHERE id=$1",
+          [reel],
+        );
+        const bell = await pool.query(
+          "SELECT kind,action FROM account_activity WHERE recipient_id=$1 AND subject_id=$2 AND kind='reel'",
+          [holder.user.id, reel],
+        );
+        assert.deepEqual(bell.rows, [{ kind: "reel", action: "published" }]);
+        const decided = (await drain()).filter((message) => message.kind === "reel-decided");
+        assert.deepEqual(
+          decided.map((message) => [message.to, message.published, message.title]),
+          [[holder.user.email, true, "Zimski meni"]],
+        );
+      },
+    );
 
     await t.test("publication closes earlier submission and return notices", async () => {
       const draft = await create(holder, `Brzi pregled ${randomUUID().slice(0, 8)}`);
@@ -563,9 +625,23 @@ export async function testNoticeMail(
           [review, business.id, person, "Uredno, brzo i ljubazno. Preporuka svima koji traže."],
         );
         await queueReviewNotice(pool, review);
+        const closedMails = await drain(true);
         assert.deepEqual(
-          (await drain(true)).map((message) => [message.kind, message.to]),
+          closedMails
+            .filter((message) => message.kind !== "admin-waiting")
+            .map((message) => [message.kind, message.to]),
           [["new-review", holder.user.email]],
+        );
+        // The new review is told to the administration too, also while closed (0110).
+        assert.deepEqual(
+          closedMails
+            .filter((message) => message.kind === "admin-waiting")
+            .map((message) => [message.what, message.to])
+            .sort(),
+          [
+            ["review", administration.email],
+            ["review", holder.user.email],
+          ].sort(),
         );
         assert.equal(await held(), 1);
         // A changed password and a new device are told to a member at once, closed or not.

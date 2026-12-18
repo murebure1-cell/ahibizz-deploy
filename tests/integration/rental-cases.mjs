@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { sendBookingMail } from "../../src/server/booking-mail.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { createRentalService } from "../../src/server/rentals/service.ts";
 import { createRentalHttpHandler } from "../../src/server/rentals-http.ts";
@@ -597,6 +598,33 @@ export async function testVehicleRentals(
     if (mine?.addons) assert.equal(mine.addons[0].totalMinor, 1500);
     for (const entry of [plain.data.entry, withSeat.data.entry])
       assert.equal((await decide(entry, customer, "cancel")).status, 200);
+  });
+  await t.test("a rental request rings the owner's bell and mails the owner", async () => {
+    const sent = await request(first, customer, ask(first, at(60, 15), at(62, 45)));
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+    const bell = await pool.query(
+      "SELECT recipient_id,action,owner_side FROM account_activity WHERE kind='rental' AND subject_id=$1",
+      [sent.data.entry.id],
+    );
+    assert.deepEqual(bell.rows, [
+      { recipient_id: owner.user.id, action: "request", owner_side: true },
+    ]);
+    const mails = [];
+    const result = await sendBookingMail(
+      pool,
+      baseURL,
+      async (message) => {
+        mails.push(message);
+      },
+      { category: "rental", bookingId: sent.data.entry.id, version: 1, previousStatus: null },
+      false,
+    );
+    assert.equal(result, "sent");
+    assert.deepEqual(
+      mails.map((message) => [message.to, message.event]),
+      [[owner.user.email, "owner-requested"]],
+    );
+    assert.equal((await decide(sent.data.entry, customer, "cancel")).status, 200);
   });
   await t.test(
     "a revoked session or a listing returned to draft cannot create a rental",

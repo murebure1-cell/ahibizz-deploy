@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "../../../../components/EmptyState";
 import { Icon } from "../../../../components/Icon";
+import { PushPrompt } from "../../../../components/pwa/PushPrompt";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import {
   activityInboxPath,
@@ -102,6 +103,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </Link>
         </span>
       </ScreenBar>
+      <PushPrompt className={styles.pushPrompt} />
       {result && result.unread > 0 && (
         <p className={styles.count}>
           {t("{count} nepročitanih", { count: result.unread === 100 ? "99+" : result.unread })}

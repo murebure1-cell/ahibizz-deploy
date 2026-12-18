@@ -184,6 +184,8 @@ const noticeExamples: readonly MailExample[] = (
     ["new-sign-in", "Prijava s novog uređaja", "Sigurnost"],
     ["new-message", "Nova poruka", "Poruke"],
     ["new-review", "Vlasnik · Nova recenzija", "Recenzije"],
+    ["admin-waiting", "Administracija · Čeka pregled", "Administracija"],
+    ["reel-decided", "Reel je objavljen ili vraćen", "Reelovi"],
   ] as const
 ).map(
   ([id, label, group]): MailExample => ({
@@ -297,6 +299,24 @@ const noticeExamples: readonly MailExample[] = (
             author: "Amra K.",
             rating: 4,
             text: "Ljubazno osoblje i brza usluga. Čekali smo malo duže na glavno jelo.",
+          });
+        case "admin-waiting":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url("/administracija"),
+            what: "reel",
+            business: "Restoran Primjer",
+            subject: "Novi meni za zimu",
+          });
+        case "reel-decided":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url("/nalog?odjeljak=reels"),
+            published: true,
+            title: "Novi meni za zimu",
+            business: "Restoran Primjer",
           });
       }
     },
