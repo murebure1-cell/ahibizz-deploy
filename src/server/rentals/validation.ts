@@ -42,6 +42,16 @@ function option<const T extends readonly string[]>(v: unknown, choices: T): T[nu
   if (typeof v !== "string" || !choices.includes(v)) fail(400, "INVALID_RENTAL_INPUT");
   return v;
 }
+function photoList(v: unknown): number[] {
+  if (
+    !Array.isArray(v) ||
+    v.length > 8 ||
+    v.some((s) => typeof s !== "number" || !Number.isInteger(s) || s < 1 || s > 8) ||
+    new Set(v).size !== v.length
+  )
+    fail(400, "INVALID_RENTAL_INPUT");
+  return v;
+}
 export function vehicleInput(v: unknown): RentalVehicleInput {
   const a = object(v, [
     "id",
@@ -58,6 +68,7 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
     "extras",
     "description",
     "photoSlot",
+    "photoSlots",
     "priceMinor",
     "priceUnit",
     "enabled",
@@ -87,6 +98,7 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
     ...(a.photoSlot === undefined
       ? {}
       : { photoSlot: a.photoSlot === null ? null : integer(a.photoSlot, 1, 8) }),
+    ...(a.photoSlots === undefined ? {} : { photoSlots: photoList(a.photoSlots) }),
     priceMinor: integer(a.priceMinor, 0, 10000000),
     priceUnit: option(a.priceUnit, ["hour", "day"]),
     enabled: a.enabled,

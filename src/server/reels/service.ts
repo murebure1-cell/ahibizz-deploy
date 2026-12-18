@@ -11,6 +11,7 @@ import {
   reelBusinessLimit,
   reelLifetimeHours,
   reelMaxBytes,
+  reelMaxParts,
   reelPartBytes,
 } from "../../lib/reels";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
@@ -622,7 +623,8 @@ function expectedReelPart(total: number, index: number): number {
 }
 
 export async function uploadReelPart(request: Request, id: string, index: number) {
-  if (!businessUuid(id) || !Number.isInteger(index) || index < -1 || index > 31) throw notFound();
+  if (!businessUuid(id) || !Number.isInteger(index) || index < -1 || index >= reelMaxParts)
+    throw notFound();
   if (!request.headers.get("x-ahibizz-account-id"))
     throw new AccountAccessError(401, "AUTHENTICATION_REQUIRED");
   const { access, pool } = context();

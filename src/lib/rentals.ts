@@ -46,7 +46,10 @@ export type RentalVehicle = {
   doors: number | null;
   extras: VehicleExtra[];
   description: string | null;
+  /** The first of photoSlots, kept for clients that know only one photo. */
   photoSlot: number | null;
+  /** Up to eight gallery slots in their order (2026-12-18). */
+  photoSlots: number[];
   priceMinor: number;
   priceUnit: "hour" | "day";
   enabled: boolean;
@@ -55,11 +58,12 @@ export type RentalVehicle = {
 /** Body, doors and extras are optional: a client that does not send them keeps what is stored. */
 export type RentalVehicleInput = Omit<
   RentalVehicle,
-  "id" | "businessId" | "version" | "photoSlot" | "body" | "doors" | "extras"
+  "id" | "businessId" | "version" | "photoSlot" | "photoSlots" | "body" | "doors" | "extras"
 > & {
   id?: string;
   expectedVersion: number;
   photoSlot?: number | null;
+  photoSlots?: number[];
   body?: VehicleBody | null;
   doors?: number | null;
   extras?: VehicleExtra[];

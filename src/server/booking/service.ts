@@ -50,7 +50,7 @@ type EntryRow = Omit<BookingEntry, "startsAt" | "endsAt"> & {
   businessOwnerId: string;
 };
 const serviceColumns =
-  'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active';
+  'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
   'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly"';
 
@@ -540,8 +540,16 @@ export function createBookingService({
             ).rows.length
           )
             fail(400, "INVALID_BOOKING_INPUT");
+          if (service.photoSlots?.length) {
+            const found = await client.query(
+              "SELECT count(*)::int AS n FROM directory_business_image WHERE business_id=$1 AND kind='gallery' AND slot=ANY($2::int[])",
+              [id, service.photoSlots],
+            );
+            if (found.rows[0]?.n !== service.photoSlots.length) fail(400, "INVALID_BOOKING_PHOTO");
+          }
+          // $8/$10 say whether the client sent a description / photos; otherwise the stored ones stay.
           const written = await client.query(
-            "INSERT INTO booking_service (id,business_id,name,duration_minutes,price_minor,active) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,duration_minutes=EXCLUDED.duration_minutes,price_minor=EXCLUDED.price_minor,active=EXCLUDED.active,updated_at=$7 WHERE booking_service.business_id=EXCLUDED.business_id",
+            "INSERT INTO booking_service (id,business_id,name,duration_minutes,price_minor,active,description,photo_slots) VALUES ($1,$2,$3,$4,$5,$6,$9,COALESCE($11::smallint[],'{}')) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,duration_minutes=EXCLUDED.duration_minutes,price_minor=EXCLUDED.price_minor,active=EXCLUDED.active,updated_at=$7,description=CASE WHEN $8 THEN EXCLUDED.description ELSE booking_service.description END,photo_slots=CASE WHEN $10 THEN EXCLUDED.photo_slots ELSE booking_service.photo_slots END WHERE booking_service.business_id=EXCLUDED.business_id",
             [
               serviceId,
               id,
@@ -550,6 +558,10 @@ export function createBookingService({
               service.priceMinor,
               service.active,
               instant.toISOString(),
+              service.description !== undefined,
+              service.description ?? null,
+              service.photoSlots !== undefined,
+              service.photoSlots ?? null,
             ],
           );
           if (written.rowCount !== 1) fail(409, "VERSION_CONFLICT");

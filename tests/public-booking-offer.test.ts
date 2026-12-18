@@ -7,7 +7,16 @@ const offer = (version: number, priceMinor = 4500): PublicBookingConfiguration =
   enabled: true,
   timezone: "Europe/Sarajevo",
   version,
-  services: [{ id: "service-1", name: "Masaža", durationMinutes: 45, priceMinor }],
+  services: [
+    {
+      id: "service-1",
+      name: "Masaža",
+      durationMinutes: 45,
+      priceMinor,
+      description: null,
+      photoSlots: [],
+    },
+  ],
 });
 const quote = {
   serviceId: "service-1",
