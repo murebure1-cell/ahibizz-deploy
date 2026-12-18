@@ -1,3 +1,4 @@
+import type { RequestAddon } from "./offer-items";
 import type { UnitAllowance } from "./packages";
 import type { VehicleBody, VehicleExtra } from "./unit-choices";
 export const RENTAL_BRANDS = [
@@ -89,10 +90,13 @@ export type RentalBooking = RentalInterval & {
   version: number;
   customerName: string | null;
   totalMinor: number;
+  /** Add-ons chosen in the request, each as the request keeps it; the total includes them. */
+  addons?: RequestAddon[];
 };
 export type RentalRequestInput = RentalInterval & {
   requestId: string;
   expectedVehicleVersion: number;
+  addons?: string[];
 };
 export type RentalDecisionInput = {
   action: "approve" | "decline" | "cancel";

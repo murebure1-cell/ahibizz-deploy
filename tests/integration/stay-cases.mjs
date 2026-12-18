@@ -392,6 +392,34 @@ export async function testAccommodation(
     },
   );
   await t.test(
+    "a stay request adds its chosen add-ons to the total the database checks",
+    async () => {
+      const current = (await http(ownerPath, owner)).data.units.find((u) => u.id === room.id);
+      const breakfast = randomUUID();
+      await pool.query(
+        `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit,applies_to)
+       VALUES ($1,$2,'addon','Doručak za dvoje','Doručak u sobi svako jutro boravka.',1000,'night',ARRAY[$3]::uuid[])`,
+        [breakfast, business.id, room.id],
+      );
+      const sent = await request(room, customer, {
+        ...ask(current, day(40), day(42)),
+        addons: [breakfast],
+      });
+      assert.equal(sent.status, 201, JSON.stringify(sent.data));
+      assert.equal(sent.data.entry.totalMinor, 2 * current.priceMinor + 2000);
+      assert.deepEqual(
+        sent.data.entry.addons.map((a) => [a.name, a.quantity, a.totalMinor]),
+        [["Doručak za dvoje", 2, 2000]],
+      );
+      await assert.rejects(
+        pool.query("UPDATE stay_booking SET addons_minor=0 WHERE id=$1", [sent.data.entry.id]),
+        { code: "23514" },
+      );
+      assert.equal((await decision(sent.data.entry, customer, "cancel")).status, 200);
+      await pool.query("DELETE FROM business_offer_item WHERE id=$1", [breakfast]);
+    },
+  );
+  await t.test(
     "unit types and amenities come from the fixed lists; a client without amenities keeps them",
     async () => {
       const stored = (await http(ownerPath, owner)).data.units.find((u) => u.id === room.id);

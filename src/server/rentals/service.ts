@@ -23,6 +23,7 @@ import {
   bookingMailNotifier,
 } from "../booking-mail";
 import { type InventorySelection, inventoryAppointments } from "../inventory-appointments";
+import { addonsTotal, chosenAddons } from "../request-addons";
 import {
   decisionInput,
   fail,
@@ -55,7 +56,7 @@ const vehicleColumns = `id,business_id AS "businessId",name,brand,model,year,sea
   vehicle_key AS key,(archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",vehicle_id AS "vehicleId",
   vehicle_name AS "vehicleName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
-  total_minor AS "totalMinor",starts_at AS "startsAt",ends_at AS "endsAt",fingerprint`;
+  total_minor AS "totalMinor",starts_at AS "startsAt",ends_at AS "endsAt",fingerprint,addons`;
 function vehicleDto({ key: _key, archived: _archived, ...vehicle }: VehicleRow): RentalVehicle {
   return vehicle;
 }
@@ -177,6 +178,8 @@ export function createRentalService({
           data.startsAt,
           data.endsAt,
           data.expectedVehicleVersion,
+          // Only a request with add-ons hashes them, so older requests keep their fingerprint.
+          ...(data.addons ? [data.addons] : []),
         ]),
       )
       .digest("hex");
@@ -217,17 +220,27 @@ export function createRentalService({
       if (vehicle.version !== data.expectedVehicleVersion)
         fail(409, "RENTAL_OFFER_VERSION_CHANGED");
       if (Date.parse(data.startsAt) <= now().getTime()) fail(400, "INVALID_RENTAL_INTERVAL");
+      if (kind === "block" && data.addons) fail(400, "INVALID_RENTAL_INPUT");
+      const addons = await chosenAddons(
+        client,
+        b.id,
+        vehicle.id,
+        data.addons,
+        data.startsAt,
+        data.endsAt,
+      );
       const total =
         kind === "block"
           ? 0
-          : rentalQuote(vehicle.priceMinor, vehicle.priceUnit, data.startsAt, data.endsAt);
+          : rentalQuote(vehicle.priceMinor, vehicle.priceUnit, data.startsAt, data.endsAt) +
+            addonsTotal(addons);
       const id = randomUUID();
       const result = await client
         .query<BookingRow>(
           `INSERT INTO rental_booking
         (id,business_id,vehicle_id,vehicle_key,actor_user_id,request_id,fingerprint,vehicle_version,vehicle_name,
-        business_title,timezone,customer_id,customer_name,kind,status,starts_at,ends_at,price_minor,price_unit,total_minor)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING ${bookingColumns}`,
+        business_title,timezone,customer_id,customer_name,kind,status,starts_at,ends_at,price_minor,price_unit,total_minor,addons)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING ${bookingColumns}`,
           [
             id,
             b.id,
@@ -249,6 +262,7 @@ export function createRentalService({
             vehicle.priceMinor,
             vehicle.priceUnit,
             total,
+            JSON.stringify(addons),
           ],
         )
         .catch(knownSqlError);

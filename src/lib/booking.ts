@@ -1,5 +1,6 @@
 import { intlLocale, type Locale } from "./i18n/locales";
 import { msg } from "./i18n/translate";
+import type { RequestAddon } from "./offer-items";
 
 export type BookingWindow = { weekday: number; startMinute: number; endMinute: number };
 export type BookingServiceOption = {
@@ -81,6 +82,8 @@ export type BookingEntry = BookingSlot & {
   staffWoman?: boolean | null;
   /** The customer asked for female staff only. */
   womenOnly?: boolean;
+  /** Add-ons chosen in the request; priceMinor stays the service's own price. */
+  addons?: RequestAddon[];
 };
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   requested: msg("Čeka odobrenje"),

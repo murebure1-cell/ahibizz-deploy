@@ -6,6 +6,7 @@ import {
 } from "../../lib/rentals";
 import { choiceList, VEHICLE_BODIES, VEHICLE_EXTRAS } from "../../lib/unit-choices";
 import { AccountAccessError } from "../auth/accounts";
+import { addonIdsInput } from "../request-addons";
 
 export function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
@@ -128,11 +129,13 @@ export function interval(from: unknown, to: unknown, calendarWindow = false) {
   return { startsAt, endsAt };
 }
 export function requestInput(v: unknown): RentalRequestInput {
-  const a = object(v, ["requestId", "expectedVehicleVersion", "startsAt", "endsAt"]);
+  const a = object(v, ["requestId", "expectedVehicleVersion", "startsAt", "endsAt", "addons"]);
+  const addons = addonIdsInput(a.addons, () => fail(400, "INVALID_RENTAL_INPUT"));
   return {
     ...interval(a.startsAt, a.endsAt),
     requestId: uuid(a.requestId),
     expectedVehicleVersion: integer(a.expectedVehicleVersion, 1, 2147483647),
+    ...(addons ? { addons } : {}),
   };
 }
 export function decisionInput(v: unknown): RentalDecisionInput {
