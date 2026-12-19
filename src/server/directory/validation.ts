@@ -62,11 +62,33 @@ export const businessKeys = [
   "latitude",
   "longitude",
 ] as const;
+/**
+ * `subcategoryIds` (0121): up to six subcategories, the first the main one. It is another way to
+ * write `subcategoryId` and `extraSubcategoryIds`, so everything after reads those two.
+ */
+function subcategoryList(value: Record<string, unknown>): Record<string, unknown> {
+  if (!Object.hasOwn(value, "subcategoryIds")) return value;
+  const { subcategoryIds: list, ...rest } = value;
+  if (!Array.isArray(list) || list.length > 6 || Object.hasOwn(rest, "extraSubcategoryIds"))
+    fail(400, "INVALID_DIRECTORY_INPUT", "subcategoryIds");
+  const ids = list.map((id) => uuid(id));
+  if (
+    new Set(ids).size !== ids.length ||
+    (Object.hasOwn(rest, "subcategoryId") && rest.subcategoryId !== (list[0] ?? null))
+  )
+    fail(400, "INVALID_DIRECTORY_INPUT", "subcategoryIds");
+  return { ...rest, subcategoryId: ids[0] ?? null, extraSubcategoryIds: ids.slice(1) };
+}
 export function businessInput(
   input: unknown,
   create: boolean,
 ): Partial<BusinessFields> & { expectedVersion?: number } {
-  const value = object(input, create ? businessKeys : [...businessKeys, "expectedVersion"]);
+  const sent = object(input, [
+    ...businessKeys,
+    "subcategoryIds",
+    ...(create ? [] : ["expectedVersion"]),
+  ]);
+  const value = subcategoryList(sent);
   if (create && (!Object.hasOwn(value, "title") || !Object.hasOwn(value, "categoryId")))
     fail(400, "INVALID_DIRECTORY_INPUT");
   if (!create && (Object.keys(value).length < 2 || !Object.hasOwn(value, "expectedVersion")))
@@ -80,7 +102,7 @@ export function businessInput(
     }
     if (key === "extraSubcategoryIds") {
       const list = value[key];
-      if (!Array.isArray(list) || list.length > 2) fail(400, "INVALID_DIRECTORY_INPUT");
+      if (!Array.isArray(list) || list.length > 5) fail(400, "INVALID_DIRECTORY_INPUT");
       const ids = list.map((id) => uuid(id).toLowerCase());
       if (new Set(ids).size !== ids.length) fail(400, "INVALID_DIRECTORY_INPUT");
       Object.assign(result, { [key]: ids });

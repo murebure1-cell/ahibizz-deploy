@@ -214,6 +214,8 @@ export function createDirectoryHttpHandler({
         return reply({ business: await service.setWomenOnlyService(request.headers, id, body) });
       return reply({ code: "NOT_FOUND" }, 404);
     } catch (error) {
+      if (error instanceof DirectoryAccessError && error.field)
+        return reply({ code: error.code, field: error.field }, error.status);
       if (error instanceof DirectoryAccessError || error instanceof AccountAccessError)
         return reply({ code: error.code }, error.status);
       return reply({ code: "DIRECTORY_UNAVAILABLE" }, 503);

@@ -104,6 +104,10 @@ export async function recordTouch(
 export const profileViews30 = (user: string) =>
   `(SELECT COALESCE(sum(v.views),0)::integer FROM profile_view_day v
      WHERE v.user_id=${user} AND v.day > ${today} - 30)`;
+/** Opens of one business in the last 30 days: the number `businessViews30` sums per owner. */
+export const businessOwnViews30 = (business: string) =>
+  `(SELECT COALESCE(sum(v.views),0)::integer FROM business_view_day v
+     WHERE v.business_id=${business} AND v.day > ${today} - 30)`;
 export const businessViews30 = (user: string) =>
   `(SELECT COALESCE(sum(v.views),0)::integer FROM business_view_day v
      JOIN directory_business vb ON vb.id=v.business_id

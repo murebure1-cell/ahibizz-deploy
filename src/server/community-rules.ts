@@ -113,7 +113,7 @@ export async function checkContribution(request: Request): Promise<Response | nu
 // POST is used for several safety and housekeeping operations as well as user contributions.
 export function isContribution(method: string, pathname: string) {
   if (["PATCH", "PUT"].includes(method)) {
-    return /^\/api\/(?:people\/me(?:\/|$)|messaging\/threads\/[^/]+\/image$|business-details\/mine\/|business-media\/mine\/|reviews\/businesses\/[^/]+\/own$|directory\/mine\/|booking\/mine\/businesses\/[^/]+\/settings$)/i.test(
+    return /^\/api\/(?:people\/me(?:\/|$)|messaging\/threads\/[^/]+\/image$|business-details\/mine\/|business-media\/mine\/|business-menu\/[^/]+\/file$|reviews\/businesses\/[^/]+\/own$|directory\/mine\/|booking\/mine\/businesses\/[^/]+\/settings$)/i.test(
       pathname,
     );
   }

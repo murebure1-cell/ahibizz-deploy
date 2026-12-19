@@ -114,6 +114,9 @@ export function dto(row: Row): DirectoryBusiness {
   const { suspended, ...rest } = row;
   return {
     ...rest,
+    subcategoryIds: [row.subcategoryId, ...(row.extraSubcategoryIds ?? [])].filter(
+      (id): id is string => typeof id === "string",
+    ),
     ...(suspended ? { suspended: true as const } : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -380,7 +383,8 @@ export function createPublicDirectoryService({
           await database.query(
             `SELECT c.id, c.name, c.slug, c.parent_id AS "parentId",
                     (c.vehicle_rental OR COALESCE(p.vehicle_rental, false)) AS "vehicleRental",
-                    (c.accommodation OR COALESCE(p.accommodation,false)) AS accommodation
+                    (c.accommodation OR COALESCE(p.accommodation,false)) AS accommodation,
+                    (c.booking OR COALESCE(p.booking,false)) AS booking
                FROM directory_category c LEFT JOIN directory_category p ON p.id = c.parent_id
               ORDER BY c.parent_id NULLS FIRST, c.name, c.id`,
           )

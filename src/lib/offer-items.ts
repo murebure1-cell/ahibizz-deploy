@@ -18,6 +18,8 @@ export type OfferItem = {
   /** Vehicle, stay unit or booking service ids; empty for a product. */
   appliesTo: string[];
   enabled: boolean;
+  /** "50 ml": how much of a product the price is for (0121); a product's only, null without. */
+  quantity?: string | null;
   version: number;
 };
 export type OfferItemInput = Omit<OfferItem, "id" | "version"> & {

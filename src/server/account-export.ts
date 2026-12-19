@@ -151,7 +151,13 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           -- Bedževi djelatnosti (migration 0114): every level reached, the lost ones included.
           COALESCE((SELECT jsonb_agg(jsonb_build_object('badge',g.badge,'level',g.level,'value',g.value,
                       'earnedAt',g.earned_at,'lostAt',g.lost_at) ORDER BY g.earned_at,g.id)
-                    FROM business_badge g WHERE g.business_id=b.id),'[]'::jsonb) AS "badgeAwards"
+                    FROM business_badge g WHERE g.business_id=b.id),'[]'::jsonb) AS "badgeAwards",
+          -- Jelovnik kao datoteka (migration 0121): what she uploaded, by page; the bytes stay
+          -- at their address while the business stands.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('page',f.page,
+                      'kind',CASE WHEN f.mime='application/pdf' THEN 'pdf' ELSE 'image' END,
+                      'uploadedAt',f.updated_at) ORDER BY f.page)
+                    FROM business_menu_file f WHERE f.business_id=b.id),'[]'::jsonb) AS "menuFile"
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )

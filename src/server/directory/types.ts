@@ -10,12 +10,14 @@ export type DirectoryCategory = {
   parentId: string | null;
   vehicleRental?: boolean;
   accommodation?: boolean;
+  /** Works by appointment (0121): the app shows the booking step when a business is made. */
+  booking?: boolean;
 };
 export type BusinessFields = {
   title: string;
   categoryId: string;
   subcategoryId: string | null;
-  /** Up to two more subcategories of the same category, in the order chosen (0089). */
+  /** Up to five more subcategories of the same category, in the order chosen (0089, 0121). */
   extraSubcategoryIds?: string[];
   description: string | null;
   contactEmail: string | null;
@@ -39,6 +41,10 @@ export type DirectoryBusiness = BusinessFields & {
   /** Achievement badges held (9b): the highest level of each, strongest first. Not a verification. */
   badges?: BusinessBadgeHeld[];
   media?: BusinessMediaSummary;
+  /** Every subcategory in the order chosen: `subcategoryId` first, then the others (0121). */
+  subcategoryIds?: string[];
+  /** Opens in the last 30 days; only in the owner's own list. */
+  views?: number;
   moderationReturn?: { reason: string; createdAt: string; version: number } | null;
   id: string;
   ownerId: string;
@@ -92,10 +98,12 @@ export class DirectoryAccessError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** The request field at fault, where the contract names one. */
+    readonly field?: string,
   ) {
     super("Directory action could not be completed.");
   }
 }
-export function fail(status: number, code: string): never {
-  throw new DirectoryAccessError(status, code);
+export function fail(status: number, code: string, field?: string): never {
+  throw new DirectoryAccessError(status, code, field);
 }

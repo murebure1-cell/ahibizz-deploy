@@ -42,3 +42,17 @@ test("an add-on names the vehicles, rooms or services it goes with", () => {
 test("products and add-ons together: Basic 3, Startup 10, Business 20 per business", () => {
   assert.deepEqual(offerItemLimits, { basic: 3, startup: 10, business: 20 });
 });
+
+test("a product may say how much the price is for; an add-on may not", () => {
+  assert.equal(offerItemInput({ ...product, quantity: " 50   ml " }).quantity, "50 ml");
+  assert.equal(offerItemInput({ ...product, quantity: null }).quantity, null);
+  // Not sent: the stored value is kept, so the key is absent.
+  assert.equal(Object.hasOwn(offerItemInput(product), "quantity"), false);
+  for (const quantity of ["", "   ", "k".repeat(41), 50])
+    assert.throws(() => offerItemInput({ ...product, quantity }), { code: "INVALID_OFFER_ITEM" });
+  const addon = { ...product, kind: "addon", priceUnit: "day", appliesTo: [seat] };
+  assert.throws(() => offerItemInput({ ...addon, quantity: "2 kom" }), {
+    code: "INVALID_OFFER_ITEM",
+  });
+  assert.equal(offerItemInput({ ...addon, quantity: null }).quantity, null);
+});
