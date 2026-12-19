@@ -21,6 +21,16 @@ const reportTargetQueries = {
   // The owner's "Piši podršci" on a warning of his own business (migration 0071).
   warning: `SELECT 1 FROM business_warning w JOIN directory_business b ON b.id=w.business_id
     WHERE w.id=$1 AND b.owner_user_id=$2`,
+  // Poslovi (migration 0112): an ad the public can read; a job profile others can see.
+  job_ad: `SELECT 1 FROM job_ad a JOIN directory_business b ON b.id=a.business_id
+    JOIN auth_user o ON o.id=b.owner_user_id
+    WHERE a.id=$1 AND a.closed_at IS NULL AND a.hidden_at IS NULL AND a.expires_at > now()
+      AND ${reviewBusinessEligibility}`,
+  // Visible to members, or sent to the reporter with an application to an ad of his.
+  job_profile: `SELECT 1 FROM job_profile p WHERE p.user_id=$1 AND p.user_id<>$2 AND (p.visible
+    OR EXISTS (SELECT 1 FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
+      JOIN directory_business b ON b.id=a.business_id
+      WHERE ja.user_id=p.user_id AND b.owner_user_id=$2 AND ja.status<>'withdrawn'))`,
   // Blocking keeps the history accessible to existing participants for reporting.
   conversation: `SELECT 1 FROM message_thread t
     JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$2
@@ -43,6 +53,8 @@ export type OpenSupportRequest = {
   warning: { title: string; sequence: number } | null;
   /** For a reported review: its business, stars and text, shown instead of its id. */
   review: { businessId: string; title: string; rating: number; text: string } | null;
+  /** For a reported job ad or job profile: what was written, shown instead of its id. */
+  job: { title: string; text: string | null; adId: string | null; hidden: boolean } | null;
 };
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -65,10 +77,12 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           subject === "review" ||
           subject === "conversation" ||
           subject === "reel" ||
-          subject === "warning";
+          subject === "warning" ||
+          subject === "job_ad";
         const canonical =
           subject === "reel" ||
           subject === "warning" ||
+          subject === "job_ad" ||
           (uuidTarget && reportUuid.test(target.reference));
         const reference = canonical ? target.reference.toLowerCase() : target.reference;
         const existing = await client.query(
@@ -90,7 +104,10 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
             throw new AccountAccessError(404, "REPORT_TARGET_UNAVAILABLE");
           const visible = await client.query(
             reportTargetQueries[subject],
-            subject === "conversation" || subject === "reel" || subject === "warning"
+            subject === "conversation" ||
+              subject === "reel" ||
+              subject === "warning" ||
+              subject === "job_profile"
               ? [reference, actor.id]
               : [reference],
           );
@@ -117,7 +134,15 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
              (SELECT json_build_object('businessId',rv.business_id,'title',b.title,
                 'rating',rv.rating,'text',left(rv.body,400))
               FROM business_review rv JOIN directory_business b ON b.id=rv.business_id
-              WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review
+              WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review,
+             COALESCE(
+              (SELECT json_build_object('title',b.title || ' · ' || a.title,'text',left(a.description,400),
+                 'adId',a.id,'hidden',a.hidden_at IS NOT NULL)
+               FROM job_ad a JOIN directory_business b ON b.id=a.business_id
+               WHERE r.subject='job_ad' AND a.id::text=r.reference),
+              (SELECT json_build_object('title',p.headline || ' · ' || p.city,'text',p.about,
+                 'adId',NULL,'hidden',false)
+               FROM job_profile p WHERE r.subject='job_profile' AND p.user_id=r.reference)) AS job
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

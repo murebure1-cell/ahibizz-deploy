@@ -66,8 +66,37 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows;
+    // Poslovi (migration 0112): her job profile, the ads she applied to and the ones she saved.
+    const jobProfile = (
+      await client.query(
+        `SELECT p.visible,p.headline,p.city,p.experience,p.availability,p.about,p.updated_at AS "updatedAt"
+         FROM job_profile p WHERE p.user_id=$1`,
+        [user],
+      )
+    ).rows[0];
+    const jobApplications = (
+      await client.query(
+        `SELECT b.title AS "business",a.title AS "ad",ja.status,ja.created_at AS "appliedAt"
+         FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
+         JOIN directory_business b ON b.id=a.business_id
+         WHERE ja.user_id=$1 ORDER BY ja.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    const savedJobAds = (
+      await client.query(
+        `SELECT b.title AS "business",a.title AS "ad",s.created_at AS "savedAt"
+         FROM job_ad_saved s JOIN job_ad a ON a.id=s.ad_id
+         JOIN directory_business b ON b.id=a.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
     return {
       ...profile,
+      jobProfile: jobProfile ?? null,
+      jobApplications,
+      savedJobAds,
       allowedToWrite: allowed,
       requestsToWrite: asked,
       preregistration: imported ?? null,
@@ -85,7 +114,11 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           b.women_only_service AS "womenOnlyService",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
                       ORDER BY s.position,s.created_at,s.id)
-                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff
+                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('title',j.title,'description',j.description,
+                      'salary',j.salary,'publishedAt',j.published_at,'closedAt',j.closed_at)
+                      ORDER BY j.published_at,j.id)
+                    FROM job_ad j WHERE j.business_id=b.id),'[]'::jsonb) AS "jobAds"
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )

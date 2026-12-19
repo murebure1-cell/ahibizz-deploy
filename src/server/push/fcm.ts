@@ -12,7 +12,7 @@ export type FcmPayload = {
   id: string;
   activityId?: string;
   threadId?: string;
-  about?: "friend-request" | "friend-accepted" | "offer";
+  about?: "friend-request" | "friend-accepted" | "offer" | "job";
 };
 export type FcmOutcome = "accepted" | "unregistered" | "retry" | "failed";
 
@@ -52,9 +52,11 @@ const words = ({ kind, about }: FcmPayload) =>
       ? "Tvoj zahtjev za prijateljstvo je prihvaćen."
       : about === "offer"
         ? "Nova akcija na AhiBizzu."
-        : kind === "activity"
-          ? "Imaš novu obavijest."
-          : "Imaš novu poruku.";
+        : about === "job"
+          ? "Imaš novu obavijest o poslu."
+          : kind === "activity"
+            ? "Imaš novu obavijest."
+            : "Imaš novu poruku.";
 
 /**
  * One message for one device. It is a data message in the shape the app's notification library

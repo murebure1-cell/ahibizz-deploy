@@ -12,6 +12,7 @@ import { homeCards } from "./messages/home-cards";
 import { homeFeatured } from "./messages/home-featured";
 import { intro } from "./messages/intro";
 import { investment } from "./messages/investment";
+import { jobs } from "./messages/jobs";
 import { landing } from "./messages/landing";
 import { landingMembers } from "./messages/landing-members";
 import { landingTour } from "./messages/landing-tour";
@@ -1113,6 +1114,7 @@ export const catalogAreas: Record<string, Messages> = {
   webHome,
   homeCards,
   categories,
+  jobs,
   offers,
   unitChoices,
 };

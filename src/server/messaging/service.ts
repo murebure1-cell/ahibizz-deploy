@@ -740,6 +740,48 @@ export type MessagingService = ReturnType<typeof createMessagingService>;
 const typingUntil = new Map<string, number>();
 /** A signal lasts a few seconds; the writer's screen renews it while the person types. */
 export const typingSeconds = 6;
+/**
+ * The personal conversation between an employer and a person who applied to his job ad
+ * (src/server/jobs/service.ts, "Piši" on a candidate): found, or opened past her choice of who
+ * may write, because applying is her consent for this one employer. He is put among the people
+ * she allows, so his messages go through. A block in either direction still stops it: null.
+ * Call it only inside the caller's transaction, with both accounts already checked.
+ */
+export async function openConsentedPersonThread(
+  client: Pick<PoolClient, "query">,
+  actorId: string,
+  targetId: string,
+): Promise<string | null> {
+  if (actorId === targetId || (await contactBlocked(client, actorId, targetId))) return null;
+  const [left, right] = [actorId, targetId].sort();
+  let id = (
+    await client.query<{ id: string }>(
+      "SELECT id FROM message_thread WHERE kind='person' AND left_user_id=$1 AND right_user_id=$2 FOR UPDATE",
+      [left, right],
+    )
+  ).rows[0]?.id;
+  if (!id) {
+    id = randomUUID();
+    await client.query(
+      "INSERT INTO message_thread(id,kind,left_user_id,right_user_id,business_id,created_by_user_id) VALUES($1,'person',$2,$3,NULL,$4)",
+      [id, left, right, actorId],
+    );
+    await client.query(
+      "INSERT INTO message_thread_member(thread_id,user_id) VALUES($1,$2),($1,$3)",
+      [id, left, right],
+    );
+  }
+  await client.query(
+    `INSERT INTO message_permission(owner_id,sender_id,status)
+     SELECT $1::text,$2::text,'allowed' WHERE EXISTS (SELECT 1 FROM auth_account_preferences
+       WHERE user_id=$1 AND message_policy IN ('allowed','nobody'))
+     ON CONFLICT (owner_id,sender_id) DO UPDATE SET status='allowed',updated_at=clock_timestamp()
+     WHERE message_permission.status<>'allowed'`,
+    [targetId, actorId],
+  );
+  return id;
+}
+
 function markTyping(threadId: string, userId: string) {
   const now = Date.now();
   if (typingUntil.size > 5000)

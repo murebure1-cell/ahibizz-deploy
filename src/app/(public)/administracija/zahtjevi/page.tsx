@@ -13,6 +13,7 @@ import { supportQueueHeading } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
+import { getJobsService } from "../../../../server/jobs-http";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
@@ -46,6 +47,24 @@ async function closeReport(form: FormData) {
       form.get("operator"),
       form.get("id"),
     );
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Sakrij oglas" on a reported job ad: out of every public list, never deleted (migration 0112). */
+async function hideJobAd(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const service = getJobsService();
+  if (!service || typeof operatorId !== "string" || !operatorId)
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await service.adminHide(requestHeaders, { action: "hide", adId: form.get("ad") });
   } catch {
     redirect(`${route}?status=provjeri`);
   }
@@ -162,9 +181,12 @@ export default async function SupportQueue({
                         ? `${item.warning.title} · ${t("Opomena {count} od 3", { count: item.warning.sequence })}`
                         : item.review
                           ? `${item.review.title} · ${item.review.rating}★`
-                          : item.reference}
+                          : item.job
+                            ? item.job.title
+                            : item.reference}
                   </p>
                   {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
+                  {item.job?.text && <blockquote dir="auto">{item.job.text}</blockquote>}
                   <p>{item.details}</p>
                   {item.review && (
                     <Link href={`/djelatnosti/${item.review.businessId}`}>
@@ -186,6 +208,18 @@ export default async function SupportQueue({
                       Odgovori emailom
                     </a>
                   )}
+                  {item.job?.adId &&
+                    (item.job.hidden ? (
+                      <p>Oglas je sakriven.</p>
+                    ) : (
+                      <form action={hideJobAd}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input type="hidden" name="ad" value={item.job.adId} />
+                        <button className="button" type="submit">
+                          Sakrij oglas
+                        </button>
+                      </form>
+                    ))}
                   <form action={closeReport}>
                     <input type="hidden" name="operator" value={data.operatorId} />
                     <input type="hidden" name="id" value={item.id} />

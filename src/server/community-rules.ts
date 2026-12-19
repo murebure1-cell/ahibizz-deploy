@@ -119,7 +119,7 @@ export function isContribution(method: string, pathname: string) {
   }
   return (
     method === "POST" &&
-    /^\/api\/(?:messaging\/threads\/[^/]+\/messages|directory\/mine(?:\/[^/]+\/(?:publish|recover))?|(?:stays|rentals|ponuda)\/owner\/[^/]+)$/.test(
+    /^\/api\/(?:messaging\/threads\/[^/]+\/messages|directory\/mine(?:\/[^/]+\/(?:publish|recover))?|(?:stays|rentals|ponuda)\/owner\/[^/]+|jobs\/(?:profile|businesses\/[^/]+|ads\/[^/]+))$/.test(
       pathname,
     )
   );

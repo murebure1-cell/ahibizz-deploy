@@ -11,6 +11,9 @@ export const supportSubjects = {
   conversation: msg("Razgovor"),
   reel: msg("Reel"),
   warning: msg("Opomena"),
+  /** Poslovi (0112): the reference is the ad's id, or the person's for a job profile. */
+  job_ad: msg("Oglas za posao"),
+  job_profile: msg("Profil za posao"),
   help: msg("Korisnička podrška"),
 } as const;
 export type SupportSubject = keyof typeof supportSubjects;
@@ -21,7 +24,7 @@ export function supportTarget(subject: unknown, reference: unknown): SupportTarg
   if (typeof subject !== "string" || !Object.hasOwn(supportSubjects, subject)) return null;
   if (typeof reference !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(reference)) return null;
   if (
-    (subject === "reel" || subject === "warning") &&
+    (subject === "reel" || subject === "warning" || subject === "job_ad") &&
     (reference.length !== 36 || !businessUuid(reference))
   )
     return null;
