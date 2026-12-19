@@ -163,7 +163,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     ).rows;
   },
   async bookings(client, user) {
-    const [services, rentals, stays, offers, counter] = await Promise.all([
+    const [services, rentals, stays, offers, counter, passes, savedOffers] = await Promise.all([
       client.query(
         `SELECT business_title AS "business",service_name AS "service",starts_at AS "startsAt",ends_at AS "endsAt",
           status,price_minor AS "priceMinor",currency,staff_name AS "staff",women_only AS "womenOnly",
@@ -198,6 +198,22 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
          WHERE d.redeemed_by=$1 ORDER BY d.redeemed_at LIMIT ${limit}`,
         [user],
       ),
+      // The codes she showed at a till (0116); the code itself is stored only as a hash.
+      client.query(
+        `SELECT b.title AS "business",o.title AS "offer",p.created_at AS "createdAt",
+          p.expires_at AS "expiresAt",p.used_at AS "usedAt",p.check_code AS "checkCode"
+         FROM business_offer_pass p JOIN business_offer o ON o.id=p.offer_id
+         JOIN directory_business b ON b.id=p.business_id
+         WHERE p.user_id=$1 ORDER BY p.created_at LIMIT ${limit}`,
+        [user],
+      ),
+      client.query(
+        `SELECT b.title AS "business",o.title AS "offer",s.created_at AS "savedAt"
+         FROM business_offer_saved s JOIN business_offer o ON o.id=s.offer_id
+         JOIN directory_business b ON b.id=o.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      ),
     ]);
     return {
       services: services.rows,
@@ -205,6 +221,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       stays: stays.rows,
       offers: offers.rows,
       counterDiscounts: counter.rows,
+      offerPasses: passes.rows,
+      savedOffers: savedOffers.rows,
     };
   },
   async reviews(client, user) {

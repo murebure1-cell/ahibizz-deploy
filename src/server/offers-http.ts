@@ -16,6 +16,14 @@ import { createOfferService, type OfferService, readPublicOffers } from "./offer
  * POST /api/offers/businesses/<id>/counter {"percent": 10} → { id, token, percent, expiresAt }
  * GET  /api/offers/counter/<counter discount id>    → { state, name, checkCode, … }
  *
+ * The buyer shows, the seller scans (migration 0116; boards Akcija-qr, Kasa-skeniraj, Sacuvano):
+ * GET  /api/offers/public/<offer id>                → { offer }             (anyone)
+ * GET  /api/offers/<offer id>/pass                  → { pass }              (the buyer)
+ * GET  /api/offers/passes/<pass id>                 → { state, checkCode, at }
+ * POST /api/offers/passes/redeem {"token"} | {"businessId","code"} → { redemptionId, offer, name, checkCode, at, first }
+ * POST /api/offers/<offer id>/save {"saved": true}  → { saved }
+ * GET  /api/offers/saved[?page=]                    → { items, page, hasMore, total }
+ *
  * A change comes from this site, as JSON, and names the account its screen was showing.
  */
 const reply = (body: unknown, status = 200) =>
@@ -24,6 +32,7 @@ const reply = (body: unknown, status = 200) =>
 type Options = {
   service: () => OfferService | null;
   publicOffers: (businessId?: string) => Promise<unknown>;
+  publicOffer: (offerId: string) => Promise<unknown | null>;
   baseURL: () => string | null;
 };
 
@@ -47,7 +56,23 @@ export function createOffersHandler(options: Options) {
         const business = url.searchParams.get("business") ?? undefined;
         return reply({ offers: await options.publicOffers(business) });
       }
-      if (url.search) return reply({ code: "INVALID_REQUEST" }, 400);
+      // Only the saved list takes a query, and only its page.
+      const savedList = path[0] === "saved" && path.length === 1;
+      const page = url.searchParams.get("page") ?? "1";
+      if (
+        url.search &&
+        !(
+          savedList &&
+          [...url.searchParams.keys()].join() === "page" &&
+          /^[1-9]\d{0,3}$/.test(page)
+        )
+      )
+        return reply({ code: "INVALID_REQUEST" }, 400);
+      if (path[0] === "public" && path[1] && path.length === 2) {
+        if (request.method !== "GET") return reply({ code: "METHOD_NOT_ALLOWED" }, 405);
+        const offer = await options.publicOffer(path[1]);
+        return offer ? reply({ offer }) : reply({ code: "OFFER_NOT_FOUND" }, 404);
+      }
       const service = options.service();
       const base = options.baseURL();
       if (!service || !base) return reply({ code: "OFFERS_UNAVAILABLE" }, 503);
@@ -81,6 +106,16 @@ export function createOffersHandler(options: Options) {
       }
       if (a === "uses" && b && c === "dispute" && path.length === 3 && !get)
         return reply(await service.dispute(request.headers, b));
+      // "passes" and "saved" stand before the branches that read the first part as an offer.
+      if (savedList && get) return reply(await service.saved(request.headers, Number(page)));
+      if (a === "passes" && b === "redeem" && path.length === 2 && !get)
+        return reply(await service.redeemPass(request.headers, await readBody(request)));
+      if (a === "passes" && b && path.length === 2 && get)
+        return reply(await service.passState(request.headers, b));
+      if (a && b === "pass" && path.length === 2 && get)
+        return reply(await service.pass(request.headers, a));
+      if (a && b === "save" && path.length === 2 && !get)
+        return reply(await service.save(request.headers, a, await readBody(request)));
       if (a && b === "end" && path.length === 2 && !get)
         return reply(await service.end(request.headers, a));
       if (a && b === "counter" && path.length === 2 && get)
@@ -102,6 +137,10 @@ export const handleOffersRequest = createOffersHandler({
   publicOffers: async (businessId) => {
     const pool = getAuthDatabasePool();
     return pool ? readPublicOffers(pool, { businessId }) : [];
+  },
+  publicOffer: async (offerId) => {
+    const pool = getAuthDatabasePool();
+    return (pool ? await readPublicOffers(pool, { offerId }) : [])[0] ?? null;
   },
   baseURL: () => readAuthConfiguration()?.baseURL ?? null,
 });
