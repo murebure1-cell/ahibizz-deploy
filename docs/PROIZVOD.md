@@ -719,6 +719,17 @@ Odluke vlasnika od 19. 12. 2026. Crteži 43–44.
 - Preporuke partnera broje se za bedž „Top saradnje” (dio 9b).
 - Saradnja i ocjena partnera nisu oznaka provjere ni Halal, i ne dolaze s članarinom.
 
+## 9e. Obraćanje: brat ili sestra
+
+Odluka vlasnika od 19. 12. 2026: aplikacija pita kako da se obraća osobi, „Brat” ili „Sestra”.
+
+- Pita se na registraciji, iznad „Nastavi s Googleom”, pa važi za oba načina. Vlasnik je rekao
+  „na 6b”, ali dobrodošlica 6a dolazi prije 6b i već treba rod.
+- Služi samo za tekst („Dobro došao” / „Dobro došla”, „Član” / „Članica”). Ništa ne daje i ništa
+  ne provjerava, i ne uključuje „Pogodnosti za sestre” (to ostaje poseban prekidač).
+- Dok nije izabrano (stari nalozi), tekst je neutralan.
+- Čuva se kao izbor naloga `addressAs` (migracija 0111) i ide u izvoz podataka.
+
 ## 10. Redoslijed gradnje
 
 Svaka faza završava nečim što se vidi i može probati.
