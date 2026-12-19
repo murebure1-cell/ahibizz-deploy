@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from "pg";
-import { type AccountChoices, accountChoiceKeys } from "../lib/account-choices";
+import { type AccountChoices, accountChoiceKeys, readAddressAs } from "../lib/account-choices";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
 
@@ -14,6 +14,7 @@ const columns = {
   sistersBenefits: "sisters_benefits",
   emailMessages: "email_messages",
   emailReviews: "email_reviews",
+  addressAs: "address_as",
 } as const satisfies Record<keyof AccountChoices, string>;
 
 async function readChoices(client: Pick<PoolClient, "query">, user: string) {
@@ -22,7 +23,7 @@ async function readChoices(client: Pick<PoolClient, "query">, user: string) {
       `SELECT show_city AS "showCity",show_friend_count AS "showFriendCount",push_messages AS "pushMessages",
         push_bookings AS "pushBookings",push_reels AS "pushReels",
         push_connections AS "pushConnections",push_offers AS "pushOffers",sisters_benefits AS "sistersBenefits",
-        email_messages AS "emailMessages",email_reviews AS "emailReviews"
+        email_messages AS "emailMessages",email_reviews AS "emailReviews",address_as AS "addressAs"
        FROM auth_account_preferences WHERE user_id=$1`,
       [user],
     )
@@ -39,20 +40,22 @@ async function readChoices(client: Pick<PoolClient, "query">, user: string) {
       sistersBenefits: false,
       emailMessages: true,
       emailReviews: true,
+      addressAs: null,
     }
   );
 }
 
-/** Only known keys with true or false; at least one. */
+/** Only known keys with true or false, or addressAs with "brat", "sestra" or null; at least one. */
 export function readChoiceChange(input: unknown): Partial<AccountChoices> {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new AccountAccessError(400, "INVALID_REQUEST");
   const entries = Object.entries(input);
   if (
     entries.length === 0 ||
-    entries.some(
-      ([key, value]) =>
-        !(accountChoiceKeys as readonly string[]).includes(key) || typeof value !== "boolean",
+    entries.some(([key, value]) =>
+      key === "addressAs"
+        ? readAddressAs(value) === undefined
+        : !(accountChoiceKeys as readonly string[]).includes(key) || typeof value !== "boolean",
     )
   )
     throw new AccountAccessError(400, "INVALID_REQUEST");

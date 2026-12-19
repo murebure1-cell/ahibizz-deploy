@@ -1,7 +1,11 @@
 "use client";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { blockedPeoplePath } from "../../lib/account-blocks";
-import { type AccountChoices, accountChoicesRequest } from "../../lib/account-choices";
+import {
+  type AccountChoices,
+  type accountChoiceKeys,
+  accountChoicesRequest,
+} from "../../lib/account-choices";
 import { exportParts } from "../../lib/account-export";
 import { type ProfileVisibility, readProfileVisibility } from "../../lib/connections";
 import { connectionAccountRequest, connectionRequest } from "../../lib/connections-client";
@@ -450,8 +454,8 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
   const rows: {
     title: string;
     sub: string;
-    phone: keyof AccountChoices | null;
-    email: "always" | keyof AccountChoices | null;
+    phone: (typeof accountChoiceKeys)[number] | null;
+    email: "always" | (typeof accountChoiceKeys)[number] | null;
   }[] = [
     // The mail goes only while the message stays unread, once per unread streak (0077).
     { title: t("Poruke"), sub: t("Nova poruka"), phone: "pushMessages", email: "emailMessages" },

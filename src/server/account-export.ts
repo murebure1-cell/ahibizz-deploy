@@ -17,7 +17,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           ap.push_messages AS "pushMessages",ap.push_bookings AS "pushBookings",ap.push_reels AS "pushReels",
           ap.push_connections AS "pushConnections",ap.push_offers AS "pushOffers",
           ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
-          ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews"
+          ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews",
+          ap.address_as AS "addressAs"
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,
         [user],

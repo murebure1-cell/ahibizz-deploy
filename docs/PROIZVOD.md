@@ -658,6 +658,78 @@ Odluka vlasnika od 26. 11. 2026:
   4. Kao administracija pritisne „Završi odvajanje“.
 - Svaki korak ostaje zabilježen (auth_account_audit). Migracija je 0059.
 
+## 9b. Bedževi uspjeha
+
+Odluka vlasnika od 19. 12. 2026. (prijedlog prihvaćen riječju „može”; crteži 29 i 45 na platnu
+„AhiBizz Play: tok od prvog pokretanja”). Pragovi su namjerno niski dok je zajednica mala.
+
+**Bedževi djelatnosti** (bronza → srebro → zlato):
+
+| Bedž | Bronza | Srebro | Zlato | Kako se broji |
+|---|---|---|---|---|
+| Top recenzije | 4,5+ uz 10 recenzija | 4,7+ uz 40 | 4,8+ uz 100 | samo recenzije potvrđenih termina ili kupovina; prosjek zadnjih 12 mjeseci |
+| Top saradnje | 3 preporuke partnera | 10 | 20 | samo potvrđene saradnje; jedan partner se broji jednom |
+| Brz odgovor | prvi odgovor u roku od 24 h | 4 h | 1 h | medijan prvog odgovora na poruke i zahtjeve, zadnjih 30 dana, najmanje 10 upita |
+| Tačan kao sat | 25 termina bez otkaza s njegove strane | 50 | 100 | otkaz kupca se ne računa |
+| Omiljena | 50 sačuvanih | 200 | 500 | različiti članovi |
+| Najposjećenija (mjesečni) | — | — | 1. u gradu i kategoriji | jedinstveni posjetioci u kalendarskom mjesecu; vidi se do kraja sljedećeg mjeseca |
+
+**Bedževi člana:** Rani član (prvih 1.000 odobrenih naloga), Potpun profil (slika, opis, grad),
+Recenzent (3 recenzije; srebro 10, zlato 25). „Top ocjena” kao bedž člana otpada: isto mjeri
+„Top recenzije” na djelatnosti. Danas uživo (`src/lib/badges.ts`) Recenzent traži 10 recenzija
+bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se gradi ova faza.
+
+**Pravila:**
+- Bedž se ne kupuje i ne dolazi s članarinom. Nije oznaka provjere ni Halal.
+- Računa se automatski, jednom dnevno.
+- Ko padne ispod praga ima mjesec dana da ga vrati; inače nivo pada, a u povijesti ostaje „osvojen u …”.
+- Administracija može oduzeti bedž kad vidi namještanje (lažne recenzije, međusobne preporuke).
+
+**Redoslijed:** prvi talas Rani član, Potpun profil, Top recenzije i Brz odgovor. Drugi talas
+Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
+bude dovoljno podataka po gradu).
+
+## 9c. Oglasi za posao
+
+Odluke vlasnika od 19. 12. 2026. Crteži 39–42 na platnu „AhiBizz Play: tok od prvog pokretanja”.
+
+- **Dvije strane:** djelatnost objavljuje oglas („Tražim uposlenika”), a član objavi profil za
+  posao („Tražim posao”).
+- **Oglasi su besplatni.** Ne troše kredite i nemaju granicu po članarini.
+- **Profil za posao vide svi članovi**, ne samo vlasnici djelatnosti.
+- **Član bez djelatnosti:** pri registraciji može izabrati „Tražim posao”. Dobija običan nalog s
+  profilom za posao i ne mora dodavati djelatnost.
+- **Ekrani:** Poslovi (lista oglasa i ljudi koji traže posao), Oglas, Prijava poslana, Novi oglas,
+  Kandidati (vlasnik vidi ko se prijavio), Profil za posao, Moje prijave. Ulaz je iz menija „Više”
+  i s profila.
+
+## 9d. Saradnja i ocjena partnera
+
+Odluke vlasnika od 19. 12. 2026. Crteži 43–44.
+
+- **Potvrda saradnje:** kad djelatnost upiše partnera koji je na AhiBizzu (npr. dobavljača
+  mesa), partner dobije obavijest „Potvrdi saradnju” i potvrdi ili odbije. Bez potvrde partner
+  se ne prikazuje.
+- **Važi za svaku saradnju** između djelatnosti, ne samo za dobavljače mesa.
+- **Saradnje:** potvrđene saradnje su na listi „Saradnje” kod vlasnika i javno na stranici
+  djelatnosti (kartica „Partneri”).
+- **Ocjena partnera:** svaka strana potvrđene saradnje može ocijeniti drugu (ocjena i „preporučujem
+  saradnju”). Ocjena partnera je odvojena od recenzija kupaca i ne ulazi u njihov prosjek.
+- **Ocjene partnera vide svi**, na stranici djelatnosti.
+- Preporuke partnera broje se za bedž „Top saradnje” (dio 9b).
+- Saradnja i ocjena partnera nisu oznaka provjere ni Halal, i ne dolaze s članarinom.
+
+## 9e. Obraćanje: brat ili sestra
+
+Odluka vlasnika od 19. 12. 2026: aplikacija pita kako da se obraća osobi, „Brat” ili „Sestra”.
+
+- Pita se na registraciji, iznad „Nastavi s Googleom”, pa važi za oba načina. Vlasnik je rekao
+  „na 6b”, ali dobrodošlica 6a dolazi prije 6b i već treba rod.
+- Služi samo za tekst („Dobro došao” / „Dobro došla”, „Član” / „Članica”). Ništa ne daje i ništa
+  ne provjerava, i ne uključuje „Pogodnosti za sestre” (to ostaje poseban prekidač).
+- Dok nije izabrano (stari nalozi), tekst je neutralan.
+- Čuva se kao izbor naloga `addressAs` (migracija 0111) i ide u izvoz podataka.
+
 ## 10. Redoslijed gradnje
 
 Svaka faza završava nečim što se vidi i može probati.
