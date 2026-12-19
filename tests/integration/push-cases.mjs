@@ -127,6 +127,40 @@ export function pushAcceptance(auth, pool, actors) {
         sent.map((x) => [x.endpoint, x.data.kind, x.data.activityId]),
         [[other.subscription.endpoint, "activity", activityId]],
       );
+      // "Nalog i sigurnost" off (0120): the bell row is written, no push is queued for it.
+      const queued = async (id) =>
+        (
+          await pool.query("SELECT count(*)::int AS n FROM push_delivery WHERE activity_id=$1", [
+            id,
+          ])
+        ).rows[0].n;
+      const business = async () => {
+        const id = randomUUID();
+        await pool.query(
+          `INSERT INTO account_activity(id,recipient_id,kind,subject_id,version,action,business_id)
+           VALUES($1,$2,'business',$3,1,'published',$3)`,
+          [id, recipient, randomUUID()],
+        );
+        return id;
+      };
+      const choose = (on) =>
+        pool.query(
+          `INSERT INTO auth_account_preferences(user_id,appearance,push_account) VALUES($1,'dark',$2)
+           ON CONFLICT (user_id) DO UPDATE SET push_account=excluded.push_account`,
+          [recipient, on],
+        );
+      await choose(false);
+      const quiet = await business();
+      assert.equal(await queued(quiet), 0);
+      assert.equal(
+        (await pool.query("SELECT count(*)::int AS n FROM account_activity WHERE id=$1", [quiet]))
+          .rows[0].n,
+        1,
+      );
+      await choose(true);
+      const loud = await business();
+      assert.equal(await queued(loud), 1);
+      await pool.query("DELETE FROM push_delivery WHERE activity_id=$1", [loud]);
       await call(devices[0], "test");
       await pool.query("UPDATE push_delivery SET expires_at=now() WHERE kind='test'");
       assert.equal(await dispatchDuePush(pool, "no-reply@fixture.invalid", sender), 0);

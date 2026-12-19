@@ -8,6 +8,7 @@ import {
 import { type PublicBusinessView, publicBusinessImages } from "../lib/public-business";
 import { businessMediaProjection } from "./business-media/service";
 import { type Database, getDatabase } from "./db";
+import { businessReviewsProjection } from "./reviews/projection";
 
 type ReadDatabase = Pick<Database, "query">;
 type CardRow = {
@@ -24,6 +25,7 @@ type CardRow = {
   verified: boolean;
   sisterLed?: boolean;
   womenOnlyService?: boolean;
+  reviews?: { count: number; sum: number };
   media?: BusinessMediaSummary;
 };
 function publicCard(row: CardRow): PublicBusinessView {
@@ -44,6 +46,7 @@ function publicCard(row: CardRow): PublicBusinessView {
     websiteUrl: null,
     ...(row.sisterLed === true ? { sisterLed: true } : {}),
     ...(row.womenOnlyService === true ? { womenOnlyService: true } : {}),
+    rating: { count: row.reviews?.count ?? 0, sum: row.reviews?.sum ?? 0 },
     ...publicBusinessImages(row.id as string, row.media),
   };
 }
@@ -67,7 +70,7 @@ export function createPublicPersonBusinessesService(database: ReadDatabase) {
               b.description, b.address_line AS "addressLine", b.city,
               b.country_code AS "countryCode", b.latitude, b.longitude,
               b.is_verified AS verified, b.sister_led AS "sisterLed",
-              b.women_only_service AS "womenOnlyService",
+              b.women_only_service AS "womenOnlyService", ${businessReviewsProjection("b")},
               ${businessMediaProjection} AS media
             FROM directory_business b
             JOIN directory_category c ON c.id = b.category_id

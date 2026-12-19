@@ -246,6 +246,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             items: [],
             page: 1,
             hasMore: false,
+            total: 0,
           });
           assert.deepEqual(await connections.readVisibility(alice.headers), {
             isPublic: false,
@@ -372,6 +373,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             items: [],
             page: 2,
             hasMore: false,
+            total: (await connections.searchPublic({})).total,
           });
           for (const input of [
             { page: 0 },
@@ -1252,6 +1254,162 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             page: 1,
             hasMore: false,
           });
+          // Every card carries the count and the sum of its visible reviews.
+          for (const row of [...first.items, ...second.items])
+            assert.deepEqual(row.rating, { count: 0, sum: 0 });
+          const reviewed = first.items[0].id;
+          await pool.query(
+            "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,4,'Isolated review with enough words to pass the rule.',current_date,1)",
+            [randomUUID(), reviewed, sameNamePerson],
+          );
+          assert.deepEqual(
+            (await publicBusinesses.list(businessPerson, 1)).items.find(
+              (row) => row.id === reviewed,
+            ).rating,
+            { count: 1, sum: 4 },
+          );
+        },
+      );
+      await t.test(
+        "people lists carry mutual friends, the month of joining, her business and a total; she hides her counts",
+        async () => {
+          const link = async (one, two) => {
+            const [left, right] = [one, two].sort();
+            const id = randomUUID();
+            await pool.query(
+              "INSERT INTO people_connection(id,left_user_id,right_user_id,requester_user_id,status,version) VALUES($1,$2,$3,$2,'pending',1)",
+              [id, left, right],
+            );
+            await pool.query(
+              "UPDATE people_connection SET status='accepted',version=2 WHERE id=$1",
+              [id],
+            );
+            return id;
+          };
+          const choose = (person, column, on) =>
+            pool.query(
+              `INSERT INTO auth_account_preferences(user_id,appearance,${column}) VALUES($1,'dark',$2)
+               ON CONFLICT (user_id) DO UPDATE SET ${column}=excluded.${column}`,
+              [person, on],
+            );
+          // alice and the business person are friends and share one friend.
+          const links = [
+            await link(alice.user.id, sameNamePerson),
+            await link(businessPerson, sameNamePerson),
+            await link(alice.user.id, businessPerson),
+          ];
+          const search = (viewer) => connections.searchPublic({ q: "Same public name" }, viewer);
+          const found = async (viewer, id = businessPerson) =>
+            (await search(viewer)).items.find((item) => item.id === id);
+          const page = await search(alice.user.id);
+          assert.equal(page.total, 3);
+          assert.equal(page.items.length, 3);
+          const month = new Intl.DateTimeFormat("sv-SE", {
+            timeZone: "Europe/Sarajevo",
+            year: "numeric",
+            month: "2-digit",
+          }).format(new Date());
+          const seen = await found(alice.user.id);
+          assert.equal(seen.mutualFriends, 1);
+          assert.equal(seen.joinedMonth, month);
+          assert.equal(seen.sisterLed, false);
+          assert.deepEqual(Object.keys(seen.business).sort(), ["id", "title"]);
+          assert.match(seen.business.title, /^Owned /);
+          const empty = await found(alice.user.id, emptyPerson);
+          assert.deepEqual(
+            [empty.mutualFriends, empty.sisterLed, empty.business],
+            [0, false, null],
+          );
+          // A guest has no friends to share.
+          assert.equal((await found(null)).mutualFriends, null);
+          assert.equal((await search(null)).total, 3);
+          await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [
+            seen.business.id,
+          ]);
+          assert.equal((await found(alice.user.id)).sisterLed, true);
+          await pool.query("UPDATE directory_business SET sister_led=false WHERE id=$1", [
+            seen.business.id,
+          ]);
+
+          const friend = async () => {
+            const contacts = await connections.list(alice.headers, { view: "contacts" });
+            assert.equal(contacts.total, contacts.items.length);
+            return contacts.items.find((item) => item.personId === businessPerson).person;
+          };
+          assert.deepEqual(
+            [(await friend()).mutualFriends, (await friend()).joinedMonth],
+            [1, month],
+          );
+          assert.equal((await connections.list(alice.headers, { view: "incoming" })).total, 0);
+          // Mutual friends are part of her friend count: hiding one hides the other.
+          await choose(businessPerson, "show_friend_count", false);
+          assert.equal((await found(alice.user.id)).mutualFriends, null);
+          assert.equal((await friend()).mutualFriends, null);
+          await choose(businessPerson, "show_friend_count", true);
+
+          const { createConnectionsHttpHandler } = await import(
+            "../../src/server/connections-http.ts"
+          );
+          const http = createConnectionsHttpHandler({ service: connections, baseURL });
+          const get = async (suffix, headers) =>
+            (await http(new Request(`${baseURL}/api/connections${suffix}`, { headers }))).json();
+          const listed = await get("/people?q=Same%20public%20name", alice.headers);
+          assert.equal(listed.total, 3);
+          assert.equal(listed.items.find((item) => item.id === businessPerson).mutualFriends, 1);
+          assert.equal(
+            (await get("/people?q=Same%20public%20name")).items.find(
+              (item) => item.id === businessPerson,
+            ).mutualFriends,
+            null,
+          );
+          const friends = await get("/connections?view=contacts", alice.headers);
+          assert.equal(friends.total, friends.items.length);
+          assert.equal(
+            friends.items.find((item) => item.personId === businessPerson).person.business.id,
+            seen.business.id,
+          );
+
+          // The profile's counts: the reviews she wrote, the reels of her businesses, the month.
+          const reel = randomUUID();
+          await pool.query(
+            `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,
+               has_poster,reviewed_at,published_at)
+             VALUES($1,$2,$3,'Reel','published',64,2000,false,now(),now())`,
+            [reel, seen.business.id, businessPerson],
+          );
+          const writer = await connections.readPublicStats(sameNamePerson);
+          assert.deepEqual([writer.reviews, writer.reels, writer.joinedMonth], [1, 0, month]);
+          const owning = await connections.readPublicStats(businessPerson);
+          assert.deepEqual([owning.reviews, owning.reels], [0, 1]);
+          assert.ok(Array.isArray(owning.badges));
+          await choose(sameNamePerson, "show_reviews", false);
+          await choose(businessPerson, "show_reels", false);
+          await choose(businessPerson, "show_badges", false);
+          const hiddenWriter = await connections.readPublicStats(sameNamePerson);
+          assert.deepEqual([hiddenWriter.reviews, hiddenWriter.reels], [null, 0]);
+          const hiddenOwner = await connections.readPublicStats(businessPerson);
+          assert.deepEqual(
+            [hiddenOwner.reviews, hiddenOwner.reels, hiddenOwner.badges],
+            [0, null, []],
+          );
+          const profile = await get(`/people/${businessPerson}`);
+          assert.deepEqual(
+            [profile.stats.reels, profile.stats.badges, profile.stats.joinedMonth],
+            [null, [], month],
+          );
+          // Her review stays signed on the business page whatever her profile counts.
+          assert.equal(
+            (await publicBusinesses.list(businessPerson, 1)).items.reduce(
+              (sum, row) => sum + row.rating.count,
+              0,
+            ),
+            1,
+          );
+          await pool.query("DELETE FROM business_reel WHERE id=$1", [reel]);
+          await pool.query("DELETE FROM people_connection WHERE id=ANY($1::uuid[])", [links]);
+          await pool.query("DELETE FROM auth_account_preferences WHERE user_id=ANY($1::text[])", [
+            [businessPerson, sameNamePerson],
+          ]);
         },
       );
       await t.test(
@@ -1375,8 +1533,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "badges",
             "businesses",
             "friends",
+            "joinedMonth",
             "joinedYear",
             "membership",
+            "reels",
+            "reviews",
           ]);
           assert.ok(Number.isInteger(stats.businesses) && stats.businesses >= 0);
           assert.ok(Number.isInteger(stats.friends) && stats.friends >= 0);

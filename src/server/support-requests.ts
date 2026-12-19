@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { Pool } from "pg";
-import { type SupportSubject, supportTarget } from "../lib/support-requests";
+import type { Pool, PoolClient } from "pg";
+import {
+  type SupportSubject,
+  supportTarget,
+  type VerificationRequestState,
+} from "../lib/support-requests";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { queueNotice } from "./notice-mail";
@@ -69,9 +73,71 @@ export type OpenSupportRequest = {
     hidden: boolean;
   } | null;
 };
+type Query = Pick<PoolClient, "query">;
+async function verificationState(client: Query, user: string): Promise<VerificationRequestState> {
+  const row = (
+    await client.query<Omit<VerificationRequestState, "state">>(
+      `SELECT u.profile_verified AS verified, u."emailVerified" AS "emailVerified",
+         (SELECT count(*)::int FROM directory_business b
+           WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published') AS businesses,
+         (SELECT to_char(r.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+            FROM support_request r WHERE r.actor_id=u.id AND r.subject='verification'
+             AND r.resolved_at IS NULL) AS "requestedAt"
+       FROM auth_user u WHERE u.id=$1`,
+      [user],
+    )
+  ).rows[0];
+  if (!row) throw new AccountAccessError(401, "AUTHENTICATION_REQUIRED");
+  // A verified profile has nothing waiting, whatever is still in the queue.
+  const requestedAt = row.verified ? null : row.requestedAt;
+  return {
+    state: row.verified ? "verified" : requestedAt ? "waiting" : "none",
+    requestedAt,
+    emailVerified: row.emailVerified,
+    verified: row.verified,
+    businesses: row.businesses,
+  };
+}
+
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
   return {
+    /** The board "Verifikacija": where the signed-in account stands. */
+    async verification(headers: Headers): Promise<VerificationRequestState> {
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        const actor = await access.authority(client, current, false, "read");
+        return verificationState(client, actor.id);
+      });
+    },
+    /**
+     * "Zatraži verifikaciju": one open request for the administration. It grants nothing and
+     * costs nothing; the decision stays /api/admin/verification. `created` is false when a
+     * request already waited.
+     */
+    async requestVerification(
+      headers: Headers,
+    ): Promise<{ verification: VerificationRequestState; created: boolean }> {
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        // The account's own row is locked here, so two taps write one request.
+        const actor = await access.authority(client, current);
+        const before = await verificationState(client, actor.id);
+        if (before.verified) throw new AccountAccessError(409, "ALREADY_VERIFIED");
+        if (before.state === "waiting") return { verification: before, created: false };
+        const recent = await client.query<{ count: number }>(
+          "SELECT count(*)::int AS count FROM support_request WHERE actor_id=$1 AND subject='verification' AND created_at > now() - interval '30 days'",
+          [actor.id],
+        );
+        if ((recent.rows[0]?.count ?? 0) >= 3)
+          throw new AccountAccessError(429, "TOO_MANY_REQUESTS");
+        await client.query(
+          "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,'verification',$2,'')",
+          [randomUUID(), actor.id],
+        );
+        return { verification: await verificationState(client, actor.id), created: true };
+      });
+    },
     async submit(headers: Headers, subject: unknown, reference: unknown, details: unknown) {
       const target = supportTarget(subject, reference);
       if (

@@ -21,9 +21,25 @@ export type AccountChoices = {
   emailMessages: boolean;
   /** "Nova recenzija" by e-mail to the owner of the business. */
   emailReviews: boolean;
+  /** "Novosti AhiBizza" (migration 0120): kept and obeyed by any later news push. */
+  pushNews: boolean;
+  /** "Nalog i sigurnost": the push about the account's own businesses; e-mails always go. */
+  pushAccount: boolean;
+  /** Whether the public profile counts her reviews, her reels, and shows her badges. */
+  showReviews: boolean;
+  showReels: boolean;
+  showBadges: boolean;
   /** "Brat" or "sestra", asked at sign-up (migration 0111); null until chosen. */
   addressAs: AddressAs | null;
 };
+/** The choices of migration 0120; a server from before it sends none of them, and all are on. */
+const laterChoiceKeys = [
+  "pushNews",
+  "pushAccount",
+  "showReviews",
+  "showReels",
+  "showBadges",
+] as const;
 export const accountChoiceKeys = [
   "showCity",
   "showFriendCount",
@@ -35,6 +51,7 @@ export const accountChoiceKeys = [
   "sistersBenefits",
   "emailMessages",
   "emailReviews",
+  ...laterChoiceKeys,
 ] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs">[];
 
 /** "brat", "sestra" or null; undefined for anything else. */
@@ -53,7 +70,11 @@ export function readAccountChoices(value: unknown): AccountChoices {
   if (
     !row ||
     typeof row !== "object" ||
-    accountChoiceKeys.some((k) => typeof row[k] !== "boolean") ||
+    accountChoiceKeys.some((k) =>
+      row[k] === undefined && (laterChoiceKeys as readonly string[]).includes(k)
+        ? false
+        : typeof row[k] !== "boolean",
+    ) ||
     addressAs === undefined
   )
     throw new Error("invalid_account_choices");
@@ -68,6 +89,11 @@ export function readAccountChoices(value: unknown): AccountChoices {
     sistersBenefits: row.sistersBenefits as boolean,
     emailMessages: row.emailMessages as boolean,
     emailReviews: row.emailReviews as boolean,
+    pushNews: row.pushNews !== false,
+    pushAccount: row.pushAccount !== false,
+    showReviews: row.showReviews !== false,
+    showReels: row.showReels !== false,
+    showBadges: row.showBadges !== false,
     addressAs,
   };
 }

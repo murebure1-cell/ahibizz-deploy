@@ -18,6 +18,11 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           ap.push_connections AS "pushConnections",ap.push_offers AS "pushOffers",
           ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
           ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews",
+          ap.push_news AS "pushNews",ap.push_account AS "pushAccount",ap.show_reviews AS "showReviews",
+          ap.show_reels AS "showReels",ap.show_badges AS "showBadges",
+          (SELECT COALESCE(jsonb_agg(jsonb_build_object('requestedAt',r.created_at,'closedAt',r.resolved_at)
+                     ORDER BY r.created_at),'[]'::jsonb)
+             FROM support_request r WHERE r.actor_id=u.id AND r.subject='verification') AS "verificationRequests",
           ap.address_as AS "addressAs"
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,

@@ -1569,6 +1569,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             businessViews: 0,
             nextAppointment: null,
             unreadThreads: 0,
+            founder: false,
+            administration: false,
+            reviewsWritten: 0,
+            pendingRequests: 0,
+            businessRating: { count: 0, sum: 0 },
           });
           assert.equal((await request("GET", "/api/account/overview")).response.status, 401);
           assert.equal(

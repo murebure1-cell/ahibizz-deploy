@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import admin from "../../../../components/admin/admin-screens.module.css";
+import { ProfileVerification } from "../../../../components/admin/ProfileVerification";
 import styles from "../../../../components/support/resources.module.css";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { adminSectionPath } from "../../../../lib/admin-navigation";
@@ -216,6 +217,14 @@ export default async function SupportQueue({
                     <blockquote dir="auto">{item.partnerRating.text}</blockquote>
                   )}
                   <p>{item.details}</p>
+                  {item.subject === "verification" && (
+                    // The decision closes this request; "Označi kao obrađeno" leaves her unverified.
+                    <ProfileVerification
+                      kind="person"
+                      id={item.reference}
+                      actorId={data.operatorId}
+                    />
+                  )}
                   {item.review && (
                     <Link href={`/djelatnosti/${item.review.businessId}`}>
                       Otvori djelatnost s recenzijom

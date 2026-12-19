@@ -814,6 +814,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (await blocks.list(bound, 1)).items.map(({ id }) => id),
             [owner.user.id],
           );
+          assert.equal((await blocks.list(bound, 1)).total, 1);
+          assert.equal((await blocks.list(owner.headers, 1)).total, 0);
           assert.equal((await blocks.list(owner.headers, 1)).items.length, 0);
           const switched = new Headers(owner.headers);
           switched.set("X-AhiBizz-Account-ID", member.user.id);

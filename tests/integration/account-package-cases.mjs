@@ -66,9 +66,13 @@ export async function testAccountPackages(
     assert.equal(overview.package, "basic");
     assert.equal(overview.businessLimit, 1);
     assert.equal(overview.businesses, 1);
+    assert.equal(overview.founder, false);
+    assert.equal(overview.administration, false);
     const administrator = await accounts.overview(as(owner));
     assert.equal(administrator.package, null);
     assert.equal(administrator.businessLimit, null);
+    assert.equal(administrator.administration, true);
+    assert.equal(administrator.founder, false);
   });
 
   await t.test("only the signed administrator reads or changes a package", async () => {
@@ -156,6 +160,16 @@ export async function testAccountPackages(
       assert.equal(overview.package, "business");
       assert.equal(overview.businessLimit, 10);
       assert.equal(overview.businesses, 4);
+      // Enterprise is an offer by agreement: no decision makes it and no account answers as one.
+      await refused(await change("enterprise", 2), 400, "INVALID_PACKAGE_INPUT");
+      await assert.rejects(
+        pool.query("UPDATE account_package SET package='enterprise' WHERE user_id=$1", [
+          member.user.id,
+        ]),
+        { code: "23514" },
+      );
+      assert.equal((await accounts.overview(as(member))).package, "business");
+      assert.equal("enterprise" in overview, false);
     },
   );
 }

@@ -143,7 +143,14 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
     viewerId: "fixture-viewer",
     relationships: {},
   });
-  assert.deepEqual(f.calls[0]?.args[0], { q: "Tuzla", page: 1 });
+  // The viewer is read first: the search counts the friends each person shares with them.
+  assert.deepEqual(f.calls.find((call) => call.method === "searchPublic")?.args, [
+    { q: "Tuzla", page: 1 },
+    "fixture-viewer",
+  ]);
+  const guest = fixture({ viewer: null });
+  await guest.send("GET", "people?q=Tuzla");
+  assert.equal(guest.calls.find((call) => call.method === "searchPublic")?.args[1], null);
   assert.deepEqual(await (await f.send("GET", `people/${person.id}`)).json(), {
     person,
     viewerId: "fixture-viewer",

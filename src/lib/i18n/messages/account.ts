@@ -2922,4 +2922,10 @@ export const account: Messages = {
     "لديك موعد غدًا الساعة {time}: {business}.",
     "Yarın saat {time} randevun var: {business}.",
   ],
+  "Zahtjev za verifikaciju": [
+    "Verification request",
+    "Verifizierungsanfrage",
+    "طلب التوثيق",
+    "Doğrulama talebi",
+  ],
 };
