@@ -658,6 +658,37 @@ Odluka vlasnika od 26. 11. 2026:
   4. Kao administracija pritisne „Završi odvajanje“.
 - Svaki korak ostaje zabilježen (auth_account_audit). Migracija je 0059.
 
+## 9b. Bedževi uspjeha
+
+Odluka vlasnika od 19. 12. 2026. (prijedlog prihvaćen riječju „može”; crteži 29 i 45 na platnu
+„AhiBizz Play: tok od prvog pokretanja”). Pragovi su namjerno niski dok je zajednica mala.
+
+**Bedževi djelatnosti** (bronza → srebro → zlato):
+
+| Bedž | Bronza | Srebro | Zlato | Kako se broji |
+|---|---|---|---|---|
+| Top recenzije | 4,5+ uz 10 recenzija | 4,7+ uz 40 | 4,8+ uz 100 | samo recenzije potvrđenih termina ili kupovina; prosjek zadnjih 12 mjeseci |
+| Top saradnje | 3 preporuke partnera | 10 | 20 | samo potvrđene saradnje; jedan partner se broji jednom |
+| Brz odgovor | prvi odgovor u roku od 24 h | 4 h | 1 h | medijan prvog odgovora na poruke i zahtjeve, zadnjih 30 dana, najmanje 10 upita |
+| Tačan kao sat | 25 termina bez otkaza s njegove strane | 50 | 100 | otkaz kupca se ne računa |
+| Omiljena | 50 sačuvanih | 200 | 500 | različiti članovi |
+| Najposjećenija (mjesečni) | — | — | 1. u gradu i kategoriji | jedinstveni posjetioci u kalendarskom mjesecu; vidi se do kraja sljedećeg mjeseca |
+
+**Bedževi člana:** Rani član (prvih 1.000 odobrenih naloga), Potpun profil (slika, opis, grad),
+Recenzent (3 recenzije; srebro 10, zlato 25). „Top ocjena” kao bedž člana otpada: isto mjeri
+„Top recenzije” na djelatnosti. Danas uživo (`src/lib/badges.ts`) Recenzent traži 10 recenzija
+bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se gradi ova faza.
+
+**Pravila:**
+- Bedž se ne kupuje i ne dolazi s članarinom. Nije oznaka provjere ni Halal.
+- Računa se automatski, jednom dnevno.
+- Ko padne ispod praga ima mjesec dana da ga vrati; inače nivo pada, a u povijesti ostaje „osvojen u …”.
+- Administracija može oduzeti bedž kad vidi namještanje (lažne recenzije, međusobne preporuke).
+
+**Redoslijed:** prvi talas Rani član, Potpun profil, Top recenzije i Brz odgovor. Drugi talas
+Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
+bude dovoljno podataka po gradu).
+
 ## 10. Redoslijed gradnje
 
 Svaka faza završava nečim što se vidi i može probati.
