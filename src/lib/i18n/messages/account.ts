@@ -1539,6 +1539,12 @@ export const account: Messages = {
   "Sviđa mi se": ["Like", "Gefällt mir", "أعجبني", "Beğen"],
   Podijeli: ["Share", "Teilen", "مشاركة", "Paylaş"],
   "Prijavi Reel": ["Report Reel", "Reel melden", "الإبلاغ عن Reel", "Reel'i bildir"],
+  "Komentar na Reel": [
+    "Comment on a Reel",
+    "Kommentar zu einem Reel",
+    "تعليق على Reel",
+    "Reel yorumu",
+  ],
   Prijavi: ["Report", "Melden", "إبلاغ", "Bildir"],
   "Link za dijeljenje": ["Share link", "Link zum Teilen", "رابط المشاركة", "Paylaşım bağlantısı"],
   "Pozicija u videu": [

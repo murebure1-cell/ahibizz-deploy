@@ -166,7 +166,21 @@ export function createFavoritesService({
           [actor.id],
           true,
         );
-        return { accountId: actor.id, ...result, items: result.items.map(publicDto) };
+        // The same rows the list reads, counted, and each one's version so the list can unsave.
+        const saved = await client.query<{ id: string; version: number }>(
+          `SELECT f.business_id AS id,f.version FROM business_favorite f JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE f.user_id=$1 AND f.saved AND b.deleted_at IS NULL AND ${publicEligibility}`,
+          [actor.id],
+        );
+        const versions = new Map(saved.rows.map((row) => [row.id, row.version]));
+        return {
+          accountId: actor.id,
+          ...result,
+          items: result.items.map((item) => ({
+            ...publicDto(item),
+            favoriteVersion: versions.get(item.id) ?? 0,
+          })),
+          total: saved.rows.length,
+        };
       });
     },
     async set(headers: Headers, businessId: string, value: unknown) {

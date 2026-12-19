@@ -11,6 +11,8 @@ export const supportSubjects = {
   review: msg("Recenzija"),
   conversation: msg("Razgovor"),
   reel: msg("Reel"),
+  /** A comment under a Reel (0122): the reference is the comment's id. */
+  reel_comment: msg("Komentar na Reel"),
   warning: msg("Opomena"),
   /** Poslovi (0112): the reference is the ad's id, or the person's for a job profile. */
   job_ad: msg("Oglas za posao"),
@@ -47,7 +49,10 @@ export function supportTarget(subject: unknown, reference: unknown): SupportTarg
   if (subject === "verification") return null;
   if (typeof reference !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(reference)) return null;
   if (
-    (subject === "reel" || subject === "warning" || subject === "job_ad") &&
+    (subject === "reel" ||
+      subject === "reel_comment" ||
+      subject === "warning" ||
+      subject === "job_ad") &&
     (reference.length !== 36 || !businessUuid(reference))
   )
     return null;

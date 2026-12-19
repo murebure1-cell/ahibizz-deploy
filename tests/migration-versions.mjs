@@ -122,4 +122,5 @@ export const migrationVersions = [
   "0119_message_kinds.sql",
   "0120_account_choices_verification.sql",
   "0121_business_kinds_menu_file.sql",
+  "0122_stay_fields_reel_comments.sql",
 ];

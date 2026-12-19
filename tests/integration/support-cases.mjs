@@ -79,6 +79,39 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   await assert.rejects(inbox.submit(other.headers, "review", reviewId, comment), unavailable);
   await inbox.submit(member.headers, "review", reviewId.toUpperCase(), comment);
 
+  // A comment under a Reel (0122): reported by its id while the reporter can see the Reel.
+  const reelId = randomUUID(),
+    commentId = randomUUID();
+  await pool.query(
+    `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,
+       has_poster,reviewed_at,published_at)
+     VALUES($1,$2,$3,'Report clip','published',32,3000,false,now(),now())`,
+    [reelId, businessId, owner.user.id],
+  );
+  await assert.rejects(
+    inbox.submit(member.headers, "reel_comment", commentId, comment),
+    unavailable,
+  );
+  await assert.rejects(
+    inbox.submit(member.headers, "reel_comment", "komentar", comment),
+    (e) => e.status === 400,
+  );
+  await pool.query(
+    "INSERT INTO business_reel_comment(id,reel_id,author_user_id,request_key,body) VALUES($1,$2,$3,$4,'Komentar za prijavu')",
+    [commentId, reelId, other.user.id, randomUUID()],
+  );
+  await Promise.all(
+    [commentId, commentId.toUpperCase()].map((reference) =>
+      inbox.submit(member.headers, "reel_comment", reference, comment),
+    ),
+  );
+  assert.deepEqual((await own()).find((row) => row.subject === "reel_comment").reelComment, {
+    title: "Report fixture · Report clip",
+    text: "Komentar za prijavu",
+    reelId,
+    commentId,
+  });
+
   const accounts = createAccountService({ auth, pool });
   const messaging = createMessagingService({ accounts, auth, pool });
   const { threadId } = await messaging.open(
@@ -137,8 +170,13 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
     ["business", businessId],
     ["conversation", threadId],
     ["person", other.user.id],
+    ["reel_comment", commentId],
     ["review", reviewId],
   ]);
+  // The Reel ended (here: its business changed hands), so the comment went with it and the
+  // queue shows the report without a preview.
+  await pool.query("UPDATE business_reel SET status='withdrawn' WHERE id=$1", [reelId]);
+  assert.equal((await own()).find((row) => row.subject === "reel_comment").reelComment, null);
   await assert.rejects(inbox.resolve(member.headers, reports[0].id), (e) => e.status === 403);
   // A queue left open under another administrator cannot close using the new session.
   await assert.rejects(

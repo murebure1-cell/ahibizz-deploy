@@ -106,11 +106,33 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows;
+    // Reels (migration 0122): the Reels she saved and the comments she wrote. Both go when the
+    // Reel stops being published, so only those of live Reels are here.
+    const savedReels = (
+      await client.query(
+        `SELECT b.title AS "business",r.title AS "reel",s.created_at AS "savedAt"
+         FROM business_reel_saved s JOIN business_reel r ON r.id=s.reel_id
+         JOIN directory_business b ON b.id=r.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    const reelComments = (
+      await client.query(
+        `SELECT b.title AS "business",r.title AS "reel",c.body AS "text",c.created_at AS "createdAt"
+         FROM business_reel_comment c JOIN business_reel r ON r.id=c.reel_id
+         JOIN directory_business b ON b.id=r.business_id
+         WHERE c.author_user_id=$1 ORDER BY c.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
     return {
       ...profile,
       jobProfile: jobProfile ?? null,
       jobApplications,
       savedJobAds,
+      savedReels,
+      reelComments,
       visitedBusinesses,
       allowedToWrite: allowed,
       requestsToWrite: asked,

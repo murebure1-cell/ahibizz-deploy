@@ -50,12 +50,13 @@ type BookingRow = Omit<StayBooking, "totalMinor"> & {
   customerId: string | null;
   fingerprint: string;
 };
-const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.amenities,u.description,
+const unitColumns = `u.id,u.business_id AS "businessId",u.name,u.type,u.beds,u.guests,u.bed_type AS "bedType",u.area_m2 AS "areaM2",u.amenities,u.description,
   ARRAY(SELECT p.slot FROM stay_unit_photo p WHERE p.unit_id=u.id ORDER BY p.position) AS "photoSlots",
   u.price_minor AS "priceMinor",u.enabled,u.version,u.unit_key AS key,(u.archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",unit_id AS "unitId",
   unit_name AS "unitName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
-  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint,addons`;
+  total_minor AS "totalMinor",to_char(check_in,'YYYY-MM-DD') AS "checkIn",to_char(check_out,'YYYY-MM-DD') AS "checkOut",fingerprint,addons,
+  (SELECT p.slot FROM stay_unit_photo p WHERE p.unit_id=stay_booking.unit_id ORDER BY p.position LIMIT 1) AS "photoSlot"`;
 function unitDto({ key: _key, archived: _archived, ...unit }: UnitRow): StayUnit {
   return unit;
 }
@@ -281,9 +282,18 @@ export function createStayService({
           ORDER BY status='requested' DESC,check_in,id LIMIT 50`,
           [b.id, now()],
         );
+        // "Ranije": declined, cancelled, or confirmed and past.
+        const closed = await client.query<BookingRow>(
+          `SELECT ${bookingColumns} FROM stay_booking
+          WHERE business_id=$1 AND kind='customer'
+            AND NOT (status IN ('requested','confirmed') AND check_out>($2::timestamptz AT TIME ZONE timezone)::date)
+          ORDER BY check_in DESC,id DESC LIMIT 50`,
+          [b.id, now()],
+        );
         return {
           ...base,
           upcoming: pending.rows.map(bookingDto),
+          history: closed.rows.map(bookingDto),
           allowance: await readUnitAllowance(client, b.ownerId),
         };
       });
@@ -304,6 +314,9 @@ export function createStayService({
         const photoSlots = data.photoSlots ?? old?.photoSlots ?? [];
         // A client that does not send amenities keeps what is stored.
         const amenities = data.amenities ?? old?.amenities ?? [];
+        const guests = data.guests === undefined ? (old?.guests ?? null) : data.guests;
+        const bedType = data.bedType === undefined ? (old?.bedType ?? null) : data.bedType;
+        const areaM2 = data.areaM2 === undefined ? (old?.areaM2 ?? null) : data.areaM2;
         const samePhotos =
           old?.photoSlots.length === photoSlots.length &&
           photoSlots.every((slot, i) => slot === old?.photoSlots[i]);
@@ -317,6 +330,9 @@ export function createStayService({
           old.type === data.type &&
           old.beds === data.beds &&
           old.amenities.join() === amenities.join() &&
+          old.guests === guests &&
+          old.bedType === bedType &&
+          old.areaM2 === areaM2 &&
           old.description === data.description &&
           old.priceMinor === data.priceMinor &&
           old.enabled === data.enabled
@@ -334,10 +350,13 @@ export function createStayService({
           data.priceMinor,
           data.enabled,
           amenities,
+          guests,
+          bedType,
+          areaM2,
         ];
         if (old) {
           await client.query(
-            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,amenities=$9,version=version+1 WHERE id=$1 AND business_id=$2`,
+            `UPDATE stay_unit SET name=$3,type=$4,beds=$5,description=$6,price_minor=$7,enabled=$8,amenities=$9,guests=$10,bed_type=$11,area_m2=$12,version=version+1 WHERE id=$1 AND business_id=$2`,
             values,
           );
         } else {
@@ -356,8 +375,8 @@ export function createStayService({
           if (!free) fail(409, "STAY_LIMIT");
           await client
             .query(
-              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,amenities,free_slot)
-             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+              `INSERT INTO stay_unit(id,business_id,name,type,beds,description,price_minor,enabled,amenities,guests,bed_type,area_m2,free_slot)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
               [...values, free.slot],
             )
             .catch((error: unknown) => {

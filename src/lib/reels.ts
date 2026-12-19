@@ -35,6 +35,9 @@ export type PublicReel = {
   publishedAt: string | null;
   /** Counted views (one per viewer per Reel per day), shown on the card. */
   views: number;
+  /** Where its business is, so the app can say "Tuzla · 1,2 km"; null without a pin. */
+  latitude: number | null;
+  longitude: number | null;
 };
 export type ReelFeedPage = { items: PublicReel[]; next: string | null };
 export type ReelEngagement = {
@@ -43,7 +46,30 @@ export type ReelEngagement = {
   liked: boolean;
   canLike: boolean;
   accountId: string | null;
+  /** Saved by the reader; private, always false for a guest. */
+  saved: boolean;
+  /** Comments the reader can see. */
+  comments: number;
 };
+/** A page of the member's saved Reels that are still published, newest save first. */
+export type SavedReelPage = { items: PublicReel[]; page: number; hasMore: boolean; total: number };
+export type ReelComment = {
+  id: string;
+  text: string;
+  createdAt: string;
+  /** Written by the reader; false for a guest. */
+  mine: boolean;
+  /** Full name, id and photo for a public profile, "Ime P." without an id otherwise. */
+  author: { id: string | null; name: string; photoVersion: number | null };
+};
+export type ReelCommentPage = {
+  items: ReelComment[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+};
+export const reelCommentMaxLength = 300;
+export const reelCommentsPerHour = 20;
 export type ManagedReel = Omit<PublicReel, "durationMs" | "businessLogo"> & {
   status: ReelStatus;
   durationMs: number | null;

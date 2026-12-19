@@ -8,7 +8,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { queueNotice } from "./notice-mail";
-import { publicReelForViewer } from "./reels/service";
+import { publicReelForViewer, reportableReelComment } from "./reels/service";
 import { reviewBusinessEligibility, reviewVisibility } from "./reviews/projection";
 
 const reportUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -22,6 +22,8 @@ const reportTargetQueries = {
     JOIN auth_user o ON o.id=b.owner_user_id LEFT JOIN auth_user a ON a.id=r.author_user_id
     WHERE r.id=$1 AND ${reviewBusinessEligibility} AND ${reviewVisibility}`,
   reel: `SELECT 1 ${publicReelForViewer}`,
+  // A comment under a Reel the reporter can see (migration 0122).
+  reel_comment: reportableReelComment,
   // The owner's "Piši podršci" on a warning of his own business (migration 0071).
   warning: `SELECT 1 FROM business_warning w JOIN directory_business b ON b.id=w.business_id
     WHERE w.id=$1 AND b.owner_user_id=$2`,
@@ -72,6 +74,8 @@ export type OpenSupportRequest = {
     raterBusinessId: string;
     hidden: boolean;
   } | null;
+  /** For a reported Reel comment: where it stands and what it says; null once it is removed. */
+  reelComment: { title: string; text: string; reelId: string; commentId: string } | null;
 };
 type Query = Pick<PoolClient, "query">;
 async function verificationState(client: Query, user: string): Promise<VerificationRequestState> {
@@ -156,10 +160,12 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           subject === "review" ||
           subject === "conversation" ||
           subject === "reel" ||
+          subject === "reel_comment" ||
           subject === "warning" ||
           subject === "job_ad";
         const canonical =
           subject === "reel" ||
+          subject === "reel_comment" ||
           subject === "warning" ||
           subject === "job_ad" ||
           subject === "partner_rating" ||
@@ -186,6 +192,7 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
             reportTargetQueries[subject],
             subject === "conversation" ||
               subject === "reel" ||
+              subject === "reel_comment" ||
               subject === "warning" ||
               subject === "job_profile"
               ? [reference, actor.id]
@@ -229,7 +236,12 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
               JOIN directory_business rater ON rater.id=pr.rater_business_id
               JOIN directory_business rated ON rated.id=pr.rated_business_id
               WHERE r.subject='partner_rating' AND pr.partnership_id::text=split_part(r.reference,'_',1)
-                AND pr.rater_business_id::text=split_part(r.reference,'_',2)) AS "partnerRating"
+                AND pr.rater_business_id::text=split_part(r.reference,'_',2)) AS "partnerRating",
+             (SELECT json_build_object('title',b.title || ' · ' || rl.title,'text',c.body,
+                'reelId',c.reel_id,'commentId',c.id)
+              FROM business_reel_comment c JOIN business_reel rl ON rl.id=c.reel_id
+              JOIN directory_business b ON b.id=rl.business_id
+              WHERE r.subject='reel_comment' AND c.id::text=r.reference) AS "reelComment"
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

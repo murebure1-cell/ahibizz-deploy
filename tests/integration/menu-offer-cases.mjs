@@ -465,6 +465,27 @@ export async function testMenuAndOffer(
       "INVALID_OFFER_ITEM",
     );
     assert.equal((await readOwnOffer(auth, pool, member.headers, restaurant)).products, 1);
+    // An add-on has no quantity and is still written: the check of 0121 refused every add-on,
+    // 0122 holds the rule that was meant.
+    await pool.query(
+      `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit,applies_to)
+       VALUES ($1,$2,'addon','Dostava','Dostava na kućnu adresu u gradu.',300,'piece',ARRAY[$1]::uuid[])`,
+      [randomUUID(), restaurant],
+    );
+    await assert.rejects(
+      pool.query(
+        "UPDATE business_offer_item SET quantity='2 kom' WHERE business_id=$1 AND kind='addon'",
+        [restaurant],
+      ),
+      { code: "23514" },
+    );
+    await assert.rejects(
+      pool.query(
+        "UPDATE business_offer_item SET quantity=' ' WHERE business_id=$1 AND kind='product'",
+        [restaurant],
+      ),
+      { code: "23514" },
+    );
 
     // A removed business keeps its row; its menu file goes with it.
     await put(1, "pdf", pdf);

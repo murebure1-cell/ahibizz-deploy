@@ -228,6 +228,35 @@ test("role-bound erasure deletes private data and preserves closed financial rec
        VALUES($1,$2,$3,5,'Privatni komentar o posjeti, dovoljno dug za pravilo.',current_date,1)`,
       [randomUUID(), otherListing, subject.id],
     );
+    // Reels (0122): her saved Reel and her comment go with her; the other person's stay.
+    const reelOfPeer = randomUUID();
+    await pool.query(
+      `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,
+         has_poster,reviewed_at,published_at)
+       VALUES($1,$2,$3,'Clip','published',32,3000,false,now(),now())`,
+      [reelOfPeer, otherListing, peer.id],
+    );
+    await pool.query("INSERT INTO business_reel_saved(user_id,reel_id) VALUES($1,$3),($2,$3)", [
+      subject.id,
+      peer.id,
+      reelOfPeer,
+    ]);
+    await pool.query(
+      `INSERT INTO business_reel_comment(id,reel_id,author_user_id,request_key,body)
+       VALUES($1,$5,$3,$1,'Privatni komentar'),($2,$5,$4,$2,'Tuđi komentar')`,
+      [randomUUID(), randomUUID(), subject.id, peer.id, reelOfPeer],
+    );
+    const reelMarks = async () =>
+      (
+        await pool.query(
+          `SELECT (SELECT count(*)::int FROM business_reel_saved WHERE user_id=$1) AS saved,
+             (SELECT count(*)::int FROM business_reel_comment WHERE author_user_id=$1) AS comments,
+             (SELECT count(*)::int FROM business_reel_saved WHERE reel_id=$2) AS "allSaved",
+             (SELECT count(*)::int FROM business_reel_comment WHERE reel_id=$2) AS "allComments"`,
+          [subject.id, reelOfPeer],
+        )
+      ).rows[0];
+    assert.deepEqual(await reelMarks(), { saved: 1, comments: 1, allSaved: 2, allComments: 2 });
     const { threadId } = await messages.open(
       subject.headers,
       { kind: "person", targetId: peer.id },
@@ -314,6 +343,7 @@ test("role-bound erasure deletes private data and preserves closed financial rec
         await erase(operator.headers, request, subject.email);
         assert.equal(await auth.api.getSession({ headers: subject.headers }), null);
         await assert.rejects(accounts.read(subject.headers), deny(401));
+        assert.deepEqual(await reelMarks(), { saved: 0, comments: 0, allSaved: 1, allComments: 1 });
         assert.deepEqual(
           (
             await pool.query(

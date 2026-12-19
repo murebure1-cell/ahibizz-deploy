@@ -17,6 +17,7 @@ import { getTranslator } from "../../../../server/i18n";
 import { getJobsService } from "../../../../server/jobs-http";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getPartnershipsService } from "../../../../server/partnerships-http";
+import { getReelCommentService } from "../../../../server/reels/comments";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
 
@@ -89,6 +90,30 @@ async function hidePartnerRating(form: FormData) {
       partnershipId: form.get("partnership"),
       raterBusinessId: form.get("rater"),
     });
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Ukloni komentar" on a reported Reel comment: the row is deleted (migration 0122). */
+async function removeReelComment(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const reel = form.get("reel");
+  const comment = form.get("comment");
+  if (
+    typeof operatorId !== "string" ||
+    !operatorId ||
+    typeof reel !== "string" ||
+    typeof comment !== "string"
+  )
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await getReelCommentService().remove(requestHeaders, reel, comment);
   } catch {
     redirect(`${route}?status=provjeri`);
   }
@@ -209,13 +234,16 @@ export default async function SupportQueue({
                             ? item.job.title
                             : item.partnerRating
                               ? item.partnerRating.title
-                              : item.reference}
+                              : item.reelComment
+                                ? item.reelComment.title
+                                : item.reference}
                   </p>
                   {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
                   {item.job?.text && <blockquote dir="auto">{item.job.text}</blockquote>}
                   {item.partnerRating?.text && (
                     <blockquote dir="auto">{item.partnerRating.text}</blockquote>
                   )}
+                  {item.reelComment && <blockquote dir="auto">{item.reelComment.text}</blockquote>}
                   <p>{item.details}</p>
                   {item.subject === "verification" && (
                     // The decision closes this request; "Označi kao obrađeno" leaves her unverified.
@@ -277,6 +305,19 @@ export default async function SupportQueue({
                           Sakrij ocjenu
                         </button>
                       </form>
+                    ))}
+                  {item.subject === "reel_comment" &&
+                    (item.reelComment ? (
+                      <form action={removeReelComment}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input type="hidden" name="reel" value={item.reelComment.reelId} />
+                        <input type="hidden" name="comment" value={item.reelComment.commentId} />
+                        <button className="button" type="submit">
+                          Ukloni komentar
+                        </button>
+                      </form>
+                    ) : (
+                      <p>Komentar je uklonjen.</p>
                     ))}
                   <form action={closeReport}>
                     <input type="hidden" name="operator" value={data.operatorId} />

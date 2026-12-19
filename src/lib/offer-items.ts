@@ -37,5 +37,10 @@ export type RequestAddon = {
   priceMinor: number;
   priceUnit: OfferPriceUnit;
   quantity: number;
+  /** How many of it were asked for (1 to 9); requests from before 0122 carry none and mean one. */
+  count?: number;
+  /** priceMinor × quantity × count. */
   totalMinor: number;
 };
+/** The add-ons of a request as sent: ids, or ids each with a count. Never mixed. */
+export type AddonChoices = string[] | { id: string; count: number }[];

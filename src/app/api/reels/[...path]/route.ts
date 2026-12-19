@@ -6,7 +6,12 @@ import { readAuthConfiguration } from "../../../../server/auth/config";
 import { administrationWhileClosed } from "../../../../server/closed-api";
 import { checkContribution } from "../../../../server/community-rules";
 import { readFlatJson } from "../../../../server/flat-json";
-import { parseReelEngagement, readReelEngagement } from "../../../../server/reels/engagement";
+import { getReelCommentService } from "../../../../server/reels/comments";
+import {
+  parseReelEngagement,
+  readReelEngagement,
+  readSavedReels,
+} from "../../../../server/reels/engagement";
 import { readReelRange } from "../../../../server/reels/range";
 import {
   applyReelCommand,
@@ -61,10 +66,53 @@ function jsonCommand(request: Request) {
   );
 }
 
+/** "?page=2" and nothing else; the first page without it. */
+function pageQuery(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const page = query.get("page") ?? "1";
+  if (
+    [...query.keys()].some((key) => key !== "page") ||
+    query.size > 1 ||
+    !/^[1-9]\d{0,2}$/.test(page)
+  )
+    throw new AccountAccessError(400, "REEL_INPUT");
+  return Number(page);
+}
+
 async function handlePost(request: Request, { params }: Params) {
   try {
     const { path } = await params;
     const [area, id] = path;
+    // Comments under a published Reel: write one (a contribution), or remove one.
+    if (area === "comments") {
+      const [, , commentId, action] = path;
+      const removal = path.length === 4 && businessUuid(commentId) && action === "delete";
+      if (
+        !businessUuid(id) ||
+        (path.length !== 2 && !removal) ||
+        new URL(request.url).searchParams.size
+      )
+        throw notFound();
+      requireWrite(request, "application/json");
+      const input = await jsonCommand(request);
+      const comments = getReelCommentService();
+      if (removal) {
+        if (
+          !input ||
+          typeof input !== "object" ||
+          Array.isArray(input) ||
+          Object.keys(input).length
+        )
+          throw new AccountAccessError(400, "REEL_INPUT");
+        return json(
+          await comments.remove(request.headers, id.toLowerCase(), commentId.toLowerCase()),
+        );
+      }
+      const denied = await checkContribution(request);
+      if (denied) return denied;
+      const { comment, created } = await comments.create(request.headers, id.toLowerCase(), input);
+      return json({ comment }, created ? 201 : 200);
+    }
     if (area === "engagement") {
       if (!businessUuid(id) || path.length !== 2 || new URL(request.url).searchParams.size)
         throw notFound();
@@ -212,6 +260,20 @@ async function handleGet(request: Request, params: Params) {
         allowance: list.allowance,
         page: Number(page),
       });
+    }
+    // "Sačuvano": the member's saved Reels that are still published.
+    if (area === "saved" && path.length === 1) {
+      const page = pageQuery(request);
+      const config = readAuthConfiguration();
+      if (!config) throw new AccountAccessError(503, "REEL_UNAVAILABLE");
+      return json(await readSavedReels(request.headers, page, config.secret));
+    }
+    // Comments under a published Reel, newest first, 20 a page; a guest reads them too.
+    if (area === "comments" && path.length === 2) {
+      if (!businessUuid(id)) throw notFound();
+      return json(
+        await getReelCommentService().list(request.headers, id.toLowerCase(), pageQuery(request)),
+      );
     }
     if (area === "feed" || area === "engagement") {
       if (!businessUuid(id) || path.length !== 2) throw notFound();
