@@ -200,7 +200,24 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
 - Na ekranu `/naplata/sponzorisano` vlasnik vidi stanje kredita i stanje svakog mjesta (aktivno do
   datuma, čeka odobrenje, nije uključeno). Rezultat (prikazi, otvaranja, poruke i pozivi) još nije
   izgrađen: prikazi se ne broje **[novo]**.
-- U aplikaciji iz trgovine nema kupovine ni stranice „Oglašavanje na AhiBizzu”.
+- U aplikaciji iz trgovine nema kupovine kredita ni stranice „Oglašavanje na AhiBizzu”.
+- **Play aplikacija, odluka vlasnika od 19. 12. 2026** (crteži 47 i 48 na platnu „AhiBizz Play: tok od
+  prvog pokretanja”; nije izgrađeno):
+  - Krediti se u aplikaciji **troše**, ne kupuju. Vlasnik vidi stanje Ahi kredita, bira jedno od
+    četiri mjesta i trajanje, i uključuje ga kreditima. Dopuna ide samo preko weba.
+  - Nigdje nema dugmeta ni linka za dopunu ili plaćanje. Stoji samo tekst „Krediti se dopunjavaju
+    na webu. Posjeti ahibizz.com”, a kod članarine „Članarina se mijenja i plaća na webu. Posjeti
+    ahibizz.com”.
+  - Aplikacija ne prikazuje cijene u novcu, ni za članarine ni za kredite. Cijene mjesta pišu samo
+    u kreditima.
+  - Baner na početnoj se mijenja kao trivision pano: uspravne lamele se okrenu u talasu, a dok
+    slika stoji vidi se cijela, bez linija. Jedan baner je stalni i naš: „Istakni se među
+    ostalima.” Otvara ekran „Istakni se”, koji objašnjava kako se reklamirati i vodi na izbor mjesta.
+  - **[odlučeno 19. 12.]** U jednom gradu smije biti do **pet** plaćenih banera istovremeno. Oni
+    se smjenjuju na baneru zajedno s našim stalnim. Pravilo kapaciteta iz 0054 danas dopušta jedan
+    i mijenja se kad se ovo gradi (nije izgrađeno). Pano ima tri lica, pa se slika na skrivenom
+    licu zamijeni prije sljedećeg okreta.
+  - **[pitanje]** „Baner ispod kategorije” kao peto mjesto: vlasnik ga je spomenuo, nema cijenu ni pravila.
 - Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen „Sponzorisano”.
 
 ## 7. Analitika
