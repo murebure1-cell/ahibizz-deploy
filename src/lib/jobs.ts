@@ -100,7 +100,7 @@ export function jobObject(input: unknown, allowed: readonly string[]): Record<st
 const control = /[\u0000-\u001f\u007f-\u009f]/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: every control character but a new line.
 const controlButLines = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/;
-function text(
+export function boundedText(
   value: unknown,
   field: string,
   min: number,
@@ -141,12 +141,17 @@ export function readJobAdInput(input: unknown): JobAdInput {
   if (!jobExperiences.includes(v.experience as JobExperience)) bad("experience");
   if (v.womenOnly !== undefined && typeof v.womenOnly !== "boolean") bad("womenOnly");
   return {
-    title: text(v.title, "title", ...jobLimits.title) as string,
+    title: boundedText(v.title, "title", ...jobLimits.title) as string,
     workTime: v.workTime as JobWorkTime,
-    hoursNote: text(v.hoursNote, "hoursNote", 0, jobLimits.hoursNote),
+    hoursNote: boundedText(v.hoursNote, "hoursNote", 0, jobLimits.hoursNote),
     experience: v.experience as JobExperience,
-    salary: text(v.salary, "salary", 0, jobLimits.salary),
-    description: text(v.description, "description", ...jobLimits.description, true) as string,
+    salary: boundedText(v.salary, "salary", 0, jobLimits.salary),
+    description: boundedText(
+      v.description,
+      "description",
+      ...jobLimits.description,
+      true,
+    ) as string,
     womenOnly: v.womenOnly === true,
   };
 }
@@ -180,11 +185,11 @@ export function readJobProfileInput(input: unknown): JobProfileInput {
   return {
     expectedVersion: wholeVersion(v.expectedVersion, 0),
     visible: v.visible as boolean,
-    headline: text(v.headline, "headline", ...jobLimits.headline) as string,
-    city: text(v.city, "city", ...jobLimits.city) as string,
-    experience: text(v.experience, "experience", 0, jobLimits.profileExperience),
+    headline: boundedText(v.headline, "headline", ...jobLimits.headline) as string,
+    city: boundedText(v.city, "city", ...jobLimits.city) as string,
+    experience: boundedText(v.experience, "experience", 0, jobLimits.profileExperience),
     availability: availability as JobAvailability[],
     categoryId: typeof v.categoryId === "string" ? v.categoryId.toLowerCase() : null,
-    about: text(v.about, "about", 0, jobLimits.about, true),
+    about: boundedText(v.about, "about", 0, jobLimits.about, true),
   };
 }

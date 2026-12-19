@@ -15,6 +15,7 @@ import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
 import { getJobsService } from "../../../../server/jobs-http";
 import { requireOpen } from "../../../../server/opening-gate";
+import { getPartnershipsService } from "../../../../server/partnerships-http";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
 
@@ -65,6 +66,28 @@ async function hideJobAd(form: FormData) {
   requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
   try {
     await service.adminHide(requestHeaders, { action: "hide", adId: form.get("ad") });
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Sakrij ocjenu" on a reported partner rating: it stops showing and counting, never deleted (0113). */
+async function hidePartnerRating(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const service = getPartnershipsService();
+  if (!service || typeof operatorId !== "string" || !operatorId)
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await service.adminHide(requestHeaders, {
+      action: "hide",
+      partnershipId: form.get("partnership"),
+      raterBusinessId: form.get("rater"),
+    });
   } catch {
     redirect(`${route}?status=provjeri`);
   }
@@ -183,10 +206,15 @@ export default async function SupportQueue({
                           ? `${item.review.title} · ${item.review.rating}★`
                           : item.job
                             ? item.job.title
-                            : item.reference}
+                            : item.partnerRating
+                              ? item.partnerRating.title
+                              : item.reference}
                   </p>
                   {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
                   {item.job?.text && <blockquote dir="auto">{item.job.text}</blockquote>}
+                  {item.partnerRating?.text && (
+                    <blockquote dir="auto">{item.partnerRating.text}</blockquote>
+                  )}
                   <p>{item.details}</p>
                   {item.review && (
                     <Link href={`/djelatnosti/${item.review.businessId}`}>
@@ -217,6 +245,27 @@ export default async function SupportQueue({
                         <input type="hidden" name="ad" value={item.job.adId} />
                         <button className="button" type="submit">
                           Sakrij oglas
+                        </button>
+                      </form>
+                    ))}
+                  {item.partnerRating &&
+                    (item.partnerRating.hidden ? (
+                      <p>Ocjena je sakrivena.</p>
+                    ) : (
+                      <form action={hidePartnerRating}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input
+                          type="hidden"
+                          name="partnership"
+                          value={item.partnerRating.partnershipId}
+                        />
+                        <input
+                          type="hidden"
+                          name="rater"
+                          value={item.partnerRating.raterBusinessId}
+                        />
+                        <button className="button" type="submit">
+                          Sakrij ocjenu
                         </button>
                       </form>
                     ))}

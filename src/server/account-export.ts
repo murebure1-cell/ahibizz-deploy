@@ -118,7 +118,21 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           COALESCE((SELECT jsonb_agg(jsonb_build_object('title',j.title,'description',j.description,
                       'salary',j.salary,'publishedAt',j.published_at,'closedAt',j.closed_at)
                       ORDER BY j.published_at,j.id)
-                    FROM job_ad j WHERE j.business_id=b.id),'[]'::jsonb) AS "jobAds"
+                    FROM job_ad j WHERE j.business_id=b.id),'[]'::jsonb) AS "jobAds",
+          -- Saradnje (migration 0113): her businesses' partnerships and the ratings they gave.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('partner',o.title,
+                      'role',CASE WHEN p.supplier_business_id=b.id THEN 'supplier' ELSE 'buyer' END,
+                      'items',p.items,'status',p.status,'requestedAt',p.requested_at,
+                      'confirmedAt',p.confirmed_at,'closedAt',p.closed_at,
+                      'myRating',(SELECT jsonb_build_object('quality',r.quality,'reliability',r.reliability,
+                          'delivery',r.delivery,'communication',r.communication,'recommends',r.recommends,
+                          'comment',r.comment,'at',r.updated_at)
+                        FROM business_partner_rating r
+                        WHERE r.partnership_id=p.id AND r.rater_business_id=b.id))
+                      ORDER BY p.requested_at,p.id)
+                    FROM business_partnership p JOIN directory_business o
+                      ON o.id IN (p.buyer_business_id,p.supplier_business_id) AND o.id<>b.id
+                    WHERE b.id IN (p.buyer_business_id,p.supplier_business_id)),'[]'::jsonb) AS partnerships
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )

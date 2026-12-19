@@ -113,4 +113,5 @@ export const migrationVersions = [
   "0110_work_notifications.sql",
   "0111_address_as.sql",
   "0112_jobs.sql",
+  "0113_partnerships.sql",
 ];

@@ -31,6 +31,11 @@ const reportTargetQueries = {
     OR EXISTS (SELECT 1 FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
       JOIN directory_business b ON b.id=a.business_id
       WHERE ja.user_id=p.user_id AND b.owner_user_id=$2 AND ja.status<>'withdrawn'))`,
+  // Saradnje (migration 0113): a partner rating the public can read ("<partnership>_<rater>").
+  partner_rating: `SELECT 1 FROM business_partner_rating pr
+    JOIN business_partnership p ON p.id=pr.partnership_id
+    WHERE pr.partnership_id=split_part($1,'_',1)::uuid AND pr.rater_business_id=split_part($1,'_',2)::uuid
+      AND p.status='confirmed' AND NOT pr.hidden`,
   // Blocking keeps the history accessible to existing participants for reporting.
   conversation: `SELECT 1 FROM message_thread t
     JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$2
@@ -55,6 +60,14 @@ export type OpenSupportRequest = {
   review: { businessId: string; title: string; rating: number; text: string } | null;
   /** For a reported job ad or job profile: what was written, shown instead of its id. */
   job: { title: string; text: string | null; adId: string | null; hidden: boolean } | null;
+  /** For a reported partner rating: who rated whom and the comment, shown instead of its id. */
+  partnerRating: {
+    title: string;
+    text: string | null;
+    partnershipId: string;
+    raterBusinessId: string;
+    hidden: boolean;
+  } | null;
 };
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
@@ -83,6 +96,7 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           subject === "reel" ||
           subject === "warning" ||
           subject === "job_ad" ||
+          subject === "partner_rating" ||
           (uuidTarget && reportUuid.test(target.reference));
         const reference = canonical ? target.reference.toLowerCase() : target.reference;
         const existing = await client.query(
@@ -142,7 +156,14 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
                WHERE r.subject='job_ad' AND a.id::text=r.reference),
               (SELECT json_build_object('title',p.headline || ' · ' || p.city,'text',p.about,
                  'adId',NULL,'hidden',false)
-               FROM job_profile p WHERE r.subject='job_profile' AND p.user_id=r.reference)) AS job
+               FROM job_profile p WHERE r.subject='job_profile' AND p.user_id=r.reference)) AS job,
+             (SELECT json_build_object('title',rater.title || ' → ' || rated.title,'text',pr.comment,
+                'partnershipId',pr.partnership_id,'raterBusinessId',pr.rater_business_id,'hidden',pr.hidden)
+              FROM business_partner_rating pr
+              JOIN directory_business rater ON rater.id=pr.rater_business_id
+              JOIN directory_business rated ON rated.id=pr.rated_business_id
+              WHERE r.subject='partner_rating' AND pr.partnership_id::text=split_part(r.reference,'_',1)
+                AND pr.rater_business_id::text=split_part(r.reference,'_',2)) AS "partnerRating"
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

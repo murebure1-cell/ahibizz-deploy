@@ -69,7 +69,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
             ? "share"
             : kind === "offer"
               ? "qr"
-              : kind === "job"
+              : kind === "job" || kind === "partnership"
                 ? "people"
                 : "calendar";
   // As drawn (KomunikacijaApp, 2026-12-14): the unread ones under "Novo", the rest under "Ranije".

@@ -32,7 +32,7 @@ import {
  *
  * A change comes from this site, as JSON, and names the account its screen was showing.
  */
-const reply = (body: unknown, status = 200) =>
+export const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 type Options = {
@@ -42,7 +42,7 @@ type Options = {
   baseURL: () => string | null;
 };
 
-async function readBody(request: Request): Promise<unknown> {
+export async function readBody(request: Request): Promise<unknown> {
   const text = await request.text();
   if (text.length > 4000) throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
   try {
@@ -58,7 +58,10 @@ function failure(error: unknown): Response {
   return reply({ code: "JOBS_UNAVAILABLE" }, 503);
 }
 /** The query as named values; a name the route does not know, or one given twice, is refused. */
-function query<Name extends string>(url: URL, names: readonly Name[]): Record<Name, string | null> {
+export function query<Name extends string>(
+  url: URL,
+  names: readonly Name[],
+): Record<Name, string | null> {
   const keys = [...url.searchParams.keys()];
   if (new Set(keys).size !== keys.length || keys.some((key) => !names.includes(key as Name)))
     throw new AccountAccessError(400, "INVALID_REQUEST");
@@ -67,13 +70,13 @@ function query<Name extends string>(url: URL, names: readonly Name[]): Record<Na
     string | null
   >;
 }
-function page(value: string | null): number {
+export function page(value: string | null): number {
   if (value === null) return 1;
   if (!/^[1-9]\d{0,3}$/.test(value)) throw new JobsError(400, "INVALID_REQUEST", "page");
   return Number(value);
 }
 /** What every change must carry; null when it does. */
-function changeRefusal(request: Request, base: string): Response | null {
+export function changeRefusal(request: Request, base: string): Response | null {
   if (request.headers.get("origin") !== new URL(base).origin)
     return reply({ code: "INVALID_ORIGIN" }, 403);
   if (

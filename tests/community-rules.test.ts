@@ -15,6 +15,7 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
     ["POST", "/api/jobs/profile"],
     ["POST", "/api/jobs/businesses/eden"],
     ["POST", "/api/jobs/ads/oglas"],
+    ["POST", "/api/partnerships/saradnja/rating"],
     ["POST", "/api/rentals/owner/eden"],
   ] as const)
     assert.equal(isContribution(method, path), true, path);
@@ -24,6 +25,8 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
     ["DELETE", "/api/people/me/photo"],
     ["POST", "/api/support-requests"],
     ["POST", "/api/jobs/ads/oglas/apply"],
+    ["POST", "/api/partnerships/saradnja/confirm"],
+    ["POST", "/api/partnerships/businesses/eden"],
     ["POST", "/api/jobs/ads/oglas/close"],
     ["POST", "/api/jobs/applications/prijava/decline"],
     ["POST", "/api/connections/abc/block"],

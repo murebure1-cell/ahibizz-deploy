@@ -7,7 +7,7 @@ const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.bus
   b.title AS "businessTitle",a.owner_side AS "ownerSide",a.created_at::text AS "happenedAt",
   (a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true)) AS unread,
   CASE WHEN t.kind='person' THEN CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END END AS "personId",
-  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title) AS "subjectName",
+  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title) AS "subjectName",
   COALESCE(service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone`;
 const visible = `FROM account_activity a
   LEFT JOIN message_thread t ON a.kind='message' AND t.id=a.subject_id
@@ -20,6 +20,9 @@ const visible = `FROM account_activity a
   LEFT JOIN business_offer offer ON a.kind='offer' AND offer.id=a.subject_id
   LEFT JOIN job_application applied ON a.kind='job' AND a.action<>'hidden' AND applied.id=a.subject_id
   LEFT JOIN job_ad ON a.kind='job' AND job_ad.id=COALESCE(applied.ad_id,a.subject_id)
+  LEFT JOIN business_partnership partnership ON a.kind='partnership' AND partnership.id=a.subject_id
+  LEFT JOIN directory_business partner ON partner.id=CASE WHEN partnership.buyer_business_id=a.business_id
+    THEN partnership.supplier_business_id ELSE partnership.buyer_business_id END
   LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
     AND friend.version=a.version
   WHERE a.recipient_id=$1
@@ -31,6 +34,11 @@ const visible = `FROM account_activity a
       applied.id IS NOT NULL AND (NOT a.owner_side OR applied.status<>'withdrawn')
       AND NOT people_contact_blocked(applied.user_id,b.owner_user_id)
     ))))
+    AND (a.kind<>'partnership' OR (partnership.id IS NOT NULL AND (a.action='hidden' OR (
+      partnership.status=CASE a.action WHEN 'request' THEN 'pending' ELSE 'confirmed' END
+      AND (a.action<>'request' OR partnership.version=a.version)
+      AND NOT people_contact_blocked($1,partner.owner_user_id)
+    ))))
     AND (a.kind<>'message' OR (
       m.user_id IS NOT NULL AND NOT m.blocked AND NOT people_contact_blocked(t.left_user_id,t.right_user_id)
       AND (t.kind='person' OR (
@@ -39,6 +47,8 @@ const visible = `FROM account_activity a
         AND NOT EXISTS (SELECT 1 FROM message_thread_member other WHERE other.thread_id=t.id AND other.blocked)
       ))
     ))`;
+/** The bell list of one account ($1), unordered: read by the integration suites against real tables. */
+export const activityListSql = `SELECT ${fields} ${visible}`;
 const pageSize = 24;
 
 function context() {

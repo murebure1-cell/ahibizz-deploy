@@ -1,6 +1,7 @@
 import { businessUuid } from "./business-today";
 import { helpTicketTopic } from "./help-center";
 import { msg } from "./i18n/translate";
+import { partnerRatingReference } from "./partnerships";
 
 export const supportEmail = "podrska@ahibizz.com";
 export const supportSubjects = {
@@ -14,6 +15,8 @@ export const supportSubjects = {
   /** Poslovi (0112): the reference is the ad's id, or the person's for a job profile. */
   job_ad: msg("Oglas za posao"),
   job_profile: msg("Profil za posao"),
+  /** Saradnje (0113): the reference is "<partnership id>_<rater business id>". */
+  partner_rating: msg("Ocjena partnera"),
   help: msg("Korisnička podrška"),
 } as const;
 export type SupportSubject = keyof typeof supportSubjects;
@@ -28,6 +31,7 @@ export function supportTarget(subject: unknown, reference: unknown): SupportTarg
     (reference.length !== 36 || !businessUuid(reference))
   )
     return null;
+  if (subject === "partner_rating" && !partnerRatingReference(reference)) return null;
   if (subject === "help" && !helpTicketTopic(reference)) return null;
   return { subject: subject as SupportSubject, reference };
 }
