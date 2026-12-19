@@ -33,12 +33,17 @@ Pravila koja važe cijelim putem:
 1. **Snimci ekrana telefona**, najmanje 2, preporučeno 6–8, iz prave aplikacije. Prave se kad
    faze gradnje budu gotove.
 2. **Nova ikona u samoj aplikaciji** (adaptivni slojevi), vidi tabelu gore.
-3. **Odluke vlasnika:** rok u kojem se obrađuje zahtjev za brisanje naloga, i e-mail za kontakt
-   koji se vidi u trgovini (prijedlog: `podrska@ahibizz.com`).
+3. **Odluke vlasnika (19. 12.):** zahtjev za brisanje naloga obrađuje se najkasnije u roku od
+   30 dana, kako već piše na `/brisanje-naloga` i `/privatnost`; e-mail za kontakt u trgovini je
+   `podrska@ahibizz.com`. Adresa postoji u cPanelu kao prosljeđivanje na vlasnikov Gmail i
+   isprobana je 19. 12. (server primio, Gmail prihvatio).
 4. **Dvanaest testera** za zatvoreni test: e-mail adrese Google naloga ljudi koji će aplikaciju
    držati instaliranu 14 dana.
-5. **Probni nalog za Googleov pregled:** odobren, s potvrđenim e-mailom, bez pristupa
-   administraciji. Lozinka se upisuje samo u Play Console.
+5. **Probni nalog za Googleov pregled:** vlasnik je 19. 12. odobrio da se napravi na živoj
+   aplikaciji. Odobren, s potvrđenim e-mailom, bez pristupa administraciji. Lozinku bira i
+   upisuje vlasnik, i to samo pri registraciji i u Play Console.
+   Adresa naloga je `pregled@ahibizz.com` (prosljeđivanje na vlasnikov Gmail, napravljeno
+   19. 12.); vlasnik se njome registruje, potvrdi e-mail i odobri nalog u administraciji.
 
 ## Koraci u Play Consoleu, redom
 
