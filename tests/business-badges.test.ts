@@ -9,6 +9,7 @@ import {
   businessBadgeLevel,
   businessBadgePercent,
   businessBadgeValue,
+  nextBusinessBadgeLevel,
   noBusinessFigures,
 } from "../src/lib/badges";
 import { AccountAccessError } from "../src/server/auth/accounts";
@@ -114,6 +115,8 @@ test("the way to a level is 0 to 99 percent, never 100 before the level is award
           partners: 99,
           held: 999,
           saves: 9999,
+          visited: { month: "2026-11", visitors: 90, place: 1, top: 90 },
+          visiting: { month: "2026-12", visitors: 90, place: 1, top: 90 },
         },
         level,
       );
@@ -121,9 +124,59 @@ test("the way to a level is 0 to 99 percent, never 100 before the level is award
     }
 });
 
-test("the first wave is counted; Najposjećenija is not a badge anywhere", () => {
-  assert.deepEqual(builtBusinessBadges, ["top_reviews", "fast_reply"]);
-  assert.equal((businessBadgeIds as readonly string[]).includes("most_visited"), false);
+test("every drawn badge is counted: all six, with nothing held back for later", () => {
+  assert.deepEqual(businessBadgeIds, [
+    "top_reviews",
+    "fast_reply",
+    "top_partnerships",
+    "on_time",
+    "loved",
+    "most_visited",
+  ]);
+  assert.deepEqual(builtBusinessBadges, businessBadgeIds);
+});
+
+test("Najposjećenija: gold only, for the first of the last whole month in town and category", () => {
+  const month = (place: number, visitors: number, top: number, name = "2026-11") => ({
+    month: name,
+    visitors,
+    place,
+    top,
+  });
+  const level = (visited: ReturnType<typeof month> | null) =>
+    businessBadgeLevel("most_visited", with_({ visited }));
+  assert.equal(level(null), null);
+  assert.equal(level(month(2, 40, 41)), null);
+  assert.equal(level(month(1, 41, 41)), "gold");
+  // Leading the running month is not an award yet: the month has to end.
+  const leading = with_({ visiting: month(1, 12, 12, "2026-12") });
+  assert.equal(businessBadgeLevel("most_visited", leading), null);
+  assert.equal(businessBadgePercent("most_visited", leading, "gold"), 99);
+  const behind = with_({ visited: month(1, 41, 41), visiting: month(3, 6, 24, "2026-12") });
+  assert.equal(businessBadgePercent("most_visited", behind, "gold"), 25);
+  assert.equal(businessBadgePercent("most_visited", noBusinessFigures, "gold"), 0);
+  // The award carries the month it was won in; the way ahead reads the running month.
+  assert.deepEqual(businessBadgeValue("most_visited", behind), {
+    month: "2026-11",
+    visitors: 41,
+    place: 1,
+  });
+  assert.deepEqual(businessBadgeValue("most_visited", behind, true), {
+    month: "2026-12",
+    visitors: 6,
+    place: 3,
+  });
+  assert.deepEqual(businessBadgeValue("most_visited", noBusinessFigures, true), {
+    month: null,
+    visitors: 0,
+    place: null,
+  });
+  // No bronze and no silver to wait for, and nothing after gold.
+  assert.equal(nextBusinessBadgeLevel("most_visited"), "gold");
+  assert.equal(nextBusinessBadgeLevel("most_visited", "gold"), undefined);
+  assert.equal(nextBusinessBadgeLevel("loved"), "bronze");
+  assert.equal(nextBusinessBadgeLevel("loved", "silver"), "gold");
+  assert.equal(nextBusinessBadgeLevel("loved", "gold"), undefined);
 });
 
 test("the bell names a new badge and keeps the row in the list on the web", () => {
@@ -259,7 +312,7 @@ test("refusals keep their code, and the administration's route is a change like 
   );
 });
 
-test("migration 0114 and the counting read nothing that is bought or granted", () => {
+test("migrations 0114 and 0115 and the counting read nothing that is bought or granted", () => {
   const migration = readFileSync("db/migrations/0114_badge_levels.sql", "utf8");
   const code = migration.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /most_visited/);
@@ -272,6 +325,20 @@ test("migration 0114 and the counting read nothing that is bought or granted", (
   assert.doesNotMatch(code, /^\s*UPDATE /im);
   assert.match(code, /kind='badge' AND action='earned'/);
   assert.match(code, /'connection','job','partnership','badge'\) AND NOT ap\.push_connections/);
+  // 0115: one table of its own, the two lists with the new badge, and nothing about a person
+  // beyond that she came that month.
+  const visits = readFileSync("db/migrations/0115_most_visited.sql", "utf8").replace(/--.*$/gm, "");
+  assert.doesNotMatch(
+    visits,
+    /is_verified|profile_verified|halal|account_package|promotion_order|membership|credit/i,
+  );
+  assert.doesNotMatch(visits, /DROP (TABLE|COLUMN)|\bTRUNCATE\b|^\s*UPDATE /im);
+  assert.doesNotMatch(visits, /DELETE FROM (?!business_visitor_month)/i);
+  const columns = (visits.match(/CREATE TABLE business_visitor_month \(([\s\S]*?)\n\);/)?.[1] ?? "")
+    .split("\n")
+    .flatMap((line) => line.trim().split(" ")[0] || []);
+  assert.deepEqual(columns, ["business_id", "month", "user_id", "PRIMARY"]);
+  assert.equal(visits.match(/'loved','most_visited'\)/g)?.length, 2);
   for (const file of ["figures.ts", "daily.ts", "service.ts", "projection.ts"]) {
     const source = readFileSync(`src/server/badges/${file}`, "utf8").replace(
       /\/\*[\s\S]*?\*\/|\/\/.*$/gm,

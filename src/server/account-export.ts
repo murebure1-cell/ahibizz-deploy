@@ -92,11 +92,21 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows;
+    // "Najposjećenija" (migration 0115): the businesses she opened, by month; kept two months.
+    const visitedBusinesses = (
+      await client.query(
+        `SELECT b.title AS "business",to_char(v.month,'YYYY-MM') AS "month"
+         FROM business_visitor_month v JOIN directory_business b ON b.id=v.business_id
+         WHERE v.user_id=$1 ORDER BY v.month,b.title LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
     return {
       ...profile,
       jobProfile: jobProfile ?? null,
       jobApplications,
       savedJobAds,
+      visitedBusinesses,
       allowedToWrite: allowed,
       requestsToWrite: asked,
       preregistration: imported ?? null,

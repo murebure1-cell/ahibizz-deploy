@@ -25,6 +25,13 @@ const requests = (booking: string, event: string, key: string, asked: string) =>
    FROM ${booking} k JOIN ${event} c ON c.${key}=k.id AND ${asked}
    WHERE k.kind='customer' AND ($2::uuid IS NULL OR k.business_id=$2)`;
 
+// The first day of the month of the count on Sarajevo's clock, or of a month before it.
+const monthBefore = (months: number) =>
+  `(date_trunc('month', $1::timestamptz AT TIME ZONE 'Europe/Sarajevo') - interval '${months} month')::date`;
+const monthVisitors = (months: number) =>
+  `(jsonb_agg(jsonb_build_object('month',to_char(p.month,'YYYY-MM'),'visitors',p.visitors,
+     'place',p.place,'top',p.top)) FILTER (WHERE p.month=${monthBefore(months)}))->0`;
+
 const sql: Record<BusinessBadgeId, string> = {
   // Reviews of the last 12 months by a member who was the business's customer through AhiBizz
   // (a held appointment, a confirmed rental or stay, a used offer or till discount) or whose
@@ -98,6 +105,26 @@ const sql: Record<BusinessBadgeId, string> = {
     JOIN ${business} ON b.id=f.business_id
     WHERE ${counted} AND f.saved AND f.user_id<>b.owner_user_id AND ${member("s")} AND $1::timestamptz IS NOT NULL
     GROUP BY b.id`,
+  // Members who opened it in the last whole month and in the running one (migration 0115), each
+  // once, and its place among the businesses of the same town and main category. Every business
+  // is placed before one is picked; a business with no town is in no town's list.
+  // shortcut: a town is matched as written (case and outer spaces aside), so "Tuzla" and
+  // "Tuzla, BiH" are two towns; match on a list of towns once businesses pick from one.
+  most_visited: `WITH tally AS (
+      SELECT b.id, lower(btrim(b.city)) AS town, b.category_id, v.month, count(*)::integer AS visitors
+      FROM business_visitor_month v JOIN auth_user m ON m.id=v.user_id
+      JOIN ${business} ON b.id=v.business_id
+      WHERE ${publicBusinessWhere} AND btrim(b.city)<>'' AND v.user_id<>b.owner_user_id
+        AND ${member("m")} AND v.month IN (${monthBefore(0)},${monthBefore(1)})
+      GROUP BY b.id, v.month
+    ), placed AS (
+      SELECT t.id, t.month, t.visitors,
+        rank() OVER (PARTITION BY t.town,t.category_id,t.month ORDER BY t.visitors DESC)::integer AS place,
+        max(t.visitors) OVER (PARTITION BY t.town,t.category_id,t.month) AS top
+      FROM tally t
+    )
+    SELECT p.id, ${monthVisitors(1)} AS visited, ${monthVisitors(0)} AS visiting
+    FROM placed p WHERE ($2::uuid IS NULL OR p.id=$2) GROUP BY p.id`,
 };
 
 /** The figures by business id; a business with nothing counted is absent (all zero). */

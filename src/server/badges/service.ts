@@ -2,11 +2,11 @@ import type { Pool, PoolClient } from "pg";
 import {
   type BadgeLevel,
   type BusinessBadgeId,
-  badgeLevels,
   builtBusinessBadges,
   businessBadgeIds,
   businessBadgePercent,
   businessBadgeValue,
+  nextBusinessBadgeLevel,
   noBusinessFigures,
 } from "../../lib/badges";
 import { boundedText, JobInputError, jobObject, jobUuid } from "../../lib/jobs";
@@ -19,7 +19,7 @@ import { notRevoked, rank } from "./projection";
 
 /**
  * Bedževi djelatnosti for its owner and the administration (docs/PROIZVOD.md 9b, migration
- * 0114; routes B2–B4 of the contract). Awards are written only by the daily count
+ * 0114 and 0115; routes B2–B4 of the contract). Awards are written only by the daily count
  * (`daily.ts`); nothing here gives a badge. No money, no membership rule, no mark.
  */
 export { BadgesError };
@@ -105,15 +105,14 @@ export function createBadgesService(auth: AuthService, pool: Pool, now = () => n
             atRiskSince,
           })),
           next: builtBusinessBadges.flatMap((badge) => {
-            const level =
-              badgeLevels[badgeLevels.indexOf(held.get(badge)?.level as BadgeLevel) + 1];
+            const level = nextBusinessBadgeLevel(badge, held.get(badge)?.level);
             return level
               ? [
                   {
                     id: badge,
                     level,
                     percent: businessBadgePercent(badge, figures, level),
-                    value: businessBadgeValue(badge, figures),
+                    value: businessBadgeValue(badge, figures, true),
                   },
                 ]
               : [];

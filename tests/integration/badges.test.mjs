@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
-// Bedževi djelatnosti (migration 0114) against a real, isolated PostgreSQL schema: what each
+// Bedževi djelatnosti (migrations 0114 and 0115) against a real, isolated PostgreSQL schema: what each
 // badge is counted from, the daily run (awards, the month of grace, the lost level, once a day),
 // the owner's view, the public field, the bell row and the administration's revocation.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -40,6 +40,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       pool.on("error", () => {});
       const migrations = await loadMigrations();
       assert.ok(migrations.some((row) => row.version === "0114_badge_levels.sql"));
+      assert.ok(migrations.some((row) => row.version === "0115_most_visited.sql"));
       await runMigrations({ pool, migrations });
       assert.deepEqual(await runMigrations({ pool, migrations }), { applied: [] });
 
@@ -258,13 +259,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(own.unseen, [
             { id: "top_reviews", level: "gold", value: { average: 5, count: 100 } },
           ]);
-          // Gold has no next level; "Brz odgovor" has no inquiry yet.
+          // Gold has no next level; every other badge is listed with nothing counted yet, and
+          // "Najposjećenija" with its one level.
           assert.deepEqual(own.next, [
             {
               id: "fast_reply",
               level: "bronze",
               percent: 0,
               value: { medianMinutes: null, inquiries: 0 },
+            },
+            { id: "top_partnerships", level: "bronze", percent: 0, value: { count: 0 } },
+            { id: "on_time", level: "bronze", percent: 0, value: { count: 0 } },
+            { id: "loved", level: "bronze", percent: 0, value: { count: 0 } },
+            {
+              id: "most_visited",
+              level: "gold",
+              percent: 0,
+              value: { month: null, visitors: 0, place: null },
             },
           ]);
           assert.deepEqual(own.history, []);
@@ -340,7 +351,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "INVALID_REQUEST",
           );
           await denied(
-            () => service.adminRevoke(admin.headers, revoke({ badge: "most_visited" })),
+            () => service.adminRevoke(admin.headers, revoke({ badge: "most_bought" })),
             400,
             "INVALID_REQUEST",
           );
@@ -509,8 +520,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.equal((await figures(at)).partners, 0);
 
-          // A run asked for every badge awards the second wave too; the default run does not.
-          assert.equal(await runBadgesDaily(pool, at, businessBadgeIds), true);
+          // The daily run counts every badge: nothing waits for a later wave.
+          assert.equal(await runBadgesDaily(pool, at), true);
           assert.deepEqual(await awards("fast_reply"), ["bronze seen", "silver seen", "gold"]);
           assert.deepEqual(await awards("loved"), ["bronze"]);
           assert.deepEqual(await awards("on_time"), []);
@@ -522,10 +533,232 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
 
-      await t.test("the table takes no badge that is not built", async () => {
+      await t.test(
+        "Najposjećenija: a member's visit is written once a month, a guest's and the owner's never",
+        async () => {
+          const { recordView } = await import("../../src/server/views.ts");
+          const view = (who) => recordView(pool, { kind: "business", id: studio }, who);
+          await pool.query("UPDATE auth_user SET approval='pending' WHERE id=$1", [customer(110)]);
+          // Twice by one member, once by another, a guest, a member not approved, the owner.
+          assert.deepEqual(
+            [
+              await view(customer(1)),
+              await view(customer(1)),
+              await view(customer(2)),
+              await view(null),
+              await view(customer(110)),
+              await view(owner.id),
+            ],
+            [true, true, true, true, true, false],
+          );
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT sum(views)::integer AS n FROM business_view_day WHERE business_id=$1",
+                [studio],
+              )
+            ).rows[0].n,
+            5,
+          );
+          assert.deepEqual(
+            (
+              await pool.query(
+                `SELECT user_id AS "user",
+                   month=date_trunc('month',now() AT TIME ZONE 'Europe/Sarajevo')::date AS "thisMonth"
+                 FROM business_visitor_month WHERE business_id=$1 ORDER BY user_id`,
+                [studio],
+              )
+            ).rows,
+            [
+              { user: customer(1), thisMonth: true },
+              { user: customer(2), thisMonth: true },
+            ],
+          );
+          // Without the table the view is still counted.
+          const broken = {
+            query: (text, values) =>
+              text.includes("business_visitor_month")
+                ? Promise.reject(new Error("fixture"))
+                : pool.query(text, values),
+          };
+          assert.equal(
+            await recordView(broken, { kind: "business", id: studio }, customer(3)),
+            true,
+          );
+          // Her export names what she opened; an erased account's visits go with it.
+          const { createAccountExportService } = await import("../../src/server/account-export.ts");
+          const visitor = await actor("Visitor");
+          await view(visitor.id);
+          const exported = await createAccountExportService(auth, pool).export(visitor.headers, [
+            "profile",
+          ]);
+          assert.deepEqual(
+            exported.profile.visitedBusinesses.map((row) => row.business),
+            ["Studio Sestre"],
+          );
+          assert.match(exported.profile.visitedBusinesses[0].month, /^\d{4}-\d{2}$/);
+          await pool.query(
+            `UPDATE auth_user SET erased_at=now(),approval='suspended',"emailVerified"=false,
+             name='Obrisan nalog',email=$2 WHERE id=$1`,
+            [visitor.id, `erased-${randomUUID()}@ahibizz.invalid`],
+          );
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT count(*)::integer AS n FROM business_visitor_month WHERE user_id=$1",
+                [visitor.id],
+              )
+            ).rows[0].n,
+            0,
+          );
+        },
+      );
+
+      await t.test(
+        "Najposjećenija: the first of last month in town and category holds gold for one month",
+        async () => {
+          // A moment two calendar months or more after the visits above, and noon of the first
+          // day of the month after it.
+          const at = day(70);
+          const months = (
+            await pool.query(
+              `SELECT to_char(m - interval '1 month','YYYY-MM') AS last, to_char(m,'YYYY-MM') AS running,
+                 (m + interval '1 month 12 hours') AT TIME ZONE 'Europe/Sarajevo' AS next
+               FROM date_trunc('month',$1::timestamptz AT TIME ZONE 'Europe/Sarajevo') m`,
+              [at],
+            )
+          ).rows[0];
+          const salon = randomUUID();
+          await pool.query(
+            `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,published_at)
+             VALUES($1,$2,'Salon Bašča',$3,' sarajevo','published',now())`,
+            [salon, other.id, category],
+          );
+          await pool.query("UPDATE directory_business SET city='TUZLA ' WHERE id=$1", [pekara]);
+          // Members from..to came in the month `back` months before the count.
+          const came = (id, from, to, back) =>
+            pool.query(
+              `INSERT INTO business_visitor_month(business_id,month,user_id)
+               SELECT $1,(date_trunc('month',$5::timestamptz AT TIME ZONE 'Europe/Sarajevo')
+                 - make_interval(months => $6))::date,'badges_c'||g||'_'||$2
+               FROM generate_series($3::integer,$4::integer) g`,
+              [id, suffix, from, to, at, back],
+            );
+          await came(studio, 1, 5, 1);
+          await came(pekara, 1, 3, 1);
+          await came(salon, 1, 1, 1);
+          await came(studio, 1, 2, 0);
+          await came(pekara, 1, 8, 0);
+          await came(salon, 1, 2, 0);
+          // The owner's own row and a member who is not approved (110) are counted nowhere.
+          await pool.query(
+            `INSERT INTO business_visitor_month(business_id,month,user_id)
+             SELECT $1,month,u FROM (SELECT DISTINCT month FROM business_visitor_month
+               WHERE business_id=$1 AND user_id=$2) m, unnest($3::text[]) u`,
+            [studio, customer(1), [owner.id, customer(110)]],
+          );
+          const one = async (id) =>
+            (await readBusinessFigures(pool, at, businessBadgeIds, id)).get(id);
+          const all = await readBusinessFigures(pool, at, ["most_visited"]);
+          assert.deepEqual(
+            [studio, pekara, salon].map((id) => [all.get(id).visited, all.get(id).visiting]),
+            [
+              [
+                { month: months.last, visitors: 5, place: 1, top: 5 },
+                { month: months.running, visitors: 2, place: 2, top: 8 },
+              ],
+              [
+                { month: months.last, visitors: 3, place: 2, top: 5 },
+                { month: months.running, visitors: 8, place: 1, top: 8 },
+              ],
+              // Another town: first there with one visitor.
+              [
+                { month: months.last, visitors: 1, place: 1, top: 1 },
+                { month: months.running, visitors: 2, place: 1, top: 2 },
+              ],
+            ],
+          );
+          // Read for one business, the place is still the place among all of them.
+          assert.deepEqual((await one(pekara)).visited, all.get(pekara).visited);
+          assert.equal(businessBadgeLevel("most_visited", await one(studio)), "gold");
+          assert.equal(businessBadgeLevel("most_visited", await one(pekara)), null);
+
+          const before = await told();
+          assert.equal(await runBadgesDaily(pool, at), true);
+          // Gold alone: no bronze and no silver is written under it.
+          assert.deepEqual(await awards("most_visited"), ["gold"]);
+          assert.equal(await told(), before + 1);
+          assert.ok((await publicBadges()).some((held) => held.id === "most_visited"));
+          // The visits of months that are no longer read are gone; the two read months stay.
+          assert.deepEqual(
+            (
+              await pool.query(
+                `SELECT DISTINCT to_char(month,'YYYY-MM') AS month FROM business_visitor_month ORDER BY 1`,
+              )
+            ).rows.map((row) => row.month),
+            [months.last, months.running],
+          );
+          const then = createBadgesService(auth, pool, () => at);
+          const mine = await then.own(owner.headers, studio);
+          assert.deepEqual(mine.earned.find((held) => held.id === "most_visited").value, {
+            month: months.last,
+            visitors: 5,
+            place: 1,
+          });
+          assert.equal(
+            mine.next.some((ahead) => ahead.id === "most_visited"),
+            false,
+          );
+          assert.deepEqual(
+            (await then.own(other.headers, pekara)).next.find(
+              (ahead) => ahead.id === "most_visited",
+            ),
+            {
+              id: "most_visited",
+              level: "gold",
+              percent: 99,
+              value: { month: months.running, visitors: 8, place: 1 },
+            },
+          );
+          assert.equal(
+            (await then.own(owner.headers, studio)).unseen.some(
+              (held) => held.id === "most_visited",
+            ),
+            true,
+          );
+
+          // The month after, the bakery was first: the studio's gold goes that day, with no month
+          // of grace, and stays as history. The salon is first again and keeps its one award.
+          assert.equal(await runBadgesDaily(pool, months.next), true);
+          assert.deepEqual(await awards("most_visited"), ["gold below lost"]);
+          assert.equal(
+            (await publicBadges()).some((held) => held.id === "most_visited"),
+            false,
+          );
+          assert.equal(await told(), before + 1);
+          const held = (
+            await pool.query(
+              `SELECT b.title,a.value FROM business_badge a JOIN directory_business b ON b.id=a.business_id
+               WHERE a.badge='most_visited' AND a.lost_at IS NULL ORDER BY b.title`,
+            )
+          ).rows;
+          assert.deepEqual(held, [
+            { title: "Pekara Zrno", value: { month: months.running, visitors: 8, place: 1 } },
+            { title: "Salon Bašča", value: { month: months.running, visitors: 2, place: 1 } },
+          ]);
+          assert.deepEqual(
+            (await service.own(owner.headers, studio)).history.map(
+              ({ id, level }) => `${id} ${level}`,
+            ),
+            ["most_visited gold", "top_reviews gold"],
+          );
+        },
+      );
+
+      await t.test("the table takes no badge that is not drawn", async () => {
         await assert.rejects(
           pool.query(
-            `INSERT INTO business_badge(id,business_id,badge,level,value) VALUES($1,$2,'most_visited','gold','{}')`,
+            `INSERT INTO business_badge(id,business_id,badge,level,value) VALUES($1,$2,'most_bought','gold','{}')`,
             [randomUUID(), studio],
           ),
           /business_badge_badge_check/,
@@ -539,11 +772,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           badge: "loved",
           reason: "Proba brisanja.",
         });
+        assert.ok(
+          (
+            await pool.query(
+              "SELECT count(*)::integer AS n FROM business_visitor_month WHERE business_id=$1",
+              [studio],
+            )
+          ).rows[0].n > 0,
+        );
         await pool.query(
           "UPDATE directory_business SET deleted_at=now(),deleted_by=$2,status='archived',archived_at=now() WHERE id=$1",
           [studio, admin.id],
         );
-        for (const table of ["business_badge", "business_badge_revocation"])
+        for (const table of [
+          "business_badge",
+          "business_badge_revocation",
+          "business_visitor_month",
+        ])
           assert.equal(
             (
               await pool.query(`SELECT count(*)::integer AS n FROM ${table} WHERE business_id=$1`, [

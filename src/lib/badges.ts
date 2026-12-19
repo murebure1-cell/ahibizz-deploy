@@ -132,10 +132,9 @@ export const badgeLook: Record<
 };
 
 /**
- * Bedževi djelatnosti (docs/PROIZVOD.md 9b, migration 0114): counted once a day and stored. A
- * badge is never bought, never comes with a membership or a sponsored place, and is neither a
- * verification nor Halal. "Najposjećenija" (`most_visited`) is not built: unique visitors a month
- * are not recorded, so nothing sends that id.
+ * Bedževi djelatnosti (docs/PROIZVOD.md 9b, migrations 0114 and 0115): counted once a day and
+ * stored. A badge is never bought, never comes with a membership or a sponsored place, and is
+ * neither a verification nor Halal.
  */
 export const businessBadgeIds = [
   "top_reviews",
@@ -143,14 +142,20 @@ export const businessBadgeIds = [
   "top_partnerships",
   "on_time",
   "loved",
+  "most_visited",
 ] as const;
 export type BusinessBadgeId = (typeof businessBadgeIds)[number];
+/** The badges the daily run counts and the owner's screen lists: every one that is drawn. */
+export const builtBusinessBadges: readonly BusinessBadgeId[] = businessBadgeIds;
+/** The badges with three levels; "Najposjećenija" has gold only and is held a month at a time. */
+type LevelledBadge = Exclude<BusinessBadgeId, "most_visited">;
+
 /**
- * The badges the daily run counts and the owner's screen lists: the first wave of 9b. The second
- * wave (top_partnerships, on_time, loved) is counted, tested and allowed by the table; adding
- * its ids here releases it.
+ * The unique visitors of one calendar month on Sarajevo's clock ("YYYY-MM"): signed-in members,
+ * each once. `place` is among the businesses of the same town and category (equal counts share a
+ * place), `top` the count of the first.
  */
-export const builtBusinessBadges: readonly BusinessBadgeId[] = ["top_reviews", "fast_reply"];
+export type MonthVisitors = { month: string; visitors: number; place: number; top: number };
 
 /** What one business is measured by; every figure is counted by src/server/badges/figures.ts. */
 export type BusinessFigures = {
@@ -166,6 +171,10 @@ export type BusinessFigures = {
   held: number;
   /** Distinct members who have it saved. */
   saves: number;
+  /** The last whole month, which decides "Najposjećenija"; null with no visitor or no town. */
+  visited: MonthVisitors | null;
+  /** The running month: the way to the next award. */
+  visiting: MonthVisitors | null;
 };
 export const noBusinessFigures: BusinessFigures = {
   reviewSum: 0,
@@ -175,9 +184,14 @@ export const noBusinessFigures: BusinessFigures = {
   partners: 0,
   held: 0,
   saves: 0,
+  visited: null,
+  visiting: null,
 };
 
-/** Bronze, silver, gold. Reviews: [average in tenths, count]; answers: minutes; the rest: a count. */
+/**
+ * Bronze, silver, gold. Reviews: [average in tenths, count]; answers: minutes; visits: the place
+ * in the town and category (gold only); the rest: a count.
+ */
 export const businessBadgeThresholds = {
   top_reviews: [
     [45, 10],
@@ -188,11 +202,12 @@ export const businessBadgeThresholds = {
   top_partnerships: [3, 10, 20],
   on_time: [25, 50, 100],
   loved: [50, 200, 500],
+  most_visited: [null, null, 1],
 } as const;
 /** "Brz odgovor" is not counted under this many inquiries in 30 days. */
 export const fastReplyInquiries = 10;
 
-const countOf = (badge: BusinessBadgeId, figures: BusinessFigures) =>
+const countOf = (badge: LevelledBadge, figures: BusinessFigures) =>
   badge === "top_partnerships"
     ? figures.partners
     : badge === "on_time"
@@ -200,7 +215,7 @@ const countOf = (badge: BusinessBadgeId, figures: BusinessFigures) =>
       : figures.saves;
 
 /** How far the figures are towards one level, where 1 or more means it is reached. */
-function share(badge: BusinessBadgeId, figures: BusinessFigures, level: number): number {
+function share(badge: LevelledBadge, figures: BusinessFigures, level: number): number {
   if (badge === "top_reviews") {
     const [tenths, count] = businessBadgeThresholds.top_reviews[level] as readonly [number, number];
     if (!figures.reviewCount) return 0;
@@ -225,9 +240,22 @@ export function businessBadgeLevel(
   badge: BusinessBadgeId,
   figures: BusinessFigures,
 ): BadgeLevel | null {
+  if (badge === "most_visited")
+    return figures.visited?.place === businessBadgeThresholds.most_visited[2] ? "gold" : null;
   const reached = badgeLevels.filter((_, level) => share(badge, figures, level) >= 1).length;
   return reached ? (badgeLevels[reached - 1] as BadgeLevel) : null;
 }
+
+/** The level after the one held, if there is one; "Najposjećenija" has gold only. */
+export const nextBusinessBadgeLevel = (
+  badge: BusinessBadgeId,
+  held?: BadgeLevel,
+): BadgeLevel | undefined =>
+  badge === "most_visited"
+    ? held
+      ? undefined
+      : "gold"
+    : badgeLevels[badgeLevels.indexOf(held as BadgeLevel) + 1];
 
 /** The way to one level in whole percent: 0 to 99, never 100 (a reached level is an award). */
 export function businessBadgePercent(
@@ -235,12 +263,33 @@ export function businessBadgePercent(
   figures: BusinessFigures,
   level: BadgeLevel,
 ): number {
-  const part = share(badge, figures, badgeLevels.indexOf(level));
+  // "Najposjećenija": this month's visitors against the first of its town and category.
+  const part =
+    badge === "most_visited"
+      ? figures.visiting
+        ? figures.visiting.visitors / figures.visiting.top
+        : 0
+      : share(badge, figures, badgeLevels.indexOf(level));
   return Math.max(0, Math.min(99, Math.floor(part * 100)));
 }
 
-/** The figures of one badge as the app reads them (`value` in the contract). */
-export function businessBadgeValue(badge: BusinessBadgeId, figures: BusinessFigures) {
+/**
+ * The figures of one badge as the app reads them (`value` in the contract). `ahead`: for the way
+ * to the next level, where "Najposjećenija" reads the running month and not the last whole one.
+ */
+export function businessBadgeValue(
+  badge: BusinessBadgeId,
+  figures: BusinessFigures,
+  ahead = false,
+) {
+  if (badge === "most_visited") {
+    const month = ahead ? figures.visiting : figures.visited;
+    return {
+      month: month?.month ?? null,
+      visitors: month?.visitors ?? 0,
+      place: month?.place ?? null,
+    };
+  }
   if (badge === "top_reviews")
     return {
       average: figures.reviewCount

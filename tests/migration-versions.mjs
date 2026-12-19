@@ -115,4 +115,5 @@ export const migrationVersions = [
   "0112_jobs.sql",
   "0113_partnerships.sql",
   "0114_badge_levels.sql",
+  "0115_most_visited.sql",
 ];

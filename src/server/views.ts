@@ -1,6 +1,7 @@
 /**
  * Day counts of opened public profiles and published businesses (migration 0060). Only a number
- * per page and day is kept. An owner opening their own page is not counted; the browser sends
+ * per page and day is kept, and for a business that a signed-in member came in a month (0115,
+ * for the badge "Najposjećenija"). An owner opening their own page is not counted; the browser sends
  * each page once per session (ViewBeacon).
  */
 export type ViewKind = "person" | "business";
@@ -64,6 +65,19 @@ export async function recordView(
        ON CONFLICT (business_id, day, hour) DO UPDATE SET views = business_view_hour.views + 1`,
       [target.id],
     );
+    // "Najposjećenija" (migration 0115): that this member came this month, once. Only an approved
+    // member is written, never a guest; a row that cannot be written never fails the view.
+    if (viewerId)
+      await database
+        .query(
+          `INSERT INTO business_visitor_month (business_id, month, user_id)
+           SELECT $1, date_trunc('month', clock_timestamp() AT TIME ZONE 'Europe/Sarajevo')::date, u.id
+           FROM auth_user u WHERE u.id=$2 AND u.approval='approved' AND u."emailVerified"
+             AND u.role IN ('member','owner') AND u.erased_at IS NULL
+           ON CONFLICT DO NOTHING`,
+          [target.id, viewerId],
+        )
+        .catch(() => {});
   }
   return counted;
 }

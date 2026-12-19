@@ -117,6 +117,9 @@ export default async function PrivacyPage() {
             <strong>{t("Aktivnost u aplikaciji")}</strong>:{" "}
             {t(
               "favoriti, sačuvane pretrage, veze, blokade i sviđanja na Reelsima čuvaju se uz nalog.",
+            )}{" "}
+            {t(
+              "Kad prijavljen otvoriš djelatnost, pamtimo samo da ju je tvoj nalog otvorio u tom mjesecu, radi bedža „Najposjećenija“; to ne vidi niko, ni ta djelatnost, a briše se po isteku narednog mjeseca.",
             )}
           </li>
         </ul>

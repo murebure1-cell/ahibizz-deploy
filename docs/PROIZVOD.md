@@ -706,12 +706,22 @@ bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se 
 Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
 bude dovoljno podataka po gradu).
 
-**Stanje na serveru (19. 12. 2026., migracija 0114):** izgrađeni su nivoi, dnevno brojanje, mjesec
-dana za povratak, povijest i oduzimanje. Dnevno brojanje danas broji prvi talas (Top recenzije,
-Brz odgovor); Top saradnje, Tačan kao sat i Omiljena su napisani i provjereni, a puštaju se
-dodavanjem u spisak `builtBusinessBadges` (`src/lib/badges.ts`). **Najposjećenija nije izgrađena:**
-baza čuva samo dnevni broj pregleda, bez posjetioca, pa se „jedinstveni posjetioci u mjesecu” ne
-mogu pošteno izbrojati. Čeka odluku o bilježenju posjetioca po djelatnosti i mjesecu (privatnost).
+**Stanje na serveru (19. 12. 2026., migracije 0114 i 0115):** izgrađeni su nivoi, dnevno brojanje,
+mjesec dana za povratak, povijest i oduzimanje. Po nalogu vlasnika od 19. 12. 2026. da svaki
+nacrtani bedž postoji i radi, dnevno brojanje broji svih šest bedževa djelatnosti; talasa više
+nema („Redoslijed” iznad ostaje kao zapis prvobitnog plana).
+
+**Najposjećenija (migracija 0115):** samo zlato. Drži je djelatnost s najviše jedinstvenih
+posjetilaca u prošlom kalendarskom mjesecu (sat Sarajeva) među javnim djelatnostima istog grada i
+iste glavne kategorije; isti broj dijeli prvo mjesto. Posjetilac je prijavljen, odobren član koji
+je otvorio djelatnost, jednom u mjesecu; vlasnik i gosti se ne broje. Bedž se dodjeljuje prvim
+dnevnim brojanjem u mjesecu i vidi se do prvog brojanja sljedećeg mjeseca; tada se gubi odmah,
+bez mjesec dana za povratak, i ostaje u povijesti. Za to baza čuva jedan red po (djelatnost,
+mjesec, član), bez dana, sata, IP adrese i uređaja, za tekući i prošli mjesec; starije briše
+dnevno brojanje (`docs/handover/PRIVATNOST.md`). Uzeto bez posebne odluke, [pitanje] vlasniku:
+nema najmanjeg broja posjetilaca (jedan posjetilac je dovoljan gdje nema drugih u gradu i
+kategoriji); grad se poredi kako je upisan (bez razlike u velikim slovima i razmacima na krajevima);
+kategorija je glavna kategorija, ne potkategorija; djelatnost bez grada ne učestvuje.
 „Potvrđena” recenzija znači: član je kod te djelatnosti imao održan termin, potvrđen najam ili
 smještaj, iskorištenu akciju ili popust na kasi, ili dokaz koji je administracija prihvatila.
 

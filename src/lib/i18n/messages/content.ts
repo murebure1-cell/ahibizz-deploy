@@ -338,6 +338,14 @@ export const content: Messages = {
     "تُحفظ المفضلة وعمليات البحث المحفوظة والصداقات والحظر والإعجابات على Reels مع الحساب.",
     "favoriler, kaydedilen aramalar, bağlantılar, engellemeler ve Reels beğenileri hesapla birlikte saklanır.",
   ],
+  // The visit of a month kept for the badge "Najposjećenija" (migration 0115).
+  "Kad prijavljen otvoriš djelatnost, pamtimo samo da ju je tvoj nalog otvorio u tom mjesecu, radi bedža „Najposjećenija“; to ne vidi niko, ni ta djelatnost, a briše se po isteku narednog mjeseca.":
+    [
+      "When you open a business while signed in, we keep only that your account opened it in that month, for the “Most visited” badge; nobody sees this, not even that business, and it is deleted once the following month has ended.",
+      "Wenn du angemeldet einen Betrieb öffnest, speichern wir nur, dass dein Konto ihn in diesem Monat geöffnet hat, für das Abzeichen „Meistbesucht“; das sieht niemand, auch dieser Betrieb nicht, und es wird nach Ablauf des Folgemonats gelöscht.",
+      "عندما تفتح نشاطًا وأنت مسجّل الدخول، نحفظ فقط أن حسابك فتحه في ذلك الشهر، من أجل شارة «الأكثر زيارة»؛ لا يرى ذلك أحد، ولا حتى ذلك النشاط، ويُحذف بعد انتهاء الشهر التالي.",
+      "Oturum açmışken bir işletmeyi açtığında, yalnızca hesabının onu o ay açtığını saklarız; bu “En çok ziyaret edilen” rozeti içindir. Bunu kimse görmez, o işletme de görmez; sonraki ay bitince silinir.",
+    ],
   "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne čuva uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.":
     [
       "Location is used only if you allow it. For nearby businesses the app sends the server coordinates rounded to about 100 m. AhiBizz does not store them with your account. The device remembers only an approximate area (about 1 km) for at most 24 hours so results show right away. It is deleted when you turn off location or sign out.",
