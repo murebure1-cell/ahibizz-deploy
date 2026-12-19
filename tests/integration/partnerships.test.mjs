@@ -662,6 +662,51 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
 
+      await t.test(
+        "an account that came to own both businesses cannot confirm or recommend itself",
+        async () => {
+          // An ownership transfer after the proposal: the fixture moves the row as the transfer does.
+          const [seller, buyer] = [await actor("Seller"), await actor("Buyer")];
+          const [shop, mill, farm] = [
+            await business(seller, "Shop"),
+            await business(buyer, "Mill"),
+            await business(buyer, "Farm"),
+          ];
+          const give = (id) =>
+            pool.query("UPDATE directory_business SET owner_user_id=$2 WHERE id=$1", [
+              id,
+              seller.id,
+            ]);
+          const pending = await service.propose(seller.headers, shop, proposal(mill));
+          await give(mill);
+          const one = { expectedVersion: 1 };
+          await denied(
+            () => service.confirm(seller.headers, pending.id, one),
+            409,
+            "VERSION_CONFLICT",
+          );
+          const seen = (await service.read(seller.headers, pending.id)).partnership;
+          assert.deepEqual([seen.business.id, seen.requestedByMe], [shop, true]);
+          assert.equal(
+            (await service.end(seller.headers, pending.id, one)).partnership.status,
+            "ended",
+          );
+
+          const { id } = await service.propose(seller.headers, shop, proposal(farm));
+          await service.confirm(buyer.headers, id, one);
+          await service.rate(buyer.headers, id, grades());
+          assert.equal((await readPublicPartners(pool, shop)).summary.ratingCount, 1);
+          await give(farm);
+          await denied(() => service.rate(seller.headers, id, grades()), 409, "SAME_OWNER");
+          assert.equal((await readPublicPartners(pool, shop)).summary.ratingCount, 0);
+          const { readBusinessFigures } = await import("../../src/server/badges/figures.ts");
+          assert.equal(
+            (await readBusinessFigures(pool, new Date(), ["top_partnerships"], shop)).get(shop),
+            undefined,
+          );
+        },
+      );
+
       assert.deepEqual(await outside(), baseline);
     } finally {
       if (pool) await pool.end();

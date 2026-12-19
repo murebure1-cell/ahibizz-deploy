@@ -73,7 +73,10 @@ const adFrom = `FROM job_ad a JOIN directory_business b ON b.id=a.business_id
   JOIN auth_user u ON u.id=b.owner_user_id`;
 /** What anyone may read: an active ad of a business the public sees. */
 const publicAdWhere = `${activeSql} AND ${publicBusinessWhere}`;
-const visibleApplicant = "NOT people_contact_blocked(ja.user_id,b.owner_user_id)";
+// An applicant the owner may see: not a blocked pair, and her account still stands (a suspended
+// account's profile is shown to nobody).
+const visibleApplicant = `NOT people_contact_blocked(ja.user_id,b.owner_user_id)
+  AND EXISTS (SELECT 1 FROM auth_user au WHERE au.id=ja.user_id AND au.approval='approved')`;
 const count = (status: string) =>
   `(SELECT count(*)::integer FROM job_application ja WHERE ja.ad_id=a.id AND ja.status='${status}' AND ${visibleApplicant})`;
 const ownerAdColumns = `${adColumns},

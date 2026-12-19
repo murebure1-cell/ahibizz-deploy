@@ -44,13 +44,20 @@ const id = (value: string) => (jobUuid.test(value) ? value.toLowerCase() : notFo
 type Query = Pick<PoolClient, "query">;
 type User = { id: string; name: string; role: string };
 
+/**
+ * An account that came to own both businesses (an ownership transfer after the proposal) would be
+ * recommending itself: such a rating is never counted. `rater`: the business that gave it.
+ */
+export const notOwnRating = (rater: string) =>
+  `${rater}.owner_user_id<>(SELECT rated.owner_user_id FROM directory_business rated WHERE rated.id=r.rated_business_id)`;
 // A rating counts while its partnership is confirmed, it is not hidden, and the business that
 // gave it is one the public sees (`b`, `u`: the rater and its owner).
 const ratingFrom = `FROM business_partner_rating r
   JOIN business_partnership p ON p.id=r.partnership_id
   JOIN directory_business b ON b.id=r.rater_business_id
   JOIN auth_user u ON u.id=b.owner_user_id
-  WHERE r.rated_business_id=$1 AND p.status='confirmed' AND NOT r.hidden AND ${publicBusinessWhere}`;
+  WHERE r.rated_business_id=$1 AND p.status='confirmed' AND NOT r.hidden AND ${publicBusinessWhere}
+    AND ${notOwnRating("b")}`;
 const mean = (value: string) => `round(avg(${value}),1)::float8`;
 
 type Summary = { count: number; average: number | null; recommends: number } & Record<
@@ -139,6 +146,9 @@ const sidesFrom = `FROM business_partnership p
     AND mine.owner_user_id=$1 AND mine.deleted_at IS NULL
   JOIN directory_business other ON other.id IN (p.buyer_business_id,p.supplier_business_id)
     AND other.id<>mine.id`;
+// An account that owns both businesses stands on the proposing side: it may take the proposal
+// back or end the partnership, and it can never be the side that confirms.
+const ownSideFirst = "ORDER BY (p.requester_business_id=mine.id) DESC LIMIT 1";
 const viewFrom = `${sidesFrom}
   LEFT JOIN business_partner_rating r ON r.partnership_id=p.id AND r.rater_business_id=mine.id`;
 // Twenty-four hours from the proposal or from the last reminder, whichever came later.
@@ -181,7 +191,7 @@ export function createPartnershipsService(auth: AuthService, pool: Pool) {
   }
   const view = async (client: Query, user: User, partnershipId: string) =>
     (
-      await client.query(`SELECT ${viewColumns} ${viewFrom} WHERE p.id=$2`, [
+      await client.query(`SELECT ${viewColumns} ${viewFrom} WHERE p.id=$2 ${ownSideFirst}`, [
         user.id,
         partnershipId,
       ])
@@ -195,14 +205,16 @@ export function createPartnershipsService(auth: AuthService, pool: Pool) {
     otherId: string;
     requestedByMe: boolean;
     remindDue: boolean;
+    sameOwner: boolean;
   };
   /** A partnership of one of the caller's businesses, locked for his change. */
   async function mine(client: Query, user: User, partnershipId: string): Promise<Mine> {
     const row = (
       await client.query<Mine>(
         `SELECT p.id,p.version,p.status,mine.id AS "mineId",other.id AS "otherId",
-           (p.requester_business_id=mine.id) AS "requestedByMe",(${remindDue}) AS "remindDue"
-         ${sidesFrom} WHERE p.id=$2 FOR UPDATE OF p`,
+           (p.requester_business_id=mine.id) AS "requestedByMe",(${remindDue}) AS "remindDue",
+           (other.owner_user_id=$1) AS "sameOwner"
+         ${sidesFrom} WHERE p.id=$2 ${ownSideFirst} FOR UPDATE OF p`,
         [user.id, id(partnershipId)],
       )
     ).rows[0];
@@ -348,6 +360,7 @@ export function createPartnershipsService(auth: AuthService, pool: Pool) {
         const value = read(() => readPartnerRatingInput(input));
         const row = await mine(client, user, partnershipId);
         if (row.status !== "confirmed") fail(409, "PARTNERSHIP_NOT_CONFIRMED");
+        if (row.sameOwner) fail(409, "SAME_OWNER");
         const limit = await countAttempt(client, `partnerships:rate:${user.id}`, {
           windowSeconds: 3600,
           max: 30,

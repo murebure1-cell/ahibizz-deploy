@@ -230,6 +230,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             name: "Amra F.",
             photo: null,
           });
+          // A suspended applicant is shown to nobody and not counted.
+          await pool.query("UPDATE auth_user SET approval='suspended' WHERE id=$1", [amra.id]);
+          const without = await service.candidates(owner.headers, ad, { tab: null, page: 1 });
+          assert.deepEqual([without.items, without.ad.counts.new], [[], 0]);
+          await pool.query("UPDATE auth_user SET approval='approved' WHERE id=$1", [amra.id]);
           // A candidate never reads the list, and nobody else's ad.
           await denied(
             () => service.candidates(amra.headers, ad, { tab: null, page: 1 }),
