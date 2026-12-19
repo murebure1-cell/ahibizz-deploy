@@ -120,6 +120,9 @@ export default async function PrivacyPage() {
             )}{" "}
             {t(
               "Kad prijavljen otvoriš djelatnost, pamtimo samo da ju je tvoj nalog otvorio u tom mjesecu, radi bedža „Najposjećenija“; to ne vidi niko, ni ta djelatnost, a briše se po isteku narednog mjeseca.",
+            )}{" "}
+            {t(
+              "Ako na profilu prikazuješ grad, djelatnost koju otvoriš vidi samo zbir otvaranja po gradovima, nikad ko ju je otvorio; grad s manje od pet otvaranja se ne prikazuje.",
             )}
           </li>
         </ul>

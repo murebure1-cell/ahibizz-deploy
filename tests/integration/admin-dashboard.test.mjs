@@ -4,11 +4,14 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { readAnalytics } from "../../src/server/account-analytics.ts";
 import { readAdminAlertItems } from "../../src/server/admin-alerts.ts";
 import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { membershipsCsv, readAdminMembershipRows } from "../../src/server/admin-memberships.ts";
 import { readAdminOverviewFacts } from "../../src/server/admin-overview.ts";
 import { readAdminStatisticsRows, statisticsCsv } from "../../src/server/admin-statistics.ts";
+import { readAdminTodayQueues } from "../../src/server/admin-today.ts";
+import { recordView } from "../../src/server/views.ts";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 /**
@@ -217,6 +220,101 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(ids.includes(`podaci:${b1}`), false);
         for (const item of alerts)
           assert.doesNotMatch(`${item.title} ${item.detail}`, /uplat|naplat|članarina ističe/i);
+
+        // "Danas" (0123): reels that wait for review are a queue; a reel still uploading is not.
+        const reel = (status, hours) =>
+          client.query(
+            `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,has_poster,created_at)
+             VALUES($1,$2,'m1','Reel',$3,32,3000,false,clock_timestamp() - make_interval(hours => $4))`,
+            [randomUUID(), b1, status, hours],
+          );
+        const reelsQueue = async () =>
+          (await readAdminTodayQueues(client)).find((row) => row.id === "reels");
+        assert.deepEqual(await reelsQueue(), { id: "reels", count: 0, oldestAt: null });
+        await reel("pending", 5);
+        await reel("pending", 1);
+        await reel("uploading", 9);
+        const queue = await reelsQueue();
+        assert.equal(queue.count, 2);
+        const age = Date.now() - new Date(queue.oldestAt).getTime();
+        assert.ok(age > 4.9 * 3600_000 && age < 5.1 * 3600_000, `oldest ${age} ms`);
+
+        // "Statistika" (0123): opens from a reel are a source, and towns come from the profile a
+        // signed-in visitor shows. Each line: visitor, town, public profile, shows town, opens.
+        const visitors = [
+          ["v1", "Tuzla", true, true, 1],
+          ["v2", "Tuzla", true, true, 1],
+          ["v3", "Tuzla", true, true, 4],
+          ["v4", "Sarajevo", true, true, 5],
+          ["v5", "Zenica", true, true, 4],
+          ["v6", "Mostar", true, false, 5],
+          ["v7", "Bihać", false, true, 5],
+        ];
+        for (const [id, city, open, shows, opens] of visitors) {
+          await client.query(
+            `INSERT INTO auth_user(id,name,email,"emailVerified",role,approval) VALUES($1,$1,$2,true,'member','approved')`,
+            [id, `${id}@fixture.invalid`],
+          );
+          await client.query(
+            "INSERT INTO personal_profile(user_id,city,is_public,version) VALUES($1,$2,$3,1)",
+            [id, city, open],
+          );
+          await client.query(
+            "INSERT INTO auth_account_preferences(user_id,locale,appearance,show_city) VALUES($1,'bs','dark',$2)",
+            [id, shows],
+          );
+          for (let n = 0; n < opens; n += 1)
+            assert.equal(await recordView(client, { kind: "business", id: b1 }, id, "reels"), true);
+        }
+        const today = "(clock_timestamp() AT TIME ZONE 'Europe/Sarajevo')::date";
+        // A guest and the owner herself leave no town.
+        assert.equal(await recordView(client, { kind: "business", id: b1 }, null, "reels"), true);
+        assert.equal(await recordView(client, { kind: "business", id: b1 }, "m1", "reels"), false);
+        assert.equal(await recordView(client, { kind: "business", id: b4 }, "v1", "reels"), true);
+        await client.query(
+          `INSERT INTO business_city_day(business_id,day,city,views) VALUES($1,${today}-200,'Sarajevo',3)`,
+          [b1],
+        );
+        await client.query(
+          "INSERT INTO account_package(user_id,package,version) VALUES('m1','business',1),('m4','startup',1)",
+        );
+        const read = (user, days) =>
+          readAnalytics(client, user, { business: null, days, csv: false });
+        const month = await read("m1", 30);
+        assert.deepEqual(month.sources, { search: 9, category: 0, map: 0, reels: 26, other: 0 });
+        // Zenica has four opens and stays out; Mostar and Bihać were never written.
+        assert.deepEqual(month.cities, [
+          { city: "Tuzla", views: 6 },
+          { city: "Sarajevo", views: 5 },
+        ]);
+        const year = await read("m1", 365);
+        assert.equal(year.days, 365);
+        assert.equal(year.daily.length, 14);
+        assert.deepEqual(year.cities, [
+          { city: "Sarajevo", views: 8 },
+          { city: "Tuzla", views: 6 },
+        ]);
+        const startup = await read("m4", 365);
+        assert.equal(startup.sources.reels, 1);
+        assert.equal(startup.cities, null);
+        assert.equal((await read("m5", 365)).sources, null);
+        assert.deepEqual(
+          (await client.query("SELECT DISTINCT city FROM business_city_day ORDER BY 1")).rows.map(
+            (row) => row.city,
+          ),
+          ["Sarajevo", "Tuzla", "Zenica"],
+        );
+        // The counts of a removed business go with it.
+        await client.query(
+          "UPDATE directory_business SET deleted_at=now(),deleted_by='owner',status='archived',archived_at=now() WHERE id=$1",
+          [b1],
+        );
+        assert.equal(
+          (await client.query("SELECT 1 FROM business_city_day WHERE business_id=$1", [b1]))
+            .rowCount,
+          0,
+        );
+        assert.equal((await reelsQueue()).count, 0);
       } finally {
         client.release();
       }

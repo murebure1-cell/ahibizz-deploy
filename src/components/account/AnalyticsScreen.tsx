@@ -274,6 +274,7 @@ export function AnalyticsScreen({
                         ["search", t("Pretraga")],
                         ["category", t("Kategorija")],
                         ["map", t("Mapa")],
+                        ["reels", t("Reels")],
                         ["other", t("Ostalo")],
                       ] as const
                     ).map(([key, label]) => {

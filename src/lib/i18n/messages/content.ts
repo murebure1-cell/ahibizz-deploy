@@ -346,6 +346,14 @@ export const content: Messages = {
       "عندما تفتح نشاطًا وأنت مسجّل الدخول، نحفظ فقط أن حسابك فتحه في ذلك الشهر، من أجل شارة «الأكثر زيارة»؛ لا يرى ذلك أحد، ولا حتى ذلك النشاط، ويُحذف بعد انتهاء الشهر التالي.",
       "Oturum açmışken bir işletmeyi açtığında, yalnızca hesabının onu o ay açtığını saklarız; bu “En çok ziyaret edilen” rozeti içindir. Bunu kimse görmez, o işletme de görmez; sonraki ay bitince silinir.",
     ],
+  // Opens per town on "Statistika" (migration 0123): a number per town, no visitor.
+  "Ako na profilu prikazuješ grad, djelatnost koju otvoriš vidi samo zbir otvaranja po gradovima, nikad ko ju je otvorio; grad s manje od pet otvaranja se ne prikazuje.":
+    [
+      "If you show your town on your profile, a business you open sees only the number of opens per town, never who opened it; a town with fewer than five opens is not shown.",
+      "Wenn du deinen Ort im Profil zeigst, sieht ein Betrieb, den du öffnest, nur die Zahl der Aufrufe pro Ort, nie, wer ihn geöffnet hat; ein Ort mit weniger als fünf Aufrufen wird nicht angezeigt.",
+      "إذا كنت تُظهر مدينتك في ملفك الشخصي، فإن النشاط الذي تفتحه يرى فقط عدد مرات الفتح لكل مدينة، ولا يرى أبدًا من فتحه؛ والمدينة التي لها أقل من خمس مرات فتح لا تُعرض.",
+      "Profilinde şehrini gösteriyorsan, açtığın işletme yalnızca şehir başına açılma sayısını görür, kimin açtığını asla görmez; beşten az açılması olan şehir gösterilmez.",
+    ],
   "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne čuva uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.":
     [
       "Location is used only if you allow it. For nearby businesses the app sends the server coordinates rounded to about 100 m. AhiBizz does not store them with your account. The device remembers only an approximate area (about 1 km) for at most 24 hours so results show right away. It is deleted when you turn off location or sign out.",

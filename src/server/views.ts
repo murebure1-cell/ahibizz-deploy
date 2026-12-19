@@ -5,8 +5,8 @@
  * each page once per session (ViewBeacon).
  */
 export type ViewKind = "person" | "business";
-/** Where a business visitor came from (migration 0063), read from the page they left. */
-export const viewSources = ["search", "category", "map", "other"] as const;
+/** Where a business visitor came from (migration 0063; "reels" since 0123), read from the page they left. */
+export const viewSources = ["search", "category", "map", "reels", "other"] as const;
 export type ViewSource = (typeof viewSources)[number];
 export const touchKinds = ["call", "message", "map"] as const;
 export type TouchKind = (typeof touchKinds)[number];
@@ -67,6 +67,21 @@ export async function recordView(
     );
     // "Najposjećenija" (migration 0115): that this member came this month, once. Only an approved
     // member is written, never a guest; a row that cannot be written never fails the view.
+    if (viewerId)
+      // "Statistika" (migration 0123): one more open from the town she shows on her public
+      // profile. Only the number per town is kept; hidden profile or hidden town: nothing.
+      await database
+        .query(
+          `INSERT INTO business_city_day (business_id, day, city, views)
+           SELECT $1, ${today}, p.city, 1 FROM auth_user u
+           JOIN personal_profile p ON p.user_id=u.id AND p.is_public AND p.city IS NOT NULL
+           LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id
+           WHERE u.id=$2 AND u.approval='approved' AND u."emailVerified"
+             AND u.role IN ('member','owner') AND u.erased_at IS NULL AND COALESCE(ap.show_city, true)
+           ON CONFLICT (business_id, day, city) DO UPDATE SET views = business_city_day.views + 1`,
+          [target.id, viewerId],
+        )
+        .catch(() => {});
     if (viewerId)
       await database
         .query(
