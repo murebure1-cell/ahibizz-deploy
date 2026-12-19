@@ -23,7 +23,7 @@ Pravila koja važe cijelim putem:
 | --- | --- |
 | Naziv, kratki i puni opis na 5 jezika | `docs/handover/PLAY-STORE-TEKSTOVI.md` (ar i tr čekaju pregled izvornog govornika) |
 | Naslovna grafika 1024×500 | `play-store/naslovna-grafika-1024x500.png` u glavnom folderu projekta; ekrane u telefonima zamijeniti pravim snimcima prije objave |
-| Ikona aplikacije | `ahibizz-native/assets/icon.png`; za trgovinu treba PNG 512×512 |
+| Ikona aplikacije | Vlasnik je 19. 12. izabrao varijantu B („grafitno staklo”): `play-store/ikona-512x512.png` za trgovinu, `play-store/ikona.svg` kao izvor. U aplikaciji još stoji stara; za Android treba je izvesti kao adaptivnu ikonu (znak na 2/3 platna kao prednji sloj, podloga kao zaseban sloj) i probati na emulatoru |
 | Politika privatnosti | `https://ahibizz.com/privatnost` (javna, bez prijave) |
 | Brisanje naloga | `https://ahibizz.com/brisanje-naloga` (javna, bez prijave) |
 | Play izdanje bez plaćanja | `eas.json`, profil `production`, postavlja `AHIBIZZ_PLAY=1` |
@@ -32,7 +32,7 @@ Pravila koja važe cijelim putem:
 
 1. **Snimci ekrana telefona**, najmanje 2, preporučeno 6–8, iz prave aplikacije. Prave se kad
    faze gradnje budu gotove.
-2. **Ikona 512×512** izvezena iz postojeće.
+2. **Nova ikona u samoj aplikaciji** (adaptivni slojevi), vidi tabelu gore.
 3. **Odluke vlasnika:** rok u kojem se obrađuje zahtjev za brisanje naloga, i e-mail za kontakt
    koji se vidi u trgovini (prijedlog: `podrska@ahibizz.com`).
 4. **Dvanaest testera** za zatvoreni test: e-mail adrese Google naloga ljudi koji će aplikaciju
