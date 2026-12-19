@@ -689,6 +689,36 @@ bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se 
 Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
 bude dovoljno podataka po gradu).
 
+## 9c. Oglasi za posao
+
+Odluke vlasnika od 19. 12. 2026. Crteži 39–42 na platnu „AhiBizz Play: tok od prvog pokretanja”.
+
+- **Dvije strane:** djelatnost objavljuje oglas („Tražim uposlenika”), a član objavi profil za
+  posao („Tražim posao”).
+- **Oglasi su besplatni.** Ne troše kredite i nemaju granicu po članarini.
+- **Profil za posao vide svi članovi**, ne samo vlasnici djelatnosti.
+- **Član bez djelatnosti:** pri registraciji može izabrati „Tražim posao”. Dobija običan nalog s
+  profilom za posao i ne mora dodavati djelatnost.
+- **Ekrani:** Poslovi (lista oglasa i ljudi koji traže posao), Oglas, Prijava poslana, Novi oglas,
+  Kandidati (vlasnik vidi ko se prijavio), Profil za posao, Moje prijave. Ulaz je iz menija „Više”
+  i s profila.
+
+## 9d. Saradnja i ocjena partnera
+
+Odluke vlasnika od 19. 12. 2026. Crteži 43–44.
+
+- **Potvrda saradnje:** kad djelatnost upiše partnera koji je na AhiBizzu (npr. dobavljača
+  mesa), partner dobije obavijest „Potvrdi saradnju” i potvrdi ili odbije. Bez potvrde partner
+  se ne prikazuje.
+- **Važi za svaku saradnju** između djelatnosti, ne samo za dobavljače mesa.
+- **Saradnje:** potvrđene saradnje su na listi „Saradnje” kod vlasnika i javno na stranici
+  djelatnosti (kartica „Partneri”).
+- **Ocjena partnera:** svaka strana potvrđene saradnje može ocijeniti drugu (ocjena i „preporučujem
+  saradnju”). Ocjena partnera je odvojena od recenzija kupaca i ne ulazi u njihov prosjek.
+- **Ocjene partnera vide svi**, na stranici djelatnosti.
+- Preporuke partnera broje se za bedž „Top saradnje” (dio 9b).
+- Saradnja i ocjena partnera nisu oznaka provjere ni Halal, i ne dolaze s članarinom.
+
 ## 10. Redoslijed gradnje
 
 Svaka faza završava nečim što se vidi i može probati.
