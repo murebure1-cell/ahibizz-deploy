@@ -62,10 +62,14 @@ test("the public profile carries the card's package and never a member number", 
     membership: null,
     badges: [],
   });
-  // Earned badges pass; an unknown one is dropped.
+  // Earned badges pass; an unknown one is dropped, and so is "top", no longer a member badge (9b).
   assert.deepEqual(
-    readPublicPersonStats({ ...base, membership: null, badges: ["early", "gold", "top"] })?.badges,
-    ["early", "top"],
+    readPublicPersonStats({
+      ...base,
+      membership: null,
+      badges: ["early", "gold", "top", "reviewer"],
+    })?.badges,
+    ["early", "reviewer"],
   );
   assert.equal(readPublicPersonStats({ ...base, membership: "enterprise" }), null);
   assert.equal(readPublicPersonStats({ ...base, membership: "gold" }), null);

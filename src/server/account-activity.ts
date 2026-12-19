@@ -23,6 +23,7 @@ const visible = `FROM account_activity a
   LEFT JOIN business_partnership partnership ON a.kind='partnership' AND partnership.id=a.subject_id
   LEFT JOIN directory_business partner ON partner.id=CASE WHEN partnership.buyer_business_id=a.business_id
     THEN partnership.supplier_business_id ELSE partnership.buyer_business_id END
+  LEFT JOIN business_badge award ON a.kind='badge' AND award.id=a.subject_id
   LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
     AND friend.version=a.version
   WHERE a.recipient_id=$1
@@ -39,6 +40,10 @@ const visible = `FROM account_activity a
       AND (a.action<>'request' OR partnership.version=a.version)
       AND NOT people_contact_blocked($1,partner.owner_user_id)
     ))))
+    AND (a.kind<>'badge' OR (award.id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM business_badge_revocation revoked
+      WHERE revoked.business_id=award.business_id AND revoked.badge=award.badge
+    )))
     AND (a.kind<>'message' OR (
       m.user_id IS NOT NULL AND NOT m.blocked AND NOT people_contact_blocked(t.left_user_id,t.right_user_id)
       AND (t.kind='person' OR (

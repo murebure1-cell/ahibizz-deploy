@@ -2699,11 +2699,11 @@ export const account: Messages = {
     "İlk rozetin düşündüğünden daha yakın.",
   ],
   "Rani član": ["Early member", "Frühes Mitglied", "عضو مبكر", "Erken üye"],
-  "Među prvih 1.000 naloga.": [
-    "Among the first 1,000 accounts.",
-    "Unter den ersten 1.000 Konten.",
-    "من بين أول 1000 حساب.",
-    "İlk 1.000 hesap arasında.",
+  "Među prvih 1.000 odobrenih naloga.": [
+    "Among the first 1,000 approved accounts.",
+    "Unter den ersten 1.000 freigegebenen Konten.",
+    "من بين أول 1000 حساب معتمد.",
+    "Onaylanan ilk 1.000 hesap arasında.",
   ],
   "Godina s nama": ["A year with us", "Ein Jahr bei uns", "سنة معنا", "Bizimle bir yıl"],
   "Godinu dana na AhiBizzu.": [
@@ -2713,12 +2713,6 @@ export const account: Messages = {
     "AhiBizz'de bir yıl.",
   ],
   "Top ocjena": ["Top rated", "Top bewertet", "أعلى تقييم", "En yüksek puan"],
-  "Prosjek 4,7 uz najmanje 20 recenzija.": [
-    "An average of 4.7 over at least 20 reviews.",
-    "Durchschnitt 4,7 bei mindestens 20 Bewertungen.",
-    "متوسط 4.7 مع 20 مراجعة على الأقل.",
-    "En az 20 yorumla 4,7 ortalama.",
-  ],
   "Potpun profil": ["Complete profile", "Vollständiges Profil", "ملف مكتمل", "Tam profil"],
   "Slika, opis i grad na profilu.": [
     "A photo, a description and a town on the profile.",
@@ -2727,11 +2721,17 @@ export const account: Messages = {
     "Profilde fotoğraf, açıklama ve şehir.",
   ],
   Recenzent: ["Reviewer", "Rezensent", "مُراجِع", "Yorumcu"],
-  "10 napisanih recenzija.": [
-    "10 reviews written.",
-    "10 geschriebene Bewertungen.",
-    "10 مراجعات مكتوبة.",
-    "10 yazılmış yorum.",
+  "3 recenzije za bronzu, 10 za srebro, 25 za zlato.": [
+    "3 reviews for bronze, 10 for silver, 25 for gold.",
+    "3 Bewertungen für Bronze, 10 für Silber, 25 für Gold.",
+    "3 مراجعات للبرونزية، 10 للفضية، 25 للذهبية.",
+    "Bronz için 3, gümüş için 10, altın için 25 yorum.",
+  ],
+  "Novi bedž djelatnosti": [
+    "A new badge for your business",
+    "Neues Abzeichen für deinen Betrieb",
+    "شارة جديدة لنشاطك",
+    "İşletmen için yeni rozet",
   ],
   "Vodič kroz grad": ["City guide", "Stadtführer", "دليل المدينة", "Şehir rehberi"],
   "Ocjene u 5 kategorija.": [

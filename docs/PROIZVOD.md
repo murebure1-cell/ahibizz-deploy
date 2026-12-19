@@ -706,6 +706,15 @@ bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se 
 Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
 bude dovoljno podataka po gradu).
 
+**Stanje na serveru (19. 12. 2026., migracija 0114):** izgrađeni su nivoi, dnevno brojanje, mjesec
+dana za povratak, povijest i oduzimanje. Dnevno brojanje danas broji prvi talas (Top recenzije,
+Brz odgovor); Top saradnje, Tačan kao sat i Omiljena su napisani i provjereni, a puštaju se
+dodavanjem u spisak `builtBusinessBadges` (`src/lib/badges.ts`). **Najposjećenija nije izgrađena:**
+baza čuva samo dnevni broj pregleda, bez posjetioca, pa se „jedinstveni posjetioci u mjesecu” ne
+mogu pošteno izbrojati. Čeka odluku o bilježenju posjetioca po djelatnosti i mjesecu (privatnost).
+„Potvrđena” recenzija znači: član je kod te djelatnosti imao održan termin, potvrđen najam ili
+smještaj, iskorištenu akciju ili popust na kasi, ili dokaz koji je administracija prihvatila.
+
 ## 9c. Oglasi za posao
 
 Odluke vlasnika od 19. 12. 2026. Crteži 39–42 na platnu „AhiBizz Play: tok od prvog pokretanja”.

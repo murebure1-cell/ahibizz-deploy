@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { badgeLook, topRated } from "../../lib/badges";
+import { topRated, topRatedLook } from "../../lib/badges";
 import {
   type PublicBusinessView,
   safeBusinessImage,
@@ -86,7 +86,7 @@ export function DirectoryResultRow({
             <span className={styles.resultMarks}>
               {business.sponsored && <span data-mark="sponsored">{t("Sponzorisano")}</span>}
               {business.featured && <span>{t("Istaknuto")}</span>}
-              {top && <span>{t(badgeLook.top.name)}</span>}
+              {top && <span>{t(topRatedLook.name)}</span>}
               {business.package && (
                 <span data-package={business.package}>
                   {t("Članarina")}{" "}

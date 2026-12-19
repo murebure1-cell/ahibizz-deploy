@@ -22,7 +22,9 @@ export type ActivityKind =
   /** Poslovi (0112): an application, the owner's answer or decline, an ad the administration hid. */
   | "job"
   /** Saradnje (0113): a proposal or its reminder, a confirmation, a partner rating that was hidden. */
-  | "partnership";
+  | "partnership"
+  /** Bedževi djelatnosti (0114): a level the business newly reached. */
+  | "badge";
 export type ActivityAction =
   | "message"
   | "request"
@@ -43,7 +45,8 @@ export type ActivityAction =
   | "applied"
   | "answered"
   | "declined"
-  | "hidden";
+  | "hidden"
+  | "earned";
 export type ActivityRow = {
   id: string;
   version: number;
@@ -112,6 +115,7 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     if (action === "hidden") return msg("Tvoja ocjena partnera je sakrivena");
     return msg("Saradnja je potvrđena");
   }
+  if (kind === "badge") return msg("Novi bedž djelatnosti");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -147,8 +151,10 @@ export function activityTarget(row: ActivityRow) {
     return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : "/akcije";
   if (row.kind === "admin") return adminActivityPath(row.action);
   if (row.kind === "business") return "/nalog?odjeljak=djelatnosti";
-  // Poslovi and Saradnje are the app's own screens; on the web the row stays in the list.
-  if (row.kind === "job" || row.kind === "partnership") return activityInboxPath;
+  // Poslovi, Saradnje and the badges of a business are the app's own screens; on the web the row
+  // stays in the list.
+  if (row.kind === "job" || row.kind === "partnership" || row.kind === "badge")
+    return activityInboxPath;
   if (!businessUuid(row.subjectId)) return activityInboxPath;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))

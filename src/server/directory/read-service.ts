@@ -1,3 +1,4 @@
+import { businessBadgesProjection } from "../badges/projection";
 import { businessMediaProjection } from "../business-media/service";
 import type { Database } from "../db";
 import { getDatabase } from "../db";
@@ -82,6 +83,8 @@ export const publicColumns = [
   'b.archived_at AS "archivedAt"',
   `${businessMediaProjection} AS media`,
   businessReviewsProjection("b"),
+  // Achievement badges the business holds (migration 0114): never a verification, never bought.
+  businessBadgesProjection("b"),
   `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
 ].join(", ");
 export const columns = [

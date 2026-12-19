@@ -351,14 +351,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(reviewer.reviewedCategories, 1);
         assert.equal(reviewer.profileComplete, false);
         assert.equal(reviewer.saves, 0);
-        assert.equal(reviewer.topRated, false);
+        // "Top ocjena" is no longer a member badge (9b, migration 0114).
+        assert.equal("topRated" in reviewer, false);
         assert.equal(reviewer.visits, 0);
         assert.ok(reviewer.rank >= 1 && reviewer.rank <= 4);
         assert.ok(reviewer.joinedAt.includes("T"));
         const ranks = [];
         for (const actor of actors) ranks.push((await readBadgeCounts(pool, actor.user.id)).rank);
         assert.deepEqual([...ranks].sort(), [1, 2, 3, 4]);
-        assert.equal((await readBadgeCounts(pool, owner.user.id)).topRated, false);
+        // "Rani član" ranks the approved accounts only: an account not approved holds no place
+        // and takes none from those behind it.
+        await pool.query("UPDATE auth_user SET approval='pending' WHERE id=$1", [bob.user.id]);
+        assert.equal((await readBadgeCounts(pool, bob.user.id)).rank, 0);
+        const without = [];
+        for (const actor of actors)
+          if (actor !== bob) without.push((await readBadgeCounts(pool, actor.user.id)).rank);
+        assert.deepEqual([...without].sort(), [1, 2, 3]);
+        await pool.query("UPDATE auth_user SET approval='approved' WHERE id=$1", [bob.user.id]);
       });
       await t.test(
         "the owner answers a review, nobody else can, and the answer is public",

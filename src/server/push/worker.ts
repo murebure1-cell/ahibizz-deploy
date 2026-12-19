@@ -42,6 +42,7 @@ export async function dispatchDuePush(
         activity.kind='offer' AS offer_activity,
         activity.kind='job' AS job_activity,
         activity.kind='partnership' AS partnership_activity,
+        activity.kind='badge' AS badge_activity,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
@@ -110,7 +111,9 @@ export async function dispatchDuePush(
                 ? ({ about: "job" } as const)
                 : device.partnership_activity === true
                   ? ({ about: "partnership" } as const)
-                  : {};
+                  : device.badge_activity === true
+                    ? ({ about: "badge" } as const)
+                    : {};
       let outcome: "accepted" | "failed" = "failed";
       if (typeof device.token === "string") {
         // The app opens the conversation itself, so it is told which one for every message.

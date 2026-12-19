@@ -132,7 +132,11 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
                       ORDER BY p.requested_at,p.id)
                     FROM business_partnership p JOIN directory_business o
                       ON o.id IN (p.buyer_business_id,p.supplier_business_id) AND o.id<>b.id
-                    WHERE b.id IN (p.buyer_business_id,p.supplier_business_id)),'[]'::jsonb) AS partnerships
+                    WHERE b.id IN (p.buyer_business_id,p.supplier_business_id)),'[]'::jsonb) AS partnerships,
+          -- Bedževi djelatnosti (migration 0114): every level reached, the lost ones included.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('badge',g.badge,'level',g.level,'value',g.value,
+                      'earnedAt',g.earned_at,'lostAt',g.lost_at) ORDER BY g.earned_at,g.id)
+                    FROM business_badge g WHERE g.business_id=b.id),'[]'::jsonb) AS "badgeAwards"
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )

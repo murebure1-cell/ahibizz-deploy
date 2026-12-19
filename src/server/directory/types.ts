@@ -1,3 +1,4 @@
+import type { BusinessBadgeHeld } from "../../lib/badges";
 import type { BusinessDetails } from "../../lib/business-details";
 import type { BusinessMediaSummary } from "../../lib/business-media";
 import type { ReviewSummary } from "../../lib/reviews";
@@ -35,6 +36,8 @@ export type DirectoryBusiness = BusinessFields & {
   hasStayUnits?: boolean;
   details?: BusinessDetails | null;
   reviews?: ReviewSummary;
+  /** Achievement badges held (9b): the highest level of each, strongest first. Not a verification. */
+  badges?: BusinessBadgeHeld[];
   media?: BusinessMediaSummary;
   moderationReturn?: { reason: string; createdAt: string; version: number } | null;
   id: string;

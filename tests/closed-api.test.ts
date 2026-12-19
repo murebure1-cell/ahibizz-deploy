@@ -85,6 +85,7 @@ const open = new Set([
   "admin/alerts",
   "admin/clanarine",
   "admin/decisions",
+  "admin/badges",
   "admin/jobs",
   "admin/partnerships",
   "admin/messages",
