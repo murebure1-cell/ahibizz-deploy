@@ -175,6 +175,14 @@ export type DailySlotsInput = {
   durationMinutes: number;
   occupied: readonly BookingSlot[];
   now: Date;
+  /** Daily pauses on the business's clock; a slot that touches one is not offered. */
+  breaks?: readonly { weekdays: readonly number[]; startMinute: number; endMinute: number }[];
+  /** Days off, as calendar days from..to; a closed day has no slots. */
+  closures?: readonly { from: string; to: string }[];
+  /** Minutes kept clear before and after every taken time. */
+  bufferMinutes?: number;
+  /** Also return the times that are taken, marked `free: false`. */
+  all?: boolean;
 };
 
 export function dailySlots({
@@ -184,7 +192,11 @@ export function dailySlots({
   durationMinutes,
   occupied,
   now,
-}: DailySlotsInput): BookingSlot[] {
+  breaks = [],
+  closures = [],
+  bufferMinutes = 0,
+  all = false,
+}: DailySlotsInput): (BookingSlot & { free?: boolean })[] {
   const parsed = civil(date);
   if (
     !parsed ||
@@ -206,6 +218,8 @@ export function dailySlots({
     return [];
   }
   if (!today || parsed.epoch < today.epoch || parsed.epoch > today.epoch + 90 * DAY) return [];
+  if (closures.some((closure) => closure.from <= date && date <= closure.to)) return [];
+  const buffer = Number.isInteger(bufferMinutes) && bufferMinutes > 0 ? bufferMinutes * MINUTE : 0;
   const busy: { start: number; end: number }[] = [];
   for (const item of occupied) {
     const start = item && instant(item.startsAt);
@@ -221,7 +235,8 @@ export function dailySlots({
     busy.push({ start, end });
   }
   const weekday = ((new Date(parsed.epoch).getUTCDay() + 6) % 7) + 1;
-  const slots = new Map<string, BookingSlot>();
+  const pauses = breaks.filter((pause) => pause.weekdays.includes(weekday));
+  const slots = new Map<string, BookingSlot & { free?: boolean }>();
   const converted = new Map<number, string | null>();
   function at(minute: number) {
     if (!converted.has(minute)) {
@@ -264,8 +279,20 @@ export function dailySlots({
         end = Date.parse(endsAt);
       // A DST transition must not silently shorten or lengthen a priced service.
       if (start <= now.getTime() || end - start !== durationMinutes * MINUTE) continue;
-      if (busy.some((item) => start < item.end && end > item.start)) continue;
-      slots.set(startsAt, { startsAt, endsAt });
+      if (
+        pauses.some(
+          (pause) => minute < pause.endMinute && minute + durationMinutes > pause.startMinute,
+        )
+      )
+        continue;
+      const taken = busy.some((item) => start < item.end && end > item.start);
+      // Inside the buffer of a taken time a slot is neither free nor "taken": it is not there.
+      if (
+        (taken && !all) ||
+        (!taken && busy.some((item) => start < item.end + buffer && end + buffer > item.start))
+      )
+        continue;
+      slots.set(startsAt, all ? { startsAt, endsAt, free: !taken } : { startsAt, endsAt });
     }
   }
   return [...slots.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));

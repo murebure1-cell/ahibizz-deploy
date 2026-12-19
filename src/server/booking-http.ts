@@ -81,7 +81,7 @@ export function createBookingHttpHandler({
         }
         if (publicMatch?.[2] === "slots")
           return reply(
-            await service.slots(publicMatch[1] as string, query(url, ["serviceId", "date"])),
+            await service.slots(publicMatch[1] as string, query(url, ["serviceId", "date", "all"])),
           );
         if (ownerMatch?.[2] === "settings") {
           query(url, []);

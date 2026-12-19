@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { dateKey } from "../../lib/booking-time";
 import {
   type BusinessDetails,
   emptyBusinessDetails,
@@ -312,16 +313,19 @@ async function saveDetails(
   await client.query(
     `WITH updated AS (
        UPDATE directory_business_details SET timezone=$2,hours=$3::jsonb,amenities=$4::text[],
-         business_version=$5,updated_at=now() WHERE business_id=$1 RETURNING business_id
+         business_version=$5,updated_at=now(),breaks=$6::jsonb,closures=$7::jsonb
+         WHERE business_id=$1 RETURNING business_id
      )
-     INSERT INTO directory_business_details (business_id,timezone,hours,amenities,business_version)
-     SELECT $1,$2,$3::jsonb,$4::text[],$5 WHERE NOT EXISTS (SELECT 1 FROM updated)`,
+     INSERT INTO directory_business_details (business_id,timezone,hours,amenities,business_version,breaks,closures)
+     SELECT $1,$2,$3::jsonb,$4::text[],$5,$6::jsonb,$7::jsonb WHERE NOT EXISTS (SELECT 1 FROM updated)`,
     [
       id,
       details.timezone,
       details.hours === null ? null : JSON.stringify(details.hours),
       details.amenities,
       version,
+      JSON.stringify(details.breaks ?? []),
+      JSON.stringify(details.closures ?? []),
     ],
   );
 }
@@ -715,11 +719,26 @@ export function createDirectoryService({
         current(before, expected);
         editable(before);
         const reviewing = before.status === "published" && currentActor.role === "member";
-        const approved = readBusinessDetails(before.details ?? emptyBusinessDetails());
+        // One shape for every comparison below: all five keys, in this order.
+        const whole = (value: BusinessDetails, kept?: BusinessDetails): BusinessDetails => ({
+          timezone: value.timezone,
+          hours: value.hours,
+          amenities: value.amenities,
+          breaks: value.breaks ?? kept?.breaks ?? [],
+          closures: value.closures ?? kept?.closures ?? [],
+        });
+        const approved = whole(readBusinessDetails(before.details ?? emptyBusinessDetails()));
         const previous =
           reviewing && before.editorialRevision?.details
-            ? readBusinessDetails(before.editorialRevision.details)
+            ? whole(readBusinessDetails(before.editorialRevision.details))
             : approved;
+        // A day off that has already passed is dropped from what the client sends, so an old one
+        // never refuses a save. A client that sends no breaks or closures (the web form) keeps
+        // the stored ones as they are.
+        const today = dateKey(new Date(), details.timezone ?? "Europe/Sarajevo");
+        if (details.closures)
+          details.closures = details.closures.filter((closure) => closure.to >= today);
+        details = whole(details, previous);
         if (JSON.stringify(previous) === JSON.stringify(details)) return before;
         if (reviewing) {
           const revision = { ...before.editorialRevision };

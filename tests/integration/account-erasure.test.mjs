@@ -169,6 +169,8 @@ test("role-bound erasure deletes private data and preserves closed financial rec
         await assert.rejects(set(`staff_id='${staff}'`), { code: "23514" });
         await assert.rejects(set("staff_name='Lana QA',staff_woman=true"), { code: "23514" });
         await set(`staff_id='${staff}',staff_name='Lana QA',staff_woman=true,women_only=true`);
+        // What she wrote with the request (0117) goes with her account.
+        await set("note='Molim bez parfema.'");
         // A later change of the staff list does not rewrite the appointment.
         await pool.query("UPDATE booking_staff SET name='Druga osoba QA',woman=false WHERE id=$1", [
           staff,
@@ -364,11 +366,19 @@ test("role-bound erasure deletes private data and preserves closed financial rec
         assert.deepEqual(
           (
             await pool.query(
-              "SELECT client_name,client_email,client_phone,status FROM booking_entry WHERE id=$1",
+              "SELECT client_name,client_email,client_phone,note,status FROM booking_entry WHERE id=$1",
               [booking],
             )
           ).rows,
-          [{ client_name: null, client_email: null, client_phone: null, status: "cancelled" }],
+          [
+            {
+              client_name: null,
+              client_email: null,
+              client_phone: null,
+              note: null,
+              status: "cancelled",
+            },
+          ],
         );
         assert.deepEqual(
           (

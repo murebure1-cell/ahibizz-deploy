@@ -34,6 +34,9 @@ export type ActivityAction =
   | "decline"
   | "cancel"
   | "complete"
+  /** Termini (0117): the owner moved a confirmed appointment, or offered another time. */
+  | "reschedule"
+  | "propose"
   | "published"
   | "rejected"
   | "waiting"
@@ -71,6 +74,8 @@ const labels = {
     decline: msg("Termin je odbijen"),
     cancel: msg("Termin je otkazan"),
     complete: msg("Termin je završen"),
+    reschedule: msg("Termin je pomjeren"),
+    propose: msg("Predloženo ti je drugo vrijeme termina"),
   },
   rental: {
     request: msg("Novi zahtjev za najam"),

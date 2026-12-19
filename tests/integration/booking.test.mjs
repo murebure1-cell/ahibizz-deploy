@@ -844,8 +844,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "slots",
             "timezone",
           ]);
+          // Every slot names its service since 0117; `free` comes only with all=1.
           for (const slot of slotsValue.slots)
-            assert.deepEqual(Object.keys(slot).sort(), ["endsAt", "startsAt"]);
+            assert.deepEqual(Object.keys(slot).sort(), ["endsAt", "serviceId", "startsAt"]);
         },
       );
 
@@ -1830,6 +1831,489 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             assert.deepEqual((await readSettings()).staff, []);
             assert.deepEqual(await staffRows(), []);
           } finally {
+            clock = beforeClock;
+          }
+        },
+      );
+
+      await t.test(
+        "second round: the day for Zakaži, the note, auto-confirm, moving and another time",
+        async () => {
+          const beforeClock = clock;
+          // Days no other case reaches, inside the 90 days the calendar offers.
+          clock = new Date("2030-04-07T12:00:00.000Z");
+          const readSettings = async () =>
+            (await request("GET", `${ownerPath}/settings`, { actor: professional })).data.settings;
+          const save = async (patch) => {
+            const current = await readSettings();
+            return request("PATCH", `${ownerPath}/settings`, {
+              actor: professional,
+              body: settingsInput(current, { enabled: true, windows, ...patch }),
+            });
+          };
+          const act = (actor, entry, next, startsAt) =>
+            request("POST", `/entries/${entry.id}/action`, {
+              actor,
+              body: {
+                action: next,
+                expectedVersion: entry.version,
+                ...(startsAt ? { startsAt } : {}),
+              },
+            });
+          const stored = async (id) =>
+            (
+              await pool.query(
+                `SELECT status,version,starts_at AS "startsAt",proposed_starts_at AS "proposedStartsAt",note FROM booking_entry WHERE id=$1`,
+                [id],
+              )
+            ).rows[0];
+          const activity = async (id) =>
+            (
+              await pool.query(
+                "SELECT version,action,owner_side,recipient_id FROM account_activity WHERE kind='service' AND subject_id=$1 ORDER BY version",
+                [id],
+              )
+            ).rows;
+          const made = [];
+          try {
+            let current = (await save({})).data.settings;
+            assert.deepEqual([current.manualConfirm, current.bufferMinutes], [true, 0]);
+            const service = current.services.find((row) => row.active);
+            const length = service.durationMinutes * 60000;
+            assert.ok(service.durationMinutes <= 120);
+            const dayOf = async (date, query = "") =>
+              (await request("GET", `${publicPath}/slots?date=${date}${query}`)).data;
+            // Free times of one day that do not touch each other.
+            const apart = async (date, count) => {
+              const picked = [];
+              for (const slot of (await dayOf(date, `&serviceId=${service.id}`)).slots)
+                if (!picked.length || slot.startsAt >= picked.at(-1).endsAt) picked.push(slot);
+              assert.ok(picked.length >= count, date);
+              return picked.slice(0, count);
+            };
+            const ask = async (actor, slot, extra = {}, key = randomUUID()) => {
+              const result = await request("POST", `${publicPath}/requests`, {
+                actor,
+                key,
+                body: { ...quote(service.id, slot.startsAt, current.version), ...extra },
+              });
+              if (result.status === 201) made.push(result.data.entry.id);
+              return result;
+            };
+
+            // T1: without a service the first active one answers; all=1 is the only other key.
+            const plain = await dayOf("2030-04-08");
+            assert.equal(plain.serviceId, service.id);
+            assert.ok(plain.slots.length > 4);
+            for (const slot of plain.slots)
+              assert.deepEqual(Object.keys(slot).sort(), ["endsAt", "serviceId", "startsAt"]);
+            assert.ok((await dayOf("2030-04-08", "&all=1")).slots.every((slot) => slot.free));
+            for (const query of ["&all=2", "&all=1&all=1", "&free=1"])
+              assert.equal(
+                (await request("GET", `${publicPath}/slots?date=2030-04-08${query}`)).status,
+                400,
+              );
+
+            // T3: the two new settings are optional, bounded, and kept by a client without them.
+            for (const patch of [
+              { bufferMinutes: 7 },
+              { bufferMinutes: 65 },
+              { bufferMinutes: "10" },
+              { manualConfirm: "ne" },
+            ])
+              assert.equal((await save(patch)).status, 400);
+            current = (await save({ bufferMinutes: 10 })).data.settings;
+            assert.deepEqual([current.manualConfirm, current.bufferMinutes], [true, 10]);
+            current = (await save({})).data.settings;
+            assert.deepEqual([current.manualConfirm, current.bufferMinutes], [true, 10]);
+
+            // T2: what the public reads.
+            const offered = (await request("GET", publicPath)).data.booking;
+            assert.deepEqual(
+              [offered.manualConfirm, offered.bufferMinutes, offered.replyMinutes],
+              [true, 10, null],
+            );
+            assert.deepEqual(offered.windows, current.windows);
+            assert.deepEqual([offered.breaks, offered.closures], [[], []]);
+
+            // T4: the note is one short paragraph; it reaches the owner and stays with the member.
+            const [a, p, q, r] = await apart("2030-04-08", 4);
+            for (const note of ["x".repeat(301), "dva\nreda", 5])
+              assert.equal((await ask(other, a, { note })).status, 400);
+            const first = await ask(other, a, { note: "  Molim bez parfema.  " });
+            assert.equal(first.status, 201);
+            let entry = first.data.entry;
+            assert.deepEqual(
+              [entry.status, entry.note, entry.proposedStartsAt, entry.proposedEndsAt],
+              ["requested", "Molim bez parfema.", null, null],
+            );
+            const week = `${ownerPath}/calendar?from=2030-04-07T00:00:00.000Z&to=2030-04-14T00:00:00.000Z`;
+            const calendar = async () =>
+              (await request("GET", week, { actor: professional })).data.entries;
+            const seen = (await calendar()).find((row) => row.id === entry.id);
+            assert.equal(seen.note, "Molim bez parfema.");
+            assert.equal(seen.clientPhotoVersion, null);
+            assert.equal(typeof seen.visitCount, "number");
+            const mine = (
+              await request("GET", "/mine?view=upcoming", { actor: other })
+            ).data.entries.find((row) => row.id === entry.id);
+            assert.equal(mine.note, "Molim bez parfema.");
+            assert.equal("visitCount" in mine || "clientPhotoVersion" in mine, false);
+
+            // The taken time is struck out; what the pause keeps clear is not offered at all.
+            const full = (await dayOf("2030-04-08", "&all=1")).slots;
+            assert.equal(full.find((slot) => slot.startsAt === a.startsAt).free, false);
+            const from = Date.parse(a.startsAt) - 600000,
+              to = Date.parse(a.endsAt) + 600000;
+            assert.ok(
+              full
+                .filter((slot) => slot.free)
+                .every(
+                  (slot) => Date.parse(slot.endsAt) <= from || Date.parse(slot.startsAt) >= to,
+                ),
+            );
+            assert.equal(
+              full.some((slot) => slot.startsAt === a.endsAt),
+              false,
+            );
+            current = (await save({ bufferMinutes: 0 })).data.settings;
+            assert.ok(
+              (await dayOf("2030-04-08", "&all=1")).slots.some(
+                (slot) => slot.startsAt === a.endsAt && slot.free,
+              ),
+            );
+
+            // T5 "Drugo vrijeme": only the owner proposes, a time must come with it, nothing is held.
+            for (const [body, status] of [
+              [{ action: "propose" }, 400],
+              [{ action: "reschedule" }, 400],
+              [{ action: "approve", startsAt: p.startsAt }, 400],
+              [{ action: "accept", startsAt: p.startsAt }, 400],
+              [{ action: "propose", startsAt: "2030-04-08 10:00" }, 400],
+            ])
+              assert.equal(
+                (
+                  await request("POST", `/entries/${entry.id}/action`, {
+                    actor: professional,
+                    body: { expectedVersion: entry.version, ...body },
+                  })
+                ).status,
+                status,
+              );
+            let refused = await act(other, entry, "propose", p.startsAt);
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            refused = await act(other, entry, "accept");
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            refused = await act(professional, entry, "reschedule", r.startsAt);
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            refused = await act(professional, entry, "propose", "2030-04-07T11:00:00.000Z");
+            assert.equal(refused.status, 400);
+            let moved = await act(professional, entry, "propose", p.startsAt);
+            assert.equal(moved.status, 200);
+            assert.deepEqual(
+              [
+                moved.data.entry.status,
+                moved.data.entry.startsAt,
+                moved.data.entry.proposedStartsAt,
+                moved.data.entry.proposedEndsAt,
+                moved.data.entry.version,
+              ],
+              ["requested", a.startsAt, p.startsAt, p.endsAt, entry.version + 1],
+            );
+            entry = moved.data.entry;
+            assert.ok(
+              (await dayOf("2030-04-08")).slots.some((slot) => slot.startsAt === p.startsAt),
+              "A proposed time is not held.",
+            );
+            // A second proposal replaces the first; the owner cannot accept her own.
+            moved = await act(professional, entry, "propose", q.startsAt);
+            assert.equal(moved.data.entry.proposedStartsAt, q.startsAt);
+            entry = moved.data.entry;
+            refused = await act(professional, entry, "accept");
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            const accepted = await act(other, entry, "accept");
+            assert.equal(accepted.status, 200);
+            entry = accepted.data.entry;
+            assert.deepEqual(
+              [entry.status, entry.startsAt, entry.endsAt, entry.proposedStartsAt, entry.note],
+              ["confirmed", q.startsAt, q.endsAt, null, "Molim bez parfema."],
+            );
+            assert.deepEqual(
+              (await events(entry.id)).map((row) => [row.action, row.next_status]),
+              [
+                ["create", "requested"],
+                ["propose", "requested"],
+                ["propose", "requested"],
+                ["accept", "confirmed"],
+              ],
+            );
+            // The member hears of each proposal; her acceptance reaches the owner as a confirmation.
+            assert.deepEqual(
+              (await activity(entry.id)).map((row) => [row.action, row.owner_side]),
+              [
+                ["request", true],
+                ["propose", false],
+                ["propose", false],
+                ["approve", true],
+              ],
+            );
+
+            // T5 "Pomjeri": the owner moves a confirmed appointment, the length stays.
+            refused = await act(other, entry, "reschedule", r.startsAt);
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            const [x, y, z, w] = await apart("2030-04-10", 4);
+            const second = await ask(other, x);
+            assert.equal(second.status, 201);
+            let waiting = second.data.entry;
+            refused = await act(professional, entry, "reschedule", x.startsAt);
+            assert.deepEqual([refused.status, refused.data.code], [409, "SLOT_UNAVAILABLE"]);
+            refused = await act(professional, entry, "reschedule", entry.startsAt);
+            assert.equal(refused.status, 400);
+            assert.equal((await stored(entry.id)).startsAt.toISOString(), q.startsAt);
+            moved = await act(professional, entry, "reschedule", r.startsAt);
+            assert.equal(moved.status, 200);
+            entry = moved.data.entry;
+            assert.deepEqual(
+              [entry.status, entry.startsAt, Date.parse(entry.endsAt) - Date.parse(entry.startsAt)],
+              ["confirmed", r.startsAt, length],
+            );
+            assert.deepEqual((await activity(entry.id)).at(-1), {
+              version: entry.version,
+              action: "reschedule",
+              owner_side: false,
+              recipient_id: other.user.id,
+            });
+            assert.ok(
+              (await dayOf("2030-04-08")).slots.some((slot) => slot.startsAt === q.startsAt),
+            );
+
+            // The proposed time is taken meanwhile: accepting fails and the proposal is withdrawn.
+            moved = await act(professional, waiting, "propose", y.startsAt);
+            assert.equal(moved.status, 200);
+            waiting = moved.data.entry;
+            const third = await ask(customer, y);
+            assert.equal(third.status, 201);
+            refused = await act(other, waiting, "accept");
+            assert.deepEqual([refused.status, refused.data.code], [409, "SLOT_UNAVAILABLE"]);
+            assert.deepEqual(
+              [await stored(waiting.id)].map((row) => [
+                row.status,
+                row.version,
+                row.startsAt.toISOString(),
+                row.proposedStartsAt,
+              ]),
+              [["requested", waiting.version, x.startsAt, null]],
+            );
+            refused = await act(other, waiting, "accept");
+            assert.deepEqual(
+              [refused.status, refused.data.code],
+              [409, "INVALID_BOOKING_TRANSITION"],
+            );
+            // She refuses a proposal by cancelling.
+            moved = await act(professional, waiting, "propose", z.startsAt);
+            assert.equal(moved.status, 200);
+            const cancelled = await act(other, moved.data.entry, "cancel");
+            assert.deepEqual(
+              [cancelled.data.entry.status, cancelled.data.entry.proposedStartsAt],
+              ["cancelled", null],
+            );
+            // Approving while a proposal stands confirms the time she asked for.
+            moved = await act(professional, third.data.entry, "propose", w.startsAt);
+            assert.equal(moved.data.entry.proposedStartsAt, w.startsAt);
+            const approved = await act(professional, moved.data.entry, "approve");
+            assert.deepEqual(
+              [
+                approved.data.entry.status,
+                approved.data.entry.startsAt,
+                approved.data.entry.proposedStartsAt,
+                approved.data.entry.proposedEndsAt,
+              ],
+              ["confirmed", y.startsAt, null, null],
+            );
+
+            // T4 without "Potvrđujem sama": a free slot is confirmed at once, in the owner's name.
+            current = (await save({ manualConfirm: false })).data.settings;
+            assert.equal(current.manualConfirm, false);
+            current = (await save({})).data.settings;
+            assert.equal(current.manualConfirm, false, "An older client keeps the stored choice.");
+            assert.equal((await request("GET", publicPath)).data.booking.manualConfirm, false);
+            const [later] = await apart("2030-04-11", 1);
+            const key = randomUUID();
+            const auto = await ask(other, later, { note: "Dolazim s kćerkom." }, key);
+            assert.equal(auto.status, 201);
+            assert.deepEqual(
+              [auto.data.entry.status, auto.data.entry.version, auto.data.entry.note],
+              ["confirmed", 2, "Dolazim s kćerkom."],
+            );
+            assert.deepEqual(
+              (await ask(other, later, { note: "Dolazim s kćerkom." }, key)).data,
+              auto.data,
+            );
+            assert.deepEqual(
+              (await events(auto.data.entry.id)).map((row) => [row.actor_user_id, row.action]),
+              [
+                [other.user.id, "create"],
+                [professional.user.id, "approve"],
+              ],
+            );
+            assert.deepEqual(
+              (await activity(auto.data.entry.id)).map((row) => [
+                row.version,
+                row.action,
+                row.recipient_id,
+              ]),
+              [
+                [1, "request", professional.user.id],
+                [2, "approve", other.user.id],
+              ],
+            );
+            // A time that is taken is still refused.
+            refused = await ask(customer, later);
+            assert.deepEqual([refused.status, refused.data.code], [409, "SLOT_UNAVAILABLE"]);
+            current = (await save({ manualConfirm: true })).data.settings;
+
+            // T6: which visit this is, counted over what was confirmed or held before it.
+            const before = (
+              await pool.query(
+                "SELECT count(*)::int AS n FROM booking_entry WHERE business_id=$1 AND customer_user_id=$2 AND status IN ('confirmed','completed') AND starts_at<$3",
+                [business.id, other.user.id, r.startsAt],
+              )
+            ).rows[0].n;
+            await pool.query(
+              `INSERT INTO personal_profile(user_id,version,is_public) VALUES($1,1,true)
+               ON CONFLICT (user_id) DO UPDATE SET is_public=true`,
+              [other.user.id],
+            );
+            await pool.query(
+              `INSERT INTO personal_profile_image(user_id,kind,bytes,mime,width,height,version)
+               VALUES($1,'photo',decode('aabb','hex'),'image/webp',512,512,3)`,
+              [other.user.id],
+            );
+            let rows = await calendar();
+            const row = (id) => rows.find((item) => item.id === id);
+            assert.deepEqual(
+              [row(entry.id).visitCount, row(auto.data.entry.id).visitCount],
+              [before + 1, before + 2],
+            );
+            assert.deepEqual(
+              [row(entry.id).clientPhotoVersion, row(third.data.entry.id).clientPhotoVersion],
+              [3, null],
+            );
+            await pool.query("UPDATE personal_profile SET is_public=false WHERE user_id=$1", [
+              other.user.id,
+            ]);
+            rows = await calendar();
+            assert.equal(row(entry.id).clientPhotoVersion, null);
+            await pool.query("DELETE FROM personal_profile_image WHERE user_id=$1", [
+              other.user.id,
+            ]);
+            // A client the owner wrote in is matched by phone; a block is nobody's visit.
+            const [m1, m2, m3] = await apart("2030-04-12", 3);
+            const manual = async (body) => {
+              const result = await request("POST", `${ownerPath}/entries`, {
+                actor: professional,
+                key: randomUUID(),
+                body: { ...body, configurationVersion: current.version },
+              });
+              assert.equal(result.status, 201);
+              made.push(result.data.entry.id);
+              return result.data.entry.id;
+            };
+            const walkIn = { kind: "manual", serviceId: service.id, clientName: "Amra" };
+            const ids = [
+              await manual({ ...walkIn, startsAt: m1.startsAt, clientPhone: "+387 61 111-222" }),
+              await manual({ ...walkIn, startsAt: m2.startsAt, clientPhone: "+38761111222" }),
+              await manual({ ...walkIn, startsAt: m3.startsAt }),
+              await manual({
+                kind: "block",
+                startsAt: m3.endsAt,
+                endsAt: new Date(Date.parse(m3.endsAt) + length).toISOString(),
+              }),
+            ];
+            rows = await calendar();
+            assert.deepEqual(
+              ids.map((id) => row(id).visitCount),
+              [1, 2, null, null],
+            );
+
+            // T7 in T1 and T2: the approved breaks and days off of the business.
+            const details = await pool.query(
+              `INSERT INTO directory_business_details(business_id,amenities,business_version,breaks,closures)
+               SELECT id,'{}',version,$2::jsonb,$3::jsonb FROM directory_business WHERE id=$1`,
+              [
+                business.id,
+                JSON.stringify([
+                  { name: "Džuma namaz", weekdays: [5], startMinute: 720, endMinute: 810 },
+                ]),
+                JSON.stringify([
+                  { name: "Prošli praznik", from: "2030-01-01", to: "2030-01-01" },
+                  { name: "Bajram", from: "2030-04-13", to: "2030-04-14" },
+                ]),
+              ],
+            );
+            assert.equal(details.rowCount, 1);
+            try {
+              const told = (await request("GET", publicPath)).data.booking;
+              assert.deepEqual(
+                [told.breaks.map((item) => item.name), told.closures.map((item) => item.name)],
+                [["Džuma namaz"], ["Bajram"]],
+              );
+              assert.deepEqual((await dayOf("2030-04-13", "&all=1")).slots, []);
+              const friday = (await dayOf("2030-04-12", "&all=1")).slots;
+              const zone = new Intl.DateTimeFormat("en-GB", {
+                timeZone: current.timezone,
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23",
+              });
+              const minute = (iso) => {
+                const [hour, min] = zone.format(new Date(iso)).split(":").map(Number);
+                return hour * 60 + min;
+              };
+              assert.ok(friday.length > 0);
+              assert.ok(
+                friday.every((slot) => minute(slot.endsAt) <= 720 || minute(slot.startsAt) >= 810),
+              );
+              assert.ok(
+                (await dayOf("2030-04-11")).slots.some(
+                  (slot) => minute(slot.startsAt) >= 720 && minute(slot.startsAt) < 810,
+                ),
+              );
+            } finally {
+              await pool.query("DELETE FROM directory_business_details WHERE business_id=$1", [
+                business.id,
+              ]);
+            }
+          } finally {
+            // Leave the calendar and the settings as the cases after this one expect them.
+            for (const id of made) {
+              const left = await stored(id);
+              if (left && ["requested", "confirmed"].includes(left.status))
+                assert.equal(
+                  (await act(professional, { id, version: left.version }, "cancel")).status,
+                  200,
+                );
+            }
+            const last = (await save({ manualConfirm: true, bufferMinutes: 0 })).data.settings;
+            assert.deepEqual([last.manualConfirm, last.bufferMinutes], [true, 0]);
+            await pool.query("DELETE FROM personal_profile_image WHERE user_id=$1", [
+              other.user.id,
+            ]);
             clock = beforeClock;
           }
         },

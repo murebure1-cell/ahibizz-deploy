@@ -85,7 +85,8 @@ export const publicColumns = [
   businessReviewsProjection("b"),
   // Achievement badges the business holds (migration 0114): never a verification, never bought.
   businessBadgesProjection("b"),
-  `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
+  // Breaks and closures (migration 0117) ride inside details; the nearby map does not need them.
+  `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities, 'breaks', d.breaks, 'closures', d.closures) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
 ].join(", ");
 export const columns = [
   publicColumns,

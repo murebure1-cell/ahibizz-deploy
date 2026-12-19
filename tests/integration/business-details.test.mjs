@@ -218,6 +218,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               : [],
         })),
       });
+      // What the server stores and shows since 0117: the two lists are always there.
+      const full = (details) => ({ breaks: [], closures: [], ...details });
       const snapshot = async () => ({
         business: (
           await pool.query("SELECT to_jsonb(b) AS value FROM directory_business b WHERE id=$1", [
@@ -288,7 +290,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(business.version, before.version + 1);
           assert.equal(business.status, "published");
-          assert.deepEqual(business.editorialRevision.details, value());
+          assert.deepEqual(business.editorialRevision.details, full(value()));
           assert.equal((await publicDirectory.readPublic(business.id)).details, null);
           assert.equal((await publicDirectory.listPublic()).items.length, 1);
           assert.equal(
@@ -305,7 +307,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             status: "approve-changes",
           });
           const publicRow = await publicDirectory.readPublic(business.id);
-          assert.deepEqual(publicRow.details, value());
+          assert.deepEqual(publicRow.details, full(value()));
           for (const field of [
             "ownerId",
             "status",
@@ -317,7 +319,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             "revisionRejection",
           ])
             assert.equal(field in publicRow, false);
-          assert.deepEqual((await publicDirectory.listPublic()).items[0].details, value());
+          assert.deepEqual((await publicDirectory.listPublic()).items[0].details, full(value()));
         },
       );
       await t.test(
@@ -331,7 +333,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(business.status, "published");
           assert.equal(business.version, before.version + 1);
-          assert.deepEqual((await publicDirectory.readPublic(business.id)).details, details);
+          assert.deepEqual((await publicDirectory.readPublic(business.id)).details, full(details));
           assert.equal(
             (
               await pool.query(
@@ -497,6 +499,72 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).rows[0].business_version,
             business.version,
           );
+        },
+      );
+      await t.test(
+        "breaks and days off are optional, bounded, kept by an older client and reviewed like hours",
+        async () => {
+          const live = { ...value(), amenities: ["accessible", "card-payment"] };
+          const pause = { name: "Džuma namaz", weekdays: [5], startMinute: 720, endMinute: 810 };
+          const bajram = { name: "Ramazanski bajram", from: "2090-03-10", to: "2090-03-12" };
+          const shown = async () => (await publicDirectory.readPublic(business.id)).details;
+          const save = async (actor, details) => {
+            business = await directory.updateDetails(actor.headers, business.id, {
+              expectedVersion: business.version,
+              details,
+            });
+          };
+          const before = await snapshot();
+          for (const details of [
+            { ...live, breaks: Array.from({ length: 11 }, () => pause) },
+            { ...live, breaks: [{ ...pause, weekdays: [] }] },
+            { ...live, breaks: [{ ...pause, name: "x".repeat(41) }] },
+            { ...live, breaks: [{ ...pause, startMinute: 810, endMinute: 720 }] },
+            { ...live, closures: Array.from({ length: 31 }, () => bajram) },
+            { ...live, closures: [{ ...bajram, to: "2090-03-09" }] },
+            { ...live, closures: [{ ...bajram, from: "2090-02-30" }] },
+            { ...live, closures: [{ ...bajram, reason: "x" }] },
+          ])
+            await denied(
+              () =>
+                directory.updateDetails(owner.headers, business.id, {
+                  expectedVersion: business.version,
+                  details,
+                }),
+              400,
+              "INVALID_BUSINESS_DETAILS",
+            );
+          assert.deepEqual(await snapshot(), before);
+          // The administration's save is live; a day off already past is not stored.
+          await save(owner, {
+            ...live,
+            breaks: [pause],
+            closures: [bajram, { name: "Prošli praznik", from: "2020-01-01", to: "2020-01-02" }],
+          });
+          assert.deepEqual(await shown(), { ...live, breaks: [pause], closures: [bajram] });
+          // A client that knows only three keys changes them and keeps the rest.
+          await save(owner, { ...live, amenities: ["wifi"] });
+          assert.deepEqual(await shown(), {
+            ...live,
+            amenities: ["wifi"],
+            breaks: [pause],
+            closures: [bajram],
+          });
+          // The owner's own change waits for review, as her hours do.
+          await save(member, { ...live, breaks: [], closures: [bajram] });
+          assert.deepEqual(business.editorialRevision.details, {
+            ...live,
+            breaks: [],
+            closures: [bajram],
+          });
+          assert.deepEqual((await shown()).breaks, [pause]);
+          business = await directory.moderate(owner.headers, business.id, {
+            expectedVersion: business.version,
+            status: "approve-changes",
+          });
+          assert.deepEqual(await shown(), { ...live, breaks: [], closures: [bajram] });
+          await save(owner, { ...live, closures: [] });
+          assert.deepEqual(await shown(), full(live));
         },
       );
       await t.test("invalid details leave both core and sidecar unchanged", async () => {
@@ -668,6 +736,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             timezone: null,
             hours: null,
             amenities: ["family"],
+            breaks: [],
+            closures: [],
           });
           business = await directory.archive(owner.headers, business.id, {
             expectedVersion: business.version,

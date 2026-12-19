@@ -11,6 +11,7 @@ import type {
   PublicBookingConfiguration,
 } from "../../lib/booking";
 import { addDays, dailySlots, dateKey, dayBounds } from "../../lib/booking-time";
+import type { BusinessBreak, BusinessClosure } from "../../lib/business-details";
 import type { RequestAddon } from "../../lib/offer-items";
 import {
   AccountAccessError,
@@ -20,6 +21,7 @@ import {
   getAuthService,
 } from "../auth";
 import { type CurrentAuthUser, getAuthDatabasePool } from "../auth/service";
+import { readBusinessFigures } from "../badges/figures";
 import {
   announceBookingChange,
   type BookingChange,
@@ -46,15 +48,36 @@ type BookingIdentity = CurrentAuthUser & {
   expectedAccountId?: string;
 };
 type Business = { id: string; owner_user_id: string; title: string; status: string };
-type EntryRow = Omit<BookingEntry, "startsAt" | "endsAt"> & {
+type EntryRow = Omit<
+  BookingEntry,
+  "startsAt" | "endsAt" | "proposedStartsAt" | "proposedEndsAt"
+> & {
   startsAt: Date;
   endsAt: Date;
+  proposedStartsAt: Date | null;
+  proposedEndsAt: Date | null;
   businessOwnerId: string;
 };
 const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
-  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons';
+  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons, e.note, e.proposed_starts_at AS "proposedStartsAt", e.proposed_ends_at AS "proposedEndsAt"';
+// The owner's calendar only. Which visit this is: confirmed and held appointments of the same
+// client before this one, plus this one; a member is matched by account, a client the owner
+// wrote in by phone (unknown without one). The photo is the one her public profile shows.
+const calendarColumns = `${entryColumns},
+  CASE WHEN e.kind='block' OR (e.kind='manual' AND e.client_phone IS NULL) THEN NULL ELSE 1 + (
+    SELECT count(*)::int FROM booking_entry p
+    WHERE p.business_id=e.business_id AND p.id<>e.id AND p.kind=e.kind
+      AND p.status IN ('confirmed','completed') AND (p.starts_at,p.id) < (e.starts_at,e.id)
+      AND CASE WHEN e.kind='customer' THEN p.customer_user_id=e.customer_user_id
+          ELSE regexp_replace(p.client_phone,'[^0-9+]','','g')=regexp_replace(e.client_phone,'[^0-9+]','','g') END
+  ) END AS "visitCount",
+  (SELECT i.version FROM personal_profile pp
+     JOIN personal_profile_image i ON i.user_id=pp.user_id AND i.kind='photo'
+     JOIN auth_user cu ON cu.id=pp.user_id
+   WHERE pp.user_id=e.customer_user_id AND pp.is_public AND cu.approval='approved'
+     AND cu."emailVerified" AND cu.role IN ('member','owner')) AS "clientPhotoVersion"`;
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");
@@ -187,8 +210,10 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
       version: number;
       windows: BookingWindow[];
       service_ids: string[];
+      manual_confirm: boolean;
+      buffer_minutes: number;
     }>(
-      "SELECT enabled, timezone, version, windows, service_ids FROM booking_settings WHERE business_id = $1",
+      "SELECT enabled, timezone, version, windows, service_ids, manual_confirm, buffer_minutes FROM booking_settings WHERE business_id = $1",
       [businessId],
     )
   ).rows[0];
@@ -200,6 +225,8 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
       windows: [],
       services: [],
       staff: [],
+      manualConfirm: true,
+      bufferMinutes: 0,
     };
   const services = (
     await query.query<BookingServiceOption>(
@@ -221,7 +248,19 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
     windows: row.windows,
     services,
     staff,
+    manualConfirm: row.manual_confirm,
+    bufferMinutes: row.buffer_minutes,
   };
+}
+/** The approved breaks and days off of the business (directory details, migration 0117). */
+async function daysOff(query: Query, businessId: string) {
+  const row = (
+    await query.query<{ breaks: BusinessBreak[]; closures: BusinessClosure[] }>(
+      "SELECT breaks, closures FROM directory_business_details WHERE business_id = $1",
+      [businessId],
+    )
+  ).rows[0];
+  return { breaks: row?.breaks ?? [], closures: row?.closures ?? [] };
 }
 function publicSettings(value: BookingSettings): PublicBookingConfiguration {
   const services = value.services
@@ -242,8 +281,21 @@ function activeService(value: BookingSettings, id: string): BookingServiceOption
   return service;
 }
 function entryDto(row: EntryRow): BookingEntry {
-  const { businessOwnerId: _owner, startsAt, endsAt, ...value } = row;
-  return { ...value, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() };
+  const {
+    businessOwnerId: _owner,
+    startsAt,
+    endsAt,
+    proposedStartsAt,
+    proposedEndsAt,
+    ...value
+  } = row;
+  return {
+    ...value,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+    proposedStartsAt: proposedStartsAt?.toISOString() ?? null,
+    proposedEndsAt: proposedEndsAt?.toISOString() ?? null,
+  };
 }
 async function entry(query: Query, id: string, lock = false): Promise<EntryRow> {
   const row = (
@@ -280,18 +332,31 @@ async function generatedSlots(
   service: BookingServiceOption,
   date: string,
   clock: Date,
+  all = false,
 ) {
   const today = dateKey(clock, config.timezone);
   if (date < today || date > addDays(today, 90)) fail(400, "INVALID_BOOKING_INPUT");
   const bounds = dayBounds(date, config.timezone);
   if (!bounds) fail(400, "INVALID_BOOKING_INPUT");
+  const bufferMinutes = config.bufferMinutes ?? 0;
+  // An appointment just over midnight still keeps its buffer inside this day.
+  const edge = (iso: string, minutes: number) =>
+    new Date(Date.parse(iso) + minutes * 60000).toISOString();
   return dailySlots({
     date,
     timezone: config.timezone,
     windows: config.windows,
     durationMinutes: service.durationMinutes,
-    occupied: await occupied(query, businessId, bounds.from, bounds.to),
+    occupied: await occupied(
+      query,
+      businessId,
+      edge(bounds.from, -bufferMinutes),
+      edge(bounds.to, bufferMinutes),
+    ),
     now: clock,
+    ...(await daysOff(query, businessId)),
+    bufferMinutes,
+    all,
   });
 }
 async function free(
@@ -378,6 +443,7 @@ type NewEntry = {
   staff?: BookingStaff | null;
   womenOnly?: boolean;
   addons?: RequestAddon[];
+  note?: string | null;
 };
 async function insert(
   client: PoolClient,
@@ -412,9 +478,10 @@ async function insert(
     value.staff ? value.staff.woman : null,
     value.womenOnly === true,
     JSON.stringify(value.addons ?? []),
+    value.note ?? null,
   ];
   await client.query(
-    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only,addons) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23,$24)",
+    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only,addons,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23,$24,$25)",
     values,
   );
   await event(
@@ -477,7 +544,22 @@ export function createBookingService({
       const id = uuid(businessId);
       return safe(async () => {
         await publicBusiness(pool, id);
-        return publicSettings(await settings(pool, id));
+        const config = await settings(pool, id),
+          value = publicSettings(config),
+          instant = clock();
+        const off = value.enabled ? await daysOff(pool, id) : { breaks: [], closures: [] };
+        const today = dateKey(instant, config.timezone);
+        // The figure of the badge "Brz odgovor"; too few inquiries say nothing yet.
+        const reply = (await readBusinessFigures(pool, instant, ["fast_reply"], id)).get(id);
+        return {
+          ...value,
+          windows: value.enabled ? config.windows : [],
+          manualConfirm: config.manualConfirm ?? true,
+          bufferMinutes: config.bufferMinutes ?? 0,
+          replyMinutes: reply && reply.inquiries >= 5 ? reply.medianMinutes : null,
+          breaks: off.breaks,
+          closures: off.closures.filter((closure) => closure.to >= today),
+        };
       });
     },
     async slots(businessId: string, input: unknown) {
@@ -487,13 +569,26 @@ export function createBookingService({
         await publicBusiness(pool, id);
         const config = await settings(pool, id);
         if (!publicSettings(config).enabled) fail(409, "BOOKING_DISABLED");
-        const service = activeService(config, value.serviceId);
+        // Without a service: the first active one in the owner's order ("Slobodno danas").
+        const service = value.serviceId
+          ? activeService(config, value.serviceId)
+          : config.services.find((row) => row.active);
+        if (!service) fail(404, "BOOKING_SERVICE_NOT_FOUND");
+        const slots = await generatedSlots(
+          pool,
+          id,
+          config,
+          service,
+          value.date,
+          clock(),
+          value.all,
+        );
         return {
           timezone: config.timezone,
           date: value.date,
           serviceId: service.id,
           configurationVersion: config.version,
-          slots: await generatedSlots(pool, id, config, service, value.date, clock()),
+          slots: slots.map((slot) => ({ ...slot, serviceId: service.id })),
         };
       });
     },
@@ -613,7 +708,8 @@ export function createBookingService({
           );
         }
         const saved = await client.query(
-          "INSERT INTO booking_settings (business_id,enabled,timezone,windows,service_ids,version,updated_at) VALUES ($1,$2,$3,$4,$5,1,$6) ON CONFLICT (business_id) DO UPDATE SET enabled=EXCLUDED.enabled,timezone=EXCLUDED.timezone,windows=EXCLUDED.windows,service_ids=EXCLUDED.service_ids,version=booking_settings.version+1,updated_at=EXCLUDED.updated_at WHERE booking_settings.version=$7",
+          // $8/$9 are null when the client did not send them: the stored choice (or the default) stays.
+          "INSERT INTO booking_settings (business_id,enabled,timezone,windows,service_ids,version,updated_at,manual_confirm,buffer_minutes) VALUES ($1,$2,$3,$4,$5,1,$6,COALESCE($8::boolean,true),COALESCE($9::smallint,0)) ON CONFLICT (business_id) DO UPDATE SET enabled=EXCLUDED.enabled,timezone=EXCLUDED.timezone,windows=EXCLUDED.windows,service_ids=EXCLUDED.service_ids,version=booking_settings.version+1,updated_at=EXCLUDED.updated_at,manual_confirm=COALESCE($8::boolean,booking_settings.manual_confirm),buffer_minutes=COALESCE($9::smallint,booking_settings.buffer_minutes) WHERE booking_settings.version=$7",
           [
             id,
             value.enabled,
@@ -622,6 +718,8 @@ export function createBookingService({
             ids,
             instant.toISOString(),
             value.expectedVersion,
+            value.manualConfirm ?? null,
+            value.bufferMinutes ?? null,
           ],
         );
         if (saved.rowCount !== 1) fail(409, "VERSION_CONFLICT");
@@ -637,7 +735,7 @@ export function createBookingService({
         owner(ctx.actor, ctx.business);
         const rows = (
           await client.query<EntryRow>(
-            `SELECT ${entryColumns} FROM booking_entry e WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
+            `SELECT ${calendarColumns} FROM booking_entry e WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
             [id, value.from, value.to],
           )
         ).rows;
@@ -683,7 +781,7 @@ export function createBookingService({
         key = uuid(requestId),
         hash = fingerprint(["customer", id, value]),
         identity = await actor(headers);
-      let fresh: BookingChange | null = null;
+      const fresh: BookingChange[] = [];
       const created = await transaction(pool, async (client) => {
         const ctx = await context(client, identity, id);
         const old = await replay(client, identity.id, key, hash);
@@ -716,7 +814,7 @@ export function createBookingService({
           selected.startsAt,
           selected.endsAt,
         );
-        const result = await insert(
+        let result = await insert(
           client,
           ctx.actor,
           ctx.business,
@@ -732,14 +830,40 @@ export function createBookingService({
             staff,
             womenOnly: value.womenOnly === true,
             addons,
+            note: value.note ?? null,
           },
           instant,
         );
+        fresh.push({ category: "service", bookingId: result.id, version: 1, previousStatus: null });
+        // Without "Potvrđujem sama" the free slot is confirmed at once, in the owner's name: the
+        // owner is told of the request and the member of the confirmation, as after an approval.
+        if (config.manualConfirm === false) {
+          await client.query(
+            "UPDATE booking_entry SET status='confirmed',version=2,updated_at=$1 WHERE id=$2 AND version=1",
+            [instant.toISOString(), result.id],
+          );
+          await event(
+            client,
+            ctx.business.owner_user_id,
+            result.id,
+            "approve",
+            "requested",
+            "confirmed",
+            1,
+            instant,
+          );
+          result = entryDto(await entry(client, result.id));
+          fresh.push({
+            category: "service",
+            bookingId: result.id,
+            version: 2,
+            previousStatus: "requested",
+          });
+        }
         await command(client, ctx.actor.id, key, hash, result.id);
-        fresh = { category: "service", bookingId: result.id, version: 1, previousStatus: null };
         return result;
       });
-      announceBookingChange(notify, fresh);
+      for (const change of fresh) announceBookingChange(notify, change);
       return created;
     },
     async createManual(
@@ -817,8 +941,66 @@ export function createBookingService({
         if (before.version !== value.expectedVersion || before.version >= 2147483647)
           fail(409, "VERSION_CONFLICT");
         const instant = clock();
-        let status: BookingStatus;
-        if (value.action === "approve") {
+        const length = before.endsAt.getTime() - before.startsAt.getTime();
+        let status: BookingStatus = before.status,
+          startsAt = before.startsAt,
+          endsAt = before.endsAt,
+          // Every action but "propose" leaves the entry without a proposal.
+          proposal: { startsAt: Date; endsAt: Date } | null = null;
+        if (value.action === "reschedule" || value.action === "propose") {
+          const moved = new Date(value.startsAt as string),
+            until = new Date(moved.getTime() + length);
+          const allowed =
+            value.action === "reschedule"
+              ? before.status === "confirmed"
+              : before.status === "requested" && before.kind === "customer";
+          if (!manages || !allowed) fail(409, "INVALID_BOOKING_TRANSITION");
+          if (moved.getTime() <= instant.getTime() || moved.getTime() === before.startsAt.getTime())
+            fail(400, "INVALID_BOOKING_INPUT");
+          await free(
+            client,
+            before.businessId,
+            moved.toISOString(),
+            until.toISOString(),
+            before.id,
+          );
+          if (value.action === "reschedule") {
+            startsAt = moved;
+            endsAt = until;
+          } else proposal = { startsAt: moved, endsAt: until };
+        } else if (value.action === "accept") {
+          if (
+            !customer ||
+            before.status !== "requested" ||
+            !before.proposedStartsAt ||
+            !before.proposedEndsAt
+          )
+            fail(409, "INVALID_BOOKING_TRANSITION");
+          try {
+            if (before.proposedStartsAt.getTime() <= instant.getTime())
+              fail(409, "SLOT_UNAVAILABLE");
+            await free(
+              client,
+              before.businessId,
+              before.proposedStartsAt.toISOString(),
+              before.proposedEndsAt.toISOString(),
+              before.id,
+            );
+          } catch (error) {
+            if (!(error instanceof BookingAccessError) || error.code !== "SLOT_UNAVAILABLE")
+              throw error;
+            // The offered time is gone: the proposal is withdrawn and that is committed, the
+            // request waits on at its own time. The version stays, so she can cancel at once.
+            await client.query(
+              "UPDATE booking_entry SET proposed_starts_at=NULL,proposed_ends_at=NULL,updated_at=$1 WHERE id=$2",
+              [instant.toISOString(), id],
+            );
+            return null;
+          }
+          status = "confirmed";
+          startsAt = before.proposedStartsAt;
+          endsAt = before.proposedEndsAt;
+        } else if (value.action === "approve") {
           if (
             !manages ||
             before.status !== "requested" ||
@@ -854,8 +1036,17 @@ export function createBookingService({
           status = "completed";
         }
         const changed = await client.query(
-          "UPDATE booking_entry SET status=$1,version=version+1,updated_at=$2 WHERE id=$3 AND version=$4",
-          [status, instant.toISOString(), id, before.version],
+          "UPDATE booking_entry SET status=$1,version=version+1,updated_at=$2,starts_at=$5,ends_at=$6,proposed_starts_at=$7,proposed_ends_at=$8 WHERE id=$3 AND version=$4",
+          [
+            status,
+            instant.toISOString(),
+            id,
+            before.version,
+            startsAt.toISOString(),
+            endsAt.toISOString(),
+            proposal?.startsAt.toISOString() ?? null,
+            proposal?.endsAt.toISOString() ?? null,
+          ],
         );
         if (changed.rowCount !== 1) fail(409, "VERSION_CONFLICT");
         await event(
@@ -876,6 +1067,7 @@ export function createBookingService({
         };
         return entryDto(await entry(client, id));
       });
+      if (!transitioned) fail(409, "SLOT_UNAVAILABLE");
       announceBookingChange(notify, fresh);
       return transitioned;
     },

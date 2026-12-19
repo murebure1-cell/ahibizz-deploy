@@ -67,7 +67,12 @@ const sql: Record<BusinessBadgeId, string> = {
       FROM message_thread t JOIN LATERAL (SELECT min(m.created_at) AS at FROM message_message m
         WHERE m.thread_id=t.id AND m.sender_user_id=t.left_user_id) first ON first.at IS NOT NULL
       WHERE t.kind='business' AND ($2::uuid IS NULL OR t.business_id=$2)
-      UNION ALL ${requests("booking_entry", "booking_entry_event", "entry_id", "c.action='create' AND c.next_status='requested'")}
+      UNION ALL ${requests(
+        "booking_entry",
+        "booking_entry_event",
+        "entry_id", // A request the settings confirmed by themselves (0117) is no answer of the owner's.
+        "c.action='create' AND c.next_status='requested' AND NOT EXISTS (SELECT 1 FROM booking_entry_event auto WHERE auto.entry_id=k.id AND auto.action='approve' AND auto.created_at=c.created_at)",
+      )}
       UNION ALL ${requests("rental_booking", "rental_booking_event", "booking_id", "c.action='request'")}
       UNION ALL ${requests("stay_booking", "stay_booking_event", "booking_id", "c.action='request'")}
     )

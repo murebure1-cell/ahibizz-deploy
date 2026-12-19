@@ -80,6 +80,53 @@ test("hours validation rejects incomplete days, bad zones, overlaps and ambiguou
   for (const value of invalid)
     assert.throws(() => readBusinessDetails(value), /INVALID_BUSINESS_DETAILS/);
 });
+test("breaks and closures are optional, bounded and returned only when sent", () => {
+  // A client that does not know them sends three keys and gets three back.
+  assert.deepEqual(Object.keys(readBusinessDetails(week())), ["timezone", "hours", "amenities"]);
+  const pause = { name: " Džuma namaz ", weekdays: [5, 1], startMinute: 720, endMinute: 810 };
+  const bajram = { name: "Ramazanski bajram", from: "2027-03-10", to: "2027-03-12" };
+  const read = readBusinessDetails({
+    ...emptyBusinessDetails(),
+    breaks: [pause],
+    closures: [bajram, { name: "Godišnji", from: "2027-01-02", to: "2027-01-02" }],
+  });
+  assert.deepEqual(read.breaks, [{ ...pause, name: "Džuma namaz", weekdays: [1, 5] }]);
+  assert.deepEqual(
+    read.closures?.map((closure) => closure.from),
+    ["2027-01-02", "2027-03-10"],
+  );
+  // A day off already past still reads: stored details pass through here too.
+  assert.equal(
+    readBusinessDetails({
+      ...week(),
+      closures: [{ ...bajram, from: "2020-01-01", to: "2020-01-01" }],
+    }).closures?.length,
+    1,
+  );
+  assert.deepEqual(readBusinessDetails({ ...week(), breaks: [], closures: [] }).breaks, []);
+  const invalid: unknown[] = [
+    { ...week(), breaks: null },
+    { ...week(), closures: "2027-03-10" },
+    { ...week(), breaks: Array.from({ length: 11 }, () => pause) },
+    { ...week(), closures: Array.from({ length: 31 }, () => bajram) },
+    { ...week(), breaks: [{ ...pause, extra: 1 }] },
+    { ...week(), breaks: [{ ...pause, name: "" }] },
+    { ...week(), breaks: [{ ...pause, name: "x".repeat(41) }] },
+    { ...week(), breaks: [{ ...pause, name: "a\nb" }] },
+    { ...week(), breaks: [{ ...pause, weekdays: [] }] },
+    { ...week(), breaks: [{ ...pause, weekdays: [5, 5] }] },
+    { ...week(), breaks: [{ ...pause, weekdays: [8] }] },
+    { ...week(), breaks: [{ ...pause, startMinute: 810, endMinute: 720 }] },
+    { ...week(), breaks: [{ ...pause, endMinute: 1441 }] },
+    { ...week(), closures: [{ ...bajram, name: "x".repeat(61) }] },
+    { ...week(), closures: [{ ...bajram, to: "2027-03-09" }] },
+    { ...week(), closures: [{ ...bajram, from: "2027-02-30" }] },
+    { ...week(), closures: [{ ...bajram, from: "10.3.2027." }] },
+    { ...week(), closures: [{ name: "Bajram", from: "2027-03-10" }] },
+  ];
+  for (const value of invalid)
+    assert.throws(() => readBusinessDetails(value), /INVALID_BUSINESS_DETAILS/);
+});
 test("multiple daily windows use half-open boundaries with no false open at lunch", () => {
   const value = week("UTC");
   day(value, 0).windows = [

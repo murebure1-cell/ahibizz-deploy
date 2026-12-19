@@ -167,7 +167,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       client.query(
         `SELECT business_title AS "business",service_name AS "service",starts_at AS "startsAt",ends_at AS "endsAt",
           status,price_minor AS "priceMinor",currency,staff_name AS "staff",women_only AS "womenOnly",
-          created_at AS "createdAt"
+          note,created_at AS "createdAt"
          FROM booking_entry WHERE customer_user_id=$1 ORDER BY starts_at LIMIT ${limit}`,
         [user],
       ),

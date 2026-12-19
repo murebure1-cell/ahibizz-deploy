@@ -888,6 +888,18 @@ export const account: Messages = {
     "طلب موعد جديد",
     "Yeni randevu isteği",
   ],
+  "Termin je pomjeren": [
+    "Appointment moved",
+    "Termin verschoben",
+    "تم تغيير وقت الموعد",
+    "Randevu ertelendi",
+  ],
+  "Predloženo ti je drugo vrijeme termina": [
+    "Another time was proposed for your appointment",
+    "Für deinen Termin wurde eine andere Zeit vorgeschlagen",
+    "تم اقتراح وقت آخر لموعدك",
+    "Randevun için başka bir saat önerildi",
+  ],
   "Termin je odbijen": [
     "Appointment declined",
     "Termin abgelehnt",

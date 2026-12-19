@@ -739,7 +739,10 @@ function BookingWorkspace({
       endWrite(controller);
     }
   }
-  async function changeEntry(entry: BookingEntry, action: BookingAction) {
+  async function changeEntry(
+    entry: BookingEntry,
+    action: Exclude<BookingAction, "reschedule" | "propose" | "accept">,
+  ) {
     if (uncertain || calendarLoading) return;
     const controller = beginWrite(entry.id);
     if (!controller) return;
