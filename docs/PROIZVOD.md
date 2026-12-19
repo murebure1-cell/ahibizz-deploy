@@ -213,8 +213,10 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
   - Baner na početnoj se mijenja kao trivision pano: uspravne lamele se okrenu u talasu, a dok
     slika stoji vidi se cijela, bez linija. Jedan baner je stalni i naš: „Istakni se među
     ostalima.” Otvara ekran „Istakni se”, koji objašnjava kako se reklamirati i vodi na izbor mjesta.
-  - **[pitanje]** Koliko plaćenih banera smije biti istovremeno u jednom gradu. Pravilo iz 0054
-    danas kaže jedan, a smjenjivanje ima smisla tek s više njih.
+  - **[odlučeno 19. 12.]** U jednom gradu smije biti do **pet** plaćenih banera istovremeno. Oni
+    se smjenjuju na baneru zajedno s našim stalnim. Pravilo kapaciteta iz 0054 danas dopušta jedan
+    i mijenja se kad se ovo gradi (nije izgrađeno). Pano ima tri lica, pa se slika na skrivenom
+    licu zamijeni prije sljedećeg okreta.
   - **[pitanje]** „Baner ispod kategorije” kao peto mjesto: vlasnik ga je spomenuo, nema cijenu ni pravila.
 - Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen „Sponzorisano”.
 
