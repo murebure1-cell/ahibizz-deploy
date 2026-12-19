@@ -1,7 +1,11 @@
 /**
  * What others see on the public person profile, which kinds of push and e-mail the person wants,
- * and whether the options for sisters are shown. The last one only shows options; it grants and checks nothing.
+ * whether the options for sisters are shown, and how the app addresses the person. The last two only
+ * show options or wording; they grant and check nothing.
  */
+export type AddressAs = "brat" | "sestra";
+export const addressAsValues = ["brat", "sestra"] as const satisfies readonly AddressAs[];
+
 export type AccountChoices = {
   showCity: boolean;
   showFriendCount: boolean;
@@ -17,6 +21,8 @@ export type AccountChoices = {
   emailMessages: boolean;
   /** "Nova recenzija" by e-mail to the owner of the business. */
   emailReviews: boolean;
+  /** "Brat" or "sestra", asked at sign-up (migration 0111); null until chosen. */
+  addressAs: AddressAs | null;
 };
 export const accountChoiceKeys = [
   "showCity",
@@ -29,11 +35,27 @@ export const accountChoiceKeys = [
   "sistersBenefits",
   "emailMessages",
   "emailReviews",
-] as const satisfies readonly (keyof AccountChoices)[];
+] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs">[];
+
+/** "brat", "sestra" or null; undefined for anything else. */
+export const readAddressAs = (value: unknown): AddressAs | null | undefined =>
+  value === null
+    ? null
+    : (addressAsValues as readonly unknown[]).includes(value)
+      ? (value as AddressAs)
+      : undefined;
 
 export function readAccountChoices(value: unknown): AccountChoices {
   const row = value as Record<string, unknown> | null;
-  if (!row || typeof row !== "object" || accountChoiceKeys.some((k) => typeof row[k] !== "boolean"))
+  // An older server sends no addressAs: not chosen yet.
+  const addressAs =
+    row && typeof row === "object" ? readAddressAs(row.addressAs ?? null) : undefined;
+  if (
+    !row ||
+    typeof row !== "object" ||
+    accountChoiceKeys.some((k) => typeof row[k] !== "boolean") ||
+    addressAs === undefined
+  )
     throw new Error("invalid_account_choices");
   return {
     showCity: row.showCity as boolean,
@@ -46,6 +68,7 @@ export function readAccountChoices(value: unknown): AccountChoices {
     sistersBenefits: row.sistersBenefits as boolean,
     emailMessages: row.emailMessages as boolean,
     emailReviews: row.emailReviews as boolean,
+    addressAs,
   };
 }
 

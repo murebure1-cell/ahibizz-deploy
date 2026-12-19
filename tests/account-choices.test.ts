@@ -13,6 +13,12 @@ test("a choice change takes only known keys with true or false", () => {
     pushReels: false,
   });
   assert.deepEqual(readChoiceChange({ sistersBenefits: true }), { sistersBenefits: true });
+  assert.deepEqual(readChoiceChange({ addressAs: "sestra" }), { addressAs: "sestra" });
+  assert.deepEqual(readChoiceChange({ addressAs: "brat", pushReels: false }), {
+    addressAs: "brat",
+    pushReels: false,
+  });
+  assert.deepEqual(readChoiceChange({ addressAs: null }), { addressAs: null });
   assert.deepEqual(readChoiceChange({ emailMessages: false, emailReviews: true }), {
     emailMessages: false,
     emailReviews: true,
@@ -30,6 +36,9 @@ test("a choice change takes only known keys with true or false", () => {
     { messagePolicy: "nobody" },
     { emailMessages: "off" },
     { emailSecurity: false },
+    { addressAs: "brother" },
+    { addressAs: true },
+    { addressAs: "" },
   ])
     assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
 });
@@ -46,8 +55,13 @@ test("choices from the server must all be true or false", () => {
     sistersBenefits: true,
     emailMessages: false,
     emailReviews: true,
+    addressAs: "sestra" as const,
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
+  // An older server sends no addressAs: not chosen yet.
+  const { addressAs: ___, ...noAddress } = all;
+  assert.deepEqual(readAccountChoices(noAddress), { ...all, addressAs: null });
+  assert.throws(() => readAccountChoices({ ...all, addressAs: "brother" }));
   assert.throws(() => readAccountChoices({ ...all, emailReviews: undefined }));
   assert.deepEqual(readAccountChoices({ ...all, sistersBenefits: false }), {
     ...all,
@@ -101,6 +115,7 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     pushOffers: true,
     emailMessages: true,
     emailReviews: true,
+    addressAs: null,
   };
   const signedIn = new Headers({ cookie: "fixture=1" });
   let reads = 0;
@@ -131,4 +146,16 @@ test("the export takes each known part once", () => {
   assert.deepEqual(readExportParts("reels"), ["reels"]);
   for (const bad of [null, "", "profil,profil", "lozinke", "profil,"])
     assert.throws(() => readExportParts(bad), { status: 400, code: "INVALID_EXPORT_PARTS" });
+});
+
+test("brat or sestra is only wording: a nullable column with two values that turns on nothing", () => {
+  const migration = readFileSync(
+    new URL("../db/migrations/0111_address_as.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    migration,
+    /ADD COLUMN address_as text CHECK \(address_as IN \('brat','sestra'\)\);/,
+  );
+  assert.doesNotMatch(migration, /sisters_benefits|NOT NULL|DEFAULT/);
 });
