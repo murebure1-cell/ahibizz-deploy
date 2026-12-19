@@ -190,7 +190,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
       const denied = (fn, status, code) =>
         assert.rejects(fn, (error) => error.status === status && (!code || error.code === code));
-      const total = async (id = business) => (await service.list(id)).summary;
+      // The bars (byRating, migration 0118) have their own cases in review-photo-cases.mjs.
+      const total = async (id = business) => {
+        const { count, sum } = (await service.list(id)).summary;
+        return { count, sum };
+      };
       const noticeIds = async (reviewId) =>
         (
           await pool.query(
@@ -204,7 +208,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           items: [],
           page: 1,
           hasMore: false,
-          summary: { count: 0, sum: 0 },
+          summary: { count: 0, sum: 0, byRating: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
         });
         assert.equal(
           (await pool.query("SELECT count(*)::integer AS n FROM business_review")).rows[0].n,
@@ -295,7 +299,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         );
         b = await service.save(bob.headers, business, input(3));
         const listed = await service.list(business);
-        assert.deepEqual(listed.summary, { count: 2, sum: 8 });
+        assert.deepEqual(listed.summary, {
+          count: 2,
+          sum: 8,
+          byRating: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 1 },
+        });
         const author = listed.items.find((r) => r.id === b.id).author;
         assert.deepEqual(author, { id: bob.user.id, name: bob.user.name, photoVersion: null });
         assert.equal(
@@ -647,6 +655,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // The owner's report of a review and the administration's decision (slice 4).
       const { reviewReportCases } = await import("./review-report-cases.mjs");
       await reviewReportCases(t, { pool, service, auth, actors, category });
+      // The bars, the three orders, tags and photos (migration 0118).
+      const { reviewPhotoCases } = await import("./review-photo-cases.mjs");
+      await reviewPhotoCases(t, { pool, service, http, baseURL, actors, category });
       await t.test(
         "revoked session after a held authority lock cannot persist a review",
         async () => {

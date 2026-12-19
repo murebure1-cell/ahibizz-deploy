@@ -7,10 +7,16 @@ import {
   type ReviewCommand,
   type ReviewModerationPage,
   type ReviewPage,
+  type ReviewPhoto,
+  type ReviewSort,
+  type ReviewTag,
   readOwnReviewState,
   readReviewModerationPage,
   readReviewPage,
+  readReviewPhotos,
   reviewNameEmail,
+  reviewPhotoSlots,
+  reviewSorts,
 } from "../../lib/reviews";
 import {
   AccountAccessError,
@@ -41,9 +47,19 @@ type Row = {
   hidden: boolean;
   version: number;
   visit_date: string | null;
+  tags: ReviewTag[];
 };
 /** The review row as this service reads it; the visit day as text, never as a JS date. */
-const columns = `id,business_id,author_user_id,guest_email,guest_confirmed_at IS NOT NULL AS guest_confirmed,rating,body,withdrawn,hidden,version,to_char(visit_date,'YYYY-MM-DD') AS visit_date`;
+const columns = `id,business_id,author_user_id,guest_email,guest_confirmed_at IS NOT NULL AS guest_confirmed,rating,body,withdrawn,hidden,version,to_char(visit_date,'YYYY-MM-DD') AS visit_date,tags`;
+/** The photos of one review as JSON, by slot (migration 0118). */
+const photosOf = (review: string) =>
+  `(SELECT COALESCE(json_agg(json_build_object('slot',ph.slot,'version',ph.version,'width',ph.width,'height',ph.height) ORDER BY ph.slot),'[]'::json) FROM business_review_photo ph WHERE ph.review_id=${review})`;
+/** "Najnovije", "Najbolje", "Najlošije": the two by rating fall back to the newest first. */
+const listOrder: Record<ReviewSort, string> = {
+  newest: "created_at DESC,id",
+  best: "rating DESC,created_at DESC,id",
+  worst: "rating ASC,created_at DESC,id",
+};
 /**
  * The author's name in SQL when the profile is not public: "Ime P." (lib/reviews.ts,
  * shortReviewName, does the same and runs again on the result). Both reads join auth_user as a.
@@ -114,7 +130,7 @@ export async function transaction<T>(
 }
 function own(
   row: Row | undefined,
-  extra: { hiddenReason: string | null; proof: OwnReview["proof"] },
+  extra: { hiddenReason: string | null; proof: OwnReview["proof"]; photos: ReviewPhoto[] },
 ): OwnReview | null {
   return row
     ? {
@@ -127,6 +143,8 @@ function own(
         visitDate: row.visit_date,
         hiddenReason: row.hidden ? extra.hiddenReason : null,
         proof: extra.proof,
+        tags: row.tags,
+        photos: extra.photos,
       }
     : null;
 }
@@ -386,15 +404,15 @@ export function createReviewsService({
         if (before)
           after = (
             await client.query<Row>(
-              `UPDATE business_review SET rating=$2,body=$3,visit_date=$5::date,withdrawn=false,version=version+1,updated_at=now() WHERE id=$1 AND version=$4 RETURNING ${columns}`,
-              [before.id, v.rating, v.text, v.expectedVersion, v.visitDate],
+              `UPDATE business_review SET rating=$2,body=$3,visit_date=$5::date,tags=COALESCE($6::text[],tags),withdrawn=false,version=version+1,updated_at=now() WHERE id=$1 AND version=$4 RETURNING ${columns}`,
+              [before.id, v.rating, v.text, v.expectedVersion, v.visitDate, v.tags ?? null],
             )
           ).rows[0];
         else
           after = (
             await client.query<Row>(
-              `INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,$4,$5,$6::date,1) RETURNING ${columns}`,
-              [randomUUID(), businessId, actor.id, v.rating, v.text, v.visitDate],
+              `INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,tags,version) VALUES($1,$2,$3,$4,$5,$6::date,COALESCE($7::text[],'{}'),1) RETURNING ${columns}`,
+              [randomUUID(), businessId, actor.id, v.rating, v.text, v.visitDate, v.tags ?? null],
             )
           ).rows[0];
       } else {
@@ -459,14 +477,15 @@ export function createReviewsService({
         return { id: actor.id };
       });
     },
-    async list(businessId: string, page = 1): Promise<ReviewPage> {
+    async list(businessId: string, page = 1, sort: ReviewSort = "newest"): Promise<ReviewPage> {
       const id = uuid(businessId);
-      if (!Number.isInteger(page) || page < 1 || page > 1000) fail(400, "INVALID_REVIEW_INPUT");
+      if (!Number.isInteger(page) || page < 1 || page > 1000 || !reviewSorts.includes(sort))
+        fail(400, "INVALID_REVIEW_INPUT");
       return transaction(pool, async (client) => {
         // One statement snapshot binds visible items, eligibility and aggregate together.
         const result = (
           await client.query<{ result: ReviewPage | null }>(
-            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.id,r.rating,r.body,r.created_at,r.updated_at,to_char(r.visit_date,'YYYY-MM-DD') AS visit_day,${reviewWithProof} AS with_proof,r.author_user_id IS NULL AS by_guest,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN r.author_user_id IS NULL THEN r.guest_name WHEN p.is_public THEN a.name ELSE ${shortAuthorName} END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT * FROM visible ORDER BY created_at DESC,id LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY created_at DESC,id) FROM (SELECT created_at,id,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'visitDate',visit_day,'withProof',with_proof,'author',CASE WHEN by_guest THEN json_build_object('id',NULL,'name',author_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version) END) AS item FROM selected ORDER BY created_at DESC,id LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer) FROM visible)) ELSE NULL END AS result`,
+            `WITH target AS MATERIALIZED (SELECT b.id,b.owner_user_id FROM directory_business b JOIN auth_user o ON o.id=b.owner_user_id WHERE b.id=$1 AND ${reviewBusinessEligibility}), visible AS MATERIALIZED (SELECT r.id,r.rating,r.body,r.tags,r.created_at,r.updated_at,to_char(r.visit_date,'YYYY-MM-DD') AS visit_day,${reviewWithProof} AS with_proof,r.author_user_id IS NULL AS by_guest,CASE WHEN p.is_public THEN a.id ELSE NULL END AS person_id,CASE WHEN r.author_user_id IS NULL THEN r.guest_name WHEN p.is_public THEN a.name ELSE ${shortAuthorName} END AS author_name,CASE WHEN p.is_public THEN photo.version ELSE NULL END AS photo_version FROM business_review r JOIN target b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' WHERE ${reviewVisibility}), selected AS (SELECT *,row_number() OVER (ORDER BY ${listOrder[sort]}) AS n FROM visible ORDER BY n LIMIT 21 OFFSET $2) SELECT CASE WHEN EXISTS(SELECT 1 FROM target) THEN json_build_object('items',COALESCE((SELECT json_agg(item ORDER BY n) FROM (SELECT n,json_build_object('id',id,'rating',rating,'text',body,'createdAt',created_at,'updatedAt',updated_at,'visitDate',visit_day,'withProof',with_proof,'tags',to_json(tags),'photos',${photosOf("selected.id")},'author',CASE WHEN by_guest THEN json_build_object('id',NULL,'name',author_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',person_id,'name',author_name,'photoVersion',photo_version) END) AS item FROM selected ORDER BY n LIMIT 20) s),'[]'::json),'page',$3::integer,'hasMore',(SELECT count(*)>20 FROM selected),'summary',(SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(rating),0)::integer,'byRating',json_build_object('1',count(*) FILTER (WHERE rating=1),'2',count(*) FILTER (WHERE rating=2),'3',count(*) FILTER (WHERE rating=3),'4',count(*) FILTER (WHERE rating=4),'5',count(*) FILTER (WHERE rating=5))) FROM visible)) ELSE NULL END AS result`,
             [id, (page - 1) * 20, page],
           )
         ).rows[0]?.result;
@@ -495,9 +514,10 @@ export function createReviewsService({
                 reason: string | null;
                 decision: string | null;
                 proof: boolean;
+                photos: ReviewPhoto[];
               }>(
                 `SELECT (SELECT e.reason FROM business_review_event e WHERE e.review_id=$1 AND e.action='hide' ORDER BY e.next_version DESC LIMIT 1) AS reason,
-                        p.decision, p.review_id IS NOT NULL AS proof
+                        p.decision, p.review_id IS NOT NULL AS proof, ${photosOf("$1")} AS photos
                  FROM (SELECT 1) one LEFT JOIN business_review_proof p ON p.review_id=$1`,
                 [row.id],
               )
@@ -511,6 +531,7 @@ export function createReviewsService({
             proof: extra?.proof
               ? ((extra.decision as "accepted" | "rejected" | null) ?? "pending")
               : null,
+            photos: extra?.photos ?? [],
           }),
         });
       });
@@ -534,6 +555,61 @@ export function createReviewsService({
         if (!review) fail(404, "REVIEW_NOT_FOUND");
         await storeProof(client, id, image);
         return { stored: true as const };
+      });
+    },
+    /**
+     * A member puts a photo into one of the three slots of his own review, or takes one out
+     * (`bytes` null). Public with the review at once; a hidden or withdrawn review holds none
+     * (trigger business_review_photo_drop, migration 0118). The review's version does not move.
+     */
+    async memberPhoto(headers: Headers, reviewId: string, slot: number, bytes: Uint8Array | null) {
+      const id = uuid(reviewId);
+      if (!Number.isInteger(slot) || slot < 1 || slot > reviewPhotoSlots)
+        fail(400, "INVALID_REVIEW_INPUT");
+      const current = await session(headers),
+        image = bytes && (await normalizedProof(bytes));
+      return transaction(pool, async (client) => {
+        const actor = await authority(client, current);
+        const review = (
+          await client.query<{ hidden: boolean }>(
+            "SELECT hidden FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
+            [id, actor.id],
+          )
+        ).rows[0];
+        if (!review) fail(404, "REVIEW_NOT_FOUND");
+        if (image) {
+          if (review.hidden) fail(403, "REVIEW_HIDDEN");
+          await client.query(
+            `INSERT INTO business_review_photo(review_id,slot,bytes,width,height) VALUES($1,$2,$3,$4,$5)
+             ON CONFLICT (review_id,slot) DO UPDATE SET bytes=EXCLUDED.bytes,width=EXCLUDED.width,
+               height=EXCLUDED.height,version=nextval('business_review_photo_version'),uploaded_at=now()`,
+            [id, slot, image.bytes, image.width, image.height],
+          );
+        } else
+          await client.query("DELETE FROM business_review_photo WHERE review_id=$1 AND slot=$2", [
+            id,
+            slot,
+          ]);
+        return readReviewPhotos(
+          (await client.query(`SELECT ${photosOf("$1")} AS photos`, [id])).rows[0],
+        );
+      });
+    },
+    /** A review's photo for everyone, only while the review itself is publicly listed. */
+    async photo(reviewId: string, slot: number) {
+      const id = uuid(reviewId);
+      return transaction(pool, async (client) => {
+        const row = (
+          await client.query<{ bytes: Buffer; version: number }>(
+            `SELECT ph.bytes,ph.version FROM business_review_photo ph JOIN business_review r ON r.id=ph.review_id
+             JOIN directory_business b ON b.id=r.business_id JOIN auth_user o ON o.id=b.owner_user_id
+             LEFT JOIN auth_user a ON a.id=r.author_user_id
+             WHERE ph.review_id=$1 AND ph.slot=$2 AND ${reviewBusinessEligibility} AND ${reviewVisibility}`,
+            [id, slot],
+          )
+        ).rows[0];
+        if (!row) fail(404, "PHOTO_NOT_FOUND");
+        return row;
       });
     },
     /** The proof image, for the administration. */

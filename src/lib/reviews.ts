@@ -2,6 +2,34 @@ import { msg } from "./i18n/translate";
 import { investorEmail } from "./investment";
 
 export type ReviewSummary = { count: number; sum: number };
+/** How many visible reviews carry each rating: the bars beside the average. */
+export type ReviewByRating = Record<"1" | "2" | "3" | "4" | "5", number>;
+/** The words a member may tick on his own review (migration 0118); at most five, each once. */
+export const reviewTagLabels = {
+  tasty: msg("Ukusno"),
+  friendly: msg("Ljubazni"),
+  clean: msg("Čisto"),
+  fast: msg("Brzo"),
+  good_price: msg("Dobra cijena"),
+} as const;
+export type ReviewTag = keyof typeof reviewTagLabels;
+export const reviewTags = Object.keys(reviewTagLabels) as ReviewTag[];
+/** Known tags, each once, in the order of the list; null for anything else. Used on both sides. */
+export function readReviewTags(value: unknown): ReviewTag[] | null {
+  if (
+    !Array.isArray(value) ||
+    value.length > reviewTags.length ||
+    new Set(value).size !== value.length ||
+    value.some((tag) => !reviewTags.includes(tag))
+  )
+    return null;
+  return reviewTags.filter((tag) => value.includes(tag));
+}
+/** A photo on a review: `/api/reviews/photos/{reviewId}/{slot}?v={version}`. */
+export type ReviewPhoto = { slot: number; version: number; width: number; height: number };
+export const reviewPhotoSlots = 3;
+export const reviewSorts = ["newest", "best", "worst"] as const;
+export type ReviewSort = (typeof reviewSorts)[number];
 /**
  * A member with a public profile has an id; a member with a private profile is "Korisnik
  * AhiBizza"; a guest without an account (migration 0072) is shown by the name he wrote and is
@@ -24,6 +52,9 @@ export type PublicReview = {
   visitDate: string | null;
   /** The administration saw and accepted a receipt or a photo: "Uz dokaz". */
   withProof: boolean;
+  tags: ReviewTag[];
+  /** Always empty for a guest's review. */
+  photos: ReviewPhoto[];
 };
 /** A review needs some text, of any length (the owner, 2026-12-06; migration 0083). */
 export const reviewTextMin = 1;
@@ -114,7 +145,7 @@ export type ReviewPage = {
   items: PublicReview[];
   page: number;
   hasMore: boolean;
-  summary: ReviewSummary;
+  summary: ReviewSummary & { byRating?: ReviewByRating };
 };
 export type OwnReview = {
   id: string;
@@ -127,6 +158,8 @@ export type OwnReview = {
   /** The administration's reason of the latest hiding, while the review is hidden. */
   hiddenReason: string | null;
   proof: ReviewProofState | null;
+  tags: ReviewTag[];
+  photos: ReviewPhoto[];
 };
 export type OwnReviewState = { accountId: string; canReview: boolean; review: OwnReview | null };
 export type ReviewCommand = { id: string; version: number };
@@ -134,6 +167,8 @@ export type ReviewSaveInput = {
   rating: number;
   text: string;
   visitDate: string;
+  /** Left out: the stored tags stay. */
+  tags?: ReviewTag[];
   expectedVersion: number;
   idempotencyKey: string;
 };
@@ -221,6 +256,42 @@ export function readReviewSummary(value: unknown): ReviewSummary {
     throw new Error("invalid_reviews_response");
   return { count: v.count, sum: v.sum };
 }
+/** The five counts of a list's summary; together they are its count. */
+export function readReviewByRating(value: unknown, count: number): ReviewByRating {
+  const v = record(value),
+    keys = ["1", "2", "3", "4", "5"] as const;
+  if (
+    keys.some((key) => !integer(v[key], 0)) ||
+    keys.reduce((sum, key) => sum + (v[key] as number), 0) !== count
+  )
+    throw new Error("invalid_reviews_response");
+  return { "1": v["1"], "2": v["2"], "3": v["3"], "4": v["4"], "5": v["5"] } as ReviewByRating;
+}
+/** Tags and photos of a review; both are absent in answers written before migration 0118. */
+function readTagsAndPhotos(v: Record<string, unknown>) {
+  const tags = readReviewTags(v.tags ?? []),
+    photos = v.photos ?? [];
+  if (!tags || !Array.isArray(photos) || photos.length > reviewPhotoSlots)
+    throw new Error("invalid_reviews_response");
+  return {
+    tags,
+    photos: photos.map((item): ReviewPhoto => {
+      const p = record(item);
+      if (
+        !integer(p.slot, 1, reviewPhotoSlots) ||
+        !integer(p.version, 1) ||
+        !integer(p.width, 1, 1600) ||
+        !integer(p.height, 1, 1200)
+      )
+        throw new Error("invalid_reviews_response");
+      return { slot: p.slot, version: p.version, width: p.width, height: p.height };
+    }),
+  };
+}
+/** The answer of a photo upload or removal: the photos the review has now. */
+export function readReviewPhotos(value: unknown): { photos: ReviewPhoto[] } {
+  return { photos: readTagsAndPhotos({ photos: record(value).photos }).photos };
+}
 
 /** Also used by the PostgreSQL review-name projection. */
 export const reviewNameEmail = /[^\s@]+@[^\s@.]+\.[^\s@.]+/u;
@@ -282,6 +353,7 @@ export function readPublicReview(value: unknown): PublicReview {
           },
     visitDate: typeof v.visitDate === "string" ? v.visitDate : null,
     withProof: v.withProof === true,
+    ...readTagsAndPhotos(v),
   };
 }
 export function readReviewPage(value: unknown): ReviewPage {
@@ -293,11 +365,16 @@ export function readReviewPage(value: unknown): ReviewPage {
     typeof v.hasMore !== "boolean"
   )
     throw new Error("invalid_reviews_response");
+  const summary = readReviewSummary(v.summary),
+    byRating = record(v.summary).byRating;
   return {
     items: v.items.map(readPublicReview),
     page: v.page,
     hasMore: v.hasMore,
-    summary: readReviewSummary(v.summary),
+    summary:
+      byRating === undefined
+        ? summary
+        : { ...summary, byRating: readReviewByRating(byRating, summary.count) },
   };
 }
 export function readOwnReviewState(value: unknown): OwnReviewState {
@@ -337,6 +414,7 @@ export function readOwnReviewState(value: unknown): OwnReviewState {
       visitDate: typeof r.visitDate === "string" ? r.visitDate : null,
       hiddenReason: r.hidden && typeof r.hiddenReason === "string" ? r.hiddenReason : null,
       proof: (r.proof as ReviewProofState | null | undefined) ?? null,
+      ...readTagsAndPhotos(r),
     },
   };
 }

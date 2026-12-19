@@ -228,7 +228,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async reviews(client, user) {
     return (
       await client.query(
-        `SELECT b.title AS "business",r.rating,r.body,r.withdrawn,r.created_at AS "createdAt",r.updated_at AS "updatedAt"
+        `SELECT b.title AS "business",r.rating,r.body,r.tags,r.withdrawn,r.created_at AS "createdAt",r.updated_at AS "updatedAt",
+           (SELECT count(*)::integer FROM business_review_photo ph WHERE ph.review_id=r.id) AS "photos"
          FROM business_review r JOIN directory_business b ON b.id=r.business_id
          WHERE r.author_user_id=$1 ORDER BY r.created_at LIMIT ${limit}`,
         [user],

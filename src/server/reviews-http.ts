@@ -1,9 +1,11 @@
 import { openingState } from "../lib/opening";
 import {
+  type ReviewSort,
   readOwnReviewState,
   readReviewCommand,
   readReviewModerationPage,
   readReviewPage,
+  reviewSorts,
 } from "../lib/reviews";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
@@ -171,6 +173,51 @@ export function createReviewsHttpHandler({
           await service.memberProof(request.headers, target, await readModerationImage(request)),
         );
       }
+      // Photos on a member's own review (migration 0118): three slots, public with the review.
+      if (url.pathname === "/api/reviews/photos") {
+        if (request.method !== "PUT" && request.method !== "DELETE")
+          return reply({ code: "NOT_FOUND" }, 404);
+        sameOrigin(request, baseURL);
+        const target = url.searchParams.get("review") ?? "",
+          slot = url.searchParams.get("slot") ?? "";
+        if (
+          [...url.searchParams.keys()].sort().join() !== "review,slot" ||
+          !new RegExp(`^${reviewId}$`, "i").test(target) ||
+          !/^[1-3]$/.test(slot)
+        )
+          invalid();
+        if (typeof service.memberPhoto !== "function")
+          return reply({ code: "REVIEWS_UNAVAILABLE" }, 503);
+        await service.authenticate(request.headers);
+        return reply(
+          await service.memberPhoto(
+            request.headers,
+            target,
+            Number(slot),
+            request.method === "PUT" ? await readModerationImage(request) : null,
+          ),
+        );
+      }
+      const photo = new RegExp(`^/api/reviews/photos/${reviewId}/([1-3])$`, "i").exec(url.pathname);
+      if (photo) {
+        if (request.method !== "GET") return reply({ code: "NOT_FOUND" }, 404);
+        const keys = [...url.searchParams.keys()],
+          v = url.searchParams.get("v");
+        if (keys.length > 1 || (keys.length === 1 && !/^[1-9]\d{0,9}$/.test(v ?? ""))) invalid();
+        const found = await service.photo(photo[1] as string, Number(photo[2]));
+        // One address, one picture: an old version is gone, not answered with the new bytes.
+        if (v !== null && Number(v) !== found.version)
+          return reply({ code: "PHOTO_NOT_FOUND" }, 404);
+        return new Response(new Uint8Array(found.bytes), {
+          headers: {
+            "Cache-Control": v === null ? "no-store" : "public, max-age=86400",
+            "Content-Type": "image/webp",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+          },
+        });
+      }
       const guestReview = new RegExp(`^/api/reviews/businesses/${reviewId}/guest$`, "i").exec(
         url.pathname,
       );
@@ -306,18 +353,17 @@ export function createReviewsHttpHandler({
           }
         }
         if (match[2]) return reply({ code: "NOT_FOUND" }, 404);
-        let page = 1;
+        let page = 1,
+          sort: ReviewSort = "newest";
         for (const [key, value] of url.searchParams) {
-          if (
-            key !== "page" ||
-            url.searchParams.getAll(key).length !== 1 ||
-            !/^[1-9]\d{0,3}$/.test(value) ||
-            Number(value) > 1000
-          )
-            invalid();
-          page = Number(value);
+          if (url.searchParams.getAll(key).length !== 1) invalid();
+          if (key === "sort" && (reviewSorts as readonly string[]).includes(value))
+            sort = value as ReviewSort;
+          else if (key === "page" && /^[1-9]\d{0,3}$/.test(value) && Number(value) <= 1000)
+            page = Number(value);
+          else invalid();
         }
-        return reply(readReviewPage(await service.list(match[1] as string, page)));
+        return reply(readReviewPage(await service.list(match[1] as string, page, sort)));
       }
       const action =
         admin && request.method === "POST"
