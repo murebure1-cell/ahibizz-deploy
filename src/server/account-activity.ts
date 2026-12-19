@@ -1,4 +1,5 @@
-import type { ActivityRow } from "../lib/activity";
+import type { PoolClient } from "pg";
+import { type ActivityGroup, type ActivityRow, activityGroups } from "../lib/activity";
 import { businessUuid } from "../lib/business-today";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
@@ -8,7 +9,10 @@ const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.bus
   (a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true)) AS unread,
   CASE WHEN t.kind='person' THEN CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END END AS "personId",
   COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title) AS "subjectName",
-  COALESCE(service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone`;
+  COALESCE(service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone,
+  CASE WHEN t.kind='person' THEN (SELECT left(peer.name,128) FROM auth_user peer
+    WHERE peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END) END AS "personName",
+  (SELECT left(said.body,120) FROM message_message said WHERE said.thread_id=t.id AND said.sequence=a.version) AS preview`;
 const visible = `FROM account_activity a
   LEFT JOIN message_thread t ON a.kind='message' AND t.id=a.subject_id
   LEFT JOIN message_thread_member m ON m.thread_id=t.id AND m.user_id=$1
@@ -44,6 +48,11 @@ const visible = `FROM account_activity a
       SELECT 1 FROM business_badge_revocation revoked
       WHERE revoked.business_id=award.business_id AND revoked.badge=award.badge
     )))
+    AND (a.kind<>'review' OR EXISTS (
+      SELECT 1 FROM business_review_reply answer JOIN business_review answered ON answered.id=answer.review_id
+      WHERE answer.review_id=a.subject_id AND NOT answered.hidden AND NOT answered.withdrawn
+    ))
+    AND (a.action<>'reminder' OR service.status='confirmed')
     AND (a.kind<>'message' OR (
       m.user_id IS NOT NULL AND NOT m.blocked AND NOT people_contact_blocked(t.left_user_id,t.right_user_id)
       AND (t.kind='person' OR (
@@ -63,22 +72,44 @@ function context() {
   return { access: createAccountAccess(auth), pool };
 }
 
-export async function readActivity(headers: Headers, page: number, selectedId?: string) {
+/**
+ * One page of an account's bell list, newest first. `group` narrows the list only; `unread`
+ * stays the count over everything.
+ */
+export async function activityPage(
+  client: Pick<PoolClient, "query">,
+  accountId: string,
+  page: number,
+  group?: ActivityGroup,
+) {
+  const result = await client.query<ActivityRow>(
+    `SELECT ${fields} ${visible} AND ($4::text[] IS NULL OR a.kind=ANY($4)) ORDER BY a.created_at DESC,a.id DESC LIMIT $2 OFFSET $3`,
+    [accountId, pageSize + 1, (page - 1) * pageSize, group ? [...activityGroups[group]] : null],
+  );
+  const unread = await client.query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM (
+       SELECT 1 ${visible} AND a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true) LIMIT 100
+     ) unread`,
+    [accountId],
+  );
+  return {
+    items: result.rows.slice(0, pageSize),
+    hasMore: result.rows.length > pageSize,
+    unread: unread.rows[0]?.count ?? 0,
+  };
+}
+
+export async function readActivity(
+  headers: Headers,
+  page: number,
+  selectedId?: string,
+  group?: ActivityGroup,
+) {
   const { access, pool } = context();
   const session = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     const actor = await access.authority(client, session, false, "read");
-    const result = await client.query<ActivityRow>(
-      `SELECT ${fields} ${visible} ORDER BY a.created_at DESC,a.id DESC LIMIT $2 OFFSET $3`,
-      [actor.id, pageSize + 1, (page - 1) * pageSize],
-    );
-    const unread = await client.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM (
-         SELECT 1 ${visible} AND a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true) LIMIT 100
-       ) unread`,
-      [actor.id],
-    );
-    const items = result.rows.slice(0, pageSize);
+    const { items, hasMore, unread } = await activityPage(client, actor.id, page, group);
     if (businessUuid(selectedId) && !items.some((row) => row.id === selectedId)) {
       const chosen = await client.query<ActivityRow>(`SELECT ${fields} ${visible} AND a.id=$2`, [
         actor.id,
@@ -86,12 +117,7 @@ export async function readActivity(headers: Headers, page: number, selectedId?: 
       ]);
       if (chosen.rows[0]) items.unshift(chosen.rows[0]);
     }
-    return {
-      accountId: actor.id,
-      items,
-      hasMore: result.rows.length > pageSize,
-      unread: unread.rows[0]?.count ?? 0,
-    };
+    return { accountId: actor.id, items, hasMore, unread };
   });
 }
 

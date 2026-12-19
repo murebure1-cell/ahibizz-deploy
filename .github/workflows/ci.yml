@@ -113,6 +113,12 @@ jobs:
           CI: "true"
           AHIBIZZ_TEST_DATABASE_URL: postgresql://ahibizz_ci:ci_fixture_only@127.0.0.1:5432/ahibizz_ci?sslmode=disable
         run: node --import tsx --test tests/integration/messaging.test.mjs
+      - name: Test message kinds and the new notifications against isolated PostgreSQL
+        timeout-minutes: 3
+        env:
+          CI: "true"
+          AHIBIZZ_TEST_DATABASE_URL: postgresql://ahibizz_ci:ci_fixture_only@127.0.0.1:5432/ahibizz_ci?sslmode=disable
+        run: node --import tsx --test tests/integration/message-kinds.test.mjs
       - name: Test account erasure against isolated PostgreSQL
         timeout-minutes: 3
         env:

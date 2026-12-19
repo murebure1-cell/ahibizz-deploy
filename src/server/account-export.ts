@@ -155,7 +155,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async messages(client, user) {
     return (
       await client.query(
-        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at"
+        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at",m.kind,
+          (SELECT count(*)::integer FROM message_picture p WHERE p.message_id=m.id) AS "pictures"
          FROM message_message m JOIN message_thread_member member ON member.thread_id=m.thread_id AND member.user_id=$1
          ORDER BY m.thread_id,m.sequence LIMIT ${limit}`,
         [user],

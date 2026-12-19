@@ -119,4 +119,5 @@ export const migrationVersions = [
   "0116_offer_passes.sql",
   "0117_booking_rounds.sql",
   "0118_review_tags_photos.sql",
+  "0119_message_kinds.sql",
 ];

@@ -2853,4 +2853,73 @@ export const account: Messages = {
     "تنشر الريلز لنشاطك التجاري. انشر نشاطًا تجاريًا، ثم أضف أول ريل.",
     "Reels'i işletmen için yayınlarsın. Bir işletme yayınla, sonra ilk reel'ini ekle.",
   ],
+  // Poruke i obavijesti, second round (migration 0119): the new titles, a picture in a
+  // conversation, and the sentence under each notification (lib/activity.ts, activityText).
+  Podsjetnik: ["Reminder", "Erinnerung", "تذكير", "Hatırlatma"],
+  "Odgovor na recenziju": [
+    "Reply to your review",
+    "Antwort auf deine Bewertung",
+    "رد على تقييمك",
+    "Değerlendirmene yanıt",
+  ],
+  "Stigla ti je nova poruka.": [
+    "You have a new message.",
+    "Du hast eine neue Nachricht.",
+    "وصلتك رسالة جديدة.",
+    "Yeni bir mesajın var.",
+  ],
+  "Tvoj zahtjev za prijateljstvo je prihvaćen.": [
+    "Your friend request was accepted.",
+    "Deine Freundschaftsanfrage wurde angenommen.",
+    "تم قبول طلب صداقتك.",
+    "Arkadaşlık isteğin kabul edildi.",
+  ],
+  "Neko želi da te doda u prijatelje.": [
+    "Someone wants to add you as a friend.",
+    "Jemand möchte dich als Freund hinzufügen.",
+    "يريد أحدهم إضافتك إلى أصدقائه.",
+    "Biri seni arkadaş olarak eklemek istiyor.",
+  ],
+  "Pregledaj objavu, pa je odobri ili vrati.": [
+    "Look at the post, then approve it or send it back.",
+    "Sieh dir den Beitrag an und gib ihn frei oder schick ihn zurück.",
+    "راجع المنشور ثم وافق عليه أو أعده.",
+    "Gönderiye bak, sonra onayla ya da geri gönder.",
+  ],
+  "{business} je sada vidljiva svima.": [
+    "{business} is now visible to everyone.",
+    "{business} ist jetzt für alle sichtbar.",
+    "أصبح {business} ظاهرًا للجميع الآن.",
+    "{business} artık herkese görünür.",
+  ],
+  "{business} je vraćena na doradu.": [
+    "{business} was sent back for changes.",
+    "{business} wurde zur Überarbeitung zurückgegeben.",
+    "أُعيد {business} لإجراء تعديلات.",
+    "{business} düzeltme için geri gönderildi.",
+  ],
+  "{business} je osvojila novi bedž.": [
+    "{business} earned a new badge.",
+    "{business} hat ein neues Abzeichen erhalten.",
+    "حصل {business} على شارة جديدة.",
+    "{business} yeni bir rozet kazandı.",
+  ],
+  "{business} ti je odgovorio na recenziju.": [
+    "{business} replied to your review.",
+    "{business} hat auf deine Bewertung geantwortet.",
+    "ردّ {business} على تقييمك.",
+    "{business} değerlendirmene yanıt verdi.",
+  ],
+  "{partner} navodi tvoju djelatnost {business} kao partnera.": [
+    "{partner} names your business {business} as a partner.",
+    "{partner} nennt deinen Betrieb {business} als Partner.",
+    "يذكر {partner} نشاطك التجاري {business} كشريك.",
+    "{partner}, işletmen {business} için ortağı olduğunu belirtiyor.",
+  ],
+  "Sutra u {time} imaš termin: {business}.": [
+    "Tomorrow at {time} you have an appointment: {business}.",
+    "Morgen um {time} hast du einen Termin: {business}.",
+    "لديك موعد غدًا الساعة {time}: {business}.",
+    "Yarın saat {time} randevun var: {business}.",
+  ],
 };

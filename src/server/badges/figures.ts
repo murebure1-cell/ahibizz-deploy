@@ -62,7 +62,7 @@ const sql: Record<BusinessBadgeId, string> = {
   fast_reply: `WITH inquiry AS (
       SELECT t.business_id, first.at AS asked,
         (SELECT min(m.created_at) FROM message_message m WHERE m.thread_id=t.id
-           AND m.sender_user_id<>t.left_user_id AND m.created_at>=first.at) AS answered,
+           AND m.sender_user_id<>t.left_user_id AND m.kind<>'booking' AND m.created_at>=first.at) AS answered,
         false AS gone
       FROM message_thread t JOIN LATERAL (SELECT min(m.created_at) AS at FROM message_message m
         WHERE m.thread_id=t.id AND m.sender_user_id=t.left_user_id) first ON first.at IS NOT NULL

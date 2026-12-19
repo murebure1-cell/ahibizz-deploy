@@ -784,6 +784,27 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(approved.status, 200);
           assert.equal(approved.data.entry.status, "confirmed");
           assert.equal(approved.data.entry.version, winner.version + 1);
+          // The confirmation also stands as a card in her conversation with the business (0119),
+          // written in the owner's name and telling nobody a second time.
+          assert.deepEqual(
+            (
+              await pool.query(
+                `SELECT m.kind,m.body,m.sender_user_id AS sender,t.left_user_id AS customer,
+                   (SELECT count(*)::integer FROM account_activity a WHERE a.kind='message' AND a.subject_id=t.id) AS told
+                 FROM message_message m JOIN message_thread t ON t.id=m.thread_id WHERE m.booking_entry_id=$1`,
+                [winner.id],
+              )
+            ).rows,
+            [
+              {
+                kind: "booking",
+                body: "Termin potvrđen",
+                sender: professional.user.id,
+                customer: winnerActor.user.id,
+                told: 0,
+              },
+            ],
+          );
           assert.equal((await action(winnerActor, winner, "cancel")).status, 409);
           assert.deepEqual(await events(winner.id), [
             {

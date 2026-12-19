@@ -28,6 +28,7 @@ import {
   type BookingChangeNotifier,
   bookingMailNotifier,
 } from "../booking-mail";
+import { writeBookingMessage } from "../messaging/service";
 import { chosenAddons } from "../request-addons";
 import {
   BookingAccessError,
@@ -863,6 +864,8 @@ export function createBookingService({
         await command(client, ctx.actor.id, key, hash, result.id);
         return result;
       });
+      // Confirmed at once: the card goes into her conversation with the business too.
+      if (fresh.length === 2) await confirmedCard(pool, created.id);
       for (const change of fresh) announceBookingChange(notify, change);
       return created;
     },
@@ -1068,10 +1071,24 @@ export function createBookingService({
         return entryDto(await entry(client, id));
       });
       if (!transitioned) fail(409, "SLOT_UNAVAILABLE");
+      if (value.action === "approve" || value.action === "accept")
+        await confirmedCard(pool, transitioned.id);
       announceBookingChange(notify, fresh);
       return transitioned;
     },
   };
+}
+
+/**
+ * "Termin potvrđen" in the member's conversation with the business, after the confirmation is
+ * committed. The appointment stands whether or not the card could be written.
+ */
+async function confirmedCard(pool: Pool, entryId: string) {
+  try {
+    await writeBookingMessage(pool, entryId);
+  } catch {
+    console.error("Booking message could not be written.");
+  }
 }
 
 export type BookingService = ReturnType<typeof createBookingService>;

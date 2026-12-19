@@ -8,13 +8,37 @@ export type MessageTarget = { kind: MessageKind; targetId: string };
 export type MessageContact = "request" | "requested" | "closed";
 export const messageContacts = ["request", "requested", "closed"] as const;
 export type MessageRequestStatus = "requested" | "allowed";
+/** Text, one picture, or the card "Termin potvrđen" the server writes (migration 0119). */
+export type ChatMessageKind = "text" | "image" | "booking";
+export const chatMessageKinds = ["text", "image", "booking"] as const;
+/** The appointment a booking card shows; `status` is the appointment's state now. */
+export type ChatBooking = {
+  entryId: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  serviceName: string;
+  status: "requested" | "confirmed" | "cancelled" | "completed" | "declined";
+};
 export type ChatMessage = {
   id: string;
   sequence: number;
   body: string;
   createdAt: string;
   from: "me" | "peer";
+  /** The server always sends it; a message without it is text. */
+  kind?: ChatMessageKind;
+  /** On a picture: its size. The bytes are GET …/threads/{id}/images/{messageId}. */
+  image?: { width: number; height: number };
+  booking?: ChatBooking;
 };
+/** Whose picture heads a conversation: the business's logo, or the other person's photo. */
+export type ChatThreadImage =
+  | { kind: "business"; businessId: string; logoVersion: number | null }
+  | { kind: "person"; personId: string; photoVersion: number | null };
+export function messageImagePath(threadId: string, messageId: string): string {
+  return `/api/messaging/threads/${threadId}/images/${messageId}`;
+}
 export type ChatThread = {
   id: string;
   kind: MessageKind;
@@ -27,7 +51,9 @@ export type ChatThread = {
   latestSequence: number;
   readSequence: number;
   unreadCount: number;
-  lastMessage: { body: string; createdAt: string } | null;
+  /** `kind` says what the last message is; a picture's `body` is empty. */
+  lastMessage: { body: string; createdAt: string; kind?: ChatMessageKind } | null;
+  image?: ChatThreadImage;
   /** Present only on a personal conversation that the other person's choice keeps closed. */
   contact?: MessageContact;
 };
@@ -139,6 +165,71 @@ export function readMessageTarget(params: URLSearchParams): MessageTarget | null
     targetId: params.get(seen.has("osoba") ? "osoba" : "djelatnost"),
   });
 }
+function version(value: unknown): value is number | null {
+  return value === null || integer(value, 1);
+}
+function threadImage(value: unknown): ChatThreadImage {
+  const row = object(value);
+  if (row.kind === "business" && messageIdentifier(row.businessId) && version(row.logoVersion))
+    return { kind: "business", businessId: row.businessId, logoVersion: row.logoVersion };
+  if (row.kind === "person" && messageIdentifier(row.personId) && version(row.photoVersion))
+    return { kind: "person", personId: row.personId, photoVersion: row.photoVersion };
+  throw new Error("invalid_chat_thread");
+}
+function messageKind(value: unknown): ChatMessageKind | undefined {
+  if (value !== undefined && !(chatMessageKinds as readonly unknown[]).includes(value))
+    throw new Error("invalid_chat_message");
+  return value as ChatMessageKind | undefined;
+}
+function booking(value: unknown): ChatBooking {
+  const row = object(value);
+  if (
+    !messageIdentifier(row.entryId) ||
+    !timestamp(row.startsAt) ||
+    !timestamp(row.endsAt) ||
+    !plain(row.timezone, 64, false) ||
+    !plain(row.serviceName, 120, false) ||
+    !["requested", "confirmed", "cancelled", "completed", "declined"].includes(row.status as string)
+  )
+    throw new Error("invalid_chat_message");
+  return {
+    entryId: row.entryId,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    timezone: row.timezone,
+    serviceName: row.serviceName,
+    status: row.status as ChatBooking["status"],
+  };
+}
+/** One message as the server sends it: a picture has no text and a size, a card its appointment. */
+export function readChatMessage(value: unknown): ChatMessage {
+  const item = object(value),
+    kind = messageKind(item.kind);
+  if (
+    !messageIdentifier(item.id) ||
+    !integer(item.sequence, 1) ||
+    !timestamp(item.createdAt) ||
+    (item.from !== "me" && item.from !== "peer") ||
+    typeof item.body !== "string" ||
+    (kind === "image" ? item.body !== "" : normalizeMessageBody(item.body) !== item.body) ||
+    (kind === "image") !== (item.image !== undefined) ||
+    (kind === "booking") !== (item.booking !== undefined)
+  )
+    throw new Error("invalid_chat_message");
+  const size = kind === "image" ? object(item.image) : null;
+  if (size && (!integer(size.width, 1, 1600) || !integer(size.height, 1, 1200)))
+    throw new Error("invalid_chat_message");
+  return {
+    id: item.id,
+    sequence: item.sequence,
+    body: item.body,
+    createdAt: item.createdAt,
+    from: item.from,
+    ...(kind ? { kind } : {}),
+    ...(size ? { image: { width: size.width as number, height: size.height as number } } : {}),
+    ...(kind === "booking" ? { booking: booking(item.booking) } : {}),
+  };
+}
 export function readChatThread(value: unknown): ChatThread {
   const row = object(value),
     selected = target(row);
@@ -167,9 +258,14 @@ export function readChatThread(value: unknown): ChatThread {
   let lastMessage: ChatThread["lastMessage"] = null;
   if (row.lastMessage !== null) {
     const last = object(row.lastMessage);
-    if (!plain(last.body, 200, true) || !timestamp(last.createdAt) || row.latestSequence === 0)
+    const kind = messageKind(last.kind);
+    if (
+      !plain(last.body, 200, true, kind === "image") ||
+      !timestamp(last.createdAt) ||
+      row.latestSequence === 0
+    )
       throw new Error("invalid_chat_thread");
-    lastMessage = { body: last.body, createdAt: last.createdAt };
+    lastMessage = { body: last.body, createdAt: last.createdAt, ...(kind ? { kind } : {}) };
   } else if (row.latestSequence !== 0) throw new Error("invalid_chat_thread");
   return {
     id: row.id,
@@ -183,6 +279,7 @@ export function readChatThread(value: unknown): ChatThread {
     readSequence: row.readSequence,
     unreadCount: row.unreadCount,
     lastMessage,
+    ...(row.image === undefined ? {} : { image: threadImage(row.image) }),
     ...(row.contact === undefined ? {} : { contact: row.contact as MessageContact }),
   };
 }
@@ -207,27 +304,15 @@ export function readChatConversation(value: unknown): ChatConversation {
     throw new Error("invalid_chat_conversation");
   let prior = 0;
   const items: ChatMessage[] = row.items.map((value) => {
-    const item = object(value);
+    const item = readChatMessage(value);
     if (
-      !messageIdentifier(item.id) ||
-      !integer(item.sequence, 1) ||
       item.sequence <= prior ||
       (prior > 0 && item.sequence !== prior + 1) ||
-      item.sequence > thread.latestSequence ||
-      !timestamp(item.createdAt) ||
-      (item.from !== "me" && item.from !== "peer") ||
-      typeof item.body !== "string" ||
-      normalizeMessageBody(item.body) !== item.body
+      item.sequence > thread.latestSequence
     )
       throw new Error("invalid_chat_message");
     prior = item.sequence;
-    return {
-      id: item.id,
-      sequence: item.sequence,
-      body: item.body,
-      createdAt: item.createdAt,
-      from: item.from,
-    };
+    return item;
   });
   if (new Set(items.map((item) => item.id)).size !== items.length)
     throw new Error("invalid_chat_message");

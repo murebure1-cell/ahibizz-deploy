@@ -1,4 +1,11 @@
-import { activityLabel } from "../../../../lib/activity";
+import {
+  type ActivityGroup,
+  activityGroups,
+  activityLabel,
+  activityText,
+} from "../../../../lib/activity";
+import { localeCookie, resolveLocale } from "../../../../lib/i18n/locales";
+import { translator } from "../../../../lib/i18n/translate-catalog";
 import { markActivityRead, readActivity } from "../../../../server/account-activity";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../server/auth/config";
@@ -17,26 +24,47 @@ function failure(error: unknown) {
     : reply({ code: "ACTIVITY_UNAVAILABLE" }, 503);
 }
 
-/** The signed-in account's notifications (Obavijesti), 24 a page, for the native app. */
+/**
+ * The signed-in account's notifications (Obavijesti), 24 a page, for the native app. `page` (or
+ * `stranica`, as before) and `group` (bookings, offers, messages) are optional. `label` is the
+ * Bosnian title as before; `text` is the sentence under it in the reader's language.
+ */
 async function handleGet(request: Request) {
   try {
     const query = new URL(request.url).searchParams;
     const keys = [...query.keys()];
-    const page = Number(query.get("stranica") ?? 1);
+    const page = Number(query.get("page") ?? query.get("stranica") ?? 1);
+    const group = query.get("group");
     if (
-      keys.some((key) => key !== "stranica") ||
-      keys.length > 1 ||
+      keys.some((key) => !["stranica", "page", "group"].includes(key)) ||
+      new Set(keys).size !== keys.length ||
+      (query.has("page") && query.has("stranica")) ||
       !Number.isInteger(page) ||
       page < 1 ||
-      page > 999
+      page > 999 ||
+      (group !== null && !Object.hasOwn(activityGroups, group))
     )
       return reply({ code: "INVALID_ACTIVITY_QUERY" }, 400);
-    const result = await readActivity(request.headers, page);
+    const result = await readActivity(
+      request.headers,
+      page,
+      undefined,
+      (group ?? undefined) as ActivityGroup | undefined,
+    );
+    const chosen = new RegExp(`(?:^|;\\s*)${localeCookie}=([^;]+)`).exec(
+      request.headers.get("cookie") ?? "",
+    )?.[1];
+    const locale = resolveLocale(chosen, request.headers.get("accept-language"));
+    const t = translator(locale);
     return reply({
       accountId: result.accountId,
       unread: result.unread,
       hasMore: result.hasMore,
-      items: result.items.map((row) => ({ ...row, label: activityLabel(row) })),
+      items: result.items.map((row) => ({
+        ...row,
+        label: activityLabel(row),
+        text: activityText(row, t, locale),
+      })),
     });
   } catch (error) {
     return failure(error);

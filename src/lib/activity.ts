@@ -1,5 +1,7 @@
 import { businessInquiryPath, businessUuid, ownerCalendarPath } from "./business-today";
-import { msg } from "./i18n/translate";
+import { appointmentMoment, clockTime } from "./display-date";
+import type { Locale } from "./i18n/locales";
+import { msg, type Translate } from "./i18n/translate";
 import { messageLink } from "./messaging";
 import { marketingPath } from "./social-posts";
 
@@ -24,7 +26,16 @@ export type ActivityKind =
   /** Saradnje (0113): a proposal or its reminder, a confirmation, a partner rating that was hidden. */
   | "partnership"
   /** Bedževi djelatnosti (0114): a level the business newly reached. */
-  | "badge";
+  | "badge"
+  /** Recenzije (0119): the owner's first answer to the member's review. */
+  | "review";
+/** The filters of the notification list (`?group=`), each a set of kinds. */
+export const activityGroups = {
+  bookings: ["service", "rental", "stay"],
+  offers: ["offer"],
+  messages: ["message"],
+} as const satisfies Record<string, readonly ActivityKind[]>;
+export type ActivityGroup = keyof typeof activityGroups;
 export type ActivityAction =
   | "message"
   | "request"
@@ -37,6 +48,9 @@ export type ActivityAction =
   /** Termini (0117): the owner moved a confirmed appointment, or offered another time. */
   | "reschedule"
   | "propose"
+  /** Termini (0119): the evening before a confirmed appointment; and the answer to a review. */
+  | "reminder"
+  | "reply"
   | "published"
   | "rejected"
   | "waiting"
@@ -65,6 +79,9 @@ export type ActivityRow = {
   ownerSide: boolean;
   happenedAt: string;
   unread: boolean;
+  /** On a message: the other person's name in a personal conversation, and how it begins. */
+  personName?: string | null;
+  preview?: string | null;
 };
 
 const labels = {
@@ -76,6 +93,7 @@ const labels = {
     complete: msg("Termin je završen"),
     reschedule: msg("Termin je pomjeren"),
     propose: msg("Predloženo ti je drugo vrijeme termina"),
+    reminder: msg("Podsjetnik"),
   },
   rental: {
     request: msg("Novi zahtjev za najam"),
@@ -121,9 +139,55 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     return msg("Saradnja je potvrđena");
   }
   if (kind === "badge") return msg("Novi bedž djelatnosti");
+  if (kind === "review") return msg("Odgovor na recenziju");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
+}
+
+/**
+ * The whole sentence the notification list draws under the title, in the reader's language:
+ * "Studio Sestre: ponedjeljak 21. 12. u 14:30." Built only from what the row carries; a row
+ * that carries nothing more says its title as a sentence.
+ */
+export function activityText(row: ActivityRow, t: Translate, locale: Locale = "bs"): string {
+  const business = row.businessTitle,
+    subject = row.subjectName;
+  const pair = (head: string | null | undefined, tail: string | null | undefined) =>
+    head && tail ? `${head}: ${tail}${/[.!?…]$/.test(tail) ? "" : "."}` : null;
+  const titled = `${t(activityLabel(row))}.`;
+  if (row.kind === "message")
+    return (
+      pair(row.personName ?? business, row.preview === "" ? t("Slika") : row.preview) ??
+      t("Stigla ti je nova poruka.")
+    );
+  if (row.kind === "connection")
+    return row.action === "accept"
+      ? t("Tvoj zahtjev za prijateljstvo je prihvaćen.")
+      : t("Neko želi da te doda u prijatelje.");
+  if (row.kind === "social_post") return t("Pregledaj objavu, pa je odobri ili vrati.");
+  if (!business) return titled;
+  if (row.kind === "business")
+    return row.action === "published"
+      ? t("{business} je sada vidljiva svima.", { business })
+      : t("{business} je vraćena na doradu.", { business });
+  if (row.kind === "badge") return t("{business} je osvojila novi bedž.", { business });
+  if (row.kind === "review") return t("{business} ti je odgovorio na recenziju.", { business });
+  if (row.kind === "partnership" && row.action === "request" && subject)
+    return t("{partner} navodi tvoju djelatnost {business} kao partnera.", {
+      partner: subject,
+      business,
+    });
+  if (row.kind === "service" && row.startsAt && row.timezone) {
+    if (row.action === "reminder")
+      return t("Sutra u {time} imaš termin: {business}.", {
+        time: clockTime(row.startsAt, row.timezone),
+        business,
+      });
+    // The owner knows her business; she is told which service.
+    return `${(row.ownerSide && subject) || business}: ${appointmentMoment(row.startsAt, locale, row.timezone)}.`;
+  }
+  return pair(business, subject) ?? `${business}: ${titled}`;
 }
 
 function calendarDay(startsAt: string | null, timezone: string | null) {
@@ -156,6 +220,8 @@ export function activityTarget(row: ActivityRow) {
     return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : "/akcije";
   if (row.kind === "admin") return adminActivityPath(row.action);
   if (row.kind === "business") return "/nalog?odjeljak=djelatnosti";
+  if (row.kind === "review")
+    return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : activityInboxPath;
   // Poslovi, Saradnje and the badges of a business are the app's own screens; on the web the row
   // stays in the list.
   if (row.kind === "job" || row.kind === "partnership" || row.kind === "badge")

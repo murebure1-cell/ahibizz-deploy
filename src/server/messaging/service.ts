@@ -19,6 +19,7 @@ import {
 } from "../auth";
 import { countAttempt } from "../auth/attempt-limit";
 import { getAuthDatabasePool } from "../auth/service";
+import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
 import { messageNoticeDelayMinutes, queueNotice, retireReadMessageNotice } from "../notice-mail";
 import { requestCoolingDown } from "./request-cooldown";
 import {
@@ -183,7 +184,71 @@ const columns = `t.id,t.kind,
  ((t.kind='business' AND (own.blocked OR theirs.blocked)) OR COALESCE(own_block.blocked,false) OR COALESCE(peer_block.blocked,false)) AS blocked,
  t.latest_sequence AS "latestSequence",own.read_sequence AS "readSequence",
  (SELECT count(*)::integer ${unreadMessages}) AS "unreadCount",
- (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) FROM message_message last WHERE last.thread_id=t.id ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage"`;
+ (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+   'kind',CASE WHEN last.kind='image' AND last.body='' THEN 'image' WHEN last.kind='booking' AND last.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END)
+  FROM message_message last WHERE last.thread_id=t.id ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage",
+ -- Whose picture heads the row: the business's logo for its customer, else the other person's
+ -- photo, told only while her profile is public.
+ (CASE WHEN t.kind='business' AND t.left_user_id=$1 THEN jsonb_build_object('kind','business','businessId',t.business_id,
+    'logoVersion',(SELECT logo.version FROM directory_business_image logo WHERE logo.business_id=t.business_id AND logo.kind='logo' ORDER BY logo.slot LIMIT 1))
+  ELSE jsonb_build_object('kind','person','personId',peer.id,
+    'photoVersion',(SELECT photo.version FROM personal_profile_image photo JOIN personal_profile shown ON shown.user_id=photo.user_id AND shown.is_public
+      WHERE photo.user_id=peer.id AND photo.kind='photo')) END) AS image`;
+// One message as a participant ($2) reads it. A picture that erasure took and a card whose
+// appointment is gone read as a plain line.
+const messageRows = `SELECT m.id,m.sequence,m.body,m.created_at AS "createdAt",CASE WHEN m.sender_user_id=$2 THEN 'me' ELSE 'peer' END AS "from",
+ CASE WHEN m.kind='image' AND p.message_id IS NOT NULL THEN 'image'
+      WHEN m.kind='booking' AND e.id IS NOT NULL AND m.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END AS kind,
+ p.width,p.height,e.id AS "entryId",e.starts_at AS "startsAt",e.ends_at AS "endsAt",e.timezone,e.service_name AS "serviceName",e.status
+ FROM message_message m LEFT JOIN message_picture p ON p.message_id=m.id LEFT JOIN booking_entry e ON e.id=m.booking_entry_id
+ WHERE m.thread_id=$1`;
+type MessageRow = {
+  id: string;
+  sequence: number;
+  body: string;
+  createdAt: Date | string;
+  from: "me" | "peer";
+  kind: "text" | "image" | "booking";
+  width: number | null;
+  height: number | null;
+  entryId: string | null;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  timezone: string | null;
+  serviceName: string | null;
+  status: NonNullable<ChatMessage["booking"]>["status"] | null;
+};
+function message(row: MessageRow): ChatMessage {
+  return {
+    id: row.id,
+    sequence: row.sequence,
+    body: row.body,
+    createdAt: iso(row.createdAt),
+    from: row.from,
+    kind: row.kind,
+    ...(row.kind === "image"
+      ? { image: { width: row.width as number, height: row.height as number } }
+      : {}),
+    ...(row.kind === "booking"
+      ? {
+          booking: {
+            entryId: row.entryId as string,
+            startsAt: iso(row.startsAt as Date),
+            endsAt: iso(row.endsAt as Date),
+            timezone: row.timezone as string,
+            serviceName: row.serviceName as string,
+            status: row.status as NonNullable<ChatMessage["booking"]>["status"],
+          },
+        }
+      : {}),
+  };
+}
+/** What "+" in a conversation sends: stored like a review's photo, WebP up to 1600 × 1200. */
+const pictureSize = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
+export const dailyPictureLimit = 20;
+/** The fixed line of the card the server writes when an appointment is confirmed. */
+export const bookingMessageBody = "Termin potvrđen";
+type Picture = { bytes: Buffer; width: number; height: number };
 const joins = `JOIN auth_user peer ON peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END
  JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$1
  JOIN message_thread_member theirs ON theirs.thread_id=t.id AND theirs.user_id=peer.id
@@ -231,8 +296,13 @@ function project(row: ChatThread): ChatThread {
     readSequence: row.readSequence,
     unreadCount: row.unreadCount,
     lastMessage: row.lastMessage
-      ? { body: bounded(row.lastMessage.body, 200), createdAt: row.lastMessage.createdAt }
+      ? {
+          body: bounded(row.lastMessage.body, 200),
+          createdAt: row.lastMessage.createdAt,
+          kind: row.lastMessage.kind,
+        }
       : null,
+    image: row.image,
     // Absent unless the peer's choice closes the conversation, so older clients read the row as before.
     ...(row.contact ? { contact: row.contact } : {}),
   };
@@ -462,6 +532,87 @@ export function createMessagingService({
       });
     });
   }
+  /** One message, text or a picture, past every guard a send has; a known key returns its receipt. */
+  async function posted(
+    client: PoolClient,
+    signed: SignedSession,
+    id: string,
+    requestId: string,
+    intent: string,
+    content: string | Picture,
+  ): Promise<{ receipt: ChatReceipt; created: boolean }> {
+    const { actor, thread } = await context(client, signed, id),
+      prior = await receipt(client, actor.id, requestId, intent);
+    if (prior) return { receipt: prior, created: false };
+    const view = await threadView(client, actor.id, id);
+    if (view.blocked) fail(409, "MESSAGING_BLOCKED");
+    refuseContact(view.contact);
+    if (!view.canSend) fail(409, "CONVERSATION_UNAVAILABLE");
+    if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
+    typingUntil.delete(`${id}:${actor.id}`);
+    await rate(client, actor.id, "send");
+    if (typeof content !== "string") {
+      const today = (
+        await client.query<{ n: number }>(
+          "SELECT count(*)::integer AS n FROM message_message WHERE sender_user_id=$1 AND kind='image' AND created_at>clock_timestamp()-interval '1 day'",
+          [actor.id],
+        )
+      ).rows[0]?.n;
+      if (today === undefined || today >= dailyPictureLimit) fail(429, "MESSAGING_RATE_LIMIT");
+    }
+    const next = (
+      await client.query<{ latest_sequence: number }>(
+        "UPDATE message_thread SET latest_sequence=latest_sequence+1,updated_at=clock_timestamp() WHERE id=$1 RETURNING latest_sequence",
+        [id],
+      )
+    ).rows[0];
+    if (!next) fail(409, "CONVERSATION_UNAVAILABLE");
+    const messageId = randomUUID();
+    await client.query(
+      "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body,kind) VALUES($1,$2,$3,$4,$5,$6)",
+      [
+        messageId,
+        id,
+        actor.id,
+        next.latest_sequence,
+        typeof content === "string" ? content : "",
+        typeof content === "string" ? "text" : "image",
+      ],
+    );
+    if (typeof content !== "string")
+      await client.query(
+        "INSERT INTO message_picture(message_id,bytes,width,height) VALUES($1,$2,$3,$4)",
+        [messageId, content.bytes, content.width, content.height],
+      );
+    // "Nova poruka" by e-mail if it is still unread after a while; a conversation already
+    // waiting for its mail keeps the one row (migration 0077), and the text never goes.
+    await queueNotice(
+      client,
+      "new-message",
+      thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id,
+      { threadId: id, messageSequence: next.latest_sequence },
+      messageNoticeDelayMinutes,
+    );
+    // Whoever she writes to while she limits who may write is put among the allowed, so the
+    // answer can reach her and "Ukloni" on that list stays the whole truth.
+    if (thread.kind === "person")
+      await client.query(
+        `INSERT INTO message_permission(owner_id,sender_id,status)
+             SELECT $1::text,$2::text,'allowed' WHERE EXISTS (SELECT 1 FROM auth_account_preferences
+               WHERE user_id=$1 AND message_policy IN ('allowed','nobody'))
+             ON CONFLICT (owner_id,sender_id) DO UPDATE SET status='allowed',updated_at=clock_timestamp()
+             WHERE message_permission.status<>'allowed'`,
+        [actor.id, thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id],
+      );
+    return {
+      created: true,
+      receipt: await record(client, actor.id, requestId, "send", intent, {
+        threadId: id,
+        messageId,
+        sequence: next.latest_sequence,
+      }),
+    };
+  }
   return {
     async list(headers: Headers, input: unknown): Promise<ChatThreadPage> {
       const value = listInput(input),
@@ -514,28 +665,16 @@ export function createMessagingService({
         const { actor } = await context(client, signed, id),
           thread = await threadView(client, actor.id, id);
         const rows = (
-          await client.query<{
-            id: string;
-            sequence: number;
-            body: string;
-            createdAt: Date | string;
-            from: "me" | "peer";
-          }>(
-            "SELECT id,sequence,body,created_at AS \"createdAt\",CASE WHEN sender_user_id=$2 THEN 'me' ELSE 'peer' END AS \"from\" FROM message_message WHERE thread_id=$1 AND ($3::integer IS NULL OR sequence<$3) ORDER BY sequence DESC LIMIT 51",
+          await client.query<MessageRow>(
+            `${messageRows} AND ($3::integer IS NULL OR m.sequence<$3) ORDER BY m.sequence DESC LIMIT 51`,
             [id, actor.id, value.before ?? null],
           )
         ).rows;
-        const items: ChatMessage[] = rows
-          .slice(0, 50)
-          .reverse()
-          .map((row) => ({
-            id: row.id,
-            sequence: row.sequence,
-            body: row.body,
-            createdAt: iso(row.createdAt),
-            from: row.from,
-          }));
-        return { thread, items, hasMore: rows.length > 50 };
+        return {
+          thread,
+          items: rows.slice(0, 50).reverse().map(message),
+          hasMore: rows.length > 50,
+        };
       });
     },
     async send(
@@ -549,57 +688,67 @@ export function createMessagingService({
         requestId = uuid(key),
         intent = fingerprint({ operation: "send", id, ...value }),
         signed = await session(headers);
+      return transaction(
+        pool,
+        async (client) => (await posted(client, signed, id, requestId, intent, value.body)).receipt,
+      );
+    },
+    /**
+     * "+" in a conversation: one picture as a message of its own. Everything that stops a text
+     * message stops it, with the same codes; the same key returns the same message.
+     */
+    async sendImage(
+      headers: Headers,
+      inputId: string,
+      bytes: Uint8Array,
+      key: string,
+    ): Promise<{ message: ChatMessage; created: boolean }> {
+      const id = uuid(inputId),
+        requestId = uuid(key),
+        intent = fingerprint({ operation: "image", id }),
+        signed = await session(headers);
+      let picture: Picture;
+      try {
+        picture = await normalizeRasterImage(bytes, pictureSize);
+      } catch (error) {
+        if (error instanceof RasterImageError) fail(error.status, error.code);
+        throw error;
+      }
       return transaction(pool, async (client) => {
-        const { actor, thread } = await context(client, signed, id),
-          prior = await receipt(client, actor.id, requestId, intent);
-        if (prior) return prior;
-        const view = await threadView(client, actor.id, id);
-        if (view.blocked) fail(409, "MESSAGING_BLOCKED");
-        refuseContact(view.contact);
-        if (!view.canSend) fail(409, "CONVERSATION_UNAVAILABLE");
-        if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
-        typingUntil.delete(`${id}:${actor.id}`);
-        await rate(client, actor.id, "send");
-        const next = (
-          await client.query<{ latest_sequence: number }>(
-            "UPDATE message_thread SET latest_sequence=latest_sequence+1,updated_at=clock_timestamp() WHERE id=$1 RETURNING latest_sequence",
-            [id],
+        const { receipt: sent, created } = await posted(
+          client,
+          signed,
+          id,
+          requestId,
+          intent,
+          picture,
+        );
+        const row = (
+          await client.query<MessageRow>(`${messageRows} AND m.id=$3`, [
+            id,
+            signed.userId,
+            sent.messageId,
+          ])
+        ).rows[0];
+        if (!row) fail(404, "MESSAGE_NOT_FOUND");
+        return { message: message(row), created };
+      });
+    },
+    /** A message's picture, for the two sides of its conversation only. */
+    async image(headers: Headers, inputId: string, inputMessageId: string): Promise<Buffer> {
+      const id = uuid(inputId),
+        messageId = uuid(inputMessageId),
+        signed = await session(headers);
+      return transaction(pool, async (client) => {
+        await context(client, signed, id);
+        const row = (
+          await client.query<{ bytes: Buffer }>(
+            "SELECT p.bytes FROM message_picture p JOIN message_message m ON m.id=p.message_id WHERE m.thread_id=$1 AND m.id=$2",
+            [id, messageId],
           )
         ).rows[0];
-        if (!next) fail(409, "CONVERSATION_UNAVAILABLE");
-        const messageId = randomUUID();
-        await client.query(
-          "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body) VALUES($1,$2,$3,$4,$5)",
-          [messageId, id, actor.id, next.latest_sequence, value.body],
-        );
-        // "Nova poruka" by e-mail if it is still unread after a while; a conversation already
-        // waiting for its mail keeps the one row (migration 0077), and the text never goes.
-        await queueNotice(
-          client,
-          "new-message",
-          thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id,
-          { threadId: id, messageSequence: next.latest_sequence },
-          messageNoticeDelayMinutes,
-        );
-        // Whoever she writes to while she limits who may write is put among the allowed, so the
-        // answer can reach her and "Ukloni" on that list stays the whole truth.
-        if (thread.kind === "person")
-          await client.query(
-            `INSERT INTO message_permission(owner_id,sender_id,status)
-             SELECT $1::text,$2::text,'allowed' WHERE EXISTS (SELECT 1 FROM auth_account_preferences
-               WHERE user_id=$1 AND message_policy IN ('allowed','nobody'))
-             ON CONFLICT (owner_id,sender_id) DO UPDATE SET status='allowed',updated_at=clock_timestamp()
-             WHERE message_permission.status<>'allowed'`,
-            [
-              actor.id,
-              thread.left_user_id === actor.id ? thread.right_user_id : thread.left_user_id,
-            ],
-          );
-        return record(client, actor.id, requestId, "send", intent, {
-          threadId: id,
-          messageId,
-          sequence: next.latest_sequence,
-        });
+        if (!row) fail(404, "MESSAGE_NOT_FOUND");
+        return row.bytes;
       });
     },
     /**
@@ -780,6 +929,67 @@ export async function openConsentedPersonThread(
     [targetId, actorId],
   );
   return id;
+}
+
+/**
+ * The card "Termin potvrđen" in the member's conversation with the business, written in the
+ * owner's name once an appointment is confirmed (approved, accepted, or confirmed at once). The
+ * conversation is made if there was none. Nothing is written when either side blocks the other,
+ * the business is not public, or the card is already there. The message id, or null.
+ */
+export async function writeBookingMessage(pool: Pool, entryId: string): Promise<string | null> {
+  return transaction(pool, async (client) => {
+    const entry = (
+      await client.query<{ customer: string; owner: string; business: string }>(
+        `SELECT e.customer_user_id AS customer,b.owner_user_id AS owner,b.id AS business
+         FROM booking_entry e JOIN directory_business b ON b.id=e.business_id
+         JOIN auth_user c ON c.id=e.customer_user_id JOIN auth_user o ON o.id=b.owner_user_id
+         WHERE e.id=$1 AND e.kind='customer' AND e.status='confirmed'
+           AND b.status='published' AND b.deleted_at IS NULL AND e.customer_user_id<>b.owner_user_id
+           AND c.approval='approved' AND o.approval='approved'
+           AND NOT EXISTS (SELECT 1 FROM message_message m WHERE m.booking_entry_id=e.id)
+         FOR UPDATE OF b`,
+        [uuid(entryId)],
+      )
+    ).rows[0];
+    if (!entry || (await contactBlocked(client, entry.customer, entry.owner))) return null;
+    let id = (
+      await client.query<{ id: string }>(
+        "SELECT id FROM message_thread WHERE kind='business' AND business_id=$1 AND left_user_id=$2 AND right_user_id=$3 FOR UPDATE",
+        [entry.business, entry.customer, entry.owner],
+      )
+    ).rows[0]?.id;
+    if (id) {
+      const blocked = await client.query(
+        "SELECT 1 FROM message_thread_member WHERE thread_id=$1 AND blocked",
+        [id],
+      );
+      if (blocked.rowCount) return null;
+    } else {
+      id = randomUUID();
+      await client.query(
+        "INSERT INTO message_thread(id,kind,left_user_id,right_user_id,business_id,created_by_user_id) VALUES($1,'business',$2,$3,$4,$2)",
+        [id, entry.customer, entry.owner, entry.business],
+      );
+      await client.query(
+        "INSERT INTO message_thread_member(thread_id,user_id) VALUES($1,$2),($1,$3)",
+        [id, entry.customer, entry.owner],
+      );
+    }
+    const next = (
+      await client.query<{ latest_sequence: number }>(
+        "UPDATE message_thread SET latest_sequence=latest_sequence+1,updated_at=clock_timestamp() WHERE id=$1 AND latest_sequence<2147483646 RETURNING latest_sequence",
+        [id],
+      )
+    ).rows[0];
+    if (!next) return null;
+    const messageId = randomUUID();
+    await client.query(
+      "INSERT INTO message_message(id,thread_id,sender_user_id,sequence,body,kind,booking_entry_id) VALUES($1,$2,$3,$4,$5,'booking',$6)",
+      [messageId, id, entry.owner, next.latest_sequence, bookingMessageBody, entryId],
+    );
+    return messageId;
+  });
 }
 
 function markTyping(threadId: string, userId: string) {

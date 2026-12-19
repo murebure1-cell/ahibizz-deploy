@@ -120,6 +120,44 @@ export function recentDay(
   return localDate(date, locale, timeZone);
 }
 
+/** The clock of a moment in a time zone: "14:30". */
+export function clockTime(value: string | Date, timeZone: string = defaultTimeZone): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB-u-nu-latn", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).format(date);
+}
+
+/**
+ * The day and time of an appointment inside a sentence, as the notification list says it:
+ * "ponedjeljak 21. 12. u 14:30". The other languages use their own names and order.
+ */
+export function appointmentMoment(
+  value: string | Date,
+  locale: Locale,
+  timeZone: string = defaultTimeZone,
+): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  if (locale !== "bs")
+    return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone,
+    }).format(date);
+  const day = dayNumber(date, timeZone);
+  const name = (bosnianDayNames[day.weekday] ?? "").toLowerCase();
+  return `${name} ${day.day}. ${day.month}. u ${clockTime(date, timeZone)}`.trim();
+}
+
 // Written by hand: not every browser and Node build carries Bosnian names of days and months.
 const bosnianDayNames = [
   "Nedjelja",

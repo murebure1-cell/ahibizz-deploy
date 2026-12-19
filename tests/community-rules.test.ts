@@ -9,6 +9,7 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
     ["PUT", "/api/business-media/mine/eden/gallery"],
     ["PUT", "/api/reviews/businesses/eden/own"],
     ["POST", "/api/messaging/threads/abc/messages"],
+    ["PUT", "/api/messaging/threads/abc/image"],
     ["POST", "/api/directory/mine"],
     ["POST", "/api/directory/mine/eden/publish"],
     ["POST", "/api/stays/owner/eden"],

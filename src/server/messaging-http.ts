@@ -2,6 +2,7 @@ import {
   normalizeMessageBody,
   normalizeMessageSearch,
   readChatConversation,
+  readChatMessage,
   readChatReceipt,
   readChatThreadPage,
   readMessageRequestStatus,
@@ -9,6 +10,8 @@ import {
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import { getMessagingService, MessagingAccessError, type MessagingService } from "./messaging";
+import { ModerationError } from "./moderation/validation";
+import { readModerationImage } from "./moderation-http";
 
 const noCache = {
   "Cache-Control": "no-store",
@@ -18,7 +21,7 @@ const noCache = {
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
-    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block|typing))?)?)$`,
+    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block|typing|image|images/(${uuidPattern})))?)?)$`,
     "i",
   );
 function reply(body: unknown, status = 200) {
@@ -99,7 +102,8 @@ export function createMessagingHttpHandler({
       if (!match) return reply({ code: "NOT_FOUND" }, 404);
       if (url.hash) invalid();
       const id = match[1]?.toLowerCase(),
-        action = match[2]?.toLowerCase(),
+        pictureOf = match[3]?.toLowerCase(),
+        action = pictureOf ? "images" : match[2]?.toLowerCase(),
         asking = url.pathname.toLowerCase() === "/api/messaging/requests";
       if (request.method === "GET") {
         if (asking) return reply({ code: "NOT_FOUND" }, 404);
@@ -107,6 +111,19 @@ export function createMessagingHttpHandler({
           query(url, []);
           return reply({
             peerTyping: (await service.typing(request.headers, id)).peerTyping === true,
+          });
+        }
+        // A message's picture: only the two sides of the conversation, never kept by a cache.
+        if (pictureOf && id) {
+          query(url, []);
+          return new Response(new Uint8Array(await service.image(request.headers, id, pictureOf)), {
+            headers: {
+              "Cache-Control": "private, no-store",
+              "Content-Type": "image/webp",
+              "X-Content-Type-Options": "nosniff",
+              "Cross-Origin-Resource-Policy": "same-origin",
+              "Content-Security-Policy": "default-src 'none'; sandbox",
+            },
           });
         }
         if (action) return reply({ code: "NOT_FOUND" }, 404);
@@ -146,7 +163,23 @@ export function createMessagingHttpHandler({
           ),
         );
       }
-      if (request.method !== "POST" || (id && !action)) return reply({ code: "NOT_FOUND" }, 404);
+      // "+" in a conversation: the raw bytes of one picture; `key` makes a repeat safe.
+      if (request.method === "PUT") {
+        if (action !== "image" || !id) return reply({ code: "NOT_FOUND" }, 404);
+        query(url, ["key"]);
+        const key = url.searchParams.get("key") ?? "";
+        if (!uuid.test(key)) invalid();
+        if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);
+        const sent = await service.sendImage(
+          request.headers,
+          id,
+          await readModerationImage(request),
+          key.toLowerCase(),
+        );
+        return reply({ message: readChatMessage(sent.message) }, sent.created ? 201 : 200);
+      }
+      if (request.method !== "POST" || (id && !action) || action === "image" || action === "images")
+        return reply({ code: "NOT_FOUND" }, 404);
       if (url.searchParams.size) invalid();
       if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);
       if (
@@ -220,7 +253,8 @@ export function createMessagingHttpHandler({
     } catch (error) {
       if (error instanceof MessagingAccessError)
         return reply({ code: error.code, ...error.detail }, error.status);
-      if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
+      if (error instanceof AccountAccessError || error instanceof ModerationError)
+        return reply({ code: error.code }, error.status);
       return reply({ code: "MESSAGING_UNAVAILABLE" }, 503);
     }
   };
