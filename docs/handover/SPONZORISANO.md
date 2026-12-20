@@ -28,8 +28,8 @@ nedostaje gasi ponudu (503 / 404), ne zaokružuje se.
   transakciji, dok je red naloga zaključan. Ponovljen zahtjev s istim `requestId` vraća isti red i
   ne skida ništa (`UNIQUE (owner_id, request_id)`).
 - Nedovoljno kredita: odbijeno, ekran kaže „Nedostaje N kredita” i „Kupi kredite”.
-- Kapacitet je pravilo iz 0054: baner 1, „Prvi u pretrazi” 6, ostala 3 istovremeno po gradu ili
-  kategoriji. Pun: „Ovo mjesto je trenutno zauzeto do {datum}.” (najraniji kraj), a ako se
+- Kapacitet je pravilo iz 0054: baner 5 po gradu (0124, odluka vlasnika 19. 12.; stari baner bez
+  grada 1), „Prvi u pretrazi” 6, ostala 3 istovremeno po gradu ili kategoriji. Pun: „Ovo mjesto je trenutno zauzeto do {datum}.” (najraniji kraj), a ako se
   odbijanje desi tek u okidaču baze, bez datuma.
 - Jedno mjesto iste vrste po djelatnosti dok traje.
 - Baner: slika JPG/PNG/WebP do 1 MB, sprema se kao WebP do 1600 × 1200 (`promotion_banner_image`).
@@ -49,6 +49,11 @@ nedostaje gasi ponudu (503 / 404), ne zaokružuje se.
   (`AHIBIZZ_BILLING=test`); u live modu se ne vidi.
 - Kupuje se samo na webu: `/naplata/sponzorisano`, `/api/checkout/sponsored` i `/oglasavanje` ne
   postoje u izdanju za Google Play (`next.config.ts`).
+- Aplikacija (oba izdanja, od 20. 12. 2026.): `GET /api/credits` (stanje i historija, bez paketa i
+  narudžbe), `GET /api/credits/sponsored` (cijene u kreditima, mjesta jedne djelatnosti, puni
+  gradovi i „Moje promocije”) i `POST /api/credits/sponsored` (isti `createSwitchOnHandler` kao
+  web). Postoje gdje postoje krediti (`creditsMode()`, i u Play izdanju), jer se tamo krediti
+  troše, a ne kupuju; `server/promotions/sponsored-http.ts`.
 - Brisanje naloga: slike banera se brišu (0054), redovi narudžbi i knjiženja kredita ostaju.
 
 ## Gdje se vidi

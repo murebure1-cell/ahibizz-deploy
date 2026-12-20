@@ -50,9 +50,12 @@ export function billingMode(env: Environment = process.env): BillingMode | null 
  * The billing configuration, or null when billing is off, in the Play edition, or when a value
  * of the selected mode is missing or malformed. Only the selected mode's variables are read.
  */
-export function billingConfiguration(env: Environment = process.env): BillingConfig | null {
+export function billingConfiguration(
+  env: Environment = process.env,
+  play = IS_PLAY_EDITION,
+): BillingConfig | null {
   const mode = billingMode(env);
-  if (!mode || IS_PLAY_EDITION) return null;
+  if (!mode || play) return null;
   const prefix = mode === "test" ? "DODO_TEST_" : "DODO_LIVE_";
   const apiKey = env[`${prefix}API_KEY`] ?? "";
   const webhookSecret = env[`${prefix}WEBHOOK_SECRET`] ?? "";
@@ -102,4 +105,13 @@ export function billingOffered(): boolean {
 /** Whether Ahi credits can be bought now: billing is offered and the three packs have products. */
 export function creditsOffered(): boolean {
   return billingOffered() && billingConfiguration()?.creditProducts !== undefined;
+}
+
+/**
+ * The billing mode Ahi credits are kept in wherever they exist, the Play edition included: there
+ * they are shown and spent on "Sponzorisano", never bought (the owner's decision of 2026-12-19).
+ * Null while billing is off or the three credit packs are not all set, exactly as on the web.
+ */
+export function creditsMode(env: Environment = process.env): BillingMode | null {
+  return billingConfiguration(env, false)?.creditProducts ? billingMode(env) : null;
 }

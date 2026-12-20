@@ -124,4 +124,5 @@ export const migrationVersions = [
   "0121_business_kinds_menu_file.sql",
   "0122_stay_fields_reel_comments.sql",
   "0123_analytics_reels_towns.sql",
+  "0124_sponsored_five_banners.sql",
 ];

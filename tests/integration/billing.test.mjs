@@ -42,7 +42,16 @@ import {
   deliverNextSponsoredNotice,
   queueSponsoredNotices,
 } from "../../src/server/promotions/notice-mail.ts";
-import { decideBanner, switchOnPlace } from "../../src/server/promotions/sponsored.ts";
+import {
+  decideBanner,
+  readSponsoredPlacements,
+  readSponsoredState,
+  switchOnPlace,
+} from "../../src/server/promotions/sponsored.ts";
+import {
+  createCreditReads,
+  createSwitchOnHandler,
+} from "../../src/server/promotions/sponsored-http.ts";
 import { prepareDuePosts } from "../../src/server/social-posts.ts";
 import { holdPackage } from "./package-fixture.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
@@ -3326,12 +3335,255 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(row.scope_key, "mostar");
           assert.equal(row.starts_at.getTime(), approvedAt.getTime());
           assert.equal(row.ends_at.getTime() - row.starts_at.getTime(), 7 * 86400000);
-          // One banner per city: the second owner is told it is taken, and keeps the credits.
+          // Up to five banners in one city (0124): four more owners get theirs, waiting or not.
+          await new Promise((done) => setTimeout(done, Math.max(0, approvedAt - Date.now() + 20)));
+          const others = ["sp4", "spb5", "spb6", "spb7"];
+          for (const user of others.slice(1)) {
+            await member(user);
+            await give(user, 400);
+          }
+          for (const user of others)
+            assert.equal(
+              (
+                await place(
+                  user,
+                  user === "sp4" ? b4 : await spBusiness(user, "Mostar"),
+                  "banner",
+                  {
+                    city: "Mostar",
+                  },
+                )
+              ).status,
+              "pending",
+            );
+          // The sixth is told it is taken until the first frees, and keeps the credits.
+          const { until } = await one(
+            "SELECT min(ends_at) AS until FROM promotion_order WHERE kind='banner' AND scope_key='mostar' AND status IN ('pending','active')",
+          );
+          await member("spb8");
+          await give("spb8", 400);
+          const b8 = await spBusiness("spb8", "Mostar");
           await assert.rejects(
-            place("sp4", b4, "banner", { city: "Mostar" }),
+            place("spb8", b8, "banner", { city: "Mostar" }),
+            (error) => error.code === "PLACE_TAKEN" && error.detail.until === until.toISOString(),
+          );
+          // The database holds the same line when the code's own count does not see the five
+          // (a period that starts before them): the guard of 0124 refuses the sixth.
+          await assert.rejects(
+            inTransaction((client) =>
+              switchOnPlace(
+                client,
+                "test",
+                "spb8",
+                {
+                  requestId: randomUUID(),
+                  businessId: b8,
+                  kind: "banner",
+                  days: 7,
+                  city: "Mostar",
+                  image: null,
+                },
+                { bytes: Buffer.from("webp"), width: 1600, height: 1200 },
+                new Date(Date.now() - 3600000),
+              ),
+            ),
             (error) => error.code === "PLACE_TAKEN",
           );
-          assert.equal(await balance("sp4"), 400);
+          assert.equal(await balance("spb8"), 400);
+          // The owner's screen says which cities are full, and until when.
+          const state = await readSponsoredState(pool, "test", "spb8", b8, new Date());
+          assert.deepEqual(state.fullCities, [{ name: "Mostar", until: until.toISOString() }]);
+          assert.ok(state.cities.includes("Mostar"));
+          assert.equal(state.places.find((entry) => entry.kind === "banner").takenUntil, undefined);
+        },
+      );
+
+      await t.test(
+        "sponzorisano in the app: credits read and spent without any purchase, the web's checks",
+        async () => {
+          // A session as better-auth keeps it; the stand-in only finds it by a test header.
+          const sessions = new Map();
+          const auth = {
+            api: {
+              getSession: async ({ headers }) =>
+                sessions.get(headers.get("x-test-session")) ?? null,
+            },
+          };
+          const signIn = async (user) => {
+            const id = randomUUID();
+            const token = randomUUID();
+            await q(
+              `INSERT INTO auth_session (id,"expiresAt",token,"userId") VALUES ($1, now() + interval '1 day', $2, $3)`,
+              [id, token, user],
+            );
+            sessions.set(id, { session: { id, token, userId: user }, user: { id: user } });
+            return { "x-test-session": id, "X-AhiBizz-Account-ID": user };
+          };
+          const origin = "https://ahibizz.test";
+          const deps = () => ({ pool, auth, config: { mode: "test" }, origin });
+          const reads = createCreditReads(deps);
+          const spend = createSwitchOnHandler(deps);
+          const get = async (read, path, headers) => {
+            const response = await read(new Request(`${origin}${path}`, { headers }));
+            return { status: response.status, body: await response.json() };
+          };
+          const post = async (headers, fields) => {
+            const form = new FormData();
+            for (const [key, value] of Object.entries(fields)) form.set(key, value);
+            const body = new Request(`${origin}/api/credits/sponsored`, {
+              method: "POST",
+              body: form,
+            });
+            const bytes = await body.arrayBuffer();
+            const response = await spend(
+              new Request(`${origin}/api/credits/sponsored`, {
+                method: "POST",
+                body: bytes,
+                headers: {
+                  ...headers,
+                  origin,
+                  "content-type": body.headers.get("content-type"),
+                  "content-length": String(bytes.byteLength),
+                },
+              }),
+            );
+            return { status: response.status, body: await response.json() };
+          };
+
+          await member("spa1");
+          const b = await spBusiness("spa1", "Zenica");
+          await give("spa1", 300);
+          const headers = await signIn("spa1");
+
+          // The balance and its history, without a pack, a price in money or an open order.
+          const credits = await get(reads.credits, "/api/credits", headers);
+          assert.equal(credits.status, 200);
+          assert.deepEqual(Object.keys(credits.body).sort(), ["balance", "history"]);
+          assert.equal(credits.body.balance, 300);
+          assert.deepEqual(
+            credits.body.history.map((entry) => [entry.kind, entry.delta]),
+            [["admin", 300]],
+          );
+
+          // Prices in credits, the four places of the business, and no placements yet.
+          const before = await get(
+            reads.sponsored,
+            `/api/credits/sponsored?business=${b}`,
+            headers,
+          );
+          assert.equal(before.status, 200);
+          assert.equal(before.body.business.id, b);
+          assert.equal(before.body.prices.category[7], 100);
+          assert.deepEqual(
+            before.body.places.map((entry) => [entry.kind, entry.state]),
+            [
+              ["banner", "off"],
+              ["nearby", "off"],
+              ["category", "off"],
+              ["home", "off"],
+            ],
+          );
+          assert.deepEqual(before.body.placements, []);
+
+          // Switching "Prvi u kategoriji" on takes the credits once, however often it is sent.
+          const requestId = randomUUID();
+          const fields = { requestId, businessId: b, kind: "category", days: "7" };
+          const first = await post(headers, fields);
+          assert.equal(first.status, 201);
+          assert.deepEqual(first.body, {
+            orderId: first.body.orderId,
+            status: "active",
+            balance: 200,
+          });
+          const again = await post(headers, fields);
+          assert.equal(again.status, 201);
+          assert.equal(again.body.orderId, first.body.orderId);
+          assert.equal(await balance("spa1"), 200);
+          // The same kind again while it stands: refused.
+          assert.deepEqual(await post(headers, { ...fields, requestId: randomUUID() }), {
+            status: 409,
+            body: { code: "ALREADY_ON" },
+          });
+          // Too few credits: how many are missing, nothing written.
+          assert.deepEqual(
+            await post(headers, { ...fields, requestId: randomUUID(), kind: "home", days: "30" }),
+            { status: 409, body: { code: "NOT_ENOUGH_CREDITS", missing: 600 } },
+          );
+          // Another owner's business, an unknown kind.
+          await member("spa2");
+          const foreign = await spBusiness("spa2", "Zenica");
+          assert.deepEqual(
+            await post(headers, { ...fields, requestId: randomUUID(), businessId: foreign }),
+            { status: 404, body: { code: "BUSINESS_NOT_FOUND" } },
+          );
+          assert.deepEqual(
+            await post(headers, { ...fields, requestId: randomUUID(), kind: "naslovna" }),
+            { status: 400, body: { code: "INVALID_INPUT" } },
+          );
+          assert.equal(await balance("spa1"), 200);
+
+          // The place now stands, and "Moje promocije" lists it with its city or category.
+          const after = await get(reads.sponsored, "/api/credits/sponsored", headers);
+          const category = after.body.places.find((entry) => entry.kind === "category");
+          assert.equal(category.state, "active");
+          assert.equal(category.scope, "Restorani");
+          assert.deepEqual(
+            after.body.placements.map((entry) => ({
+              ...entry,
+              startsAt: typeof entry.startsAt,
+              endsAt: typeof entry.endsAt,
+            })),
+            [
+              {
+                id: first.body.orderId,
+                businessId: b,
+                businessTitle: "Djelatnost spa1",
+                kind: "category",
+                state: "active",
+                startsAt: "string",
+                endsAt: "string",
+                days: 7,
+                scope: "Restorani",
+                credits: 100,
+              },
+            ],
+          );
+          // Its spend is in the history with the place and its days.
+          const spent = await get(reads.credits, "/api/credits", headers);
+          assert.deepEqual(spent.body.history[0], {
+            kind: "spend",
+            delta: -100,
+            at: spent.body.history[0].at,
+            place: "category",
+            days: 7,
+          });
+          // Once its days are over it is "ended"; a business not the caller's is not found.
+          const later = new Date(Date.now() + 8 * 86400000);
+          assert.equal(
+            (await readSponsoredPlacements(pool, "test", "spa1", later))[0].state,
+            "ended",
+          );
+          assert.deepEqual(
+            await get(reads.sponsored, `/api/credits/sponsored?business=${foreign}`, headers),
+            { status: 404, body: { code: "BUSINESS_NOT_FOUND" } },
+          );
+          // Live credits and places are another account book: none of them here.
+          assert.deepEqual(await readSponsoredPlacements(pool, "live", "spa1", new Date()), []);
+
+          // The administration holds no credits: refused, as on the web.
+          const operator = await signIn("owner");
+          assert.deepEqual(await get(reads.credits, "/api/credits", operator), {
+            status: 409,
+            body: { code: "NOT_ELIGIBLE" },
+          });
+          // Another account's id with this session: refused before anything is read.
+          assert.deepEqual(
+            await get(reads.credits, "/api/credits", {
+              ...headers,
+              "X-AhiBizz-Account-ID": "spa2",
+            }),
+            { status: 401, body: { code: "ACCOUNT_IDENTITY_CHANGED" } },
+          );
         },
       );
 
