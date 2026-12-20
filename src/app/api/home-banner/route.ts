@@ -1,6 +1,6 @@
 import { administrationWhileClosed } from "../../../server/closed-api";
 import { readHomeBanner } from "../../../server/home-banner";
-import { readSponsoredBanner, readSponsoredBanners } from "../../../server/promotions/home-banner";
+import { readSponsoredBanners, sponsoredBannerTurn } from "../../../server/promotions/home-banner";
 import { currentReelViewer } from "../../../server/reels/viewer";
 
 export const runtime = "nodejs";
@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 async function banner(request: Request) {
   const city = (new URL(request.url).searchParams.get("mjesto") ?? "").trim().slice(0, 120);
   const viewer = await currentReelViewer();
-  const shown = (await readSponsoredBanner(city, viewer)) ?? (await readHomeBanner(viewer));
+  // One read: `banner` is always one of `banners` (or the administration's own when none).
   const banners = await readSponsoredBanners(city, viewer);
+  const shown = sponsoredBannerTurn(banners) ?? (await readHomeBanner(viewer));
   return Response.json(
     { banner: shown, banners },
     { headers: { "Cache-Control": "private, no-store" } },

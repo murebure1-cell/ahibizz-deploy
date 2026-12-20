@@ -75,13 +75,17 @@ export async function readSponsoredBanners(
   }
 }
 
-/** One of this city's banners now: they take turns a minute each; null if there is none. */
+/** The banner whose turn it is: they take turns a minute each; null if there is none. */
+export function sponsoredBannerTurn(banners: HomeBannerView[], now = Date.now()) {
+  return banners[Math.floor(now / 60000) % banners.length] ?? null;
+}
+
+/** One of this city's banners now; null if there is none. */
 export async function readSponsoredBanner(
   city: string,
   blockViewer: string | null,
 ): Promise<HomeBannerView | null> {
-  const banners = await readSponsoredBanners(city, blockViewer);
-  return banners[Math.floor(Date.now() / 60000) % banners.length] ?? null;
+  return sponsoredBannerTurn(await readSponsoredBanners(city, blockViewer));
 }
 
 /** The picture of a banner that stands now; any other is not served to the public. */
