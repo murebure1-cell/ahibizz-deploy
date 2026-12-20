@@ -3629,7 +3629,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await deliverNextSponsoredNotice(pool, "https://ahibizz.test", collect, true),
             "idle",
           );
-          for (let i = 0; i < 10; i++)
+          // Other tests' places (up to five banners per city since 0124) share the queue.
+          for (let i = 0; i < 100; i++)
             if (
               (await deliverNextSponsoredNotice(pool, "https://ahibizz.test", collect, false)) ===
               "idle"
