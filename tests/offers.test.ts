@@ -31,7 +31,12 @@ test("an offer follows the drawn rules: 5–50%, at most 30 days, never in the p
     gift: null,
     terms: null,
     maxTotal: null,
+    photoSlot: null,
+    notify: true,
   });
+  // A picture of the gallery and a quiet publish (board Nova-akcija; migration 0116).
+  const quiet = readOfferInput({ ...good, photoSlot: 3, notify: false }, today);
+  assert.deepEqual([quiet.photoSlot, quiet.notify], [3, false]);
   const refused = (change: Record<string, unknown>, code = "INVALID_OFFER") =>
     assert.throws(() => readOfferInput({ ...good, ...change }, today), { code });
   refused({ value: 4 });
@@ -45,6 +50,10 @@ test("an offer follows the drawn rules: 5–50%, at most 30 days, never in the p
   refused({ repeat: "hourly" });
   refused({ kind: "gift", value: null });
   refused({ extra: true });
+  refused({ photoSlot: 0 }, "OFFER_PHOTO_INVALID");
+  refused({ photoSlot: 9 }, "OFFER_PHOTO_INVALID");
+  refused({ photoSlot: "3" }, "OFFER_PHOTO_INVALID");
+  refused({ notify: "no" });
   refused({ startsOn: "2026-02-30", endsOn: "2026-03-01" });
   // Thirty days is the limit itself.
   assert.equal(readOfferInput({ ...good, endsOn: "2027-01-15" }, today).endsOn, "2027-01-15");
@@ -116,10 +125,20 @@ function handler(calls: string[] = []) {
     counter: async (_h: Headers, id: string) => (calls.push(`counter ${id}`), {}),
     redeem: async (_h: Headers, token: string) => (calls.push(`redeem ${token}`), {}),
     dispute: async (_h: Headers, id: string) => (calls.push(`dispute ${id}`), {}),
+    pass: async (_h: Headers, id: string) => (calls.push(`pass ${id}`), {}),
+    passState: async (_h: Headers, id: string) => (calls.push(`passState ${id}`), {}),
+    redeemPass: async (_h: Headers, body: unknown) => (
+      calls.push(`redeemPass ${JSON.stringify(body)}`), {}
+    ),
+    save: async (_h: Headers, id: string, body: unknown) => (
+      calls.push(`save ${id} ${JSON.stringify(body)}`), {}
+    ),
+    saved: async (_h: Headers, page: number) => (calls.push(`saved ${page}`), {}),
   } as unknown as OfferService;
   return createOffersHandler({
     service: () => service,
     publicOffers: async (id) => (calls.push(`public ${id}`), []),
+    publicOffer: async (id) => (calls.push(`publicOne ${id}`), id === baseOffer ? { id } : null),
     baseURL: () => baseURL,
   });
 }
@@ -127,9 +146,10 @@ function call(
   http: (request: Request) => Promise<Response>,
   method: string,
   path: string,
-  init: { body?: unknown; origin?: string; type?: string } = {},
+  init: { body?: unknown; origin?: string; type?: string; account?: string } = {},
 ) {
   const headers = new Headers({ Origin: init.origin ?? baseURL });
+  if (init.account) headers.set("X-AhiBizz-Account-ID", init.account);
   if (init.body !== undefined) headers.set("Content-Type", init.type ?? "application/json");
   return http(
     new Request(`${baseURL}/api/offers/${path}`, {
@@ -174,6 +194,89 @@ test("the interface routes each address and refuses a change from elsewhere", as
   assert.equal((await call(http, "POST", "redeem", { body: { token: 5 } })).status, 400);
   assert.equal((await call(http, "GET", `${id}/end`)).status, 404);
   assert.equal((await call(http, "DELETE", `${id}/end`)).status, 405);
+  assert.deepEqual(calls, [], "nothing refused reached the service");
+});
+
+test("the buyer's pass: a random token stored as its hash, four digits, two minutes", async () => {
+  const { newPassToken, passTokenHash, newPassCode, passCodeShape, passLabel, passState } =
+    await import("../src/server/offers/code");
+  const { passSeconds, discountTokenHash } = await import("../src/server/offers/code");
+  const a = newPassToken();
+  assert.match(a.token, /^p\.[A-Za-z0-9_-]{22}$/);
+  assert.notEqual(a.token, newPassToken().token);
+  assert.equal(a.hash.length, 32);
+  assert.deepEqual(passTokenHash(a.token), a.hash);
+  assert.equal(passTokenHash(`${a.token}x`), null);
+  assert.equal(passTokenHash(`d${a.token.slice(1)}`), null, "a counter code is not a pass");
+  assert.equal(discountTokenHash(a.token), null, "a pass is not a counter code");
+  assert.equal(tokenOffer(a.token), null, "the offer path never reads a pass");
+  for (let i = 0; i < 200; i++) assert.match(newPassCode(), passCodeShape);
+  assert.ok(!passCodeShape.test("12345") && !passCodeShape.test("12a4"));
+  assert.equal(passLabel("Pekara Zrno"), "ZRNO");
+  assert.equal(passLabel("  Ćevabdžinica „Željo” "), "ŽELJO");
+  assert.equal(passLabel("Automehaničarska radnja"), "RADNJA");
+  assert.equal(passLabel("Restoran Mediteranski"), "MEDITERA");
+  assert.equal(passLabel("—"), "");
+  assert.equal(passSeconds, 120);
+  const now = 1_800_000_000_000;
+  const pass = { usedAt: null, endedAt: null, expiresAt: new Date(now + passSeconds * 1000) };
+  assert.equal(passState(pass, now), "waiting");
+  assert.equal(passState(pass, now + passSeconds * 1000 - 1), "waiting");
+  assert.equal(passState(pass, now + passSeconds * 1000), "expired");
+  assert.equal(passState({ ...pass, endedAt: new Date(now) }, now), "expired", "a newer pass");
+  assert.equal(
+    passState({ ...pass, usedAt: new Date(now) }, now + 10 * passSeconds * 1000),
+    "used",
+    "a used pass stays used",
+  );
+  const sql = readFileSync("db/migrations/0116_offer_passes.sql", "utf8");
+  assert.match(sql, /token_hash bytea NOT NULL UNIQUE/);
+  assert.match(sql, /code text NOT NULL CHECK \(code ~ '\^\[0-9\]\{4\}\$'\)/);
+  assert.match(sql, /AFTER UPDATE OF erased_at ON auth_user/);
+  assert.doesNotMatch(sql, /\btoken text\b/, "the token itself is never stored");
+});
+
+test("the pass and saved addresses stand before the ones that read an offer id", async () => {
+  const calls: string[] = [];
+  const http = handler(calls);
+  const id = baseOffer;
+  assert.deepEqual(await (await call(http, "GET", `public/${id}`)).json(), { offer: { id } });
+  const missing = await call(http, "GET", "public/1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11");
+  assert.deepEqual([missing.status, await missing.json()], [404, { code: "OFFER_NOT_FOUND" }]);
+  // Making a pass is a GET that changes state: without the header a cross-site visit cannot
+  // send, nothing is made.
+  const visit = await call(http, "GET", `${id}/pass`);
+  assert.deepEqual([visit.status, await visit.json()], [401, { code: "AUTHENTICATION_REQUIRED" }]);
+  assert.deepEqual(calls, [`publicOne ${id}`, "publicOne 1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11"]);
+  assert.equal((await call(http, "GET", `${id}/pass`, { account: "u1" })).status, 200);
+  assert.equal((await call(http, "GET", `passes/${id}`)).status, 200);
+  assert.equal((await call(http, "POST", "passes/redeem", { body: { token: "p.x" } })).status, 200);
+  assert.equal((await call(http, "POST", `${id}/save`, { body: { saved: true } })).status, 200);
+  assert.equal((await call(http, "GET", "saved")).status, 200);
+  assert.equal((await call(http, "GET", "saved?page=3")).status, 200);
+  assert.deepEqual(calls, [
+    `publicOne ${id}`,
+    "publicOne 1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11",
+    `pass ${id}`,
+    `passState ${id}`,
+    'redeemPass {"token":"p.x"}',
+    `save ${id} {"saved":true}`,
+    "saved 1",
+    "saved 3",
+  ]);
+  calls.length = 0;
+  for (const path of ["saved?page=0", "saved?page=x", "saved?page=2&q=1", "saved?q=1"])
+    assert.equal((await call(http, "GET", path)).status, 400, path);
+  assert.equal((await call(http, "GET", `public/${id}?business=${id}`)).status, 400);
+  assert.equal((await call(http, "GET", `${id}/pass?x=1`)).status, 400);
+  assert.equal((await call(http, "POST", `public/${id}`, { body: {} })).status, 405);
+  assert.equal((await call(http, "POST", `${id}/pass`, { body: {} })).status, 404);
+  assert.equal((await call(http, "GET", "passes/redeem/x")).status, 404);
+  assert.equal(
+    (await call(http, "POST", "passes/redeem", { body: {}, origin: "https://evil.invalid" }))
+      .status,
+    403,
+  );
   assert.deepEqual(calls, [], "nothing refused reached the service");
 });
 
@@ -267,6 +370,7 @@ test("the counter discount addresses reach the service and nothing else", async 
   const http = createOffersHandler({
     service: () => service,
     publicOffers: async () => [],
+    publicOffer: async () => null,
     baseURL: () => baseURL,
   });
   const post = (path: string, body: unknown, origin = baseURL) =>

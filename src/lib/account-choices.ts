@@ -5,6 +5,9 @@
  */
 export type AddressAs = "brat" | "sestra";
 export const addressAsValues = ["brat", "sestra"] as const satisfies readonly AddressAs[];
+/** What the person is here for, from the first entry's "Šta tražiš u AhiBizzu?" (migration 0126). */
+export type Seeking = "services" | "job" | "business";
+export const seekingValues = ["services", "job", "business"] as const satisfies readonly Seeking[];
 
 export type AccountChoices = {
   showCity: boolean;
@@ -21,9 +24,27 @@ export type AccountChoices = {
   emailMessages: boolean;
   /** "Nova recenzija" by e-mail to the owner of the business. */
   emailReviews: boolean;
+  /** "Novosti AhiBizza" (migration 0120): kept and obeyed by any later news push. */
+  pushNews: boolean;
+  /** "Nalog i sigurnost": the push about the account's own businesses; e-mails always go. */
+  pushAccount: boolean;
+  /** Whether the public profile counts her reviews, her reels, and shows her badges. */
+  showReviews: boolean;
+  showReels: boolean;
+  showBadges: boolean;
   /** "Brat" or "sestra", asked at sign-up (migration 0111); null until chosen. */
   addressAs: AddressAs | null;
+  /** Any of the three, each once, in the order given; empty until answered. */
+  seeking: Seeking[];
 };
+/** The choices of migration 0120; a server from before it sends none of them, and all are on. */
+const laterChoiceKeys = [
+  "pushNews",
+  "pushAccount",
+  "showReviews",
+  "showReels",
+  "showBadges",
+] as const;
 export const accountChoiceKeys = [
   "showCity",
   "showFriendCount",
@@ -35,7 +56,8 @@ export const accountChoiceKeys = [
   "sistersBenefits",
   "emailMessages",
   "emailReviews",
-] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs">[];
+  ...laterChoiceKeys,
+] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs" | "seeking">[];
 
 /** "brat", "sestra" or null; undefined for anything else. */
 export const readAddressAs = (value: unknown): AddressAs | null | undefined =>
@@ -45,6 +67,14 @@ export const readAddressAs = (value: unknown): AddressAs | null | undefined =>
       ? (value as AddressAs)
       : undefined;
 
+/** Up to three known values, none twice; undefined for anything else. */
+export const readSeeking = (value: unknown): Seeking[] | undefined =>
+  Array.isArray(value) &&
+  value.every((item) => (seekingValues as readonly unknown[]).includes(item)) &&
+  new Set(value).size === value.length
+    ? (value as Seeking[])
+    : undefined;
+
 export function readAccountChoices(value: unknown): AccountChoices {
   const row = value as Record<string, unknown> | null;
   // An older server sends no addressAs: not chosen yet.
@@ -53,10 +83,17 @@ export function readAccountChoices(value: unknown): AccountChoices {
   if (
     !row ||
     typeof row !== "object" ||
-    accountChoiceKeys.some((k) => typeof row[k] !== "boolean") ||
+    accountChoiceKeys.some((k) =>
+      row[k] === undefined && (laterChoiceKeys as readonly string[]).includes(k)
+        ? false
+        : typeof row[k] !== "boolean",
+    ) ||
     addressAs === undefined
   )
     throw new Error("invalid_account_choices");
+  // A server from before migration 0126 sends no seeking: not answered yet.
+  const seeking = readSeeking(row.seeking ?? []);
+  if (!seeking) throw new Error("invalid_account_choices");
   return {
     showCity: row.showCity as boolean,
     showFriendCount: row.showFriendCount as boolean,
@@ -68,7 +105,13 @@ export function readAccountChoices(value: unknown): AccountChoices {
     sistersBenefits: row.sistersBenefits as boolean,
     emailMessages: row.emailMessages as boolean,
     emailReviews: row.emailReviews as boolean,
+    pushNews: row.pushNews !== false,
+    pushAccount: row.pushAccount !== false,
+    showReviews: row.showReviews !== false,
+    showReels: row.showReels !== false,
+    showBadges: row.showBadges !== false,
     addressAs,
+    seeking,
   };
 }
 

@@ -10,6 +10,7 @@ import {
   readOwnReviewState,
   readPublicReview,
   readReviewModerationPage,
+  readReviewPage,
   readReviewSummary,
   readVisitDate,
   reviewToday,
@@ -97,6 +98,55 @@ test("summary accepts real count/sum and rejects impossible or coerced aggregate
     { count: 1, sum: 1.5 },
   ])
     assert.throws(() => readReviewSummary(value));
+});
+test("tags are optional, known, each once and in the list's order", () => {
+  assert.equal(commandInput(input, "save").tags, undefined);
+  assert.deepEqual(commandInput({ ...input, tags: [] }, "save").tags, []);
+  assert.deepEqual(commandInput({ ...input, tags: ["good_price", "tasty"] }, "save").tags, [
+    "tasty",
+    "good_price",
+  ]);
+  for (const tags of [
+    ["nope"],
+    ["tasty", "tasty"],
+    ["tasty", "friendly", "clean", "fast", "good_price", "tasty"],
+    "tasty",
+    null,
+    [1],
+  ])
+    assert.throws(() => commandInput({ ...input, tags }, "save"), ReviewsAccessError);
+  // Tags belong to saving only.
+  assert.throws(() =>
+    commandInput({ expectedVersion: 1, idempotencyKey: key, tags: [] }, "withdraw"),
+  );
+});
+test("the bars must add up to the count; tags and photos default to none", () => {
+  const page = (summary: unknown) =>
+    readReviewPage({ items: [], page: 1, hasMore: false, summary });
+  const byRating = { 1: 0, 2: 1, 3: 0, 4: 0, 5: 2, 6: 9 };
+  assert.deepEqual(page({ count: 3, sum: 12, byRating }).summary, {
+    count: 3,
+    sum: 12,
+    byRating: { 1: 0, 2: 1, 3: 0, 4: 0, 5: 2 },
+  });
+  assert.deepEqual(page({ count: 3, sum: 12 }).summary, { count: 3, sum: 12 });
+  for (const wrong of [
+    { 1: 0, 2: 1, 3: 0, 4: 0, 5: 1 },
+    { 1: 0, 2: 1, 3: 0, 4: 0 },
+    { 1: -1, 2: 2, 3: 0, 4: 0, 5: 2 },
+    { 1: "0", 2: 1, 3: 0, 4: 0, 5: 2 },
+    null,
+  ])
+    assert.throws(() => page({ count: 3, sum: 12, byRating: wrong }));
+  const plain = readPublicReview(review);
+  assert.deepEqual([plain.tags, plain.photos], [[], []]);
+  const photo = { slot: 2, version: 7, width: 1200, height: 900, bytes: "never" };
+  const full = readPublicReview({ ...review, tags: ["fast", "tasty"], photos: [photo] });
+  assert.deepEqual(full.tags, ["tasty", "fast"]);
+  assert.deepEqual(full.photos, [{ slot: 2, version: 7, width: 1200, height: 900 }]);
+  assert.throws(() => readPublicReview({ ...review, tags: ["nope"] }));
+  assert.throws(() => readPublicReview({ ...review, photos: [{ ...photo, slot: 4 }] }));
+  assert.throws(() => readPublicReview({ ...review, photos: [photo, photo, photo, photo] }));
 });
 test("shared SQL projection excludes withdrawn, hidden and current self ownership", () => {
   const sql = businessReviewsProjection("business");

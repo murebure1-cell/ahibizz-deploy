@@ -344,6 +344,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               "readSequence",
               "unreadCount",
               "lastMessage",
+              // Whose picture heads the conversation (migration 0119): her id, which the
+              // participant already has as targetId, and her photo only while her profile is public.
+              "image",
             ].sort(),
           );
           assert.equal(JSON.stringify(view).includes(other.user.email), false);
@@ -811,6 +814,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             (await blocks.list(bound, 1)).items.map(({ id }) => id),
             [owner.user.id],
           );
+          assert.equal((await blocks.list(bound, 1)).total, 1);
+          assert.equal((await blocks.list(owner.headers, 1)).total, 0);
           assert.equal((await blocks.list(owner.headers, 1)).items.length, 0);
           const switched = new Headers(owner.headers);
           switched.set("X-AhiBizz-Account-ID", member.user.id);

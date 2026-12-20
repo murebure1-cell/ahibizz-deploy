@@ -11,9 +11,11 @@ import {
 } from "../lib/content-hub";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
+import { bannerImage } from "./home-banner";
 
-const columnList =
-  'a.slug,a.category,a.title,a.excerpt,a.featured,a.published_at AS "publishedAt",a.body,a.revision';
+const columnList = `a.slug,a.category,a.title,a.excerpt,a.featured,a.published_at AS "publishedAt",a.body,a.revision,
+  i.width AS "imageWidth",i.height AS "imageHeight",floor(extract(epoch FROM i.updated_at)*1000)::bigint::text AS "imageVersion"`;
+const articles = "blog_article a LEFT JOIN blog_article_image i ON i.article_slug=a.slug";
 const matchesSearch =
   "position($2 in translate(lower(normalize(a.title || ' ' || a.excerpt || ' ' || a.body,NFC)),'čćžšđ','cczsd'))>0";
 export const articlePageSize = 12;
@@ -23,11 +25,35 @@ const filterValues = (filters: Filters): [ArticleCategory | null, string] => [
   filters.category,
   contentSearchKey(searchInput(filters.q)),
 ];
-function summary({
-  body,
-  revision: _revision,
+type ArticleRow = Omit<BlogArticle, "minutes" | "image"> & {
+  imageWidth: number | null;
+  imageHeight: number | null;
+  imageVersion: string | null;
+};
+export function articleImagePath(slug: string, version: string) {
+  return `/api/content/articles/${slug}/image?v=${version}`;
+}
+/** A row as the pages and the app read it: the picture as one value, or null. */
+export function shaped({
+  imageWidth,
+  imageHeight,
+  imageVersion,
   ...article
-}: Omit<BlogArticle, "minutes">): ArticleSummary {
+}: ArticleRow): Omit<BlogArticle, "minutes"> {
+  return {
+    ...article,
+    image:
+      imageWidth && imageHeight && imageVersion
+        ? {
+            src: articleImagePath(article.slug, imageVersion),
+            width: imageWidth,
+            height: imageHeight,
+          }
+        : null,
+  };
+}
+function summary(row: ArticleRow): ArticleSummary {
+  const { body, revision: _revision, ...article } = shaped(row);
   return { ...article, minutes: readMinutes(body) };
 }
 
@@ -97,8 +123,8 @@ export function createContentHub(auth: AuthService, pool: Pool) {
         const current = await access.session(requestHeaders);
         return accountTransaction(pool, async (client) => {
           const user = await access.authority(client, current, false, "read");
-          const result = await client.query<Omit<BlogArticle, "minutes">>(
-            `SELECT ${columnList} FROM blog_article a JOIN blog_bookmark b ON b.article_slug=a.slug AND b.account_id=$4 ${remaining}`,
+          const result = await client.query<ArticleRow>(
+            `SELECT ${columnList} FROM ${articles} JOIN blog_bookmark b ON b.article_slug=a.slug AND b.account_id=$4 ${remaining}`,
             [...parameters, user.id],
           );
           return {
@@ -110,13 +136,10 @@ export function createContentHub(auth: AuthService, pool: Pool) {
       }
       const showFeatured = filters.page === 1 && !filters.q && !filters.category;
       const [result, highlight] = await Promise.all([
-        pool.query<Omit<BlogArticle, "minutes">>(
-          `SELECT ${columnList} FROM blog_article a ${remaining}`,
-          parameters,
-        ),
+        pool.query<ArticleRow>(`SELECT ${columnList} FROM ${articles} ${remaining}`, parameters),
         showFeatured
-          ? pool.query<Omit<BlogArticle, "minutes">>(
-              `SELECT ${columnList} FROM blog_article a WHERE a.featured AND a.published_at IS NOT NULL LIMIT 1`,
+          ? pool.query<ArticleRow>(
+              `SELECT ${columnList} FROM ${articles} WHERE a.featured AND a.published_at IS NOT NULL LIMIT 1`,
             )
           : null,
       ]);
@@ -128,11 +151,11 @@ export function createContentHub(auth: AuthService, pool: Pool) {
     },
     async publicArticle(slug: unknown) {
       if (!articleSlug(slug)) return null;
-      const result = await pool.query<Omit<BlogArticle, "minutes">>(
-        `SELECT ${columnList} FROM blog_article a WHERE a.slug=$1 AND a.published_at IS NOT NULL`,
+      const result = await pool.query<ArticleRow>(
+        `SELECT ${columnList} FROM ${articles} WHERE a.slug=$1 AND a.published_at IS NOT NULL`,
         [slug],
       );
-      const article = result.rows[0];
+      const article = result.rows[0] && shaped(result.rows[0]);
       return article ? { ...article, minutes: readMinutes(article.body) } : null;
     },
     favorites,
@@ -165,18 +188,19 @@ export function createContentHub(auth: AuthService, pool: Pool) {
       const current = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const user = await access.authority(client, current, true, "read");
-        const result = await client.query<Omit<BlogArticle, "minutes">>(
-          `SELECT ${columnList} FROM blog_article a ORDER BY updated_at DESC,slug OFFSET $1 LIMIT ${articlePageSize + 1}`,
+        const result = await client.query<ArticleRow>(
+          `SELECT ${columnList} FROM ${articles} ORDER BY a.updated_at DESC,a.slug OFFSET $1 LIMIT ${articlePageSize + 1}`,
           [(page - 1) * articlePageSize],
         );
-        const editing = slug
+        const row = slug
           ? (
-              await client.query<Omit<BlogArticle, "minutes">>(
-                `SELECT ${columnList} FROM blog_article a WHERE slug=$1`,
+              await client.query<ArticleRow>(
+                `SELECT ${columnList} FROM ${articles} WHERE a.slug=$1`,
                 [slug],
               )
             ).rows[0]
           : undefined;
+        const editing = row && shaped(row);
         return {
           actor: user.id,
           articles: result.rows.slice(0, articlePageSize).map(summary),
@@ -185,8 +209,15 @@ export function createContentHub(auth: AuthService, pool: Pool) {
         };
       });
     },
-    async saveArticle(headers: Headers, input: Record<string, unknown>) {
+    /** `picture` is a new upload (it wins) or `drop` to take the article's picture away. */
+    async saveArticle(
+      headers: Headers,
+      input: Record<string, unknown>,
+      picture: { image?: Uint8Array | null; drop?: boolean } = {},
+    ) {
       const article = readEditorInput(input);
+      // Decoded before the transaction, which holds no lock meanwhile; the banner's limits apply.
+      const image = picture.image?.byteLength ? await bannerImage(picture.image) : null;
       const current = await access.session(headers);
       if (!current.expectedAccountId) throw new AccountAccessError(401, "ACCOUNT_IDENTITY_CHANGED");
       return accountTransaction(pool, async (client) => {
@@ -222,10 +253,32 @@ export function createContentHub(auth: AuthService, pool: Pool) {
           revision=blog_article.revision+1,updated_at=now()`,
           values,
         );
+        if (image)
+          await client.query(
+            `INSERT INTO blog_article_image(article_slug,mime,bytes,width,height) VALUES($1,'image/webp',$2,$3,$4)
+            ON CONFLICT(article_slug) DO UPDATE SET bytes=excluded.bytes,width=excluded.width,height=excluded.height,updated_at=now()`,
+            [article.slug, image.bytes, image.width, image.height],
+          );
+        else if (picture.drop)
+          await client.query("DELETE FROM blog_article_image WHERE article_slug=$1", [
+            article.slug,
+          ]);
         return article.slug;
       });
     },
   };
+}
+
+/** A published article's picture, for anyone; null when there is none. */
+export async function readArticleImage(slug: unknown) {
+  const pool = getAuthDatabasePool();
+  if (!pool || !articleSlug(slug)) return null;
+  const { rows } = await pool.query<{ bytes: Buffer }>(
+    `SELECT i.bytes FROM blog_article_image i JOIN blog_article a ON a.slug=i.article_slug
+    WHERE i.article_slug=$1 AND a.published_at IS NOT NULL`,
+    [slug],
+  );
+  return rows[0] ?? null;
 }
 
 export function getContentHub() {

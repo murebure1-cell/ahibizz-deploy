@@ -43,6 +43,8 @@ export type ArticleSummary = {
   minutes: number;
   featured: boolean;
   publishedAt: Date | null;
+  /** The picture the administration set in the editor (migration 0125); none by default. */
+  image: { src: string; width: number; height: number } | null;
 };
 
 export type BlogArticle = ArticleSummary & { body: string; revision: number };

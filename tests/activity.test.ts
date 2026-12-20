@@ -75,3 +75,87 @@ test("messages and moderation link to the recorded conversation or Reel", () => 
     `/nalog/reels?djelatnost=${businessId}#reel-${subjectId}`,
   );
 });
+
+test("every kind and action has a title and a whole sentence of its own, in each language", async () => {
+  const { activityGroups, activityText } = await import("../src/lib/activity");
+  const { translator } = await import("../src/lib/i18n/translate-catalog");
+  const { locales } = await import("../src/lib/i18n/locales");
+  const booking = ["request", "approve", "decline", "cancel", "complete"];
+  // The check constraint of migration 0119, kind by kind.
+  const actions: Record<ActivityRow["kind"], string[]> = {
+    message: ["message"],
+    service: [...booking, "reschedule", "propose", "reminder"],
+    rental: booking,
+    stay: booking,
+    reel: ["published", "rejected"],
+    connection: ["request", "accept"],
+    social_post: ["waiting"],
+    offer: ["published"],
+    admin: ["business", "changes", "reel", "review"],
+    business: ["published", "returned"],
+    job: ["applied", "answered", "declined", "hidden"],
+    partnership: ["request", "confirm", "hidden"],
+    badge: ["earned"],
+    review: ["reply"],
+  };
+  const fallback = "Promjena termina";
+  for (const [kind, list] of Object.entries(actions))
+    for (const action of list)
+      for (const locale of locales) {
+        const t = translator(locale);
+        for (const row of [
+          { ...event, kind, action, personName: "Amra", preview: "Selam" },
+          // A row that joins nothing still says a sentence.
+          { ...event, kind, action, businessTitle: null, subjectName: null, startsAt: null },
+        ] as ActivityRow[]) {
+          const label = activityLabel(row),
+            text = activityText(row, t, locale);
+          assert.notEqual(label, fallback, `${kind}/${action}`);
+          assert.notEqual(t(label), locale === "bs" ? "" : label, `${kind}/${action} ${locale}`);
+          assert.match(text, /\S[.!?]$/u, `${kind}/${action} ${locale}: ${text}`);
+          assert.notEqual(text, t(label), `${kind}/${action} ${locale}`);
+          assert.doesNotMatch(text, /\{|\bnull\b|undefined/, `${kind}/${action} ${locale}`);
+        }
+      }
+  const t = translator("bs");
+  const member = { ...event, ownerSide: false, businessTitle: "Studio Sestre" };
+  assert.equal(
+    activityText({ ...member, action: "approve", startsAt: "2026-12-21T13:30:00.000Z" }, t),
+    "Studio Sestre: ponedjeljak 21. 12. u 14:30.",
+  );
+  assert.equal(
+    activityText({ ...member, action: "reminder", startsAt: "2026-12-21T09:00:00.000Z" }, t),
+    "Sutra u 10:00 imaš termin: Studio Sestre.",
+  );
+  assert.equal(activityLabel({ kind: "service", action: "reminder" }), "Podsjetnik");
+  const reply = { ...member, kind: "review", action: "reply", subjectName: null } as const;
+  assert.equal(activityLabel(reply), "Odgovor na recenziju");
+  assert.equal(activityText(reply, t), "Studio Sestre ti je odgovorio na recenziju.");
+  assert.equal(activityTarget(reply), `/djelatnosti/${businessId}`);
+  assert.equal(
+    activityText(reply, translator("en"), "en"),
+    "Studio Sestre replied to your review.",
+  );
+  const message = { ...member, kind: "message", action: "message" } as const;
+  assert.equal(
+    activityText({ ...message, preview: "Auto je spreman, možete doći." }, t),
+    "Studio Sestre: Auto je spreman, možete doći.",
+  );
+  assert.equal(
+    activityText({ ...message, personName: "Amra", preview: "" }, translator("de"), "de"),
+    "Amra: Bild.",
+  );
+  assert.equal(activityText({ ...message, businessTitle: null }, t), "Stigla ti je nova poruka.");
+  assert.equal(
+    activityText(
+      { ...member, kind: "offer", action: "published", subjectName: "−20% na kolače" },
+      t,
+    ),
+    "Studio Sestre: −20% na kolače.",
+  );
+  assert.deepEqual(activityGroups, {
+    bookings: ["service", "rental", "stay"],
+    offers: ["offer"],
+    messages: ["message"],
+  });
+});

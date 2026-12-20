@@ -139,6 +139,12 @@ async function readAccountBlocks(
     })),
     page,
     hasMore: rows.length > size,
+    total: (
+      await client.query<{ total: number }>(
+        "SELECT count(*)::int AS total FROM people_block WHERE actor_id=$1 AND blocked",
+        [actor],
+      )
+    ).rows[0]?.total as number,
     hideInSearch: await hideBlockedBusinesses(client, actor),
   };
 }

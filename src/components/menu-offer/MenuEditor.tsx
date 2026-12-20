@@ -1,13 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { type BusinessMenu, menuLimits, menuPrice, parseMenuPrice } from "../../lib/business-menu";
+import {
+  type BusinessMenu,
+  type MenuItem,
+  menuLimits,
+  menuPrice,
+  parseMenuPrice,
+} from "../../lib/business-menu";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import styles from "./menu-offer.module.css";
 
-type ItemRow = { name: string; price: string };
-type MeatRow = { kind: string; supplier: string };
+// `more` and `supplierBusinessId` are what the app wrote (group, description, picture, the dish's
+// meat, the supplier's business): this editor does not show them and must not lose them.
+type ItemRow = { name: string; price: string; more?: Omit<MenuItem, "name" | "priceCents"> };
+type MeatRow = { kind: string; supplier: string; supplierBusinessId?: string | null };
 
 /** The owner writes the menu and where the meat comes from (canvas Djelatnost / Objava). */
 export function MenuEditor({
@@ -21,9 +29,10 @@ export function MenuEditor({
 }) {
   const { t } = useI18n();
   const [items, setItems] = useState<ItemRow[]>(
-    initial.items.map((item) => ({
-      name: item.name,
-      price: item.priceCents === null ? "" : menuPrice(item.priceCents).replace(" KM", ""),
+    initial.items.map(({ name, priceCents, ...more }) => ({
+      name,
+      price: priceCents === null ? "" : menuPrice(priceCents).replace(" KM", ""),
+      more,
     })),
   );
   const [meat, setMeat] = useState<MeatRow[]>(initial.meat.map((row) => ({ ...row })));
@@ -34,7 +43,11 @@ export function MenuEditor({
   async function save() {
     const parsed = items
       .filter((row) => row.name.trim() || row.price.trim())
-      .map((row) => ({ name: row.name.trim(), priceCents: parseMenuPrice(row.price) }));
+      .map((row) => ({
+        ...row.more,
+        name: row.name.trim(),
+        priceCents: parseMenuPrice(row.price),
+      }));
     if (parsed.some((row) => !row.name || row.priceCents === undefined)) {
       setMessage({
         ok: false,
@@ -44,7 +57,11 @@ export function MenuEditor({
     }
     const sources = meat
       .filter((row) => row.kind.trim() || row.supplier.trim())
-      .map((row) => ({ kind: row.kind.trim(), supplier: row.supplier.trim() }));
+      .map((row) => ({
+        kind: row.kind.trim(),
+        supplier: row.supplier.trim(),
+        ...(row.supplierBusinessId ? { supplierBusinessId: row.supplierBusinessId } : {}),
+      }));
     if (sources.some((row) => !row.kind || !row.supplier)) {
       setMessage({ ok: false, text: t("Za meso upiši vrstu i dobavljača.") });
       return;
@@ -167,7 +184,10 @@ export function MenuEditor({
               onChange={(event) =>
                 setMeat((list) =>
                   list.map((item, i) =>
-                    i === index ? { ...item, supplier: event.target.value } : item,
+                    // Another name is another supplier: the picked business no longer stands.
+                    i === index
+                      ? { ...item, supplier: event.target.value, supplierBusinessId: null }
+                      : item,
                   ),
                 )
               }

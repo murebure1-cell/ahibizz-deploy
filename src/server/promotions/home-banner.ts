@@ -2,10 +2,11 @@ import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner
 import { billingMode } from "../billing/config";
 import { getDatabase } from "../db";
 import { publicBusinessWhere } from "../directory/read-service";
+import { sponsoredCapacity } from "./sponsored";
 
 /**
- * "Baner na početnoj" bought with Ahi krediti (migration 0085): the approved banner that stands
- * now in the viewer's city. It goes in the home's sponsored place before the administration's
+ * "Baner na početnoj" bought with Ahi krediti (migration 0085): the approved banners that stand
+ * now in the viewer's city, up to five (0124), taking turns. They go in the home's sponsored place before the administration's
  * own banner (src/server/home-banner.ts), which stays as it was and knows nothing of this.
  * A test-mode banner is shown only while the server itself runs billing in test mode.
  */
@@ -25,38 +26,36 @@ function liveSql(by: "city" | "id", blockViewer: boolean) {
           WHERE pb.actor_id = $2 AND pb.target_id = b.owner_user_id AND pb.blocked)`
           : ""
       }
-    ORDER BY p.starts_at, p.id LIMIT 1`;
+    ORDER BY p.starts_at, p.id LIMIT ${by === "city" ? sponsoredCapacity.banner : 1}`;
 }
 
 export function sponsoredBannerImagePath(id: string, version: string) {
   return `/api/sponzorisano/${id}/slika?v=${version}`;
 }
 
-/** The credit-paid banner for this city now, as the home draws a banner; null if none. */
-export async function readSponsoredBanner(
+/** The credit-paid banners for this city now, as the home draws a banner; [] if none. */
+export async function readSponsoredBanners(
   city: string,
   blockViewer: string | null,
-): Promise<HomeBannerView | null> {
+): Promise<HomeBannerView[]> {
   try {
     const db = getDatabase();
-    if (!city.trim() || !db.configured()) return null;
+    if (!city.trim() || !db.configured()) return [];
     const { rows } = await db.query(
       liveSql("city", Boolean(blockViewer)),
       blockViewer ? [city, blockViewer] : [city],
     );
-    const row = rows[0] as
-      | {
-          id: string;
-          businessId: string;
-          title: string;
-          city: string | null;
-          width: number;
-          height: number;
-          version: string;
-        }
-      | undefined;
-    if (!row) return null;
-    return {
+    return (
+      rows as {
+        id: string;
+        businessId: string;
+        title: string;
+        city: string | null;
+        width: number;
+        height: number;
+        version: string;
+      }[]
+    ).map((row) => ({
       id: row.id,
       title: row.title,
       subtitle: null,
@@ -70,10 +69,23 @@ export async function readSponsoredBanner(
         width: row.width,
         height: row.height,
       },
-    };
+    }));
   } catch {
-    return null;
+    return [];
   }
+}
+
+/** The banner whose turn it is: they take turns a minute each; null if there is none. */
+export function sponsoredBannerTurn(banners: HomeBannerView[], now = Date.now()) {
+  return banners[Math.floor(now / 60000) % banners.length] ?? null;
+}
+
+/** One of this city's banners now; null if there is none. */
+export async function readSponsoredBanner(
+  city: string,
+  blockViewer: string | null,
+): Promise<HomeBannerView | null> {
+  return sponsoredBannerTurn(await readSponsoredBanners(city, blockViewer));
 }
 
 /** The picture of a banner that stands now; any other is not served to the public. */

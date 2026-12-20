@@ -10,6 +10,7 @@ import { billingConfiguration, billingOffered, creditsOffered } from "./billing/
 import { accountLapsed } from "./billing/free-term";
 import { readNextAppointment } from "./customer-next-appointment";
 import { activePromotionSql } from "./promotions/read";
+import { reviewVisibility } from "./reviews/projection";
 import { businessViews30, profileViews30 } from "./views";
 
 /** The caller has verified and locked this signed-in actor in the same transaction. */
@@ -30,6 +31,8 @@ export async function readOwnerOverview(
       | "nextAppointment"
       | "freeUntil"
       | "memberNumber"
+      | "founder"
+      | "administration"
     > & {
       role: string;
       founder: boolean;
@@ -48,6 +51,20 @@ export async function readOwnerOverview(
        ${businessViews30("u.id")} AS "businessViews",
        (SELECT count(*)::integer FROM people_connection c
           WHERE c.status='accepted' AND u.id IN (c.left_user_id,c.right_user_id)) AS friends,
+       (SELECT count(*)::integer FROM business_review r
+          WHERE r.author_user_id=u.id AND NOT r.withdrawn) AS "reviewsWritten",
+       (SELECT count(*)::integer FROM booking_entry e JOIN directory_business b ON b.id=e.business_id
+          WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND e.kind='customer' AND e.status='requested')
+       + (SELECT count(*)::integer FROM rental_booking e JOIN directory_business b ON b.id=e.business_id
+          WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND e.kind='customer' AND e.status='requested')
+       + (SELECT count(*)::integer FROM stay_booking e JOIN directory_business b ON b.id=e.business_id
+          WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND e.kind='customer' AND e.status='requested')
+         AS "pendingRequests",
+       (SELECT json_build_object('count',count(*)::integer,'sum',COALESCE(sum(r.rating),0)::integer)
+          FROM business_review r JOIN directory_business b ON b.id=r.business_id
+          LEFT JOIN auth_user a ON a.id=r.author_user_id
+         WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published'
+           AND ${reviewVisibility}) AS "businessRating",
        (SELECT count(*)::integer FROM message_thread t
           JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=u.id
           LEFT JOIN directory_business mb ON mb.id=t.business_id
@@ -105,6 +122,9 @@ export async function readOwnerOverview(
     billing !== null && limited === "basic" && (await accountLapsed(client, accountId, billing));
   return {
     ...facts,
+    // Which profile the app draws. The administration holds no package; nobody is Enterprise.
+    founder,
+    administration: role === "owner" && !founder,
     ...(memberNumber ? { memberNumber } : {}),
     // The free term belongs to Basic; an account moved to a larger package shows none.
     ...(limited === "basic" && freeUntil ? { freeUntil } : {}),

@@ -2,6 +2,7 @@ import { accountSectionPath } from "./account-return";
 import { contentSearchKey, searchInput } from "./content-hub";
 import { msg } from "./i18n/translate";
 import { openBeforeOpening } from "./opening";
+import { membershipPath } from "./packages";
 
 export const reportHelpPath = "/pomoc?tema=sigurnost";
 
@@ -123,6 +124,26 @@ export const helpTopics = {
       { label: msg("Pogledaj Reels"), href: "/reels" },
     ],
   },
+  clanarina: {
+    label: msg("Članarina"),
+    icon: "card",
+    question: msg("Gdje plaćam članarinu?"),
+    keywords: [
+      "clanar",
+      "uplat",
+      "paket",
+      "membership",
+      "pay",
+      "mitglied",
+      "zahl",
+      "uyelik",
+      "odeme",
+    ],
+    answer: msg(
+      "Članarina se plaća samo na webu, na ahibizz.com, kad se prijaviš svojim nalogom. U aplikaciji nema plaćanja.",
+    ),
+    links: [{ label: msg("Moja članarina"), href: membershipPath }],
+  },
 } as const;
 
 export type HelpTopicId = keyof typeof helpTopics;
@@ -150,6 +171,13 @@ export function helpTopicContent(id: HelpTopicId, playEdition = false): HelpAnsw
           "U nalogu otvori Djelatnosti i izaberi dodavanje. Unesi grad, opis, kontakt i fotografije. Objava djelatnosti je besplatna.",
         ),
         links: [{ label: msg("Moje djelatnosti"), href: accountSectionPath("businesses") }],
+      };
+    case "clanarina":
+      // Play's payments policy: the Play edition names no website and no place to pay.
+      return {
+        ...topic,
+        answer: msg("Članarina se vodi na tvom nalogu, izvan ove aplikacije."),
+        links: [],
       };
     default:
       return topic;

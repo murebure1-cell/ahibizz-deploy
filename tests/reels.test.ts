@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { reelLifetimeHours, reelMaxBytes, reelTimeLeft } from "../src/lib/reels";
+import { supportTarget } from "../src/lib/support-requests";
 import { AccountAccessError } from "../src/server/auth/accounts";
+import { parseReelComment } from "../src/server/reels/comments";
 import { parseReelEngagement, reelBrowser } from "../src/server/reels/engagement";
 import { readReelRange } from "../src/server/reels/range";
 import { isModerationCommand, parseReelCommand } from "../src/server/reels/service";
@@ -119,14 +121,48 @@ test("Reel engagement accepts a closed explicit command shape", () => {
   assert.deepEqual(parseReelEngagement({ action: "view" }), { action: "view" });
   for (const liked of [true, false])
     assert.deepEqual(parseReelEngagement({ action: "like", liked }), { action: "like", liked });
+  for (const saved of [true, false])
+    assert.deepEqual(parseReelEngagement({ action: "save", saved }), { action: "save", saved });
   for (const value of [
     { action: "view", count: 4 },
     { action: "like", liked: "true" },
     { action: "like" },
+    { action: "save" },
+    { action: "save", saved: 1 },
+    { action: "save", liked: true },
+    { action: "save", saved: true, liked: true },
     { action: "toggle" },
     { action: "view", viewer: "other" },
   ])
     assert.throws(() => parseReelEngagement(value), AccountAccessError);
+});
+
+test("a Reel comment is one line of 1 to 300 characters with the key of its send", () => {
+  const key = "8f3c1a52-1b2c-4d3e-8f40-123456789abc";
+  assert.deepEqual(parseReelComment({ key: key.toUpperCase(), text: "  Mašallah.  " }), {
+    key,
+    text: "Mašallah.",
+  });
+  assert.equal(parseReelComment({ key, text: "a".repeat(300) }).text.length, 300);
+  for (const value of [
+    null,
+    [],
+    { key, text: "" },
+    { key, text: "   " },
+    { key, text: "a\nb" },
+    { key, text: "a".repeat(301) },
+    { key, text: 5 },
+    { key: "x", text: "a" },
+    { text: "a" },
+    { key, text: "a", reelId: key },
+  ])
+    assert.throws(() => parseReelComment(value), AccountAccessError);
+});
+
+test("a Reel comment can be reported by its id only", () => {
+  const id = "8f3c1a52-1b2c-4d3e-8f40-123456789abc";
+  assert.deepEqual(supportTarget("reel_comment", id), { subject: "reel_comment", reference: id });
+  assert.equal(supportTarget("reel_comment", "komentar"), null);
 });
 
 test("anonymous Reel identity is signed, private, and short lived", () => {

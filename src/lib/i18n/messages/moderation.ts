@@ -810,6 +810,11 @@ export const moderation: Messages = {
   ],
   "Posjeta {date}": ["Visit {date}", "Besuch {date}", "الزيارة {date}", "Ziyaret {date}"],
   "Uz dokaz": ["With proof", "Mit Nachweis", "مع إثبات", "Kanıtlı"],
+  Ukusno: ["Tasty", "Lecker", "لذيذ", "Lezzetli"],
+  Ljubazni: ["Friendly", "Freundlich", "ودودون", "Güler yüzlü"],
+  Čisto: ["Clean", "Sauber", "نظيف", "Temiz"],
+  Brzo: ["Fast", "Schnell", "سريع", "Hızlı"],
+  "Dobra cijena": ["Good price", "Guter Preis", "سعر جيد", "Uygun fiyat"],
   "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku.":
     [
       "Every review has a name, the date of the visit and a description. “With proof” means the administration has seen a receipt or a photo.",

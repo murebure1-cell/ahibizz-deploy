@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { Pool } from "pg";
-import { type SupportSubject, supportTarget } from "../lib/support-requests";
+import type { Pool, PoolClient } from "pg";
+import {
+  type SupportSubject,
+  supportTarget,
+  type VerificationRequestState,
+} from "../lib/support-requests";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { queueNotice } from "./notice-mail";
-import { publicReelForViewer } from "./reels/service";
+import { publicReelForViewer, reportableReelComment } from "./reels/service";
 import { reviewBusinessEligibility, reviewVisibility } from "./reviews/projection";
 
 const reportUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -18,9 +22,26 @@ const reportTargetQueries = {
     JOIN auth_user o ON o.id=b.owner_user_id LEFT JOIN auth_user a ON a.id=r.author_user_id
     WHERE r.id=$1 AND ${reviewBusinessEligibility} AND ${reviewVisibility}`,
   reel: `SELECT 1 ${publicReelForViewer}`,
+  // A comment under a Reel the reporter can see (migration 0122).
+  reel_comment: reportableReelComment,
   // The owner's "Piši podršci" on a warning of his own business (migration 0071).
   warning: `SELECT 1 FROM business_warning w JOIN directory_business b ON b.id=w.business_id
     WHERE w.id=$1 AND b.owner_user_id=$2`,
+  // Poslovi (migration 0112): an ad the public can read; a job profile others can see.
+  job_ad: `SELECT 1 FROM job_ad a JOIN directory_business b ON b.id=a.business_id
+    JOIN auth_user o ON o.id=b.owner_user_id
+    WHERE a.id=$1 AND a.closed_at IS NULL AND a.hidden_at IS NULL AND a.expires_at > now()
+      AND ${reviewBusinessEligibility}`,
+  // Visible to members, or sent to the reporter with an application to an ad of his.
+  job_profile: `SELECT 1 FROM job_profile p WHERE p.user_id=$1 AND p.user_id<>$2 AND (p.visible
+    OR EXISTS (SELECT 1 FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
+      JOIN directory_business b ON b.id=a.business_id
+      WHERE ja.user_id=p.user_id AND b.owner_user_id=$2 AND ja.status<>'withdrawn'))`,
+  // Saradnje (migration 0113): a partner rating the public can read ("<partnership>_<rater>").
+  partner_rating: `SELECT 1 FROM business_partner_rating pr
+    JOIN business_partnership p ON p.id=pr.partnership_id
+    WHERE pr.partnership_id=split_part($1,'_',1)::uuid AND pr.rater_business_id=split_part($1,'_',2)::uuid
+      AND p.status='confirmed' AND NOT pr.hidden`,
   // Blocking keeps the history accessible to existing participants for reporting.
   conversation: `SELECT 1 FROM message_thread t
     JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$2
@@ -43,10 +64,84 @@ export type OpenSupportRequest = {
   warning: { title: string; sequence: number } | null;
   /** For a reported review: its business, stars and text, shown instead of its id. */
   review: { businessId: string; title: string; rating: number; text: string } | null;
+  /** For a reported job ad or job profile: what was written, shown instead of its id. */
+  job: { title: string; text: string | null; adId: string | null; hidden: boolean } | null;
+  /** For a reported partner rating: who rated whom and the comment, shown instead of its id. */
+  partnerRating: {
+    title: string;
+    text: string | null;
+    partnershipId: string;
+    raterBusinessId: string;
+    hidden: boolean;
+  } | null;
+  /** For a reported Reel comment: where it stands and what it says; null once it is removed. */
+  reelComment: { title: string; text: string; reelId: string; commentId: string } | null;
 };
+type Query = Pick<PoolClient, "query">;
+async function verificationState(client: Query, user: string): Promise<VerificationRequestState> {
+  const row = (
+    await client.query<Omit<VerificationRequestState, "state">>(
+      `SELECT u.profile_verified AS verified, u."emailVerified" AS "emailVerified",
+         (SELECT count(*)::int FROM directory_business b
+           WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published') AS businesses,
+         (SELECT to_char(r.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+            FROM support_request r WHERE r.actor_id=u.id AND r.subject='verification'
+             AND r.resolved_at IS NULL) AS "requestedAt"
+       FROM auth_user u WHERE u.id=$1`,
+      [user],
+    )
+  ).rows[0];
+  if (!row) throw new AccountAccessError(401, "AUTHENTICATION_REQUIRED");
+  // A verified profile has nothing waiting, whatever is still in the queue.
+  const requestedAt = row.verified ? null : row.requestedAt;
+  return {
+    state: row.verified ? "verified" : requestedAt ? "waiting" : "none",
+    requestedAt,
+    emailVerified: row.emailVerified,
+    verified: row.verified,
+    businesses: row.businesses,
+  };
+}
+
 export function createSupportRequests(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
   return {
+    /** The board "Verifikacija": where the signed-in account stands. */
+    async verification(headers: Headers): Promise<VerificationRequestState> {
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        const actor = await access.authority(client, current, false, "read");
+        return verificationState(client, actor.id);
+      });
+    },
+    /**
+     * "Zatraži verifikaciju": one open request for the administration. It grants nothing and
+     * costs nothing; the decision stays /api/admin/verification. `created` is false when a
+     * request already waited.
+     */
+    async requestVerification(
+      headers: Headers,
+    ): Promise<{ verification: VerificationRequestState; created: boolean }> {
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        // The account's own row is locked here, so two taps write one request.
+        const actor = await access.authority(client, current);
+        const before = await verificationState(client, actor.id);
+        if (before.verified) throw new AccountAccessError(409, "ALREADY_VERIFIED");
+        if (before.state === "waiting") return { verification: before, created: false };
+        const recent = await client.query<{ count: number }>(
+          "SELECT count(*)::int AS count FROM support_request WHERE actor_id=$1 AND subject='verification' AND created_at > now() - interval '30 days'",
+          [actor.id],
+        );
+        if ((recent.rows[0]?.count ?? 0) >= 3)
+          throw new AccountAccessError(429, "TOO_MANY_REQUESTS");
+        await client.query(
+          "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,'verification',$2,'')",
+          [randomUUID(), actor.id],
+        );
+        return { verification: await verificationState(client, actor.id), created: true };
+      });
+    },
     async submit(headers: Headers, subject: unknown, reference: unknown, details: unknown) {
       const target = supportTarget(subject, reference);
       if (
@@ -65,10 +160,15 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           subject === "review" ||
           subject === "conversation" ||
           subject === "reel" ||
-          subject === "warning";
+          subject === "reel_comment" ||
+          subject === "warning" ||
+          subject === "job_ad";
         const canonical =
           subject === "reel" ||
+          subject === "reel_comment" ||
           subject === "warning" ||
+          subject === "job_ad" ||
+          subject === "partner_rating" ||
           (uuidTarget && reportUuid.test(target.reference));
         const reference = canonical ? target.reference.toLowerCase() : target.reference;
         const existing = await client.query(
@@ -90,7 +190,11 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
             throw new AccountAccessError(404, "REPORT_TARGET_UNAVAILABLE");
           const visible = await client.query(
             reportTargetQueries[subject],
-            subject === "conversation" || subject === "reel" || subject === "warning"
+            subject === "conversation" ||
+              subject === "reel" ||
+              subject === "reel_comment" ||
+              subject === "warning" ||
+              subject === "job_profile"
               ? [reference, actor.id]
               : [reference],
           );
@@ -117,7 +221,27 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
              (SELECT json_build_object('businessId',rv.business_id,'title',b.title,
                 'rating',rv.rating,'text',left(rv.body,400))
               FROM business_review rv JOIN directory_business b ON b.id=rv.business_id
-              WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review
+              WHERE r.subject='review' AND rv.id::text=lower(r.reference)) AS review,
+             COALESCE(
+              (SELECT json_build_object('title',b.title || ' · ' || a.title,'text',left(a.description,400),
+                 'adId',a.id,'hidden',a.hidden_at IS NOT NULL)
+               FROM job_ad a JOIN directory_business b ON b.id=a.business_id
+               WHERE r.subject='job_ad' AND a.id::text=r.reference),
+              (SELECT json_build_object('title',p.headline || ' · ' || p.city,'text',p.about,
+                 'adId',NULL,'hidden',false)
+               FROM job_profile p WHERE r.subject='job_profile' AND p.user_id=r.reference)) AS job,
+             (SELECT json_build_object('title',rater.title || ' → ' || rated.title,'text',pr.comment,
+                'partnershipId',pr.partnership_id,'raterBusinessId',pr.rater_business_id,'hidden',pr.hidden)
+              FROM business_partner_rating pr
+              JOIN directory_business rater ON rater.id=pr.rater_business_id
+              JOIN directory_business rated ON rated.id=pr.rated_business_id
+              WHERE r.subject='partner_rating' AND pr.partnership_id::text=split_part(r.reference,'_',1)
+                AND pr.rater_business_id::text=split_part(r.reference,'_',2)) AS "partnerRating",
+             (SELECT json_build_object('title',b.title || ' · ' || rl.title,'text',c.body,
+                'reelId',c.reel_id,'commentId',c.id)
+              FROM business_reel_comment c JOIN business_reel rl ON rl.id=c.reel_id
+              JOIN directory_business b ON b.id=rl.business_id
+              WHERE r.subject='reel_comment' AND c.id::text=r.reference) AS "reelComment"
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
            WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
           [page * 30],

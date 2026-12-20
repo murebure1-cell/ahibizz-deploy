@@ -19,7 +19,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
   if (!pool) return reply({ code: "MENU_UNAVAILABLE" }, 503);
   try {
     const menu = await readPublicMenu(pool, (await params).id);
-    return reply({ menu: { items: menu.items, meat: menu.meat } });
+    return reply({ menu: { items: menu.items, meat: menu.meat, file: menu.file ?? null } });
   } catch {
     return reply({ code: "MENU_UNAVAILABLE" }, 503);
   }

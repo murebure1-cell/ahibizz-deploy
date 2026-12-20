@@ -15,6 +15,9 @@ export async function readAdminTodayQueues(client: PoolClient): Promise<AdminTod
     SELECT 'reports',count(*)::int,min(created_at) FROM support_request WHERE resolved_at IS NULL
     UNION ALL
     SELECT 'investors',count(*)::int,min(created_at) FROM investor_application WHERE status='new'
+    UNION ALL
+    SELECT 'reels',count(*)::int,min(r.created_at) FROM business_reel r
+    JOIN directory_business b ON b.id=r.business_id WHERE r.status='pending' AND b.deleted_at IS NULL
   `);
   return rows.map((row) => ({ ...row, oldestAt: row.oldestAt?.toISOString() ?? null }));
 }

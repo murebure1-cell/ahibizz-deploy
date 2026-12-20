@@ -12,7 +12,6 @@ const fresh: BadgeCounts = {
   reviews: 0,
   reviewedCategories: 0,
   saves: 0,
-  topRated: false,
   visits: 0,
 };
 
@@ -39,21 +38,48 @@ test("a badge is earned by what was done, and counted ones show how far along", 
     [
       ["early", true, null, null],
       ["profile", true, null, null],
-      ["reviewer", false, 7, 10],
+      ["reviewer", true, 7, 10],
       ["guide", true, 5, 5],
       ["favourite", true, 50, 50],
-      ["year", false, null, null],
-      ["top", false, null, null],
+      ["year", false, 14, 365],
       ["punctual", true, 20, 20],
     ],
   );
-  const later = badgesFrom(
-    { ...fresh, rank: 0, topRated: true },
-    new Date("2027-11-14T10:00:00.000Z"),
+  const later = badgesFrom({ ...fresh, rank: 0 }, new Date("2027-11-14T10:00:00.000Z"));
+  assert.deepEqual(
+    later.find((badge) => badge.id === "year"),
+    { id: "year", earned: true, progress: 365, goal: 365, earnedAt: "2027-11-14T10:00:00.000Z" },
   );
-  assert.equal(later.find((badge) => badge.id === "year")?.earned, true);
-  assert.equal(later.find((badge) => badge.id === "top")?.earned, true);
+  const leap = { ...fresh, joinedAt: "2027-03-01T10:00:00.000Z" };
+  const almost = badgesFrom(leap, new Date("2028-02-29T10:00:00.000Z")).find(
+    (b) => b.id === "year",
+  );
+  assert.deepEqual([almost?.earned, almost?.progress], [false, 364]);
+  const early = badgesFrom(fresh, new Date("2026-11-01T10:00:00.000Z")).find(
+    (b) => b.id === "year",
+  );
+  assert.equal(early?.progress, 0);
   assert.equal(later.find((badge) => badge.id === "early")?.earned, false);
+  // "Top ocjena" is no longer a member badge (9b): the business's "Top recenzije" measures it.
+  assert.equal(
+    later.some((badge) => (badge.id as string) === "top"),
+    false,
+  );
+});
+
+test("Recenzent has levels: bronze at 3, silver at 10, gold at 25, and the goal is the next one", () => {
+  const reviewer = (reviews: number) => {
+    const badge = badgesFrom({ ...fresh, reviews }).find((item) => item.id === "reviewer");
+    return [badge?.earned, badge?.level ?? null, badge?.progress, badge?.goal];
+  };
+  assert.deepEqual(reviewer(0), [false, null, 0, 3]);
+  assert.deepEqual(reviewer(2), [false, null, 2, 3]);
+  assert.deepEqual(reviewer(3), [true, "bronze", 3, 10]);
+  assert.deepEqual(reviewer(4), [true, "bronze", 4, 10]);
+  assert.deepEqual(reviewer(10), [true, "silver", 10, 25]);
+  assert.deepEqual(reviewer(24), [true, "silver", 24, 25]);
+  assert.deepEqual(reviewer(25), [true, "gold", 25, 25]);
+  assert.deepEqual(reviewer(90), [true, "gold", 25, 25]);
 });
 
 test("the badges are read for the signed-in account only, and nothing sets them", async () => {
@@ -89,7 +115,7 @@ test("the badges are read for the signed-in account only, and nothing sets them"
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   const body = (await response.json()) as { badges: { id: string; earned: boolean }[] };
-  assert.equal(body.badges.length, 8);
+  assert.equal(body.badges.length, 7);
   assert.equal(body.badges[0]?.id, "early");
   assert.equal(body.badges[0]?.earned, true);
   assert.deepEqual(asked, ["u1"]);

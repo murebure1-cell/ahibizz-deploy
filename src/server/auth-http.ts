@@ -3,6 +3,7 @@ import { administrationSignInEmail } from "./auth/administration";
 import {
   createEmailRateClearer,
   createEmailRateLimiter,
+  createEmailRateStatus,
   type EmailRateLimiter,
 } from "./auth/email-rate-limit";
 import { authIpAddressHeaders } from "./auth/ingress";
@@ -84,6 +85,11 @@ export function createAuthHttpHandler(options: {
   limitEmail?: EmailRateLimiter;
   /** Starts an address's sign-in counter afresh after a successful sign-in. */
   clearEmail?: (path: string, email: unknown, clientIp?: string | null) => Promise<void>;
+  /** What is left of an address's window after a verification mail went out. */
+  emailStatus?: (
+    path: string,
+    email: unknown,
+  ) => Promise<{ remaining: number; retryAfterSeconds: number } | null>;
   /** The visitor's IP, only when the ingress passes one that can be trusted. */
   clientIp?: (request: Request) => string | null;
   /** Social providers configured on the server; their start and callback routes open only then. */
@@ -111,6 +117,7 @@ export function createAuthHttpHandler(options: {
     let target = request;
     let provider: string | null = null;
     let signInEmail: unknown = null;
+    let resendEmail: unknown = null;
     if (request.method === "POST") {
       if (request.headers.get("origin") !== new URL(options.baseURL).origin)
         return reply({ code: "INVALID_ORIGIN" }, 403);
@@ -139,6 +146,7 @@ export function createAuthHttpHandler(options: {
           if (address) body.email = address;
         }
         if (path === "/sign-in/email") signInEmail = body.email;
+        if (path === "/send-verification-email") resendEmail = body.email;
         for (const name of redirectFields) {
           const value = body[name];
           if (
@@ -158,7 +166,7 @@ export function createAuthHttpHandler(options: {
           if (!decision.allowed) {
             const retry = String(decision.retryAfter);
             return reply(
-              { code: "RATE_LIMITED" },
+              { code: "RATE_LIMITED", retryAfterSeconds: decision.retryAfter },
               429,
               new Headers({ "Retry-After": retry, "X-Retry-After": retry }),
             );
@@ -236,6 +244,11 @@ export function createAuthHttpHandler(options: {
           return reply({ code: "AUTH_FAILED" }, 502, headers);
         return reply({ url: next.href }, 200, headers);
       }
+      // The app shows how long until another verification mail may be asked for.
+      if (path === "/send-verification-email" && options.emailStatus) {
+        const status = await options.emailStatus(path, resendEmail).catch(() => null);
+        if (status) return reply({ ok: true, ...status }, response.status, headers);
+      }
       // Session tokens never enter JavaScript-visible response bodies.
       return reply({ ok: true }, response.status, headers);
     } catch {
@@ -254,6 +267,7 @@ export async function handleAuthRequest(request: Request) {
       baseURL: configuration.baseURL,
       limitEmail: createEmailRateLimiter(getDatabase(), configuration.secret),
       clearEmail: createEmailRateClearer(getDatabase(), configuration.secret),
+      emailStatus: createEmailRateStatus(getDatabase(), configuration.secret),
       clientIp: (incoming) => {
         const [header] = authIpAddressHeaders(configuration.ingress);
         return header ? incoming.headers.get(header) : null;

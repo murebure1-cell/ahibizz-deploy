@@ -24,7 +24,10 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     "INSERT INTO directory_business(id,owner_user_id,title,category_id,status,published_at) VALUES($1,$2,'Salon Primjer',$3,'published',now())",
     [business, owner.user.id, category],
   );
-  const total = async () => (await service.list(business)).summary;
+  const total = async () => {
+    const { count, sum } = (await service.list(business)).summary;
+    return { count, sum };
+  };
   const image = () =>
     sharp({ create: { width: 24, height: 16, channels: 3, background: "#7be3b7" } })
       .png()
@@ -180,7 +183,10 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     });
     assert.equal(item.visitDate, "2025-06-15");
     assert.equal(item.withProof, false);
-    assert.deepEqual(listed.summary, { count: before.count + 1, sum: before.sum + 4 });
+    assert.deepEqual(
+      { count: listed.summary.count, sum: listed.summary.sum },
+      { count: before.count + 1, sum: before.sum + 4 },
+    );
     assert.equal(JSON.stringify(listed).includes("guest.invalid"), false);
     const { businessReviewsProjection } = await import("../../src/server/reviews/projection.ts");
     const projected = (
@@ -189,7 +195,7 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
         [business],
       )
     ).rows[0].reviews;
-    assert.deepEqual(projected, listed.summary);
+    assert.deepEqual(projected, { count: listed.summary.count, sum: listed.summary.sum });
   });
 
   await t.test(

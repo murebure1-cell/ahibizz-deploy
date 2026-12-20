@@ -40,6 +40,9 @@ export async function dispatchDuePush(
         COALESCE(activity.id,thread_activity.id) AS activity_id,
         CASE WHEN activity.kind='connection' THEN activity.action END AS connection_action,
         activity.kind='offer' AS offer_activity,
+        activity.kind='job' AS job_activity,
+        activity.kind='partnership' AS partnership_activity,
+        activity.kind='badge' AS badge_activity,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
@@ -68,6 +71,18 @@ export async function dispatchDuePush(
             SELECT 1 FROM people_connection c WHERE c.id=activity.subject_id
               AND c.version=activity.version
               AND NOT people_contact_blocked(c.left_user_id,c.right_user_id)
+          )) AND (activity.kind<>'job' OR activity.action='hidden' OR EXISTS (
+            SELECT 1 FROM job_application ja JOIN job_ad ad ON ad.id=ja.ad_id
+              JOIN directory_business jb ON jb.id=ad.business_id
+            WHERE ja.id=activity.subject_id AND ja.status<>'withdrawn'
+              AND NOT people_contact_blocked(ja.user_id,jb.owner_user_id)
+          )) AND (activity.kind<>'partnership' OR activity.action='hidden' OR EXISTS (
+            SELECT 1 FROM business_partnership bp JOIN directory_business pb
+              ON pb.id=CASE WHEN bp.buyer_business_id=activity.business_id
+                THEN bp.supplier_business_id ELSE bp.buyer_business_id END
+            WHERE bp.id=activity.subject_id
+              AND bp.status=CASE activity.action WHEN 'request' THEN 'pending' ELSE 'confirmed' END
+              AND NOT people_contact_blocked(d.user_id,pb.owner_user_id)
           ))
         ) OR (q.kind='message' AND EXISTS (
           SELECT 1 FROM message_message m JOIN message_thread t ON t.id=m.thread_id
@@ -92,7 +107,13 @@ export async function dispatchDuePush(
             ? ({ about: "friend-accepted" } as const)
             : device.offer_activity === true
               ? ({ about: "offer" } as const)
-              : {};
+              : device.job_activity === true
+                ? ({ about: "job" } as const)
+                : device.partnership_activity === true
+                  ? ({ about: "partnership" } as const)
+                  : device.badge_activity === true
+                    ? ({ about: "badge" } as const)
+                    : {};
       let outcome: "accepted" | "failed" = "failed";
       if (typeof device.token === "string") {
         // The app opens the conversation itself, so it is told which one for every message.

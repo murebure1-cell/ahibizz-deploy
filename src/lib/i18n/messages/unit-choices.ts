@@ -41,4 +41,11 @@ export const unitChoices: Messages = {
     "Evcil hayvan kabul edilir",
   ],
   Doručak: ["Breakfast", "Frühstück", "إفطار", "Kahvaltı"],
+  "Bez alkohola": ["Alcohol-free", "Alkoholfrei", "بدون كحول", "Alkolsüz"],
+  "Smjer kible": ["Qibla direction", "Gebetsrichtung (Qibla)", "اتجاه القبلة", "Kıble yönü"],
+  "Jedan krevet": ["Single bed", "Einzelbett", "سرير مفرد", "Tek kişilik yatak"],
+  "Bračni krevet": ["Double bed", "Doppelbett", "سرير مزدوج", "Çift kişilik yatak"],
+  "Dva odvojena kreveta": ["Twin beds", "Zwei Einzelbetten", "سريران منفصلان", "İki ayrı yatak"],
+  "Krevet na sprat": ["Bunk bed", "Etagenbett", "سرير بطابقين", "Ranza"],
+  "Kauč na razvlačenje": ["Sofa bed", "Schlafsofa", "أريكة سرير", "Çekyat"],
 };

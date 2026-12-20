@@ -55,9 +55,27 @@ test("choices from the server must all be true or false", () => {
     sistersBenefits: true,
     emailMessages: false,
     emailReviews: true,
+    pushNews: false,
+    pushAccount: true,
+    showReviews: false,
+    showReels: true,
+    showBadges: false,
     addressAs: "sestra" as const,
+    seeking: ["services", "job"] as ("services" | "job" | "business")[],
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
+  // A server from before migration 0120 sends none of the five later choices: all are on.
+  const { pushNews, pushAccount, showReviews, showReels, showBadges, ...older } = all;
+  assert.deepEqual(readAccountChoices(older), {
+    ...all,
+    pushNews: true,
+    pushAccount: true,
+    showReviews: true,
+    showReels: true,
+    showBadges: true,
+  });
+  assert.throws(() => readAccountChoices({ ...all, showBadges: "no" }));
+  assert.throws(() => readAccountChoices({ ...all, pushAccount: null }));
   // An older server sends no addressAs: not chosen yet.
   const { addressAs: ___, ...noAddress } = all;
   assert.deepEqual(readAccountChoices(noAddress), { ...all, addressAs: null });
@@ -73,6 +91,37 @@ test("choices from the server must all be true or false", () => {
   assert.throws(() => readAccountChoices({ ...all, sistersBenefits: "true" }));
   const { sistersBenefits: _, ...before } = all;
   assert.throws(() => readAccountChoices(before));
+  // A server from before 0126 sends no seeking: not answered yet.
+  const { seeking: ____, ...noSeeking } = all;
+  assert.deepEqual(readAccountChoices(noSeeking), { ...all, seeking: [] });
+  assert.throws(() => readAccountChoices({ ...all, seeking: ["shop"] }));
+  assert.throws(() => readAccountChoices({ ...all, seeking: "job" }));
+});
+
+test("what the person is here for: up to three known values, none twice", () => {
+  assert.deepEqual(readChoiceChange({ seeking: ["job", "services"] }), {
+    seeking: ["job", "services"],
+  });
+  assert.deepEqual(readChoiceChange({ seeking: [] }), { seeking: [] });
+  assert.deepEqual(readChoiceChange({ seeking: ["business"], pushNews: false }), {
+    seeking: ["business"],
+    pushNews: false,
+  });
+  for (const bad of [
+    { seeking: null },
+    { seeking: "job" },
+    { seeking: ["job", "job"] },
+    { seeking: ["shop"] },
+    { seeking: [1] },
+    { seeking: { job: true } },
+  ])
+    assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
+  const migration = readFileSync(
+    new URL("../db/migrations/0126_account_seeking.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN seeking text\[\] NOT NULL DEFAULT '\{\}'/);
+  assert.match(migration, /ARRAY\['services','job','business'\]/);
 });
 
 test("push for friend requests is a choice of its own and on until a person turns it off", () => {
@@ -87,6 +136,36 @@ test("push for friend requests is a choice of its own and on until a person turn
     migration.split("(NEW.kind='connection' AND NOT ap.push_connections)").length - 1,
     2,
   );
+});
+
+test("the five choices of 0120 are on until turned off, and business push asks for one", () => {
+  const change = {
+    pushNews: false,
+    pushAccount: false,
+    showReviews: false,
+    showReels: false,
+    showBadges: false,
+  };
+  assert.deepEqual(readChoiceChange(change), change);
+  assert.throws(() => readChoiceChange({ showBadges: "ne" }), { status: 400 });
+  const migration = readFileSync(
+    new URL("../db/migrations/0120_account_choices_verification.sql", import.meta.url),
+    "utf8",
+  );
+  for (const column of ["push_news", "push_account", "show_reviews", "show_reels", "show_badges"])
+    assert.match(migration, new RegExp(`ADD COLUMN ${column} boolean NOT NULL DEFAULT true`));
+  // Both kinds of device ask the new choice, and every earlier choice stays.
+  for (const rule of [
+    "(NEW.kind='business' AND NOT ap.push_account)",
+    "(NEW.kind='review' AND NOT ap.push_messages)",
+    "(NEW.kind='offer' AND NOT ap.push_offers)",
+    "(NEW.kind IN ('connection','job','partnership','badge') AND NOT ap.push_connections)",
+    "(NEW.kind IN ('service','rental','stay') AND NOT ap.push_bookings)",
+    "(NEW.kind='reel' AND NOT ap.push_reels)",
+  ])
+    assert.equal(migration.split(rule).length - 1, 2, rule);
+  // Nothing sends news: the choice is only kept.
+  assert.doesNotMatch(migration, /NOT ap\.push_news/);
 });
 
 test("push for new offers is a choice of its own and on until a person turns it off", () => {
@@ -115,7 +194,13 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     pushOffers: true,
     emailMessages: true,
     emailReviews: true,
+    pushNews: true,
+    pushAccount: true,
+    showReviews: true,
+    showReels: true,
+    showBadges: true,
     addressAs: null,
+    seeking: [],
   };
   const signedIn = new Headers({ cookie: "fixture=1" });
   let reads = 0;

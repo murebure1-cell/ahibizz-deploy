@@ -1,12 +1,17 @@
-import type { RequestAddon } from "./offer-items";
+import type { AddonChoices, RequestAddon } from "./offer-items";
 import type { UnitAllowance } from "./packages";
-import type { StayAmenity, StayUnitType } from "./unit-choices";
+import type { StayAmenity, StayBedType, StayUnitType } from "./unit-choices";
 export type StayUnit = {
   id: string;
   businessId: string;
   name: string;
   type: StayUnitType;
   beds: number;
+  /** "Gostiju", 1 to 20; null when the owner has not said. */
+  guests: number | null;
+  bedType: StayBedType | null;
+  /** "Površina" in square metres, 5 to 1000. */
+  areaM2: number | null;
   amenities: StayAmenity[];
   description: string | null;
   photoSlots: number[];
@@ -14,15 +19,21 @@ export type StayUnit = {
   enabled: boolean;
   version: number;
 };
-/** Amenities are optional: a client that does not send them keeps what is stored. */
+/**
+ * Amenities, guests, the bed and the area are optional: a client that does not send one keeps
+ * what is stored; null clears guests, the bed or the area.
+ */
 export type StayUnitInput = Omit<
   StayUnit,
-  "id" | "businessId" | "version" | "photoSlots" | "amenities"
+  "id" | "businessId" | "version" | "photoSlots" | "amenities" | "guests" | "bedType" | "areaM2"
 > & {
   id?: string;
   expectedVersion: number;
   photoSlots?: number[];
   amenities?: StayAmenity[];
+  guests?: number | null;
+  bedType?: StayBedType | null;
+  areaM2?: number | null;
 };
 export type StayInterval = { checkIn: string; checkOut: string };
 export type StayBooking = StayInterval & {
@@ -39,19 +50,23 @@ export type StayBooking = StayInterval & {
   totalMinor: number;
   /** Add-ons chosen in the request, each as the request keeps it; the total includes them. */
   addons?: RequestAddon[];
+  /** The unit's first gallery photo as it is now, or null; every server read carries it. */
+  photoSlot?: number | null;
 };
 export type StayCatalog = {
   eligible: boolean;
   timezone: string;
   units: StayUnit[];
   upcoming?: StayBooking[];
+  /** Owner's view only: up to 50 requests that are no longer open, newest first ("Ranije"). */
+  history?: StayBooking[];
   /** Owner's view only: how many this business may list under its owner's package. */
   allowance?: UnitAllowance;
 };
 export type StayRequestInput = StayInterval & {
   requestId: string;
   expectedUnitVersion: number;
-  addons?: string[];
+  addons?: AddonChoices;
 };
 export type StayDecisionInput = {
   action: "approve" | "decline" | "cancel";

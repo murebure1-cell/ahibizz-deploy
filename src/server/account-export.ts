@@ -18,7 +18,12 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           ap.push_connections AS "pushConnections",ap.push_offers AS "pushOffers",
           ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
           ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews",
-          ap.address_as AS "addressAs"
+          ap.push_news AS "pushNews",ap.push_account AS "pushAccount",ap.show_reviews AS "showReviews",
+          ap.show_reels AS "showReels",ap.show_badges AS "showBadges",
+          (SELECT COALESCE(jsonb_agg(jsonb_build_object('requestedAt',r.created_at,'closedAt',r.resolved_at)
+                     ORDER BY r.created_at),'[]'::jsonb)
+             FROM support_request r WHERE r.actor_id=u.id AND r.subject='verification') AS "verificationRequests",
+          ap.address_as AS "addressAs",ap.seeking
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,
         [user],
@@ -66,8 +71,69 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
         [user],
       )
     ).rows;
+    // Poslovi (migration 0112): her job profile, the ads she applied to and the ones she saved.
+    const jobProfile = (
+      await client.query(
+        `SELECT p.visible,p.headline,p.city,p.experience,p.availability,p.about,p.updated_at AS "updatedAt"
+         FROM job_profile p WHERE p.user_id=$1`,
+        [user],
+      )
+    ).rows[0];
+    const jobApplications = (
+      await client.query(
+        `SELECT b.title AS "business",a.title AS "ad",ja.status,ja.created_at AS "appliedAt"
+         FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
+         JOIN directory_business b ON b.id=a.business_id
+         WHERE ja.user_id=$1 ORDER BY ja.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    const savedJobAds = (
+      await client.query(
+        `SELECT b.title AS "business",a.title AS "ad",s.created_at AS "savedAt"
+         FROM job_ad_saved s JOIN job_ad a ON a.id=s.ad_id
+         JOIN directory_business b ON b.id=a.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    // "Najposjećenija" (migration 0115): the businesses she opened, by month; kept two months.
+    const visitedBusinesses = (
+      await client.query(
+        `SELECT b.title AS "business",to_char(v.month,'YYYY-MM') AS "month"
+         FROM business_visitor_month v JOIN directory_business b ON b.id=v.business_id
+         WHERE v.user_id=$1 ORDER BY v.month,b.title LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    // Reels (migration 0122): the Reels she saved and the comments she wrote. Both go when the
+    // Reel stops being published, so only those of live Reels are here.
+    const savedReels = (
+      await client.query(
+        `SELECT b.title AS "business",r.title AS "reel",s.created_at AS "savedAt"
+         FROM business_reel_saved s JOIN business_reel r ON r.id=s.reel_id
+         JOIN directory_business b ON b.id=r.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
+    const reelComments = (
+      await client.query(
+        `SELECT b.title AS "business",r.title AS "reel",c.body AS "text",c.created_at AS "createdAt"
+         FROM business_reel_comment c JOIN business_reel r ON r.id=c.reel_id
+         JOIN directory_business b ON b.id=r.business_id
+         WHERE c.author_user_id=$1 ORDER BY c.created_at LIMIT ${limit}`,
+        [user],
+      )
+    ).rows;
     return {
       ...profile,
+      jobProfile: jobProfile ?? null,
+      jobApplications,
+      savedJobAds,
+      savedReels,
+      reelComments,
+      visitedBusinesses,
       allowedToWrite: allowed,
       requestsToWrite: asked,
       preregistration: imported ?? null,
@@ -85,7 +151,35 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           b.women_only_service AS "womenOnlyService",
           COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.name,'title',s.title,'woman',s.woman)
                       ORDER BY s.position,s.created_at,s.id)
-                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff
+                    FROM booking_staff s WHERE s.business_id=b.id),'[]'::jsonb) AS staff,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('title',j.title,'description',j.description,
+                      'salary',j.salary,'publishedAt',j.published_at,'closedAt',j.closed_at)
+                      ORDER BY j.published_at,j.id)
+                    FROM job_ad j WHERE j.business_id=b.id),'[]'::jsonb) AS "jobAds",
+          -- Saradnje (migration 0113): her businesses' partnerships and the ratings they gave.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('partner',o.title,
+                      'role',CASE WHEN p.supplier_business_id=b.id THEN 'supplier' ELSE 'buyer' END,
+                      'items',p.items,'status',p.status,'requestedAt',p.requested_at,
+                      'confirmedAt',p.confirmed_at,'closedAt',p.closed_at,
+                      'myRating',(SELECT jsonb_build_object('quality',r.quality,'reliability',r.reliability,
+                          'delivery',r.delivery,'communication',r.communication,'recommends',r.recommends,
+                          'comment',r.comment,'at',r.updated_at)
+                        FROM business_partner_rating r
+                        WHERE r.partnership_id=p.id AND r.rater_business_id=b.id))
+                      ORDER BY p.requested_at,p.id)
+                    FROM business_partnership p JOIN directory_business o
+                      ON o.id IN (p.buyer_business_id,p.supplier_business_id) AND o.id<>b.id
+                    WHERE b.id IN (p.buyer_business_id,p.supplier_business_id)),'[]'::jsonb) AS partnerships,
+          -- Bedževi djelatnosti (migration 0114): every level reached, the lost ones included.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('badge',g.badge,'level',g.level,'value',g.value,
+                      'earnedAt',g.earned_at,'lostAt',g.lost_at) ORDER BY g.earned_at,g.id)
+                    FROM business_badge g WHERE g.business_id=b.id),'[]'::jsonb) AS "badgeAwards",
+          -- Jelovnik kao datoteka (migration 0121): what she uploaded, by page; the bytes stay
+          -- at their address while the business stands.
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('page',f.page,
+                      'kind',CASE WHEN f.mime='application/pdf' THEN 'pdf' ELSE 'image' END,
+                      'uploadedAt',f.updated_at) ORDER BY f.page)
+                    FROM business_menu_file f WHERE f.business_id=b.id),'[]'::jsonb) AS "menuFile"
          FROM directory_business b WHERE b.owner_user_id=$1 ORDER BY b.created_at LIMIT ${limit}`,
         [user],
       )
@@ -94,7 +188,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async messages(client, user) {
     return (
       await client.query(
-        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at"
+        `SELECT m.thread_id AS "conversation",m.sender_user_id=$1 AS "sentByMe",m.body,m.created_at AS "at",m.kind,
+          (SELECT count(*)::integer FROM message_picture p WHERE p.message_id=m.id) AS "pictures"
          FROM message_message m JOIN message_thread_member member ON member.thread_id=m.thread_id AND member.user_id=$1
          ORDER BY m.thread_id,m.sequence LIMIT ${limit}`,
         [user],
@@ -102,11 +197,11 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     ).rows;
   },
   async bookings(client, user) {
-    const [services, rentals, stays, offers, counter] = await Promise.all([
+    const [services, rentals, stays, offers, counter, passes, savedOffers] = await Promise.all([
       client.query(
         `SELECT business_title AS "business",service_name AS "service",starts_at AS "startsAt",ends_at AS "endsAt",
           status,price_minor AS "priceMinor",currency,staff_name AS "staff",women_only AS "womenOnly",
-          created_at AS "createdAt"
+          note,created_at AS "createdAt"
          FROM booking_entry WHERE customer_user_id=$1 ORDER BY starts_at LIMIT ${limit}`,
         [user],
       ),
@@ -137,6 +232,22 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
          WHERE d.redeemed_by=$1 ORDER BY d.redeemed_at LIMIT ${limit}`,
         [user],
       ),
+      // The codes she showed at a till (0116); the code itself is stored only as a hash.
+      client.query(
+        `SELECT b.title AS "business",o.title AS "offer",p.created_at AS "createdAt",
+          p.expires_at AS "expiresAt",p.used_at AS "usedAt",p.check_code AS "checkCode"
+         FROM business_offer_pass p JOIN business_offer o ON o.id=p.offer_id
+         JOIN directory_business b ON b.id=p.business_id
+         WHERE p.user_id=$1 ORDER BY p.created_at LIMIT ${limit}`,
+        [user],
+      ),
+      client.query(
+        `SELECT b.title AS "business",o.title AS "offer",s.created_at AS "savedAt"
+         FROM business_offer_saved s JOIN business_offer o ON o.id=s.offer_id
+         JOIN directory_business b ON b.id=o.business_id
+         WHERE s.user_id=$1 ORDER BY s.created_at LIMIT ${limit}`,
+        [user],
+      ),
     ]);
     return {
       services: services.rows,
@@ -144,12 +255,15 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
       stays: stays.rows,
       offers: offers.rows,
       counterDiscounts: counter.rows,
+      offerPasses: passes.rows,
+      savedOffers: savedOffers.rows,
     };
   },
   async reviews(client, user) {
     return (
       await client.query(
-        `SELECT b.title AS "business",r.rating,r.body,r.withdrawn,r.created_at AS "createdAt",r.updated_at AS "updatedAt"
+        `SELECT b.title AS "business",r.rating,r.body,r.tags,r.withdrawn,r.created_at AS "createdAt",r.updated_at AS "updatedAt",
+           (SELECT count(*)::integer FROM business_review_photo ph WHERE ph.review_id=r.id) AS "photos"
          FROM business_review r JOIN directory_business b ON b.id=r.business_id
          WHERE r.author_user_id=$1 ORDER BY r.created_at LIMIT ${limit}`,
         [user],

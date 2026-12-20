@@ -87,7 +87,15 @@ export function settingsInput(input: unknown): BookingSettingsInput {
     "windows",
     "services",
     "staff",
+    "manualConfirm",
+    "bufferMinutes",
   ]);
+  // Left out by a client that does not know them: the stored choice stays.
+  if (value.manualConfirm !== undefined && typeof value.manualConfirm !== "boolean")
+    fail(400, "INVALID_BOOKING_INPUT");
+  const bufferMinutes =
+    value.bufferMinutes === undefined ? undefined : integer(value.bufferMinutes, 0, 60);
+  if (bufferMinutes !== undefined && bufferMinutes % 5 !== 0) fail(400, "INVALID_BOOKING_INPUT");
   const expectedVersion = version(value.expectedVersion, true),
     timezone = text(value.timezone, 64) as string;
   if (
@@ -195,10 +203,13 @@ export function settingsInput(input: unknown): BookingSettingsInput {
     windows,
     services,
     ...(staff ? { staff } : {}),
+    ...(value.manualConfirm === undefined ? {} : { manualConfirm: value.manualConfirm }),
+    ...(bufferMinutes === undefined ? {} : { bufferMinutes }),
   };
 }
 export function slotInput(input: unknown) {
-  const value = object(input, ["serviceId", "date"]);
+  const value = object(input, ["serviceId", "date", "all"]);
+  if (value.all !== undefined && value.all !== "1") fail(400, "INVALID_BOOKING_INPUT");
   if (
     typeof value.date !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(value.date) ||
@@ -206,7 +217,12 @@ export function slotInput(input: unknown) {
     new Date(`${value.date}T00:00:00.000Z`).toISOString().slice(0, 10) !== value.date
   )
     fail(400, "INVALID_BOOKING_INPUT");
-  return { serviceId: uuid(value.serviceId), date: value.date };
+  return {
+    // Without a service: the first active one in the owner's order ("Slobodno danas").
+    serviceId: value.serviceId === undefined ? null : uuid(value.serviceId),
+    date: value.date,
+    all: value.all === "1",
+  };
 }
 export function requestInput(input: unknown) {
   const value = object(input, [
@@ -216,7 +232,9 @@ export function requestInput(input: unknown) {
     "staffId",
     "womenOnly",
     "addons",
+    "note",
   ]);
+  const note = value.note === undefined ? null : text(value.note, 300, true);
   if (value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
     fail(400, "INVALID_BOOKING_INPUT");
   const addons = addonIdsInput(value.addons, () => fail(400, "INVALID_BOOKING_INPUT"));
@@ -228,6 +246,7 @@ export function requestInput(input: unknown) {
     ...(value.staffId === undefined ? {} : { staffId: uuid(value.staffId) }),
     ...(value.womenOnly === true ? { womenOnly: true as const } : {}),
     ...(addons ? { addons } : {}),
+    ...(note ? { note } : {}),
   };
 }
 export function manualInput(input: unknown) {
@@ -262,10 +281,21 @@ export function manualInput(input: unknown) {
   };
 }
 export function transitionInput(input: unknown) {
-  const value = object(input, ["expectedVersion", "action"]);
-  if (!["approve", "decline", "cancel", "complete"].includes(value.action as string))
+  const value = object(input, ["expectedVersion", "action", "startsAt"]);
+  if (
+    !["approve", "decline", "cancel", "complete", "reschedule", "propose", "accept"].includes(
+      value.action as string,
+    )
+  )
     fail(400, "INVALID_BOOKING_INPUT");
-  return { expectedVersion: version(value.expectedVersion), action: value.action as BookingAction };
+  // Only a move and a proposal name a time, and they must.
+  const timed = value.action === "reschedule" || value.action === "propose";
+  if (timed !== (value.startsAt !== undefined)) fail(400, "INVALID_BOOKING_INPUT");
+  return {
+    expectedVersion: version(value.expectedVersion),
+    action: value.action as BookingAction,
+    ...(timed ? { startsAt: instant(value.startsAt) } : {}),
+  };
 }
 export function rangeInput(input: unknown) {
   const value = object(input, ["from", "to"]),

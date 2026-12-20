@@ -9,6 +9,7 @@ import {
 import {
   billingConfiguration,
   billingOffered,
+  creditsMode,
   packageOfProduct,
 } from "../src/server/billing/config";
 
@@ -118,11 +119,28 @@ test("a product maps back to its package, an unknown one to none", () => {
   assert.equal(packageOfProduct(config, null), null);
 });
 
+const creditValues = {
+  DODO_TEST_PRODUCT_CREDITS_SMALL: "pdt_test_credits_small",
+  DODO_TEST_PRODUCT_CREDITS_MEDIUM: "pdt_test_credits_medium",
+  DODO_TEST_PRODUCT_CREDITS_LARGE: "pdt_test_credits_large",
+};
+
+test("credits have a mode only where all three packs are set, as on the web", () => {
+  const on = { ...testValues, ...creditValues, AHIBIZZ_BILLING: "test" };
+  assert.equal(creditsMode(on), "test");
+  assert.equal(creditsMode({ ...on, AHIBIZZ_BILLING: "off" }), null);
+  assert.equal(creditsMode({ ...testValues, AHIBIZZ_BILLING: "test" }), null);
+  assert.equal(creditsMode({ ...on, DODO_TEST_PRODUCT_CREDITS_LARGE: "" }), null);
+  // The Play edition has no billing, but the same credits are still there to show and spend.
+  assert.equal(billingConfiguration(on, true), null);
+});
+
 test("the Play edition has no billing whatever the flag says", () => {
   const script = `
-    const { billingConfiguration } = await import("./src/server/billing/config.ts");
+    const { billingConfiguration, creditsMode } = await import("./src/server/billing/config.ts");
     const env = JSON.parse(process.env.FIXTURE);
     process.stdout.write(JSON.stringify(billingConfiguration(env)));
+    process.stderr.write(String(creditsMode(env)));
   `;
   const run = (distribution: string) =>
     spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script], {
@@ -131,12 +149,14 @@ test("the Play edition has no billing whatever the flag says", () => {
       env: {
         ...process.env,
         NEXT_PUBLIC_AHIBIZZ_DISTRIBUTION: distribution,
-        FIXTURE: JSON.stringify({ ...testValues, AHIBIZZ_BILLING: "test" }),
+        FIXTURE: JSON.stringify({ ...testValues, ...creditValues, AHIBIZZ_BILLING: "test" }),
       },
     });
   const play = run("google-play");
   assert.equal(play.status, 0, play.stderr);
   assert.equal(play.stdout, "null");
+  // Credits stay: the Play edition shows and spends them (never buys).
+  assert.equal(play.stderr, "test");
   const web = run("");
   assert.equal(web.status, 0, web.stderr);
   assert.equal(JSON.parse(web.stdout).mode, "test");

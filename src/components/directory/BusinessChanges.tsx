@@ -84,6 +84,25 @@ export function BusinessChanges({
                 ))}
               </dd>
             </div>
+            {/* Free text the owner wrote (0117): the administration reads it before it goes live. */}
+            {Boolean(details.breaks?.length || details.closures?.length) && (
+              <div>
+                <dt>{t("Pauze i neradni dani")}</dt>
+                <dd>
+                  {details.breaks?.map((pause) => (
+                    <div key={`${pause.name}-${pause.startMinute}`}>
+                      {pause.name} · {pause.weekdays.map((d) => businessWeekdays[d - 1]).join(", ")}{" "}
+                      · {businessTimeLabel(pause.startMinute)}–{businessTimeLabel(pause.endMinute)}
+                    </div>
+                  ))}
+                  {details.closures?.map((closure) => (
+                    <div key={`${closure.name}-${closure.from}`}>
+                      {closure.name} · {closure.from} – {closure.to}
+                    </div>
+                  ))}
+                </dd>
+              </div>
+            )}
           </>
         )}
         {business.pendingMedia && (

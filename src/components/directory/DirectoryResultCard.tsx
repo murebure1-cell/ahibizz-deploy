@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { badgeLook, topRated } from "../../lib/badges";
+import { topRated, topRatedLook } from "../../lib/badges";
 import { categoryIcon } from "../../lib/home";
 import { messageLink } from "../../lib/messaging";
 import {
@@ -99,8 +99,8 @@ export function DirectoryResultCard({
             {example && <span className={styles.tag}>{t("Primjer")}</span>}
             {top && (
               <span className={`${styles.tag} ${styles.topTag}`}>
-                <BadgeMedal metal="gold" icon={badgeLook.top.icon} size="sm" />
-                {t(badgeLook.top.name)}
+                <BadgeMedal metal="gold" icon={topRatedLook.icon} size="sm" />
+                {t(topRatedLook.name)}
               </span>
             )}
           </span>

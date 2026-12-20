@@ -1,5 +1,11 @@
 import { createHmac } from "node:crypto";
-import { type AttemptRule, clearAttempts, countAttempt, pruneAttemptLimits } from "./attempt-limit";
+import {
+  type AttemptRule,
+  clearAttempts,
+  countAttempt,
+  pruneAttemptLimits,
+  readAttempts,
+} from "./attempt-limit";
 
 type Queryable = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
@@ -52,6 +58,25 @@ export function createEmailRateLimiter(
     // This is the busiest counter and runs on the pool, so old windows are cleared from here.
     if (Math.random() < 0.02) await pruneAttemptLimits(pool).catch(() => undefined);
     return decision;
+  };
+}
+
+/**
+ * What is left of an address's window for a path, after an attempt went through: how many more
+ * it may make, and the seconds until the next one is allowed (0 while any are left).
+ */
+export function createEmailRateStatus(
+  pool: Queryable,
+  secret: string,
+  now: () => number = Date.now,
+) {
+  return async (path: string, email: unknown) => {
+    const rule = emailRateRules[path];
+    const key = emailKey(secret, path, email);
+    if (!rule || !key) return null;
+    const { used, resetAfter } = await readAttempts(pool, key, rule, now);
+    const remaining = rule.max - used;
+    return { remaining, retryAfterSeconds: remaining > 0 ? 0 : resetAfter };
   };
 }
 

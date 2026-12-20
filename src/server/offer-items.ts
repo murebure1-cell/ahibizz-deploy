@@ -16,7 +16,7 @@ type Query = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 };
 const columns = `id,kind,name,description,photo_slots::int[] AS "photoSlots",price_minor AS "priceMinor",
-  price_unit AS "priceUnit",applies_to::text[] AS "appliesTo",enabled,version`;
+  price_unit AS "priceUnit",applies_to::text[] AS "appliesTo",enabled,quantity,version`;
 
 function invalid(): never {
   throw new AccountAccessError(400, "INVALID_OFFER_ITEM");
@@ -56,6 +56,7 @@ export function offerItemInput(input: unknown): OfferItemInput {
     "priceUnit",
     "appliesTo",
     "enabled",
+    "quantity",
   ];
   if (Object.keys(a).some((key) => !keys.includes(key))) invalid();
   if (a.kind !== "product" && a.kind !== "addon") invalid();
@@ -76,6 +77,12 @@ export function offerItemInput(input: unknown): OfferItemInput {
           return x.toLowerCase();
         });
   if (a.kind === "product" && appliesTo.length) invalid();
+  // "50 ml": a product's only. Absent keeps what is stored, null clears it.
+  if (a.kind === "addon" && a.quantity !== undefined && a.quantity !== null) invalid();
+  const quantity =
+    a.quantity === undefined || a.quantity === null
+      ? a.quantity
+      : text(a.quantity, 1, 40).replace(/\s+/g, " ");
   return {
     ...(a.id === undefined ? {} : { id: (a.id as string).toLowerCase() }),
     expectedVersion,
@@ -88,6 +95,7 @@ export function offerItemInput(input: unknown): OfferItemInput {
     priceUnit: a.priceUnit as OfferItem["priceUnit"],
     appliesTo,
     enabled: a.enabled,
+    ...(quantity === undefined ? {} : { quantity }),
   };
 }
 
@@ -150,10 +158,16 @@ export async function readOwnOffer(
       `SELECT ${columns} FROM business_offer_item WHERE business_id=$1 ORDER BY created_at,id`,
       [businessId],
     );
+    const allowance = await readUnitAllowance(client as never, business.ownerId);
+    const limit = await itemLimit(client, business.ownerId);
     return {
       business: { title: business.title },
       items: rows.map(itemDto),
-      limit: await itemLimit(client, business.ownerId),
+      limit,
+      // "2 od 10 · Startup članarina": the founder and the administration hold no membership.
+      package: allowance.package,
+      products: rows.length,
+      productLimit: limit,
     };
   });
 }
@@ -209,11 +223,13 @@ export async function saveOwnOfferItem(
       data.priceUnit,
       data.appliesTo,
       data.enabled,
+      // Not sent: an older client changes an item without losing what the app wrote.
+      data.quantity === undefined ? (old?.quantity ?? null) : data.quantity,
     ];
     if (old) {
       const { rows } = await client.query(
         `UPDATE business_offer_item SET name=$3,description=$4,photo_slots=$5,price_minor=$6,
-         price_unit=$7,applies_to=$8,enabled=$9,version=version+1
+         price_unit=$7,applies_to=$8,enabled=$9,quantity=$10,version=version+1
          WHERE id=$1 AND business_id=$2 RETURNING ${columns}`,
         values,
       );
@@ -230,8 +246,8 @@ export async function saveOwnOfferItem(
     if (count >= limit) fail(409, "OFFER_LIMIT");
     const { rows } = await client.query(
       `INSERT INTO business_offer_item
-       (id,business_id,name,description,photo_slots,price_minor,price_unit,applies_to,enabled,kind)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING ${columns}`,
+       (id,business_id,name,description,photo_slots,price_minor,price_unit,applies_to,enabled,quantity,kind)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${columns}`,
       [...values, data.kind],
     );
     return itemDto(rows[0] ?? fail(503, "OFFER_UNAVAILABLE"));

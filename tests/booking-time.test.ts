@@ -218,3 +218,55 @@ test("invalid duration, windows, occupancy or dates fail closed without mutating
   assert.deepEqual(dailySlots({ ...base, now: new Date("0000-01-01T00:00:00Z") }), []);
   assert.deepEqual(base, before);
 });
+
+// Termini, second round (migration 0117): breaks, days off, the buffer and the full day for Zakaži.
+test("a break and a closed day take slots away; neither is shown as taken", () => {
+  const pause = { weekdays: [5], startMinute: 570, endMinute: 585 };
+  // 09:00–09:30 ends where the pause starts; 09:15 and 09:30 would touch it.
+  assert.deepEqual(
+    dailySlots({ ...base, breaks: [pause], all: true }).map((slot) => slot.startsAt),
+    ["2026-11-13T08:00:00.000Z"],
+  );
+  assert.equal(dailySlots({ ...base, breaks: [{ ...pause, weekdays: [1, 4] }] }).length, 3);
+  for (const closure of [
+    { from: "2026-11-13", to: "2026-11-13" },
+    { from: "2026-11-01", to: "2026-11-30" },
+  ])
+    assert.deepEqual(dailySlots({ ...base, closures: [closure], all: true }), []);
+  assert.equal(
+    dailySlots({ ...base, closures: [{ from: "2026-11-14", to: "2026-11-20" }] }).length,
+    3,
+  );
+});
+
+test("the buffer keeps minutes clear on both sides of a taken time", () => {
+  const windows = allDays.map((window) => ({ ...window, endMinute: 660 }));
+  const occupied = [{ startsAt: "2026-11-13T08:30:00.000Z", endsAt: "2026-11-13T09:00:00.000Z" }];
+  const starts = (bufferMinutes: number) =>
+    dailySlots({ ...base, windows, durationMinutes: 15, occupied, bufferMinutes }).map((slot) =>
+      slot.startsAt.slice(11, 16),
+    );
+  assert.deepEqual(starts(0), ["08:00", "08:15", "09:00", "09:15", "09:30", "09:45"]);
+  // 08:15–08:30 would leave no pause before it, 09:00 none after it.
+  assert.deepEqual(starts(10), ["08:00", "09:15", "09:30", "09:45"]);
+  assert.deepEqual(starts(15), ["08:00", "09:15", "09:30", "09:45"]);
+  assert.deepEqual(starts(20), ["09:30", "09:45"]);
+});
+
+test("the full day marks taken times and leaves a buffered time out", () => {
+  const occupied = [{ startsAt: "2026-11-13T08:00:00.000Z", endsAt: "2026-11-13T08:15:00.000Z" }];
+  const day = dailySlots({ ...base, durationMinutes: 15, occupied, bufferMinutes: 5, all: true });
+  assert.deepEqual(
+    day.map((slot) => [slot.startsAt.slice(11, 16), slot.free]),
+    [
+      ["08:00", false],
+      ["08:30", true],
+      ["08:45", true],
+    ],
+  );
+  // Without `all` the answer is today's: free times only, no `free` key.
+  assert.deepEqual(
+    dailySlots({ ...base, durationMinutes: 15, occupied }).map((slot) => Object.keys(slot)),
+    Array.from({ length: 3 }, () => ["startsAt", "endsAt"]),
+  );
+});

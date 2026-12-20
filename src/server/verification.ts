@@ -113,6 +113,12 @@ export function createVerificationService({ pool, auth }: { pool: Pool; auth: Au
           `INSERT INTO profile_verification_decision(kind,target_id,result_version,verified,actor_user_id,reason) VALUES ($1,$2,$3,$4,$5,$6)`,
           [target.kind, target.id, state.version, state.verified, actor.id, command.reason],
         );
+        // Her own "Zatraži verifikaciju" (0120) is answered by this decision.
+        if (target.kind === "person")
+          await client.query(
+            "UPDATE support_request SET resolved_at=now(),resolved_by=$2 WHERE actor_id=$1 AND subject='verification' AND resolved_at IS NULL",
+            [target.id, actor.id],
+          );
         // The person, or the owner of the business, is told the decision (migration 0077).
         if (state.ownerId !== actor.id)
           await queueNotice(client, "verification-result", state.ownerId, {

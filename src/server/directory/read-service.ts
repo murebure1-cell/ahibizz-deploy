@@ -1,3 +1,4 @@
+import { businessBadgesProjection } from "../badges/projection";
 import { businessMediaProjection } from "../business-media/service";
 import type { Database } from "../db";
 import { getDatabase } from "../db";
@@ -82,7 +83,10 @@ export const publicColumns = [
   'b.archived_at AS "archivedAt"',
   `${businessMediaProjection} AS media`,
   businessReviewsProjection("b"),
-  `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
+  // Achievement badges the business holds (migration 0114): never a verification, never bought.
+  businessBadgesProjection("b"),
+  // Breaks and closures (migration 0117) ride inside details; the nearby map does not need them.
+  `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities, 'breaks', d.breaks, 'closures', d.closures) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
 ].join(", ");
 export const columns = [
   publicColumns,
@@ -110,6 +114,9 @@ export function dto(row: Row): DirectoryBusiness {
   const { suspended, ...rest } = row;
   return {
     ...rest,
+    subcategoryIds: [row.subcategoryId, ...(row.extraSubcategoryIds ?? [])].filter(
+      (id): id is string => typeof id === "string",
+    ),
     ...(suspended ? { suspended: true as const } : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -376,7 +383,8 @@ export function createPublicDirectoryService({
           await database.query(
             `SELECT c.id, c.name, c.slug, c.parent_id AS "parentId",
                     (c.vehicle_rental OR COALESCE(p.vehicle_rental, false)) AS "vehicleRental",
-                    (c.accommodation OR COALESCE(p.accommodation,false)) AS accommodation
+                    (c.accommodation OR COALESCE(p.accommodation,false)) AS accommodation,
+                    (c.booking OR COALESCE(p.booking,false)) AS booking
                FROM directory_category c LEFT JOIN directory_category p ON p.id = c.parent_id
               ORDER BY c.parent_id NULLS FIRST, c.name, c.id`,
           )

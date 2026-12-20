@@ -31,6 +31,39 @@ test("private account reads reject foreign and malformed account facts", () => {
   // The founder shows Business and keeps no limit.
   const founder = { ...facts, package: "business", businessLimit: null };
   assert.deepEqual(readOverview({ overview: founder }, "member-1"), founder);
+  // The profile the app draws, and the owner's numbers; an older reply has none of them.
+  const drawn = {
+    ...facts,
+    founder: false,
+    administration: false,
+    reviewsWritten: 12,
+    pendingRequests: 3,
+    businessRating: { count: 105, sum: 504 },
+  };
+  assert.deepEqual(readOverview({ overview: drawn }, "member-1"), drawn);
+  assert.deepEqual(
+    readOverview({ overview: { ...founder, founder: true, administration: false } }, "member-1")
+      .founder,
+    true,
+  );
+  assert.equal(
+    readOverview({ overview: { ...drawn, businessRating: { count: 0, sum: 0 } } }, "member-1")
+      .businessRating?.count,
+    0,
+  );
+  for (const wrong of [
+    { founder: "yes" },
+    { administration: 1 },
+    { reviewsWritten: -1 },
+    { pendingRequests: 1.5 },
+    { businessRating: { count: 2, sum: 11 } },
+    { businessRating: { count: 2, sum: 1 } },
+    { businessRating: 4.8 },
+    // Enterprise is an offer by agreement: no account answers as one, whatever its limit.
+    { package: "enterprise", businessLimit: null },
+    { package: "enterprise", businessLimit: 10 },
+  ])
+    assert.throws(() => readOverview({ overview: { ...drawn, ...wrong } }, "member-1"));
   // The credit balance beside "Sponzorisano": a whole number, or the founder's "unlimited".
   for (const credits of [0, 550, -20, "unlimited"])
     assert.equal(readOverview({ overview: { ...facts, credits } }, "member-1").credits, credits);

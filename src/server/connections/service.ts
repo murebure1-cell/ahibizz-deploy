@@ -26,6 +26,7 @@ import {
 import { getAuthDatabasePool } from "../auth/service";
 import { canCustomizeCoverSql } from "../people/cover-entitlement";
 import { platformBadgeColumns, platformFounderJoin } from "../people/platform-badges";
+import { reviewBusinessEligibility, reviewVisibility } from "../reviews/projection";
 import {
   ConnectionsAccessError,
   fail,
@@ -51,8 +52,28 @@ type Pair = {
   version: number;
 };
 const pageSize = 20;
+// One list of the signed-in person ($1): friends, or requests to or from her ($2).
+const listed = `WHERE (c.left_user_id=$1 OR c.right_user_id=$1) AND NOT people_contact_blocked(c.left_user_id,c.right_user_id) AND (($2='contacts' AND c.status='accepted') OR ($2='incoming' AND c.status='pending' AND c.requester_user_id<>$1) OR ($2='outgoing' AND c.status='pending' AND c.requester_user_id=$1))`;
 const publicColumns = `u.id,u.name,${platformBadgeColumns},CASE WHEN COALESCE(pref.show_city,true) THEN p.city END AS city,p.country_code AS "countryCode",p.bio,p.skills,p.work_status AS "workStatus",photo.version AS "photoVersion",CASE WHEN cover.version IS NOT NULL THEN CASE WHEN ${canCustomizeCoverSql} THEN cover.version END END AS "coverVersion"`;
 const publicJoins = `JOIN personal_profile p ON p.user_id=u.id AND p.is_public=true LEFT JOIN auth_account_preferences pref ON pref.user_id=u.id ${platformFounderJoin} LEFT JOIN personal_profile_image photo ON photo.user_id=u.id AND photo.kind='photo' LEFT JOIN personal_profile_image cover ON cover.user_id=u.id AND cover.kind='cover'`;
+/**
+ * What a row of a people list adds to the person (0120's round). `viewer` is the SQL parameter
+ * holding the signed-in person's id, or NULL for a guest. Mutual friends are part of her friend
+ * count, so hiding that hides them too.
+ */
+const listColumns = (viewer: string) =>
+  `CASE WHEN COALESCE(pref.show_friend_count,true) AND ${viewer}::text IS NOT NULL THEN (
+     SELECT count(*)::int FROM people_connection mine JOIN people_connection hers
+       ON hers.status='accepted' AND u.id IN (hers.left_user_id,hers.right_user_id)
+      AND (CASE WHEN hers.left_user_id=u.id THEN hers.right_user_id ELSE hers.left_user_id END)
+        = (CASE WHEN mine.left_user_id=${viewer} THEN mine.right_user_id ELSE mine.left_user_id END)
+     WHERE mine.status='accepted' AND ${viewer} IN (mine.left_user_id,mine.right_user_id)) END AS "mutualFriends",
+   to_char(u."createdAt" AT TIME ZONE 'Europe/Sarajevo','YYYY-MM') AS "joinedMonth",
+   EXISTS (SELECT 1 FROM directory_business lb WHERE lb.owner_user_id=u.id AND lb.deleted_at IS NULL
+     AND lb.status='published' AND lb.sister_led) AS "sisterLed",
+   (SELECT json_build_object('id',lb.id,'title',lb.title) FROM directory_business lb
+     WHERE lb.owner_user_id=u.id AND lb.deleted_at IS NULL AND lb.status='published'
+     ORDER BY lb.published_at,lb.created_at,lb.id LIMIT 1) AS business`;
 const publicEligibility = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
 // The administration account is no person: its profile stays reachable, but /ljudi does not list it.
 const listedInDirectory = `u.account_kind<>'administration'`;
@@ -137,6 +158,15 @@ function publicPerson(row: PublicPerson): PublicPerson {
     workStatus: row.workStatus,
     photoVersion: row.photoVersion,
     coverVersion: row.coverVersion,
+    // Only the lists select these.
+    ...(row.joinedMonth === undefined
+      ? {}
+      : {
+          mutualFriends: row.mutualFriends ?? null,
+          joinedMonth: row.joinedMonth,
+          sisterLed: row.sisterLed === true,
+          business: row.business ? { id: row.business.id, title: row.business.title } : null,
+        }),
   };
 }
 async function readPublic(query: Query, id: string): Promise<PublicPerson> {
@@ -157,6 +187,7 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
         role: string;
         founder: boolean;
         held: string | null;
+        showBadges: boolean;
       }
     >(
       `SELECT
@@ -165,19 +196,32 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
          CASE WHEN COALESCE(pref.show_friend_count,true) THEN (SELECT count(*)::int FROM people_connection c
            WHERE c.status='accepted' AND u.id IN (c.left_user_id,c.right_user_id)) END AS friends,
          extract(year FROM u."createdAt" AT TIME ZONE 'Europe/Sarajevo')::int AS "joinedYear",
+         to_char(u."createdAt" AT TIME ZONE 'Europe/Sarajevo','YYYY-MM') AS "joinedMonth",
+         CASE WHEN COALESCE(pref.show_reviews,true) THEN (SELECT count(*)::int FROM business_review r
+           JOIN directory_business b ON b.id=r.business_id JOIN auth_user o ON o.id=b.owner_user_id
+           JOIN auth_user a ON a.id=r.author_user_id
+           WHERE r.author_user_id=u.id AND ${reviewBusinessEligibility} AND ${reviewVisibility}) END AS reviews,
+         CASE WHEN COALESCE(pref.show_reels,true) THEN (SELECT count(*)::int FROM business_reel r
+           JOIN directory_business b ON b.id=r.business_id
+           WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published'
+             AND r.status IN ('published','expired')) END AS reels,
+         COALESCE(pref.show_badges,true) AS "showBadges",
          u.role, u.founder, (SELECT ap.package FROM account_package ap WHERE ap.user_id=u.id) AS held
        FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility}`,
       [id],
     )
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
-  const counts = await readBadgeCounts(query, id);
+  const counts = row.showBadges ? await readBadgeCounts(query, id) : null;
   // The membership card on the profile: the package by the rule of "Moj profil", never the
   // member number (owner's decision of 2026-12-01).
   return {
     businesses: row.businesses,
     friends: row.friends,
     joinedYear: row.joinedYear,
+    joinedMonth: row.joinedMonth,
+    reviews: row.reviews,
+    reels: row.reels,
     membership: memberCardTier({ package: row.held, role: row.role, founder: row.founder }),
     badges: counts
       ? badgesFrom(counts)
@@ -381,20 +425,28 @@ export function createConnectionsService({
         return saved;
       });
     },
-    async searchPublic(input: unknown): Promise<PublicPeoplePage> {
+    /** `viewerId` is the signed-in person the caller has already read, for mutual friends. */
+    async searchPublic(input: unknown, viewerId: string | null = null): Promise<PublicPeoplePage> {
       const value = searchInput(input),
         pattern = `%${value.q.replace(/[\\%_]/g, "\\$&")}%`;
+      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4)`;
+      // The signed-in person is never listed among the people they can find.
+      const filters = [pattern, value.status, value.city, viewerId];
       return transaction(pool, async (client) => {
         const rows = (
           await client.query<PublicPerson>(
-            `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($4::text IS NULL OR p.work_status=$4) AND ($5::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($5))) ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $2 OFFSET $3`,
-            [pattern, pageSize + 1, (value.page - 1) * pageSize, value.status, value.city],
+            `SELECT ${publicColumns},${listColumns("$4")} ${from} ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $5 OFFSET $6`,
+            [...filters, pageSize + 1, (value.page - 1) * pageSize],
           )
         ).rows;
+        const total = (
+          await client.query<{ total: number }>(`SELECT count(*)::int AS total ${from}`, filters)
+        ).rows[0]?.total;
         return {
           items: rows.slice(0, pageSize).map(publicPerson),
           page: value.page,
           hasMore: rows.length > pageSize,
+          total: total ?? 0,
         };
       });
     },
@@ -484,7 +536,7 @@ export function createConnectionsService({
               requesterId: string;
             }
           >(
-            `SELECT person.*,c.id AS "connectionId",c.status,c.version,c.requester_user_id AS "requesterId",CASE WHEN c.left_user_id=$1 THEN c.right_user_id ELSE c.left_user_id END AS "personId" FROM people_connection c LEFT JOIN LATERAL (SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE u.id=CASE WHEN c.left_user_id=$1 THEN c.right_user_id ELSE c.left_user_id END AND ${publicEligibility}) person ON true WHERE (c.left_user_id=$1 OR c.right_user_id=$1) AND NOT people_contact_blocked(c.left_user_id,c.right_user_id) AND (($2='contacts' AND c.status='accepted') OR ($2='incoming' AND c.status='pending' AND c.requester_user_id<>$1) OR ($2='outgoing' AND c.status='pending' AND c.requester_user_id=$1)) ORDER BY c.updated_at DESC,c.id LIMIT $3 OFFSET $4`,
+            `SELECT person.*,c.id AS "connectionId",c.status,c.version,c.requester_user_id AS "requesterId",CASE WHEN c.left_user_id=$1 THEN c.right_user_id ELSE c.left_user_id END AS "personId" FROM people_connection c LEFT JOIN LATERAL (SELECT ${publicColumns},${listColumns("$1")} FROM auth_user u ${publicJoins} WHERE u.id=CASE WHEN c.left_user_id=$1 THEN c.right_user_id ELSE c.left_user_id END AND ${publicEligibility}) person ON true ${listed} ORDER BY c.updated_at DESC,c.id LIMIT $3 OFFSET $4`,
             [actor.id, value.view, pageSize + 1, (value.page - 1) * pageSize],
           )
         ).rows;
@@ -496,7 +548,13 @@ export function createConnectionsService({
           direction: row.requesterId === actor.id ? "outgoing" : "incoming",
           person: row.id === null ? null : publicPerson({ ...row, id: row.id }),
         }));
-        return { items, page: value.page, hasMore: rows.length > pageSize };
+        const total = (
+          await client.query<{ total: number }>(
+            `SELECT count(*)::int AS total FROM people_connection c ${listed}`,
+            [actor.id, value.view],
+          )
+        ).rows[0]?.total;
+        return { items, page: value.page, hasMore: rows.length > pageSize, total: total ?? 0 };
       });
     },
     async request(

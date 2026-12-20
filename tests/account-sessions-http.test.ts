@@ -97,25 +97,52 @@ test("the app reads its account's sign-ins without tokens, this device first", a
         id: "s-app",
         device: "Android",
         browser: "AhiBizz",
+        kind: "app",
+        city: null,
         lastActive: "2026-11-28T08:00:00.000Z",
         current: true,
+        label: "AhiBizz aplikacija na Androidu",
       },
       {
         id: "s-web",
         device: "Windows",
         browser: "Chrome",
+        kind: "web",
+        city: null,
         lastActive: "2026-11-27T10:00:00.000Z",
         current: false,
+        label: "Chrome na Windowsu",
       },
       {
         id: "s-old",
         device: "iPhone",
         browser: "Safari",
+        kind: "web",
+        city: null,
         lastActive: "2026-11-20T10:00:00.000Z",
         current: false,
+        label: "Safari na iPhoneu",
       },
     ],
   });
+});
+
+test("the readable name follows the device's language", async () => {
+  const { http } = fixture();
+  const english = await http(
+    new Request(`${baseURL}/api/account/sessions`, {
+      headers: {
+        Cookie: "session=fixture",
+        "X-AhiBizz-Account-ID": "u1",
+        "Accept-Language": "en-GB,en;q=0.9",
+      },
+    }),
+  );
+  const data = (await english.json()) as { sessions: { label: string }[] };
+  assert.deepEqual(
+    data.sessions.map((entry) => entry.label),
+    ["AhiBizz app on Android", "Chrome on Windows", "Safari on iPhone"],
+  );
 });
 
 test("only the signed-in account its screen was showing is answered", async () => {
@@ -166,8 +193,11 @@ test("every other device is signed out in one request", async () => {
       id: "s-app",
       device: "Android",
       browser: "AhiBizz",
+      kind: "app",
+      city: null,
       lastActive: "2026-11-28T08:00:00.000Z",
       current: true,
+      label: "AhiBizz aplikacija na Androidu",
     },
   ]);
   assert.equal(calls.others, 1);

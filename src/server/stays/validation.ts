@@ -4,7 +4,13 @@ import {
   type StayUnitInput,
   stayNights,
 } from "../../lib/stays";
-import { choiceList, STAY_AMENITIES, STAY_UNIT_TYPES } from "../../lib/unit-choices";
+import {
+  choiceList,
+  STAY_AMENITIES,
+  STAY_BED_TYPES,
+  STAY_UNIT_TYPES,
+  type StayBedType,
+} from "../../lib/unit-choices";
 import { AccountAccessError } from "../auth/accounts";
 import { addonIdsInput } from "../request-addons";
 
@@ -54,6 +60,9 @@ export function unitInput(input: unknown): StayUnitInput {
     "name",
     "type",
     "beds",
+    "guests",
+    "bedType",
+    "areaM2",
     "amenities",
     "description",
     "photoSlots",
@@ -82,6 +91,7 @@ export function unitInput(input: unknown): StayUnitInput {
   // Left out by a client that does not know them: the stored amenities stay.
   const amenities = v.amenities === undefined ? undefined : choiceList(v.amenities, STAY_AMENITIES);
   if (amenities === null) invalid();
+  if (v.bedType != null && !(STAY_BED_TYPES as readonly unknown[]).includes(v.bedType)) invalid();
   return {
     ...(v.id === undefined ? {} : { id: uuid(v.id) }),
     expectedVersion,
@@ -89,6 +99,14 @@ export function unitInput(input: unknown): StayUnitInput {
     type: v.type as StayUnitInput["type"],
     beds: integer(v.beds, 1, 99),
     ...(amenities === undefined ? {} : { amenities }),
+    // Left out: the stored value stays. Null: cleared.
+    ...(v.guests === undefined
+      ? {}
+      : { guests: v.guests === null ? null : integer(v.guests, 1, 20) }),
+    ...(v.bedType === undefined ? {} : { bedType: v.bedType as StayBedType | null }),
+    ...(v.areaM2 === undefined
+      ? {}
+      : { areaM2: v.areaM2 === null ? null : integer(v.areaM2, 5, 1000) }),
     description: v.description == null || v.description === "" ? null : text(v.description, 1000),
     ...(photos === undefined ? {} : { photoSlots: photos }),
     priceMinor: integer(v.priceMinor, 0, 10000000),

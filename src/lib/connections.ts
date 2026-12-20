@@ -19,6 +19,20 @@ export type PublicPerson = ProfileBadges & {
   workStatus: WorkStatus;
   photoVersion: number | null;
   coverVersion: number | null;
+} & PersonListFacts;
+/**
+ * What a row of the people lists adds (search, requests, friends); the single profile and a
+ * server from before this round send none of it.
+ */
+export type PersonListFacts = {
+  /** Accepted friends in common with the viewer; null for a guest or when she hides her count. */
+  mutualFriends?: number | null;
+  /** "YYYY-MM", on Sarajevo's clock. */
+  joinedMonth?: string;
+  /** She owns a published business marked "Vodi sestra": the owner's statement, not a check. */
+  sisterLed?: boolean;
+  /** Her first published business. */
+  business?: { id: string; title: string } | null;
 };
 /** The counts on a public profile, as drawn: published businesses, friends, year of joining. */
 /** Friends is null when the person chose not to show how many friends they have. */
@@ -33,7 +47,14 @@ export type PublicPersonStats = {
   membership: PackageId | null;
   /** The badges the person has earned, in the order of the "Bedževi" screen. */
   badges: Badge["id"][];
+  /** Her visible reviews and the published reels of her businesses; null when she hides them. */
+  reviews?: number | null;
+  reels?: number | null;
+  /** "YYYY-MM", beside joinedYear. */
+  joinedMonth?: string;
 };
+const month = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
 export function readPublicPersonStats(value: unknown): PublicPersonStats | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
@@ -57,6 +78,12 @@ export function readPublicPersonStats(value: unknown): PublicPersonStats | null 
     joinedYear: row.joinedYear as number,
     membership: row.membership as PackageId | null,
     badges,
+    // An older reply has none of these; a malformed one is left out rather than refused.
+    ...(row.reviews === null || count(row.reviews)
+      ? { reviews: row.reviews as number | null }
+      : {}),
+    ...(row.reels === null || count(row.reels) ? { reels: row.reels as number | null } : {}),
+    ...(month(row.joinedMonth) ? { joinedMonth: row.joinedMonth } : {}),
   };
 }
 export type ProfileVisibility = { isPublic: boolean; profileVersion: number };
@@ -70,8 +97,19 @@ export type ConnectionRelationship = {
 };
 export type Relationship = ConnectionRelationship;
 export type ConnectionItem = ConnectionRelationship & { person: PublicPerson | null };
-export type ConnectionPage = { items: ConnectionItem[]; page: number; hasMore: boolean };
-export type PublicPeoplePage = { items: PublicPerson[]; page: number; hasMore: boolean };
+export type ConnectionPage = {
+  items: ConnectionItem[];
+  page: number;
+  hasMore: boolean;
+  /** Everything in this list, over all pages; an older server sends none. */
+  total?: number;
+};
+export type PublicPeoplePage = {
+  items: PublicPerson[];
+  page: number;
+  hasMore: boolean;
+  total?: number;
+};
 export type ConnectionView = "incoming" | "outgoing" | "contacts";
 export type ConnectionAction = "accept" | "decline" | "cancel" | "remove";
 
@@ -85,6 +123,17 @@ function identity(value: unknown): value is string {
 }
 function version(value: unknown, minimum = 0): value is number {
   return Number.isInteger(value) && (value as number) >= minimum && (value as number) <= 2147483647;
+}
+function listedBusiness(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const { id, title } = value as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    /^[a-f0-9-]{36}$/i.test(id) &&
+    typeof title === "string" &&
+    title.length > 0 &&
+    title.length <= 120
+  );
 }
 export function readPublicPerson(value: unknown): PublicPerson {
   const row = record(value);
@@ -104,7 +153,15 @@ export function readPublicPerson(value: unknown): PublicPerson {
     typeof row.workStatus !== "string" ||
     !Object.hasOwn(workStatusLabels, row.workStatus) ||
     !(row.photoVersion === null || version(row.photoVersion, 1)) ||
-    !(row.coverVersion === null || version(row.coverVersion, 1))
+    !(row.coverVersion === null || version(row.coverVersion, 1)) ||
+    !(
+      row.mutualFriends === undefined ||
+      row.mutualFriends === null ||
+      version(row.mutualFriends)
+    ) ||
+    !(row.joinedMonth === undefined || month(row.joinedMonth)) ||
+    !(row.sisterLed === undefined || typeof row.sisterLed === "boolean") ||
+    !(row.business === undefined || row.business === null || listedBusiness(row.business))
   )
     throw new Error("invalid_connections_response");
   // Project a whitelist even when a transport accidentally supplies private fields.
@@ -119,6 +176,21 @@ export function readPublicPerson(value: unknown): PublicPerson {
     workStatus: row.workStatus as WorkStatus,
     photoVersion: row.photoVersion as number | null,
     coverVersion: row.coverVersion as number | null,
+    ...(row.mutualFriends === undefined
+      ? {}
+      : { mutualFriends: row.mutualFriends as number | null }),
+    ...(row.joinedMonth === undefined ? {} : { joinedMonth: row.joinedMonth as string }),
+    ...(row.sisterLed === undefined ? {} : { sisterLed: row.sisterLed as boolean }),
+    ...(row.business === undefined
+      ? {}
+      : {
+          business: row.business
+            ? {
+                id: (row.business as { id: string }).id,
+                title: (row.business as { title: string }).title,
+              }
+            : null,
+        }),
   };
 }
 export function readRelationship(value: unknown): ConnectionRelationship {

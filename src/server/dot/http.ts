@@ -9,12 +9,30 @@ import {
   readOwnChange,
 } from "../account-own-request";
 import { accountTransaction, createAccountAccess } from "../auth/accounts";
-import { countAttempt } from "../auth/attempt-limit";
+import { countAttempt, readAttempts } from "../auth/attempt-limit";
 import { getAuthDatabasePool, getAuthService, readAuthConfiguration } from "../auth/service";
 import { askDotModel, type DotModelAnswer, dotConfigured } from "./model";
 
 /** Each question costs money: this many a day for one account. */
 const dailyQuestions = { windowSeconds: 24 * 60 * 60, max: 30 };
+
+/**
+ * The account's questions in its current window (24 hours from the first one), for the line
+ * "27 pitanja danas" in the app. A refused question is counted too, so `asked` stops at the limit.
+ */
+export async function dotQuestionsToday(
+  db: Parameters<typeof readAttempts>[0],
+  accountId: string,
+  now?: () => number,
+) {
+  const { used, resetAfter } = await readAttempts(db, `dot:${accountId}`, dailyQuestions, now);
+  return {
+    asked: used,
+    limit: dailyQuestions.max,
+    remaining: dailyQuestions.max - used,
+    resetAfterSeconds: resetAfter,
+  };
+}
 
 /** The one question a request carries, or null. */
 export function readDotQuestion(payload: unknown): string | null {
@@ -26,6 +44,7 @@ export function readDotQuestion(payload: unknown): string | null {
 
 /**
  * POST /api/dot {"question": "…"} → { answer, topic, search }
+ * GET /api/dot → { asked, limit, remaining, resetAfterSeconds } (the person's own count)
  *
  * From this site, as JSON, by an approved signed-in person, thirty times a day. Only the question
  * leaves the server; nothing about the person goes with it. Without a key Dot is "not available"
@@ -42,14 +61,14 @@ export function createDotHandler(
     try {
       const pool = options.pool();
       if (!pool || !options.configured()) return ownReply({ code: "DOT_UNAVAILABLE" }, 503);
-      if (request.method !== "POST") return ownReply({ code: "METHOD_NOT_ALLOWED" }, 405);
       const opened = await openOwnRequest(request, options);
       if (opened instanceof Response) return opened;
-      const question = readDotQuestion(await readOwnChange(request));
-      if (!question) return ownReply({ code: "INVALID_REQUEST" }, 400);
+      const question = opened.change ? readDotQuestion(await readOwnChange(request)) : null;
+      if (opened.change && !question) return ownReply({ code: "INVALID_REQUEST" }, 400);
       const access = createAccountAccess(opened.auth);
       const signed = await access.session(request.headers);
       const actor = await accountTransaction(pool, (db) => access.authority(db, signed));
+      if (!question) return ownReply(await dotQuestionsToday(pool, actor.id));
       const limit = await countAttempt(pool, `dot:${actor.id}`, dailyQuestions);
       if (!limit.allowed) return ownReply({ code: "TOO_MANY_QUESTIONS" }, 429);
       let answer: DotModelAnswer | null = null;

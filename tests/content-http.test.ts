@@ -13,6 +13,12 @@ const article = {
   minutes: 2,
   featured: false,
   publishedAt: published,
+  image: null as { src: string; width: number; height: number } | null,
+};
+const picture = {
+  src: "/api/content/articles/kako-objaviti-djelatnost/image?v=1",
+  width: 1600,
+  height: 900,
 };
 
 function fixture() {
@@ -33,7 +39,7 @@ function fixture() {
     },
     async publicArticle(slug: unknown) {
       return slug === article.slug
-        ? { ...article, body: "Prvi pasus.\n\nDrugi pasus.", revision: 3 }
+        ? { ...article, image: picture, body: "Prvi pasus.\n\nDrugi pasus.", revision: 3 }
         : null;
     },
     async favorites() {
@@ -91,6 +97,7 @@ test("one article carries its text and the reader's bookmark only when signed in
   const data = await response.json();
   assert.equal(data.article.body, "Prvi pasus.\n\nDrugi pasus.");
   assert.equal(data.article.revision, undefined);
+  assert.deepEqual(data.article.image, picture);
   assert.equal(data.saved, true);
   assert.equal((await http.article(get("/api/content/articles/nema-ga"), "nema-ga")).status, 404);
   assert.equal((await http.article(get("/api/content/articles/Los_Slug"), "Los_Slug")).status, 400);

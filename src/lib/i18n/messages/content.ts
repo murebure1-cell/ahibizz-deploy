@@ -338,6 +338,22 @@ export const content: Messages = {
     "تُحفظ المفضلة وعمليات البحث المحفوظة والصداقات والحظر والإعجابات على Reels مع الحساب.",
     "favoriler, kaydedilen aramalar, bağlantılar, engellemeler ve Reels beğenileri hesapla birlikte saklanır.",
   ],
+  // The visit of a month kept for the badge "Najposjećenija" (migration 0115).
+  "Kad prijavljen otvoriš djelatnost, pamtimo samo da ju je tvoj nalog otvorio u tom mjesecu, radi bedža „Najposjećenija“; to ne vidi niko, ni ta djelatnost, a briše se po isteku narednog mjeseca.":
+    [
+      "When you open a business while signed in, we keep only that your account opened it in that month, for the “Most visited” badge; nobody sees this, not even that business, and it is deleted once the following month has ended.",
+      "Wenn du angemeldet einen Betrieb öffnest, speichern wir nur, dass dein Konto ihn in diesem Monat geöffnet hat, für das Abzeichen „Meistbesucht“; das sieht niemand, auch dieser Betrieb nicht, und es wird nach Ablauf des Folgemonats gelöscht.",
+      "عندما تفتح نشاطًا وأنت مسجّل الدخول، نحفظ فقط أن حسابك فتحه في ذلك الشهر، من أجل شارة «الأكثر زيارة»؛ لا يرى ذلك أحد، ولا حتى ذلك النشاط، ويُحذف بعد انتهاء الشهر التالي.",
+      "Oturum açmışken bir işletmeyi açtığında, yalnızca hesabının onu o ay açtığını saklarız; bu “En çok ziyaret edilen” rozeti içindir. Bunu kimse görmez, o işletme de görmez; sonraki ay bitince silinir.",
+    ],
+  // Opens per town on "Statistika" (migration 0123): a number per town, no visitor.
+  "Ako na profilu prikazuješ grad, djelatnost koju otvoriš vidi samo zbir otvaranja po gradovima, nikad ko ju je otvorio; grad s manje od pet otvaranja se ne prikazuje.":
+    [
+      "If you show your town on your profile, a business you open sees only the number of opens per town, never who opened it; a town with fewer than five opens is not shown.",
+      "Wenn du deinen Ort im Profil zeigst, sieht ein Betrieb, den du öffnest, nur die Zahl der Aufrufe pro Ort, nie, wer ihn geöffnet hat; ein Ort mit weniger als fünf Aufrufen wird nicht angezeigt.",
+      "إذا كنت تُظهر مدينتك في ملفك الشخصي، فإن النشاط الذي تفتحه يرى فقط عدد مرات الفتح لكل مدينة، ولا يرى أبدًا من فتحه؛ والمدينة التي لها أقل من خمس مرات فتح لا تُعرض.",
+      "Profilinde şehrini gösteriyorsan, açtığın işletme yalnızca şehir başına açılma sayısını görür, kimin açtığını asla görmez; beşten az açılması olan şehir gösterilmez.",
+    ],
   "Lokacija se koristi samo ako je dopustiš. Za djelatnosti u blizini aplikacija šalje serveru koordinate zaokružene na oko 100 m. AhiBizz ih ne čuva uz tvoj nalog. Na uređaju se pamti samo približno područje (oko 1 km) najviše 24 sata, da bi rezultati bili odmah prikazani. Briše se kad isključiš lokaciju ili se odjaviš.":
     [
       "Location is used only if you allow it. For nearby businesses the app sends the server coordinates rounded to about 100 m. AhiBizz does not store them with your account. The device remembers only an approximate area (about 1 km) for at most 24 hours so results show right away. It is deleted when you turn off location or sign out.",
@@ -1480,6 +1496,27 @@ export const content: Messages = {
     "اسحب الأرض لتدويرها.",
     "Döndürmek için Dünya'yı sürükle.",
   ],
+  "Uslovi korištenja": [
+    "Terms of use",
+    "Nutzungsbedingungen",
+    "شروط الاستخدام",
+    "Kullanım koşulları",
+  ],
+  Licence: ["Licences", "Lizenzen", "التراخيص", "Lisanslar"],
+  "AhiBizz aplikacija je napravljena uz softver otvorenog koda. Glavni paketi i njihove licence su ispod.":
+    [
+      "The AhiBizz app is built with open-source software. The main packages and their licences are below.",
+      "Die AhiBizz-App wurde mit Open-Source-Software erstellt. Die wichtigsten Pakete und ihre Lizenzen stehen unten.",
+      "تطبيق AhiBizz مبني باستخدام برمجيات مفتوحة المصدر. الحزم الرئيسية وتراخيصها أدناه.",
+      "AhiBizz uygulaması açık kaynaklı yazılımlarla yapılmıştır. Başlıca paketler ve lisansları aşağıdadır.",
+    ],
+  "Puni tekst svake licence nalazi se uz izvorni kod paketa. Zahvaljujemo autorima koji ga dijele.":
+    [
+      "The full text of each licence comes with the package's source code. Thanks to the authors who share it.",
+      "Der vollständige Text jeder Lizenz liegt dem Quellcode des Pakets bei. Danke an die Autorinnen und Autoren, die ihn teilen.",
+      "النص الكامل لكل ترخيص موجود مع الشيفرة المصدرية للحزمة. شكرًا للمؤلفين الذين يشاركونها.",
+      "Her lisansın tam metni paketin kaynak koduyla birlikte gelir. Paylaşan yazarlara teşekkür ederiz.",
+    ],
   države: ["countries", "Länder", "الدول", "ülke"],
   gradovi: ["cities", "Städte", "المدن", "şehir"],
 };

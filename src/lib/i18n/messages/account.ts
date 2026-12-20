@@ -25,6 +25,19 @@ export const account: Messages = {
     "Dil ve görünüm",
   ],
   "Pristup nalogu": ["Account access", "Kontozugang", "الوصول إلى الحساب", "Hesap erişimi"],
+  "Članarina se plaća samo na webu, na ahibizz.com, kad se prijaviš svojim nalogom. U aplikaciji nema plaćanja.":
+    [
+      "The membership fee is paid only on the web, at ahibizz.com, once you sign in to your account. There are no payments in the app.",
+      "Der Mitgliedsbeitrag wird nur im Web auf ahibizz.com bezahlt, wenn du dich mit deinem Konto anmeldest. In der App gibt es keine Zahlungen.",
+      "تُدفع رسوم العضوية على الويب فقط، على ahibizz.com، بعد تسجيل الدخول إلى حسابك. لا توجد مدفوعات في التطبيق.",
+      "Üyelik ücreti yalnızca web'de, ahibizz.com adresinde hesabınla giriş yaptığında ödenir. Uygulamada ödeme yoktur.",
+    ],
+  "Članarina se vodi na tvom nalogu, izvan ove aplikacije.": [
+    "Your membership is managed on your account, outside this app.",
+    "Deine Mitgliedschaft wird in deinem Konto verwaltet, außerhalb dieser App.",
+    "تُدار عضويتك في حسابك، خارج هذا التطبيق.",
+    "Üyeliğin bu uygulamanın dışında, hesabında yönetilir.",
+  ],
   "Provjeravam prijavu…": [
     "Checking sign-in…",
     "Anmeldung wird geprüft…",
@@ -888,6 +901,18 @@ export const account: Messages = {
     "طلب موعد جديد",
     "Yeni randevu isteği",
   ],
+  "Termin je pomjeren": [
+    "Appointment moved",
+    "Termin verschoben",
+    "تم تغيير وقت الموعد",
+    "Randevu ertelendi",
+  ],
+  "Predloženo ti je drugo vrijeme termina": [
+    "Another time was proposed for your appointment",
+    "Für deinen Termin wurde eine andere Zeit vorgeschlagen",
+    "تم اقتراح وقت آخر لموعدك",
+    "Randevun için başka bir saat önerildi",
+  ],
   "Termin je odbijen": [
     "Appointment declined",
     "Termin abgelehnt",
@@ -1527,6 +1552,12 @@ export const account: Messages = {
   "Sviđa mi se": ["Like", "Gefällt mir", "أعجبني", "Beğen"],
   Podijeli: ["Share", "Teilen", "مشاركة", "Paylaş"],
   "Prijavi Reel": ["Report Reel", "Reel melden", "الإبلاغ عن Reel", "Reel'i bildir"],
+  "Komentar na Reel": [
+    "Comment on a Reel",
+    "Kommentar zu einem Reel",
+    "تعليق على Reel",
+    "Reel yorumu",
+  ],
   Prijavi: ["Report", "Melden", "إبلاغ", "Bildir"],
   "Link za dijeljenje": ["Share link", "Link zum Teilen", "رابط المشاركة", "Paylaşım bağlantısı"],
   "Pozicija u videu": [
@@ -2046,6 +2077,43 @@ export const account: Messages = {
     "Aktif oturumlar",
   ],
   "Nepoznat uređaj": ["Unknown device", "Unbekanntes Gerät", "جهاز غير معروف", "Bilinmeyen cihaz"],
+  "{browser} na Windowsu": [
+    "{browser} on Windows",
+    "{browser} unter Windows",
+    "{browser} على Windows",
+    "Windows'ta {browser}",
+  ],
+  "{browser} na Macu": [
+    "{browser} on Mac",
+    "{browser} auf dem Mac",
+    "{browser} على Mac",
+    "Mac'te {browser}",
+  ],
+  "{browser} na Linuxu": [
+    "{browser} on Linux",
+    "{browser} unter Linux",
+    "{browser} على Linux",
+    "Linux'ta {browser}",
+  ],
+  "{browser} na Androidu": [
+    "{browser} on Android",
+    "{browser} auf Android",
+    "{browser} على Android",
+    "Android'de {browser}",
+  ],
+  "{browser} na iPhoneu": [
+    "{browser} on iPhone",
+    "{browser} auf dem iPhone",
+    "{browser} على iPhone",
+    "iPhone'da {browser}",
+  ],
+  "{browser} na iPadu": [
+    "{browser} on iPad",
+    "{browser} auf dem iPad",
+    "{browser} على iPad",
+    "iPad'de {browser}",
+  ],
+  "AhiBizz aplikacija": ["AhiBizz app", "AhiBizz-App", "تطبيق AhiBizz", "AhiBizz uygulaması"],
   "Uređaj je odjavljen.": [
     "The device is signed out.",
     "Das Gerät ist abgemeldet.",
@@ -2699,11 +2767,11 @@ export const account: Messages = {
     "İlk rozetin düşündüğünden daha yakın.",
   ],
   "Rani član": ["Early member", "Frühes Mitglied", "عضو مبكر", "Erken üye"],
-  "Među prvih 1.000 naloga.": [
-    "Among the first 1,000 accounts.",
-    "Unter den ersten 1.000 Konten.",
-    "من بين أول 1000 حساب.",
-    "İlk 1.000 hesap arasında.",
+  "Među prvih 1.000 odobrenih naloga.": [
+    "Among the first 1,000 approved accounts.",
+    "Unter den ersten 1.000 freigegebenen Konten.",
+    "من بين أول 1000 حساب معتمد.",
+    "Onaylanan ilk 1.000 hesap arasında.",
   ],
   "Godina s nama": ["A year with us", "Ein Jahr bei uns", "سنة معنا", "Bizimle bir yıl"],
   "Godinu dana na AhiBizzu.": [
@@ -2713,12 +2781,6 @@ export const account: Messages = {
     "AhiBizz'de bir yıl.",
   ],
   "Top ocjena": ["Top rated", "Top bewertet", "أعلى تقييم", "En yüksek puan"],
-  "Prosjek 4,7 uz najmanje 20 recenzija.": [
-    "An average of 4.7 over at least 20 reviews.",
-    "Durchschnitt 4,7 bei mindestens 20 Bewertungen.",
-    "متوسط 4.7 مع 20 مراجعة على الأقل.",
-    "En az 20 yorumla 4,7 ortalama.",
-  ],
   "Potpun profil": ["Complete profile", "Vollständiges Profil", "ملف مكتمل", "Tam profil"],
   "Slika, opis i grad na profilu.": [
     "A photo, a description and a town on the profile.",
@@ -2727,11 +2789,17 @@ export const account: Messages = {
     "Profilde fotoğraf, açıklama ve şehir.",
   ],
   Recenzent: ["Reviewer", "Rezensent", "مُراجِع", "Yorumcu"],
-  "10 napisanih recenzija.": [
-    "10 reviews written.",
-    "10 geschriebene Bewertungen.",
-    "10 مراجعات مكتوبة.",
-    "10 yazılmış yorum.",
+  "3 recenzije za bronzu, 10 za srebro, 25 za zlato.": [
+    "3 reviews for bronze, 10 for silver, 25 for gold.",
+    "3 Bewertungen für Bronze, 10 für Silber, 25 für Gold.",
+    "3 مراجعات للبرونزية، 10 للفضية، 25 للذهبية.",
+    "Bronz için 3, gümüş için 10, altın için 25 yorum.",
+  ],
+  "Novi bedž djelatnosti": [
+    "A new badge for your business",
+    "Neues Abzeichen für deinen Betrieb",
+    "شارة جديدة لنشاطك",
+    "İşletmen için yeni rozet",
   ],
   "Vodič kroz grad": ["City guide", "Stadtführer", "دليل المدينة", "Şehir rehberi"],
   "Ocjene u 5 kategorija.": [
@@ -2840,5 +2908,80 @@ export const account: Messages = {
     "Reels veröffentlichst du für deinen Betrieb. Veröffentliche einen Betrieb und füge dann dein erstes Reel hinzu.",
     "تنشر الريلز لنشاطك التجاري. انشر نشاطًا تجاريًا، ثم أضف أول ريل.",
     "Reels'i işletmen için yayınlarsın. Bir işletme yayınla, sonra ilk reel'ini ekle.",
+  ],
+  // Poruke i obavijesti, second round (migration 0119): the new titles, a picture in a
+  // conversation, and the sentence under each notification (lib/activity.ts, activityText).
+  Podsjetnik: ["Reminder", "Erinnerung", "تذكير", "Hatırlatma"],
+  "Odgovor na recenziju": [
+    "Reply to your review",
+    "Antwort auf deine Bewertung",
+    "رد على تقييمك",
+    "Değerlendirmene yanıt",
+  ],
+  "Stigla ti je nova poruka.": [
+    "You have a new message.",
+    "Du hast eine neue Nachricht.",
+    "وصلتك رسالة جديدة.",
+    "Yeni bir mesajın var.",
+  ],
+  "Tvoj zahtjev za prijateljstvo je prihvaćen.": [
+    "Your friend request was accepted.",
+    "Deine Freundschaftsanfrage wurde angenommen.",
+    "تم قبول طلب صداقتك.",
+    "Arkadaşlık isteğin kabul edildi.",
+  ],
+  "Neko želi da te doda u prijatelje.": [
+    "Someone wants to add you as a friend.",
+    "Jemand möchte dich als Freund hinzufügen.",
+    "يريد أحدهم إضافتك إلى أصدقائه.",
+    "Biri seni arkadaş olarak eklemek istiyor.",
+  ],
+  "Pregledaj objavu, pa je odobri ili vrati.": [
+    "Look at the post, then approve it or send it back.",
+    "Sieh dir den Beitrag an und gib ihn frei oder schick ihn zurück.",
+    "راجع المنشور ثم وافق عليه أو أعده.",
+    "Gönderiye bak, sonra onayla ya da geri gönder.",
+  ],
+  "{business} je sada vidljiva svima.": [
+    "{business} is now visible to everyone.",
+    "{business} ist jetzt für alle sichtbar.",
+    "أصبح {business} ظاهرًا للجميع الآن.",
+    "{business} artık herkese görünür.",
+  ],
+  "{business} je vraćena na doradu.": [
+    "{business} was sent back for changes.",
+    "{business} wurde zur Überarbeitung zurückgegeben.",
+    "أُعيد {business} لإجراء تعديلات.",
+    "{business} düzeltme için geri gönderildi.",
+  ],
+  "{business} je osvojila novi bedž.": [
+    "{business} earned a new badge.",
+    "{business} hat ein neues Abzeichen erhalten.",
+    "حصل {business} على شارة جديدة.",
+    "{business} yeni bir rozet kazandı.",
+  ],
+  "{business} ti je odgovorio na recenziju.": [
+    "{business} replied to your review.",
+    "{business} hat auf deine Bewertung geantwortet.",
+    "ردّ {business} على تقييمك.",
+    "{business} değerlendirmene yanıt verdi.",
+  ],
+  "{partner} navodi tvoju djelatnost {business} kao partnera.": [
+    "{partner} names your business {business} as a partner.",
+    "{partner} nennt deinen Betrieb {business} als Partner.",
+    "يذكر {partner} نشاطك التجاري {business} كشريك.",
+    "{partner}, işletmen {business} için ortağı olduğunu belirtiyor.",
+  ],
+  "Sutra u {time} imaš termin: {business}.": [
+    "Tomorrow at {time} you have an appointment: {business}.",
+    "Morgen um {time} hast du einen Termin: {business}.",
+    "لديك موعد غدًا الساعة {time}: {business}.",
+    "Yarın saat {time} randevun var: {business}.",
+  ],
+  "Zahtjev za verifikaciju": [
+    "Verification request",
+    "Verifizierungsanfrage",
+    "طلب التوثيق",
+    "Doğrulama talebi",
   ],
 };

@@ -37,12 +37,17 @@ export const STAY_AMENITIES = [
   "tv",
   "kucni_ljubimci",
   "dorucak",
+  "bez_alkohola",
+  "smjer_kible",
 ] as const;
+/** "Krevet" on the board Dodaj-sobu (migration 0122). */
+export const STAY_BED_TYPES = ["single", "double", "twin", "bunk", "sofa"] as const;
 
 export type VehicleBody = (typeof VEHICLE_BODIES)[number];
 export type VehicleExtra = (typeof VEHICLE_EXTRAS)[number];
 export type StayUnitType = (typeof STAY_UNIT_TYPES)[number];
 export type StayAmenity = (typeof STAY_AMENITIES)[number];
+export type StayBedType = (typeof STAY_BED_TYPES)[number];
 
 export const vehicleBodyLabels: Record<VehicleBody, string> = {
   sedan: msg("Sedan"),
@@ -82,6 +87,15 @@ export const stayAmenityLabels: Record<StayAmenity, string> = {
   tv: msg("TV"),
   kucni_ljubimci: msg("Kućni ljubimci dozvoljeni"),
   dorucak: msg("Doručak"),
+  bez_alkohola: msg("Bez alkohola"),
+  smjer_kible: msg("Smjer kible"),
+};
+export const stayBedTypeLabels: Record<StayBedType, string> = {
+  single: msg("Jedan krevet"),
+  double: msg("Bračni krevet"),
+  twin: msg("Dva odvojena kreveta"),
+  bunk: msg("Krevet na sprat"),
+  sofa: msg("Kauč na razvlačenje"),
 };
 
 /**

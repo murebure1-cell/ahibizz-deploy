@@ -1,15 +1,19 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { businessUuid } from "../../lib/business-today";
-import type { ReelEngagement } from "../../lib/reels";
+import type { PublicReel, ReelEngagement, SavedReelPage } from "../../lib/reels";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
-import { publicReels } from "./service";
+import { commentAuthorEligibility } from "./comments";
+import { cardFields, publicReels, visibleToViewer } from "./service";
 
 const cookieName = "ahi_reel_viewer";
 const signaturePattern = /^[A-Za-z0-9_-]{43}$/;
 const dayMillis = 86_400_000;
-type EngagementCommand = { action: "view" } | { action: "like"; liked: boolean };
+type EngagementCommand =
+  | { action: "view" }
+  | { action: "like"; liked: boolean }
+  | { action: "save"; saved: boolean };
 
 const notFound = () => new AccountAccessError(404, "REEL_NOT_FOUND");
 const invalid = () => new AccountAccessError(400, "REEL_INPUT");
@@ -24,6 +28,12 @@ export function parseReelEngagement(input: unknown): EngagementCommand {
     typeof value.liked === "boolean"
   )
     return { action: "like", liked: value.liked };
+  if (
+    value.action === "save" &&
+    Object.keys(value).length === 2 &&
+    typeof value.saved === "boolean"
+  )
+    return { action: "save", saved: value.saved };
   throw invalid();
 }
 
@@ -82,7 +92,11 @@ async function state(
     `SELECT r.view_count::double precision AS views,
        (SELECT count(*)::double precision FROM business_reel_like l WHERE l.reel_id=r.id) AS likes,
        EXISTS (SELECT 1 FROM business_reel_like l WHERE l.reel_id=r.id AND l.user_id=$2) AS liked,
-       ($2::text IS NOT NULL AND NOT people_contact_blocked($2,r.submitted_by)) AS "canLike"
+       ($2::text IS NOT NULL AND NOT people_contact_blocked($2,r.submitted_by)) AS "canLike",
+       EXISTS (SELECT 1 FROM business_reel_saved s WHERE s.reel_id=r.id AND s.user_id=$2) AS saved,
+       (SELECT count(*)::integer FROM business_reel_comment c
+         JOIN auth_user a ON a.id=c.author_user_id WHERE c.reel_id=r.id
+         AND NOT people_contact_blocked($2,c.author_user_id) AND ${commentAuthorEligibility}) AS comments
      ${publicReels} AND r.id=$1 ${lock ? "FOR NO KEY UPDATE OF r" : ""}`,
     [id, accountId],
   );
@@ -144,7 +158,7 @@ export function createReelEngagementService(auth: AuthService, pool: Pool, secre
     now = Date.now(),
   ) {
     if (!businessUuid(id)) throw notFound();
-    const requireAccount = command?.action === "like";
+    const requireAccount = command?.action === "like" || command?.action === "save";
     const session = await viewerSession(headers, requireAccount);
     const browser = requireAccount ? null : reelBrowser(headers, secret, secure, now);
     if (!session && (!command || !browser?.id))
@@ -178,6 +192,14 @@ export function createReelEngagementService(auth: AuthService, pool: Pool, secre
             : "DELETE FROM business_reel_like WHERE reel_id=$1 AND user_id=$2",
           [id, accountId],
         );
+      } else if (command.action === "save") {
+        if (!accountId) throw new AccountAccessError(401, "AUTHENTICATION_REQUIRED");
+        await client.query(
+          command.saved
+            ? "INSERT INTO business_reel_saved(user_id,reel_id) VALUES($2,$1) ON CONFLICT DO NOTHING"
+            : "DELETE FROM business_reel_saved WHERE reel_id=$1 AND user_id=$2",
+          [id, accountId],
+        );
       } else if (viewer && !(accountId && (await ownReel(client, id, accountId)))) {
         // The count is public on the cards: the business owner and whoever submitted the reel
         // watching it are not views.
@@ -186,7 +208,41 @@ export function createReelEngagementService(auth: AuthService, pool: Pool, secre
       return { stats: await state(client, id, accountId), cookie };
     });
   }
-  return { readOrWrite };
+  /** "Sačuvano": the member's saved Reels that are still published, newest save first. */
+  async function saved(headers: Headers, page: number): Promise<SavedReelPage> {
+    const session = await viewerSession(headers, true);
+    if (!session) throw new AccountAccessError(401, "AUTHENTICATION_REQUIRED");
+    return accountTransaction(pool, async (client) => {
+      const accountId = (await access.authority(client, session, false, "read")).id;
+      const mine = `${publicReels} AND ${visibleToViewer("$1")}
+        AND EXISTS (SELECT 1 FROM business_reel_saved s WHERE s.reel_id=r.id AND s.user_id=$1)`;
+      const { rows } = await client.query<PublicReel>(
+        `SELECT ${cardFields} ${mine}
+         ORDER BY (SELECT s.created_at FROM business_reel_saved s
+                   WHERE s.reel_id=r.id AND s.user_id=$1) DESC, r.id DESC
+         LIMIT 21 OFFSET $2`,
+        [accountId, (page - 1) * 20],
+      );
+      const total = await client.query<{ total: number }>(
+        `SELECT count(*)::integer AS total ${mine}`,
+        [accountId],
+      );
+      return {
+        items: rows.slice(0, 20),
+        page,
+        hasMore: rows.length > 20,
+        total: total.rows[0]?.total ?? 0,
+      };
+    });
+  }
+  return { readOrWrite, saved };
+}
+
+export function readSavedReels(headers: Headers, page: number, secret: string) {
+  const auth = getAuthService();
+  const pool = getAuthDatabasePool();
+  if (!auth || !pool) throw new AccountAccessError(503, "REEL_UNAVAILABLE");
+  return createReelEngagementService(auth, pool, secret).saved(headers, page);
 }
 
 export function readReelEngagement(

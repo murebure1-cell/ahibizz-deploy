@@ -94,6 +94,21 @@ export function ArticleEditor({ actor, article }: { actor: string; article?: Edi
         />
       </label>
       <label>
+        Slika članka
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" />
+        <small>
+          {article?.image
+            ? `Ima sliku ${article.image.width} × ${article.image.height}. Nova slika je zamjenjuje.`
+            : "JPG, PNG ili WebP, do 900 KB. Bez slike članak ostaje bez nje."}
+        </small>
+      </label>
+      {article?.image && (
+        <label>
+          <input type="checkbox" name="dropImage" />
+          Ukloni sliku
+        </label>
+      )}
+      <label>
         <input
           type="checkbox"
           name="published"

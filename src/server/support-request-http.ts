@@ -175,3 +175,52 @@ export const handleContentReport = createContentReportHandler({
     return service ? service.submit.bind(service) : null;
   },
 });
+
+type VerificationService = Pick<
+  NonNullable<ReturnType<typeof getSupportRequests>>,
+  "verification" | "requestVerification"
+>;
+
+/**
+ * "Verifikacija" as JSON, for the native app.
+ *
+ * GET  /api/support/verification    → { verification: { state, requestedAt, emailVerified, verified, businesses } }
+ * POST /api/support/verification {} → 201 the same, with state "waiting"
+ *
+ * The request only joins the administration's queue: the check is theirs and manual, and no
+ * membership, credit or sponsored place has any part in it. A second POST while one waits
+ * answers 200 with the same state; a verified profile 409 ALREADY_VERIFIED; a fourth request
+ * within 30 days 429.
+ */
+export function createVerificationRequestHandler(
+  options: OwnRequestOptions & { service: () => VerificationService | null },
+) {
+  return async function verificationRequest(request: Request): Promise<Response> {
+    try {
+      const opened = await openOwnRequest(request, options);
+      if (opened instanceof Response) return opened;
+      const service = options.service();
+      if (!service) return ownReply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
+      if (!opened.change)
+        return ownReply({ verification: await service.verification(request.headers) });
+      const payload = await readOwnChange(request);
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        Array.isArray(payload) ||
+        Object.keys(payload).length
+      )
+        return ownReply({ code: "INVALID_REQUEST" }, 400);
+      const { verification, created } = await service.requestVerification(request.headers);
+      return ownReply({ verification }, created ? 201 : 200);
+    } catch (error) {
+      return ownFailure(error);
+    }
+  };
+}
+
+export const handleVerificationRequest = createVerificationRequestHandler({
+  auth: getAuthService,
+  baseURL: () => readAuthConfiguration()?.baseURL ?? null,
+  service: getSupportRequests,
+});

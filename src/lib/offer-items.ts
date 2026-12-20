@@ -18,6 +18,8 @@ export type OfferItem = {
   /** Vehicle, stay unit or booking service ids; empty for a product. */
   appliesTo: string[];
   enabled: boolean;
+  /** "50 ml": how much of a product the price is for (0121); a product's only, null without. */
+  quantity?: string | null;
   version: number;
 };
 export type OfferItemInput = Omit<OfferItem, "id" | "version"> & {
@@ -35,5 +37,10 @@ export type RequestAddon = {
   priceMinor: number;
   priceUnit: OfferPriceUnit;
   quantity: number;
+  /** How many of it were asked for (1 to 9); requests from before 0122 carry none and mean one. */
+  count?: number;
+  /** priceMinor × quantity × count. */
   totalMinor: number;
 };
+/** The add-ons of a request as sent: ids, or ids each with a count. Never mixed. */
+export type AddonChoices = string[] | { id: string; count: number }[];

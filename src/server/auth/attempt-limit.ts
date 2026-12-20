@@ -64,3 +64,24 @@ export async function pruneAttemptLimits(db: Queryable): Promise<void> {
     [keepSeconds],
   );
 }
+
+/**
+ * How many attempts a key has used in its current window and how long until that window ends,
+ * without counting one. A window that has passed (or never started) reads as nothing used.
+ */
+export async function readAttempts(
+  db: Queryable,
+  key: string,
+  rule: AttemptRule,
+  now: () => number = Date.now,
+): Promise<{ used: number; resetAfter: number }> {
+  const { rows } = await db.query(
+    `SELECT count, round(extract(epoch FROM window_started_at) * 1000)::bigint AS "startedMs"
+       FROM auth_attempt_limit WHERE key = $1`,
+    [key],
+  );
+  const row = rows[0] as { count: number; startedMs: string | number } | undefined;
+  const left = row ? Number(row.startedMs) + rule.windowSeconds * 1000 - now() : 0;
+  if (!row || left <= 0) return { used: 0, resetAfter: 0 };
+  return { used: Math.min(Number(row.count), rule.max), resetAfter: Math.ceil(left / 1000) };
+}

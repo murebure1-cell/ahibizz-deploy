@@ -202,7 +202,8 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
   izgrađen: prikazi se ne broje **[novo]**.
 - U aplikaciji iz trgovine nema kupovine kredita ni stranice „Oglašavanje na AhiBizzu”.
 - **Play aplikacija, odluka vlasnika od 19. 12. 2026** (crteži 47 i 48 na platnu „AhiBizz Play: tok od
-  prvog pokretanja”; nije izgrađeno):
+  prvog pokretanja”; server za to izgrađen 20. 12.: `/api/credits` i `/api/credits/sponsored` rade i u
+  Play izdanju, bez kupovine, migracija 0124):
   - Krediti se u aplikaciji **troše**, ne kupuju. Vlasnik vidi stanje Ahi kredita, bira jedno od
     četiri mjesta i trajanje, i uključuje ga kreditima. Dopuna ide samo preko weba.
   - Nigdje nema dugmeta ni linka za dopunu ili plaćanje. Stoji samo tekst „Krediti se dopunjavaju
@@ -214,8 +215,8 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
     slika stoji vidi se cijela, bez linija. Jedan baner je stalni i naš: „Istakni se među
     ostalima.” Otvara ekran „Istakni se”, koji objašnjava kako se reklamirati i vodi na izbor mjesta.
   - **[odlučeno 19. 12.]** U jednom gradu smije biti do **pet** plaćenih banera istovremeno. Oni
-    se smjenjuju na baneru zajedno s našim stalnim. Pravilo kapaciteta iz 0054 danas dopušta jedan
-    i mijenja se kad se ovo gradi (nije izgrađeno). Pano ima tri lica, pa se slika na skrivenom
+    se smjenjuju na baneru zajedno s našim stalnim. Kapacitet je pet po gradu od migracije 0124
+    (ranije jedan); web ih smjenjuje svake minute, aplikacija dobija sve. Pano ima tri lica, pa se slika na skrivenom
     licu zamijeni prije sljedećeg okreta.
   - **[pitanje]** „Baner ispod kategorije” kao peto mjesto: vlasnik ga je spomenuo, nema cijenu ni pravila.
 - Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen „Sponzorisano”.
@@ -705,6 +706,25 @@ bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se 
 **Redoslijed:** prvi talas Rani član, Potpun profil, Top recenzije i Brz odgovor. Drugi talas
 Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
 bude dovoljno podataka po gradu).
+
+**Stanje na serveru (19. 12. 2026., migracije 0114 i 0115):** izgrađeni su nivoi, dnevno brojanje,
+mjesec dana za povratak, povijest i oduzimanje. Po nalogu vlasnika od 19. 12. 2026. da svaki
+nacrtani bedž postoji i radi, dnevno brojanje broji svih šest bedževa djelatnosti; talasa više
+nema („Redoslijed” iznad ostaje kao zapis prvobitnog plana).
+
+**Najposjećenija (migracija 0115):** samo zlato. Drži je djelatnost s najviše jedinstvenih
+posjetilaca u prošlom kalendarskom mjesecu (sat Sarajeva) među javnim djelatnostima istog grada i
+iste glavne kategorije; isti broj dijeli prvo mjesto. Posjetilac je prijavljen, odobren član koji
+je otvorio djelatnost, jednom u mjesecu; vlasnik i gosti se ne broje. Bedž se dodjeljuje prvim
+dnevnim brojanjem u mjesecu i vidi se do prvog brojanja sljedećeg mjeseca; tada se gubi odmah,
+bez mjesec dana za povratak, i ostaje u povijesti. Za to baza čuva jedan red po (djelatnost,
+mjesec, član), bez dana, sata, IP adrese i uređaja, za tekući i prošli mjesec; starije briše
+dnevno brojanje (`docs/handover/PRIVATNOST.md`). Uzeto bez posebne odluke, [pitanje] vlasniku:
+nema najmanjeg broja posjetilaca (jedan posjetilac je dovoljan gdje nema drugih u gradu i
+kategoriji); grad se poredi kako je upisan (bez razlike u velikim slovima i razmacima na krajevima);
+kategorija je glavna kategorija, ne potkategorija; djelatnost bez grada ne učestvuje.
+„Potvrđena” recenzija znači: član je kod te djelatnosti imao održan termin, potvrđen najam ili
+smještaj, iskorištenu akciju ili popust na kasi, ili dokaz koji je administracija prihvatila.
 
 ## 9c. Oglasi za posao
 
