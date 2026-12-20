@@ -15,6 +15,7 @@ import { contactBlocked } from "../account-blocks";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { countAttempt } from "../auth/attempt-limit";
 import type { AuthService } from "../auth/service";
+import { businessMediaOf } from "../business-media/service";
 import { foldedSearch, publicBusinessWhere, searchPattern } from "../directory/read-service";
 import { openConsentedPersonThread } from "../messaging/service";
 import { shortName } from "../offers/service";
@@ -63,11 +64,13 @@ const paged = <T>(rows: T[], page: number) => ({
 });
 const range = (page: number) => [size + 1, (page - 1) * size];
 
+// The business's public pictures (logo, cover, gallery), null while it is not published.
+const businessMedia = `'media',CASE WHEN b.status='published' THEN ${businessMediaOf("b")} END`;
 const activeSql = "a.closed_at IS NULL AND a.hidden_at IS NULL AND a.expires_at > now()";
 const adColumns = `a.id,a.version,a.title,a.work_time AS "workTime",a.hours_note AS "hoursNote",a.experience,
   a.salary,a.description,a.women_only AS "womenOnly",a.published_at AS "publishedAt",a.expires_at AS "expiresAt",
   json_build_object('id',b.id,'title',b.title,'city',b.city,'addressLine',b.address_line,
-    'latitude',b.latitude,'longitude',b.longitude,'categoryId',b.category_id,
+    'latitude',b.latitude,'longitude',b.longitude,'categoryId',b.category_id,${businessMedia},
     'reviews',${businessReviewsProjection("b").replace(/ AS reviews$/, "")}) AS business`;
 const adFrom = `FROM job_ad a JOIN directory_business b ON b.id=a.business_id
   JOIN auth_user u ON u.id=b.owner_user_id`;
@@ -86,7 +89,7 @@ const ownerAdColumns = `${adColumns},
 
 const applicationColumns = `ja.id,ja.version,ja.status,ja.created_at AS "appliedAt",
   json_build_object('id',a.id,'title',a.title,'open',(${activeSql})) AS ad,
-  json_build_object('id',b.id,'title',b.title,'city',b.city) AS business`;
+  json_build_object('id',b.id,'title',b.title,'city',b.city,${businessMedia}) AS business`;
 const applicationFrom = `FROM job_application ja JOIN job_ad a ON a.id=ja.ad_id
   JOIN directory_business b ON b.id=a.business_id`;
 

@@ -12,6 +12,7 @@ import { contactBlocked } from "../account-blocks";
 import { accountTransaction, createAccountAccess } from "../auth/accounts";
 import { countAttempt } from "../auth/attempt-limit";
 import type { AuthService } from "../auth/service";
+import { businessMediaOf } from "../business-media/service";
 import { publicBusinessWhere } from "../directory/read-service";
 // A refusal that may name the one bad field: the class the jobs routes already answer with.
 import { JobsError as PartnershipsError } from "../jobs/service";
@@ -94,7 +95,8 @@ export async function readPublicPartners(database: Query, businessId: string) {
   const group = async (side: "buyer" | "supplier") =>
     (
       await database.query(
-        `SELECT b.id,b.title,b.category_id AS "categoryId",b.city,p.items,p.confirmed_at AS since
+        `SELECT b.id,b.title,b.category_id AS "categoryId",b.city,${businessMediaOf("b")} AS media,
+           p.items,p.confirmed_at AS since
          FROM business_partnership p
          JOIN directory_business b ON b.id=p.${side === "buyer" ? "supplier" : "buyer"}_business_id
          JOIN auth_user u ON u.id=b.owner_user_id
@@ -120,7 +122,8 @@ export async function readPublicPartnerRatings(database: Query, businessId: stri
   const business = await publicBusiness(database, businessId);
   const size = partnershipLimits.pageSize;
   const { rows } = await database.query(
-    `SELECT b.id,b.title,r.quality,r.reliability,r.delivery,r.communication,r.recommends,r.comment,
+    `SELECT b.id,b.title,CASE WHEN b.status='published' THEN ${businessMediaOf("b")} END AS media,
+       r.quality,r.reliability,r.delivery,r.communication,r.recommends,r.comment,
        r.updated_at AS at
      ${ratingFrom} ORDER BY r.updated_at DESC,r.partnership_id LIMIT $2 OFFSET $3`,
     [business, size + 1, (page - 1) * size],
@@ -128,7 +131,7 @@ export async function readPublicPartnerRatings(database: Query, businessId: stri
   return {
     summary: await ratingSummary(database, business),
     items: rows.slice(0, size).map((row) => ({
-      business: { id: row.id, title: row.title },
+      business: { id: row.id, title: row.title, media: row.media },
       stars: partnerStars(row),
       recommends: row.recommends,
       comment: row.comment,
@@ -161,7 +164,8 @@ const viewColumns = `p.id,p.version,p.status,
   (p.requester_business_id=mine.id) AS "requestedByMe",
   (p.status='pending' AND p.requester_business_id=mine.id AND ${remindDue}) AS "canRemind",
   json_build_object('id',mine.id,'title',mine.title) AS business,
-  json_build_object('id',other.id,'title',other.title,'categoryId',other.category_id,'city',other.city) AS partner,
+  json_build_object('id',other.id,'title',other.title,'categoryId',other.category_id,'city',other.city,
+    'media',CASE WHEN other.status='published' THEN ${businessMediaOf("other")} END) AS partner,
   CASE WHEN r.partnership_id IS NOT NULL THEN ${ratingJson} END AS "myRating"`;
 
 export function createPartnershipsService(auth: AuthService, pool: Pool) {

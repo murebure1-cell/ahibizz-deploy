@@ -61,6 +61,7 @@ test("choices from the server must all be true or false", () => {
     showReels: true,
     showBadges: false,
     addressAs: "sestra" as const,
+    seeking: ["services", "job"] as ("services" | "job" | "business")[],
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
   // A server from before migration 0120 sends none of the five later choices: all are on.
@@ -90,6 +91,37 @@ test("choices from the server must all be true or false", () => {
   assert.throws(() => readAccountChoices({ ...all, sistersBenefits: "true" }));
   const { sistersBenefits: _, ...before } = all;
   assert.throws(() => readAccountChoices(before));
+  // A server from before 0127 sends no seeking: not answered yet.
+  const { seeking: ____, ...noSeeking } = all;
+  assert.deepEqual(readAccountChoices(noSeeking), { ...all, seeking: [] });
+  assert.throws(() => readAccountChoices({ ...all, seeking: ["shop"] }));
+  assert.throws(() => readAccountChoices({ ...all, seeking: "job" }));
+});
+
+test("what the person is here for: up to three known values, none twice", () => {
+  assert.deepEqual(readChoiceChange({ seeking: ["job", "services"] }), {
+    seeking: ["job", "services"],
+  });
+  assert.deepEqual(readChoiceChange({ seeking: [] }), { seeking: [] });
+  assert.deepEqual(readChoiceChange({ seeking: ["business"], pushNews: false }), {
+    seeking: ["business"],
+    pushNews: false,
+  });
+  for (const bad of [
+    { seeking: null },
+    { seeking: "job" },
+    { seeking: ["job", "job"] },
+    { seeking: ["shop"] },
+    { seeking: [1] },
+    { seeking: { job: true } },
+  ])
+    assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
+  const migration = readFileSync(
+    new URL("../db/migrations/0127_account_seeking.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN seeking text\[\] NOT NULL DEFAULT '\{\}'/);
+  assert.match(migration, /ARRAY\['services','job','business'\]/);
 });
 
 test("push for friend requests is a choice of its own and on until a person turns it off", () => {
@@ -168,6 +200,7 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     showReels: true,
     showBadges: true,
     addressAs: null,
+    seeking: [],
   };
   const signedIn = new Headers({ cookie: "fixture=1" });
   let reads = 0;

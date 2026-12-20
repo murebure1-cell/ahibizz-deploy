@@ -1,3 +1,5 @@
+import { localeCookie, resolveLocale } from "../lib/i18n/locales";
+import { translator } from "../lib/i18n/translate-catalog";
 import {
   type OwnRequestOptions,
   onlyKey,
@@ -6,7 +8,12 @@ import {
   ownReply,
   readOwnChange,
 } from "./account-own-request";
-import { listMySessions, revokeMyOtherSessions, revokeMySession } from "./auth/my-logins";
+import {
+  listMySessions,
+  revokeMyOtherSessions,
+  revokeMySession,
+  sessionLabel,
+} from "./auth/my-logins";
 import { getAuthService, readAuthConfiguration } from "./auth/service";
 
 /** What a request asks for: one other device by its id, or every other device. Nothing else. */
@@ -21,7 +28,7 @@ function readChange(payload: unknown): { id: string } | { others: true } | null 
  * "Aktivne prijave" as JSON, for the native app: the account's signed-in devices, and signing out
  * one of them or all the others. The web page reads and changes the same sessions directly.
  *
- * GET  /api/account/sessions                    → { sessions }
+ * GET  /api/account/sessions                    → { sessions }, each with a readable `label`
  * POST /api/account/sessions {"id": "…"}        → signs that other device out, { sessions }
  * POST /api/account/sessions {"others": true}   → signs every other device out, { sessions }
  *
@@ -40,7 +47,14 @@ export function createAccountSessionsHandler(options: OwnRequestOptions) {
         if ("id" in wanted) await revokeMySession(auth, request.headers, wanted.id);
         else await revokeMyOtherSessions(auth, request.headers);
       }
-      return ownReply({ sessions: await listMySessions(auth, request.headers) });
+      const chosen = new RegExp(`(?:^|;\\s*)${localeCookie}=([^;]+)`).exec(
+        request.headers.get("cookie") ?? "",
+      )?.[1];
+      const t = translator(resolveLocale(chosen, request.headers.get("accept-language")));
+      const sessions = await listMySessions(auth, request.headers);
+      return ownReply({
+        sessions: sessions.map((session) => ({ ...session, label: sessionLabel(session, t) })),
+      });
     } catch (error) {
       return ownFailure(error);
     }

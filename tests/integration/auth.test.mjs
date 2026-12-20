@@ -1260,11 +1260,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           for (const entry of listed.data.sessions)
             assert.deepEqual(Object.keys(entry).sort(), [
               "browser",
+              "city",
               "current",
               "device",
               "id",
+              "kind",
+              "label",
               "lastActive",
             ]);
+          // A readable name and the kind of sign-in; the place is never looked up.
+          assert.deepEqual(
+            listed.data.sessions.map((entry) => [entry.label, entry.kind, entry.city]),
+            [
+              ["Nepoznat uređaj", null, null],
+              ["AhiBizz aplikacija na Androidu", "app", null],
+              ["Chrome na Windowsu", "web", null],
+              ["Nepoznat uređaj", null, null],
+            ],
+          );
 
           // Another site, this device itself, an unknown device or two requests in one: refused,
           // and nothing is signed out.

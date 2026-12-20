@@ -835,6 +835,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             bound = new Headers(bob.headers);
           bound.set("X-AhiBizz-Account-ID", bob.user.id);
           assert.equal((await choices.read(bound)).pushConnections, true);
+          // What she is here for (0127) is kept on the account, empty until answered.
+          assert.deepEqual((await choices.read(bound)).seeking, []);
+          assert.deepEqual(
+            (await choices.change(bound, { seeking: ["job", "services"] })).seeking,
+            ["job", "services"],
+          );
+          assert.deepEqual((await choices.read(bound)).seeking, ["job", "services"]);
+          await assert.rejects(() => choices.change(bound, { seeking: ["shop"] }), {
+            code: "INVALID_REQUEST",
+          });
           assert.equal(
             (await choices.change(bound, { pushConnections: false })).pushConnections,
             false,

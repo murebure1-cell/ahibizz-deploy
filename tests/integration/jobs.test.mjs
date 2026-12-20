@@ -91,6 +91,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
            VALUES($1,$2,'Pekara Zrno',$3,'Tuzla',$4,CASE WHEN $4='published' THEN now() END)`,
           [id, owner.id, category, status],
         );
+      await pool.query(
+        `INSERT INTO directory_business_image(business_id,kind,slot,bytes,mime,width,height,version)
+         VALUES($1,'cover',0,'\\x00'::bytea,'image/webp',1600,600,(SELECT version FROM directory_business WHERE id=$1))`,
+        [business],
+      );
       const service = createJobsService(auth, pool);
       const denied = (run, status, code) =>
         assert.rejects(run, (error) => error.status === status && error.code === code);
@@ -165,6 +170,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(list.items.length, 1);
           assert.equal(list.items[0].business.title, "Pekara Zrno");
           assert.deepEqual(list.items[0].business.reviews, { count: 0, sum: 0 });
+          // The business's pictures come with the ad, so the app needs no read per row.
+          assert.deepEqual(list.items[0].business.media, {
+            logo: null,
+            cover: { kind: "cover", slot: 0, version: 1, width: 1600, height: 600 },
+            gallery: [],
+          });
           assert.equal(
             Math.round((list.items[0].expiresAt - list.items[0].publishedAt) / 86_400_000),
             30,
@@ -217,7 +228,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             mine: false,
           });
           assert.equal((await service.own(owner.headers, ad)).mine, true);
-          assert.equal((await service.applications(amra.headers, { page: 1 })).items.length, 1);
+          const applied = (await service.applications(amra.headers, { page: 1 })).items;
+          assert.equal(applied.length, 1);
+          assert.equal(applied[0].business.media.cover.version, 1);
           const candidates = await service.candidates(owner.headers, ad, { tab: null, page: 1 });
           assert.equal(candidates.ad.counts.new, 1);
           assert.deepEqual(candidates.items[0].person, {

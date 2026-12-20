@@ -1,5 +1,10 @@
 import type { Pool, PoolClient } from "pg";
-import { type AccountChoices, accountChoiceKeys, readAddressAs } from "../lib/account-choices";
+import {
+  type AccountChoices,
+  accountChoiceKeys,
+  readAddressAs,
+  readSeeking,
+} from "../lib/account-choices";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
 
@@ -20,6 +25,7 @@ const columns = {
   showReels: "show_reels",
   showBadges: "show_badges",
   addressAs: "address_as",
+  seeking: "seeking",
 } as const satisfies Record<keyof AccountChoices, string>;
 
 async function readChoices(client: Pick<PoolClient, "query">, user: string) {
@@ -30,7 +36,7 @@ async function readChoices(client: Pick<PoolClient, "query">, user: string) {
         push_connections AS "pushConnections",push_offers AS "pushOffers",sisters_benefits AS "sistersBenefits",
         email_messages AS "emailMessages",email_reviews AS "emailReviews",push_news AS "pushNews",
         push_account AS "pushAccount",show_reviews AS "showReviews",show_reels AS "showReels",
-        show_badges AS "showBadges",address_as AS "addressAs"
+        show_badges AS "showBadges",address_as AS "addressAs",seeking
        FROM auth_account_preferences WHERE user_id=$1`,
       [user],
     )
@@ -53,11 +59,15 @@ async function readChoices(client: Pick<PoolClient, "query">, user: string) {
       showReels: true,
       showBadges: true,
       addressAs: null,
+      seeking: [],
     }
   );
 }
 
-/** Only known keys with true or false, or addressAs with "brat", "sestra" or null; at least one. */
+/**
+ * Only known keys with true or false, addressAs with "brat", "sestra" or null, or seeking with up to
+ * three of "services", "job", "business"; at least one key.
+ */
 export function readChoiceChange(input: unknown): Partial<AccountChoices> {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new AccountAccessError(400, "INVALID_REQUEST");
@@ -67,7 +77,9 @@ export function readChoiceChange(input: unknown): Partial<AccountChoices> {
     entries.some(([key, value]) =>
       key === "addressAs"
         ? readAddressAs(value) === undefined
-        : !(accountChoiceKeys as readonly string[]).includes(key) || typeof value !== "boolean",
+        : key === "seeking"
+          ? readSeeking(value) === undefined
+          : !(accountChoiceKeys as readonly string[]).includes(key) || typeof value !== "boolean",
     )
   )
     throw new AccountAccessError(400, "INVALID_REQUEST");

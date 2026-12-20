@@ -5,6 +5,9 @@
  */
 export type AddressAs = "brat" | "sestra";
 export const addressAsValues = ["brat", "sestra"] as const satisfies readonly AddressAs[];
+/** What the person is here for, from the first entry's "Šta tražiš u AhiBizzu?" (migration 0127). */
+export type Seeking = "services" | "job" | "business";
+export const seekingValues = ["services", "job", "business"] as const satisfies readonly Seeking[];
 
 export type AccountChoices = {
   showCity: boolean;
@@ -31,6 +34,8 @@ export type AccountChoices = {
   showBadges: boolean;
   /** "Brat" or "sestra", asked at sign-up (migration 0111); null until chosen. */
   addressAs: AddressAs | null;
+  /** Any of the three, each once, in the order given; empty until answered. */
+  seeking: Seeking[];
 };
 /** The choices of migration 0120; a server from before it sends none of them, and all are on. */
 const laterChoiceKeys = [
@@ -52,7 +57,7 @@ export const accountChoiceKeys = [
   "emailMessages",
   "emailReviews",
   ...laterChoiceKeys,
-] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs">[];
+] as const satisfies readonly Exclude<keyof AccountChoices, "addressAs" | "seeking">[];
 
 /** "brat", "sestra" or null; undefined for anything else. */
 export const readAddressAs = (value: unknown): AddressAs | null | undefined =>
@@ -61,6 +66,14 @@ export const readAddressAs = (value: unknown): AddressAs | null | undefined =>
     : (addressAsValues as readonly unknown[]).includes(value)
       ? (value as AddressAs)
       : undefined;
+
+/** Up to three known values, none twice; undefined for anything else. */
+export const readSeeking = (value: unknown): Seeking[] | undefined =>
+  Array.isArray(value) &&
+  value.every((item) => (seekingValues as readonly unknown[]).includes(item)) &&
+  new Set(value).size === value.length
+    ? (value as Seeking[])
+    : undefined;
 
 export function readAccountChoices(value: unknown): AccountChoices {
   const row = value as Record<string, unknown> | null;
@@ -78,6 +91,9 @@ export function readAccountChoices(value: unknown): AccountChoices {
     addressAs === undefined
   )
     throw new Error("invalid_account_choices");
+  // A server from before migration 0127 sends no seeking: not answered yet.
+  const seeking = readSeeking(row.seeking ?? []);
+  if (!seeking) throw new Error("invalid_account_choices");
   return {
     showCity: row.showCity as boolean,
     showFriendCount: row.showFriendCount as boolean,
@@ -95,6 +111,7 @@ export function readAccountChoices(value: unknown): AccountChoices {
     showReels: row.showReels !== false,
     showBadges: row.showBadges !== false,
     addressAs,
+    seeking,
   };
 }
 

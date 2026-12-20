@@ -23,7 +23,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           (SELECT COALESCE(jsonb_agg(jsonb_build_object('requestedAt',r.created_at,'closedAt',r.resolved_at)
                      ORDER BY r.created_at),'[]'::jsonb)
              FROM support_request r WHERE r.actor_id=u.id AND r.subject='verification') AS "verificationRequests",
-          ap.address_as AS "addressAs"
+          ap.address_as AS "addressAs",ap.seeking
          FROM auth_user u LEFT JOIN personal_profile p ON p.user_id=u.id
          LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id WHERE u.id=$1`,
         [user],

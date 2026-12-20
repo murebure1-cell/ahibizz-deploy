@@ -126,4 +126,5 @@ export const migrationVersions = [
   "0123_analytics_reels_towns.sql",
   "0124_sponsored_five_banners.sql",
   "0126_blog_article_image.sql",
+  "0127_account_seeking.sql",
 ];

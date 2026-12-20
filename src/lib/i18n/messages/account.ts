@@ -2071,6 +2071,43 @@ export const account: Messages = {
     "Aktif oturumlar",
   ],
   "Nepoznat uređaj": ["Unknown device", "Unbekanntes Gerät", "جهاز غير معروف", "Bilinmeyen cihaz"],
+  "{browser} na Windowsu": [
+    "{browser} on Windows",
+    "{browser} unter Windows",
+    "{browser} على Windows",
+    "Windows'ta {browser}",
+  ],
+  "{browser} na Macu": [
+    "{browser} on Mac",
+    "{browser} auf dem Mac",
+    "{browser} على Mac",
+    "Mac'te {browser}",
+  ],
+  "{browser} na Linuxu": [
+    "{browser} on Linux",
+    "{browser} unter Linux",
+    "{browser} على Linux",
+    "Linux'ta {browser}",
+  ],
+  "{browser} na Androidu": [
+    "{browser} on Android",
+    "{browser} auf Android",
+    "{browser} على Android",
+    "Android'de {browser}",
+  ],
+  "{browser} na iPhoneu": [
+    "{browser} on iPhone",
+    "{browser} auf dem iPhone",
+    "{browser} على iPhone",
+    "iPhone'da {browser}",
+  ],
+  "{browser} na iPadu": [
+    "{browser} on iPad",
+    "{browser} auf dem iPad",
+    "{browser} على iPad",
+    "iPad'de {browser}",
+  ],
+  "AhiBizz aplikacija": ["AhiBizz app", "AhiBizz-App", "تطبيق AhiBizz", "AhiBizz uygulaması"],
   "Uređaj je odjavljen.": [
     "The device is signed out.",
     "Das Gerät ist abgemeldet.",

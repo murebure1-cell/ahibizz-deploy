@@ -95,6 +95,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         nacrt = await business(butcher, "Nacrt", "draft"),
         avlija = await business(cook, "Restoran Avlija"),
         pekara = await business(baker, "Pekara Zrno");
+      // Avlija has a logo, so the lists carry it; Mesnica has no picture.
+      await pool.query(
+        `INSERT INTO directory_business_image(business_id,kind,slot,bytes,mime,width,height,version)
+         VALUES($1,'logo',0,'\\x00'::bytea,'image/webp',512,512,(SELECT version FROM directory_business WHERE id=$1))`,
+        [avlija],
+      );
+      const avlijaMedia = {
+        logo: { kind: "logo", slot: 0, version: 1, width: 512, height: 512 },
+        cover: null,
+        gallery: [],
+      };
+      const noMedia = { logo: null, cover: null, gallery: [] };
       const service = createPartnershipsService(auth, pool);
       const denied = (run, status, code) =>
         assert.rejects(run, (error) => error.status === status && error.code === code);
@@ -217,10 +229,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           requestedByMe: true,
           canRemind: false,
           business: { id: avlija, title: "Restoran Avlija" },
-          partner: { id: mesnica, title: "Mesnica Kamenica", categoryId: category, city: "Tuzla" },
+          partner: {
+            id: mesnica,
+            title: "Mesnica Kamenica",
+            categoryId: category,
+            city: "Tuzla",
+            media: noMedia,
+          },
           myRating: null,
         });
         const theirs = (await service.own(butcher.headers, mesnica)).waiting[0];
+        assert.deepEqual(theirs.partner.media, avlijaMedia);
+        assert.deepEqual(
+          (await service.read(butcher.headers, partnership)).partnership.partner.media,
+          avlijaMedia,
+        );
         assert.deepEqual(
           [theirs.role, theirs.requestedByMe, theirs.partner.id],
           ["supplier", false, avlija],
@@ -388,6 +411,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             title: "Restoran Avlija",
             categoryId: category,
             city: "Tuzla",
+            media: avlijaMedia,
             items,
           });
           assert.deepEqual(shown.buysFrom, []);
@@ -454,7 +478,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.ok(at instanceof Date);
         assert.deepEqual(
           [item.business, item.stars, item.recommends, item.comment, page.page, page.hasMore],
-          [{ id: avlija, title: "Restoran Avlija" }, 4.5, true, null, 1, false],
+          [{ id: avlija, title: "Restoran Avlija", media: avlijaMedia }, 4.5, true, null, 1, false],
         );
         assert.deepEqual((await readPublicPartners(pool, mesnica)).summary, {
           ratingCount: 1,
