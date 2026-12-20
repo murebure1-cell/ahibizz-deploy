@@ -5,7 +5,7 @@
  */
 export type AddressAs = "brat" | "sestra";
 export const addressAsValues = ["brat", "sestra"] as const satisfies readonly AddressAs[];
-/** What the person is here for, from the first entry's "Šta tražiš u AhiBizzu?" (migration 0127). */
+/** What the person is here for, from the first entry's "Šta tražiš u AhiBizzu?" (migration 0126). */
 export type Seeking = "services" | "job" | "business";
 export const seekingValues = ["services", "job", "business"] as const satisfies readonly Seeking[];
 
@@ -91,7 +91,7 @@ export function readAccountChoices(value: unknown): AccountChoices {
     addressAs === undefined
   )
     throw new Error("invalid_account_choices");
-  // A server from before migration 0127 sends no seeking: not answered yet.
+  // A server from before migration 0126 sends no seeking: not answered yet.
   const seeking = readSeeking(row.seeking ?? []);
   if (!seeking) throw new Error("invalid_account_choices");
   return {

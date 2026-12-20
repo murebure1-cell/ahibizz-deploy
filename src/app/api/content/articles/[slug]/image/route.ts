@@ -3,7 +3,7 @@ import { readArticleImage } from "../../../../../../server/content-hub";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** A published article's picture (migration 0126), as the article JSON names it in `image.src`. */
+/** A published article's picture (migration 0125), as the article JSON names it in `image.src`. */
 export async function GET(_request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
     const image = await readArticleImage((await context.params).slug);

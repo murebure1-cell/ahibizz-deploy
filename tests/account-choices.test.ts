@@ -91,7 +91,7 @@ test("choices from the server must all be true or false", () => {
   assert.throws(() => readAccountChoices({ ...all, sistersBenefits: "true" }));
   const { sistersBenefits: _, ...before } = all;
   assert.throws(() => readAccountChoices(before));
-  // A server from before 0127 sends no seeking: not answered yet.
+  // A server from before 0126 sends no seeking: not answered yet.
   const { seeking: ____, ...noSeeking } = all;
   assert.deepEqual(readAccountChoices(noSeeking), { ...all, seeking: [] });
   assert.throws(() => readAccountChoices({ ...all, seeking: ["shop"] }));
@@ -117,7 +117,7 @@ test("what the person is here for: up to three known values, none twice", () => 
   ])
     assert.throws(() => readChoiceChange(bad), { status: 400, code: "INVALID_REQUEST" });
   const migration = readFileSync(
-    new URL("../db/migrations/0127_account_seeking.sql", import.meta.url),
+    new URL("../db/migrations/0126_account_seeking.sql", import.meta.url),
     "utf8",
   );
   assert.match(migration, /ADD COLUMN seeking text\[\] NOT NULL DEFAULT '\{\}'/);
