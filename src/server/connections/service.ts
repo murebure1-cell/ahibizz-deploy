@@ -429,13 +429,14 @@ export function createConnectionsService({
     async searchPublic(input: unknown, viewerId: string | null = null): Promise<PublicPeoplePage> {
       const value = searchInput(input),
         pattern = `%${value.q.replace(/[\\%_]/g, "\\$&")}%`;
-      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3)))`;
-      const filters = [pattern, value.status, value.city];
+      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4)`;
+      // The signed-in person is never listed among the people they can find.
+      const filters = [pattern, value.status, value.city, viewerId];
       return transaction(pool, async (client) => {
         const rows = (
           await client.query<PublicPerson>(
-            `SELECT ${publicColumns},${listColumns("$6")} ${from} ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $4 OFFSET $5`,
-            [...filters, pageSize + 1, (value.page - 1) * pageSize, viewerId],
+            `SELECT ${publicColumns},${listColumns("$4")} ${from} ORDER BY lower(u.name),u.id COLLATE "C" LIMIT $5 OFFSET $6`,
+            [...filters, pageSize + 1, (value.page - 1) * pageSize],
           )
         ).rows;
         const total = (

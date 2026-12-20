@@ -1323,6 +1323,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           // A guest has no friends to share.
           assert.equal((await found(null)).mutualFriends, null);
           assert.equal((await search(null)).total, 3);
+          // Nobody finds themself: the business person sees only the other two.
+          const own = await search(businessPerson);
+          assert.equal(own.total, 2);
+          assert.ok(!own.items.some((item) => item.id === businessPerson));
           await pool.query("UPDATE directory_business SET sister_led=true WHERE id=$1", [
             seen.business.id,
           ]);
