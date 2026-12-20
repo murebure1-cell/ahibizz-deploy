@@ -25,6 +25,13 @@ export const account: Messages = {
     "Dil ve görünüm",
   ],
   "Pristup nalogu": ["Account access", "Kontozugang", "الوصول إلى الحساب", "Hesap erişimi"],
+  "Članarina se plaća samo na webu, na ahibizz.com, kad se prijaviš svojim nalogom. U aplikaciji nema plaćanja.":
+    [
+      "The membership fee is paid only on the web, at ahibizz.com, once you sign in to your account. There are no payments in the app.",
+      "Der Mitgliedsbeitrag wird nur im Web auf ahibizz.com bezahlt, wenn du dich mit deinem Konto anmeldest. In der App gibt es keine Zahlungen.",
+      "تُدفع رسوم العضوية على الويب فقط، على ahibizz.com، بعد تسجيل الدخول إلى حسابك. لا توجد مدفوعات في التطبيق.",
+      "Üyelik ücreti yalnızca web'de, ahibizz.com adresinde hesabınla giriş yaptığında ödenir. Uygulamada ödeme yoktur.",
+    ],
   "Provjeravam prijavu…": [
     "Checking sign-in…",
     "Anmeldung wird geprüft…",

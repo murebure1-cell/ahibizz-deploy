@@ -17,7 +17,12 @@ export async function saveBlogArticle(_: SaveResult, form: FormData): Promise<Sa
   sessionHeaders.set("X-AhiBizz-Account-ID", actor);
   let slug: string;
   try {
-    slug = await service.saveArticle(sessionHeaders, Object.fromEntries(form));
+    const file = form.get("image");
+    slug = await service.saveArticle(sessionHeaders, Object.fromEntries(form), {
+      image:
+        file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : null,
+      drop: form.get("dropImage") === "on",
+    });
   } catch (error) {
     const code = error instanceof AccountAccessError ? error.code : "";
     if (code === "ARTICLE_CHANGED")
@@ -25,6 +30,8 @@ export async function saveBlogArticle(_: SaveResult, form: FormData): Promise<Sa
         error:
           "Članak se u međuvremenu promijenio. Kopiraj svoj tekst prije osvježavanja stranice.",
       };
+    if (code === "MEDIA_INVALID" || code === "MEDIA_TOO_LARGE")
+      return { error: "Slika nije primljena. Pošalji JPG, PNG ili WebP do 900 KB." };
     if (code === "INVALID_ARTICLE")
       return {
         error: "Provjeri naslov, oznaku, sažetak i sadržaj. Izdvojiti možeš objavljen članak.",

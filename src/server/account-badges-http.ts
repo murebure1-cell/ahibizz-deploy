@@ -12,7 +12,7 @@ import { getAuthDatabasePool, getAuthService, readAuthConfiguration } from "./au
 /**
  * "Bedževi" of the signed-in account.
  *
- * GET /api/account/badges → { badges: [{ id, earned, progress?, goal? }] }
+ * GET /api/account/badges → { badges: [{ id, earned, level?, progress?, goal?, earnedAt? }] }
  *
  * Read only: a badge is counted from what the person has done, never set by a request.
  */

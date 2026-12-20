@@ -103,13 +103,16 @@ const open = new Set([
   // The administration's view of billing: each asks for the administrator's account itself.
   "checkout/admin",
   "checkout/admin/resolve",
-  // What the open pages use: the app's version, the rules, articles, help and deletion
-  // requests, the investor application, the banner's and the landing page's pictures, and health.
+  // What the open pages use: the app's version, the rules, articles and their pictures, the
+  // app's texts, help and deletion requests, the investor application, the banner's and the
+  // landing page's pictures, and health.
   "app/version",
   "community-rules",
   "content/articles",
   "content/articles/[slug]",
   "content/articles/[slug]/bookmark",
+  "content/articles/[slug]/image",
+  "content/texts/[id]",
   "health/live",
   "health/ready",
   "home-banner/[id]/image",

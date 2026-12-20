@@ -123,6 +123,28 @@ export const helpTopics = {
       { label: msg("Pogledaj Reels"), href: "/reels" },
     ],
   },
+  clanarina: {
+    label: msg("Članarina"),
+    icon: "card",
+    question: msg("Gdje plaćam članarinu?"),
+    keywords: [
+      "clanar",
+      "placa",
+      "placan",
+      "uplat",
+      "paket",
+      "membership",
+      "pay",
+      "mitglied",
+      "zahl",
+      "uyelik",
+      "odeme",
+    ],
+    answer: msg(
+      "Članarina se plaća samo na webu, na ahibizz.com, kad se prijaviš svojim nalogom. U aplikaciji nema plaćanja.",
+    ),
+    links: [{ label: msg("Moja članarina"), href: "/naplata" }],
+  },
 } as const;
 
 export type HelpTopicId = keyof typeof helpTopics;
@@ -151,6 +173,9 @@ export function helpTopicContent(id: HelpTopicId, playEdition = false): HelpAnsw
         ),
         links: [{ label: msg("Moje djelatnosti"), href: accountSectionPath("businesses") }],
       };
+    case "clanarina":
+      // The Play edition never leads to a payment: the answer names the website, without a link.
+      return { ...topic, links: [] };
     default:
       return topic;
   }

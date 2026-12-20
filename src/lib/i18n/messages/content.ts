@@ -1496,6 +1496,27 @@ export const content: Messages = {
     "اسحب الأرض لتدويرها.",
     "Döndürmek için Dünya'yı sürükle.",
   ],
+  "Uslovi korištenja": [
+    "Terms of use",
+    "Nutzungsbedingungen",
+    "شروط الاستخدام",
+    "Kullanım koşulları",
+  ],
+  Licence: ["Licences", "Lizenzen", "التراخيص", "Lisanslar"],
+  "AhiBizz aplikacija je napravljena uz softver otvorenog koda. Glavni paketi i njihove licence su ispod.":
+    [
+      "The AhiBizz app is built with open-source software. The main packages and their licences are below.",
+      "Die AhiBizz-App wurde mit Open-Source-Software erstellt. Die wichtigsten Pakete und ihre Lizenzen stehen unten.",
+      "تطبيق AhiBizz مبني باستخدام برمجيات مفتوحة المصدر. الحزم الرئيسية وتراخيصها أدناه.",
+      "AhiBizz uygulaması açık kaynaklı yazılımlarla yapılmıştır. Başlıca paketler ve lisansları aşağıdadır.",
+    ],
+  "Puni tekst svake licence nalazi se uz izvorni kod paketa. Zahvaljujemo autorima koji ga dijele.":
+    [
+      "The full text of each licence comes with the package's source code. Thanks to the authors who share it.",
+      "Der vollständige Text jeder Lizenz liegt dem Quellcode des Pakets bei. Danke an die Autorinnen und Autoren, die ihn teilen.",
+      "النص الكامل لكل ترخيص موجود مع الشيفرة المصدرية للحزمة. شكرًا للمؤلفين الذين يشاركونها.",
+      "Her lisansın tam metni paketin kaynak koduyla birlikte gelir. Paylaşan yazarlara teşekkür ederiz.",
+    ],
   države: ["countries", "Länder", "الدول", "ülke"],
   gradovi: ["cities", "Städte", "المدن", "şehir"],
 };

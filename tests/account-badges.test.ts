@@ -41,12 +41,24 @@ test("a badge is earned by what was done, and counted ones show how far along", 
       ["reviewer", true, 7, 10],
       ["guide", true, 5, 5],
       ["favourite", true, 50, 50],
-      ["year", false, null, null],
+      ["year", false, 14, 365],
       ["punctual", true, 20, 20],
     ],
   );
   const later = badgesFrom({ ...fresh, rank: 0 }, new Date("2027-11-14T10:00:00.000Z"));
-  assert.equal(later.find((badge) => badge.id === "year")?.earned, true);
+  assert.deepEqual(
+    later.find((badge) => badge.id === "year"),
+    { id: "year", earned: true, progress: 365, goal: 365, earnedAt: "2027-11-14T10:00:00.000Z" },
+  );
+  const leap = { ...fresh, joinedAt: "2027-03-01T10:00:00.000Z" };
+  const almost = badgesFrom(leap, new Date("2028-02-29T10:00:00.000Z")).find(
+    (b) => b.id === "year",
+  );
+  assert.deepEqual([almost?.earned, almost?.progress], [false, 364]);
+  const early = badgesFrom(fresh, new Date("2026-11-01T10:00:00.000Z")).find(
+    (b) => b.id === "year",
+  );
+  assert.equal(early?.progress, 0);
   assert.equal(later.find((badge) => badge.id === "early")?.earned, false);
   // "Top ocjena" is no longer a member badge (9b): the business's "Top recenzije" measures it.
   assert.equal(

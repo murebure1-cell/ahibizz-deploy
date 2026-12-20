@@ -27,6 +27,8 @@ export type Badge = {
   /** How far along, for badges that are counted; absent for yes-or-no badges. */
   progress?: number;
   goal?: number;
+  /** When it was earned, for a badge earned on a day ("Godina s nama": the first anniversary). */
+  earnedAt?: string;
 };
 
 const counted = (id: Badge["id"], progress: number, goal: number): Badge => ({
@@ -53,6 +55,21 @@ function reviewer(reviews: number): Badge {
   };
 }
 
+/** "Godina s nama": whole days since joining out of 365, earned on the first anniversary. */
+function yearWithUs(joined: Date, anniversary: Date, now: Date): Badge {
+  if (anniversary.getTime() <= now.getTime())
+    return {
+      id: "year",
+      earned: true,
+      progress: 365,
+      goal: 365,
+      earnedAt: anniversary.toISOString(),
+    };
+  // A leap year has 366 days: the count stops at 364 until the anniversary itself.
+  const days = Math.floor((now.getTime() - joined.getTime()) / 86_400_000);
+  return { id: "year", earned: false, progress: Math.max(0, Math.min(days, 364)), goal: 365 };
+}
+
 export function badgesFrom(counts: BadgeCounts, now = new Date()): Badge[] {
   const year = new Date(counts.joinedAt);
   year.setUTCFullYear(year.getUTCFullYear() + 1);
@@ -62,7 +79,7 @@ export function badgesFrom(counts: BadgeCounts, now = new Date()): Badge[] {
     reviewer(counts.reviews),
     counted("guide", counts.reviewedCategories, 5),
     counted("favourite", counts.saves, 50),
-    { id: "year", earned: year.getTime() <= now.getTime() },
+    yearWithUs(new Date(counts.joinedAt), year, now),
     counted("punctual", counts.visits, 20),
   ];
 }
