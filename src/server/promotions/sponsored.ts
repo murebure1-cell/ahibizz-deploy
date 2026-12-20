@@ -82,6 +82,11 @@ export type SponsoredPlace = {
   endsAt: string | null;
   /** The city or the category the place stands in, as the owner reads it. */
   scope: string | null;
+  /**
+   * While the place is full where this business would stand: when its first slot frees (the
+   * refusal PLACE_TAKEN would name the same). A banner's is per city, in `fullCities`.
+   */
+  takenUntil?: string;
 };
 export type SponsoredState = {
   balance: number;
@@ -93,6 +98,17 @@ export type SponsoredState = {
   places: SponsoredPlace[];
   /** The cities a banner can stand in: those of published businesses of the same country. */
   cities: string[];
+  /** The cities of `cities` whose banners are all taken now, and until when. */
+  fullCities: { name: string; until: string }[];
+};
+
+/** How many places of a kind stand at once in one scope (the guard of 0054, 0085 and 0124). */
+export const sponsoredCapacity: Record<SponsoredKind, number> = {
+  home: 6,
+  // Up to five paid banners in one city at once (the owner's decision of 2026-12-19).
+  banner: 5,
+  nearby: 3,
+  category: 3,
 };
 
 type BusinessRow = SponsoredBusiness & {
@@ -150,6 +166,7 @@ export async function readSponsoredState(
     scope: null,
   }));
   let cities: { name: string; key: string }[] = [];
+  const fullCities: { name: string; until: string }[] = [];
   if (shown) {
     cities = await bannerCities(client, shown.countryCode);
     const orders = await client.query<{
@@ -181,6 +198,36 @@ export async function readSponsoredState(
         scope,
       };
     });
+    // Which scopes of this business, and which banner cities, are full now.
+    const full = await client.query<{ kind: SponsoredKind; key: string; until: Date }>(
+      `SELECT s.kind, s.scope_key AS key, min(p.ends_at) AS until
+         FROM promotion_order p JOIN promotion_scope s ON s.id=p.scope_id
+        WHERE p.status IN ('pending','active') AND p.starts_at<=$1 AND p.ends_at>$1
+          AND ((s.kind='home' AND s.scope_key='*') OR (s.kind='category' AND s.scope_key=$2)
+            OR (s.kind='nearby' AND s.scope_key=$3) OR (s.kind='banner' AND s.scope_key<>'*'))
+        GROUP BY s.kind, s.scope_key
+       HAVING count(*) >= CASE s.kind WHEN 'home' THEN $4::integer WHEN 'banner' THEN $5::integer
+         ELSE $6::integer END`,
+      [
+        now,
+        shown.categoryId,
+        shown.cityKey ?? "",
+        sponsoredCapacity.home,
+        sponsoredCapacity.banner,
+        sponsoredCapacity.nearby,
+      ],
+    );
+    for (const row of full.rows) {
+      if (row.kind === "banner") {
+        const city = cities.find((entry) => entry.key === row.key);
+        if (city) fullCities.push({ name: city.name, until: row.until.toISOString() });
+      } else
+        places = places.map((place) =>
+          place.kind === row.kind && place.state === "off"
+            ? { ...place, takenUntil: row.until.toISOString() }
+            : place,
+        );
+    }
   }
   return {
     balance: await balanceOf(client, userId, mode),
@@ -189,7 +236,86 @@ export async function readSponsoredState(
     prices,
     places,
     cities: cities.map((city) => city.name),
+    fullCities,
   };
+}
+
+export type SponsoredPlacement = {
+  id: string;
+  businessId: string;
+  businessTitle: string;
+  kind: SponsoredKind;
+  /** `ended` once its days are over (or the row was completed), `cancelled` if it never stood. */
+  state: "pending" | "active" | "ended" | "cancelled";
+  /** Null while a banner waits: its days start on approval. */
+  startsAt: string | null;
+  endsAt: string | null;
+  days: number;
+  /** The city or the category it stands in, as the owner reads it. */
+  scope: string | null;
+  /** Null for a place paid before credits (bank transfer or by hand). */
+  credits: number | null;
+};
+
+/**
+ * The owner's places on all of the owner's businesses, newest first (the last fifty): what
+ * "Moje promocije" and the row "Aktivno" of "Ahi krediti" show. Credit-paid places of the other
+ * billing mode are left out, as the balance leaves out their credits.
+ */
+export async function readSponsoredPlacements(
+  client: Query,
+  mode: BillingMode,
+  userId: string,
+  now: Date,
+): Promise<SponsoredPlacement[]> {
+  const { rows } = await client.query<{
+    id: string;
+    businessId: string;
+    businessTitle: string;
+    kind: SponsoredKind;
+    status: string;
+    startsAt: Date;
+    endsAt: Date;
+    days: number;
+    scope: string | null;
+    credits: number | null;
+  }>(
+    `SELECT p.id, b.id AS "businessId", b.title AS "businessTitle", p.kind, p.status,
+            p.starts_at AS "startsAt", p.ends_at AS "endsAt", p.duration_days AS days,
+            p.paid_credits AS credits,
+            CASE p.kind WHEN 'category' THEN (SELECT c.name FROM directory_category c WHERE c.id=b.category_id)
+              WHEN 'nearby' THEN btrim(b.city)
+              WHEN 'banner' THEN CASE WHEN p.scope_key='*' THEN NULL ELSE initcap(p.scope_key) END
+            END AS scope
+       FROM promotion_order p JOIN directory_business b ON b.id=p.business_id
+      WHERE p.owner_id=$1 AND b.owner_user_id=$1 AND b.deleted_at IS NULL
+        AND (p.credit_mode IS NULL OR p.credit_mode=$2)
+      ORDER BY p.created_at DESC, p.id LIMIT 50`,
+    [userId, mode],
+  );
+  return rows.map((row) => {
+    const state =
+      row.status === "pending"
+        ? "pending"
+        : row.status === "cancelled"
+          ? "cancelled"
+          : row.status === "active" && row.endsAt > now
+            ? "active"
+            : "ended";
+    const waiting = state === "pending" && row.credits !== null && row.kind === "banner";
+    return {
+      id: row.id,
+      businessId: row.businessId,
+      businessTitle: row.businessTitle,
+      kind: row.kind,
+      state,
+      startsAt: waiting ? null : row.startsAt.toISOString(),
+      endsAt: waiting ? null : row.endsAt.toISOString(),
+      days: row.days,
+      scope: row.scope,
+      credits: row.credits,
+    };
+  });
 }
 
 export type SwitchOnInput = {
@@ -341,7 +467,7 @@ export async function switchOnPlace(
     )
   ).rows[0];
   if (!scope) refuse(503, "SCOPE_UNAVAILABLE");
-  const capacity = input.kind === "home" ? 6 : input.kind === "banner" ? 1 : 3;
+  const capacity = sponsoredCapacity[input.kind];
   const taken = (
     await client.query<{ taken: number; until: Date | null }>(
       `SELECT count(*)::integer AS taken, min(ends_at) AS until FROM promotion_order

@@ -159,10 +159,11 @@ export function createConnectionsHttpHandler({
         );
       if (request.method === "GET") {
         if (path === "/people") {
-          const result = await service.searchPublic(query(url, ["q", "page", "status", "city"]));
-          const items = result.items.map(readPublicPerson);
+          const options = query(url, ["q", "page", "status", "city"]);
           // A signed-in viewer also gets where they stand with each person, for the row's button.
           const viewer = await service.readViewer(request.headers).catch(() => null);
+          const result = await service.searchPublic(options, viewer?.id ?? null);
+          const items = result.items.map(readPublicPerson);
           const relationships: Record<string, ReturnType<typeof readRelationship>> = {};
           if (viewer && items.length > 0) {
             const known = await service
@@ -180,6 +181,7 @@ export function createConnectionsHttpHandler({
             items,
             page: result.page,
             hasMore: result.hasMore,
+            total: result.total,
             viewerId: viewer?.id ?? null,
             relationships,
           });
@@ -242,6 +244,7 @@ export function createConnectionsHttpHandler({
             items: result.items.map(readConnectionItem),
             page: result.page,
             hasMore: result.hasMore,
+            total: result.total,
           });
         }
         return reply({ code: "NOT_FOUND" }, 404);

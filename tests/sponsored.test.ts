@@ -10,10 +10,11 @@ import {
   readSponsoredPrices,
   SponsoredRefusal,
   type SwitchOnInput,
+  sponsoredCapacity,
   switchOnInput,
   switchOnPlace,
 } from "../src/server/promotions/sponsored";
-import { createSwitchOnHandler } from "../src/server/promotions/sponsored-http";
+import { createCreditReads, createSwitchOnHandler } from "../src/server/promotions/sponsored-http";
 
 /**
  * "Sponzorisano" paid with Ahi credits (migration 0085), rule by rule, on rows kept in memory:
@@ -555,4 +556,59 @@ test("with credits not offered the interface is not there", async () => {
     }),
   );
   assert.equal(foreign.status, 403);
+});
+
+test("up to five paid banners stand in one city, as the guard of 0124 says", () => {
+  assert.deepEqual(sponsoredCapacity, { home: 6, banner: 5, nearby: 3, category: 3 });
+  const guard = readFileSync(join("db", "migrations", "0124_sponsored_five_banners.sql"), "utf8");
+  assert.match(
+    guard,
+    /cap:=CASE NEW\.kind WHEN 'home' THEN 6 WHEN 'banner' THEN CASE WHEN NEW\.scope_key='\*' THEN 1 ELSE 5 END ELSE 3 END;/,
+  );
+});
+
+test("the app's credit reads: absent without credits, a GET with a session and a clean query", async () => {
+  const off = createCreditReads(() => "off");
+  for (const read of [off.credits, off.sponsored])
+    assert.equal((await read(new Request("https://ahibizz.example/api/credits"))).status, 404);
+  const on = createCreditReads(() => ({
+    pool: {} as never,
+    auth: {} as never,
+    config: { mode: "test" },
+    origin: "https://ahibizz.example",
+  }));
+  const status = async (read: (request: Request) => Promise<Response>, url: string, init = {}) => {
+    const response = await read(new Request(url, init));
+    return [response.status, ((await response.json()) as { code: string }).code];
+  };
+  assert.deepEqual(
+    await status(on.credits, "https://ahibizz.example/api/credits", { method: "POST" }),
+    [405, "METHOD_NOT_ALLOWED"],
+  );
+  assert.deepEqual(await status(on.credits, "https://ahibizz.example/api/credits?x=1"), [
+    400,
+    "INVALID_INPUT",
+  ]);
+  for (const query of [
+    "?business=nije-id",
+    "?mjesto=Tuzla",
+    `?business=${business}&business=${business}`,
+  ])
+    assert.deepEqual(
+      await status(on.sponsored, `https://ahibizz.example/api/credits/sponsored${query}`),
+      [400, "INVALID_INPUT"],
+      query,
+    );
+  // A good query still needs the signed-in account named.
+  assert.deepEqual(
+    await status(
+      on.sponsored,
+      `https://ahibizz.example/api/credits/sponsored?business=${business}`,
+    ),
+    [401, "AUTHENTICATION_REQUIRED"],
+  );
+  assert.deepEqual(await status(on.credits, "https://ahibizz.example/api/credits"), [
+    401,
+    "AUTHENTICATION_REQUIRED",
+  ]);
 });

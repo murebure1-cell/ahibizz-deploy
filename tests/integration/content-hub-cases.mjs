@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { createContentHub } from "../../src/server/content-hub.ts";
 import { createSupportRequests } from "../../src/server/support-requests.ts";
 
@@ -56,6 +57,30 @@ export async function verifyContentHub({ auth, pool, owner, member }) {
   );
   assert.equal((await hub.publicPage(list)).featured.slug, draft.slug);
   assert.equal((await hub.publicArticle(draft.slug)).title, draft.title);
+  assert.equal((await hub.publicArticle(draft.slug)).image, null);
+  const png = await sharp({
+    create: { width: 2000, height: 1000, channels: 3, background: "#3ccb8f" },
+  })
+    .png()
+    .toBuffer();
+  await assert.rejects(
+    hub.saveArticle(
+      owner.headers,
+      { ...draft, published: "yes", featured: "yes", revision: editing.revision + 1 },
+      { image: new Uint8Array([1, 2, 3]) },
+    ),
+    (error) => error.code === "MEDIA_INVALID",
+  );
+  await hub.saveArticle(
+    owner.headers,
+    { ...draft, published: "yes", featured: "yes", revision: editing.revision + 1 },
+    { image: new Uint8Array(png) },
+  );
+  const pictured = await hub.publicArticle(draft.slug);
+  assert.equal(pictured.image.width, 1600);
+  assert.equal(pictured.image.height, 800);
+  assert.match(pictured.image.src, /^\/api\/content\/articles\/test-prica\/image\?v=\d+$/);
+  assert.deepEqual((await hub.publicPage(list)).featured.image, pictured.image);
 
   const saved = { ...list, saved: true };
   await assert.rejects(hub.publicPage(saved), (error) => error.status === 401);
@@ -72,8 +97,13 @@ export async function verifyContentHub({ auth, pool, owner, member }) {
   await hub.setBookmark(member.headers, draft.slug, false);
   assert.deepEqual((await hub.publicPage(saved, member.headers)).articles, []);
   await hub.setBookmark(member.headers, draft.slug, true);
-  await hub.saveArticle(owner.headers, { ...draft, revision: editing.revision + 1 });
+  await hub.saveArticle(
+    owner.headers,
+    { ...draft, revision: editing.revision + 2 },
+    { drop: true },
+  );
   assert.equal(await hub.publicArticle(draft.slug), null);
+  assert.equal((await hub.adminPage(owner.headers, draft.slug, 1)).editing.image, null);
   assert.deepEqual((await hub.publicPage(saved, member.headers)).articles, []);
 
   const ticket = `nalog--${randomUUID()}`;

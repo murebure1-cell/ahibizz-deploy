@@ -4,6 +4,7 @@ import {
   type AnalyticsPeriod,
   type AnalyticsSource,
   type AnalyticsTouch,
+  analyticsCityMinimum,
   analyticsPeriods,
 } from "../lib/account-analytics";
 import { isPackageId, type PackageId } from "../lib/packages";
@@ -16,7 +17,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 export type AnalyticsInput = { business: string | null; days: AnalyticsPeriod; csv: boolean };
 
-/** "?djelatnost=…&dana=7|30|90&izvoz=csv", each at most once. */
+/** "?djelatnost=…&dana=7|30|90|365&izvoz=csv", each at most once. */
 export function readAnalyticsInput(params: URLSearchParams): AnalyticsInput {
   const keys = [...params.keys()];
   if (
@@ -117,6 +118,7 @@ export async function readAnalytics(
     touches: null,
     sources: null,
     peak: null,
+    cities: null,
   };
   if (detailed) {
     // Fourteen days, as drawn: last week, then this one.
@@ -139,7 +141,13 @@ export async function readAnalytics(
     ).rows)
       touches[row.kind] = row.value;
     result.touches = touches;
-    const sources: Record<AnalyticsSource, number> = { search: 0, category: 0, map: 0, other: 0 };
+    const sources: Record<AnalyticsSource, number> = {
+      search: 0,
+      category: 0,
+      map: 0,
+      reels: 0,
+      other: 0,
+    };
     for (const row of (
       await client.query<{ source: AnalyticsSource; value: number }>(
         `SELECT source, sum(views)::integer AS value FROM business_source_day
@@ -165,6 +173,16 @@ export async function readAnalytics(
       )
     ).rows[0];
     result.peak = peak ? { weekday: peak.weekday, hour: peak.hour } : null;
+    // Towns as the visitors wrote them on their profiles; one town in two spellings of case is one.
+    result.cities = (
+      await client.query<{ city: string; views: number }>(
+        `SELECT min(city) AS city, sum(views)::integer AS views FROM business_city_day
+         WHERE business_id=ANY($1::uuid[]) AND ${window("day", 0)}
+         GROUP BY lower(city) HAVING sum(views) >= ${analyticsCityMinimum}
+         ORDER BY views DESC, city LIMIT 5`,
+        [ids],
+      )
+    ).rows;
   }
   return result;
 }

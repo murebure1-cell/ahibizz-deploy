@@ -6,6 +6,8 @@ export type BlockedPeople = {
   items: BlockedPerson[];
   page: number;
   hasMore: boolean;
+  /** How many people are blocked in all; a server from before migration 0120's round sends none. */
+  total?: number;
   hideInSearch: boolean;
 };
 

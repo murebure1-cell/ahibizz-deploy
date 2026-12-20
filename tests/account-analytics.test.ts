@@ -16,7 +16,17 @@ test("analytics take one business, a known period and an optional export", () =>
     days: 7,
     csv: true,
   });
-  for (const bad of ["dana=14", "djelatnost=x", "izvoz=pdf", "dana=7&dana=30", "korisnik=a"])
+  assert.equal(readAnalyticsInput(new URLSearchParams("dana=365")).days, 365);
+  for (const bad of [
+    "dana=14",
+    "dana=364",
+    "dana=366",
+    "dana=0365x",
+    "djelatnost=x",
+    "izvoz=pdf",
+    "dana=7&dana=30",
+    "korisnik=a",
+  ])
     assert.throws(() => readAnalyticsInput(new URLSearchParams(bad)), {
       status: 400,
       code: "INVALID_ANALYTICS_QUERY",
@@ -25,5 +35,6 @@ test("analytics take one business, a known period and an optional export", () =>
 
 test("the analytics address keeps the default period out", () => {
   assert.equal(analyticsPath(null, 30), "/nalog/analitika");
+  assert.equal(analyticsPath(null, 365), "/nalog/analitika?dana=365");
   assert.equal(analyticsPath(id, 7), `/nalog/analitika?djelatnost=${id}&dana=7`);
 });

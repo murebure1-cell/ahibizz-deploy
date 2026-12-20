@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createEmailRateLimiter,
+  createEmailRateStatus,
   emailRateRules,
   signInPerAddress,
 } from "../src/server/auth/email-rate-limit";
@@ -12,6 +13,10 @@ function fakeTable() {
   return {
     rows,
     async query(text: string, values: unknown[] = []) {
+      if (text.trimStart().startsWith("SELECT")) {
+        const row = rows.get(values[0] as string);
+        return { rows: row ? [{ count: row.count, startedMs: String(row.startedMs) }] : [] };
+      }
       // The occasional clean-up of old windows is a DELETE; only the upsert counts.
       if (!text.trimStart().startsWith("INSERT")) return { rows: [] };
       assert.match(text, /INSERT INTO auth_attempt_limit/);
@@ -89,4 +94,34 @@ test("with a trusted client IP a stranger's wrong passwords lock only the strang
     refused = !(await limit("/sign-in/email", "member@fixture.invalid", `192.0.2.${visitor}`))
       .allowed;
   assert.equal(refused, true);
+});
+
+test("the resend status counts down the address's window without using an attempt", async () => {
+  const table = fakeTable();
+  let now = 1_000_000;
+  const limit = createEmailRateLimiter(table, "fixture-secret", () => now);
+  const status = createEmailRateStatus(table, "fixture-secret", () => now);
+  const path = "/send-verification-email";
+  assert.deepEqual(await status(path, "member@fixture.invalid"), {
+    remaining: 3,
+    retryAfterSeconds: 0,
+  });
+  await limit(path, "member@fixture.invalid");
+  assert.deepEqual(await status(path, "Member@Fixture.invalid"), {
+    remaining: 2,
+    retryAfterSeconds: 0,
+  });
+  await limit(path, "member@fixture.invalid");
+  await limit(path, "member@fixture.invalid");
+  now += 10 * 60_000;
+  assert.deepEqual(await status(path, "member@fixture.invalid"), {
+    remaining: 0,
+    retryAfterSeconds: 50 * 60,
+  });
+  now += 50 * 60_000;
+  assert.deepEqual(await status(path, "member@fixture.invalid"), {
+    remaining: 3,
+    retryAfterSeconds: 0,
+  });
+  assert.equal(await status("/sign-out", "member@fixture.invalid"), null);
 });

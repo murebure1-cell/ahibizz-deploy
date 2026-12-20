@@ -21,6 +21,7 @@ function summary(article: ArticleSummary) {
     minutes: article.minutes,
     featured: article.featured,
     publishedAt: article.publishedAt ? new Date(article.publishedAt).toISOString() : null,
+    image: article.image,
   };
 }
 

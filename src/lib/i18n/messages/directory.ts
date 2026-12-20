@@ -335,6 +335,12 @@ export const directory: Messages = {
   "Web stranica": ["Website", "Website", "الموقع الإلكتروني", "Web sitesi"],
   "O djelatnosti": ["About", "Über den Betrieb", "نبذة", "Hakkında"],
   "Radno vrijeme": ["Opening hours", "Öffnungszeiten", "ساعات العمل", "Çalışma saatleri"],
+  "Pauze i neradni dani": [
+    "Breaks and days off",
+    "Pausen und freie Tage",
+    "الاستراحات وأيام العطلة",
+    "Molalar ve kapalı günler",
+  ],
   Galerija: ["Gallery", "Galerie", "المعرض", "Galeri"],
   Lokacija: ["Location", "Standort", "الموقع", "Konum"],
   Recenzije: ["Reviews", "Bewertungen", "التقييمات", "Yorumlar"],

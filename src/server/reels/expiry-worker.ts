@@ -1,3 +1,6 @@
+import { getAuthDatabasePool } from "../auth/service";
+import { runBadgesDaily } from "../badges/daily";
+import { remindOfAppointments } from "../booking/reminder-worker";
 import { getDatabase } from "../db";
 import { announceOffers } from "../offers/notify";
 import { purgeOfferRedemptions } from "../offers/service";
@@ -31,6 +34,21 @@ export function startReelExpiryWorker(intervalMs = 60_000) {
       await announceOffers(database);
     } catch {
       console.error("Reel expiry sweep unavailable.");
+    }
+    try {
+      // Business badges are counted once a day, after 03:00 in Sarajevo (0114); it needs a
+      // transaction of its own, so it takes the pool and not the one-statement facade.
+      const pool = getAuthDatabasePool();
+      if (pool) await runBadgesDaily(pool);
+    } catch {
+      console.error("Daily badge count unavailable.");
+    }
+    try {
+      // "Podsjetnik": the evening before a confirmed appointment (0119).
+      const pool = getAuthDatabasePool();
+      if (pool) await remindOfAppointments(pool);
+    } catch {
+      console.error("Appointment reminders unavailable.");
     } finally {
       running = false;
     }

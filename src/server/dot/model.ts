@@ -49,7 +49,7 @@ function systemPrompt(): string {
     rules +
     helpTopicIds
       .map((id) => {
-        const topic = helpTopicContent(id);
+        const topic = helpTopicContent(id, IS_PLAY_EDITION);
         return `- ${id}: ${topic.question} ${topic.answer}`;
       })
       .join("\n") +

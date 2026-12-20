@@ -53,6 +53,35 @@ test("public person projection removes private account data and copies mutable s
   assert.deepEqual(output, person);
   assert.equal(readPublicPerson({ ...input, verified: undefined }).verified, false);
   assert.deepEqual(readPublicPerson({ ...input, verified: true }), { ...person, verified: true });
+  // A row of a people list: mutual friends (null when she hides her count), the month she
+  // joined, "Vodi sestra" and her first business. An older reply and the single profile have none.
+  const listed = {
+    ...person,
+    mutualFriends: 3,
+    joinedMonth: "2026-11",
+    sisterLed: false,
+    business: { id: "00000000-0000-4000-8000-000000000001", title: "Studio Sestre" },
+  };
+  assert.deepEqual(readPublicPerson({ ...listed, email: "private@fixture.invalid" }), listed);
+  assert.deepEqual(
+    readPublicPerson({
+      ...listed,
+      mutualFriends: null,
+      business: { ...listed.business, owner: 1 },
+    }),
+    { ...listed, mutualFriends: null },
+  );
+  assert.equal(readPublicPerson({ ...listed, business: null }).business, null);
+  for (const wrong of [
+    { mutualFriends: -1 },
+    { mutualFriends: "3" },
+    { joinedMonth: "2026-13" },
+    { joinedMonth: "novembar" },
+    { sisterLed: "da" },
+    { business: { id: "x", title: "Studio" } },
+    { business: { id: listed.business.id, title: "" } },
+  ])
+    assert.throws(() => readPublicPerson({ ...listed, ...wrong }), /invalid_connections_response/);
   input.skills.push("Private later change");
   assert.deepEqual(output.skills, ["Dizajn"]);
   assert.deepEqual(

@@ -14,10 +14,22 @@ export type BusinessHoursDay = {
   weekday: number;
   windows: { startMinute: number; endMinute: number }[];
 };
+/** A daily pause ("Džuma namaz"): no appointment is offered inside it on these weekdays. */
+export type BusinessBreak = {
+  name: string;
+  weekdays: number[];
+  startMinute: number;
+  endMinute: number;
+};
+/** Days off ("Ramazanski bajram"), as calendar days of the business, both included. */
+export type BusinessClosure = { name: string; from: string; to: string };
 export type BusinessDetails = {
   timezone: string | null;
   hours: BusinessHoursDay[] | null;
   amenities: BusinessAmenityId[];
+  /** Left out by a client that does not know them: the stored ones then stay. */
+  breaks?: BusinessBreak[];
+  closures?: BusinessClosure[];
 };
 export const businessWeekdays = [
   msg("Ponedjeljak"),
@@ -32,20 +44,96 @@ export const businessWeekdays = [
 export function emptyBusinessDetails(): BusinessDetails {
   return { timezone: null, hours: null, amenities: [] };
 }
-function record(input: unknown, keys: string[]): Record<string, unknown> {
+function record(input: unknown, keys: string[], optional: string[] = []): Record<string, unknown> {
   if (
     !input ||
     typeof input !== "object" ||
     Array.isArray(input) ||
-    Object.keys(input).length !== keys.length ||
-    Object.keys(input).some((key) => !keys.includes(key))
+    keys.some((key) => !Object.hasOwn(input, key)) ||
+    Object.keys(input).some((key) => !keys.includes(key) && !optional.includes(key))
   )
     throw new Error("INVALID_BUSINESS_DETAILS");
   return input as Record<string, unknown>;
 }
-/** A complete opted-in week is explicit: no windows means closed, null means unknown. */
+function name(input: unknown, max: number): string {
+  if (
+    typeof input !== "string" ||
+    input.trim().length < 1 ||
+    input.trim().length > max ||
+    // Control characters and the marks that turn the direction of a line.
+    [...input].some((character) => {
+      const code = character.charCodeAt(0);
+      return (
+        code < 32 ||
+        code === 127 ||
+        (code >= 0x202a && code <= 0x202e) ||
+        (code >= 0x2066 && code <= 0x2069)
+      );
+    })
+  )
+    throw new Error("INVALID_BUSINESS_DETAILS");
+  return input.trim();
+}
+function calendarDay(input: unknown): string {
+  if (
+    typeof input !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(input) ||
+    !Number.isFinite(Date.parse(`${input}T00:00:00.000Z`)) ||
+    new Date(`${input}T00:00:00.000Z`).toISOString().slice(0, 10) !== input
+  )
+    throw new Error("INVALID_BUSINESS_DETAILS");
+  return input;
+}
+function readBreaks(input: unknown): BusinessBreak[] {
+  if (!Array.isArray(input) || input.length > 10) throw new Error("INVALID_BUSINESS_DETAILS");
+  return input.map((raw) => {
+    const row = record(raw, ["name", "weekdays", "startMinute", "endMinute"]);
+    const weekdays = row.weekdays,
+      startMinute = row.startMinute as number,
+      endMinute = row.endMinute as number;
+    if (
+      !Array.isArray(weekdays) ||
+      weekdays.length < 1 ||
+      weekdays.some((day) => !Number.isInteger(day) || day < 1 || day > 7) ||
+      new Set(weekdays).size !== weekdays.length ||
+      !Number.isInteger(startMinute) ||
+      !Number.isInteger(endMinute) ||
+      startMinute < 0 ||
+      endMinute > 1440 ||
+      startMinute >= endMinute
+    )
+      throw new Error("INVALID_BUSINESS_DETAILS");
+    return {
+      name: name(row.name, 40),
+      weekdays: [...(weekdays as number[])].sort((a, b) => a - b),
+      startMinute,
+      endMinute,
+    };
+  });
+}
+function readClosures(input: unknown): BusinessClosure[] {
+  if (!Array.isArray(input) || input.length > 30) throw new Error("INVALID_BUSINESS_DETAILS");
+  return input
+    .map((raw) => {
+      const row = record(raw, ["name", "from", "to"]);
+      const from = calendarDay(row.from),
+        to = calendarDay(row.to);
+      if (to < from) throw new Error("INVALID_BUSINESS_DETAILS");
+      return { name: name(row.name, 60), from, to };
+    })
+    .sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+}
+/**
+ * A complete opted-in week is explicit: no windows means closed, null means unknown. Breaks and
+ * closures are read only when sent; whether a closure is already past is the saving server's
+ * question, because stored details are read through here too.
+ */
 export function readBusinessDetails(input: unknown): BusinessDetails {
-  const value = record(input, ["timezone", "hours", "amenities"]);
+  const value = record(input, ["timezone", "hours", "amenities"], ["breaks", "closures"]);
+  const extra = {
+    ...(value.breaks === undefined ? {} : { breaks: readBreaks(value.breaks) }),
+    ...(value.closures === undefined ? {} : { closures: readClosures(value.closures) }),
+  };
   if (
     !Array.isArray(value.amenities) ||
     value.amenities.length > businessAmenities.length ||
@@ -58,7 +146,7 @@ export function readBusinessDetails(input: unknown): BusinessDetails {
     selected.includes(entry.id) ? [entry.id] : [],
   );
   if (value.hours === null && value.timezone === null)
-    return { timezone: null, hours: null, amenities };
+    return { timezone: null, hours: null, amenities, ...extra };
   if (!isTimeZone(value.timezone) || !Array.isArray(value.hours) || value.hours.length !== 7)
     throw new Error("INVALID_BUSINESS_DETAILS");
   const hours = value.hours.map((raw, index) => {
@@ -84,7 +172,7 @@ export function readBusinessDetails(input: unknown): BusinessDetails {
     });
     return { weekday: index + 1, windows };
   });
-  return { timezone: value.timezone, hours, amenities };
+  return { timezone: value.timezone, hours, amenities, ...extra };
 }
 
 export function businessTimeLabel(minute: number): string {

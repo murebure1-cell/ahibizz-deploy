@@ -31,8 +31,9 @@ const visible = `r.status='published' AND ${live} AND b.deleted_at IS NULL AND b
 const publicFields = `r.id, r.business_id AS "businessId", b.title AS "businessTitle",
   b.city, r.title, r.caption, r.duration_ms AS "durationMs", r.has_poster AS "hasPoster",
   r.view_count::double precision AS "views",
+  b.latitude::double precision AS latitude, b.longitude::double precision AS longitude,
   to_char(r.published_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "publishedAt"`;
-const cardFields = `${publicFields}, (
+export const cardFields = `${publicFields}, (
   SELECT jsonb_build_object('kind',i.kind,'slot',i.slot,'version',i.version,'width',i.width,'height',i.height)
   FROM directory_business_image i WHERE i.business_id=b.id AND i.kind='logo' AND i.slot=0
 ) AS "businessLogo"`;
@@ -50,13 +51,16 @@ function context() {
   return { access: createAccountAccess(auth), pool };
 }
 
-function visibleToViewer(parameter: "$2" | "$4") {
+export function visibleToViewer(parameter: "$1" | "$2" | "$4") {
   return `(${parameter}::text IS NULL OR NOT EXISTS (
     SELECT 1 FROM people_block pb WHERE pb.actor_id=${parameter}
       AND pb.target_id=r.submitted_by AND pb.blocked
   ))`;
 }
 export const publicReelForViewer = `${publicReels} AND r.id=$1 AND ${visibleToViewer("$2")}`;
+/** A comment under a Reel the reporter can see ($1 the comment, $2 the reporter). */
+export const reportableReelComment = `SELECT 1 FROM business_reel_comment c WHERE c.id=$1
+  AND EXISTS (SELECT 1 ${publicReels} AND r.id=c.reel_id AND ${visibleToViewer("$2")})`;
 const discoverable = visibleToViewer("$4");
 type PublicReadDatabase = Pick<Database, "query">;
 

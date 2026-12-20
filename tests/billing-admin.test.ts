@@ -358,8 +358,11 @@ test("no address of billing is written outside billing's own files and its liste
     read(".github/workflows/ci.yml"),
     /const required = \["\/naplata", "\/api\/checkout"/,
   );
-  assert.match(
-    read("src/server/billing/config.ts"),
-    /if \(!mode \|\| IS_PLAY_EDITION\) return null;/,
-  );
+  // Only creditsMode reads the configuration past the Play flag, for credits never bought there.
+  const config = read("src/server/billing/config.ts");
+  assert.match(config, /play = IS_PLAY_EDITION,\n\): BillingConfig \| null \{/);
+  assert.match(config, /if \(!mode \|\| play\) return null;/);
+  assert.deepEqual(config.match(/billingConfiguration\([^)]*\bfalse\)/g), [
+    "billingConfiguration(env, false)",
+  ]);
 });

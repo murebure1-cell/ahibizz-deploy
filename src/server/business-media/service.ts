@@ -33,7 +33,10 @@ type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number;
 type ReceiptRow = BusinessMediaReceipt & { fingerprint: string };
 const columns = `image.kind,image.slot,image.version,image.width,image.height`;
 const eligibleOwner = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
-export const businessMediaProjection = `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=b.id) asset)`;
+/** The public logo, cover and gallery of the business under `alias`, as one JSON value. */
+export const businessMediaOf = (alias: string) =>
+  `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=${alias}.id) asset)`;
+export const businessMediaProjection = businessMediaOf("b");
 
 function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
   if (!user) fail(401, "AUTHENTICATION_REQUIRED");

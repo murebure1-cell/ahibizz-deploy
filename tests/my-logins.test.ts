@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { translator } from "../src/lib/i18n/translate-catalog";
 import {
   describeUserAgent,
   listMySessions,
   readMyLogins,
   revokeMySession,
+  sessionLabel,
   unlinkMyGoogle,
 } from "../src/server/auth/my-logins";
 import type { AuthService } from "../src/server/auth/service";
@@ -90,6 +92,29 @@ test("a user agent becomes a short device and browser name", () => {
     browser: "AhiBizz",
   });
   assert.deepEqual(describeUserAgent(undefined), { device: "", browser: "" });
+});
+
+test("a sign-in reads as browser or app on a device, and says which kind it is", async () => {
+  const t = translator("bs");
+  const label = (device: string, browser: string) => sessionLabel({ device, browser }, t);
+  assert.equal(label("Windows", "Chrome"), "Chrome na Windowsu");
+  assert.equal(label("Android", "AhiBizz"), "AhiBizz aplikacija na Androidu");
+  assert.equal(label("Mac", "Safari"), "Safari na Macu");
+  assert.equal(label("", "Firefox"), "Firefox");
+  assert.equal(label("Linux", ""), "Linux");
+  assert.equal(label("", ""), "Nepoznat uređaj");
+  assert.equal(
+    sessionLabel({ device: "iPhone", browser: "AhiBizz" }, translator("de")),
+    "AhiBizz-App auf dem iPhone",
+  );
+  const list = await listMySessions(fakeAuth().auth, new Headers());
+  assert.deepEqual(
+    list.map((entry) => [entry.kind, entry.city]),
+    [
+      ["web", null],
+      ["web", null],
+    ],
+  );
 });
 
 test("sessions are listed without tokens, this device first", async () => {

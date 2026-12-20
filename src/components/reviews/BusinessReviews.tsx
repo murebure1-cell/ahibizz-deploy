@@ -21,6 +21,7 @@ import {
   ReviewsClientError,
   type ReviewVersionInput,
   readVisitDate,
+  reviewTagLabels,
   reviewTextLength,
   reviewTextMin,
   reviewToday,
@@ -435,6 +436,8 @@ export function BusinessReviews({
                   version: stored.version,
                   hiddenReason: null,
                   proof: state.review?.proof ?? (proof && !proofFailed ? "pending" : null),
+                  tags: state.review?.tags ?? [],
+                  photos: state.review?.photos ?? [],
                 }
               : state.review && { ...state.review, withdrawn: true, version: stored.version },
           }
@@ -593,6 +596,11 @@ export function BusinessReviews({
             </header>
             <p dir="auto">{review.text}</p>
             {review.withProof && <span className={styles.pill}>{t("Uz dokaz")}</span>}
+            {review.tags.map((tag) => (
+              <span className={styles.pill} key={tag}>
+                {t(reviewTagLabels[tag])}
+              </span>
+            ))}
             <ReviewReply
               reviewId={review.id}
               text={replies[review.id] ?? null}

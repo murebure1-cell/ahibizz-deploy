@@ -1,3 +1,4 @@
+import type { BusinessBreak, BusinessClosure } from "./business-details";
 import { intlLocale, type Locale } from "./i18n/locales";
 import { msg } from "./i18n/translate";
 import type { RequestAddon } from "./offer-items";
@@ -38,6 +39,10 @@ export type BookingSettings = {
   services: BookingServiceOption[];
   /** The people in the owner's order; a removed person is not listed. */
   staff?: BookingStaff[];
+  /** "Potvrđujem sama": false stores a member's request for a free slot as confirmed at once. */
+  manualConfirm?: boolean;
+  /** "Pauza između termina": minutes kept clear around an appointment, 0 to 60 in steps of 5. */
+  bufferMinutes?: number;
 };
 export type BookingSettingsInput = Omit<BookingSettings, "version" | "services" | "staff"> & {
   expectedVersion: number;
@@ -51,11 +56,28 @@ export type PublicBookingConfiguration = {
   version: number;
   services: Omit<BookingServiceOption, "active">[];
   staff?: BookingStaff[];
+  /** The weekly booking windows; empty while booking is off, like breaks and closures. */
+  windows?: BookingWindow[];
+  manualConfirm?: boolean;
+  bufferMinutes?: number;
+  /** Median minutes to the owner's first answer ("Brz odgovor"), null under five inquiries. */
+  replyMinutes?: number | null;
+  breaks?: BusinessBreak[];
+  closures?: BusinessClosure[];
 };
 export type BookingSlot = { startsAt: string; endsAt: string };
 export type BookingStatus = "requested" | "confirmed" | "cancelled" | "completed" | "declined";
 export type BookingKind = "customer" | "manual" | "block";
-export type BookingAction = "approve" | "decline" | "cancel" | "complete";
+export type BookingAction =
+  | "approve"
+  | "decline"
+  | "cancel"
+  | "complete"
+  /** The owner moves a confirmed appointment; the length stays. */
+  | "reschedule"
+  /** The owner offers another time for a waiting request; the member accepts or cancels. */
+  | "propose"
+  | "accept";
 export type BookingListView = "upcoming" | "history";
 export type BookingEntry = BookingSlot & {
   id: string;
@@ -84,6 +106,15 @@ export type BookingEntry = BookingSlot & {
   womenOnly?: boolean;
   /** Add-ons chosen in the request; priceMinor stays the service's own price. */
   addons?: RequestAddon[];
+  /** What the member wrote with the request. */
+  note?: string | null;
+  /** Another time the owner offered for a waiting request; it is not held. */
+  proposedStartsAt?: string | null;
+  proposedEndsAt?: string | null;
+  /** Owner's calendar only: which visit of this client this is here; null when unknown. */
+  visitCount?: number | null;
+  /** Owner's calendar only: the photo of a member whose profile is public. */
+  clientPhotoVersion?: number | null;
 };
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   requested: msg("Čeka odobrenje"),

@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   choiceList,
   STAY_AMENITIES,
+  STAY_BED_TYPES,
   STAY_UNIT_TYPES,
   VEHICLE_BODIES,
   VEHICLE_EXTRAS,
@@ -94,12 +95,53 @@ test("choiceList keeps the list's order and refuses anything else", () => {
   assert.equal(choiceList({}, ["a"] as const), null);
 });
 
-test("the database checks of 0106 hold the same lists", () => {
+test("the database checks of 0106 and 0122 hold the same lists", () => {
   const sql = readFileSync("db/migrations/0106_unit_choices.sql", "utf8");
+  // Amenities and the bed were widened and added by 0122.
+  const later = readFileSync("db/migrations/0122_stay_fields_reel_comments.sql", "utf8");
   const quoted = (values: readonly (string | number)[]) =>
     values.map((value) => `'${value}'`).join(",");
   assert.ok(sql.includes(quoted(VEHICLE_BODIES)));
   assert.ok(sql.includes(quoted(VEHICLE_EXTRAS)));
   assert.ok(sql.includes(quoted(STAY_UNIT_TYPES)));
-  assert.ok(sql.replace(/\s+/g, "").includes(quoted(STAY_AMENITIES)));
+  assert.ok(later.replace(/\s+/g, "").includes(quoted(STAY_AMENITIES)));
+  assert.ok(later.includes(quoted(STAY_BED_TYPES)));
+  assert.ok(later.includes(`cardinality(amenities) <= ${STAY_AMENITIES.length}`));
+});
+
+test("a stay unit says its guests, bed and area; left out they stay, null clears them", () => {
+  for (const amenity of ["wifi", "parking", "klima", "dorucak", "bez_alkohola", "smjer_kible"])
+    assert.ok((STAY_AMENITIES as readonly string[]).includes(amenity), amenity);
+  assert.equal(new Set(STAY_AMENITIES).size, STAY_AMENITIES.length);
+  const plain = unitInput(room);
+  for (const key of ["guests", "bedType", "areaM2"]) assert.equal(key in plain, false, key);
+  for (const bedType of STAY_BED_TYPES)
+    assert.equal(unitInput({ ...room, bedType }).bedType, bedType);
+  assert.deepEqual(
+    (({ guests, bedType, areaM2 }) => ({ guests, bedType, areaM2 }))(
+      unitInput({ ...room, guests: 20, bedType: "double", areaM2: 5 }),
+    ),
+    { guests: 20, bedType: "double", areaM2: 5 },
+  );
+  assert.deepEqual(
+    (({ guests, bedType, areaM2 }) => ({ guests, bedType, areaM2 }))(
+      unitInput({ ...room, guests: null, bedType: null, areaM2: null }),
+    ),
+    { guests: null, bedType: null, areaM2: null },
+  );
+  for (const wrong of [
+    { guests: 0 },
+    { guests: 21 },
+    { guests: "2" },
+    { bedType: "king" },
+    { bedType: 1 },
+    { areaM2: 4 },
+    { areaM2: 1001 },
+    { areaM2: 20.5 },
+  ])
+    assert.throws(
+      () => unitInput({ ...room, ...wrong }),
+      refused(400, "INVALID_STAY_INPUT"),
+      JSON.stringify(wrong),
+    );
 });

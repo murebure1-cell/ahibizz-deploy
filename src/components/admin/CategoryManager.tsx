@@ -35,6 +35,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
   const [parentId, setParentId] = useState("");
   const [vehicleRental, setVehicleRental] = useState(false);
   const [accommodation, setAccommodation] = useState(false);
+  const [booking, setBooking] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -63,6 +64,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     setParentId("");
     setVehicleRental(false);
     setAccommodation(false);
+    setBooking(false);
     setNotice("");
     setBusy(false);
     setLoading(false);
@@ -169,6 +171,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
       ...(parent ? { parentId: parent.id } : {}),
       ...(vehicleRental && !parent?.vehicleRental ? { vehicleRental: true } : {}),
       ...(accommodation && !parent?.accommodation ? { accommodation: true } : {}),
+      ...(booking && !parent?.booking ? { booking: true } : {}),
     };
     writing.current = true;
     request.current?.abort();
@@ -213,6 +216,7 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
       setName("");
       setVehicleRental(false);
       setAccommodation(false);
+      setBooking(false);
       setNotice(parent ? "Podkategorija je dodana." : "Glavna kategorija je dodana.");
     } catch (failure) {
       if (!live.current || generation !== authority.current || currentApi.current !== scoped)
@@ -297,6 +301,18 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
                 disabled={parent?.accommodation}
                 value={accommodation || parent?.accommodation ? "on" : "off"}
                 onChange={(event) => setAccommodation(event.target.value === "on")}
+              >
+                <option value="off">Isključeno</option>
+                <option value="on">Omogućeno u ovoj kategoriji</option>
+              </select>
+            </label>
+            <label htmlFor="admin-category-booking">
+              Rad po terminu
+              <select
+                id="admin-category-booking"
+                disabled={parent?.booking}
+                value={booking || parent?.booking ? "on" : "off"}
+                onChange={(event) => setBooking(event.target.value === "on")}
               >
                 <option value="off">Isključeno</option>
                 <option value="on">Omogućeno u ovoj kategoriji</option>

@@ -218,6 +218,26 @@ export async function testAdministration(t, { auth, pool, owner, member, create,
     const extra = Math.max(0, 2 - held);
     for (let index = 0; index <= extra; index++)
       await create(owner, `Founder business ${randomUUID().slice(0, 8)}`);
+    // The app draws the founder's and the administration's own profile from these two flags.
+    const { createAccountService } = await import("../../src/server/auth/accounts.ts");
+    const accounts = createAccountService({ auth, pool });
+    const as = (headers, id) => {
+      const bound = new Headers(headers);
+      bound.set("X-AhiBizz-Account-ID", id);
+      return bound;
+    };
+    const founder = await accounts.overview(as(owner.headers, owner.user.id));
+    assert.deepEqual(
+      [founder.founder, founder.administration, founder.package, founder.businessLimit],
+      [true, false, "business", null],
+    );
+    const office = await accounts.overview(as(administration.headers, administration.id));
+    assert.deepEqual(
+      [office.founder, office.administration, office.package, office.businessLimit],
+      [false, true, null, null],
+    );
+    assert.deepEqual(office.businessRating, { count: 0, sum: 0 });
+    assert.equal(office.pendingRequests, 0);
   });
 
   await t.test("views are counted per day, never the owner's own", async () => {

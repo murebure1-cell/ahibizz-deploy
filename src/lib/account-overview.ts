@@ -45,7 +45,32 @@ export type AccountOverviewFacts = {
   credits?: number | "unlimited";
   /** The free Basic year ended unpaid: the account cannot add until it pays. */
   membershipLapsed?: true;
+  /**
+   * Which profile the app draws (migration 0120's round; older responses lack these). The founder
+   * keeps `package: "business"`; the administration's account holds no package. Enterprise is an
+   * offer by agreement, never a membership: no account answers as one.
+   */
+  founder?: boolean;
+  administration?: boolean;
+  /** The member's own reviews that are not withdrawn. */
+  reviewsWritten?: number;
+  /** Appointment, rental and stay requests waiting for this owner, over all his businesses. */
+  pendingRequests?: number;
+  /** Count and sum of the visible reviews of his published businesses. */
+  businessRating?: { count: number; sum: number };
 };
+
+function rating(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const { count, sum } = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(count) &&
+    Number.isSafeInteger(sum) &&
+    (count as number) >= 0 &&
+    (sum as number) >= (count as number) &&
+    (sum as number) <= 5 * (count as number)
+  );
+}
 
 function overviewBusiness(value: unknown): value is OverviewBusiness {
   if (!value || typeof value !== "object") return false;
@@ -93,7 +118,17 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
         (overview.businessLimit === null
           ? overview.package !== "business"
           : overview.businessLimit !== packageBusinessLimit(overview.package))) ||
-    [overview.memberNumber, overview.friends, overview.profileViews, overview.businessViews].some(
+    (overview.founder !== undefined && typeof overview.founder !== "boolean") ||
+    (overview.administration !== undefined && typeof overview.administration !== "boolean") ||
+    (overview.businessRating !== undefined && !rating(overview.businessRating)) ||
+    [
+      overview.memberNumber,
+      overview.friends,
+      overview.profileViews,
+      overview.businessViews,
+      overview.reviewsWritten,
+      overview.pendingRequests,
+    ].some(
       (value) => value !== undefined && (!Number.isSafeInteger(value) || (value as number) < 0),
     ) ||
     [overview.businesses, overview.unreadThreads, overview.promotedBusinesses].some(

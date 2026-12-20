@@ -79,6 +79,39 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   await assert.rejects(inbox.submit(other.headers, "review", reviewId, comment), unavailable);
   await inbox.submit(member.headers, "review", reviewId.toUpperCase(), comment);
 
+  // A comment under a Reel (0122): reported by its id while the reporter can see the Reel.
+  const reelId = randomUUID(),
+    commentId = randomUUID();
+  await pool.query(
+    `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,
+       has_poster,reviewed_at,published_at)
+     VALUES($1,$2,$3,'Report clip','published',32,3000,false,now(),now())`,
+    [reelId, businessId, owner.user.id],
+  );
+  await assert.rejects(
+    inbox.submit(member.headers, "reel_comment", commentId, comment),
+    unavailable,
+  );
+  await assert.rejects(
+    inbox.submit(member.headers, "reel_comment", "komentar", comment),
+    (e) => e.status === 400,
+  );
+  await pool.query(
+    "INSERT INTO business_reel_comment(id,reel_id,author_user_id,request_key,body) VALUES($1,$2,$3,$4,'Komentar za prijavu')",
+    [commentId, reelId, other.user.id, randomUUID()],
+  );
+  await Promise.all(
+    [commentId, commentId.toUpperCase()].map((reference) =>
+      inbox.submit(member.headers, "reel_comment", reference, comment),
+    ),
+  );
+  assert.deepEqual((await own()).find((row) => row.subject === "reel_comment").reelComment, {
+    title: "Report fixture · Report clip",
+    text: "Komentar za prijavu",
+    reelId,
+    commentId,
+  });
+
   const accounts = createAccountService({ auth, pool });
   const messaging = createMessagingService({ accounts, auth, pool });
   const { threadId } = await messaging.open(
@@ -96,13 +129,54 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
   await assert.rejects(inbox.submit(owner.headers, "conversation", threadId, comment), unavailable);
   await inbox.submit(member.headers, "conversation", threadId, comment);
 
+  // "Zatraži verifikaciju" (0120) joins the same queue under its own subject, once, and is
+  // never a subject a report or a question can name.
+  await assert.rejects(
+    inbox.submit(member.headers, "verification", member.user.id, comment),
+    (e) => e.status === 400,
+  );
+  // An earlier case of this suite may have verified her: the mark is put back afterwards.
+  const marked = (
+    await pool.query(
+      "UPDATE auth_user u SET profile_verified=false FROM auth_user was WHERE u.id=$1 AND was.id=u.id RETURNING was.profile_verified",
+      [member.user.id],
+    )
+  ).rows[0].profile_verified;
+  assert.equal((await inbox.verification(member.headers)).state, "none");
+  const asked = await Promise.all([1, 2].map(() => inbox.requestVerification(member.headers)));
+  assert.deepEqual(asked.map((row) => row.created).sort(), [false, true]);
+  assert.ok(asked.every((row) => row.verification.state === "waiting"));
+  const waiting = (await own()).filter((row) => row.subject === "verification");
+  assert.deepEqual(
+    waiting.map((row) => [row.reference, row.details, row.email]),
+    [[member.user.id, "", member.user.email]],
+  );
+  await resolveSupportRequest(inbox, owner.headers, owner.user.id, waiting[0].id);
+  // Closed without a decision: she is not verified and may ask again.
+  assert.deepEqual(
+    [
+      (await inbox.verification(member.headers)).state,
+      (await inbox.verification(member.headers)).verified,
+    ],
+    ["none", false],
+  );
+  await pool.query("UPDATE auth_user SET profile_verified=$2 WHERE id=$1", [
+    member.user.id,
+    marked,
+  ]);
+
   const reports = (await own()).filter((row) => row.subject !== "deletion");
   assert.deepEqual(reports.map((row) => [row.subject, row.reference]).sort(), [
     ["business", businessId],
     ["conversation", threadId],
     ["person", other.user.id],
+    ["reel_comment", commentId],
     ["review", reviewId],
   ]);
+  // The Reel ended (here: its business changed hands), so the comment went with it and the
+  // queue shows the report without a preview.
+  await pool.query("UPDATE business_reel SET status='withdrawn' WHERE id=$1", [reelId]);
+  assert.equal((await own()).find((row) => row.subject === "reel_comment").reelComment, null);
   await assert.rejects(inbox.resolve(member.headers, reports[0].id), (e) => e.status === 403);
   // A queue left open under another administrator cannot close using the new session.
   await assert.rejects(

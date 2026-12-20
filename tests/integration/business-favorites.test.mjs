@@ -331,6 +331,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         ])
           assert.equal(Object.hasOwn(page.items[0], key), false, key);
         assert.equal((await service.list(bob.headers)).items.length, 0);
+        // "Djelatnosti · 1", and the list can unsave without a second read.
+        assert.equal(page.total, 1);
+        assert.equal((await service.list(bob.headers)).total, 0);
+        const version = page.items[0].favoriteVersion;
+        assert.deepEqual((await service.states(alice.headers, [business])).items, [
+          { businessId: business, saved: true, version },
+        ]);
+        const unsaved = (await service.set(alice.headers, business, command(false, version)))
+          .items[0];
+        assert.equal(unsaved.saved, false);
+        const empty = await service.list(alice.headers);
+        assert.deepEqual([empty.items.length, empty.total], [0, 0]);
+        saved = (await service.set(alice.headers, business, command(true, unsaved.version)))
+          .items[0];
+        const again = await service.list(alice.headers);
+        assert.deepEqual([again.total, again.items[0].favoriteVersion], [1, saved.version]);
       });
       await t.test(
         "pending suspended and unverified actors lose both reads and writes",
@@ -369,6 +385,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(first.hasMore, true);
         assert.equal(second.items.length, 3);
         assert.equal(second.hasMore, false);
+        assert.deepEqual([first.total, second.total], [23, 23]);
+        assert.ok(first.items.every((item) => item.favoriteVersion >= 1));
         assert.equal(new Set([...first.items, ...second.items].map((item) => item.id)).size, 23);
         await denied(() => service.list(alice.headers, 1001), 400);
       });

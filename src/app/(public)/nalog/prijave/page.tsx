@@ -9,6 +9,7 @@ import {
   type MySession,
   revokeMyOtherSessions,
   revokeMySession,
+  sessionLabel,
 } from "../../../../server/auth/my-logins";
 import { getAuthService } from "../../../../server/auth/service";
 import { getTranslator, titled } from "../../../../server/i18n";
@@ -69,8 +70,6 @@ export default async function ActiveSignInsPage({
       if (error instanceof MyLoginsError && error.status === 401) redirect(login);
     }
   }
-  const name = (session: MySession) =>
-    [session.device, session.browser].filter(Boolean).join(" · ") || t("Nepoznat uređaj");
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
       <ScreenBar title={t("Aktivne prijave")} backHref={back} backLabel={t("Postavke")} />
@@ -96,7 +95,7 @@ export default async function ActiveSignInsPage({
               <Row
                 key={session.id}
                 icon={/iPhone|Android|iPad/.test(session.device) ? "phone" : "globe"}
-                title={name(session)}
+                title={sessionLabel(session, t)}
                 sub={
                   session.current
                     ? t("Sada")

@@ -408,14 +408,79 @@ export async function testAccommodation(
       assert.equal(sent.status, 201, JSON.stringify(sent.data));
       assert.equal(sent.data.entry.totalMinor, 2 * current.priceMinor + 2000);
       assert.deepEqual(
-        sent.data.entry.addons.map((a) => [a.name, a.quantity, a.totalMinor]),
-        [["Doručak za dvoje", 2, 2000]],
+        sent.data.entry.addons.map((a) => [a.name, a.quantity, a.count, a.totalMinor]),
+        [["Doručak za dvoje", 2, 1, 2000]],
       );
+      // The row carries the unit's first photo as it is now.
+      assert.equal(sent.data.entry.photoSlot, current.photoSlots[0]);
+      assert.equal(typeof sent.data.entry.photoSlot, "number");
       await assert.rejects(
         pool.query("UPDATE stay_booking SET addons_minor=0 WHERE id=$1", [sent.data.entry.id]),
         { code: "23514" },
       );
       assert.equal((await decision(sent.data.entry, customer, "cancel")).status, 200);
+      // "2 doručka": the count multiplies beside the nights; the two forms are never mixed.
+      const counted = { ...ask(current, day(40), day(42)), addons: [{ id: breakfast, count: 2 }] };
+      const twice = await request(room, customer, counted);
+      assert.equal(twice.status, 201, JSON.stringify(twice.data));
+      assert.equal(twice.data.entry.totalMinor, 2 * current.priceMinor + 4000);
+      assert.deepEqual(
+        twice.data.entry.addons.map((a) => [a.quantity, a.count, a.totalMinor]),
+        [[2, 2, 4000]],
+      );
+      assert.equal((await request(room, customer, counted)).data.entry.id, twice.data.entry.id);
+      assert.equal(
+        (await request(room, customer, { ...counted, addons: [{ id: breakfast, count: 3 }] })).data
+          .code,
+        "REQUEST_CONFLICT",
+      );
+      for (const wrong of [
+        [breakfast, { id: breakfast, count: 1 }],
+        [{ id: breakfast, count: 0 }],
+        [{ id: breakfast, count: 10 }],
+        [{ id: breakfast }],
+      ]) {
+        const refused = await request(room, customer, {
+          ...ask(current, day(44), day(45)),
+          addons: wrong,
+        });
+        assert.equal(refused.status, 400, JSON.stringify(wrong));
+      }
+      const mine = (await http("mine", customer)).data.entries.find(
+        (e) => e.id === twice.data.entry.id,
+      );
+      assert.deepEqual([mine.photoSlot, mine.addons[0].count], [current.photoSlots[0], 2]);
+      // "Ranije": declined, cancelled, and confirmed stays that are over; newest first.
+      const declined = (await request(room, customer, ask(current, day(46), day(47)))).data.entry;
+      assert.equal((await decision(declined, owner, "decline")).data.entry.status, "declined");
+      const stayed = (await request(room, customer, ask(current, day(48), day(49)))).data.entry;
+      assert.equal((await decision(stayed, owner, "approve")).data.entry.status, "confirmed");
+      let owned = (await http(ownerPath, owner)).data;
+      const ids = (list) => list.map((e) => e.id);
+      assert.ok(ids(owned.upcoming).includes(twice.data.entry.id));
+      assert.ok(ids(owned.upcoming).includes(stayed.id));
+      assert.ok(!ids(owned.history).includes(stayed.id));
+      assert.ok(ids(owned.history).includes(sent.data.entry.id));
+      assert.ok(ids(owned.history).includes(declined.id));
+      assert.equal((await decision(twice.data.entry, customer, "cancel")).status, 200);
+      const before = clock;
+      clock = new Date(`${day(60)}T12:00:00Z`);
+      owned = (await http(ownerPath, owner)).data;
+      clock = before;
+      assert.ok(!ids(owned.upcoming).includes(stayed.id));
+      assert.deepEqual(ids(owned.history).slice(0, 2), [stayed.id, declined.id]);
+      assert.ok(ids(owned.history).includes(twice.data.entry.id));
+      assert.ok(owned.history.length <= 50);
+      assert.ok(owned.history.every((e) => e.kind === "customer" && "photoSlot" in e));
+      assert.deepEqual(
+        owned.history.map((e) => e.checkIn),
+        owned.history
+          .map((e) => e.checkIn)
+          .sort()
+          .reverse(),
+      );
+      assert.equal(owned.history.find((e) => e.id === stayed.id).status, "confirmed");
+      assert.equal((await http(ownerPath, customer)).status, 403);
       await pool.query("DELETE FROM business_offer_item WHERE id=$1", [breakfast]);
     },
   );
@@ -461,6 +526,57 @@ export async function testAccommodation(
       assert.deepEqual(older.data.unit.amenities, ["jacuzzi", "wifi"]);
       const shown = (await http(publicPath)).data.units.find((u) => u.id === room.id);
       assert.deepEqual([shown.type, shown.amenities], ["penthouse", ["jacuzzi", "wifi"]]);
+      // "Gostiju", "Krevet", "Površina" and the two new amenities (0122).
+      assert.deepEqual([shown.guests, shown.bedType, shown.areaM2], [null, null, null]);
+      const { guests: _g, bedType: _b, areaM2: _m, ...oldInput } = input;
+      const sized = await http(ownerPath, owner, {
+        ...oldInput,
+        type: "penthouse",
+        expectedVersion: older.data.unit.version,
+        guests: 4,
+        bedType: "double",
+        areaM2: 32,
+        amenities: ["smjer_kible", "wifi", "bez_alkohola"],
+      });
+      assert.equal(sized.status, 200, JSON.stringify(sized.data));
+      const facts = (u) => [u.guests, u.bedType, u.areaM2, u.amenities, u.beds];
+      const kept = [4, "double", 32, ["wifi", "bez_alkohola", "smjer_kible"], stored.beds];
+      assert.deepEqual(facts(sized.data.unit), kept);
+      // A client that knows none of them changes the price: all of them stay.
+      const unaware = await http(ownerPath, owner, {
+        ...oldInput,
+        type: "penthouse",
+        expectedVersion: sized.data.unit.version,
+        priceMinor: input.priceMinor + 200,
+      });
+      assert.equal(unaware.status, 200, JSON.stringify(unaware.data));
+      assert.deepEqual(facts(unaware.data.unit), kept);
+      assert.deepEqual(
+        facts((await http(publicPath)).data.units.find((u) => u.id === room.id)),
+        kept,
+      );
+      for (const wrong of [{ guests: 21 }, { bedType: "king" }, { areaM2: 4 }]) {
+        const refused = await http(ownerPath, owner, {
+          ...oldInput,
+          type: "penthouse",
+          expectedVersion: unaware.data.unit.version,
+          ...wrong,
+        });
+        assert.equal(refused.status, 400, JSON.stringify(wrong));
+      }
+      const cleared = await http(ownerPath, owner, {
+        ...oldInput,
+        type: "penthouse",
+        expectedVersion: unaware.data.unit.version,
+        areaM2: null,
+      });
+      assert.deepEqual(facts(cleared.data.unit), [4, "double", null, kept[3], stored.beds]);
+      for (const sql of [
+        "UPDATE stay_unit SET guests=21 WHERE id=$1",
+        "UPDATE stay_unit SET bed_type='king' WHERE id=$1",
+        "UPDATE stay_unit SET area_m2=4 WHERE id=$1",
+      ])
+        await assert.rejects(pool.query(sql, [room.id]), { code: "23514" });
       for (const sql of [
         "UPDATE stay_unit SET type='villa' WHERE id=$1",
         "UPDATE stay_unit SET amenities='{sauna}' WHERE id=$1",

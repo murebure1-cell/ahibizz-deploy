@@ -62,10 +62,29 @@ test("the public profile carries the card's package and never a member number", 
     membership: null,
     badges: [],
   });
-  // Earned badges pass; an unknown one is dropped.
+  // Reviews, reels and the month of joining; null is "she hides it", a malformed one is left out.
   assert.deepEqual(
-    readPublicPersonStats({ ...base, membership: null, badges: ["early", "gold", "top"] })?.badges,
-    ["early", "top"],
+    readPublicPersonStats({
+      ...base,
+      membership: null,
+      reviews: 12,
+      reels: null,
+      joinedMonth: "2026-11",
+    }),
+    { ...base, membership: null, badges: [], reviews: 12, reels: null, joinedMonth: "2026-11" },
+  );
+  assert.deepEqual(
+    readPublicPersonStats({ ...base, membership: null, reviews: -1, reels: "3", joinedMonth: 11 }),
+    { ...base, membership: null, badges: [] },
+  );
+  // Earned badges pass; an unknown one is dropped, and so is "top", no longer a member badge (9b).
+  assert.deepEqual(
+    readPublicPersonStats({
+      ...base,
+      membership: null,
+      badges: ["early", "gold", "top", "reviewer"],
+    })?.badges,
+    ["early", "reviewer"],
   );
   assert.equal(readPublicPersonStats({ ...base, membership: "enterprise" }), null);
   assert.equal(readPublicPersonStats({ ...base, membership: "gold" }), null);

@@ -265,7 +265,7 @@ export type PurchaseFacts = {
 export async function readPurchaseFacts(
   client: Pick<PoolClient, "query">,
   userId: string,
-  config: BillingConfig,
+  config: Pick<BillingConfig, "mode">,
 ): Promise<PurchaseFacts | null> {
   const row = (
     await client.query<{

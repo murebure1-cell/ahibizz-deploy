@@ -342,7 +342,7 @@ export type CreditsState = {
 /** What "Ahi krediti" shows. Read from our own rows only; Dodo is not asked. */
 export async function readCredits(
   client: Pick<PoolClient, "query">,
-  config: BillingConfig,
+  config: Pick<BillingConfig, "mode">,
   userId: string,
 ): Promise<CreditsState> {
   const balance = await client.query<{ balance: number }>(

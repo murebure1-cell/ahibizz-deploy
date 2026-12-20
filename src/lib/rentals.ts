@@ -1,4 +1,4 @@
-import type { RequestAddon } from "./offer-items";
+import type { AddonChoices, RequestAddon } from "./offer-items";
 import type { UnitAllowance } from "./packages";
 import type { VehicleBody, VehicleExtra } from "./unit-choices";
 export const RENTAL_BRANDS = [
@@ -74,6 +74,8 @@ export type RentalCatalog = {
   timezone: string;
   vehicles: RentalVehicle[];
   upcoming?: RentalBooking[];
+  /** Owner's view only: up to 50 requests that are no longer open, newest first ("Ranije"). */
+  history?: RentalBooking[];
   /** Owner's view only: how many this business may list under its owner's package. */
   allowance?: UnitAllowance;
 };
@@ -92,11 +94,13 @@ export type RentalBooking = RentalInterval & {
   totalMinor: number;
   /** Add-ons chosen in the request, each as the request keeps it; the total includes them. */
   addons?: RequestAddon[];
+  /** The vehicle's first gallery photo as it is now, or null; every server read carries it. */
+  photoSlot?: number | null;
 };
 export type RentalRequestInput = RentalInterval & {
   requestId: string;
   expectedVehicleVersion: number;
-  addons?: string[];
+  addons?: AddonChoices;
 };
 export type RentalDecisionInput = {
   action: "approve" | "decline" | "cancel";

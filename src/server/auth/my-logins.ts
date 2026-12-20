@@ -1,13 +1,39 @@
+import { msg, type Translate } from "../../lib/i18n/translate";
 import type { AuthService } from "./service";
 
-/** One signed-in session of the current account, as the "Aktivne prijave" screen shows it. */
+/**
+ * One signed-in session of the current account, as the "Aktivne prijave" screen shows it.
+ * `kind` is "app" for the AhiBizz app, "web" for a browser on ahibizz.com, null when unknown.
+ * `city` stays null: the place is never looked up from the address (docs/handover/PRIVATNOST.md),
+ * and the ingress sends no city of its own.
+ */
 export type MySession = {
   id: string;
   device: string;
   browser: string;
+  kind: "app" | "web" | null;
+  city: null;
   lastActive: string;
   current: boolean;
 };
+
+// The device in the locative, with the browser or app before it.
+const onDevice: Record<string, string> = {
+  Windows: msg("{browser} na Windowsu"),
+  Mac: msg("{browser} na Macu"),
+  Linux: msg("{browser} na Linuxu"),
+  Android: msg("{browser} na Androidu"),
+  iPhone: msg("{browser} na iPhoneu"),
+  iPad: msg("{browser} na iPadu"),
+};
+
+/** "Chrome na Windowsu", "AhiBizz aplikacija na Androidu"; one part alone when the other is unknown. */
+export function sessionLabel(session: Pick<MySession, "device" | "browser">, t: Translate) {
+  const browser = session.browser === "AhiBizz" ? t("AhiBizz aplikacija") : session.browser;
+  const phrase = onDevice[session.device];
+  if (browser && phrase) return t(phrase, { browser });
+  return browser || session.device || t("Nepoznat uređaj");
+}
 
 /** How the current account can sign in. */
 export type MyLogins = { google: boolean; password: boolean };
@@ -106,12 +132,18 @@ export async function listMySessions(auth: AuthService, headers: Headers): Promi
   const me = await current(auth, headers);
   return (await rawSessions(auth, me.user.id))
     .filter((entry) => typeof entry.id === "string")
-    .map((entry) => ({
-      id: entry.id as string,
-      ...describeUserAgent(entry.userAgent),
-      lastActive: iso(entry.updatedAt ?? entry.createdAt),
-      current: entry.id === me.session.id,
-    }))
+    .map((entry) => {
+      const named = describeUserAgent(entry.userAgent);
+      return {
+        id: entry.id as string,
+        ...named,
+        kind:
+          named.browser === "AhiBizz" ? ("app" as const) : named.browser ? ("web" as const) : null,
+        city: null,
+        lastActive: iso(entry.updatedAt ?? entry.createdAt),
+        current: entry.id === me.session.id,
+      };
+    })
     .sort((a, b) =>
       a.current !== b.current ? (a.current ? -1 : 1) : b.lastActive.localeCompare(a.lastActive),
     );

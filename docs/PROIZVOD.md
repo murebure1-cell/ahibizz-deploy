@@ -200,7 +200,25 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
 - Na ekranu `/naplata/sponzorisano` vlasnik vidi stanje kredita i stanje svakog mjesta (aktivno do
   datuma, čeka odobrenje, nije uključeno). Rezultat (prikazi, otvaranja, poruke i pozivi) još nije
   izgrađen: prikazi se ne broje **[novo]**.
-- U aplikaciji iz trgovine nema kupovine ni stranice „Oglašavanje na AhiBizzu”.
+- U aplikaciji iz trgovine nema kupovine kredita ni stranice „Oglašavanje na AhiBizzu”.
+- **Play aplikacija, odluka vlasnika od 19. 12. 2026** (crteži 47 i 48 na platnu „AhiBizz Play: tok od
+  prvog pokretanja”; server za to izgrađen 20. 12.: `/api/credits` i `/api/credits/sponsored` rade i u
+  Play izdanju, bez kupovine, migracija 0124):
+  - Krediti se u aplikaciji **troše**, ne kupuju. Vlasnik vidi stanje Ahi kredita, bira jedno od
+    četiri mjesta i trajanje, i uključuje ga kreditima. Dopuna ide samo preko weba.
+  - Nigdje nema dugmeta ni linka za dopunu ili plaćanje. Stoji samo tekst „Krediti se dopunjavaju
+    na webu. Posjeti ahibizz.com”, a kod članarine „Članarina se mijenja i plaća na webu. Posjeti
+    ahibizz.com”.
+  - Aplikacija ne prikazuje cijene u novcu, ni za članarine ni za kredite. Cijene mjesta pišu samo
+    u kreditima.
+  - Baner na početnoj se mijenja kao trivision pano: uspravne lamele se okrenu u talasu, a dok
+    slika stoji vidi se cijela, bez linija. Jedan baner je stalni i naš: „Istakni se među
+    ostalima.” Otvara ekran „Istakni se”, koji objašnjava kako se reklamirati i vodi na izbor mjesta.
+  - **[odlučeno 19. 12.]** U jednom gradu smije biti do **pet** plaćenih banera istovremeno. Oni
+    se smjenjuju na baneru zajedno s našim stalnim. Kapacitet je pet po gradu od migracije 0124
+    (ranije jedan); web ih smjenjuje svake minute, aplikacija dobija sve. Pano ima tri lica, pa se slika na skrivenom
+    licu zamijeni prije sljedećeg okreta.
+  - **[pitanje]** „Baner ispod kategorije” kao peto mjesto: vlasnik ga je spomenuo, nema cijenu ni pravila.
 - Sponzorisani prikaz ne daje nikakvu značku i uvijek je označen „Sponzorisano”.
 
 ## 7. Analitika
@@ -657,6 +675,97 @@ Odluka vlasnika od 26. 11. 2026:
   3. Doda taj nalog na uređaj (Prebaci nalog → Dodaj nalog).
   4. Kao administracija pritisne „Završi odvajanje“.
 - Svaki korak ostaje zabilježen (auth_account_audit). Migracija je 0059.
+
+## 9b. Bedževi uspjeha
+
+Odluka vlasnika od 19. 12. 2026. (prijedlog prihvaćen riječju „može”; crteži 29 i 45 na platnu
+„AhiBizz Play: tok od prvog pokretanja”). Pragovi su namjerno niski dok je zajednica mala.
+
+**Bedževi djelatnosti** (bronza → srebro → zlato):
+
+| Bedž | Bronza | Srebro | Zlato | Kako se broji |
+|---|---|---|---|---|
+| Top recenzije | 4,5+ uz 10 recenzija | 4,7+ uz 40 | 4,8+ uz 100 | samo recenzije potvrđenih termina ili kupovina; prosjek zadnjih 12 mjeseci |
+| Top saradnje | 3 preporuke partnera | 10 | 20 | samo potvrđene saradnje; jedan partner se broji jednom |
+| Brz odgovor | prvi odgovor u roku od 24 h | 4 h | 1 h | medijan prvog odgovora na poruke i zahtjeve, zadnjih 30 dana, najmanje 10 upita |
+| Tačan kao sat | 25 termina bez otkaza s njegove strane | 50 | 100 | otkaz kupca se ne računa |
+| Omiljena | 50 sačuvanih | 200 | 500 | različiti članovi |
+| Najposjećenija (mjesečni) | — | — | 1. u gradu i kategoriji | jedinstveni posjetioci u kalendarskom mjesecu; vidi se do kraja sljedećeg mjeseca |
+
+**Bedževi člana:** Rani član (prvih 1.000 odobrenih naloga), Potpun profil (slika, opis, grad),
+Recenzent (3 recenzije; srebro 10, zlato 25). „Top ocjena” kao bedž člana otpada: isto mjeri
+„Top recenzije” na djelatnosti. Danas uživo (`src/lib/badges.ts`) Recenzent traži 10 recenzija
+bez nivoa, a „Top ocjena” (4,7 uz 20) je bedž člana; to se mijenja kad se gradi ova faza.
+
+**Pravila:**
+- Bedž se ne kupuje i ne dolazi s članarinom. Nije oznaka provjere ni Halal.
+- Računa se automatski, jednom dnevno.
+- Ko padne ispod praga ima mjesec dana da ga vrati; inače nivo pada, a u povijesti ostaje „osvojen u …”.
+- Administracija može oduzeti bedž kad vidi namještanje (lažne recenzije, međusobne preporuke).
+
+**Redoslijed:** prvi talas Rani član, Potpun profil, Top recenzije i Brz odgovor. Drugi talas
+Top saradnje (kad se izgradi potvrda saradnje), Tačan kao sat, Omiljena i Najposjećenija (kad
+bude dovoljno podataka po gradu).
+
+**Stanje na serveru (19. 12. 2026., migracije 0114 i 0115):** izgrađeni su nivoi, dnevno brojanje,
+mjesec dana za povratak, povijest i oduzimanje. Po nalogu vlasnika od 19. 12. 2026. da svaki
+nacrtani bedž postoji i radi, dnevno brojanje broji svih šest bedževa djelatnosti; talasa više
+nema („Redoslijed” iznad ostaje kao zapis prvobitnog plana).
+
+**Najposjećenija (migracija 0115):** samo zlato. Drži je djelatnost s najviše jedinstvenih
+posjetilaca u prošlom kalendarskom mjesecu (sat Sarajeva) među javnim djelatnostima istog grada i
+iste glavne kategorije; isti broj dijeli prvo mjesto. Posjetilac je prijavljen, odobren član koji
+je otvorio djelatnost, jednom u mjesecu; vlasnik i gosti se ne broje. Bedž se dodjeljuje prvim
+dnevnim brojanjem u mjesecu i vidi se do prvog brojanja sljedećeg mjeseca; tada se gubi odmah,
+bez mjesec dana za povratak, i ostaje u povijesti. Za to baza čuva jedan red po (djelatnost,
+mjesec, član), bez dana, sata, IP adrese i uređaja, za tekući i prošli mjesec; starije briše
+dnevno brojanje (`docs/handover/PRIVATNOST.md`). Uzeto bez posebne odluke, [pitanje] vlasniku:
+nema najmanjeg broja posjetilaca (jedan posjetilac je dovoljan gdje nema drugih u gradu i
+kategoriji); grad se poredi kako je upisan (bez razlike u velikim slovima i razmacima na krajevima);
+kategorija je glavna kategorija, ne potkategorija; djelatnost bez grada ne učestvuje.
+„Potvrđena” recenzija znači: član je kod te djelatnosti imao održan termin, potvrđen najam ili
+smještaj, iskorištenu akciju ili popust na kasi, ili dokaz koji je administracija prihvatila.
+
+## 9c. Oglasi za posao
+
+Odluke vlasnika od 19. 12. 2026. Crteži 39–42 na platnu „AhiBizz Play: tok od prvog pokretanja”.
+
+- **Dvije strane:** djelatnost objavljuje oglas („Tražim uposlenika”), a član objavi profil za
+  posao („Tražim posao”).
+- **Oglasi su besplatni.** Ne troše kredite i nemaju granicu po članarini.
+- **Profil za posao vide svi članovi**, ne samo vlasnici djelatnosti.
+- **Član bez djelatnosti:** pri registraciji može izabrati „Tražim posao”. Dobija običan nalog s
+  profilom za posao i ne mora dodavati djelatnost.
+- **Ekrani:** Poslovi (lista oglasa i ljudi koji traže posao), Oglas, Prijava poslana, Novi oglas,
+  Kandidati (vlasnik vidi ko se prijavio), Profil za posao, Moje prijave. Ulaz je iz menija „Više”
+  i s profila.
+
+## 9d. Saradnja i ocjena partnera
+
+Odluke vlasnika od 19. 12. 2026. Crteži 43–44.
+
+- **Potvrda saradnje:** kad djelatnost upiše partnera koji je na AhiBizzu (npr. dobavljača
+  mesa), partner dobije obavijest „Potvrdi saradnju” i potvrdi ili odbije. Bez potvrde partner
+  se ne prikazuje.
+- **Važi za svaku saradnju** između djelatnosti, ne samo za dobavljače mesa.
+- **Saradnje:** potvrđene saradnje su na listi „Saradnje” kod vlasnika i javno na stranici
+  djelatnosti (kartica „Partneri”).
+- **Ocjena partnera:** svaka strana potvrđene saradnje može ocijeniti drugu (ocjena i „preporučujem
+  saradnju”). Ocjena partnera je odvojena od recenzija kupaca i ne ulazi u njihov prosjek.
+- **Ocjene partnera vide svi**, na stranici djelatnosti.
+- Preporuke partnera broje se za bedž „Top saradnje” (dio 9b).
+- Saradnja i ocjena partnera nisu oznaka provjere ni Halal, i ne dolaze s članarinom.
+
+## 9e. Obraćanje: brat ili sestra
+
+Odluka vlasnika od 19. 12. 2026: aplikacija pita kako da se obraća osobi, „Brat” ili „Sestra”.
+
+- Pita se na registraciji, iznad „Nastavi s Googleom”, pa važi za oba načina. Vlasnik je rekao
+  „na 6b”, ali dobrodošlica 6a dolazi prije 6b i već treba rod.
+- Služi samo za tekst („Dobro došao” / „Dobro došla”, „Član” / „Članica”). Ništa ne daje i ništa
+  ne provjerava, i ne uključuje „Pogodnosti za sestre” (to ostaje poseban prekidač).
+- Dok nije izabrano (stari nalozi), tekst je neutralan.
+- Čuva se kao izbor naloga `addressAs` (migracija 0111) i ide u izvoz podataka.
 
 ## 10. Redoslijed gradnje
 

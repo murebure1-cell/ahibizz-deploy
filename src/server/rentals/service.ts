@@ -56,7 +56,8 @@ const vehicleColumns = `id,business_id AS "businessId",name,brand,model,year,sea
   vehicle_key AS key,(archived_at IS NOT NULL) AS archived`;
 const bookingColumns = `id,business_id AS "businessId",business_title AS "businessTitle",vehicle_id AS "vehicleId",
   vehicle_name AS "vehicleName",timezone,kind,status,version,customer_id AS "customerId",customer_name AS "customerName",
-  total_minor AS "totalMinor",starts_at AS "startsAt",ends_at AS "endsAt",fingerprint,addons`;
+  total_minor AS "totalMinor",starts_at AS "startsAt",ends_at AS "endsAt",fingerprint,addons,
+  (SELECT v.photo_slots[1] FROM rental_vehicle v WHERE v.id=rental_booking.vehicle_id) AS "photoSlot"`;
 function vehicleDto({ key: _key, archived: _archived, ...vehicle }: VehicleRow): RentalVehicle {
   return vehicle;
 }
@@ -294,9 +295,18 @@ export function createRentalService({
           ORDER BY status='requested' DESC,starts_at,id LIMIT 50`,
           [b.id],
         );
+        // "Ranije": declined, cancelled, or confirmed and past.
+        const closed = await client.query<BookingRow>(
+          `SELECT ${bookingColumns} FROM rental_booking
+          WHERE business_id=$1 AND kind='customer'
+            AND NOT (status IN ('requested','confirmed') AND ends_at>now())
+          ORDER BY starts_at DESC,id DESC LIMIT 50`,
+          [b.id],
+        );
         return {
           ...base,
           upcoming: pending.rows.map(bookingDto),
+          history: closed.rows.map(bookingDto),
           allowance: await readUnitAllowance(client, b.ownerId),
         };
       });

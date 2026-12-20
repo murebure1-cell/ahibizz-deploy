@@ -50,6 +50,10 @@ export type OfferInput = {
   startsOn: string;
   endsOn: string;
   maxTotal: number | null;
+  /** A slot of the business gallery (1–8); the server checks that it holds a picture. */
+  photoSlot: number | null;
+  /** false publishes without the "Akcija u blizini" notification. */
+  notify: boolean;
 };
 
 export type PublicOffer = {
@@ -65,6 +69,24 @@ export type PublicOffer = {
   repeat: OfferRepeat;
   startsOn: string;
   endsOn: string;
+  /** Read through /api/business-media/public/{businessId}/gallery/{slot}. */
+  photoSlot: number | null;
+};
+
+/** The buyer's code (board Akcija-qr): a QR (`token`) and "ZRNO · 4821" (`label` · `code`). */
+export type OfferPass = {
+  id: string;
+  token: string;
+  code: string;
+  label: string;
+  expiresAt: string;
+  secondsLeft: number;
+  offer: PublicOffer;
+};
+export type OfferPassState = {
+  state: "waiting" | "used" | "expired";
+  checkCode: string | null;
+  at: string | null;
 };
 
 export type OfferState = "upcoming" | "live" | "ended";
@@ -129,6 +151,8 @@ export function readOfferInput(input: unknown, today: string): OfferInput {
     "startsOn",
     "endsOn",
     "maxTotal",
+    "photoSlot",
+    "notify",
   ]);
   if (Object.keys(value).some((key) => !allowed.has(key))) bad();
   const title = text(value.title, offerLimits.title, true) as string;
@@ -156,7 +180,29 @@ export function readOfferInput(input: unknown, today: string): OfferInput {
     value.maxTotal === undefined || value.maxTotal === null
       ? null
       : whole(value.maxTotal, 1, offerLimits.maxTotal);
-  return { title, kind, value: amount, gift, terms, repeat, startsOn, endsOn, maxTotal };
+  const slot = value.photoSlot;
+  if (
+    slot !== undefined &&
+    slot !== null &&
+    (typeof slot !== "number" || !Number.isInteger(slot) || slot < 1 || slot > 8)
+  )
+    bad("OFFER_PHOTO_INVALID");
+  const photoSlot = (slot as number | null | undefined) ?? null;
+  if (value.notify !== undefined && typeof value.notify !== "boolean") bad();
+  const notify = value.notify !== false;
+  return {
+    title,
+    kind,
+    value: amount,
+    gift,
+    terms,
+    repeat,
+    startsOn,
+    endsOn,
+    maxTotal,
+    photoSlot,
+    notify,
+  };
 }
 
 /** "5% popusta", "10 KM popusta" or the gift itself. */

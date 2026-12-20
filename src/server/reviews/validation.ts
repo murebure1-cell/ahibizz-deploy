@@ -1,4 +1,4 @@
-import { readVisitDate, reviewTextLength, reviewTextMin } from "../../lib/reviews";
+import { readReviewTags, readVisitDate, reviewTextLength, reviewTextMin } from "../../lib/reviews";
 
 export class ReviewsAccessError extends Error {
   constructor(
@@ -25,7 +25,7 @@ export function commandInput(input: unknown, action: "save" | "withdraw" | "mode
   const v = input as Record<string, unknown>,
     allowed =
       action === "save"
-        ? ["rating", "text", "visitDate", "expectedVersion", "idempotencyKey"]
+        ? ["rating", "text", "visitDate", "tags", "expectedVersion", "idempotencyKey"]
         : action === "moderate"
           ? ["hidden", "reason", "expectedVersion", "idempotencyKey"]
           : ["expectedVersion", "idempotencyKey"];
@@ -56,7 +56,11 @@ export function commandInput(input: unknown, action: "save" | "withdraw" | "mode
     if (reviewTextLength(text) < reviewTextMin) fail(400, "REVIEW_TOO_SHORT");
     const visitDate = readVisitDate(v.visitDate);
     if (!visitDate) fail(400, "VISIT_DATE_INVALID");
+    // Optional (migration 0118): left out, the stored tags stay and the command reads as before.
+    const tags = v.tags === undefined ? undefined : readReviewTags(v.tags);
+    if (tags === null) fail(400, "INVALID_REVIEW_INPUT");
     return {
+      tags,
       idempotencyKey,
       expectedVersion,
       rating: v.rating as number,

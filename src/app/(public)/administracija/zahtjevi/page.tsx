@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import admin from "../../../../components/admin/admin-screens.module.css";
+import { ProfileVerification } from "../../../../components/admin/ProfileVerification";
 import styles from "../../../../components/support/resources.module.css";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import { adminSectionPath } from "../../../../lib/admin-navigation";
@@ -13,7 +14,10 @@ import { supportQueueHeading } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
+import { getJobsService } from "../../../../server/jobs-http";
 import { requireOpen } from "../../../../server/opening-gate";
+import { getPartnershipsService } from "../../../../server/partnerships-http";
+import { getReelCommentService } from "../../../../server/reels/comments";
 import { getSupportRequests, type OpenSupportRequest } from "../../../../server/support-requests";
 import { resolveSupportRequest } from "../../../../server/support-resolution";
 
@@ -46,6 +50,70 @@ async function closeReport(form: FormData) {
       form.get("operator"),
       form.get("id"),
     );
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Sakrij oglas" on a reported job ad: out of every public list, never deleted (migration 0112). */
+async function hideJobAd(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const service = getJobsService();
+  if (!service || typeof operatorId !== "string" || !operatorId)
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await service.adminHide(requestHeaders, { action: "hide", adId: form.get("ad") });
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Sakrij ocjenu" on a reported partner rating: it stops showing and counting, never deleted (0113). */
+async function hidePartnerRating(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const service = getPartnershipsService();
+  if (!service || typeof operatorId !== "string" || !operatorId)
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await service.adminHide(requestHeaders, {
+      action: "hide",
+      partnershipId: form.get("partnership"),
+      raterBusinessId: form.get("rater"),
+    });
+  } catch {
+    redirect(`${route}?status=provjeri`);
+  }
+  revalidatePath(route);
+  redirect(route);
+}
+
+/** "Ukloni komentar" on a reported Reel comment: the row is deleted (migration 0122). */
+async function removeReelComment(form: FormData) {
+  "use server";
+  const operatorId = form.get("operator");
+  const reel = form.get("reel");
+  const comment = form.get("comment");
+  if (
+    typeof operatorId !== "string" ||
+    !operatorId ||
+    typeof reel !== "string" ||
+    typeof comment !== "string"
+  )
+    redirect(`${route}?status=provjeri`);
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set("X-AhiBizz-Account-ID", operatorId);
+  try {
+    await getReelCommentService().remove(requestHeaders, reel, comment);
   } catch {
     redirect(`${route}?status=provjeri`);
   }
@@ -162,10 +230,29 @@ export default async function SupportQueue({
                         ? `${item.warning.title} · ${t("Opomena {count} od 3", { count: item.warning.sequence })}`
                         : item.review
                           ? `${item.review.title} · ${item.review.rating}★`
-                          : item.reference}
+                          : item.job
+                            ? item.job.title
+                            : item.partnerRating
+                              ? item.partnerRating.title
+                              : item.reelComment
+                                ? item.reelComment.title
+                                : item.reference}
                   </p>
                   {item.review && <blockquote dir="auto">{item.review.text}</blockquote>}
+                  {item.job?.text && <blockquote dir="auto">{item.job.text}</blockquote>}
+                  {item.partnerRating?.text && (
+                    <blockquote dir="auto">{item.partnerRating.text}</blockquote>
+                  )}
+                  {item.reelComment && <blockquote dir="auto">{item.reelComment.text}</blockquote>}
                   <p>{item.details}</p>
+                  {item.subject === "verification" && (
+                    // The decision closes this request; "Označi kao obrađeno" leaves her unverified.
+                    <ProfileVerification
+                      kind="person"
+                      id={item.reference}
+                      actorId={data.operatorId}
+                    />
+                  )}
                   {item.review && (
                     <Link href={`/djelatnosti/${item.review.businessId}`}>
                       Otvori djelatnost s recenzijom
@@ -186,6 +273,52 @@ export default async function SupportQueue({
                       Odgovori emailom
                     </a>
                   )}
+                  {item.job?.adId &&
+                    (item.job.hidden ? (
+                      <p>Oglas je sakriven.</p>
+                    ) : (
+                      <form action={hideJobAd}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input type="hidden" name="ad" value={item.job.adId} />
+                        <button className="button" type="submit">
+                          Sakrij oglas
+                        </button>
+                      </form>
+                    ))}
+                  {item.partnerRating &&
+                    (item.partnerRating.hidden ? (
+                      <p>Ocjena je sakrivena.</p>
+                    ) : (
+                      <form action={hidePartnerRating}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input
+                          type="hidden"
+                          name="partnership"
+                          value={item.partnerRating.partnershipId}
+                        />
+                        <input
+                          type="hidden"
+                          name="rater"
+                          value={item.partnerRating.raterBusinessId}
+                        />
+                        <button className="button" type="submit">
+                          Sakrij ocjenu
+                        </button>
+                      </form>
+                    ))}
+                  {item.subject === "reel_comment" &&
+                    (item.reelComment ? (
+                      <form action={removeReelComment}>
+                        <input type="hidden" name="operator" value={data.operatorId} />
+                        <input type="hidden" name="reel" value={item.reelComment.reelId} />
+                        <input type="hidden" name="comment" value={item.reelComment.commentId} />
+                        <button className="button" type="submit">
+                          Ukloni komentar
+                        </button>
+                      </form>
+                    ) : (
+                      <p>Komentar je uklonjen.</p>
+                    ))}
                   <form action={closeReport}>
                     <input type="hidden" name="operator" value={data.operatorId} />
                     <input type="hidden" name="id" value={item.id} />

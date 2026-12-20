@@ -1,11 +1,12 @@
 /**
  * Day counts of opened public profiles and published businesses (migration 0060). Only a number
- * per page and day is kept. An owner opening their own page is not counted; the browser sends
+ * per page and day is kept, and for a business that a signed-in member came in a month (0115,
+ * for the badge "Najposjećenija"). An owner opening their own page is not counted; the browser sends
  * each page once per session (ViewBeacon).
  */
 export type ViewKind = "person" | "business";
-/** Where a business visitor came from (migration 0063), read from the page they left. */
-export const viewSources = ["search", "category", "map", "other"] as const;
+/** Where a business visitor came from (migration 0063; "reels" since 0123), read from the page they left. */
+export const viewSources = ["search", "category", "map", "reels", "other"] as const;
 export type ViewSource = (typeof viewSources)[number];
 export const touchKinds = ["call", "message", "map"] as const;
 export type TouchKind = (typeof touchKinds)[number];
@@ -64,6 +65,34 @@ export async function recordView(
        ON CONFLICT (business_id, day, hour) DO UPDATE SET views = business_view_hour.views + 1`,
       [target.id],
     );
+    // "Najposjećenija" (migration 0115): that this member came this month, once. Only an approved
+    // member is written, never a guest; a row that cannot be written never fails the view.
+    if (viewerId)
+      // "Statistika" (migration 0123): one more open from the town she shows on her public
+      // profile. Only the number per town is kept; hidden profile or hidden town: nothing.
+      await database
+        .query(
+          `INSERT INTO business_city_day (business_id, day, city, views)
+           SELECT $1, ${today}, p.city, 1 FROM auth_user u
+           JOIN personal_profile p ON p.user_id=u.id AND p.is_public AND p.city IS NOT NULL
+           LEFT JOIN auth_account_preferences ap ON ap.user_id=u.id
+           WHERE u.id=$2 AND u.approval='approved' AND u."emailVerified"
+             AND u.role IN ('member','owner') AND u.erased_at IS NULL AND COALESCE(ap.show_city, true)
+           ON CONFLICT (business_id, day, city) DO UPDATE SET views = business_city_day.views + 1`,
+          [target.id, viewerId],
+        )
+        .catch(() => {});
+    if (viewerId)
+      await database
+        .query(
+          `INSERT INTO business_visitor_month (business_id, month, user_id)
+           SELECT $1, date_trunc('month', clock_timestamp() AT TIME ZONE 'Europe/Sarajevo')::date, u.id
+           FROM auth_user u WHERE u.id=$2 AND u.approval='approved' AND u."emailVerified"
+             AND u.role IN ('member','owner') AND u.erased_at IS NULL
+           ON CONFLICT DO NOTHING`,
+          [target.id, viewerId],
+        )
+        .catch(() => {});
   }
   return counted;
 }
@@ -90,6 +119,10 @@ export async function recordTouch(
 export const profileViews30 = (user: string) =>
   `(SELECT COALESCE(sum(v.views),0)::integer FROM profile_view_day v
      WHERE v.user_id=${user} AND v.day > ${today} - 30)`;
+/** Opens of one business in the last 30 days: the number `businessViews30` sums per owner. */
+export const businessOwnViews30 = (business: string) =>
+  `(SELECT COALESCE(sum(v.views),0)::integer FROM business_view_day v
+     WHERE v.business_id=${business} AND v.day > ${today} - 30)`;
 export const businessViews30 = (user: string) =>
   `(SELECT COALESCE(sum(v.views),0)::integer FROM business_view_day v
      JOIN directory_business vb ON vb.id=v.business_id

@@ -1,3 +1,5 @@
+import { msg } from "./i18n/translate";
+
 export const adminQueues = [
   {
     id: "accounts",
@@ -19,6 +21,8 @@ export const adminQueues = [
     href: "/administracija/investitori",
     icon: "chart",
   },
+  // Reels sent by owners and not yet looked at (the same list as "Pregled Reelsa").
+  { id: "reels", title: msg("Reelovi za pregled"), href: "/administracija/reels", icon: "play" },
 ] as const;
 
 export type AdminQueueId = (typeof adminQueues)[number]["id"];

@@ -60,7 +60,8 @@ const activityInbox = "/nalog/obavijesti";
 const friends = "/nalog?odjeljak=prijatelji";
 const friendWords = { "friend-request":"Imaš novi zahtjev za prijateljstvo.",
   "friend-accepted":"Tvoj zahtjev za prijateljstvo je prihvaćen." };
-const aboutWords = { ...friendWords, offer:"Nova akcija na AhiBizzu." };
+const aboutWords = { ...friendWords, offer:"Nova akcija na AhiBizzu.", job:"Imaš novu obavijest o poslu.",
+  partnership:"Imaš novu obavijest o saradnji.", badge:"Tvoja djelatnost je osvojila novi bedž." };
 const pushId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function reportPush(id, event) {
   if (!pushId.test(id)) return;

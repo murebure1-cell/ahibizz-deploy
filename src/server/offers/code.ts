@@ -77,3 +77,38 @@ export function newDiscountToken(): { token: string; hash: Buffer } {
 export function discountTokenHash(token: string): Buffer | null {
   return discountShape.test(token) ? createHash("sha256").update(token).digest() : null;
 }
+
+/**
+ * The buyer's pass (board Akcija-qr; migration 0116): the same kind of one-time code as above,
+ * shown by the buyer and scanned by the seller. Only its SHA-256 is stored.
+ */
+export const passSeconds = 120;
+const passShape = /^p\.[A-Za-z0-9_-]{22}$/;
+export function newPassToken(): { token: string; hash: Buffer } {
+  const token = `p.${randomBytes(16).toString("base64url")}`;
+  return { token, hash: createHash("sha256").update(token).digest() };
+}
+/** The stored hash a scanned pass would have; null for anything that is not one. */
+export function passTokenHash(token: string): Buffer | null {
+  return passShape.test(token) ? createHash("sha256").update(token).digest() : null;
+}
+/** The four digits the seller types when the camera will not read the QR. */
+export const passCodeShape = /^[0-9]{4}$/;
+export function newPassCode(): string {
+  return String(randomInt(10_000)).padStart(4, "0");
+}
+/** "Pekara Zrno" → "ZRNO": the last word of the business title, for showing beside the digits. */
+export function passLabel(businessTitle: string): string {
+  const words = businessTitle.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return Array.from((words[words.length - 1] ?? "").toUpperCase())
+    .slice(0, 8)
+    .join("");
+}
+/** What the buyer's screen shows: used wins, then a pass replaced by a newer one or out of time. */
+export function passState(
+  pass: { usedAt: Date | null; endedAt: Date | null; expiresAt: Date },
+  now = Date.now(),
+): "waiting" | "used" | "expired" {
+  if (pass.usedAt) return "used";
+  return pass.endedAt || pass.expiresAt.getTime() <= now ? "expired" : "waiting";
+}

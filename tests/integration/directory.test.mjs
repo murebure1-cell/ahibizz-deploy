@@ -20,6 +20,7 @@ import { testInvestorApplications } from "./investment-cases.mjs";
 import { testLandingEditor } from "./landing-editor-cases.mjs";
 import { testMapPoints } from "./map-points-cases.mjs";
 import { testMemberNumbers } from "./member-number-cases.mjs";
+import { testMenuAndOffer } from "./menu-offer-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
 import { testNoticeMail } from "./notice-mail-cases.mjs";
 import { testOpeningMail } from "./opening-mail-cases.mjs";
@@ -1808,7 +1809,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await t.test(
-        "a business keeps up to three subcategories of its category and is found by each",
+        "a business keeps several subcategories of its category and is found by each",
         async () => {
           const [second, third] = [
             await directory.createCategory(owner.headers, {
@@ -1828,12 +1829,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             parentId: otherRoot.id,
           });
           const input = { ...valid(), title: "Three kinds", city: "Kinds QA" };
-          // Not of the business's category, without a main one, the main one again, three more.
+          // Not of the business's category, without a main one, the main one again, six more.
           for (const [extra, status, main = child.id] of [
             [[foreign.id], 409],
             [[second.id], 409, null],
             [[child.id], 409],
-            [[second.id, third.id, foreign.id], 400],
+            // Five more at most since 0121 (two until then): the sixth is refused by its number.
+            [[second.id, third.id, ...Array.from({ length: 4 }, () => randomUUID())], 400],
           ])
             await denied(
               () =>
@@ -2051,6 +2053,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         baseURL,
       });
       await testCategoryMove(t, { pool, directory, owner, member });
+      // Before the administration is separated: `owner` still holds the administrator's role.
+      await testMenuAndOffer(t, { auth, pool, directory, directoryRequest, owner, member, other });
       // Before the administration is separated: `owner` still holds the administrator's role.
       await testHomeBanner(t, {
         auth,

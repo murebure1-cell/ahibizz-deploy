@@ -12,6 +12,7 @@ import { homeCards } from "./messages/home-cards";
 import { homeFeatured } from "./messages/home-featured";
 import { intro } from "./messages/intro";
 import { investment } from "./messages/investment";
+import { jobs } from "./messages/jobs";
 import { landing } from "./messages/landing";
 import { landingMembers } from "./messages/landing-members";
 import { landingTour } from "./messages/landing-tour";
@@ -21,6 +22,7 @@ import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { offers } from "./messages/offers";
 import { opening } from "./messages/opening";
+import { partnerships } from "./messages/partnerships";
 import { preregistration } from "./messages/preregistration";
 import type { Messages } from "./messages/types";
 import { unitChoices } from "./messages/unit-choices";
@@ -1113,6 +1115,8 @@ export const catalogAreas: Record<string, Messages> = {
   webHome,
   homeCards,
   categories,
+  jobs,
+  partnerships,
   offers,
   unitChoices,
 };

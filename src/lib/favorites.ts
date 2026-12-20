@@ -5,9 +5,12 @@ export type FavoriteStates = { accountId: string; items: FavoriteState[] };
 export type FavoriteCommand = { saved: boolean; expectedVersion: number; idempotencyKey: string };
 export type FavoritePage = {
   accountId: string;
-  items: PublicDirectoryBusiness[];
+  /** favoriteVersion is the version PUT /api/favorites/businesses/{id} expects to unsave. */
+  items: (PublicDirectoryBusiness & { favoriteVersion: number })[];
   page: number;
   hasMore: boolean;
+  /** All saved businesses the member can still see ("Djelatnosti · 6"). */
+  total: number;
 };
 export type FavoritesApi = {
   states(ids: string[], accountId?: string, signal?: AbortSignal): Promise<FavoriteStates>;

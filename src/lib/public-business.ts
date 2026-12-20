@@ -14,6 +14,8 @@ import type { ReviewSummary } from "./reviews";
 export type PublicBusinessView = {
   details?: BusinessDetails | null;
   reviews?: ReviewSummary;
+  /** The same count and sum on a person's businesses (/api/public-people/{id}/businesses). */
+  rating?: ReviewSummary;
   id: string;
   title: string;
   categoryName: string | null;

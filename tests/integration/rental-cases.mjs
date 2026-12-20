@@ -577,6 +577,33 @@ export async function testVehicleRentals(
       [seat, "Dječija sjedalica", 3, 1500],
     );
     assert.equal(withSeat.data.entry.totalMinor - plain.data.entry.totalMinor, 1500);
+    assert.equal(kept.count, 1);
+    // "2 sjedalice": the count multiplies beside the hours; the two forms are never mixed.
+    const counted = { ...ask(first, at(60, 15), at(62, 45)), addons: [{ id: seat, count: 2 }] };
+    const twoSeats = await request(first, customer, counted);
+    assert.equal(twoSeats.status, 201, JSON.stringify(twoSeats.data));
+    assert.deepEqual(
+      twoSeats.data.entry.addons.map((a) => [a.quantity, a.count, a.totalMinor]),
+      [[3, 2, 3000]],
+    );
+    assert.equal(twoSeats.data.entry.totalMinor - plain.data.entry.totalMinor, 3000);
+    assert.equal((await request(first, customer, counted)).data.entry.id, twoSeats.data.entry.id);
+    for (const wrong of [
+      [seat, { id: seat, count: 1 }],
+      [{ id: seat, count: 0 }],
+      [{ id: seat, count: 10 }],
+      [{ id: seat }],
+    ]) {
+      const refused = await request(first, customer, {
+        ...ask(first, at(50, 15), at(52, 45)),
+        addons: wrong,
+      });
+      assert.equal(refused.status, 400, JSON.stringify(wrong));
+    }
+    // Every row carries the vehicle's first photo as it is now, also when it has none.
+    const shownFirst = (await http(ownerPath, owner)).data.vehicles.find((v) => v.id === first.id);
+    assert.equal(twoSeats.data.entry.photoSlot, shownFirst.photoSlots[0] ?? null);
+    assert.ok("photoSlot" in plain.data.entry);
     for (const wrong of [[randomUUID()], [seat, seat], "x"]) {
       const refused = await request(first, customer, {
         ...ask(first, at(50, 15), at(52, 45)),
@@ -596,8 +623,32 @@ export async function testVehicleRentals(
       (e) => e.id === withSeat.data.entry.id,
     );
     if (mine?.addons) assert.equal(mine.addons[0].totalMinor, 1500);
-    for (const entry of [plain.data.entry, withSeat.data.entry])
+    // "Ranije": declined and cancelled requests leave "upcoming" for the history, newest first.
+    const refusedOne = (await request(first, customer, ask(first, at(70, 15), at(72, 45)))).data
+      .entry;
+    assert.equal((await decide(refusedOne, owner, "decline")).data.entry.status, "declined");
+    let owned = (await http(ownerPath, owner)).data;
+    const ids = (list) => list.map((e) => e.id);
+    assert.ok(ids(owned.upcoming).includes(twoSeats.data.entry.id));
+    assert.ok(!ids(owned.history).includes(twoSeats.data.entry.id));
+    assert.ok(ids(owned.history).includes(refusedOne.id));
+    for (const entry of [plain.data.entry, withSeat.data.entry, twoSeats.data.entry])
       assert.equal((await decide(entry, customer, "cancel")).status, 200);
+    owned = (await http(ownerPath, owner)).data;
+    assert.deepEqual(ids(owned.history).slice(0, 4), [
+      refusedOne.id,
+      twoSeats.data.entry.id,
+      withSeat.data.entry.id,
+      plain.data.entry.id,
+    ]);
+    assert.ok(owned.history.length <= 50);
+    assert.ok(owned.history.every((e) => e.kind === "customer" && "photoSlot" in e));
+    assert.ok(owned.history.every((e) => e.status !== "requested" && e.status !== "confirmed"));
+    assert.equal(owned.history.find((e) => e.id === twoSeats.data.entry.id).addons[0].count, 2);
+    const mineNow = (await http("mine", customer)).data.entries.find(
+      (e) => e.id === twoSeats.data.entry.id,
+    );
+    assert.ok(mineNow && "photoSlot" in mineNow);
   });
   await t.test("a rental request rings the owner's bell and mails the owner", async () => {
     const sent = await request(first, customer, ask(first, at(60, 15), at(62, 45)));

@@ -1,6 +1,7 @@
 import { businessUuid } from "./business-today";
 import { helpTicketTopic } from "./help-center";
 import { msg } from "./i18n/translate";
+import { partnerRatingReference } from "./partnerships";
 
 export const supportEmail = "podrska@ahibizz.com";
 export const supportSubjects = {
@@ -10,27 +11,58 @@ export const supportSubjects = {
   review: msg("Recenzija"),
   conversation: msg("Razgovor"),
   reel: msg("Reel"),
+  /** A comment under a Reel (0122): the reference is the comment's id. */
+  reel_comment: msg("Komentar na Reel"),
   warning: msg("Opomena"),
+  /** Poslovi (0112): the reference is the ad's id, or the person's for a job profile. */
+  job_ad: msg("Oglas za posao"),
+  job_profile: msg("Profil za posao"),
+  /** Saradnje (0113): the reference is "<partnership id>_<rater business id>". */
+  partner_rating: msg("Ocjena partnera"),
+  /**
+   * "Zatraži verifikaciju" (0120): the reference is the asking account's id. Only
+   * POST /api/support/verification writes it; it is no subject of a report or a question.
+   */
+  verification: msg("Zahtjev za verifikaciju"),
   help: msg("Korisnička podrška"),
 } as const;
 export type SupportSubject = keyof typeof supportSubjects;
-export type SupportTarget = { subject: SupportSubject; reference: string };
+export type SupportTarget = {
+  subject: Exclude<SupportSubject, "verification">;
+  reference: string;
+};
+
+/** What the board "Verifikacija" reads: where the account stands and what is already checked. */
+export type VerificationRequestState = {
+  state: "none" | "waiting" | "verified";
+  /** When the open request was sent; null unless one waits. */
+  requestedAt: string | null;
+  emailVerified: boolean;
+  verified: boolean;
+  /** Published businesses of the account: the row "Vlasništvo djelatnosti" shows above zero. */
+  businesses: number;
+};
 
 export function supportTarget(subject: unknown, reference: unknown): SupportTarget | null {
   if (subject === "deletion") return reference === "" ? { subject, reference } : null;
   if (typeof subject !== "string" || !Object.hasOwn(supportSubjects, subject)) return null;
+  if (subject === "verification") return null;
   if (typeof reference !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(reference)) return null;
   if (
-    (subject === "reel" || subject === "warning") &&
+    (subject === "reel" ||
+      subject === "reel_comment" ||
+      subject === "warning" ||
+      subject === "job_ad") &&
     (reference.length !== 36 || !businessUuid(reference))
   )
     return null;
+  if (subject === "partner_rating" && !partnerRatingReference(reference)) return null;
   if (subject === "help" && !helpTicketTopic(reference)) return null;
-  return { subject: subject as SupportSubject, reference };
+  return { subject: subject as SupportTarget["subject"], reference };
 }
 
 export function reportUrl(
-  subject: Exclude<SupportSubject, "deletion" | "help">,
+  subject: Exclude<SupportSubject, "deletion" | "help" | "verification">,
   reference: string,
 ) {
   return `/prijavi-sadrzaj?${new URLSearchParams({ vrsta: subject, oznaka: reference })}`;

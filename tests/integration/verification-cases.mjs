@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createConnectionsService } from "../../src/server/connections/service.ts";
 import { createPublicDirectoryService } from "../../src/server/directory/read-service.ts";
+import { createVerificationRequestHandler } from "../../src/server/support-request-http.ts";
+import { createSupportRequests } from "../../src/server/support-requests.ts";
 import { createVerificationService } from "../../src/server/verification.ts";
 import { createVerificationHttpHandler } from "../../src/server/verification-http.ts";
 
@@ -45,6 +47,133 @@ export async function testManualVerification(
       }),
     );
   };
+
+  await t.test(
+    "Zatraži verifikaciju: none, waiting, the administration decides, verified",
+    async () => {
+      const inbox = createSupportRequests(auth, pool);
+      const own = createVerificationRequestHandler({
+        auth: () => auth,
+        baseURL: () => baseURL,
+        service: () => inbox,
+      });
+      const call = (method, headers = member.headers, body = "{}") => {
+        const outgoing = new Headers(headers);
+        if (method === "POST") outgoing.set("content-type", "application/json");
+        return own(
+          new Request(`${baseURL}/api/support/verification`, {
+            method,
+            headers: outgoing,
+            ...(method === "POST" ? { body } : {}),
+          }),
+        );
+      };
+      const read = async () => (await (await call("GET")).json()).verification;
+      const businesses = (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM directory_business WHERE owner_user_id=$1 AND deleted_at IS NULL AND status='published'",
+          [member.user.id],
+        )
+      ).rows[0].n;
+      const none = {
+        state: "none",
+        requestedAt: null,
+        emailVerified: true,
+        verified: false,
+        businesses,
+      };
+      assert.deepEqual(await read(), none);
+      // A guest, a foreign origin, another account's screen and a body that asks for more.
+      assert.equal((await call("GET", new Headers())).status, 401);
+      const foreign = new Headers(member.headers);
+      foreign.set("origin", "https://fixture.invalid");
+      assert.equal((await call("POST", foreign)).status, 403);
+      const switched = new Headers(member.headers);
+      switched.set("X-AhiBizz-Account-ID", admin.user.id);
+      assert.equal((await call("POST", switched)).status, 401);
+      assert.equal((await call("POST", member.headers, '{"verified":true}')).status, 400);
+      assert.deepEqual(await read(), none);
+
+      const first = await call("POST");
+      assert.equal(first.status, 201);
+      const waiting = (await first.json()).verification;
+      assert.equal(waiting.state, "waiting");
+      assert.ok(Number.isFinite(Date.parse(waiting.requestedAt)));
+      assert.deepEqual({ ...waiting, state: "none", requestedAt: null }, none);
+      // Asking again while one waits changes nothing.
+      const again = await call("POST");
+      assert.equal(again.status, 200);
+      assert.deepEqual((await again.json()).verification, waiting);
+      assert.deepEqual(await read(), waiting);
+      const rows = () =>
+        pool.query(
+          "SELECT reference,details,resolved_at IS NULL AS open,resolved_by FROM support_request WHERE actor_id=$1 AND subject='verification' ORDER BY created_at",
+          [member.user.id],
+        );
+      assert.deepEqual((await rows()).rows, [
+        { reference: member.user.id, details: "", open: true, resolved_by: null },
+      ]);
+      // The request grants nothing: the mark, the package and the credits are as they were.
+      assert.equal(
+        (await pool.query("SELECT profile_verified FROM auth_user WHERE id=$1", [member.user.id]))
+          .rows[0].profile_verified,
+        false,
+      );
+      assert.equal(
+        (
+          await pool.query("SELECT count(*)::int AS n FROM account_package WHERE user_id=$1", [
+            member.user.id,
+          ])
+        ).rows[0].n,
+        0,
+      );
+      // The administration sees it in its queue and decides by its own existing step.
+      const queued = (await inbox.pending(admin.headers, 0)).requests.filter(
+        (row) => row.subject === "verification",
+      );
+      assert.deepEqual(
+        queued.map((row) => [row.reference, row.email]),
+        [[member.user.id, member.user.email]],
+      );
+      const state = await service.read(admin.headers, "person", member.user.id);
+      await service.decide(admin.headers, "person", member.user.id, command(state.version, true));
+      assert.deepEqual(await read(), { ...none, state: "verified", verified: true });
+      assert.deepEqual((await rows()).rows, [
+        { reference: member.user.id, details: "", open: false, resolved_by: admin.user.id },
+      ]);
+      const refused = await call("POST");
+      assert.equal(refused.status, 409);
+      assert.deepEqual(await refused.json(), { code: "ALREADY_VERIFIED" });
+
+      // Revoked: she may ask again, three times in 30 days in all.
+      await service.decide(
+        admin.headers,
+        "person",
+        member.user.id,
+        command(state.version + 1, false, "Opozvano u probi"),
+      );
+      assert.deepEqual(await read(), none);
+      for (const expected of [201, 201]) {
+        assert.equal((await call("POST")).status, expected);
+        await pool.query(
+          "UPDATE support_request SET resolved_at=now() WHERE actor_id=$1 AND subject='verification' AND resolved_at IS NULL",
+          [member.user.id],
+        );
+      }
+      const limited = await call("POST");
+      assert.equal(limited.status, 429);
+      assert.deepEqual(await limited.json(), { code: "TOO_MANY_REQUESTS" });
+      await pool.query(
+        "UPDATE support_request SET created_at=created_at-interval '31 days' WHERE actor_id=$1 AND subject='verification'",
+        [member.user.id],
+      );
+      assert.equal((await call("POST")).status, 201);
+      // Left as it was for the cases below.
+      await pool.query("DELETE FROM support_request WHERE actor_id=$1 AND subject='verification'", [
+        member.user.id,
+      ]);
+    },
+  );
 
   await t.test("verification read and grant require the same signed administrator", async () => {
     const path = ["person", person];

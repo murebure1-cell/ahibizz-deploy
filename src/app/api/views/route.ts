@@ -23,7 +23,7 @@ function reply(status: number) {
 }
 
 /**
- * One page view: { "kind": "person" | "business", "id": "…", "source"?: "search" | … }, or a tap
+ * One page view: { "kind": "person" | "business", "id": "…", "source"?: "search" | "reels" | … }, or a tap
  * on a business: { "kind": "touch", "id": "…", "touch": "call" | "message" | "map" }.
  * Answers 204 either way.
  */

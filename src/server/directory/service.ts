@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { dateKey } from "../../lib/booking-time";
 import {
   type BusinessDetails,
   emptyBusinessDetails,
@@ -16,6 +17,7 @@ import {
   clearBusinessImageProposals,
 } from "../business-media/proposals";
 import { queueNotice } from "../notice-mail";
+import { businessOwnViews30 } from "../views";
 import {
   columnMap,
   columns,
@@ -144,7 +146,8 @@ async function lockUsers(client: PoolClient, identity: DirectoryIdentity, extraI
   if (session.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
   return { actor, businessOwner: result.rows.find((row) => row.id === (extraId ?? actorId)) };
 }
-async function classify(client: PoolClient, value: BusinessFields): Promise<void> {
+/** `listed`: the request named `subcategoryIds`, whose wrong entry is a 400 on that field. */
+async function classify(client: PoolClient, value: BusinessFields, listed = false): Promise<void> {
   const extras = value.extraSubcategoryIds ?? [];
   const ids = [value.categoryId, ...(value.subcategoryId ? [value.subcategoryId] : []), ...extras];
   const result = await client.query<{ id: string; parent_id: string | null }>(
@@ -155,6 +158,11 @@ async function classify(client: PoolClient, value: BusinessFields): Promise<void
   const subcategory = value.subcategoryId
     ? result.rows.find((row) => row.id === value.subcategoryId)
     : null;
+  const strangers = [...(value.subcategoryId ? [value.subcategoryId] : []), ...extras].some(
+    (id) => result.rows.find((row) => row.id === id)?.parent_id !== value.categoryId,
+  );
+  if (listed && category && category.parent_id === null && strangers)
+    fail(400, "INVALID_DIRECTORY_INPUT", "subcategoryIds");
   if (
     !category ||
     category.parent_id !== null ||
@@ -264,6 +272,7 @@ async function save(
   if (!result.rows[0]) fail(409, "VERSION_CONFLICT");
   return dto(result.rows[0]);
 }
+const listed = (input: unknown) => Object.hasOwn(input as object, "subcategoryIds");
 type EditorialRevision = NonNullable<DirectoryBusiness["editorialRevision"]>;
 
 /**
@@ -312,16 +321,19 @@ async function saveDetails(
   await client.query(
     `WITH updated AS (
        UPDATE directory_business_details SET timezone=$2,hours=$3::jsonb,amenities=$4::text[],
-         business_version=$5,updated_at=now() WHERE business_id=$1 RETURNING business_id
+         business_version=$5,updated_at=now(),breaks=$6::jsonb,closures=$7::jsonb
+         WHERE business_id=$1 RETURNING business_id
      )
-     INSERT INTO directory_business_details (business_id,timezone,hours,amenities,business_version)
-     SELECT $1,$2,$3::jsonb,$4::text[],$5 WHERE NOT EXISTS (SELECT 1 FROM updated)`,
+     INSERT INTO directory_business_details (business_id,timezone,hours,amenities,business_version,breaks,closures)
+     SELECT $1,$2,$3::jsonb,$4::text[],$5,$6::jsonb,$7::jsonb WHERE NOT EXISTS (SELECT 1 FROM updated)`,
     [
       id,
       details.timezone,
       details.hours === null ? null : JSON.stringify(details.hours),
       details.amenities,
       version,
+      JSON.stringify(details.breaks ?? []),
+      JSON.stringify(details.closures ?? []),
     ],
   );
 }
@@ -390,8 +402,16 @@ export function createDirectoryService({
   return {
     ...createPublicDirectoryService({ database: pool }),
     async createCategory(headers: Headers, input: unknown): Promise<DirectoryCategory> {
-      const value = object(input, ["name", "slug", "parentId", "vehicleRental", "accommodation"]);
+      const value = object(input, [
+        "name",
+        "slug",
+        "parentId",
+        "vehicleRental",
+        "accommodation",
+        "booking",
+      ]);
       if (
+        (value.booking !== undefined && typeof value.booking !== "boolean") ||
         (value.vehicleRental !== undefined && typeof value.vehicleRental !== "boolean") ||
         (value.accommodation !== undefined && typeof value.accommodation !== "boolean")
       )
@@ -407,25 +427,28 @@ export function createDirectoryService({
         owner(currentActor);
         let inheritedRental = false;
         let inheritedAccommodation = false;
+        let inheritedBooking = false;
         if (parentId) {
           const parent = (
             await client.query<{
               parent_id: string | null;
               vehicle_rental: boolean;
               accommodation: boolean;
+              booking: boolean;
             }>(
-              "SELECT parent_id, vehicle_rental, accommodation FROM directory_category WHERE id = $1 FOR SHARE",
+              "SELECT parent_id, vehicle_rental, accommodation, booking FROM directory_category WHERE id = $1 FOR SHARE",
               [parentId],
             )
           ).rows[0];
           if (!parent || parent.parent_id !== null) fail(409, "CATEGORY_CONFLICT");
           inheritedRental = parent.vehicle_rental;
           inheritedAccommodation = parent.accommodation;
+          inheritedBooking = parent.booking;
         }
         return (
           await client.query<DirectoryCategory>(
-            `INSERT INTO directory_category (id,name,slug,parent_id,vehicle_rental,accommodation) VALUES ($1,$2,$3,$4,$5,$6)
-             RETURNING id,name,slug,parent_id AS "parentId",(vehicle_rental OR $7::boolean) AS "vehicleRental", (accommodation OR $8::boolean) AS accommodation`,
+            `INSERT INTO directory_category (id,name,slug,parent_id,vehicle_rental,accommodation,booking) VALUES ($1,$2,$3,$4,$5,$6,$9)
+             RETURNING id,name,slug,parent_id AS "parentId",(vehicle_rental OR $7::boolean) AS "vehicleRental", (accommodation OR $8::boolean) AS accommodation, (booking OR $10::boolean) AS booking`,
             [
               randomUUID(),
               name,
@@ -435,6 +458,8 @@ export function createDirectoryService({
               value.accommodation ?? false,
               inheritedRental,
               inheritedAccommodation,
+              value.booking ?? false,
+              inheritedBooking,
             ],
           )
         ).rows[0] as DirectoryCategory;
@@ -444,7 +469,20 @@ export function createDirectoryService({
       const identity = await actor(headers);
       return transaction(pool, async (client) => {
         const { actor: currentActor } = await lockUsers(client, identity);
-        return listDirectory(client, input, "b.owner_user_id = $1", [currentActor.id]);
+        const list = await listDirectory(client, input, "b.owner_user_id = $1", [currentActor.id]);
+        // "1.248 pregleda": each business's share of the number the overview sums.
+        const views = new Map(
+          (
+            await client.query<{ id: string; views: number }>(
+              `SELECT b.id, ${businessOwnViews30("b.id")} AS views FROM directory_business b WHERE b.id = ANY($1::uuid[])`,
+              [list.items.map((item) => item.id)],
+            )
+          ).rows.map((row) => [row.id, row.views]),
+        );
+        return {
+          ...list,
+          items: list.items.map((item) => ({ ...item, views: views.get(item.id) ?? 0 })),
+        };
       });
     },
     async listAdmin(headers: Headers, input: unknown = {}) {
@@ -635,7 +673,7 @@ export function createDirectoryService({
           return business(client, replay.business_id);
         }
         await quota(client, currentActor);
-        await classify(client, value);
+        await classify(client, value, listed(input));
         const id = randomUUID(),
           values = [id, currentActor.id, ...businessKeys.map((key) => value[key])];
         const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
@@ -672,7 +710,7 @@ export function createDirectoryService({
               : [];
         if (businessKeys.every((key) => same(previous[key], next[key]))) return before;
         mapPoint(before.status, before.status, fields(before), next);
-        await classify(client, next);
+        await classify(client, next, listed(input));
         if (reviewing) {
           const revision = { ...before.editorialRevision };
           const differences = Object.fromEntries(
@@ -715,11 +753,26 @@ export function createDirectoryService({
         current(before, expected);
         editable(before);
         const reviewing = before.status === "published" && currentActor.role === "member";
-        const approved = readBusinessDetails(before.details ?? emptyBusinessDetails());
+        // One shape for every comparison below: all five keys, in this order.
+        const whole = (value: BusinessDetails, kept?: BusinessDetails): BusinessDetails => ({
+          timezone: value.timezone,
+          hours: value.hours,
+          amenities: value.amenities,
+          breaks: value.breaks ?? kept?.breaks ?? [],
+          closures: value.closures ?? kept?.closures ?? [],
+        });
+        const approved = whole(readBusinessDetails(before.details ?? emptyBusinessDetails()));
         const previous =
           reviewing && before.editorialRevision?.details
-            ? readBusinessDetails(before.editorialRevision.details)
+            ? whole(readBusinessDetails(before.editorialRevision.details))
             : approved;
+        // A day off that has already passed is dropped from what the client sends, so an old one
+        // never refuses a save. A client that sends no breaks or closures (the web form) keeps
+        // the stored ones as they are.
+        const today = dateKey(new Date(), details.timezone ?? "Europe/Sarajevo");
+        if (details.closures)
+          details.closures = details.closures.filter((closure) => closure.to >= today);
+        details = whole(details, previous);
         if (JSON.stringify(previous) === JSON.stringify(details)) return before;
         if (reviewing) {
           const revision = { ...before.editorialRevision };

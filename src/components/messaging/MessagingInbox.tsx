@@ -11,6 +11,7 @@ import {
   watchInbox,
 } from "../../lib/arrivals";
 import { previousIs } from "../../lib/back-navigation";
+import { bookingDate } from "../../lib/booking";
 import { localDate, recentDay } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -24,6 +25,7 @@ import {
   type MessageInbox,
   type MessageTarget,
   messageIdentifier,
+  messageImagePath,
   messageLink,
   messageSearchLimit,
   normalizeMessageBody,
@@ -1189,7 +1191,7 @@ export function MessagingInbox({
     if (arrived)
       banner({
         title: arrived.title,
-        text: arrived.lastMessage?.body ?? t("Nova poruka"),
+        text: arrived.lastMessage?.body || t("Nova poruka"),
         // A customer's question to my business has no public link; the list shows it.
         href:
           arrived.inbox === "personal"
@@ -1687,7 +1689,13 @@ export function MessagingInbox({
                       <span className={styles.threadBody}>
                         <strong dir="auto">{item.title}</strong>
                         <span className={styles.threadPreview}>
-                          {item.lastMessage?.body ?? t("Započni razgovor")}
+                          {item.lastMessage
+                            ? item.lastMessage.kind === "image"
+                              ? t("Slika")
+                              : item.lastMessage.kind === "booking"
+                                ? t("Termin potvrđen")
+                                : item.lastMessage.body
+                            : t("Započni razgovor")}
                         </span>
                       </span>
                       <span className={styles.threadMeta}>
@@ -1841,7 +1849,30 @@ export function MessagingInbox({
                           className={styles.bubble}
                           data-fresh={freshBubbles?.has(item.id) || undefined}
                         >
-                          <p dir="auto">{item.body}</p>
+                          {item.kind === "image" && item.image && thread ? (
+                            // biome-ignore lint/performance/noImgElement: a private picture behind the session, never optimized or cached.
+                            <img
+                              src={messageImagePath(thread.id, item.id)}
+                              width={item.image.width}
+                              height={item.image.height}
+                              alt={t("Slika")}
+                              loading="lazy"
+                              style={{ maxWidth: "100%", height: "auto", borderRadius: 12 }}
+                            />
+                          ) : item.booking ? (
+                            <p>
+                              <strong>{t("Termin potvrđen")}</strong>
+                              <br />
+                              {bookingDate(item.booking.startsAt, item.booking.timezone, {
+                                time: true,
+                                locale,
+                              })}
+                              {" · "}
+                              <span dir="auto">{item.booking.serviceName}</span>
+                            </p>
+                          ) : (
+                            <p dir="auto">{item.body}</p>
+                          )}
                           <time dateTime={item.createdAt}>{messageTime.format(date)}</time>
                         </div>
                       </div>
