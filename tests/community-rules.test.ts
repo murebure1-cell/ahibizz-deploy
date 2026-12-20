@@ -8,6 +8,7 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
     ["PUT", "/api/people/me/photo"],
     ["PUT", "/api/business-media/mine/eden/gallery"],
     ["PUT", "/api/reviews/businesses/eden/own"],
+    ["PUT", "/api/reviews/photos"],
     ["POST", "/api/messaging/threads/abc/messages"],
     ["PUT", "/api/messaging/threads/abc/image"],
     ["PUT", "/api/business-menu/eden/file"],
@@ -24,6 +25,8 @@ test("Play rules govern publishing, uploads and direct messages, while reading a
   for (const [method, path] of [
     ["GET", "/api/messaging/threads/abc/messages"],
     ["DELETE", "/api/reviews/businesses/eden/own"],
+    ["DELETE", "/api/reviews/photos"],
+    ["PUT", "/api/reviews/photos/1"],
     ["DELETE", "/api/people/me/photo"],
     ["PUT", "/api/business-menu/eden"],
     ["POST", "/api/support-requests"],

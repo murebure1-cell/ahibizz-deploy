@@ -616,7 +616,11 @@ export function createOfferService(auth: AuthService, pool: Pool) {
                WHERE ${
                  hash
                    ? "token_hash=$1"
-                   : "business_id=$1 AND code=$2 AND used_at IS NULL AND ended_at IS NULL ORDER BY expires_at DESC LIMIT 1"
+                   : // The live pass first; else the newest of the last minutes, so that a second
+                     // tap on a used code answers 409 and not "unknown code".
+                     `business_id=$1 AND code=$2 AND expires_at > now() - interval '10 minutes'
+                      ORDER BY (used_at IS NULL AND ended_at IS NULL AND expires_at > now()) DESC,
+                        expires_at DESC LIMIT 1`
                }`,
               hash ? [hash] : [typed?.businessId, typed?.code],
             )

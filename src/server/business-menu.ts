@@ -208,6 +208,9 @@ export async function putOwnMenuFile(
   kind: "image" | "pdf",
   bytes: Uint8Array,
 ): Promise<MenuFile> {
+  // Signed in before anything is decoded, as messaging's sendImage does.
+  const access = createAccountAccess(auth);
+  const session = await access.session(headers);
   let stored: Uint8Array;
   if (kind === "pdf") {
     if (page !== 1 || !isPdf(bytes)) throw new AccountAccessError(400, "INVALID_MENU_FILE");
@@ -223,8 +226,6 @@ export async function putOwnMenuFile(
     }
   }
   const mime = kind === "pdf" ? "application/pdf" : "image/webp";
-  const access = createAccountAccess(auth);
-  const session = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "write");
     await ownBusiness(client, businessId, user.id, true);
@@ -272,10 +273,10 @@ export async function readMenuFilePage(
   businessId: string,
   page: number,
   ownerId: string | null,
-): Promise<{ bytes: Buffer; mime: string; open: boolean } | null> {
+): Promise<{ bytes: Buffer; mime: string; open: boolean; version: string } | null> {
   if (!uuid.test(businessId)) return null;
   const { rows } = await database.query(
-    `SELECT f.bytes, f.mime, (${publicBusiness}) AS open FROM business_menu_file f
+    `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusiness}) AS open FROM business_menu_file f
      JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id
      WHERE f.business_id=$1 AND f.page=$2 AND b.deleted_at IS NULL
        AND ((${publicBusiness}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
@@ -283,15 +284,26 @@ export async function readMenuFilePage(
   );
   const row = rows[0];
   return row
-    ? { bytes: row.bytes as Buffer, mime: String(row.mime), open: row.open === true }
+    ? {
+        bytes: row.bytes as Buffer,
+        mime: String(row.mime),
+        open: row.open === true,
+        version: String(row.version),
+      }
     : null;
 }
 
 /** A picture is WebP. A PDF is whatever its owner sent: only ever a download, never sniffed. */
 export function menuFileResponse(
-  found: { bytes: Buffer; mime: string; open: boolean },
-  versioned: boolean,
+  found: { bytes: Buffer; mime: string; open: boolean; version: string },
+  v: string | null,
 ): Response {
+  // A version names one file: another number is not this file, and is never cached as it.
+  if (v !== null && v !== found.version)
+    return Response.json(
+      { code: "NOT_FOUND" },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
   const pdf = found.mime === "application/pdf";
   return new Response(new Uint8Array(found.bytes), {
     headers: {
@@ -300,7 +312,7 @@ export function menuFileResponse(
       "Content-Disposition": pdf ? 'attachment; filename="jelovnik.pdf"' : "inline",
       "Content-Security-Policy": "default-src 'none'; sandbox",
       // A version names one file for good (the sequence of 0121); a draft's is never shared.
-      "Cache-Control": found.open && versioned ? "public, max-age=86400" : "private, no-store",
+      "Cache-Control": found.open && v !== null ? "public, max-age=86400" : "private, no-store",
     },
   });
 }

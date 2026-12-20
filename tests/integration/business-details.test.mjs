@@ -66,9 +66,29 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert.equal((await pool.query("SELECT current_schema() AS name")).rows[0].name, schema);
       const migrations = await loadMigrations();
       assert.ok(migrations.some((row) => row.version === "0011_business_details.sql"));
+      // The live database holds add-ons (0108) when 0121 adds its check on quantity: one is
+      // written before 0121 runs, as an empty database would not show a check that refuses them.
+      const before = migrations.findIndex((row) => row.version.startsWith("0121_"));
+      assert.ok(before > 0);
+      await runMigrations({ pool, migrations: migrations.slice(0, before) });
+      const earlier = await pool.connect();
+      try {
+        await earlier.query("BEGIN");
+        // No business exists yet; the row only has to stand in the table.
+        await earlier.query("SET LOCAL session_replication_role=replica");
+        await earlier.query(
+          `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit)
+           VALUES(gen_random_uuid(),gen_random_uuid(),'addon','Dječija sjedalica',
+             'Sjedalica za dijete do četiri godine.',500,'day')`,
+        );
+        await earlier.query("COMMIT");
+      } finally {
+        earlier.release();
+      }
       assert.deepEqual(await runMigrations({ pool, migrations }), {
-        applied: migrations.map((row) => row.version),
+        applied: migrations.slice(before).map((row) => row.version),
       });
+      assert.equal((await pool.query("DELETE FROM business_offer_item")).rowCount, 1);
       assert.deepEqual(await runMigrations({ pool, migrations }), { applied: [] });
       for (const table of [
         "auth_user",

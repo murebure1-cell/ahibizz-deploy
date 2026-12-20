@@ -3,13 +3,14 @@ import { type ActivityGroup, type ActivityRow, activityGroups } from "../lib/act
 import { businessUuid } from "../lib/business-today";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
+import { reminderVersionSql } from "./booking/reminder-worker";
 
 const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.business_id AS "businessId",
   b.title AS "businessTitle",a.owner_side AS "ownerSide",a.created_at::text AS "happenedAt",
   (a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true)) AS unread,
   CASE WHEN t.kind='person' THEN CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END END AS "personId",
   COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title) AS "subjectName",
-  COALESCE(service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone,
+  COALESCE(CASE WHEN a.action='propose' THEN service.proposed_starts_at END,service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone,
   CASE WHEN t.kind='person' THEN (SELECT left(peer.name,128) FROM auth_user peer
     WHERE peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END) END AS "personName",
   (SELECT left(said.body,120) FROM message_message said WHERE said.thread_id=t.id AND said.sequence=a.version) AS preview`;
@@ -52,7 +53,7 @@ const visible = `FROM account_activity a
       SELECT 1 FROM business_review_reply answer JOIN business_review answered ON answered.id=answer.review_id
       WHERE answer.review_id=a.subject_id AND NOT answered.hidden AND NOT answered.withdrawn
     ))
-    AND (a.action<>'reminder' OR service.status='confirmed')
+    AND (a.action<>'reminder' OR (service.status='confirmed' AND a.version=${reminderVersionSql("service")}))
     AND (a.kind<>'message' OR (
       m.user_id IS NOT NULL AND NOT m.blocked AND NOT people_contact_blocked(t.left_user_id,t.right_user_id)
       AND (t.kind='person' OR (

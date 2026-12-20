@@ -278,11 +278,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           const used = await scan(baker, { businessId: pekara, code: pass.code });
           assert.deepEqual([used.offer.id, used.name, used.first], [once, "Amra K.", false]);
+          // A second tap on the same digits: already used, and not counted as a refused code.
+          const counted = () =>
+            pool
+              .query(
+                "SELECT COALESCE(sum(count),0)::int AS n FROM auth_attempt_limit WHERE key=$1",
+                [`offer-pass-refused:${baker.id}`],
+              )
+              .then((result) => result.rows[0].n);
+          const refusedCount = await counted();
           await denied(
             () => scan(baker, { businessId: pekara, code: pass.code }),
-            404,
-            "OFFER_CODE_INVALID",
+            409,
+            "OFFER_ALREADY_USED",
           );
+          assert.equal(await counted(), refusedCount);
           // Emir takes a pass, then scans the counter code: the pass is refused afterwards.
           const late = await take(emir, daily);
           await service.redeem(emir.headers, await counterCode(daily));

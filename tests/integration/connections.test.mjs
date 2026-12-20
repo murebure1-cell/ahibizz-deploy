@@ -1381,6 +1381,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual([writer.reviews, writer.reels, writer.joinedMonth], [1, 0, month]);
           const owning = await connections.readPublicStats(businessPerson);
           assert.deepEqual([owning.reviews, owning.reels], [0, 1]);
+          // L2 counts every Reel that was public, not only the last 24 hours: an expired one
+          // still counts, one taken back does not.
+          const reelStatus = async (status) => {
+            await pool.query(
+              `UPDATE business_reel r SET status=$2 FROM directory_business b
+               WHERE b.id=r.business_id AND b.owner_user_id=$1`,
+              [businessPerson, status],
+            );
+            return (await connections.readPublicStats(businessPerson)).reels;
+          };
+          assert.equal(await reelStatus("expired"), 1);
+          assert.equal(await reelStatus("withdrawn"), 0);
+          assert.equal(await reelStatus("published"), 1);
           assert.ok(Array.isArray(owning.badges));
           await choose(sameNamePerson, "show_reviews", false);
           await choose(businessPerson, "show_reels", false);

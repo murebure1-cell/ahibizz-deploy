@@ -55,6 +55,8 @@ CREATE TRIGGER erase_menu_file_of_removed_business AFTER UPDATE OF deleted_at ON
     EXECUTE FUNCTION erase_menu_file_of_removed_business();
 
 -- "50 ml", "1 kg": how much of a product the price is for. Products only.
+-- "quantity IS NULL OR": without it the check is false for every add-on that already exists.
 ALTER TABLE business_offer_item ADD COLUMN quantity text
-    CHECK (quantity = btrim(quantity) AND char_length(quantity) BETWEEN 1 AND 40
-        AND quantity !~ '[[:cntrl:]]' AND kind = 'product');
+    CONSTRAINT business_offer_item_quantity_check
+    CHECK (quantity IS NULL OR (kind = 'product' AND quantity = btrim(quantity)
+        AND char_length(quantity) BETWEEN 1 AND 40 AND quantity !~ '[[:cntrl:]]'));

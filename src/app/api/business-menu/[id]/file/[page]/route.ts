@@ -22,7 +22,11 @@ async function handleGet(
   if (!pool) return refused(503, "MENU_UNAVAILABLE");
   const { id, page } = await params;
   const url = new URL(request.url);
-  if (!/^[1-8]$/.test(page) || [...url.searchParams.keys()].some((key) => key !== "v"))
+  if (
+    !/^[1-8]$/.test(page) ||
+    url.searchParams.getAll("v").length > 1 ||
+    [...url.searchParams.keys()].some((key) => key !== "v")
+  )
     return refused(404, "NOT_FOUND");
   try {
     let found = await readMenuFilePage(pool, id, Number(page), null);
@@ -35,7 +39,7 @@ async function handleGet(
         found = await readMenuFilePage(pool, id, Number(page), session.user.id);
     }
     if (!found) return refused(404, "NOT_FOUND");
-    return menuFileResponse(found, url.searchParams.has("v"));
+    return menuFileResponse(found, url.searchParams.get("v"));
   } catch {
     return refused(503, "MENU_UNAVAILABLE");
   }

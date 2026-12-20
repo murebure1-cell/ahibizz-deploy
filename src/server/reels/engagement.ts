@@ -4,6 +4,7 @@ import { businessUuid } from "../../lib/business-today";
 import type { PublicReel, ReelEngagement, SavedReelPage } from "../../lib/reels";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
+import { commentAuthorEligibility } from "./comments";
 import { cardFields, publicReels, visibleToViewer } from "./service";
 
 const cookieName = "ahi_reel_viewer";
@@ -93,8 +94,9 @@ async function state(
        EXISTS (SELECT 1 FROM business_reel_like l WHERE l.reel_id=r.id AND l.user_id=$2) AS liked,
        ($2::text IS NOT NULL AND NOT people_contact_blocked($2,r.submitted_by)) AS "canLike",
        EXISTS (SELECT 1 FROM business_reel_saved s WHERE s.reel_id=r.id AND s.user_id=$2) AS saved,
-       (SELECT count(*)::integer FROM business_reel_comment c WHERE c.reel_id=r.id
-         AND NOT people_contact_blocked($2,c.author_user_id)) AS comments
+       (SELECT count(*)::integer FROM business_reel_comment c
+         JOIN auth_user a ON a.id=c.author_user_id WHERE c.reel_id=r.id
+         AND NOT people_contact_blocked($2,c.author_user_id) AND ${commentAuthorEligibility}) AS comments
      ${publicReels} AND r.id=$1 ${lock ? "FOR NO KEY UPDATE OF r" : ""}`,
     [id, accountId],
   );

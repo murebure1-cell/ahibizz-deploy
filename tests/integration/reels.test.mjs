@@ -582,6 +582,16 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
             2,
           ],
         );
+        // A suspended author's comment leaves the list and the number, and returns with her.
+        for (const [approval, ids, total] of [
+          ["suspended", [first.comment.id], 1],
+          ["approved", [second.id, first.comment.id], 2],
+        ]) {
+          await pool.query("UPDATE auth_user SET approval=$2 WHERE id=$1", [accounts[0], approval]);
+          const seen = await comments.list(new Headers(), reel, 1);
+          assert.deepEqual([seen.items.map((item) => item.id), seen.total], [ids, total]);
+          assert.equal((await readOrWrite(new Headers(), reel, null, true)).stats.comments, total);
+        }
         await pool.query("UPDATE personal_profile SET is_public=false WHERE user_id=$1", [
           accounts[0],
         ]);

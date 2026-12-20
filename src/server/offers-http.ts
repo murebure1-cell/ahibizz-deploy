@@ -112,8 +112,13 @@ export function createOffersHandler(options: Options) {
         return reply(await service.redeemPass(request.headers, await readBody(request)));
       if (a === "passes" && b && path.length === 2 && get)
         return reply(await service.passState(request.headers, b));
-      if (a && b === "pass" && path.length === 2 && get)
+      // A pass is made by a GET (the app's contract), so it must carry the header a link opened
+      // from elsewhere cannot send: such a visit would end the code she is showing at the till.
+      if (a && b === "pass" && path.length === 2 && get) {
+        if (!request.headers.get("X-AhiBizz-Account-ID"))
+          return reply({ code: "AUTHENTICATION_REQUIRED" }, 401);
         return reply(await service.pass(request.headers, a));
+      }
       if (a && b === "save" && path.length === 2 && !get)
         return reply(await service.save(request.headers, a, await readBody(request)));
       if (a && b === "end" && path.length === 2 && !get)

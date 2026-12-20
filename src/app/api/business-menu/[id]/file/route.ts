@@ -1,5 +1,5 @@
 import { menuLimits } from "../../../../../lib/business-menu";
-import { AccountAccessError } from "../../../../../server/auth/accounts";
+import { AccountAccessError, createAccountAccess } from "../../../../../server/auth/accounts";
 import { readAuthConfiguration } from "../../../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../../../server/auth/service";
 import {
@@ -74,6 +74,8 @@ async function handle(request: Request, { params }: Params) {
         ),
       });
     const page = menuFilePage(url.searchParams.get("page"), 1);
+    // Nobody's upload is read before she is signed in.
+    await createAccountAccess(auth).session(request.headers);
     const pdf =
       request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() ===
       "application/pdf";

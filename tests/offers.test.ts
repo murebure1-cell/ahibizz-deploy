@@ -146,9 +146,10 @@ function call(
   http: (request: Request) => Promise<Response>,
   method: string,
   path: string,
-  init: { body?: unknown; origin?: string; type?: string } = {},
+  init: { body?: unknown; origin?: string; type?: string; account?: string } = {},
 ) {
   const headers = new Headers({ Origin: init.origin ?? baseURL });
+  if (init.account) headers.set("X-AhiBizz-Account-ID", init.account);
   if (init.body !== undefined) headers.set("Content-Type", init.type ?? "application/json");
   return http(
     new Request(`${baseURL}/api/offers/${path}`, {
@@ -242,7 +243,12 @@ test("the pass and saved addresses stand before the ones that read an offer id",
   assert.deepEqual(await (await call(http, "GET", `public/${id}`)).json(), { offer: { id } });
   const missing = await call(http, "GET", "public/1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11");
   assert.deepEqual([missing.status, await missing.json()], [404, { code: "OFFER_NOT_FOUND" }]);
-  assert.equal((await call(http, "GET", `${id}/pass`)).status, 200);
+  // Making a pass is a GET that changes state: without the header a cross-site visit cannot
+  // send, nothing is made.
+  const visit = await call(http, "GET", `${id}/pass`);
+  assert.deepEqual([visit.status, await visit.json()], [401, { code: "AUTHENTICATION_REQUIRED" }]);
+  assert.deepEqual(calls, [`publicOne ${id}`, "publicOne 1b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a11"]);
+  assert.equal((await call(http, "GET", `${id}/pass`, { account: "u1" })).status, 200);
   assert.equal((await call(http, "GET", `passes/${id}`)).status, 200);
   assert.equal((await call(http, "POST", "passes/redeem", { body: { token: "p.x" } })).status, 200);
   assert.equal((await call(http, "POST", `${id}/save`, { body: { saved: true } })).status, 200);

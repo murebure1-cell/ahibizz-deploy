@@ -46,6 +46,8 @@ const commentFields = `c.id, c.body AS text,
                  ELSE ${shortAuthorName} END,
     'photoVersion', CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified"
                          THEN photo.version END) AS author`;
+/** A comment counts while its author may take part: the rule of reviews (reviews/projection.ts). */
+export const commentAuthorEligibility = `a.approval='approved' AND a."emailVerified"=true AND a.role IN ('member','owner')`;
 const fromComments = `FROM business_reel_comment c JOIN auth_user a ON a.id=c.author_user_id
   LEFT JOIN personal_profile p ON p.user_id=a.id
   LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo'`;
@@ -86,14 +88,15 @@ export function createReelCommentService(auth: AuthService, pool: Pool) {
       const readerId = await reader(headers);
       return accountTransaction(pool, async (client) => {
         await publicReel(client, reelId, readerId);
-        const visible = `c.reel_id=$1 AND NOT people_contact_blocked($2,c.author_user_id)`;
+        const visible = `c.reel_id=$1 AND NOT people_contact_blocked($2,c.author_user_id) AND ${commentAuthorEligibility}`;
         const { rows } = await client.query<ReelComment>(
           `SELECT ${commentFields} ${fromComments} WHERE ${visible}
            ORDER BY c.created_at DESC, c.id DESC LIMIT 21 OFFSET $3`,
           [reelId, readerId, (page - 1) * 20],
         );
         const total = await client.query<{ total: number }>(
-          `SELECT count(*)::integer AS total FROM business_reel_comment c WHERE ${visible}`,
+          `SELECT count(*)::integer AS total FROM business_reel_comment c
+           JOIN auth_user a ON a.id=c.author_user_id WHERE ${visible}`,
           [reelId, readerId],
         );
         return {

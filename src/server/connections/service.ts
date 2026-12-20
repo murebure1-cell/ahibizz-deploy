@@ -204,7 +204,7 @@ async function readPublicStats(query: Query, id: string): Promise<PublicPersonSt
          CASE WHEN COALESCE(pref.show_reels,true) THEN (SELECT count(*)::int FROM business_reel r
            JOIN directory_business b ON b.id=r.business_id
            WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published'
-             AND r.status='published') END AS reels,
+             AND r.status IN ('published','expired')) END AS reels,
          COALESCE(pref.show_badges,true) AS "showBadges",
          u.role, u.founder, (SELECT ap.package FROM account_package ap WHERE ap.user_id=u.id) AS held
        FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility}`,

@@ -502,14 +502,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         async () => {
           // 17:30 in Sarajevo on 10 March 2031; the appointment of `other` was cancelled above.
           const evening = new Date("2031-03-10T16:30:00.000Z");
-          const tomorrow = await entry(member, "2031-03-11T12:00:00.000Z");
+          const noon = "2031-03-11T12:00:00.000Z",
+            three = "2031-03-11T15:00:00.000Z";
+          const minute = (iso) => Date.parse(iso) / 60_000;
+          const tomorrow = await entry(member, noon);
           await entry(member, "2031-03-11T14:00:00.000Z", "requested");
           await pool.query(
             `INSERT INTO auth_account_preferences(user_id,push_bookings) VALUES($1,false)
              ON CONFLICT (user_id) DO UPDATE SET push_bookings=false`,
             [quiet.id],
           );
-          const silent = await entry(quiet, "2031-03-11T15:00:00.000Z");
+          const silent = await entry(quiet, three);
           const reminders = () =>
             pool
               .query(
@@ -525,8 +528,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(
             await reminders(),
             [
-              { who: member.id, entry: tomorrow, version: reminderVersion },
-              { who: quiet.id, entry: silent, version: reminderVersion },
+              { who: member.id, entry: tomorrow, version: reminderVersion + minute(noon) },
+              { who: quiet.id, entry: silent, version: reminderVersion + minute(three) },
             ].sort((a, b) => a.who.localeCompare(b.who)),
           );
           assert.equal(await pushes(member, "service", "reminder"), 1);
@@ -539,6 +542,43 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             activityText(row, translator("bs")),
             "Sutra u 13:00 imaš termin: Studio Sestre.",
           );
+          // Moved to another day (the owner's "reschedule"): the reminder of the old time is
+          // not shown as one of the new, and the new evening writes its own.
+          const shown = async () =>
+            (await activityPage(pool, member.id, 1)).items
+              .filter((item) => item.action === "reminder")
+              .map((item) => activityText(item, translator("bs")));
+          await pool.query(
+            `UPDATE booking_entry SET starts_at='2031-03-17T10:00:00.000Z',
+               ends_at='2031-03-17T10:45:00.000Z',version=version+1 WHERE id=$1`,
+            [tomorrow],
+          );
+          assert.deepEqual(await shown(), []);
+          assert.equal(await remindOfAppointments(pool, evening), 0);
+          assert.equal(await remindOfAppointments(pool, new Date("2031-03-16T16:30:00.000Z")), 1);
+          assert.deepEqual(await shown(), ["Sutra u 11:00 imaš termin: Studio Sestre."]);
+          // A proposal of another time is told with the time offered, not the one asked for.
+          const waits = await entry(member, "2031-03-20T13:30:00.000Z", "requested");
+          await pool.query(
+            `UPDATE booking_entry SET proposed_starts_at='2031-03-20T15:00:00.000Z',
+               proposed_ends_at='2031-03-20T15:45:00.000Z' WHERE id=$1`,
+            [waits],
+          );
+          await pool.query(
+            `INSERT INTO account_activity(recipient_id,kind,subject_id,version,action,business_id)
+             VALUES($1,'service',$2,900,'propose',$3)`,
+            [member.id, waits, studio],
+          );
+          const offered = activityText(
+            (await activityPage(pool, member.id, 1)).items.find(
+              (item) => item.action === "propose",
+            ),
+            translator("bs"),
+          );
+          assert.match(offered, /16:00/);
+          assert.doesNotMatch(offered, /14:30/);
+          await pool.query("DELETE FROM account_activity WHERE subject_id=$1", [waits]);
+          await pool.query("DELETE FROM booking_entry WHERE id=$1", [waits]);
           // A cancelled appointment is no longer reminded of.
           await pool.query(
             "UPDATE booking_entry SET status='cancelled',version=version+1 WHERE id=$1",

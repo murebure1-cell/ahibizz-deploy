@@ -370,13 +370,29 @@ export async function testMenuAndOffer(
     const page = await readMenuFilePage(pool, restaurant, 1, null);
     assert.equal(page.mime, "image/webp");
     assert.equal((await sharp(page.bytes).metadata()).format, "webp");
-    assert.equal(menuFileResponse(page, true).headers.get("content-type"), "image/webp");
+    assert.equal(menuFileResponse(page, page.version).headers.get("content-type"), "image/webp");
+    // Cached for everyone only under its own version; any other number is no file at all.
+    assert.equal(page.version, String(file.pages[0].version));
+    assert.equal(
+      menuFileResponse(page, page.version).headers.get("cache-control"),
+      "public, max-age=86400",
+    );
+    assert.equal(menuFileResponse(page, null).headers.get("cache-control"), "private, no-store");
+    for (const other of [String(firstVersion), "999999999", "", "x"]) {
+      const stale = menuFileResponse(page, other);
+      assert.deepEqual([stale.status, stale.headers.get("cache-control")], [404, "no-store"]);
+    }
+    // Nobody's upload is decoded before she is signed in: a broken picture answers 401, not 400.
+    await refused(
+      () => putOwnMenuFile(auth, pool, new Headers(), restaurant, 1, "image", pdf),
+      401,
+    );
 
     file = await put(1, "pdf", pdf);
     assert.deepEqual([file.kind, file.pages.length, file.pages[0].page], ["pdf", 1, 1]);
     const download = await readMenuFilePage(pool, restaurant, 1, null);
     assert.deepEqual(download.bytes, pdf);
-    const response = menuFileResponse(download, true);
+    const response = menuFileResponse(download, download.version);
     // A PDF is whatever its owner sent: a download only, never shown on an AhiBizz page.
     assert.equal(response.headers.get("content-type"), "application/pdf");
     assert.match(response.headers.get("content-disposition"), /^attachment/);
@@ -389,7 +405,10 @@ export async function testMenuAndOffer(
     assert.equal(await readMenuFilePage(pool, restaurant, 1, other.user.id), null);
     const own = await readMenuFilePage(pool, restaurant, 1, member.user.id);
     assert.equal(own.open, false);
-    assert.equal(menuFileResponse(own, true).headers.get("cache-control"), "private, no-store");
+    assert.equal(
+      menuFileResponse(own, own.version).headers.get("cache-control"),
+      "private, no-store",
+    );
     assert.deepEqual(await readPublicMenu(pool, restaurant), {
       items: [],
       meat: [],

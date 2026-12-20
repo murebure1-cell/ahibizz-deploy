@@ -78,10 +78,10 @@ ALTER TABLE support_request
     CHECK (subject IN ('deletion','person','business','review','conversation','help','reel','warning',
                        'job_ad','job_profile','partner_rating','verification','reel_comment'));
 
--- Repair of 0121: its check on business_offer_item.quantity ended in "AND kind = 'product'", which
--- is false for every add-on also when the quantity is empty, so no add-on could be written any
--- more. The rule that was meant: a quantity only on a product, and then 1 to 40 characters. The
--- check of 0121 has no name of its own, so it is found by its text (as in 0106).
+-- 0121 as first written ended its check on business_offer_item.quantity in "AND kind = 'product'",
+-- false for every add-on also when the quantity is empty. 0121 now carries the right rule itself
+-- (a quantity only on a product, and then 1 to 40 characters); this stays so that a database
+-- migrated with the first 0121 ends the same. The check is found by its text (as in 0106).
 DO $$
 DECLARE
   c record;
