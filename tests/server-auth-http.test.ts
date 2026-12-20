@@ -136,7 +136,7 @@ test("per-address limits answer 429 before the auth library and fail open on err
     return { allowed: false, retryAfter: 42 };
   });
   assert.equal(limited.status, 429);
-  assert.deepEqual(await limited.json(), { code: "RATE_LIMITED" });
+  assert.deepEqual(await limited.json(), { code: "RATE_LIMITED", retryAfterSeconds: 42 });
   assert.equal(limited.headers.get("retry-after"), "42");
   assert.equal(limited.headers.get("x-retry-after"), "42");
   assert.equal(limited.headers.get("cache-control"), "no-store");
@@ -280,4 +280,29 @@ test("a successful sign-in starts the address's counter afresh; a failed one doe
   ok = true;
   assert.equal((await signIn()).status, 200);
   assert.deepEqual(cleared, ["member@fixture.invalid"]);
+});
+
+test("a sent verification mail says how many more may follow and when", async () => {
+  const asked: [string, unknown][] = [];
+  const resend = (status: { remaining: number; retryAfterSeconds: number } | null) =>
+    createAuthHttpHandler({
+      baseURL,
+      auth: { handler: async () => Response.json({ status: true }) } as unknown as AuthService,
+      readUser: async () => null,
+      emailStatus: async (path, email) => {
+        asked.push([path, email]);
+        return status;
+      },
+    })(
+      new Request(`${baseURL}/api/auth/send-verification-email`, {
+        method: "POST",
+        headers: { Origin: baseURL, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "member@fixture.invalid" }),
+      }),
+    );
+  const last = await resend({ remaining: 0, retryAfterSeconds: 3540 });
+  assert.equal(last.status, 200);
+  assert.deepEqual(await last.json(), { ok: true, remaining: 0, retryAfterSeconds: 3540 });
+  assert.deepEqual(asked, [["/send-verification-email", "member@fixture.invalid"]]);
+  assert.deepEqual(await (await resend(null)).json(), { ok: true });
 });
