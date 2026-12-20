@@ -18,5 +18,8 @@ test("the app's terms of use are the community rules, and licences list packages
 test("Članarina is answered with the website, and the Play edition gets no link to pay", () => {
   assert.equal(matchHelpTopic("Gdje plaćam članarinu?"), "clanarina");
   assert.match(helpTopicContent("clanarina").answer, /ahibizz\.com/);
-  assert.deepEqual(helpTopicContent("clanarina", true).links, []);
+  const play = helpTopicContent("clanarina", true);
+  assert.deepEqual(play.links, []);
+  assert.doesNotMatch(play.answer, /ahibizz\.com|webu|plaća/);
+  assert.notEqual(matchHelpTopic("Kolika je plaća radnika?"), "clanarina");
 });

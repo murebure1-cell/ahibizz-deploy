@@ -32,6 +32,12 @@ export const account: Messages = {
       "تُدفع رسوم العضوية على الويب فقط، على ahibizz.com، بعد تسجيل الدخول إلى حسابك. لا توجد مدفوعات في التطبيق.",
       "Üyelik ücreti yalnızca web'de, ahibizz.com adresinde hesabınla giriş yaptığında ödenir. Uygulamada ödeme yoktur.",
     ],
+  "Članarina se vodi na tvom nalogu, izvan ove aplikacije.": [
+    "Your membership is managed on your account, outside this app.",
+    "Deine Mitgliedschaft wird in deinem Konto verwaltet, außerhalb dieser App.",
+    "تُدار عضويتك في حسابك، خارج هذا التطبيق.",
+    "Üyeliğin bu uygulamanın dışında, hesabında yönetilir.",
+  ],
   "Provjeravam prijavu…": [
     "Checking sign-in…",
     "Anmeldung wird geprüft…",

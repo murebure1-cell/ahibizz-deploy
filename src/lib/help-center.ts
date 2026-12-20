@@ -2,6 +2,7 @@ import { accountSectionPath } from "./account-return";
 import { contentSearchKey, searchInput } from "./content-hub";
 import { msg } from "./i18n/translate";
 import { openBeforeOpening } from "./opening";
+import { membershipPath } from "./packages";
 
 export const reportHelpPath = "/pomoc?tema=sigurnost";
 
@@ -129,8 +130,6 @@ export const helpTopics = {
     question: msg("Gdje plaćam članarinu?"),
     keywords: [
       "clanar",
-      "placa",
-      "placan",
       "uplat",
       "paket",
       "membership",
@@ -143,7 +142,7 @@ export const helpTopics = {
     answer: msg(
       "Članarina se plaća samo na webu, na ahibizz.com, kad se prijaviš svojim nalogom. U aplikaciji nema plaćanja.",
     ),
-    links: [{ label: msg("Moja članarina"), href: "/naplata" }],
+    links: [{ label: msg("Moja članarina"), href: membershipPath }],
   },
 } as const;
 
@@ -174,8 +173,12 @@ export function helpTopicContent(id: HelpTopicId, playEdition = false): HelpAnsw
         links: [{ label: msg("Moje djelatnosti"), href: accountSectionPath("businesses") }],
       };
     case "clanarina":
-      // The Play edition never leads to a payment: the answer names the website, without a link.
-      return { ...topic, links: [] };
+      // Play's payments policy: the Play edition names no website and no place to pay.
+      return {
+        ...topic,
+        answer: msg("Članarina se vodi na tvom nalogu, izvan ove aplikacije."),
+        links: [],
+      };
     default:
       return topic;
   }
