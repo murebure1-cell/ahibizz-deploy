@@ -129,4 +129,5 @@ export const migrationVersions = [
   "0126_account_seeking.sql",
   "0127_message_deletion.sql",
   "0128_parallel_jobs.sql",
+  "0129_push_both_accounts.sql",
 ];

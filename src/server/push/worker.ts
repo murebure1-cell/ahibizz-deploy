@@ -36,13 +36,14 @@ export async function dispatchDuePush(
         pool.query("DELETE FROM push_delivery WHERE id=$1 AND attempts=$2", [job.id, job.attempts]);
       const device = (
         await pool.query(
-          `SELECT d.endpoint,d.auth_key,d.p256dh,d.token,d.id AS native_id,queued_message.thread_id,
+          `SELECT d.endpoint,d.auth_key,d.p256dh,d.token,d.id AS native_id,d.user_id AS account_id,queued_message.thread_id,
         COALESCE(activity.id,thread_activity.id) AS activity_id,
         CASE WHEN activity.kind='connection' THEN activity.action END AS connection_action,
         activity.kind='offer' AS offer_activity,
         activity.kind='job' AS job_activity,
         activity.kind='partnership' AS partnership_activity,
         activity.kind='badge' AS badge_activity,
+        CASE WHEN activity.kind='admin' THEN activity.action END AS admin_activity,
         CASE WHEN owned_thread.kind='business' AND owned_thread.right_user_id=d.user_id
           THEN owned_thread.id END AS business_thread_id
       FROM push_delivery q
@@ -124,6 +125,11 @@ export async function dispatchDuePush(
               ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
               ...(typeof device.thread_id === "string" ? { threadId: device.thread_id } : {}),
               ...about,
+              // Two accounts may share the phone: the tap opens the one this is for.
+              ...(typeof device.account_id === "string" ? { accountId: device.account_id } : {}),
+              ...(typeof device.admin_activity === "string"
+                ? { admin: device.admin_activity }
+                : {}),
             })
           : "failed";
         if (sent === "unregistered")
