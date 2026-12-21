@@ -68,7 +68,7 @@ export async function administrationAccount(pool: Pool, userId: string) {
   );
   return rows[0]?.account_kind === "administration";
 }
-const notForThisAccount = () =>
+export const notForThisAccount = () =>
   new APIError("FORBIDDEN", {
     code: "APP_SIGN_IN_NOT_ALLOWED",
     message: "Ovaj nalog se ne prijavljuje u aplikaciju.",
