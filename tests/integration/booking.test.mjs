@@ -1052,6 +1052,36 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           (await action(professional, created.data.entry, "complete")).data.entry.status,
           "completed",
         );
+        // A job the owner drew on the calendar: longer than any service, over two days, with whose
+        // it is. Nobody books into it, and it is free again when he frees it.
+        const job = await request("POST", `${ownerPath}/entries`, {
+          actor: professional,
+          key: randomUUID(),
+          body: {
+            kind: "block",
+            configurationVersion: settings.version,
+            startsAt: "2030-01-29T10:07:00.000Z",
+            endsAt: "2030-01-30T13:00:00.000Z",
+            clientName: "Amir, Golf 5",
+            clientPhone: "+387 61 000 000",
+          },
+        });
+        assert.equal(job.status, 201);
+        assert.deepEqual(
+          [job.data.entry.clientName, job.data.entry.clientPhone, job.data.entry.serviceId],
+          ["Amir, Golf 5", "+387 61 000 000", null],
+        );
+        const intoJob = () =>
+          request("POST", `${publicPath}/requests`, {
+            actor: customer,
+            key: randomUUID(),
+            body: quote(serviceId, "2030-01-30T10:00:00.000Z"),
+          });
+        assert.equal((await intoJob()).status, 409);
+        assert.equal(
+          (await action(professional, job.data.entry, "cancel")).data.entry.status,
+          "cancelled",
+        );
         const block = await request("POST", `${ownerPath}/entries`, {
           actor: professional,
           key: randomUUID(),
