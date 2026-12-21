@@ -2960,6 +2960,18 @@ export const account: Messages = {
     "حصل {business} على شارة جديدة.",
     "{business} yeni bir rozet kazandı.",
   ],
+  "{business} je dobila ocjenu {rating} od 5.": [
+    "{business} received a rating of {rating} out of 5.",
+    "{business} hat {rating} von 5 Punkten erhalten.",
+    "حصل {business} على تقييم {rating} من 5.",
+    "{business} 5 üzerinden {rating} puan aldı.",
+  ],
+  "{business} je dobila novu recenziju.": [
+    "{business} received a new review.",
+    "{business} hat eine neue Bewertung erhalten.",
+    "حصل {business} على تقييم جديد.",
+    "{business} yeni bir değerlendirme aldı.",
+  ],
   "{business} ti je odgovorio na recenziju.": [
     "{business} replied to your review.",
     "{business} hat auf deine Bewertung geantwortet.",

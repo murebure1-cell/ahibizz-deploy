@@ -130,4 +130,5 @@ export const migrationVersions = [
   "0127_message_deletion.sql",
   "0128_parallel_jobs.sql",
   "0129_push_both_accounts.sql",
+  "0130_owner_review_activity.sql",
 ];

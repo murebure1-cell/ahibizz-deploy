@@ -545,6 +545,14 @@ export async function testNoticeMail(
         (await rows("new-review", holder.user.id)).filter((row) => row.review_id === review).length,
         1,
       );
+      // The bell and the phone are told with the e-mail, once too.
+      const bell = await pool.query(
+        "SELECT recipient_id,action,owner_side FROM account_activity WHERE kind='review' AND subject_id=$1",
+        [review],
+      );
+      assert.deepEqual(bell.rows, [
+        { recipient_id: holder.user.id, action: "review", owner_side: true },
+      ]);
       const [mail] = (await drain()).filter((message) => message.kind === "new-review");
       assert.equal(mail.to, holder.user.email);
       assert.equal(mail.rating, 4);

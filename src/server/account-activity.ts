@@ -9,7 +9,8 @@ const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.bus
   b.title AS "businessTitle",a.owner_side AS "ownerSide",a.created_at::text AS "happenedAt",
   (a.read_at IS NULL AND COALESCE(m.read_sequence<a.version,true)) AS unread,
   CASE WHEN t.kind='person' THEN CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END END AS "personId",
-  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title) AS "subjectName",
+  COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title,
+    CASE WHEN a.kind='review' AND a.action='review' THEN (SELECT given.rating::text FROM business_review given WHERE given.id=a.subject_id) END) AS "subjectName",
   COALESCE(CASE WHEN a.action='propose' THEN service.proposed_starts_at END,service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone,
   CASE WHEN t.kind='person' THEN (SELECT left(peer.name,128) FROM auth_user peer
     WHERE peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END) END AS "personName",
@@ -50,7 +51,11 @@ const visible = `FROM account_activity a
       SELECT 1 FROM business_badge_revocation revoked
       WHERE revoked.business_id=award.business_id AND revoked.badge=award.badge
     )))
-    AND (a.kind<>'review' OR EXISTS (
+    AND (a.kind<>'review' OR a.action<>'review' OR EXISTS (
+      SELECT 1 FROM business_review given
+      WHERE given.id=a.subject_id AND NOT given.hidden AND NOT given.withdrawn
+    ))
+    AND (a.kind<>'review' OR a.action<>'reply' OR EXISTS (
       SELECT 1 FROM business_review_reply answer JOIN business_review answered ON answered.id=answer.review_id
       WHERE answer.review_id=a.subject_id AND NOT answered.hidden AND NOT answered.withdrawn
     ))
