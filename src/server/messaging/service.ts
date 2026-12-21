@@ -186,7 +186,7 @@ const columns = `t.id,t.kind,
  (SELECT count(*)::integer ${unreadMessages}) AS "unreadCount",
  (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
    'kind',CASE WHEN last.kind='image' AND last.body='' THEN 'image' WHEN last.kind='booking' AND last.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END)
-  FROM message_message last WHERE last.thread_id=t.id ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage",
+  FROM message_message last WHERE last.thread_id=t.id AND last.sequence>COALESCE(own.cleared_sequence,0) ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage",
  -- Whose picture heads the row: the business's logo for its customer, else the other person's
  -- photo, told only while her profile is public.
  (CASE WHEN t.kind='business' AND t.left_user_id=$1 THEN jsonb_build_object('kind','business','businessId',t.business_id,
@@ -194,6 +194,9 @@ const columns = `t.id,t.kind,
   ELSE jsonb_build_object('kind','person','personId',peer.id,
     'photoVersion',(SELECT photo.version FROM personal_profile_image photo JOIN personal_profile shown ON shown.user_id=photo.user_id AND shown.is_public
       WHERE photo.user_id=peer.id AND photo.kind='photo')) END) AS image`;
+/** The last message a participant removed from her side of the conversation $1 (migration 0127); 0 when she never did. */
+const clearedBy = (user: string) =>
+  `COALESCE((SELECT gone.cleared_sequence FROM message_thread_member gone WHERE gone.thread_id=$1 AND gone.user_id=${user}),0)`;
 // One message as a participant ($2) reads it. A picture that erasure took and a card whose
 // appointment is gone read as a plain line.
 const messageRows = `SELECT m.id,m.sequence,m.body,m.created_at AS "createdAt",CASE WHEN m.sender_user_id=$2 THEN 'me' ELSE 'peer' END AS "from",
@@ -201,7 +204,7 @@ const messageRows = `SELECT m.id,m.sequence,m.body,m.created_at AS "createdAt",C
       WHEN m.kind='booking' AND e.id IS NOT NULL AND m.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END AS kind,
  p.width,p.height,e.id AS "entryId",e.starts_at AS "startsAt",e.ends_at AS "endsAt",e.timezone,e.service_name AS "serviceName",e.status
  FROM message_message m LEFT JOIN message_picture p ON p.message_id=m.id LEFT JOIN booking_entry e ON e.id=m.booking_entry_id
- WHERE m.thread_id=$1`;
+ WHERE m.thread_id=$1 AND m.sequence>${clearedBy("$2")}`;
 type MessageRow = {
   id: string;
   sequence: number;
@@ -248,6 +251,8 @@ const pictureSize = { width: 1600, height: 1200, fit: "inside", withoutEnlargeme
 export const dailyPictureLimit = 20;
 /** The fixed line of the card the server writes when an appointment is confirmed. */
 export const bookingMessageBody = "Termin potvrđen";
+/** What stands in place of a deleted message; the database allows no other change of one. */
+export const deletedMessageBody = "[Poruka obrisana]";
 type Picture = { bytes: Buffer; width: number; height: number };
 const joins = `JOIN auth_user peer ON peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END
  JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$1
@@ -627,6 +632,7 @@ export function createMessagingService({
           await client.query<ChatThread>(
             `SELECT ${columns} FROM message_thread t ${joins}
              WHERE ${visible} AND (${filter})
+               AND (own.cleared_sequence IS NULL OR t.latest_sequence>own.cleared_sequence)
                AND ($3::text='' OR strpos(${searchText(threadTitle)}, ${searchText("$3::text")})>0)
                AND (NOT $4::boolean OR EXISTS (SELECT 1 ${unreadMessages}))
              ORDER BY t.updated_at DESC,t.id LIMIT 31 OFFSET $2`,
@@ -743,8 +749,8 @@ export function createMessagingService({
         await context(client, signed, id);
         const row = (
           await client.query<{ bytes: Buffer }>(
-            "SELECT p.bytes FROM message_picture p JOIN message_message m ON m.id=p.message_id WHERE m.thread_id=$1 AND m.id=$2",
-            [id, messageId],
+            `SELECT p.bytes FROM message_picture p JOIN message_message m ON m.id=p.message_id WHERE m.thread_id=$1 AND m.id=$2 AND m.sequence>${clearedBy("$3")}`,
+            [id, messageId, signed.userId],
           )
         ).rows[0];
         if (!row) fail(404, "MESSAGE_NOT_FOUND");
@@ -819,6 +825,52 @@ export function createMessagingService({
         if (!state) fail(404, "THREAD_NOT_FOUND");
         await retireReadMessageNotice(client, actor.id, id, state.readSequence);
         return { readSequence: state.readSequence };
+      });
+    },
+    /** "Obriši razgovor": gone from the actor's own side only; everything in it counts as read. */
+    async clear(headers: Headers, inputId: string): Promise<void> {
+      const id = uuid(inputId),
+        signed = await session(headers);
+      await transaction(pool, async (client) => {
+        const { actor, thread } = await context(client, signed, id);
+        await client.query(
+          "UPDATE message_thread_member SET read_sequence=$3,cleared_sequence=$3,updated_at=clock_timestamp() WHERE thread_id=$1 AND user_id=$2",
+          [id, actor.id, thread.latest_sequence],
+        );
+        await retireReadMessageNotice(client, actor.id, id, thread.latest_sequence);
+      });
+    },
+    /**
+     * "Obriši za sve": the actor's own message loses its text and picture for both. A copy stays
+     * with an existing report of the conversation, so deleting does not remove what was reported.
+     */
+    async remove(headers: Headers, inputId: string, inputMessageId: string): Promise<void> {
+      const id = uuid(inputId),
+        messageId = uuid(inputMessageId),
+        signed = await session(headers);
+      await transaction(pool, async (client) => {
+        const { actor } = await context(client, signed, id);
+        const own = (
+          await client.query<{ body: string }>(
+            "SELECT body FROM message_message WHERE id=$1 AND thread_id=$2 AND sender_user_id=$3 AND kind<>'booking' FOR UPDATE",
+            [messageId, id, actor.id],
+          )
+        ).rows[0];
+        if (!own) fail(404, "MESSAGE_NOT_FOUND");
+        if (own.body === deletedMessageBody) return;
+        await client.query(
+          `INSERT INTO message_deleted_copy(message_id,report_id,body,picture)
+           SELECT m.id,r.id,m.body,p.bytes FROM message_message m
+           JOIN support_request r ON r.subject='conversation' AND lower(r.reference)=m.thread_id::text
+           LEFT JOIN message_picture p ON p.message_id=m.id
+           WHERE m.id=$1 ORDER BY r.created_at,r.id LIMIT 1`,
+          [messageId],
+        );
+        await client.query("UPDATE message_message SET body=$2 WHERE id=$1", [
+          messageId,
+          deletedMessageBody,
+        ]);
+        await client.query("DELETE FROM push_delivery WHERE message_id=$1", [messageId]);
       });
     },
     /**

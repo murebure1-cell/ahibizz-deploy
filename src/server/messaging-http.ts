@@ -21,7 +21,7 @@ const noCache = {
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
-    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|read|block|typing|image|images/(${uuidPattern})))?)?)$`,
+    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|messages/(${uuidPattern})|read|block|typing|image|images/(${uuidPattern})))?)?)$`,
     "i",
   );
 function reply(body: unknown, status = 200) {
@@ -102,8 +102,9 @@ export function createMessagingHttpHandler({
       if (!match) return reply({ code: "NOT_FOUND" }, 404);
       if (url.hash) invalid();
       const id = match[1]?.toLowerCase(),
-        pictureOf = match[3]?.toLowerCase(),
-        action = pictureOf ? "images" : match[2]?.toLowerCase(),
+        messageOf = match[3]?.toLowerCase(),
+        pictureOf = match[4]?.toLowerCase(),
+        action = messageOf ? "message" : pictureOf ? "images" : match[2]?.toLowerCase(),
         asking = url.pathname.toLowerCase() === "/api/messaging/requests";
       if (request.method === "GET") {
         if (asking) return reply({ code: "NOT_FOUND" }, 404);
@@ -163,6 +164,15 @@ export function createMessagingHttpHandler({
           ),
         );
       }
+      // A repeat finds nothing more to delete and answers the same, so no key is asked for.
+      if (request.method === "DELETE") {
+        if (!id || (action && !messageOf)) return reply({ code: "NOT_FOUND" }, 404);
+        query(url, []);
+        if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);
+        if (messageOf) await service.remove(request.headers, id, messageOf);
+        else await service.clear(request.headers, id);
+        return reply({ deleted: true });
+      }
       // "+" in a conversation: the raw bytes of one picture; `key` makes a repeat safe.
       if (request.method === "PUT") {
         if (action !== "image" || !id) return reply({ code: "NOT_FOUND" }, 404);
@@ -178,7 +188,13 @@ export function createMessagingHttpHandler({
         );
         return reply({ message: readChatMessage(sent.message) }, sent.created ? 201 : 200);
       }
-      if (request.method !== "POST" || (id && !action) || action === "image" || action === "images")
+      if (
+        request.method !== "POST" ||
+        (id && !action) ||
+        action === "image" ||
+        action === "images" ||
+        messageOf
+      )
         return reply({ code: "NOT_FOUND" }, 404);
       if (url.searchParams.size) invalid();
       if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);

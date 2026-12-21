@@ -663,6 +663,102 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
 
+      await t.test(
+        "a conversation is deleted for one side only, an own message for both",
+        async () => {
+          const talk = (
+            await messaging.open(
+              quiet.headers,
+              { kind: "business", targetId: studio },
+              randomUUID(),
+            )
+          ).threadId;
+          const say = async (who, body) =>
+            (await messaging.send(who.headers, talk, { body }, randomUUID())).messageId;
+          const listed = async (who, inbox) =>
+            readChatThreadPage(await messaging.list(who.headers, { inbox })).items.find(
+              (row) => row.id === talk,
+            );
+          const bodies = async (who) =>
+            readChatConversation(await messaging.read(who.headers, talk, {})).items.map(
+              (row) => row.body,
+            );
+          const bell = async (who) =>
+            (await activityPage(pool, who.id, 1)).items.filter((row) => row.subjectId === talk)
+              .length;
+          const first = await say(quiet, "Prva");
+          await say(owner, "Druga");
+          const shot = (await messaging.sendImage(quiet.headers, talk, await png(), randomUUID()))
+            .message;
+
+          // Her own message only, by its real sender, in this conversation; a repeat is harmless.
+          await deny(() => messaging.remove(owner.headers, talk, first), 404, "MESSAGE_NOT_FOUND");
+          await deny(() => messaging.remove(other.headers, talk, first), 404, "THREAD_NOT_FOUND");
+          await messaging.remove(quiet.headers, talk, first);
+          await messaging.remove(quiet.headers, talk, first);
+          await messaging.remove(quiet.headers, talk, shot.id);
+          for (const who of [quiet, owner]) {
+            assert.deepEqual(await bodies(who), [
+              "[Poruka obrisana]",
+              "Druga",
+              "[Poruka obrisana]",
+            ]);
+            await deny(() => messaging.image(who.headers, talk, shot.id), 404, "MESSAGE_NOT_FOUND");
+          }
+          assert.equal(await count("SELECT count(*)::integer AS n FROM message_deleted_copy"), 0);
+          assert.equal(
+            await count(
+              "SELECT count(*)::integer AS n FROM push_delivery WHERE message_id=ANY($1::uuid[])",
+              [[first, shot.id]],
+            ),
+            0,
+          );
+          // The text still changes in no other way, and an appointment's card not at all.
+          await assert.rejects(
+            pool.query("UPDATE message_message SET body='Drugo' WHERE id=$1", [first]),
+            /message_history_is_immutable/,
+          );
+          await assert.rejects(
+            pool.query(
+              `UPDATE message_message SET body='[Poruka obrisana]' WHERE id=(SELECT m.id FROM message_message m
+               JOIN auth_user u ON u.id=m.sender_user_id AND u.erased_at IS NULL WHERE m.kind='booking' LIMIT 1)`,
+            ),
+            /message_history_is_immutable/,
+          );
+
+          // Once reported, what is deleted stays with the report, and goes with it.
+          const report = randomUUID();
+          await pool.query(
+            "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,'conversation',$3,'Uvreda')",
+            [report, owner.id, talk],
+          );
+          const insult = await say(quiet, "Uvreda");
+          await messaging.remove(quiet.headers, talk, insult);
+          assert.deepEqual(
+            (await pool.query("SELECT report_id,body FROM message_deleted_copy")).rows,
+            [{ report_id: report, body: "Uvreda" }],
+          );
+          await pool.query("DELETE FROM support_request WHERE id=$1", [report]);
+          assert.equal(await count("SELECT count(*)::integer AS n FROM message_deleted_copy"), 0);
+
+          // The owner deletes the conversation: hers is empty, the customer's is whole.
+          await deny(() => messaging.clear(other.headers, talk), 404, "THREAD_NOT_FOUND");
+          assert.equal(await bell(owner), 1);
+          await messaging.clear(owner.headers, talk);
+          assert.equal(await listed(owner, "business"), undefined);
+          assert.equal(await bell(owner), 0);
+          assert.deepEqual(await bodies(owner), []);
+          assert.equal((await bodies(quiet)).length, 4);
+          assert.ok(await listed(quiet, "personal"));
+          // A new message brings it back with nothing of before.
+          await say(quiet, "Opet ja");
+          const back = await listed(owner, "business");
+          assert.equal(back.unreadCount, 1);
+          assert.equal(back.lastMessage.body, "Opet ja");
+          assert.deepEqual(await bodies(owner), ["Opet ja"]);
+        },
+      );
+
       assert.deepEqual(await outside(), baseline);
     } finally {
       try {
