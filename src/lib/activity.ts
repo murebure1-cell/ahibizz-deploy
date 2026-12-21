@@ -27,7 +27,7 @@ export type ActivityKind =
   | "partnership"
   /** Bedževi djelatnosti (0114): a level the business newly reached. */
   | "badge"
-  /** Recenzije (0119): the owner's first answer to the member's review. */
+  /** Recenzije: the owner's first answer to the member's review (0119), a new review to the owner (0130). */
   | "review";
 /** The filters of the notification list (`?group=`), each a set of kinds. */
 export const activityGroups = {
@@ -139,7 +139,8 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     return msg("Saradnja je potvrđena");
   }
   if (kind === "badge") return msg("Novi bedž djelatnosti");
-  if (kind === "review") return msg("Odgovor na recenziju");
+  if (kind === "review")
+    return action === "review" ? msg("Nova recenzija") : msg("Odgovor na recenziju");
   if (kind === "reel")
     return action === "published" ? msg("Reel je objavljen") : msg("Reel je vraćen");
   return labels[kind][action as keyof (typeof labels)[typeof kind]] ?? msg("Promjena termina");
@@ -172,6 +173,10 @@ export function activityText(row: ActivityRow, t: Translate, locale: Locale = "b
       ? t("{business} je sada vidljiva svima.", { business })
       : t("{business} je vraćena na doradu.", { business });
   if (row.kind === "badge") return t("{business} je osvojila novi bedž.", { business });
+  if (row.kind === "review" && row.action === "review")
+    return subject
+      ? t("{business} je dobila ocjenu {rating} od 5.", { business, rating: subject })
+      : t("{business} je dobila novu recenziju.", { business });
   if (row.kind === "review") return t("{business} ti je odgovorio na recenziju.", { business });
   if (row.kind === "partnership" && row.action === "request" && subject)
     return t("{partner} navodi tvoju djelatnost {business} kao partnera.", {

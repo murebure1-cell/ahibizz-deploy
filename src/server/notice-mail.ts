@@ -606,7 +606,8 @@ export async function deliverNextNoticeMail(
 }
 
 /**
- * "Nova recenzija" to the owner of the reviewed business, once per review: a member's first
+ * "Nova recenzija" to the owner of the reviewed business, by e-mail and in the bell (and so on
+ * her phone), once per review: a member's first
  * save, or a guest's review when its link is confirmed. Whether it is still shown is decided at
  * sending.
  */
@@ -619,5 +620,12 @@ export async function queueReviewNotice(client: Query, reviewId: string): Promis
       [reviewId],
     )
   ).rows[0]?.owner;
-  if (owner) await queueNotice(client, "new-review", owner, { reviewId });
+  if (!owner) return;
+  await queueNotice(client, "new-review", owner, { reviewId });
+  await client.query(
+    `INSERT INTO account_activity(recipient_id,kind,subject_id,version,action,business_id,owner_side)
+     SELECT $2,'review',r.id,1,'review',r.business_id,true FROM business_review r WHERE r.id=$1
+     ON CONFLICT (recipient_id,kind,subject_id,version) DO NOTHING`,
+    [reviewId, owner],
+  );
 }

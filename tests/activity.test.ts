@@ -136,6 +136,16 @@ test("every kind and action has a title and a whole sentence of its own, in each
     activityText(reply, translator("en"), "en"),
     "Studio Sestre replied to your review.",
   );
+  const given = {
+    ...event,
+    ownerSide: true,
+    kind: "review",
+    action: "review",
+    businessTitle: "Studio Sestre",
+    subjectName: "5",
+  } as const;
+  assert.equal(activityLabel(given), "Nova recenzija");
+  assert.equal(activityText(given, t), "Studio Sestre je dobila ocjenu 5 od 5.");
   const message = { ...member, kind: "message", action: "message" } as const;
   assert.equal(
     activityText({ ...message, preview: "Auto je spreman, možete doći." }, t),
