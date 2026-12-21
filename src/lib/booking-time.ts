@@ -1,4 +1,4 @@
-import type { BookingSlot, BookingWindow } from "./booking";
+import { type BookingSlot, type BookingWindow, longestService } from "./booking";
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -205,7 +205,7 @@ export function dailySlots({
     !Number.isFinite(now.getTime()) ||
     !Number.isInteger(durationMinutes) ||
     durationMinutes < 15 ||
-    durationMinutes > 240 ||
+    durationMinutes > longestService ||
     durationMinutes % 5 !== 0 ||
     !Array.isArray(windows) ||
     !Array.isArray(occupied)

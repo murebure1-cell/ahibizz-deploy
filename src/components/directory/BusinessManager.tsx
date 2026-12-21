@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readOverview } from "../../lib/account-overview";
-import type { BookingSettings } from "../../lib/booking";
+import { type BookingSettings, longestService } from "../../lib/booking";
 import {
   bookingActorRequest,
   bookingError,
@@ -197,7 +197,7 @@ function readBookingSettings(value: unknown): BookingSettings {
       typeof service.active !== "boolean" ||
       !Number.isInteger(service.durationMinutes) ||
       service.durationMinutes < 15 ||
-      service.durationMinutes > 240 ||
+      service.durationMinutes > longestService ||
       service.durationMinutes % 5 !== 0 ||
       !Number.isInteger(service.priceMinor) ||
       service.priceMinor < 0 ||
