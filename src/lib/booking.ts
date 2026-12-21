@@ -79,6 +79,9 @@ export type BookingAction =
   | "propose"
   | "accept";
 export type BookingListView = "upcoming" | "history";
+/** The longest service, in minutes; an entry the owner writes in may last up to 31 days. */
+export const longestService = 720;
+export const longestJob = 31 * 1440;
 export type BookingEntry = BookingSlot & {
   id: string;
   businessId: string;
@@ -106,11 +109,13 @@ export type BookingEntry = BookingSlot & {
   womenOnly?: boolean;
   /** Add-ons chosen in the request; priceMinor stays the service's own price. */
   addons?: RequestAddon[];
-  /** What the member wrote with the request. */
+  /** What the member wrote with the request, or the owner with a job of hers. */
   note?: string | null;
   /** Another time the owner offered for a waiting request; it is not held. */
   proposedStartsAt?: string | null;
   proposedEndsAt?: string | null;
+  /** The owner put it beside what was already at that time. */
+  parallel?: boolean;
   /** Owner's calendar only: which visit of this client this is here; null when unknown. */
   visitCount?: number | null;
   /** Owner's calendar only: the photo of a member whose profile is public. */

@@ -16,6 +16,8 @@ import {
   bookingStaffLimit,
   bookingStatusLabels,
   bookingWeekdays,
+  longestJob,
+  longestService,
 } from "../../lib/booking";
 import {
   BookingRequestError,
@@ -148,7 +150,7 @@ function readSettings(value: unknown): BookingSettings {
       !service.id ||
       typeof service.name !== "string" ||
       !service.name.trim() ||
-      !integer(service.durationMinutes, 15, 240) ||
+      !integer(service.durationMinutes, 15, longestService) ||
       service.durationMinutes % 5 !== 0 ||
       !integer(service.priceMinor, 0, 10000000) ||
       typeof service.active !== "boolean"
@@ -214,7 +216,7 @@ function readEntry(value: unknown, businessId: string): BookingEntry {
   }
   if (value.womenOnly !== undefined && typeof value.womenOnly !== "boolean")
     throw new Error("invalid_entry");
-  if (value.durationMinutes !== null && !integer(value.durationMinutes, 15, 240))
+  if (value.durationMinutes !== null && !integer(value.durationMinutes, 1, longestJob))
     throw new Error("invalid_entry");
   return value as BookingEntry;
 }
@@ -286,7 +288,7 @@ function settingsBody(draft: Draft, version: number): BookingSettingsInput {
     const priceMinor = minorValue(service.price);
     if (
       !service.name.trim() ||
-      !integer(durationMinutes, 15, 240) ||
+      !integer(durationMinutes, 15, longestService) ||
       durationMinutes % 5 !== 0 ||
       priceMinor === null
     )
@@ -1304,7 +1306,7 @@ function BookingWorkspace({
                     <input
                       type="number"
                       min={15}
-                      max={240}
+                      max={longestService}
                       step={5}
                       required
                       value={service.duration}

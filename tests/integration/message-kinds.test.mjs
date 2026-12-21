@@ -664,6 +664,37 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       await t.test(
+        "one phone gets the notifications of both accounts signed in on it",
+        async () => {
+          const { applyNativePush } = await import("../../src/server/push/native.ts");
+          const phone = randomBytes(24).toString("hex");
+          const change = { action: "register", token: phone };
+          const holders = async () =>
+            (
+              await pool.query(
+                "SELECT user_id FROM native_push_device WHERE token=$1 ORDER BY user_id",
+                [phone],
+              )
+            ).rows.map((row) => row.user_id);
+          const both = [`s_${owner.id}`, `s_${quiet.id}`];
+          await applyNativePush(pool, owner.id, both[0], change, both);
+          assert.deepEqual(await holders(), [owner.id, quiet.id].sort());
+          // Another person signs in on that phone and neither account is on it any more.
+          await applyNativePush(pool, other.id, `s_${other.id}`, change, [`s_${other.id}`]);
+          assert.deepEqual(await holders(), [other.id]);
+          await applyNativePush(pool, owner.id, both[0], change, both);
+          await applyNativePush(
+            pool,
+            quiet.id,
+            both[1],
+            { action: "unregister", token: phone },
+            both,
+          );
+          assert.deepEqual(await holders(), []);
+        },
+      );
+
+      await t.test(
         "a conversation is deleted for one side only, an own message for both",
         async () => {
           const talk = (

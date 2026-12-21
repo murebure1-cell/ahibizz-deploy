@@ -12,6 +12,12 @@ export type FcmPayload = {
   id: string;
   activityId?: string;
   threadId?: string;
+  /** The account it is for, among those signed in on the phone. */
+  accountId?: string;
+  /** What is shown: the bell's own title and sentence. Without it the generic words stand. */
+  notice?: { title: string; text: string };
+  /** What waits for the administration (account_activity, kind admin). */
+  admin?: string;
   about?: "friend-request" | "friend-accepted" | "offer" | "job" | "partnership" | "badge";
 };
 export type FcmOutcome = "accepted" | "unregistered" | "retry" | "failed";
@@ -44,7 +50,7 @@ export function fcmAssertion(config: FcmConfiguration, nowSeconds: number): stri
   return `${unsigned}.${createSign("RSA-SHA256").update(unsigned).sign(config.privateKey, "base64url")}`;
 }
 
-// The same generic words the browser's notification shows; never what a message says.
+// The generic words the browser's notification shows, for what the bell no longer has.
 const words = ({ kind, about }: FcmPayload) =>
   about === "friend-request"
     ? "Imaš novi zahtjev za prijateljstvo."
@@ -62,23 +68,27 @@ const words = ({ kind, about }: FcmPayload) =>
                 ? "Imaš novu obavijest."
                 : "Imaš novu poruku.";
 
+/** The channel the app makes, with sound and vibration; a channel's settings never change after it is made. */
+export const nativePushChannel = "ahibizz-obavijesti";
+
 /**
  * One message for one device. It is a data message in the shape the app's notification library
  * reads: `title` and `message` are shown, `body` reaches the app when the notification is tapped.
  */
-export function fcmRequest(projectId: string, token: string, payload: FcmPayload) {
+export function fcmRequest(projectId: string, token: string, { notice, ...payload }: FcmPayload) {
   return {
     url: `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     body: {
       message: {
         token,
         data: {
-          title: "AhiBizz",
-          message: words(payload),
-          channelId: "default",
+          title: notice?.title ?? "AhiBizz",
+          message: notice?.text ?? words(payload),
+          channelId: nativePushChannel,
           body: JSON.stringify(payload),
         },
-        android: { priority: "HIGH", ttl: "300s" },
+        // A phone that was off or without a network still gets it within a day.
+        android: { priority: "HIGH", ttl: "86400s" },
       },
     },
   };

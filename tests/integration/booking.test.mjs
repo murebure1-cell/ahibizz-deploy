@@ -1052,6 +1052,86 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           (await action(professional, created.data.entry, "complete")).data.entry.status,
           "completed",
         );
+        // A job the owner drew on the calendar: longer than any service, over two days, with whose
+        // it is. Nobody books into it, and it is free again when he frees it.
+        const job = await request("POST", `${ownerPath}/entries`, {
+          actor: professional,
+          key: randomUUID(),
+          body: {
+            kind: "block",
+            configurationVersion: settings.version,
+            startsAt: "2030-01-29T10:07:00.000Z",
+            endsAt: "2030-01-30T13:00:00.000Z",
+            clientName: "Amir, Golf 5",
+            clientPhone: "+387 61 000 000",
+          },
+        });
+        assert.equal(job.status, 201);
+        assert.deepEqual(
+          [job.data.entry.clientName, job.data.entry.clientPhone, job.data.entry.serviceId],
+          ["Amir, Golf 5", "+387 61 000 000", null],
+        );
+        const intoJob = () =>
+          request("POST", `${publicPath}/requests`, {
+            actor: customer,
+            key: randomUUID(),
+            body: quote(serviceId, "2030-01-30T10:00:00.000Z"),
+          });
+        assert.equal((await intoJob()).status, 409);
+        assert.equal(
+          (await action(professional, job.data.entry, "cancel")).data.entry.status,
+          "cancelled",
+        );
+        // Two cars at once: only when the owner says so, with the service stretched for this one job.
+        const write = (body) =>
+          request("POST", `${ownerPath}/entries`, {
+            actor: professional,
+            key: randomUUID(),
+            body: { configurationVersion: settings.version, clientName: "Amir", ...body },
+          });
+        const car = {
+          kind: "manual",
+          serviceId,
+          startsAt: "2030-01-28T07:00:00.000Z",
+          endsAt: "2030-01-28T15:20:00.000Z",
+          note: "Passat B8, veliki servis",
+        };
+        const firstCar = await write(car);
+        assert.equal(firstCar.status, 201);
+        assert.deepEqual(
+          [firstCar.data.entry.durationMinutes, firstCar.data.entry.note],
+          [500, "Passat B8, veliki servis"],
+        );
+        const beside = { ...car, startsAt: "2030-01-28T09:00:00.000Z", clientName: "Haris" };
+        assert.equal((await write(beside)).data.code, "SLOT_UNAVAILABLE");
+        const secondCar = await write({ ...beside, parallel: true });
+        assert.equal(secondCar.status, 201);
+        assert.equal(secondCar.data.entry.parallel, true);
+        assert.equal(
+          (
+            await request("POST", `${publicPath}/requests`, {
+              actor: customer,
+              key: randomUUID(),
+              body: quote(serviceId, "2030-01-28T10:00:00.000Z"),
+            })
+          ).status,
+          409,
+        );
+        // A request that was there first is still answered with a car put beside it.
+        for (const one of [firstCar, secondCar])
+          assert.equal((await action(professional, one.data.entry, "cancel")).status, 200);
+        const waiting = await request("POST", `${publicPath}/requests`, {
+          actor: customer,
+          key: randomUUID(),
+          body: quote(serviceId, "2030-01-28T10:00:00.000Z"),
+        });
+        assert.equal(waiting.status, 201);
+        const third = await write({ ...car, parallel: true });
+        assert.equal(third.status, 201);
+        const approved = await action(professional, waiting.data.entry, "approve");
+        assert.equal(approved.data.entry.status, "confirmed");
+        for (const one of [third.data.entry, approved.data.entry])
+          assert.equal((await action(professional, one, "cancel")).status, 200);
         const block = await request("POST", `${ownerPath}/entries`, {
           actor: professional,
           key: randomUUID(),
