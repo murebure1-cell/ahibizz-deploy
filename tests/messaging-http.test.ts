@@ -201,7 +201,11 @@ test("unsupported paths and verbs and foreign/duplicate/coerced query input neve
   const f = fixture();
   for (const [method, path] of [
     ["PUT", "/api/messaging/threads"],
-    ["DELETE", `/api/messaging/threads/${id}`],
+    ["DELETE", "/api/messaging/threads"],
+    ["DELETE", `/api/messaging/threads/${id}/messages`],
+    ["DELETE", `/api/messaging/threads/${id}/read`],
+    ["GET", `/api/messaging/threads/${id}/messages/${messageId}`],
+    ["POST", `/api/messaging/threads/${id}/messages/${messageId}`],
     ["GET", `/api/messaging/threads/${id}/messages`],
     ["GET", "/api/messaging/threads/not-a-uuid"],
     ["POST", `/api/messaging/threads/${id}`],
@@ -522,4 +526,35 @@ test("the writing dots: a GET asks, a POST of true or false tells, both without 
       ["typing", id, true],
     ],
   );
+});
+
+test("a conversation and a message are deleted only from our own pages", async () => {
+  const calls: unknown[][] = [];
+  const handler = createMessagingHttpHandler({
+    baseURL,
+    service: {
+      clear: async (_: Headers, ...rest: unknown[]) => void calls.push(["clear", ...rest]),
+      remove: async (_: Headers, ...rest: unknown[]) => void calls.push(["remove", ...rest]),
+    } as unknown as MessagingService,
+  });
+  const send = (path: string, origin?: string) =>
+    handler(
+      new Request(`${baseURL}/api/messaging/threads/${path}`, {
+        method: "DELETE",
+        headers: origin ? { origin } : {},
+      }),
+    );
+  assert.equal((await send(id)).status, 403);
+  assert.equal((await send(id, "https://drugi.invalid")).status, 403);
+  assert.equal((await send(`${id}?sve=1`, baseURL)).status, 400);
+  assert.deepEqual(calls, []);
+  for (const path of [id, `${id}/messages/${messageId}`]) {
+    const answer = await send(path, baseURL);
+    assert.equal(answer.status, 200);
+    assert.deepEqual(await answer.json(), { deleted: true });
+  }
+  assert.deepEqual(calls, [
+    ["clear", id],
+    ["remove", id, messageId],
+  ]);
 });

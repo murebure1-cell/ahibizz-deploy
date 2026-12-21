@@ -157,6 +157,9 @@ test("thread DTOs expose only conversation fields and retain blocked and unread 
     ),
     thread({ latestSequence: 0, readSequence: 0, unreadCount: 0, lastMessage: null }),
   );
+  // Deleted from this person's side: read to the end, with nothing to show.
+  const cleared = thread({ readSequence: 2, unreadCount: 0, lastMessage: null });
+  assert.deepEqual(readChatThread(cleared), cleared);
   const invalid = [
     { id: "../thread" },
     { title: "" },
