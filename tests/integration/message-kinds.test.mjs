@@ -145,39 +145,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       let thread;
 
       await t.test(
-        "the owner of a published business is greeted once, by one message",
-        async () => {
-          const { welcomeOwner, welcomeText } = await import("../../src/server/welcome-message.ts");
-          const administration = await actor("Administration"),
-            greeted = await actor("Greeted"),
-            shop = { id: randomUUID(), title: "Radnja Primjer" };
-          await pool.query(
-            `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,published_at)
-           VALUES($1,$2,$3,$4,'Tuzla','published',now())`,
-            [shop.id, greeted.id, shop.title, category],
-          );
-          await welcomeOwner(administration.headers, shop, messaging);
-          await welcomeOwner(administration.headers, shop, messaging);
-          const { items } = readChatThreadPage(
-            await messaging.list(greeted.headers, { inbox: "business" }),
-          );
-          assert.equal(items.length, 1);
-          assert.equal(items[0].unreadCount, 1);
-          const read = readChatConversation(await messaging.read(greeted.headers, items[0].id, {}));
-          assert.deepEqual(
-            read.items.map((message) => message.body),
-            [welcomeText(shop.title)],
-          );
-          // A business of the administration itself: no message to oneself.
-          await deny(
-            () => welcomeOwner(greeted.headers, shop, messaging),
-            400,
-            "SELF_MESSAGE_NOT_ALLOWED",
-          );
-        },
-      );
-
-      await t.test(
         "a conversation is headed by the business's logo for its customer and by the member for the owner",
         async () => {
           thread = (
@@ -824,6 +791,39 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       assert.deepEqual(await outside(), baseline);
+
+      await t.test(
+        "the owner of a published business is greeted once, by one message",
+        async () => {
+          const { welcomeOwner, welcomeText } = await import("../../src/server/welcome-message.ts");
+          const administration = await actor("Administration"),
+            greeted = await actor("Greeted"),
+            shop = { id: randomUUID(), title: "Radnja Primjer" };
+          await pool.query(
+            `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,published_at)
+           VALUES($1,$2,$3,$4,'Tuzla','published',now())`,
+            [shop.id, greeted.id, shop.title, category],
+          );
+          await welcomeOwner(administration.headers, shop, messaging);
+          await welcomeOwner(administration.headers, shop, messaging);
+          const { items } = readChatThreadPage(
+            await messaging.list(greeted.headers, { inbox: "business" }),
+          );
+          assert.equal(items.length, 1);
+          assert.equal(items[0].unreadCount, 1);
+          const read = readChatConversation(await messaging.read(greeted.headers, items[0].id, {}));
+          assert.deepEqual(
+            read.items.map((message) => message.body),
+            [welcomeText(shop.title)],
+          );
+          // A business of the administration itself: no message to oneself.
+          await deny(
+            () => welcomeOwner(greeted.headers, shop, messaging),
+            400,
+            "SELF_MESSAGE_NOT_ALLOWED",
+          );
+        },
+      );
     } finally {
       try {
         if (pool) await pool.end();
