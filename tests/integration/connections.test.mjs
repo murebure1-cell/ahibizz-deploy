@@ -800,7 +800,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           );
           assert.deepEqual(
             phone.map(({ token, data: { id, ...data } }) => ({ token, data })),
-            [{ token: devices[bob.user.id].token, data: { ...asked, accountId: bob.user.id } }],
+            [
+              {
+                token: devices[bob.user.id].token,
+                data: {
+                  ...asked,
+                  accountId: bob.user.id,
+                  notice: {
+                    title: "Novi zahtjev za prijateljstvo",
+                    text: "Neko želi da te doda u prijatelje.",
+                  },
+                },
+              },
+            ],
           );
           assert.deepEqual(await queued(), []);
 

@@ -1,5 +1,8 @@
 import type { Pool } from "pg";
 import { sendNotification } from "web-push";
+import { type ActivityRow, activityLabel, activityText } from "../../lib/activity";
+import { translator } from "../../lib/i18n/translate-catalog";
+import { activityListSql } from "../account-activity";
 import { getAuthDatabasePool, readAuthConfiguration } from "../auth/service";
 import { type FcmOutcome, type FcmPayload, getFcmSender } from "./fcm";
 import { readPushSubscription, signingKeys } from "./service";
@@ -10,6 +13,28 @@ type Job = {
   device_id: string | null;
   attempts: number;
 };
+/**
+ * The words on the phone, as drawn ("Zaključan ekran"): the bell's title and its sentence. A
+ * message says who writes and never what: it passes through Google and shows on a locked screen.
+ */
+export function pushNotice(row: ActivityRow): { title: string; text: string } {
+  const t = translator("bs");
+  const title = t(activityLabel(row));
+  const who = row.personName ?? row.businessTitle;
+  if (row.kind === "message") return { title, text: who ? `Piše ti ${who}.` : `${title}.` };
+  if (row.kind === "admin" && row.businessTitle) return { title, text: row.businessTitle };
+  return { title, text: activityText(row, t) };
+}
+async function noticeOf(pool: Pool, accountId: unknown, activityId: unknown) {
+  if (typeof accountId !== "string" || typeof activityId !== "string") return {};
+  const row = (
+    await pool.query<ActivityRow>(
+      `SELECT * FROM (${activityListSql}) bell WHERE bell.id=$2::uuid LIMIT 1`,
+      [accountId, activityId],
+    )
+  ).rows[0];
+  return row ? { notice: pushNotice(row) } : {};
+}
 type NativeSend = (token: string, payload: FcmPayload) => Promise<FcmOutcome>;
 export async function dispatchDuePush(
   pool: Pool,
@@ -125,6 +150,7 @@ export async function dispatchDuePush(
               ...(typeof device.activity_id === "string" ? { activityId: device.activity_id } : {}),
               ...(typeof device.thread_id === "string" ? { threadId: device.thread_id } : {}),
               ...about,
+              ...(await noticeOf(pool, device.account_id, device.activity_id)),
               // Two accounts may share the phone: the tap opens the one this is for.
               ...(typeof device.account_id === "string" ? { accountId: device.account_id } : {}),
               ...(typeof device.admin_activity === "string"

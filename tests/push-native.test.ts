@@ -15,7 +15,7 @@ import {
   createNativePushHandler,
   readNativePushChange,
 } from "../src/server/push/native";
-import { dispatchDuePush } from "../src/server/push/worker";
+import { dispatchDuePush, pushNotice } from "../src/server/push/worker";
 
 // A key made here, for these tests only.
 const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -415,14 +415,58 @@ test("erasing an account removes the phones it registered", async () => {
   );
 });
 
-test("what waits for the administration is named, on a phone that may hold her own account too", () => {
+test("the phone shows the bell's title and sentence, and of a message only who writes", () => {
+  const row = {
+    id: "a1",
+    version: 1,
+    subjectId: "s1",
+    businessId: "b1",
+    subjectName: null,
+    personId: null,
+    startsAt: null,
+    timezone: null,
+    ownerSide: false,
+    happenedAt: "",
+    unread: true,
+  };
+  assert.deepEqual(
+    pushNotice({ ...row, kind: "admin", action: "business", businessTitle: "Pekara Zrno" }),
+    { title: "Nova djelatnost čeka pregled", text: "Pekara Zrno" },
+  );
+  assert.deepEqual(
+    pushNotice({
+      ...row,
+      kind: "message",
+      action: "message",
+      businessTitle: null,
+      personName: "Faruk",
+      preview: "Tajna",
+    }),
+    { title: "Nova poruka", text: "Piše ti Faruk." },
+  );
+  assert.deepEqual(
+    pushNotice({
+      ...row,
+      kind: "offer",
+      action: "published",
+      businessTitle: "Pekara Zrno",
+      subjectName: "−20% na kolače",
+    }),
+    { title: "Nova akcija", text: "Pekara Zrno: −20% na kolače." },
+  );
   const { message } = fcmRequest(config.projectId, token, {
     kind: "activity",
     id: "job-1",
     accountId: "u-admin",
     admin: "business",
+    notice: { title: "Nova djelatnost čeka pregled", text: "Pekara Zrno" },
   }).body;
-  assert.equal(message.data.title, "AhiBizz administracija");
-  assert.equal(message.data.message, "Nova djelatnost čeka odobrenje.");
-  assert.equal(JSON.parse(message.data.body).accountId, "u-admin");
+  assert.equal(message.data.title, "Nova djelatnost čeka pregled");
+  assert.equal(message.data.message, "Pekara Zrno");
+  assert.deepEqual(JSON.parse(message.data.body), {
+    kind: "activity",
+    id: "job-1",
+    accountId: "u-admin",
+    admin: "business",
+  });
 });
