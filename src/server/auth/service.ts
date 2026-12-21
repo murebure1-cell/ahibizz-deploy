@@ -12,7 +12,7 @@ import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
 import { openProfileAtEntry } from "../people-first-profile";
 import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
-import { createAppHandoff } from "./app-handoff";
+import { administrationAccount, createAppHandoff, notForThisAccount } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
 import { type AuthIngressConfiguration, authIpAddressHeaders } from "./ingress";
 import { type AuthEmailSender, createSmtpSender, guardedAuthEmailSender } from "./mail";
@@ -48,10 +48,25 @@ export async function readCurrentAuthUser(pool: Pool, id: string): Promise<Curre
   return user;
 }
 
-/** The provider of an OAuth callback; Better Auth reports the path as a pattern or as sent. */
+type AuthRequestContext = {
+  path?: string;
+  params?: Record<string, unknown>;
+  body?: { provider?: unknown; idToken?: unknown } | null;
+};
+
+/** The native app's Google sign-in: a token the phone got from Google, not a browser redirect. */
+export const signsInFromApp = (context: AuthRequestContext | null | undefined) =>
+  context?.path === "/sign-in/social" && Boolean(context.body?.idToken);
+
+/**
+ * The provider that vouched for the person: of an OAuth callback (Better Auth reports the path as
+ * a pattern or as sent), or of the verified token the native app brought.
+ */
 export function oauthCallbackProvider(
-  context: { path?: string; params?: Record<string, unknown> } | null | undefined,
+  context: AuthRequestContext | null | undefined,
 ): string | null {
+  if (signsInFromApp(context))
+    return typeof context?.body?.provider === "string" ? context.body.provider : null;
   const path = context?.path;
   if (!path?.startsWith("/callback/")) return null;
   const id = context?.params?.id ?? path.slice("/callback/".length);
@@ -140,6 +155,9 @@ export function createAuthService(options: {
     trustedOrigins: [baseURL],
     logger: { disabled: true },
     telemetry: { enabled: false },
+    // A provider's answer that no longer matches a started sign-in (opened twice, or in another
+    // window) has no way back of its own; the library's page for it does not exist here.
+    onAPIError: { errorURL: `${baseURL}/prijava?google=1` },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -323,7 +341,13 @@ export function createAuthService(options: {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, context) => {
+            // The administration works on the website only, as in app-handoff.ts.
+            if (
+              signsInFromApp(context) &&
+              (await administrationAccount(options.pool, session.userId))
+            )
+              throw notForThisAccount();
             let user: CurrentAuthUser | null;
             try {
               user = await readCurrentAuthUser(options.pool, session.userId);

@@ -35,4 +35,12 @@ test("only a Google callback may keep Google's email confirmation", () => {
   assert.equal(oauthCallbackProvider({ path: "/callback/:id" }), null);
   assert.equal(oauthCallbackProvider({ path: "/sign-up/email" }), null);
   assert.equal(oauthCallbackProvider(null), null);
+  // The native app: only with Google's own token beside the provider's name.
+  const app = { provider: "google", idToken: { token: "t", nonce: "n" } };
+  assert.equal(oauthCallbackProvider({ path: "/sign-in/social", body: app }), "google");
+  assert.equal(
+    oauthCallbackProvider({ path: "/sign-in/social", body: { provider: "google" } }),
+    null,
+  );
+  assert.equal(oauthCallbackProvider({ path: "/sign-up/email", body: app }), null);
 });

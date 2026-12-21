@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { createServer, request as localHttpRequest } from "node:http";
 import path from "node:path";
 import test from "node:test";
@@ -2495,6 +2495,115 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const confirmed = await signIn({ ...profile, email_verified: true });
           assert.equal(confirmed.data?.user.id, localId);
           assert.deepEqual(await links(), [{ userId: localId }]);
+        },
+      );
+      await t.test(
+        "the native app signs in with Google's own token, and only with it",
+        async () => {
+          const { createAuthHttpHandler } = await import("../../src/server/auth-http.ts");
+          const clientId = "fixture-google-id";
+          const googleAuth = createAuthService({
+            pool,
+            baseURL,
+            secret: randomBytes(32).toString("hex"),
+            google: { clientId, clientSecret: randomBytes(32).toString("hex") },
+            sendEmail: async () => assert.fail("Google sign-in from the app sends no mail"),
+          });
+          const http = createAuthHttpHandler({
+            auth: googleAuth,
+            baseURL,
+            readUser: (id) => readCurrentAuthUser(pool, id),
+            socialProviders: ["google"],
+          });
+          const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+          const strangers = generateKeyPairSync("rsa", { modulusLength: 2048 });
+          const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+          const nonce = randomBytes(32).toString("base64url");
+          const now = Math.floor(Date.now() / 1000);
+          const signIn = async (claims, { key = keys.privateKey, sent = nonce } = {}) => {
+            const head = part({ alg: "RS256", kid: "fixture-key", typ: "JWT" });
+            const body = part({
+              iss: "https://accounts.google.com",
+              aud: clientId,
+              iat: now,
+              exp: now + 600,
+              email_verified: true,
+              name: "App fixture",
+              nonce,
+              ...claims,
+            });
+            const text = `${head}.${body}`;
+            const token = `${text}.${sign("RSA-SHA256", Buffer.from(text), key).toString("base64url")}`;
+            return http(
+              new Request(`${baseURL}/api/auth/sign-in/social`, {
+                method: "POST",
+                headers: { Origin: baseURL, "Content-Type": "application/json" },
+                body: JSON.stringify({ provider: "google", idToken: { token, nonce: sent } }),
+              }),
+            );
+          };
+          const blocked = globalThis.fetch;
+          globalThis.fetch = async (input) => {
+            assert.equal(String(input?.url ?? input), "https://www.googleapis.com/oauth2/v3/certs");
+            return Response.json({
+              keys: [
+                {
+                  ...keys.publicKey.export({ format: "jwk" }),
+                  kid: "fixture-key",
+                  alg: "RS256",
+                  use: "sig",
+                },
+              ],
+            });
+          };
+          const users = async (address) =>
+            (
+              await pool.query(
+                'SELECT id, "emailVerified", approval FROM auth_user WHERE email = $1',
+                [address],
+              )
+            ).rows;
+          try {
+            const person = { sub: "app-google-subject", email: "app-google@fixture.invalid" };
+            for (const [claims, options] of [
+              [{ ...person, aud: "another-client" }],
+              [{ ...person, iss: "https://evil.invalid" }],
+              [{ ...person, iat: now - 7200, exp: now - 3600 }],
+              [person, { key: strangers.privateKey }],
+              [person, { sent: randomBytes(32).toString("base64url") }],
+            ])
+              assert.equal((await signIn(claims, options)).status, 401);
+            assert.deepEqual(await users(person.email), []);
+
+            const response = await signIn(person);
+            assert.equal(response.status, 200);
+            assert.deepEqual(await response.json(), { ok: true });
+            const cookies = new Cookies();
+            cookies.read(response);
+            const [created] = await users(person.email);
+            assert.equal(created.emailVerified, true);
+            assert.equal(created.approval, "approved");
+            const session = await http(
+              new Request(`${baseURL}/api/auth/get-session`, {
+                headers: { cookie: cookies.header() },
+              }),
+            );
+            assert.equal((await session.json()).user.id, created.id);
+            // The same person again: the same account, not a second one.
+            assert.equal((await signIn(person)).status, 200);
+            assert.equal((await users(person.email)).length, 1);
+
+            // The administration account stays on the website, however Google vouches for it.
+            await pool.query("UPDATE auth_user SET account_kind = 'administration' WHERE id = $1", [
+              created.id,
+            ]);
+            const refused = await signIn(person);
+            assert.equal(refused.status, 403);
+            assert.deepEqual(await refused.json(), { code: "APP_SIGN_IN_NOT_ALLOWED" });
+            assert.deepEqual(refused.headers.getSetCookie(), []);
+          } finally {
+            globalThis.fetch = blocked;
+          }
         },
       );
       assert.ok(

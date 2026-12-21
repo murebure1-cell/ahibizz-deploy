@@ -25,7 +25,14 @@ const fields: Record<string, readonly string[]> = {
   "/send-verification-email": ["email", "callbackURL"],
   "/request-password-reset": ["email", "redirectTo"],
   "/reset-password": ["newPassword", "token"],
-  "/sign-in/social": ["provider", "callbackURL", "errorCallbackURL", "newUserCallbackURL"],
+  // idToken: the native app, where the phone itself asked Google (appIdToken below).
+  "/sign-in/social": [
+    "provider",
+    "callbackURL",
+    "errorCallbackURL",
+    "newUserCallbackURL",
+    "idToken",
+  ],
   // The native app trades its one-time code for a session; starting one is server-only.
   "/app-handoff/exchange": ["code", "verifier"],
 };
@@ -36,6 +43,20 @@ const providerAuthorizeOrigins: Record<string, string> = {
   google: "https://accounts.google.com",
 };
 const prefix = "/api/auth";
+
+/** Google's signed answer to the app, with the nonce the app asked under; the library checks both. */
+function appIdToken(value: unknown): value is { token: string; nonce: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const { token, nonce, ...rest } = value as Record<string, unknown>;
+  return (
+    Object.keys(rest).length === 0 &&
+    typeof token === "string" &&
+    token.length <= 4096 &&
+    /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token) &&
+    typeof nonce === "string" &&
+    /^[\w-]{22,128}$/.test(nonce)
+  );
+}
 
 function reply(body: unknown, status = 200, headers?: Headers) {
   const output = new Headers(headers);
@@ -116,6 +137,7 @@ export function createAuthHttpHandler(options: {
     if (request.url.length > 8192) return reply({ code: "INVALID_REQUEST" }, 400);
     let target = request;
     let provider: string | null = null;
+    let fromApp = false;
     let signInEmail: unknown = null;
     let resendEmail: unknown = null;
     if (request.method === "POST") {
@@ -134,6 +156,8 @@ export function createAuthHttpHandler(options: {
           if (typeof body.provider !== "string" || !social.has(body.provider))
             return reply({ code: "PROVIDER_NOT_FOUND" }, 404);
           provider = body.provider;
+          fromApp = body.idToken !== undefined;
+          if (fromApp && !appIdToken(body.idToken)) return reply({ code: "INVALID_REQUEST" }, 400);
         }
         // A sign-in name instead of an address: only the administration has one.
         if (
@@ -234,7 +258,8 @@ export function createAuthHttpHandler(options: {
           return reply(null, 200, headers);
         return reply({ user, session: { expiresAt: data.session?.expiresAt } }, 200, headers);
       }
-      if (path === "/sign-in/social") {
+      // With an idToken the session cookie is already set; there is no provider page to open.
+      if (path === "/sign-in/social" && !fromApp) {
         // Hand back only the provider's own authorization page; anything else is refused.
         let next: URL | null = null;
         try {
