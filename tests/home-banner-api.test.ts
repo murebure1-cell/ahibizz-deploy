@@ -14,6 +14,9 @@ test("the app's home banner endpoint follows the home page's own rule", () => {
   assert.equal(route.match(/readSponsoredBanners\(/g)?.length, 1);
   assert.doesNotMatch(route, /readSponsoredBanner\(/);
   assert.ok(route.includes("sponsoredBannerTurn(banners) ?? (await readHomeBanner(viewer))"));
+  // "Istaknuto" is the administration's list, never a paid place.
+  assert.match(route, /readHomeFeatured\(viewer\)/);
+  assert.match(route, /featured: featured \?\? \[\]/);
   assert.match(route, /export const GET = administrationWhileClosed\(banner\);/);
   assert.match(route, /"Cache-Control": "private, no-store"/);
 });
