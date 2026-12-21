@@ -51,7 +51,7 @@ export type ChatThread = {
   latestSequence: number;
   readSequence: number;
   unreadCount: number;
-  /** `kind` says what the last message is; a picture's `body` is empty. */
+  /** `kind` says what the last message is; a picture's `body` is empty. Null also after "Obriši razgovor", until a new message. */
   lastMessage: { body: string; createdAt: string; kind?: ChatMessageKind } | null;
   image?: ChatThreadImage;
   /** Present only on a personal conversation that the other person's choice keeps closed. */
@@ -266,7 +266,7 @@ export function readChatThread(value: unknown): ChatThread {
     )
       throw new Error("invalid_chat_thread");
     lastMessage = { body: last.body, createdAt: last.createdAt, ...(kind ? { kind } : {}) };
-  } else if (row.latestSequence !== 0) throw new Error("invalid_chat_thread");
+  } else if (row.readSequence !== row.latestSequence) throw new Error("invalid_chat_thread");
   return {
     id: row.id,
     ...selected,
@@ -324,7 +324,10 @@ export function conversationReadThrough(
   before?: number,
 ): number | null {
   if (before !== undefined) return null;
-  const through = conversation.items.at(-1)?.sequence ?? 0;
+  // Nothing to show: an empty conversation, or one the person deleted from her side (already read).
+  const through =
+    conversation.items.at(-1)?.sequence ??
+    (conversation.thread.lastMessage ? 0 : conversation.thread.latestSequence);
   if (!integer(through) || through !== conversation.thread.latestSequence)
     throw new Error("invalid_chat_conversation");
   return through;
