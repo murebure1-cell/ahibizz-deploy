@@ -15,7 +15,7 @@ import {
   createNativePushHandler,
   readNativePushChange,
 } from "../src/server/push/native";
-import { dispatchDuePush } from "../src/server/push/worker";
+import { dispatchDuePush, pushNotice } from "../src/server/push/worker";
 
 // A key made here, for these tests only.
 const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -63,7 +63,7 @@ function database(state: { others?: number; present?: boolean } = {}) {
   };
 }
 
-test("registering binds the token to this account and sign-in, and moves it from another account", async () => {
+test("registering binds the token to this account and sign-in, and moves it from an account no longer on the phone", async () => {
   const db = database();
   assert.deepEqual(await applyNativePush(db as never, "u1", "s1", { action: "register", token }), {
     enabled: true,
@@ -72,14 +72,15 @@ test("registering binds the token to this account and sign-in, and moves it from
   // Another account's row for this phone goes first, with whatever was queued for it.
   assert.match(
     cleared?.sql ?? "",
-    /DELETE FROM native_push_device d WHERE \(d\.token=\$2 AND d\.user_id<>\$1\)/,
+    /DELETE FROM native_push_device d WHERE \(d\.token=\$2 AND d\.user_id<>\$1 AND/,
   );
   assert.match(cleared?.sql ?? "", /"expiresAt"<=now\(\)/);
-  assert.deepEqual(cleared?.values, ["u1", token]);
+  assert.match(cleared?.sql ?? "", /AND NOT d\.session_id=ANY\(\$3::text\[\]\)/);
+  assert.deepEqual(cleared?.values, ["u1", token, []]);
   assert.deepEqual(counted?.values, ["u1", token]);
   assert.match(
     written?.sql ?? "",
-    /ON CONFLICT\(token\) DO UPDATE SET session_id=EXCLUDED\.session_id,enabled=true/,
+    /ON CONFLICT\(token,user_id\) DO UPDATE SET session_id=EXCLUDED\.session_id,enabled=true/,
   );
   assert.deepEqual(written?.values, [token, "u1", "s1"]);
   assert.deepEqual(read?.values, [token, "u1", "s1"]);
@@ -96,7 +97,7 @@ test("a thirteenth device is refused and nothing is written", async () => {
   assert.match(db.asked[1]?.sql ?? "", /user_id=\$1 AND token<>\$2/);
 });
 
-test("status only reads, and unregistering removes only this account's row", async () => {
+test("status only reads, and unregistering silences the phone for the accounts signed in on it", async () => {
   const absent = database({ present: false });
   assert.deepEqual(
     await applyNativePush(absent as never, "u1", "s1", { action: "status", token }),
@@ -106,11 +107,14 @@ test("status only reads, and unregistering removes only this account's row", asy
   assert.match(absent.asked[0]?.sql ?? "", /^SELECT 1 .* AND enabled$/);
   const db = database();
   assert.deepEqual(
-    await applyNativePush(db as never, "u1", "s1", { action: "unregister", token }),
+    await applyNativePush(db as never, "u1", "s1", { action: "unregister", token }, ["s1", "s2"]),
     { enabled: false },
   );
   assert.deepEqual(db.asked, [
-    { sql: "DELETE FROM native_push_device WHERE token=$1 AND user_id=$2", values: [token, "u1"] },
+    {
+      sql: "DELETE FROM native_push_device WHERE token=$1 AND (user_id=$2 OR session_id=ANY($3::text[]))",
+      values: [token, "u1", ["s1", "s2"]],
+    },
   ]);
 });
 
@@ -310,10 +314,10 @@ test("the message carries the browser's generic words and where a tap leads, not
         data: {
           title: "AhiBizz",
           message: "Imaš novu poruku.",
-          channelId: "default",
+          channelId: "ahibizz-obavijesti",
           body: JSON.stringify(payload),
         },
-        android: { priority: "HIGH", ttl: "300s" },
+        android: { priority: "HIGH", ttl: "86400s" },
       },
     },
   });
@@ -409,4 +413,60 @@ test("erasing an account removes the phones it registered", async () => {
     migration,
     /session_id text NOT NULL REFERENCES auth_session\(id\) ON DELETE CASCADE/,
   );
+});
+
+test("the phone shows the bell's title and sentence, and of a message only who writes", () => {
+  const row = {
+    id: "a1",
+    version: 1,
+    subjectId: "s1",
+    businessId: "b1",
+    subjectName: null,
+    personId: null,
+    startsAt: null,
+    timezone: null,
+    ownerSide: false,
+    happenedAt: "",
+    unread: true,
+  };
+  assert.deepEqual(
+    pushNotice({ ...row, kind: "admin", action: "business", businessTitle: "Pekara Zrno" }),
+    { title: "Nova djelatnost čeka pregled", text: "Pekara Zrno" },
+  );
+  assert.deepEqual(
+    pushNotice({
+      ...row,
+      kind: "message",
+      action: "message",
+      businessTitle: null,
+      personName: "Faruk",
+      preview: "Tajna",
+    }),
+    { title: "Nova poruka", text: "Piše ti Faruk." },
+  );
+  assert.deepEqual(
+    pushNotice({
+      ...row,
+      kind: "offer",
+      action: "published",
+      businessTitle: "Pekara Zrno",
+      subjectName: "−20% na kolače",
+    }),
+    { title: "Nova akcija", text: "Pekara Zrno: −20% na kolače." },
+  );
+  const { message } = fcmRequest(config.projectId, token, {
+    kind: "activity",
+    id: "job-1",
+    accountId: "u-admin",
+    admin: "business",
+    notice: { title: "Nova djelatnost čeka pregled", text: "Pekara Zrno" },
+  }).body;
+  assert.equal(message.data.title, "Nova djelatnost čeka pregled");
+  assert.equal(message.data.message, "Pekara Zrno");
+  assert.deepEqual(JSON.parse(message.data.body), {
+    kind: "activity",
+    id: "job-1",
+    accountId: "u-admin",
+    admin: "business",
+  });
 });

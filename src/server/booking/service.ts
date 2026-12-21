@@ -1,14 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import type {
-  BookingEntry,
-  BookingServiceOption,
-  BookingSettings,
-  BookingSlot,
-  BookingStaff,
-  BookingStatus,
-  BookingWindow,
-  PublicBookingConfiguration,
+import {
+  type BookingEntry,
+  type BookingServiceOption,
+  type BookingSettings,
+  type BookingSlot,
+  type BookingStaff,
+  type BookingStatus,
+  type BookingWindow,
+  longestJob,
+  type PublicBookingConfiguration,
 } from "../../lib/booking";
 import { addDays, dailySlots, dateKey, dayBounds } from "../../lib/booking-time";
 import type { BusinessBreak, BusinessClosure } from "../../lib/business-details";
@@ -62,7 +63,7 @@ type EntryRow = Omit<
 const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
-  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons, e.note, e.proposed_starts_at AS "proposedStartsAt", e.proposed_ends_at AS "proposedEndsAt"';
+  'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons, e.note, e.parallel, e.proposed_starts_at AS "proposedStartsAt", e.proposed_ends_at AS "proposedEndsAt"';
 // The owner's calendar only. Which visit this is: confirmed and held appointments of the same
 // client before this one, plus this one; a member is matched by account, a client the owner
 // wrote in by phone (unknown without one). The photo is the one her public profile shows.
@@ -366,11 +367,13 @@ async function free(
   startsAt: string,
   endsAt: string,
   except?: string,
+  /** An answer at the entry's own time: what the owner put beside it herself does not stop it. */
+  besideJobs = false,
 ) {
   const row = (
     await client.query(
-      "SELECT id FROM booking_entry WHERE business_id = $1 AND status IN ('requested','confirmed') AND starts_at < $3 AND ends_at > $2 AND ($4::uuid IS NULL OR id <> $4) LIMIT 1",
-      [businessId, startsAt, endsAt, except ?? null],
+      "SELECT id FROM booking_entry WHERE business_id = $1 AND status IN ('requested','confirmed') AND starts_at < $3 AND ends_at > $2 AND ($4::uuid IS NULL OR id <> $4) AND NOT ($5::boolean AND parallel) LIMIT 1",
+      [businessId, startsAt, endsAt, except ?? null, besideJobs],
     )
   ).rows[0];
   if (row) fail(409, "SLOT_UNAVAILABLE");
@@ -445,6 +448,7 @@ type NewEntry = {
   womenOnly?: boolean;
   addons?: RequestAddon[];
   note?: string | null;
+  parallel?: boolean;
 };
 async function insert(
   client: PoolClient,
@@ -480,9 +484,10 @@ async function insert(
     value.womenOnly === true,
     JSON.stringify(value.addons ?? []),
     value.note ?? null,
+    value.parallel === true,
   ];
   await client.query(
-    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only,addons,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23,$24,$25)",
+    "INSERT INTO booking_entry (id,business_id,business_owner_user_id,business_title,customer_user_id,created_by_user_id,kind,status,service_id,service_name,duration_minutes,price_minor,timezone,starts_at,ends_at,client_name,client_email,client_phone,created_at,updated_at,staff_id,staff_name,staff_woman,women_only,addons,note,parallel) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22,$23,$24,$25,$26)",
     values,
   );
   await event(
@@ -890,19 +895,23 @@ export function createBookingService({
         if (config.version !== value.configurationVersion)
           fail(409, "BOOKING_CONFIGURATION_CHANGED");
         const service =
-          value.kind === "manual" ? activeService(config, value.serviceId as string) : null;
-        const endsAt = service
-          ? new Date(Date.parse(value.startsAt) + service.durationMinutes * 60000).toISOString()
-          : value.endsAt;
-        if (!endsAt || (service && value.endsAt && value.endsAt !== endsAt))
-          fail(400, "INVALID_BOOKING_INPUT");
+          value.kind === "manual"
+            ? // One she keeps only for her own calendar counts too: it is not offered to customers.
+              config.services.find((row) => row.id === value.serviceId)
+            : null;
+        if (service === undefined) fail(404, "BOOKING_SERVICE_NOT_FOUND");
+        // The owner may stretch or shorten the service for this one job.
+        const endsAt =
+          value.endsAt ??
+          (service
+            ? new Date(Date.parse(value.startsAt) + service.durationMinutes * 60000).toISOString()
+            : null);
+        if (!endsAt) fail(400, "INVALID_BOOKING_INPUT");
         future(value.startsAt, endsAt, instant);
-        if (
-          value.kind === "block" &&
-          Date.parse(endsAt) - Date.parse(value.startsAt) > 31 * 86400000
-        )
+        const minutes = (Date.parse(endsAt) - Date.parse(value.startsAt)) / 60000;
+        if (minutes > longestJob || (service && !Number.isInteger(minutes)))
           fail(400, "INVALID_BOOKING_INPUT");
-        await free(client, id, value.startsAt, endsAt);
+        if (!value.parallel) await free(client, id, value.startsAt, endsAt);
         const result = await insert(
           client,
           ctx.actor,
@@ -910,13 +919,15 @@ export function createBookingService({
           {
             kind: value.kind,
             customerId: null,
-            service,
+            service: service && { ...service, durationMinutes: minutes },
             timezone: config.timezone,
             startsAt: value.startsAt,
             endsAt,
             clientName: value.clientName,
             clientEmail: null,
             clientPhone: value.clientPhone,
+            note: value.note ?? null,
+            parallel: value.parallel,
           },
           instant,
         );
@@ -960,13 +971,14 @@ export function createBookingService({
           if (!manages || !allowed) fail(409, "INVALID_BOOKING_TRANSITION");
           if (moved.getTime() <= instant.getTime() || moved.getTime() === before.startsAt.getTime())
             fail(400, "INVALID_BOOKING_INPUT");
-          await free(
-            client,
-            before.businessId,
-            moved.toISOString(),
-            until.toISOString(),
-            before.id,
-          );
+          if (!before.parallel)
+            await free(
+              client,
+              before.businessId,
+              moved.toISOString(),
+              until.toISOString(),
+              before.id,
+            );
           if (value.action === "reschedule") {
             startsAt = moved;
             endsAt = until;
@@ -1017,6 +1029,7 @@ export function createBookingService({
             before.startsAt.toISOString(),
             before.endsAt.toISOString(),
             before.id,
+            true,
           );
         } else if (value.action === "decline") {
           if (!manages || before.status !== "requested") fail(409, "INVALID_BOOKING_TRANSITION");

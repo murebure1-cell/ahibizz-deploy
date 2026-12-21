@@ -5,6 +5,7 @@ import {
   type BookingStaffInput,
   type BookingWindow,
   bookingStaffLimit,
+  longestService,
 } from "../../lib/booking";
 import { isTimeZone } from "../../lib/booking-time";
 import { addonIdsInput } from "../request-addons";
@@ -145,7 +146,7 @@ export function settingsInput(input: unknown): BookingSettingsInput {
       name = text(row.name, 120) as string;
     if (id && seen.has(id)) fail(400, "INVALID_BOOKING_INPUT");
     if (id) seen.add(id);
-    const durationMinutes = integer(row.durationMinutes, 15, 240),
+    const durationMinutes = integer(row.durationMinutes, 15, longestService),
       priceMinor = integer(row.priceMinor, 0, 10000000);
     if (durationMinutes % 5 !== 0 || typeof row.active !== "boolean")
       fail(400, "INVALID_BOOKING_INPUT");
@@ -257,6 +258,8 @@ export function manualInput(input: unknown) {
     "endsAt",
     "clientName",
     "clientPhone",
+    "note",
+    "parallel",
     "configurationVersion",
   ]);
   if (value.kind !== "manual" && value.kind !== "block") fail(400, "INVALID_BOOKING_INPUT");
@@ -267,6 +270,9 @@ export function manualInput(input: unknown) {
   const clientPhone = text(value.clientPhone, 40, true);
   if (clientPhone && !/^[+0-9][0-9 ().-]{3,39}$/.test(clientPhone))
     fail(400, "INVALID_BOOKING_INPUT");
+  const note = text(value.note, 300, true);
+  if (value.parallel !== undefined && typeof value.parallel !== "boolean")
+    fail(400, "INVALID_BOOKING_INPUT");
   return {
     kind: value.kind as "manual" | "block",
     serviceId,
@@ -274,6 +280,9 @@ export function manualInput(input: unknown) {
     endsAt: value.endsAt === undefined ? null : instant(value.endsAt),
     clientName: text(value.clientName, 120, true),
     clientPhone,
+    // Left out when not sent, like the version below.
+    ...(note ? { note } : {}),
+    ...(value.parallel === true ? { parallel: true } : {}),
     // Omit the field for historical commands so their idempotency fingerprint stays stable.
     ...(value.configurationVersion === undefined
       ? {}
