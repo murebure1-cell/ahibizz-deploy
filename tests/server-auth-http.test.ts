@@ -205,7 +205,20 @@ test("Google routes open only when configured and only lead to Google or back to
     (await start(on, { provider: "google", errorCallbackURL: "https://evil.invalid/x" })).status,
     400,
   );
-  assert.equal((await start(on, { provider: "google", idToken: "forged" })).status, 400);
+  // The native app brings Google's token with its nonce; anything else in that place is refused.
+  const idToken = { token: "head.claims.sign", nonce: "n".repeat(43) };
+  for (const wrong of [
+    "forged",
+    null,
+    { token: idToken.token },
+    { ...idToken, nonce: "short" },
+    { ...idToken, token: "not-a-token" },
+    { ...idToken, accessToken: "a" },
+  ])
+    assert.equal((await start(on, { provider: "google", idToken: wrong })).status, 400);
+  const fromApp = await start(on, { provider: "google", idToken });
+  assert.equal(fromApp.status, 200);
+  assert.deepEqual(await fromApp.json(), { ok: true });
   // A foreign authorization address is refused, whether it arrives as Location or in the body.
   assert.equal(
     (await start(google("https://evil.invalid/o/oauth2/auth"), { provider: "google" })).status,
