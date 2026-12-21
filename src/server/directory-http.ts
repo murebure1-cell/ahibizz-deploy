@@ -7,6 +7,7 @@ import {
   getPublicDirectoryService,
   type PublicDirectoryService,
 } from "./directory";
+import { welcomeOwner } from "./welcome-message";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -123,9 +124,12 @@ export function createPublicDirectoryHttpHandler(service: PublicDirectoryService
 export function createDirectoryHttpHandler({
   service,
   baseURL,
+  welcome,
 }: {
   service: DirectoryService;
   baseURL: string;
+  /** Greets the owner of a business the administration has just let out; never fails the decision. */
+  welcome?: (headers: Headers, business: { id: string; title: string }) => Promise<unknown>;
 }) {
   const handlePublic = createPublicDirectoryHttpHandler(service);
   return async function directoryHttp(request: Request) {
@@ -194,13 +198,16 @@ export function createDirectoryHttpHandler({
           201,
         );
       if (!id) return reply({ code: "NOT_FOUND" }, 404);
-      if (change)
-        return reply({
-          business:
-            area === "review"
-              ? await service.moderate(request.headers, id, body)
-              : await service.update(request.headers, id, body),
-        });
+      if (change && area === "review") {
+        const business = await service.moderate(request.headers, id, body);
+        if (
+          (body as { status?: unknown }).status === "published" &&
+          business.status === "published"
+        )
+          await welcome?.(request.headers, business).catch(() => null);
+        return reply({ business });
+      }
+      if (change) return reply({ business: await service.update(request.headers, id, body) });
       if (remove) return reply(await service.remove(request.headers, id, body));
       if (action === "publish")
         return reply({ business: await service.publish(request.headers, id, body) });
@@ -226,10 +233,12 @@ export function createDirectoryRequestHandler({
   publicService = getPublicDirectoryService,
   privateService = getDirectoryService,
   configuration = readAuthConfiguration,
+  welcome = welcomeOwner,
 }: {
   publicService?: () => PublicDirectoryService | null;
   privateService?: () => DirectoryService | null;
   configuration?: () => { baseURL: string } | null;
+  welcome?: typeof welcomeOwner;
 } = {}) {
   return async (request: Request) => {
     try {
@@ -242,7 +251,7 @@ export function createDirectoryRequestHandler({
       const settings = configuration(),
         service = privateService();
       if (!settings || !service) return reply({ code: "DIRECTORY_UNAVAILABLE" }, 503);
-      return createDirectoryHttpHandler({ service, baseURL: settings.baseURL })(request);
+      return createDirectoryHttpHandler({ service, baseURL: settings.baseURL, welcome })(request);
     } catch {
       return reply({ code: "DIRECTORY_UNAVAILABLE" }, 503);
     }
