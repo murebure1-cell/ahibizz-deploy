@@ -449,18 +449,6 @@ export const billing: Messages = {
     "يُدفع بأرصدة Ahi، 1 KM = 10 أرصدة. تُشترى الأرصدة بالبطاقة على ahibizz.com.",
     "Ahi kredileriyle ödenir, 1 KM = 10 kredi. Krediler ahibizz.com'da kartla alınır.",
   ],
-  "Ciljanje: grad i kategorija": [
-    "Targeting: city and category",
-    "Ausrichtung: Stadt und Kategorie",
-    "الاستهداف: المدينة والفئة",
-    "Hedefleme: şehir ve kategori",
-  ],
-  "Mjesto prikaza cilja grad ili kategoriju. Drugih postavki ciljanja nema.": [
-    "A place targets a city or a category. There are no other targeting settings.",
-    "Ein Platz richtet sich nach einer Stadt oder einer Kategorie. Andere Ausrichtungen gibt es nicht.",
-    "يستهدف المكان مدينة أو فئة. لا توجد إعدادات استهداف أخرى.",
-    "Bir yer bir şehri veya bir kategoriyi hedefler. Başka hedefleme ayarı yoktur.",
-  ],
   "Spremno za početak?": [
     "Ready to start?",
     "Bereit zum Start?",
@@ -484,12 +472,6 @@ export const billing: Messages = {
     "Das Banner ist abgelehnt. Die Credits gingen an den Inhaber zurück.",
     "تم رفض اللافتة. أُعيدت الأرصدة إلى المالك.",
     "Banner reddedildi. Krediler sahibine iade edildi.",
-  ],
-  "Mjesto u tom gradu je trenutno zauzeto. Pokušaj kasnije.": [
-    "The place in that city is taken right now. Try later.",
-    "Der Platz in dieser Stadt ist gerade belegt. Versuche es später.",
-    "المكان في تلك المدينة مشغول حاليًا. حاول لاحقًا.",
-    "O şehirdeki yer şu anda dolu. Daha sonra dene.",
   ],
   "Odluka nije sačuvana. Pokušaj ponovo.": [
     "The decision was not saved. Try again.",
@@ -694,12 +676,6 @@ export const billing: Messages = {
     "الأول في البحث",
     "Aramada ilk sırada",
   ],
-  "Velika slika na početnoj, u gradu koji izabereš.": [
-    "A large picture on the home page, in the city you choose.",
-    "Ein großes Bild auf der Startseite, in der Stadt, die du wählst.",
-    "صورة كبيرة في الصفحة الرئيسية، في المدينة التي تختارها.",
-    "Seçtiğin şehirde ana sayfada büyük bir görsel.",
-  ],
   "Prvi na listi „U blizini” i istaknut marker na mapi.": [
     "First in the “Nearby” list and a highlighted marker on the map.",
     "Zuerst in der Liste „In der Nähe“ und eine hervorgehobene Markierung auf der Karte.",
@@ -732,5 +708,44 @@ export const billing: Messages = {
     "So sehen dich Besucher auf dem Handy. Jeder Platz trägt die Kennzeichnung „Gesponsert“.",
     "هكذا يراك الزوار على الهاتف. كل مكان يحمل علامة «مُموَّل».",
     "Ziyaretçiler seni telefonda böyle görür. Her yerde „Sponsorlu” etiketi bulunur.",
+  ],
+  "Velika slika na početnoj, u gradu, državi ili cijelom svijetu.": [
+    "A large picture on the home page, in a city, a country or the whole world.",
+    "Ein großes Bild auf der Startseite, in einer Stadt, einem Land oder weltweit.",
+    "صورة كبيرة في الصفحة الرئيسية، في مدينة أو دولة أو العالم كله.",
+    "Ana sayfada büyük bir görsel: bir şehirde, bir ülkede veya tüm dünyada.",
+  ],
+  "Ciljanje: domet i kategorija": [
+    "Targeting: reach and category",
+    "Ausrichtung: Reichweite und Kategorie",
+    "الاستهداف: النطاق والفئة",
+    "Hedefleme: kapsam ve kategori",
+  ],
+  "Baner i „Prvi u kategoriji” biraš za grad, državu ili cijeli svijet. „Prvi u blizini” vide oni koji su u tvom gradu. Drugih postavki ciljanja nema.":
+    [
+      "You choose the banner and “First in the category” for a city, a country or the whole world. “First nearby” is seen by those in your city. There are no other targeting settings.",
+      "Das Banner und „Zuerst in der Kategorie“ wählst du für eine Stadt, ein Land oder die ganze Welt. „Zuerst in der Nähe“ sehen alle, die in deiner Stadt sind. Andere Ausrichtungen gibt es nicht.",
+      "تختار اللافتة و«الأول في الفئة» لمدينة أو دولة أو العالم كله. أما «الأول بالقرب منك» فيراه من هم في مدينتك. لا توجد إعدادات استهداف أخرى.",
+      "Afişi ve “Kategoride ilk sırada” yerini bir şehir, bir ülke veya tüm dünya için seçersin. “Yakında ilk sırada” yerini şehrindekiler görür. Başka hedefleme ayarı yoktur.",
+    ],
+  "To mjesto je trenutno zauzeto. Pokušaj kasnije.": [
+    "That place is taken right now. Try later.",
+    "Dieser Platz ist gerade belegt. Versuche es später.",
+    "هذا المكان مشغول حاليًا. حاول لاحقًا.",
+    "O yer şu anda dolu. Daha sonra dene.",
+  ],
+  "Djelatnost nema upisanu državu.": [
+    "The business has no country entered.",
+    "Für den Betrieb ist kein Land eingetragen.",
+    "لم تُسجَّل دولة للنشاط.",
+    "İşletme için ülke girilmemiş.",
+  ],
+  "Gdje se vidi": ["Where it is seen", "Wo es zu sehen ist", "أين يظهر", "Nerede görünür"],
+  Proširi: ["Widen", "Erweitern", "توسيع", "Genişlet"],
+  "Sadašnje mjesto ostaje do {date}. Širi domet se plaća posebno.": [
+    "The current place stays until {date}. A wider reach is paid for separately.",
+    "Der jetzige Platz bleibt bis {date}. Eine größere Reichweite wird extra bezahlt.",
+    "يبقى المكان الحالي حتى {date}. والنطاق الأوسع يُدفع على حدة.",
+    "Şimdiki yer {date} tarihine kadar kalır. Daha geniş kapsam ayrıca ödenir.",
   ],
 };

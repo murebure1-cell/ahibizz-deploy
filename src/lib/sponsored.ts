@@ -11,6 +11,26 @@ export type SponsoredKind = (typeof sponsoredKinds)[number];
 export const sponsoredDays = [7, 14, 30] as const;
 export type SponsoredDays = (typeof sponsoredDays)[number];
 
+/**
+ * How far a place is seen (the owner's decision of 2026-12-22, migration 0131): a banner and
+ * "Prvi u kategoriji" are bought for a city, a country or the whole world, narrowest first.
+ */
+export const sponsoredReaches = ["city", "country", "world"] as const;
+export type SponsoredReach = (typeof sponsoredReaches)[number];
+export type SponsoredReachKind = "banner" | "category";
+export const hasReach = (kind: SponsoredKind): kind is SponsoredReachKind =>
+  kind === "banner" || kind === "category";
+export const isSponsoredReach = (value: unknown): value is SponsoredReach =>
+  (sponsoredReaches as readonly unknown[]).includes(value);
+/** The reaches wider than the one a place already has; all of them while it is off. */
+export const widerReaches = (reach?: SponsoredReach): SponsoredReach[] =>
+  sponsoredReaches.slice(reach ? sponsoredReaches.indexOf(reach) + 1 : 0);
+export const reachNames: Record<SponsoredReach, string> = {
+  city: msg("Grad"),
+  country: msg("Država"),
+  world: msg("Cijeli svijet"),
+};
+
 export const sponsoredPath = "/naplata/sponzorisano";
 /** "Ahi krediti", where the credits are bought. */
 export const creditsPath = "/naplata/krediti";
@@ -25,7 +45,7 @@ export const sponsoredNames: Record<SponsoredKind, string> = {
   home: msg("Prvi u pretrazi"),
 };
 export const sponsoredLines: Record<SponsoredKind, string> = {
-  banner: msg("Velika slika na početnoj, u gradu koji izabereš."),
+  banner: msg("Velika slika na početnoj, u gradu, državi ili cijelom svijetu."),
   nearby: msg("Prvi na listi „U blizini” i istaknut marker na mapi."),
   category: msg("Prvi među djelatnostima svoje kategorije."),
   home: msg("Prvi u rezultatima pretrage."),
@@ -45,5 +65,10 @@ export function creditsOfPrice(amountBamMinor: number): number | null {
     : null;
 }
 
-/** Prices in credits per place and duration. */
+/** Prices in credits per place and duration; a banner's and a category's are for one city. */
 export type SponsoredPrices = Record<SponsoredKind, Record<SponsoredDays, number>>;
+/** Prices in credits of the places bought for a city, a country or the whole world. */
+export type SponsoredReachPrices = Record<
+  SponsoredReachKind,
+  Record<SponsoredReach, Record<SponsoredDays, number>>
+>;

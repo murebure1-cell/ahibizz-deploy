@@ -38,6 +38,8 @@ import { readMembershipStanding } from "../../src/server/billing/standing.ts";
 import { settleSubscription } from "../../src/server/billing/subscriptions.ts";
 import { billingSweep } from "../../src/server/billing/sweep.ts";
 import { processInboxEvent, receiveWebhook } from "../../src/server/billing/webhook.ts";
+import { createPublicDirectoryService } from "../../src/server/directory/read-service.ts";
+import { liveSponsoredBannerSql } from "../../src/server/promotions/home-banner.ts";
 import {
   deliverNextSponsoredNotice,
   queueSponsoredNotices,
@@ -3187,6 +3189,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               businessId,
               kind,
               days: 7,
+              reach: kind === "banner" || kind === "category" ? "city" : null,
               city: null,
               image: null,
               ...extra,
@@ -3380,6 +3383,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                   businessId: b8,
                   kind: "banner",
                   days: 7,
+                  reach: "city",
                   city: "Mostar",
                   image: null,
                 },
@@ -3395,6 +3399,107 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(state.fullCities, [{ name: "Mostar", until: until.toISOString() }]);
           assert.ok(state.cities.includes("Mostar"));
           assert.equal(state.places.find((entry) => entry.kind === "banner").takenUntil, undefined);
+        },
+      );
+
+      await t.test(
+        "sponzorisano: a city, a country or the world, each seen where it was bought for",
+        async () => {
+          const country = async (id, code) =>
+            q("UPDATE directory_business SET country_code=$2 WHERE id=$1", [id, code]);
+          // Places bought with test credits are shown only by a server in test mode.
+          process.env.AHIBIZZ_BILLING = "test";
+          const users = ["rc1", "rc2", "rc3", "rc4"];
+          for (const user of users) {
+            await member(user);
+            await give(user, 5000);
+          }
+          const [town, land, world, abroad] = [
+            await spBusiness("rc1", "Travnik"),
+            await spBusiness("rc2", "Bihać"),
+            await spBusiness("rc3", "Travnik"),
+            await spBusiness("rc4", "Beč"),
+          ];
+          await country(abroad, "AT");
+          await place("rc1", town, "category");
+          await place("rc2", land, "category", { reach: "country" });
+          await place("rc3", world, "category", { reach: "world" });
+          await place("rc4", abroad, "category", { reach: "country" });
+          const directory = createPublicDirectoryService({ database: pool });
+          const mine = [town, land, world, abroad];
+          const paid = async (input, viewer) =>
+            (
+              await directory.listPublic(
+                { categoryId: spCategory, pageSize: 50, ...input },
+                false,
+                viewer,
+              )
+            ).items
+              .filter((item) => item.sponsored && mine.includes(item.id))
+              .map((item) => item.id)
+              .sort();
+          // Everywhere: the world's and the home country's; in Travnik also the city's own.
+          assert.deepEqual(await paid({}), [land, world].sort());
+          assert.deepEqual(await paid({ city: "Travnik" }), [town, world].sort());
+          await q(
+            "INSERT INTO personal_profile(user_id,city,country_code,version) VALUES('rc4','Beč','AT',1) ON CONFLICT (user_id) DO UPDATE SET city='Beč', country_code='AT'",
+          );
+          assert.deepEqual(await paid({}, "rc4"), [abroad, world].sort());
+          // The app reads the whole list once and is told what each business holds.
+          const all = (await directory.listPublic({ pageSize: 50, city: "Travnik" })).items;
+          assert.deepEqual(all.find((item) => item.id === town).placed, { category: "city" });
+          assert.deepEqual(all.find((item) => item.id === world).placed, { category: "world" });
+
+          // Banners: a Travnik one, a country one and a world one, by where the viewer looks.
+          const show = async (user, id, extra) => {
+            const { orderId } = await place(user, id, "banner", extra);
+            await inTransaction((client) =>
+              decideBanner(client, "owner", orderId, true, new Date()),
+            );
+          };
+          await show("rc1", town, { city: "Travnik" });
+          await show("rc2", land, { reach: "country" });
+          await show("rc3", world, { reach: "world" });
+          const seen = async (city, viewer = null) =>
+            (await q(liveSponsoredBannerSql("place", false), [city, viewer])).rows
+              .map((row) => row.businessId)
+              .filter((id) => mine.includes(id))
+              .sort();
+          assert.deepEqual(await seen("Travnik"), [town, land, world].sort());
+          assert.deepEqual(await seen(""), [land, world].sort());
+          assert.deepEqual(await seen("", "rc4"), [world]);
+          assert.deepEqual(await seen("Beč"), [world]);
+
+          // Widening: the state shows the widest place, and the narrower keeps its days.
+          await place("rc1", town, "category", { reach: "world" });
+          const state = await readSponsoredState(pool, "test", "rc1", town, new Date());
+          assert.equal(state.places.find((entry) => entry.kind === "category").reach, "world");
+          assert.deepEqual(state.reachPrices.banner.world, { 7: 1200, 14: 2100, 30: 3600 });
+          // Moved to another city: only the place bought for the old city ends.
+          await q("UPDATE directory_business SET city='Vitez' WHERE id=$1", [town]);
+          assert.deepEqual(
+            (
+              await q(
+                "SELECT scope_key,status FROM promotion_order WHERE business_id=$1 AND kind='category' ORDER BY created_at",
+                [town],
+              )
+            ).rows.map((row) => [row.scope_key.split("@")[1] ?? "", row.status]),
+            [
+              ["city:travnik", "cancelled"],
+              ["", "active"],
+            ],
+          );
+          // The database refuses a key of another city, whatever the code says.
+          assert.equal(
+            (
+              await one(
+                "SELECT promotion_category_scope_fits($1||'@city:mostar',$1::uuid,'Vitez','BA') AS fits",
+                [spCategory],
+              )
+            ).fits,
+            false,
+          );
+          delete process.env.AHIBIZZ_BILLING;
         },
       );
 
@@ -3544,6 +3649,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                 endsAt: "string",
                 days: 7,
                 scope: "Restorani",
+                reach: "city",
                 credits: 100,
               },
             ],

@@ -6,16 +6,23 @@ import { msg } from "../../../lib/i18n/translate";
 import { localNumber } from "../../../lib/number-format";
 import {
   creditsPath,
+  hasReach,
+  reachNames,
   type SponsoredPrices,
+  type SponsoredReachPrices,
   sponsoredDays,
   sponsoredKinds,
   sponsoredLines,
   sponsoredNames,
+  sponsoredReaches,
 } from "../../../lib/sponsored";
 import { billingConfiguration } from "../../../server/billing/config";
 import { getDatabase } from "../../../server/db";
 import { getLocale, getTranslator, titled } from "../../../server/i18n";
-import { readSponsoredPrices } from "../../../server/promotions/sponsored";
+import {
+  readSponsoredPrices,
+  readSponsoredReachPrices,
+} from "../../../server/promotions/sponsored";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Oglašavanje na AhiBizzu");
@@ -36,13 +43,15 @@ const rules = [
 export default async function AdvertisingPage() {
   if (!billingConfiguration()?.creditProducts) notFound();
   let prices: SponsoredPrices | null = null;
+  let reachPrices: SponsoredReachPrices | null = null;
   try {
     const db = getDatabase();
     prices = db.configured() ? await readSponsoredPrices(db) : null;
+    reachPrices = prices && (await readSponsoredReachPrices(db, prices));
   } catch {
     prices = null;
   }
-  if (!prices) notFound();
+  if (!prices || !reachPrices) notFound();
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const km = (credits: number) => `${localNumber(locale, credits / 10)} KM`;
   const credits = (count: number) => t("{count} kredita", { count: localNumber(locale, count) });
@@ -57,6 +66,16 @@ export default async function AdvertisingPage() {
     </div>
   );
   const table = prices;
+  const wide = reachPrices;
+  const lines = sponsoredKinds.flatMap((kind) =>
+    hasReach(kind)
+      ? sponsoredReaches.map((reach) => ({
+          key: `${kind}-${reach}`,
+          name: `${t(sponsoredNames[kind])} · ${t(reachNames[reach])}`,
+          prices: wide[kind][reach],
+        }))
+      : [{ key: kind as string, name: t(sponsoredNames[kind]), prices: table[kind] }],
+  );
   const labels = {
     sponsored: t("Sponzorisano"),
     yours: t("Tvoja djelatnost"),
@@ -111,12 +130,12 @@ export default async function AdvertisingPage() {
               </tr>
             </thead>
             <tbody>
-              {sponsoredKinds.map((kind) => (
-                <tr key={kind}>
-                  <th scope="row">{t(sponsoredNames[kind])}</th>
+              {lines.map((line) => (
+                <tr key={line.key}>
+                  <th scope="row">{line.name}</th>
                   {sponsoredDays.map((days) => (
                     <td key={days}>
-                      <strong>{km(table[kind][days])}</strong> · {credits(table[kind][days])}
+                      <strong>{km(line.prices[days])}</strong> · {credits(line.prices[days])}
                     </td>
                   ))}
                 </tr>
@@ -132,8 +151,12 @@ export default async function AdvertisingPage() {
       </section>
       <div className={styles.pair}>
         <section className={styles.card}>
-          <h2>{t("Ciljanje: grad i kategorija")}</h2>
-          <p>{t("Mjesto prikaza cilja grad ili kategoriju. Drugih postavki ciljanja nema.")}</p>
+          <h2>{t("Ciljanje: domet i kategorija")}</h2>
+          <p>
+            {t(
+              "Baner i „Prvi u kategoriji” biraš za grad, državu ili cijeli svijet. „Prvi u blizini” vide oni koji su u tvom gradu. Drugih postavki ciljanja nema.",
+            )}
+          </p>
         </section>
         <section className={styles.card}>
           <h2>{t("Pravila")}</h2>
