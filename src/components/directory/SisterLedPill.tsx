@@ -5,7 +5,7 @@ import { useT } from "../i18n/LocaleProvider";
 import styles from "./sister-led.module.css";
 
 /**
- * The "Vodi sestra" mark on a card and on a business page. It is the owner's own statement:
+ * The "Vlasnica je sestra" mark on a card and on a business page. It is the owner's own statement:
  * never drawn as the verification badge or the package mark, and never granted by either.
  */
 export function SisterLedPill({ className }: { className?: string }) {
@@ -16,7 +16,7 @@ export function SisterLedPill({ className }: { className?: string }) {
       data-design="sister-led"
     >
       <Icon name="sister" />
-      {t("Vodi sestra")}
+      {t("Vlasnica je sestra")}
     </span>
   );
 }

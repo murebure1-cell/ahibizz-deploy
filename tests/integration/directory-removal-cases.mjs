@@ -151,7 +151,7 @@ export async function testDirectoryRemoval(
         "INSERT INTO business_review(id,business_id,author_user_id,rating,body,visit_date,version) VALUES($1,$2,$3,5,'Dobro QA: uredno, brzo i ljubazno, preporuka.',current_date,1)",
         [review, id, other.user.id],
       );
-      // Staff names are the business's own content, and the owner's "Vodi sestra" goes with it.
+      // Staff names are the business's own content, and the owner's "Vlasnica je sestra" goes with it.
       await pool.query(
         `INSERT INTO booking_staff(id,business_id,name,title,woman,position)
          VALUES($1,$3,'Lana QA','Frizerka',true,0),($2,$3,'Damir QA',NULL,false,1)`,
@@ -223,7 +223,7 @@ export async function testDirectoryRemoval(
   );
 
   await t.test(
-    'a new owner has to state "Vodi sestra" again, other changes leave the mark alone',
+    'a new owner has to state "Vlasnica je sestra" again, other changes leave the mark alone',
     async () => {
       const id = await fixture();
       const mark = async () =>

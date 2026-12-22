@@ -19,7 +19,7 @@ const flags = {
 type Flag = keyof typeof flags;
 
 /**
- * The owner's "Vodi sestra" and "Usluga samo za žene" statements in "Uredi djelatnost". Each is
+ * The owner's "Vlasnica je sestra" and "Usluga samo za žene" statements in "Uredi djelatnost". Each is
  * saved by its own command and is live at once: no review, no verification, no package. The owner
  * sees the switches and how the page will look; the administration, on somebody else's business,
  * can only take a mark off.
@@ -131,12 +131,12 @@ export function SisterLedSetting({
         {marked && (
           <div className={styles.row}>
             <Icon name="sister" />
-            <span className={styles.label}>{t("Oznaka „Vodi sestra“")}</span>
+            <span className={styles.label}>{t("Oznaka „Vlasnica je sestra“")}</span>
             <button
               type="button"
               className={styles.remove}
               disabled={disabled || busy}
-              aria-label={t("Ukloni oznaku „Vodi sestra“")}
+              aria-label={t("Ukloni oznaku „Vlasnica je sestra“")}
               onClick={() => void change("sisterLed", false)}
             >
               {t("Ukloni")}
@@ -182,13 +182,13 @@ export function SisterLedSetting({
       <div className={styles.row}>
         <Icon name="sister" />
         <span className={styles.label}>
-          {t("Vodi sestra")}
+          {t("Vlasnica je sestra")}
           <small>{t("Vidi se na kartici i na stranici djelatnosti.")}</small>
         </span>
         <Switch
           checked={marked}
           disabled={disabled || busy}
-          label={t("Vodi sestra")}
+          label={t("Vlasnica je sestra")}
           onChange={(next) => void change("sisterLed", next)}
         />
       </div>

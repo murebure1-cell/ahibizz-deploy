@@ -518,19 +518,24 @@ export const directory: Messages = {
       "يضع مالك النشاط التجاري علامة «للنساء فقط». ليست علامة توثيق ولا تأتي مع أي عضوية.",
       "“Yalnızca kadınlar” işaretini işletme sahibi koyar. Doğrulama işareti değildir ve üyelikle gelmez.",
     ],
-  // The "Vodi sestra" mark and filter
-  "Vodi sestra": ["Sister-led", "Von Schwester geführt", "تديره أخت", "Kız kardeş işletiyor"],
-  "{count} djelatnost koju vodi sestra": [
-    "{count} sister-led {count|business|businesses}",
-    "{count} von Schwestern {count|geführter Betrieb|geführte Betriebe}",
-    "{count} {count|نشاط تجاري تديره أخت|أنشطة تجارية تديرها أخوات}",
-    "Kız kardeşlerin yürüttüğü {count} işletme",
+  // The "Vlasnica je sestra" mark and filter
+  "Vlasnica je sestra": [
+    "Owned by a sister",
+    "Inhaberin ist eine Schwester",
+    "صاحبته أخت",
+    "Sahibi kız kardeş",
   ],
-  "{count} djelatnosti koje vode sestre": [
-    "{count} sister-led {count|business|businesses}",
-    "{count} von Schwestern {count|geführter Betrieb|geführte Betriebe}",
-    "{count} {count|نشاط تجاري تديره أخت|أنشطة تجارية تديرها أخوات}",
-    "Kız kardeşlerin yürüttüğü {count} işletme",
+  "{count} djelatnost čija je vlasnica sestra": [
+    "{count} {count|business|businesses} owned by sisters",
+    "{count} {count|Betrieb|Betriebe} von Inhaberinnen, die Schwestern sind",
+    "{count} {count|نشاط تجاري صاحبته أخت|أنشطة تجارية صاحباتها أخوات}",
+    "Sahibi kız kardeş olan {count} işletme",
+  ],
+  "{count} djelatnosti čije su vlasnice sestre": [
+    "{count} {count|business|businesses} owned by sisters",
+    "{count} {count|Betrieb|Betriebe} von Inhaberinnen, die Schwestern sind",
+    "{count} {count|نشاط تجاري صاحبته أخت|أنشطة تجارية صاحباتها أخوات}",
+    "Sahibi kız kardeş olan {count} işletme",
   ],
   "Oznaku postavlja vlasnica u postavkama djelatnosti. Nije oznaka provjere i ne dolazi s članarinom.":
     [

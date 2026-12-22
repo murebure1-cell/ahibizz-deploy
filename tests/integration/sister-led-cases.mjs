@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-// "Vodi sestra" is the owner's own statement: its own command, live at once, and no part of
+// "Vlasnica je sestra" is the owner's own statement: its own command, live at once, and no part of
 // verification, packages or promotions.
 export async function testSisterLed(
   t,

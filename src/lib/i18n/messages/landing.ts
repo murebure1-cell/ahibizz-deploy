@@ -982,12 +982,12 @@ export const landing: Messages = {
     "Topluluğun parçası ol",
   ],
   // "Za sestre": the benefits are a switch in the account's settings (no longer "Uskoro")
-  "Uključi ih u postavkama naloga: filter „Vodi sestra“ u pretrazi, termin kod žena iz osoblja i sama biraš ko ti može pisati.":
+  "Uključi ih u postavkama naloga: filter „Vlasnica je sestra“ u pretrazi, termin kod žena iz osoblja i sama biraš ko ti može pisati.":
     [
-      "Turn them on in your account settings: the “Sister-led” filter in search, appointments with women on the staff, and you choose who may write to you.",
-      "Schalte sie in den Kontoeinstellungen ein: der Filter „Von Schwester geführt“ in der Suche, Termine bei Frauen im Team, und du bestimmst, wer dir schreiben darf.",
-      "فعّليها في إعدادات الحساب: فلتر «تديره أخت» في البحث، والمواعيد لدى النساء من الطاقم، وأنتِ تختارين من يمكنه مراسلتك.",
-      "Hesap ayarlarından aç: aramada “Kız kardeş işletiyor” filtresi, kadın personelle randevu ve sana kimin yazabileceğini sen seçersin.",
+      "Turn them on in your account settings: the “Owned by a sister” filter in search, appointments with women on the staff, and you choose who may write to you.",
+      "Schalte sie in den Kontoeinstellungen ein: der Filter „Inhaberin ist eine Schwester“ in der Suche, Termine bei Frauen im Team, und du bestimmst, wer dir schreiben darf.",
+      "فعّليها في إعدادات الحساب: فلتر «صاحبته أخت» في البحث، والمواعيد لدى النساء من الطاقم، وأنتِ تختارين من يمكنه مراسلتك.",
+      "Hesap ayarlarından aç: aramada “Sahibi kız kardeş” filtresi, kadın personelle randevu ve sana kimin yazabileceğini sen seçersin.",
     ],
   "Uključi u postavkama": [
     "Turn on in settings",

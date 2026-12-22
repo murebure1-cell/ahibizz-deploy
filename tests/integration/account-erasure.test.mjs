@@ -145,7 +145,7 @@ test("role-bound erasure deletes private data and preserves closed financial rec
       [booking, otherListing, peer.id, subject.id, service, subject.email],
     );
     // Sisters' benefits (0066): a staff list on both businesses, the chosen woman kept on the
-    // appointment, and the owner's own "Vodi sestra" statement on the business that is removed.
+    // appointment, and the owner's own "Vlasnica je sestra" statement on the business that is removed.
     const staff = randomUUID(),
       ownStaff = randomUUID();
     await pool.query(

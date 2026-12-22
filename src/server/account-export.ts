@@ -143,7 +143,7 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
   async businesses(client, user) {
     return (
       await client.query(
-        // Her own statements "Vodi sestra" and "Usluga samo za žene" (not verifications) and the
+        // Her own statements "Vlasnica je sestra" and "Usluga samo za žene" (not verifications) and the
         // people she entered as staff are hers to take along.
         `SELECT b.id,b.title,b.description,b.contact_email AS "contactEmail",b.contact_phone AS "contactPhone",
           b.website_url AS "website",b.address_line AS "address",b.city,b.country_code AS "countryCode",b.status,

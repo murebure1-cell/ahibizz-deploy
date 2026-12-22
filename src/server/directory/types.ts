@@ -57,7 +57,7 @@ export type DirectoryBusiness = BusinessFields & {
   sponsored?: boolean;
   /** The owner's paid package, shown as a mark on the card; null for Basic. */
   ownerPackage?: "startup" | "business" | null;
-  /** "Vodi sestra": the owner's own statement. Never a verification and never part of a package. */
+  /** "Vlasnica je sestra": the owner's own statement. Never a verification and never part of a package. */
   sisterLed?: boolean;
   /** "Usluga samo za žene": also the owner's own statement, never a verification or package. */
   womenOnlyService?: boolean;

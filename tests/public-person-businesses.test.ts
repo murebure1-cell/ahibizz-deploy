@@ -57,7 +57,7 @@ test("one bounded public-person query uses actual owner FK and public eligibilit
     /moderation_audit|contact_email|contact_phone|u\.name|u\.email|AS "ownerId"/,
   );
   assert.equal(page.items[0]?.title, business.title);
-  // The owner's "Vodi sestra" statement is read as its own column and is off unless stated.
+  // The owner's "Vlasnica je sestra" statement is read as its own column and is off unless stated.
   assert.match(sql, /b\.is_verified AS verified, b\.sister_led AS "sisterLed"/);
   assert.equal(Object.hasOwn(page.items[0] ?? {}, "sisterLed"), false);
   assert.equal(page.items[0]?.contactEmail, null);

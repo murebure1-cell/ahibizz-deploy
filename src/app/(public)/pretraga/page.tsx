@@ -134,7 +134,7 @@ export default async function SearchPage({
     { key: "categoryId", label: categoryName(categoryId) },
     { key: "subcategoryId", label: categoryName(subcategoryId) },
     { key: "otvoreno", label: openNow ? t("Otvoreno sada") : "" },
-    { key: "sestre", label: sisterLed ? t("Vodi sestra") : "" },
+    { key: "sestre", label: sisterLed ? t("Vlasnica je sestra") : "" },
     { key: "zene", label: womenOnly ? t("Za žene") : "" },
     { key: "red", label: row === "autoservisi" ? t("Autoservisi") : "" },
     {
@@ -197,9 +197,9 @@ export default async function SearchPage({
                     sisterLed
                       ? bosnianForm(
                           total,
-                          msg("{count} djelatnost koju vodi sestra"),
-                          msg("{count} djelatnosti koje vode sestre"),
-                          msg("{count} djelatnosti koje vode sestre"),
+                          msg("{count} djelatnost čija je vlasnica sestra"),
+                          msg("{count} djelatnosti čije su vlasnice sestre"),
+                          msg("{count} djelatnosti čije su vlasnice sestre"),
                         )
                       : bosnianForm(
                           total,

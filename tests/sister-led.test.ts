@@ -45,7 +45,7 @@ function post(route: string, body: unknown, headers: Record<string, string> = {}
   });
 }
 
-test("the Vodi sestra command has its own route, needs the app's origin and JSON, and returns the business", async () => {
+test("the Vlasnica je sestra command has its own route, needs the app's origin and JSON, and returns the business", async () => {
   const f = handler();
   const route = `/api/directory/mine/${id}/sestra`;
   const saved = await f.handle(

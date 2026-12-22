@@ -365,7 +365,7 @@ test("partial, duplicated, out-of-range and injected nearby arguments are reject
   assert.equal(f.queries.length, 0);
 });
 
-test("the Vodi sestra filter is a fixed predicate with a count, apart from verification and promotion", async () => {
+test("the Vlasnica je sestra filter is a fixed predicate with a count, apart from verification and promotion", async () => {
   const f = fixture();
   const plain = await f.handle(request("/api/directory/businesses"));
   assert.equal(Object.hasOwn(await plain.json(), "total"), false);
