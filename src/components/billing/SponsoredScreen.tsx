@@ -5,14 +5,19 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { accountDateInSentence } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
+import { countryLabel } from "../../lib/people";
 import {
+  hasReach,
+  reachNames,
   type SponsoredDays,
   type SponsoredKind,
+  type SponsoredReach,
   sponsoredDays,
   sponsoredImageMaxBytes,
   sponsoredLines,
   sponsoredNames,
   sponsoredPath,
+  widerReaches,
 } from "../../lib/sponsored";
 import type { SponsoredState } from "../../server/promotions/sponsored";
 import { Icon } from "../Icon";
@@ -43,6 +48,7 @@ const problems: Record<string, string> = {
   IMAGE_REQUIRED: msg("Dodaj sliku banera."),
   CITY_UNKNOWN: msg("Izaberi grad s liste."),
   CITY_REQUIRED: msg("Djelatnost nema upisan grad."),
+  COUNTRY_REQUIRED: msg("Djelatnost nema upisanu državu."),
 };
 const generic = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
 
@@ -60,6 +66,7 @@ export function SponsoredScreen({
   const router = useRouter();
   const [chosen, setChosen] = useState<SponsoredKind | null>(null);
   const [days, setDays] = useState<SponsoredDays>(7);
+  const [reach, setReach] = useState<SponsoredReach>("city");
   const [city, setCity] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,6 +81,8 @@ export function SponsoredScreen({
   const open = (kind: SponsoredKind) => {
     setChosen(kind);
     setDays(7);
+    // A running place is only widened, so its choice starts at the next reach.
+    setReach(widerReaches(initial.places.find((place) => place.kind === kind)?.reach)[0] ?? "city");
     setCity(
       kind === "banner" && business?.city
         ? (initial.cities.find((name) => name.toLowerCase() === business.city?.toLowerCase()) ?? "")
@@ -83,10 +92,30 @@ export function SponsoredScreen({
     setAnswer(null);
     requestId.current = crypto.randomUUID();
   };
-  const price = chosen ? prices[chosen][days] : 0;
+  const priceOf = (kind: SponsoredKind, at: SponsoredReach, count: SponsoredDays) =>
+    hasReach(kind) ? initial.reachPrices[kind][at][count] : prices[kind][count];
+  const price = chosen ? priceOf(chosen, reach, days) : 0;
+  const standing = initial.places.find((place) => place.kind === chosen);
+  const country = countryLabel(business?.countryCode, locale);
+  const seen = (place: SponsoredState["places"][number]) =>
+    place.reach === "world"
+      ? t(reachNames.world)
+      : place.reach === "country"
+        ? country
+        : hasReach(place.kind)
+          ? place.kind === "banner"
+            ? place.scope
+            : business?.city
+          : null;
   const missing = unlimited ? 0 : Math.max(0, price - balance);
   const scopeReady =
-    chosen === "banner" ? Boolean(city) : chosen === "nearby" ? Boolean(business?.city) : true;
+    chosen === null || chosen === "home" || (hasReach(chosen) && reach === "world")
+      ? true
+      : hasReach(chosen) && reach === "country"
+        ? Boolean(business?.countryCode)
+        : chosen === "banner"
+          ? Boolean(city)
+          : Boolean(business?.city);
   const ready = chosen !== null && !missing && scopeReady && (chosen !== "banner" || image);
 
   async function switchOn() {
@@ -98,8 +127,9 @@ export function SponsoredScreen({
     form.set("businessId", business.id);
     form.set("kind", chosen);
     form.set("days", String(days));
+    if (hasReach(chosen)) form.set("reach", reach);
     if (chosen === "banner" && image) {
-      form.set("city", city);
+      if (reach === "city") form.set("city", city);
       form.set("image", image);
     }
     try {
@@ -159,7 +189,7 @@ export function SponsoredScreen({
               <span>{t("Mjesto")}</span>
               <span>{t(sponsoredLines[chosen])}</span>
             </div>
-            {chosen === "banner" && (
+            {chosen === "banner" && reach === "city" && (
               <label className={rowStyles.field}>
                 <span>{t("Grad")}</span>
                 <select value={city} onChange={(event) => setCity(event.target.value)}>
@@ -172,10 +202,16 @@ export function SponsoredScreen({
                 </select>
               </label>
             )}
-            {chosen === "nearby" && (
+            {(chosen === "nearby" || (chosen === "category" && reach === "city")) && (
               <div className={rowStyles.field}>
                 <span>{t("Grad")}</span>
                 <span>{business.city ?? t("Djelatnost nema upisan grad.")}</span>
+              </div>
+            )}
+            {hasReach(chosen) && reach === "country" && (
+              <div className={rowStyles.field}>
+                <span>{t(reachNames.country)}</span>
+                <span>{country || t("Djelatnost nema upisanu državu.")}</span>
               </div>
             )}
             {chosen === "category" && (
@@ -185,6 +221,37 @@ export function SponsoredScreen({
               </div>
             )}
           </div>
+          {hasReach(chosen) && (
+            <>
+              <h2 className={pay.heading}>{t("Gdje se vidi")}</h2>
+              <div className={pay.days} role="radiogroup" aria-label={t("Gdje se vidi")}>
+                {widerReaches(standing?.reach).map((at) => (
+                  // biome-ignore lint/a11y/useSemanticElements: drawn as cards, like the days below.
+                  <button
+                    key={at}
+                    type="button"
+                    role="radio"
+                    aria-checked={reach === at}
+                    className={pay.day}
+                    onClick={() => {
+                      setReach(at);
+                      setAnswer(null);
+                    }}
+                  >
+                    <strong>{t(reachNames[at])}</strong>
+                    <span>{credits(priceOf(chosen, at, days))}</span>
+                  </button>
+                ))}
+              </div>
+              {standing?.reach && standing.endsAt && (
+                <p className={rowStyles.footnote}>
+                  {t("Sadašnje mjesto ostaje do {date}. Širi domet se plaća posebno.", {
+                    date: accountDateInSentence(standing.endsAt),
+                  })}
+                </p>
+              )}
+            </>
+          )}
           <h2 className={pay.heading}>{t("Trajanje")}</h2>
           <div className={pay.days} role="radiogroup" aria-label={t("Trajanje")}>
             {sponsoredDays.map((count) => (
@@ -201,7 +268,7 @@ export function SponsoredScreen({
                 }}
               >
                 <strong>{t("{count} dana", { count })}</strong>
-                <span>{credits(prices[chosen][count])}</span>
+                <span>{credits(priceOf(chosen, reach, count))}</span>
               </button>
             ))}
           </div>
@@ -364,14 +431,17 @@ export function SponsoredScreen({
                         ? t("od {credits}", { credits: credits(prices[place.kind][7]) })
                         : place.state === "pending"
                           ? t("{city} · slika je poslana administraciji", {
-                              city: place.scope ?? "",
+                              city: seen(place) ?? "",
                             })
-                          : (place.scope ?? t(sponsoredLines[place.kind]))}
+                          : place.kind === "category"
+                            ? [place.scope, seen(place)].filter(Boolean).join(" · ")
+                            : (seen(place) ?? place.scope ?? t(sponsoredLines[place.kind]))}
                     </span>
                   </span>
                 </>
               );
-              return place.state === "off" ? (
+              const wider = hasReach(place.kind) && widerReaches(place.reach).length > 0;
+              return place.state === "off" || (place.state === "active" && wider) ? (
                 <button
                   key={place.kind}
                   type="button"
@@ -379,6 +449,9 @@ export function SponsoredScreen({
                   onClick={() => open(place.kind)}
                 >
                   {content}
+                  {place.state === "active" && (
+                    <span className={rowStyles.value}>{t("Proširi")}</span>
+                  )}
                   <Icon name="chevron" className={rowStyles.chevron} />
                 </button>
               ) : (

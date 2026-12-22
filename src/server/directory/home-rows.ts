@@ -1,6 +1,6 @@
 import { type SearchRow, searchRows } from "../../lib/directory-navigation";
 import { type Database, getDatabase } from "../db";
-import { activePromotionSql } from "../promotions/read";
+import { activePromotionSql, viewerCountrySql } from "../promotions/read";
 import {
   type DirectoryReadDatabase,
   dto,
@@ -218,15 +218,16 @@ export async function readHomeRows(
     "(b.category_id = ANY(k.category_ids) OR b.subcategory_id = ANY(k.subcategory_ids) OR b.extra_subcategory_ids && k.subcategory_ids OR (b.subcategory_id IS NULL AND b.category_id = ANY(k.bare_category_ids)) OR (k.women_only AND b.women_only_service))",
   ];
   if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
-  if (blockViewer)
+  const viewer = blockViewer ? `$${values.push(blockViewer)}` : null;
+  if (viewer)
     filters.push(
-      `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=$${values.push(blockViewer)} AND pb.target_id=b.owner_user_id AND pb.blocked)`,
+      `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=${viewer} AND pb.target_id=b.owner_user_id AND pb.blocked)`,
     );
   const limit = values.push(homeRowLimit);
   // A paid place goes first in its row, as in the search: "Prvi u kategoriji" and "Prvi u
-  // pretrazi" everywhere, "Prvi u blizini" where a place is chosen.
+  // pretrazi" as far as each reaches, "Prvi u blizini" where a place is chosen.
   const sponsored = [
-    activePromotionSql("b", "category"),
+    activePromotionSql("b", "category", place ? undefined : viewerCountrySql(viewer)),
     activePromotionSql("b", "home"),
     ...(place ? [activePromotionSql("b", "nearby")] : []),
   ].join(" OR ");

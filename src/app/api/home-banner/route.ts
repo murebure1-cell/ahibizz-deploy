@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * The home's "Sponzorisano" banner for the native app, by the same rule as HomeSponsoredSlot:
- * the credit-paid banner of the city, else the administration's own, else none. `banners` are all
- * the city's credit-paid banners now (up to five, oldest first), for the app's turning banner.
+ * the credit-paid banner seen from the city (without one, from the
+ * viewer's own), else the administration's own, else none. `banners` are all
+ * the credit-paid banners seen from there now (oldest first), for the app's turning banner.
  * `featured` are the businesses the administration chose for "Istaknuto", as on the web's home.
  */
 async function banner(request: Request) {

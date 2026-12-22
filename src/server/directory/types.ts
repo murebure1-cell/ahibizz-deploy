@@ -2,6 +2,7 @@ import type { BusinessBadgeHeld } from "../../lib/badges";
 import type { BusinessDetails } from "../../lib/business-details";
 import type { BusinessMediaSummary } from "../../lib/business-media";
 import type { ReviewSummary } from "../../lib/reviews";
+import type { SponsoredReach } from "../../lib/sponsored";
 export type BusinessStatus = "draft" | "pending" | "published" | "archived";
 export type DirectoryCategory = {
   id: string;
@@ -55,6 +56,8 @@ export type DirectoryBusiness = BusinessFields & {
   localFeatured?: boolean;
   /** A paid place ("Sponzorisano", migration 0085) orders it first in this list. */
   sponsored?: boolean;
+  /** Every paid place held now (0131), whatever this list shows; only while there is one. */
+  placed?: { home?: true; nearby?: true; category?: SponsoredReach } | null;
   /** The owner's paid package, shown as a mark on the card; null for Basic. */
   ownerPackage?: "startup" | "business" | null;
   /** "Vlasnica je sestra": the owner's own statement. Never a verification and never part of a package. */

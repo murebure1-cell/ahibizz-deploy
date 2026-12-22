@@ -3,11 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import type { PoolClient } from "pg";
-import { creditsOfPrice } from "../src/lib/sponsored";
+import { creditsOfPrice, sponsoredDays } from "../src/lib/sponsored";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import {
   decideBanner,
+  reachOf,
   readSponsoredPrices,
+  readSponsoredReachPrices,
   SponsoredRefusal,
   type SwitchOnInput,
   sponsoredCapacity,
@@ -42,6 +44,31 @@ const seededPrices = [
   ["banner", 14, 7000],
   ["banner", 30, 12000],
 ] as const;
+const seededReach = [
+  ["banner", "country", 7, 8000],
+  ["banner", "country", 14, 14000],
+  ["banner", "country", 30, 24000],
+  ["banner", "world", 7, 12000],
+  ["banner", "world", 14, 21000],
+  ["banner", "world", 30, 36000],
+  ["category", "country", 7, 1500],
+  ["category", "country", 14, 2700],
+  ["category", "country", 30, 4500],
+  ["category", "world", 7, 2000],
+  ["category", "world", 14, 3600],
+  ["category", "world", 30, 6000],
+] as const;
+const reachRow = ([
+  kind,
+  reach,
+  duration_days,
+  amount_bam_minor,
+]: (typeof seededReach)[number]) => ({
+  kind,
+  reach,
+  duration_days,
+  amount_bam_minor,
+});
 const refusal = (status: number, code: string) => (error: unknown) =>
   error instanceof AccountAccessError && error.status === status && error.code === code;
 
@@ -145,7 +172,18 @@ function database(start: { credits?: number; prices?: typeof seededPrices } = {}
       ]);
     if (sql.startsWith("SELECT lower(btrim($1::text)) AS key"))
       return answer([{ key: String(values[0]).trim().toLowerCase() }]);
-    if (sql.startsWith("SELECT 1 FROM promotion_order WHERE business_id=$1 AND kind=$2"))
+    if (sql.startsWith("SELECT kind, reach, duration_days, amount_bam_minor FROM"))
+      return answer(seededReach.map(reachRow));
+    if (sql.startsWith("SELECT amount_bam_minor FROM promotion_reach_price"))
+      return answer(
+        seededReach
+          .map(reachRow)
+          .filter(
+            (row) =>
+              row.kind === values[0] && row.duration_days === values[1] && row.reach === values[2],
+          ),
+      );
+    if (sql.startsWith("SELECT scope_key FROM promotion_order WHERE business_id=$1 AND kind=$2"))
       return answer(
         orders.filter(
           (row) =>
@@ -299,6 +337,7 @@ const input = (change: Partial<SwitchOnInput> = {}): SwitchOnInput => ({
   businessId: business,
   kind: "nearby",
   days: 7,
+  reach: change.kind === "banner" || change.kind === "category" ? "city" : null,
   city: null,
   image: null,
   ...change,
@@ -358,6 +397,78 @@ test("switching a place on writes one order and one spend; the same request take
     ),
     refusal(409, "ALREADY_ON"),
   );
+});
+
+test("a wider reach costs more, and a running place can only be widened", async () => {
+  const db = database({ credits: 5000 });
+  const prices = await readSponsoredPrices(db.client);
+  assert.ok(prices);
+  const reach = await readSponsoredReachPrices(db.client, prices);
+  assert.ok(reach);
+  for (const kind of ["banner", "category"] as const)
+    for (const days of sponsoredDays)
+      assert.ok(
+        reach[kind].city[days] < reach[kind].country[days] &&
+          reach[kind].country[days] < reach[kind].world[days],
+      );
+  const migration = readFileSync(
+    join(import.meta.dirname, "..", "db", "migrations", "0131_sponsored_reach.sql"),
+    "utf8",
+  );
+  for (const [kind, at, days, amount] of seededReach)
+    assert.ok(migration.includes(`('${kind}','${at}',${days},${amount})`));
+
+  const buy = (n: number, change: Partial<SwitchOnInput>) =>
+    switchOnPlace(
+      db.client,
+      "test",
+      owner,
+      input({ requestId: `${n}b0f1a52-6c1e-4a53-9a43-0d6f5c2b7a12`, ...change }),
+      change.kind === "banner" ? picture : null,
+      now,
+    );
+  await buy(1, { kind: "category" });
+  await assert.rejects(buy(2, { kind: "category" }), refusal(409, "ALREADY_ON"));
+  await buy(3, { kind: "category", reach: "world" });
+  await assert.rejects(buy(4, { kind: "category", reach: "country" }), refusal(409, "ALREADY_ON"));
+  await buy(5, { kind: "banner", reach: "country" });
+  assert.deepEqual(
+    db.orders.map((order) => [order.scope_key, order.paid_credits]),
+    [
+      [`${category}@city:sarajevo`, 100],
+      [category, 200],
+      ["@country:BA", 800],
+    ],
+  );
+  assert.deepEqual(
+    db.orders.map((order) => reachOf(order.kind as "banner", order.scope_key)),
+    ["city", "world", "country"],
+  );
+  assert.equal(reachOf("banner", "@world"), "world");
+  assert.equal(reachOf("banner", "tuzla"), "city");
+  assert.equal(reachOf("nearby", "tuzla"), undefined);
+});
+
+test("the form takes a reach only where there is one, and a city only for a city", async () => {
+  const form = (fields: Record<string, string | Blob>) => {
+    const data = new FormData();
+    const all = { requestId, businessId: business, days: "7", ...fields };
+    for (const [key, value] of Object.entries(all)) data.set(key, value);
+    return switchOnInput(data);
+  };
+  const image = new Blob(["x"], { type: "image/png" });
+  assert.equal((await form({ kind: "category" })).reach, "city");
+  assert.equal((await form({ kind: "category", reach: "world" })).reach, "world");
+  assert.equal((await form({ kind: "banner", reach: "world", image })).city, null);
+  for (const wrong of [
+    { kind: "nearby", reach: "world" },
+    { kind: "home", reach: "city" },
+    { kind: "category", reach: "moon" },
+    { kind: "banner", reach: "world", city: "Tuzla", image },
+    { kind: "banner", reach: "city", image },
+    { kind: "category", reach: "city", city: "Tuzla" },
+  ])
+    await assert.rejects(form(wrong as never), refusal(400, "INVALID_INPUT"));
 });
 
 test("not enough credits is refused with what is missing, and nothing is written", async () => {
