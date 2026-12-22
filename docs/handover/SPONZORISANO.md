@@ -9,9 +9,9 @@ inače ekran i interfejs vlasnika ne postoje (404) i ništa se ne mijenja.
 
 | Mjesto | `promotion_order.kind` | Cilja | 7 / 14 / 30 dana |
 | --- | --- | --- | --- |
-| Baner na početnoj | `banner` | grad koji vlasnik izabere | 400 / 700 / 1.200 kredita |
+| Baner na početnoj | `banner` | grad koji vlasnik izabere, država djelatnosti ili svijet | grad 400 / 700 / 1.200, država 800 / 1.400 / 2.400, svijet 1.200 / 2.100 / 3.600 kredita |
 | Prvi u blizini | `nearby` | grad djelatnosti | 150 / 250 / 450 |
-| Prvi u kategoriji | `category` | kategorija djelatnosti | 100 / 180 / 300 |
+| Prvi u kategoriji | `category` | kategorija djelatnosti, u gradu, državi ili svijetu | grad 100 / 180 / 300, država 150 / 270 / 450, svijet 200 / 360 / 600 |
 | Prvi u pretrazi | `home` | svi (`*`) | 250 / 450 / 800 |
 
 Cijena se čita iz `promotion_price` u trenutku uključivanja: krediti = `amount_bam_minor / 10`
@@ -28,7 +28,13 @@ nedostaje gasi ponudu (503 / 404), ne zaokružuje se.
   transakciji, dok je red naloga zaključan. Ponovljen zahtjev s istim `requestId` vraća isti red i
   ne skida ništa (`UNIQUE (owner_id, request_id)`).
 - Nedovoljno kredita: odbijeno, ekran kaže „Nedostaje N kredita” i „Kupi kredite”.
-- Kapacitet je pravilo iz 0054: baner 5 po gradu (0124, odluka vlasnika 19. 12.; stari baner bez
+- Domet (0131, zahtjev vlasnika 22. 12.; cijene države i svijeta su prijedlog koji vlasnik potvrđuje):
+  stoji u `promotion_order.scope_key`: baner `<grad>`, `@country:BA`, `@world`; kategorija
+  `<id>@city:<grad>`, `<id>@country:BA`, `<id>` (svijet; tako su i sva mjesta kupljena prije 0131).
+  Cijene države i svijeta su u `promotion_reach_price`, grada u `promotion_price`. Uključeno mjesto se
+  samo širi: uže ostaje do kraja, šire se plaća posebno. Zahtjev bez dometa (stara aplikacija) je grad.
+  Ko nije izabrao grad, gleda iz grada i države s profila; gost bez grada iz BiH.
+- Kapacitet je pravilo iz 0054, posebno za svaki domet: baner 5 po gradu (0124, odluka vlasnika 19. 12.; stari baner bez
   grada 1), „Prvi u pretrazi” 6, ostala 3 istovremeno po gradu ili kategoriji. Pun: „Ovo mjesto je trenutno zauzeto do {datum}.” (najraniji kraj), a ako se
   odbijanje desi tek u okidaču baze, bez datuma.
 - Jedno mjesto iste vrste po djelatnosti dok traje.
