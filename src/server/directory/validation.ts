@@ -201,7 +201,7 @@ export function versionInput(input: unknown): number {
   const value = object(input, ["expectedVersion"]);
   return expectedVersion(value.expectedVersion);
 }
-/** The owner's "Vodi sestra" statement: both keys, nothing else. */
+/** The owner's "Vlasnica je sestra" statement: both keys, nothing else. */
 export function sisterLedInput(input: unknown): { expectedVersion: number; sisterLed: boolean } {
   const value = object(input, ["expectedVersion", "sisterLed"]);
   if (typeof value.sisterLed !== "boolean") fail(400, "INVALID_DIRECTORY_INPUT");

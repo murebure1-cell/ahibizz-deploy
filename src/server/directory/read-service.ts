@@ -162,14 +162,20 @@ export async function safeRead<T>(action: () => Promise<T>): Promise<T> {
 export function foldedSearch(column: string) {
   return `translate(replace(replace(normalize(${column}, NFC),'Đ','Dj'),'đ','dj'),'ČĆŠŽčćšž','CCSZccsz')`;
 }
-export function searchPattern(text: string) {
-  const folded = text
+const folded = (text: string) =>
+  text
     .normalize("NFC")
     .replace(/[đĐ]/g, "dj")
     .replace(/[čćČĆ]/g, "c")
     .replace(/[šŠ]/g, "s")
     .replace(/[žŽ]/g, "z");
-  return `%${folded.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+export function searchPattern(text: string) {
+  return `%${folded(text).replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}
+/** The word on its own, with room for a Bosnian ending: "restoran" finds "restorane". */
+export function wordPattern(word: string) {
+  const literal = folded(word).replace(/[^\p{L}\p{N}]/gu, (character) => `\\${character}`);
+  return `(^|[^[:alnum:]])${literal}[[:alpha:]]{0,2}($|[^[:alnum:]])`;
 }
 
 /** What a private list searches: the fields, their waiting changes and the owner's name and address. */
@@ -236,18 +242,27 @@ export async function listDirectory(
   const publicationOrder = "b.published_at DESC NULLS LAST, b.id DESC";
   let order = options.newestFirst ? publicationOrder : "b.created_at DESC, b.id DESC";
   if (q) {
-    const words = [...new Set(q.split(/\s+/).map(searchPattern))];
-    const index = values.push(words);
-    // Public search also matches category names and published reel titles/captions, so a
-    // restaurant with a "Pizza" reel is found for "pizza", not only listings that spell it out.
-    const searchable = publicOnly
-      ? "concat_ws(' ',b.title,b.city,b.description," +
-        "(SELECT c.name FROM directory_category c WHERE c.id=b.category_id)," +
-        "(SELECT c.name FROM directory_category c WHERE c.id=b.subcategory_id)," +
-        "(SELECT string_agg(c.name,' ') FROM directory_category c WHERE c.id=ANY(b.extra_subcategory_ids))," +
-        "(SELECT string_agg(concat_ws(' ',r.title,r.caption),' ') FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id))"
-      : privateSearchable;
-    filters.push(`${foldedSearch(searchable)} ILIKE ALL ($${index}::text[])`);
+    const terms = [...new Set(q.split(/\s+/))];
+    const index = values.push(terms.map(searchPattern));
+    if (publicOnly) {
+      // A word may stand anywhere in the name, the city or a category. In the description and in
+      // reels it has to be the word itself or a close form of it: "auto" is not "automatizacija".
+      const whole = values.push(terms.map(wordPattern));
+      const named = foldedSearch(
+        "concat_ws(' ',b.title,b.city," +
+          "(SELECT c.name FROM directory_category c WHERE c.id=b.category_id)," +
+          "(SELECT c.name FROM directory_category c WHERE c.id=b.subcategory_id)," +
+          "(SELECT string_agg(c.name,' ') FROM directory_category c WHERE c.id=ANY(b.extra_subcategory_ids)))",
+      );
+      const told = foldedSearch(
+        "concat_ws(' ',b.description,(SELECT string_agg(concat_ws(' ',r.title,r.caption),' ') FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id))",
+      );
+      filters.push(
+        `NOT EXISTS (SELECT 1 FROM unnest($${index}::text[], $${whole}::text[]) term(part, word) WHERE ${named} NOT ILIKE term.part AND ${told} !~* term.word)`,
+      );
+      // The name first, then the city and category, then what only the description tells.
+      order = `(${named} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
+    } else filters.push(`${foldedSearch(privateSearchable)} ILIKE ALL ($${index}::text[])`);
     order = `(${foldedSearch("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
   }
   if (city) {

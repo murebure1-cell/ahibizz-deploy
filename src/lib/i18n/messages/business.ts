@@ -1401,7 +1401,7 @@ export const business: Messages = {
   ],
   "Sačuvaj odgovor": ["Save the reply", "Antwort speichern", "احفظ الرد", "Yanıtı kaydet"],
   "Ukloni odgovor": ["Remove the reply", "Antwort entfernen", "أزل الرد", "Yanıtı kaldır"],
-  // The owner's "Vodi sestra" statement and the staff list
+  // The owner's "Vlasnica je sestra" statement and the staff list
   "Vidi se na kartici i na stranici djelatnosti.": [
     "Shown on the card and on the business page.",
     "Sichtbar auf der Karte und auf der Seite des Betriebs.",
@@ -1421,19 +1421,19 @@ export const business: Messages = {
     "كيف تظهر على صفحة النشاط التجاري",
     "İşletme sayfasında nasıl görünür",
   ],
-  "Oznaka „Vodi sestra“": [
-    "“Sister-led” mark",
-    "Zeichen „Von Schwester geführt“",
-    "علامة «تديره أخت»",
-    "“Kız kardeş işletiyor” işareti",
+  "Oznaka „Vlasnica je sestra“": [
+    "“Owned by a sister” mark",
+    "Zeichen „Inhaberin ist eine Schwester“",
+    "علامة «صاحبته أخت»",
+    "“Sahibi kız kardeş” işareti",
   ],
-  "Ukloni oznaku „Vodi sestra“": [
-    "Remove the “Sister-led” mark",
-    "Zeichen „Von Schwester geführt“ entfernen",
-    "إزالة علامة «تديره أخت»",
-    "“Kız kardeş işletiyor” işaretini kaldır",
+  "Ukloni oznaku „Vlasnica je sestra“": [
+    "Remove the “Owned by a sister” mark",
+    "Zeichen „Inhaberin ist eine Schwester“ entfernen",
+    "إزالة علامة «صاحبته أخت»",
+    "“Sahibi kız kardeş” işaretini kaldır",
   ],
-  // The owner's "Usluga samo za žene" statement, beside "Vodi sestra"
+  // The owner's "Usluga samo za žene" statement, beside "Vlasnica je sestra"
   "Usluga samo za žene": [
     "Service for women only",
     "Leistung nur für Frauen",

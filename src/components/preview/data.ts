@@ -8,7 +8,7 @@ export type PreviewBusiness = {
   imageAlt: string;
   monogram: string;
   line: string;
-  /** The made-up owner stated "Vodi sestra". */
+  /** The made-up owner stated "Vlasnica je sestra". */
   sisterLed?: boolean;
   /** The made-up owner stated "Usluga samo za žene". */
   womenOnlyService?: boolean;

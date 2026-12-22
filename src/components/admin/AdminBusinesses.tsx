@@ -417,9 +417,10 @@ function BusinessCard({
   onOpen: () => void;
 }) {
   const state = stateOf(item);
-  const marks = [item.sisterLed && "Vodi sestra", item.womenOnlyService && "Samo za žene"].filter(
-    Boolean,
-  );
+  const marks = [
+    item.sisterLed && "Vlasnica je sestra",
+    item.womenOnlyService && "Samo za žene",
+  ].filter(Boolean);
   return (
     <>
       <div className={look.panelHead}>

@@ -1809,6 +1809,30 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await t.test(
+        "public search takes a word of the description only as a whole word, names first",
+        async () => {
+          const rows = [
+            ["Web Firma", "Pravimo automatizaciju i kuhinje za restorane."],
+            ["Gume Mirza", "Mijenjamo gume za svaki auto."],
+            ["Auto Kuća", "Prodaja vozila."],
+            ["C++ škola", "Učimo C++ i 100% prakse."],
+          ];
+          for (const [title, description] of rows)
+            await pool.query(
+              "INSERT INTO directory_business(id,owner_user_id,title,description,category_id,city,status,published_at) VALUES($1,$2,$3,$4,$5,'Rijeci QA','published',now())",
+              [randomUUID(), member.user.id, title, description, root.id],
+            );
+          const titles = async (q) =>
+            (await directory.listPublic({ q, city: "Rijeci QA" })).items.map((item) => item.title);
+          assert.deepEqual(await titles("auto"), ["Auto Kuća", "Gume Mirza"]);
+          assert.deepEqual(await titles("restoran"), ["Web Firma"]);
+          assert.deepEqual(await titles("gume auto"), ["Gume Mirza"]);
+          assert.deepEqual(await titles("c++"), ["C++ škola"]);
+          assert.deepEqual(await titles("a.to"), []);
+          await pool.query("DELETE FROM directory_business WHERE city='Rijeci QA'");
+        },
+      );
+      await t.test(
         "a business keeps several subcategories of its category and is found by each",
         async () => {
           const [second, third] = [

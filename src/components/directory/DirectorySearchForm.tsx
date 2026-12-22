@@ -33,7 +33,7 @@ export function DirectorySearchForm({
   categories: CategoryOption[];
   featuredOnly?: boolean | "category" | "all";
   openNow?: boolean;
-  /** The "Vodi sestra" filter is on. */
+  /** The "Vlasnica je sestra" filter is on. */
   sisterLed?: boolean;
   /** The chip is offered to accounts with "Pogodnosti za sestre" on, or while the filter is on. */
   sisterChip?: boolean;
@@ -215,7 +215,7 @@ export function DirectorySearchForm({
             data-on={sisterLed || undefined}
           >
             <Icon name="sister" />
-            {t("Vodi sestra")}
+            {t("Vlasnica je sestra")}
           </Link>
         )}
         <Link

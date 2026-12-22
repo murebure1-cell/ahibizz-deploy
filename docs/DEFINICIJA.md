@@ -165,7 +165,7 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   se objaviti), a nalog i ostale djelatnosti ostaju. Ako se kršenja nastave, administracija
   posebnom, ručnom radnjom suspenduje cijeli nalog, s razlogom. Ukidanje suspenzije djelatnosti
   i povlačenje opomene nisu odlučeni; specifikacija je `docs/OPOMENE-I-RECENZIJE.md`.
-- Oznaku „Vodi sestra” (`directory_business.sister_led`) uključuje samo vlasnik djelatnosti, a
+- Oznaku „Vlasnica je sestra” (`directory_business.sister_led`) uključuje samo vlasnik djelatnosti, a
   administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
   0066) i kad se djelatnost ukloni.

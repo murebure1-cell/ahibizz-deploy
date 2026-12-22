@@ -134,7 +134,7 @@ sve. U grupi „Privatnost” stoji prekidač „Pogodnosti za sestre”, isklju
 uključi. Prekidač samo prikazuje opcije; ništa ne dodjeljuje i ne provjerava, a svako pravilo
 server provodi bez obzira na njega. Uz njega idu tri stvari:
 
-- **Pretraga:** filter „Vodi sestra” u pretrazi (oznaka na kartici je javna, vidi dio 5).
+- **Pretraga:** filter „Vlasnica je sestra” u pretrazi (oznaka na kartici je javna, vidi dio 5).
 - **Termini:** „Samo žensko osoblje” pri traženju termina kod djelatnosti koja ima označene žene.
 - **Ko ti može pisati** (`/nalog/ko-moze-pisati`): „Svi”, „Samo osobe koje dopustim” ili „Niko”.
   Vrijedi samo za lične poruke; poruke njenoj djelatnosti stižu odvojeno. Ko nije dopušten može
@@ -172,7 +172,7 @@ dobavljač potvrđuje saradnju; tek tada piše „Potvrđena saradnja” s vezom
 nije registrovan, upisuje se naziv i prikazuje se kao navod vlasnika. Ovo je podatak o dobavljaču,
 a ne Halal certifikat, i tako mora i izgledati **[odlučeno]**.
 
-**Oznaka „Vodi sestra” [novo; nacrt odobren 29. 11. 2026.]:** vlasnica je uključuje sama u
+**Oznaka „Vlasnica je sestra” [novo; nacrt odobren 29. 11. 2026.]:** vlasnica je uključuje sama u
 uređivanju djelatnosti i vidi se odmah, na kartici i na stranici djelatnosti. To je njena izjava:
 nije oznaka provjere, ne dolazi s paketom ni sa „Sponzorisano”, ne prolazi pregled izmjena i ne
 mijenja verifikaciju. Administracija je može ukloniti ako nije tačna. Kad djelatnost promijeni
@@ -383,7 +383,7 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     zaustavlja cijelu datoteku („Nalog s ovom adresom već postoji, a adresa nije potvrđena”) dok
     osoba ne potvrdi adresu ili se zapis ne izostavi. Djelatnost: nacrt, nije objavljena i niko je
     ne vidi osim vlasnika i administracije; logo prolazi istu obradu kao postavljena slika. Ne
-    upisuje se paket, datum, verifikacija, Halal oznaka ni „Vodi sestra”. Ista datoteka drugi
+    upisuje se paket, datum, verifikacija, Halal oznaka ni „Vlasnica je sestra”. Ista datoteka drugi
     put ne pravi ništa („Već uvezeno”). Ako jedan zapis ne uspije, uvoz stane; raniji ostaju, a
     ista datoteka se pokrene ponovo.
   - Obavijest: zaseban korak „Pošalji obavijest pretprijavljenima”. Pokazuje koliko osoba čeka,
@@ -793,7 +793,7 @@ Zajedničke komponente i izgled grade se uz prvu fazu i koriste u svim ostalim.
 7. Reels: ostaje li prikaz od 24 sata (sedmica počinje u ponedjeljak, kako je nacrtano).
 8. Pogodnosti za sestre: djelatnost na listi dopuštenih („Studio Lana · Djelatnost” na nacrtu)
    nije izgrađena, jer djelatnost ne može pisati prva. Ostaje li tako?
-9. Pogodnosti za sestre: filter „Vodi sestra” vide samo nalozi s uključenim prekidačem, a oznaku
+9. Pogodnosti za sestre: filter „Vlasnica je sestra” vide samo nalozi s uključenim prekidačem, a oznaku
    na kartici vide svi. Oznaku može uključiti svaki vlasnik, bez provjere; zloupotrebu uklanja
    samo administracija.
 10. Pogodnosti za sestre: prevodi za „sestra” i ženski rod na engleskom, njemačkom, arapskom i

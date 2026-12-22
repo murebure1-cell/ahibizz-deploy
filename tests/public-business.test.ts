@@ -269,7 +269,7 @@ test("directory projection exposes only public fields and resolves the supplied 
       reviews: { count: 0, sum: 0 },
     }),
   );
-  // "Vodi sestra" comes from its own column only, never from verification, promotion or package.
+  // "Vlasnica je sestra" comes from its own column only, never from verification, promotion or package.
   for (const [patch, expected] of [
     [{ sisterLed: true }, true],
     [{ sisterLed: false }, false],
