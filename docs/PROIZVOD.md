@@ -197,6 +197,9 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
   djelatnosti), „Prvi u pretrazi”.
 - Plaća se Ahi kreditima (1 KM = 10 kredita); cijene su redovi `promotion_price`. Krediti se
   skidaju kad vlasnik uključi mjesto. Baner čeka odobrenje administracije; odbijen vraća kredite.
+- **Domet (zahtjev vlasnika 22. 12.):** „Baner na početnoj” i „Prvi u kategoriji” kupuju se za grad,
+  državu ili cijeli svijet, svijet je najskuplji; „Prvi u blizini” ostaje po gradu, „Prvi u pretrazi”
+  svugdje. Cijene države i svijeta su prijedlog **[pitanje]**, u `docs/handover/SPONZORISANO.md`.
 - Na ekranu `/naplata/sponzorisano` vlasnik vidi stanje kredita i stanje svakog mjesta (aktivno do
   datuma, čeka odobrenje, nije uključeno). Rezultat (prikazi, otvaranja, poruke i pozivi) još nije
   izgrađen: prikazi se ne broje **[novo]**.

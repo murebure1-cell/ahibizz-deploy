@@ -2,7 +2,7 @@ import { businessBadgesProjection } from "../badges/projection";
 import { businessMediaProjection } from "../business-media/service";
 import type { Database } from "../db";
 import { getDatabase } from "../db";
-import { activePromotionSql } from "../promotions/read";
+import { activePromotionSql, placedSql, viewerCountrySql } from "../promotions/read";
 import { businessReviewsProjection } from "../reviews/projection";
 import {
   type BusinessFields,
@@ -213,8 +213,10 @@ export async function listDirectory(
   const pageSize = Math.min(requestedSize, options.maximumPageSize ?? requestedSize);
   const filters = [condition, "b.deleted_at IS NULL"],
     values = [...parameters];
+  let viewer: string | null = null;
   if (publicOnly && blockViewer) {
     const actor = values.push(blockViewer);
+    viewer = `$${actor}`;
     filters.push(
       `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=$${actor} AND pb.target_id=b.owner_user_id AND pb.blocked)`,
     );
@@ -296,7 +298,12 @@ export async function listDirectory(
     order = `(${distance}) ASC, b.id ASC`;
   }
   const home = activePromotionSql("b", "home");
-  const category = activePromotionSql("b", "category");
+  // In a list of one place every reach counts; elsewhere the world's and the viewer's country's.
+  const category = activePromotionSql(
+    "b",
+    "category",
+    nearby || city ? undefined : viewerCountrySql(viewer),
+  );
   const local = activePromotionSql("b", "nearby");
   const all = `(${home} OR ${category} OR ${local})`;
   let highlighted = home;
@@ -322,7 +329,9 @@ export async function listDirectory(
   }
   // A paid place carries the label "Sponzorisano" (owner 2026-12-07), never "Istaknuto", which
   // is the administration's own choice (home-featured.ts).
-  let selectedColumns = publicOnly ? `${publicColumns}, (${highlighted}) AS sponsored` : columns;
+  let selectedColumns = publicOnly
+    ? `${publicColumns}, (${highlighted}) AS sponsored, ${placedSql("b")} AS placed`
+    : columns;
   if (publicOnly && (nearby || city)) selectedColumns += `, (${local}) AS "localFeatured"`;
   const fromWhere = `FROM directory_business b ${publicOnly ? "JOIN auth_user u ON u.id = b.owner_user_id" : ""} WHERE ${filters.join(" AND ")}`;
   // These chips promise a number of matches above the list.
@@ -336,7 +345,7 @@ export async function listDirectory(
   );
   const items = (result.rows as (Row & { matchCount?: number })[])
     .slice(0, pageSize)
-    .map(({ matchCount: _count, ...row }) => dto(row));
+    .map(({ matchCount: _count, placed, ...row }) => dto(placed ? { ...row, placed } : row));
   let total: number | undefined;
   if (counted) {
     total = Number(result.rows[0]?.matchCount ?? 0);

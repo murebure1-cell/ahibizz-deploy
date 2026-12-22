@@ -1,7 +1,9 @@
 import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
-import { getTranslator } from "../../server/i18n";
+import { countryLabel } from "../../lib/people";
+import { reachNames } from "../../lib/sponsored";
+import { getLocale, getTranslator } from "../../server/i18n";
 import type { PendingBanner } from "../../server/promotions/sponsored";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./home-banner-admin.module.css";
@@ -11,7 +13,7 @@ type Action = (form: FormData) => Promise<void>;
 const notices: Record<string, { text: string; bad: boolean }> = {
   odobreno: { text: msg("Baner je odobren i stoji na početnoj."), bad: false },
   odbijeno: { text: msg("Baner je odbijen. Krediti su vraćeni vlasniku."), bad: false },
-  zauzeto: { text: msg("Mjesto u tom gradu je trenutno zauzeto. Pokušaj kasnije."), bad: true },
+  zauzeto: { text: msg("To mjesto je trenutno zauzeto. Pokušaj kasnije."), bad: true },
   provjeri: { text: msg("Odluka nije sačuvana. Pokušaj ponovo."), bad: true },
 };
 
@@ -30,7 +32,7 @@ export async function SponsoredBannersAdmin({
   approve: Action;
   reject: Action;
 }) {
-  const t = await getTranslator();
+  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const shown = notice ? notices[notice] : undefined;
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
@@ -82,7 +84,12 @@ export async function SponsoredBannersAdmin({
                       <small dir="auto">
                         {t("{count} dana", { count: banner.days })} ·{" "}
                         {t("{count} kredita", { count: banner.credits })} · {banner.ownerName} ·{" "}
-                        {banner.city} · {bosnianDateTime(banner.createdAt)}
+                        {banner.reach === "city"
+                          ? banner.city
+                          : banner.reach === "country"
+                            ? countryLabel(banner.countryCode, locale)
+                            : t(reachNames.world)}{" "}
+                        · {bosnianDateTime(banner.createdAt)}
                       </small>
                     </span>
                     <span className={own.chip}>{t("Sponzorisano")}</span>
