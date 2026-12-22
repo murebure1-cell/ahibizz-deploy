@@ -284,7 +284,7 @@ export async function removeBusinessRow(client: PoolClient, id: string, actorId:
   await clearBusinessImageProposals(client, id);
   await client.query(
     // The listing's own text, contact and location go with the removal itself, and so does
-    // "Vodi sestra" and "Usluga samo za žene": the row is not yet removed here, so its guard does
+    // "Vlasnica je sestra" and "Usluga samo za žene": the row is not yet removed here, so its guard does
     // not stand in the way.
     `UPDATE directory_business SET deleted_at=now(), deleted_by=$2, status='archived',
       archived_at=COALESCE(archived_at,now()), editorial_revision=NULL, version=version+1, updated_at=now(),
@@ -789,7 +789,7 @@ export function createDirectoryService({
       });
     },
     /**
-     * "Vodi sestra" is the owner's own statement: live at once, outside review, verification,
+     * "Vlasnica je sestra" is the owner's own statement: live at once, outside review, verification,
      * packages and promotions. Only the owner of the business may switch it on; the
      * administration may only take it off. The caller must hold the current version, but the
      * statement does not make a new one: a version step would drop the administration's note on a
@@ -816,7 +816,7 @@ export function createDirectoryService({
       });
     },
     /**
-     * "Usluga samo za žene" follows "Vodi sestra": the owner's own statement, live at once and
+     * "Usluga samo za žene" follows "Vlasnica je sestra": the owner's own statement, live at once and
      * outside review, verification, packages and promotions. Only the owner may switch it on;
      * anyone else allowed to manage the business may only take it off, and that clearing leaves
      * an audit row (migration 0074) with the version and status unchanged. An archived listing

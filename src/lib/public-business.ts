@@ -39,7 +39,7 @@ export type PublicBusinessView = {
   sponsored?: boolean;
   /** The owner's paid package: a mark on the card, never a verification. */
   package?: "startup" | "business";
-  /** "Vodi sestra": the owner's own statement, shown as its own pill. */
+  /** "Vlasnica je sestra": the owner's own statement, shown as its own pill. */
   sisterLed?: boolean;
   /** "Usluga samo za žene": the owner's own statement, shown as quiet text, never a badge. */
   womenOnlyService?: boolean;

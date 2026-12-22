@@ -177,7 +177,15 @@ test("public search retains prepared literal filters and page bounds", async () 
   const query = new URLSearchParams({ q: "50%_\\", city: "Town_%", categoryId, page: "2" });
   const response = await f.handle(request(`/api/directory/businesses?${query}`));
   assert.equal(response.status, 200);
-  assert.deepEqual(f.queries[0]?.values, [categoryId, ["%50\\%\\_\\\\%"], "%Town\\_\\%%", 21, 20]);
+  assert.deepEqual(f.queries[0]?.values, [
+    categoryId,
+    ["%50\\%\\_\\\\%"],
+    // The same word for the description, where it has to stand on its own.
+    ["(^|[^[:alnum:]])50\\%\\_\\\\[[:alpha:]]{0,2}($|[^[:alnum:]])"],
+    "%Town\\_\\%%",
+    21,
+    20,
+  ]);
   assert.match(
     f.queries[0]?.sql ?? "",
     /ORDER BY .*ILIKE ALL .* DESC, b.created_at DESC, b.id DESC/s,
@@ -365,7 +373,7 @@ test("partial, duplicated, out-of-range and injected nearby arguments are reject
   assert.equal(f.queries.length, 0);
 });
 
-test("the Vodi sestra filter is a fixed predicate with a count, apart from verification and promotion", async () => {
+test("the Vlasnica je sestra filter is a fixed predicate with a count, apart from verification and promotion", async () => {
   const f = fixture();
   const plain = await f.handle(request("/api/directory/businesses"));
   assert.equal(Object.hasOwn(await plain.json(), "total"), false);
@@ -379,7 +387,12 @@ test("the Vodi sestra filter is a fixed predicate with a count, apart from verif
   assert.equal(response.status, 200);
   const query = f.queries.at(-1);
   // No request value reaches the statement for the filter itself.
-  assert.deepEqual(query?.values, [["%frizer%"], 21, 0]);
+  assert.deepEqual(query?.values, [
+    ["%frizer%"],
+    ["(^|[^[:alnum:]])frizer[[:alpha:]]{0,2}($|[^[:alnum:]])"],
+    21,
+    0,
+  ]);
   assert.match(query?.sql ?? "", /WHERE .*b\.deleted_at IS NULL.* AND b\.sister_led ORDER BY /s);
   assert.match(query?.sql ?? "", /b\.status = 'published' AND u\.approval = 'approved'/);
   assert.match(query?.sql ?? "", /COUNT\(\*\) OVER\(\)::int AS "matchCount"/);

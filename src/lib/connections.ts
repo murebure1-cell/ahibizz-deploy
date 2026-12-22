@@ -29,7 +29,7 @@ export type PersonListFacts = {
   mutualFriends?: number | null;
   /** "YYYY-MM", on Sarajevo's clock. */
   joinedMonth?: string;
-  /** She owns a published business marked "Vodi sestra": the owner's statement, not a check. */
+  /** She owns a published business marked "Vlasnica je sestra": the owner's statement, not a check. */
   sisterLed?: boolean;
   /** Her first published business. */
   business?: { id: string; title: string } | null;

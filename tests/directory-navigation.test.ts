@@ -28,7 +28,7 @@ test("an unfiltered profile returns to the directory; unrelated URL data is disc
   assert.equal(directorySearchSuffix(values), "");
 });
 
-test("the Vodi sestra filter survives the way back and keeps the other filter beside it", () => {
+test("the Vlasnica je sestra filter survives the way back and keeps the other filter beside it", () => {
   assert.equal(directorySearchSuffix({ sestre: "1" }), "?sestre=1");
   assert.equal(
     directorySearchSuffix({ q: "frizer", otvoreno: "1", sestre: "1", page: "3" }),

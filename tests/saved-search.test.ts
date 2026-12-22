@@ -27,7 +27,7 @@ test("saved search destinations reject duplicates, pagination, fragments and ext
     assert.equal(accountReturnPath(`/pretraga${rejected}`), "/nalog");
   }
 });
-test("a saved search keeps the Vodi sestra filter and rejects any other value of it", () => {
+test("a saved search keeps the Vlasnica je sestra filter and rejects any other value of it", () => {
   for (const filters of ["?sestre=1", "?q=frizer&mjesto=Tuzla&otvoreno=1&sestre=1"]) {
     assert.equal(canonicalSavedSearch(filters), filters);
     assert.equal(accountReturnPath(`/pretraga${filters}`), `/pretraga${filters}`);

@@ -54,7 +54,7 @@ test("public person projection removes private account data and copies mutable s
   assert.equal(readPublicPerson({ ...input, verified: undefined }).verified, false);
   assert.deepEqual(readPublicPerson({ ...input, verified: true }), { ...person, verified: true });
   // A row of a people list: mutual friends (null when she hides her count), the month she
-  // joined, "Vodi sestra" and her first business. An older reply and the single profile have none.
+  // joined, "Vlasnica je sestra" and her first business. An older reply and the single profile have none.
   const listed = {
     ...person,
     mutualFriends: 3,

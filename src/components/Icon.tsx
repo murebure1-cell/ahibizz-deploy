@@ -136,7 +136,7 @@ const paths: Record<IconName, ReactNode> = {
   heart: (
     <path d="M20.8 4.9a5.4 5.4 0 0 0-7.6 0L12 6.1l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.5a5.4 5.4 0 0 0 0-7.6Z" />
   ),
-  // "Vodi sestra" and the options for sisters; never the verification or the package mark.
+  // "Vlasnica je sestra" and the options for sisters; never the verification or the package mark.
   sister: (
     <>
       <path d="M12 20s-7-4.3-7-9.5A4.5 4.5 0 0 1 12 7.7 4.5 4.5 0 0 1 19 10.5C19 15.7 12 20 12 20Z" />

@@ -86,7 +86,7 @@ import { retried } from "./retry";
  * delivery. Only a confirmed delivery has both timestamps. A lost answer or interrupted
  * sender leaves the account on the administrator's list for manual follow-up.
  *
- * The import sets no verification or Halal badge and no "Vodi sestra" mark, charges nothing,
+ * The import sets no verification or Halal badge and no "Vlasnica je sestra" mark, charges nothing,
  * and writes nothing of a person to a log.
  */
 
@@ -683,7 +683,7 @@ export function createPreregistrations(
       };
       const values = [businessId, userId, ...businessKeys.map((key) => fields[key])];
       const names = ["id", "owner_user_id", ...businessKeys.map((key) => columnMap[key])];
-      // Every other column keeps its default: not verified, not featured, no "Vodi sestra",
+      // Every other column keeps its default: not verified, not featured, no "Vlasnica je sestra",
       // and the access kind every business gets, which counts no time. It is written as a draft
       // at version 1 and published in the next step, as a draft of an earlier run is.
       await client.query(
