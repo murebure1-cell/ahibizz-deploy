@@ -36,8 +36,8 @@ const rules = [
 
 /**
  * "Oglašavanje na AhiBizzu" (board Baner, 2026-12-07): the four places of "Sponzorisano", their
- * prices from promotion_price (KM and credits, 1 KM = 10), targeting and rules. Open to everyone
- * and while the app is closed; there only while Ahi credits can be bought on this server, and
+ * prices in Ahi credits only, as in the app (the owner, 2026-12-22), targeting and rules. Open to
+ * everyone and while the app is closed; there only while Ahi credits can be bought on this server, and
  * never in the Play edition (next.config.ts).
  */
 export default async function AdvertisingPage() {
@@ -53,7 +53,6 @@ export default async function AdvertisingPage() {
   }
   if (!prices || !reachPrices) notFound();
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
-  const km = (credits: number) => `${localNumber(locale, credits / 10)} KM`;
   const credits = (count: number) => t("{count} kredita", { count: localNumber(locale, count) });
   const actions = (
     <div className={styles.actions}>
@@ -109,7 +108,7 @@ export default async function AdvertisingPage() {
               <AdvertisingPlaceMock kind={kind} labels={labels} />
               <strong>{t(sponsoredNames[kind])}</strong>
               <span>{t(sponsoredLines[kind])}</span>
-              <small>{t("od {price} za 7 dana", { price: km(table[kind][7]) })}</small>
+              <small>{t("od {price} za 7 dana", { price: credits(table[kind][7]) })}</small>
             </li>
           ))}
         </ul>
@@ -135,7 +134,7 @@ export default async function AdvertisingPage() {
                   <th scope="row">{line.name}</th>
                   {sponsoredDays.map((days) => (
                     <td key={days}>
-                      <strong>{km(line.prices[days])}</strong> · {credits(line.prices[days])}
+                      <strong>{credits(line.prices[days])}</strong>
                     </td>
                   ))}
                 </tr>
