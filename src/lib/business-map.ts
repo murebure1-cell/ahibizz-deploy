@@ -114,7 +114,7 @@ function centre(pins: MapPin[]) {
 }
 
 /** Two spellings of one town are one: "Bihac" is "Bihać", as for the directory's filter (`inCity`). */
-function cityKey(name: string) {
+export function cityKey(name: string) {
   return name.toLocaleLowerCase("bs").replaceAll("đ", "dj").normalize("NFD").replace(/\p{M}/gu, "");
 }
 /** The spelling most of them use; of two used alike, the one with our letters. */
