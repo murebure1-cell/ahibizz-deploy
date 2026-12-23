@@ -2186,6 +2186,25 @@ export const account: Messages = {
       "تتواصل معك الإدارة لترتيب التحقق. لا تُشترى الشارة ولا تأتي مع العضوية.",
       "Yönetim seninle iletişime geçip kontrolü ayarlar. Rozet satın alınamaz ve üyelikle gelmez.",
     ],
+  "Nije potvrđen": ["Not confirmed", "Nicht bestätigt", "غير مؤكد", "Onaylanmadı"],
+  "Zahtjev je poslan. Administracija će ga pregledati.": [
+    "The request was sent. Administration will review it.",
+    "Die Anfrage wurde gesendet. Die Verwaltung prüft sie.",
+    "أُرسل الطلب. ستراجعه الإدارة.",
+    "İstek gönderildi. Yönetim inceleyecek.",
+  ],
+  "Previše zahtjeva u zadnjih 30 dana. Pokušaj kasnije.": [
+    "Too many requests in the last 30 days. Try later.",
+    "Zu viele Anfragen in den letzten 30 Tagen. Versuch es später.",
+    "طلبات كثيرة جدًا خلال آخر 30 يومًا. حاول لاحقًا.",
+    "Son 30 günde çok fazla istek. Daha sonra dene.",
+  ],
+  "Zahtjev nije poslan. Pokušaj ponovo.": [
+    "The request was not sent. Try again.",
+    "Die Anfrage wurde nicht gesendet. Versuch es erneut.",
+    "لم يُرسل الطلب. حاول مجددًا.",
+    "İstek gönderilmedi. Yeniden dene.",
+  ],
   "Ne sjećaš se trenutne?": [
     "Can't remember the current one?",
     "Du erinnerst dich nicht an das aktuelle?",

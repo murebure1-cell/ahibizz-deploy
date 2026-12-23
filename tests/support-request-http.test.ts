@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import type { AuthService } from "../src/server/auth/service";
@@ -215,4 +216,14 @@ test("a report from the app reaches support under its subject, with the reason i
     "ACCOUNT_IDENTITY_CHANGED",
   );
   assert.equal(sent.length, 2);
+});
+
+test("the web page Verifikacija profila reads and asks through the app's service", () => {
+  const page = readFileSync("src/app/(public)/nalog/verifikacija/page.tsx", "utf8");
+  assert.match(page, /getSupportRequests\(\)\?\.verification\(await headers\(\)\)/);
+  assert.match(page, /"use server";\s*await requireOpen\(\);/);
+  assert.match(page, /service\.requestVerification\(await headers\(\)\)/);
+  // Without it the browser's 30-second copy of the page still offers the button after the press.
+  assert.match(page, /revalidatePath\(path\)/);
+  assert.doesNotMatch(page, /SELECT |\/pomoc/);
 });
