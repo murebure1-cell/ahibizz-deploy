@@ -37,12 +37,20 @@ export async function runBadgesDaily(
   );
   if (Number(parts.hour) < 3) return false;
   const client = await pool.connect();
+  // All businesses are read at once: longer than the three seconds a request gets, both on the
+  // server (statement_timeout below) and in the driver, which stops waiting by its own clock.
+  const patient = {
+    query: (text: string, values?: unknown[]) => {
+      const query = { text, values, query_timeout: 125_000 };
+      return client.query(query);
+    },
+  };
+  let discard = false;
   try {
     await client.query("BEGIN");
-    // All businesses are read at once: longer than the two seconds a request gets.
     await client.query("SET LOCAL statement_timeout = '120s'");
     // The day's mark is also the lock: a second process waits here and then finds the day taken.
-    const first = await client.query(
+    const first = await patient.query(
       "INSERT INTO business_badge_run(day,finished_at) VALUES($1,$2) ON CONFLICT DO NOTHING",
       [`${parts.year}-${parts.month}-${parts.day}`, now],
     );
@@ -50,7 +58,7 @@ export async function runBadgesDaily(
       await client.query("ROLLBACK");
       return false;
     }
-    const figures = await readBusinessFigures(client, now, badges);
+    const figures = await readBusinessFigures(patient, now, badges);
     for (const badge of badges) {
       const reached = [...figures].flatMap(([business, counts]) => {
         const level = businessBadgeLevel(badge, counts);
@@ -67,7 +75,7 @@ export async function runBadgesDaily(
       const values = [badge, JSON.stringify(reached), now];
       const from = `FROM jsonb_to_recordset($2::jsonb) AS reached(b uuid, r integer, v jsonb)`;
       const rank = (level: string) => `array_position(ARRAY['bronze','silver','gold'], ${level})`;
-      await client.query(
+      await patient.query(
         `INSERT INTO business_badge(id,business_id,badge,level,value,earned_at,seen_at)
          SELECT gen_random_uuid(),reached.b,$1,l.level,reached.v,$3,
            CASE WHEN ${rank("l.level")}<reached.r THEN $3::timestamptz END
@@ -80,7 +88,7 @@ export async function runBadgesDaily(
            DO UPDATE SET value=EXCLUDED.value WHERE business_badge.badge='most_visited'`,
         values,
       );
-      await client.query(
+      await patient.query(
         `UPDATE business_badge a SET below_since=n.below
          FROM (SELECT h.id, CASE WHEN COALESCE((SELECT r ${from} WHERE reached.b=h.business_id),0)
                    >= ${rank("h.level")} THEN NULL ELSE COALESCE(h.below_since,$3::timestamptz) END AS below
@@ -88,7 +96,7 @@ export async function runBadgesDaily(
          WHERE a.id=n.id AND a.below_since IS DISTINCT FROM n.below`,
         values,
       );
-      await client.query(
+      await patient.query(
         `UPDATE business_badge SET lost_at=$2 WHERE badge=$1 AND lost_at IS NULL
            AND below_since <= $2::timestamptz
              - CASE WHEN $1='most_visited' THEN interval '0' ELSE interval '1 month' END`,
@@ -96,7 +104,7 @@ export async function runBadgesDaily(
       );
     }
     // Visits are read for the running month and the one before; older rows are not kept.
-    await client.query(
+    await patient.query(
       `DELETE FROM business_visitor_month WHERE month <
          (date_trunc('month', $1::timestamptz AT TIME ZONE 'Europe/Sarajevo') - interval '1 month')::date`,
       [now],
@@ -104,9 +112,12 @@ export async function runBadgesDaily(
     await client.query("COMMIT");
     return true;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    // A connection that does not answer is closed, not given back to the pool while it is busy.
+    await client.query("ROLLBACK").catch(() => {
+      discard = true;
+    });
     throw error;
   } finally {
-    client.release();
+    client.release(discard);
   }
 }

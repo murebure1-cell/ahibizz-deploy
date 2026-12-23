@@ -307,7 +307,27 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(await awards(), ["bronze seen", "silver seen", "gold seen"]);
           await hide(41, 100, true);
           assert.equal(await runBadgesDaily(pool, day(4)), true);
-          assert.equal(await runBadgesDaily(pool, day(20)), true);
+          // Counted through a pool that gives a query a quarter of a second, while another
+          // process holds the day for one: the count waits for it, and is not cut off.
+          const impatient = new Pool({
+              ...configuration,
+              query_timeout: 250,
+              options: `-c search_path=${schema}`,
+            }),
+            other = await pool.connect();
+          try {
+            await other.query("BEGIN");
+            await other.query("INSERT INTO business_badge_run(day) VALUES($1)", [
+              day(20).toISOString().slice(0, 10),
+            ]);
+            const run = runBadgesDaily(impatient, day(20));
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            await other.query("ROLLBACK");
+            assert.equal(await run, true);
+          } finally {
+            other.release();
+            await impatient.end();
+          }
           assert.deepEqual(await awards(), ["bronze seen", "silver seen", "gold below seen"]);
           assert.deepEqual(await publicBadges(), [{ id: "top_reviews", level: "gold" }]);
           assert.equal(await runBadgesDaily(pool, day(4 + 31)), true);
